@@ -24,6 +24,24 @@ RecordingInitTask::Result::Result() = default;
 
 RecordingInitTask::Result::~Result() = default;
 
+bool RecordingInitTask::Result::beginSession()
+{
+    if (session.videoPath.isEmpty()) return true;
+    auto lock = std::make_unique<QLockFile>(SnapTray::RecordingSession::lockPathFor(session.videoPath));
+    lock->setStaleLockTime(0);
+    if (!lock->tryLock(0)) {
+        error = RecordingInitTask::tr("Could not lock the recording session.");
+        return false;
+    }
+    session.updatedAt = QDateTime::currentDateTime();
+    QString writeError;
+    if (!SnapTray::RecordingSession::write(session, &writeError)) {
+        qWarning() << "RecordingManager: could not write recording session:" << writeError;
+    }
+    sessionLock = std::move(lock);
+    return true;
+}
+
 void RecordingInitTask::Result::cleanup()
 {
     audioEnabled = false;
@@ -46,6 +64,10 @@ void RecordingInitTask::Result::cleanup()
     if (webpEncoder) {
         webpEncoder->abort();
         webpEncoder.reset();
+    }
+    if (sessionLock) {
+        SnapTray::RecordingSession::remove(session.videoPath);
+        sessionLock.reset();
     }
 }
 
@@ -93,6 +115,12 @@ void RecordingInitTask::run()
         return;
     }
 
+    m_result.session = m_config.session;
+    if (!m_result.beginSession()) {
+        emit finished();
+        return;
+    }
+
     // Step 1: Initialize capture engine
     emit progress(tr("Initializing..."));
     if (!initializeCaptureEngine()) {
@@ -135,6 +163,15 @@ void RecordingInitTask::run()
         m_result.cleanup();
         emit finished();
         return;
+    }
+
+    if (m_result.sessionLock && (m_result.fragmentedOutput != m_result.session.fragmented
+        || !SnapTray::RecordingSession::hasSession(m_result.session.videoPath))) {
+        m_result.session.fragmented = m_result.fragmentedOutput;
+        m_result.session.updatedAt = QDateTime::currentDateTime();
+        QString error;
+        if (!SnapTray::RecordingSession::write(m_result.session, &error))
+            qWarning() << "RecordingManager: could not update recording session:" << error;
     }
 
     // Move created QObjects to main thread before signaling completion

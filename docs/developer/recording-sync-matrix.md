@@ -268,6 +268,21 @@ audio alignment and the final held duration.
 Windows-only tests must run on Windows; tests that skip for unavailable
 hardware do not establish that hardware acceptance passed.
 
+## Windows recording startup under CPU load
+
+Build `RecordingManager_Startup` in Release. On a dedicated Windows desktop, run the following from the repository root with the matching Qt DLLs on PATH. Windows 10 uses the software scene graph in the application. On Windows 11 use the application's default Qt Quick backend.
+
+```powershell
+$env:QT_QUICK_BACKEND = 'software'  # Windows 10
+$env:SNAPTRAY_TEST_WINDOWS_RECORDING_LOAD = '1'
+1..5 | ForEach-Object {
+    .\release\bin\RecordingManager_Startup.exe liveWindowsStartupUnderLoad
+    if ($LASTEXITCODE) { throw "Startup latency check failed on run $_" }
+}
+```
+
+Each run opens a static full-screen test window, preloads the recording controls while idle, and applies ten seconds of CPU load using one worker per logical processor. It starts a real WGC recording with microphone and system audio enabled. The test measures a 5 ms GUI timer from the recording request through the first dispatch following `recordingStarted`. A second thread posts one event at a time to the GUI and measures dispatch latency independently of the Qt timer. The test requires the timer interval, posted-event latency and probe sampling interval to stay below 50 ms, and requires a saved nonempty MP4. A temporary directory holds the recording. Run each trial in a fresh process and retain every result.
+
 ## Delayed clicks and the teleprompter
 
 - Run `RecordingManager_CursorTimelineRecorder delayedLogicalClickBetweenPolls` for delayed press and release, a negative desktop origin, a cropped capture and 1×/2× conversion. It reads back the cursor sidecar and checks event time and position independently of both surrounding polls.

@@ -1,7 +1,10 @@
 #include <QtTest>
 #include <QFile>
+#include <atomic>
 #include <QDir>
 #include <QScopeGuard>
+#include <QSemaphore>
+#include <QFutureWatcher>
 #include <QStandardPaths>
 #include <QUuid>
 #include <QTemporaryDir>
@@ -20,6 +23,14 @@
 #include "../Encoding/FakeAudioEncoder.h"
 #include <QQuickItem>
 #include <QQuickView>
+#ifdef Q_OS_WIN
+#include <QEventLoop>
+#include <QWidget>
+#include <algorithm>
+#include <chrono>
+#include <thread>
+#include <vector>
+#endif
 #include <QtQml/qqmlextensionplugin.h>
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -70,8 +81,12 @@ class TestRecordingStartup : public QObject
 private slots:
     void init();
     void sessionClockFollowsRecordingLifecycle();
+#ifdef Q_OS_WIN
+    void liveWindowsStartupUnderLoad();
+#endif
     void sustainedFrameLossWarnsOnce();
     void startRefusedWhenDiskIsFull();
+    void cancelledDiskCheckCannotStartRecording();
     void diskSamplesWarnAndStopSafely_data();
     void diskSamplesWarnAndStopSafely();
     void finishedRecordingStaysRecoverable_data();
@@ -115,6 +130,16 @@ private slots:
     void nativeStreamStopFinishesRecording();
     void basicBackendIgnoresUnsupportedPreferences();
 private:
+    static void beginSession(RecordingManager& manager, const QString& path, const QSize& size, bool audio)
+    {
+        manager.endSession(true);
+        RecordingInitTask::Result result;
+        result.session = manager.makeSessionInfo(path, size, audio);
+        QVERIFY(result.beginSession());
+        manager.m_session = std::move(result.session);
+        manager.m_sessionLock = std::move(result.sessionLock);
+        manager.m_sessionHeartbeat = 0;
+    }
     void prepare(RecordingManager& manager);
     // Brings `manager` into Recording with fake capture and encoder.
     void startFakeRecording(RecordingManager& manager, std::shared_ptr<AudioEncoderTestState> encoderState);
@@ -439,7 +464,7 @@ void TestRecordingStartup::saveDialogSessionSurvivesANewRecording()
     }
     RecordingManager manager;
     manager.m_startSettings.showPreview = false;
-    manager.beginSession(first, QSize(16, 16), false);
+    beginSession(manager, first, QSize(16, 16), false);
     manager.m_state = RecordingManager::State::Encoding;
     // Finished: the save dialog is queued (not run here) and owns this session now.
     manager.onEncodingFinished(true, first);
@@ -448,12 +473,139 @@ void TestRecordingStartup::saveDialogSessionSurvivesANewRecording()
     QVERIFY(SnapTray::RecordingSession::hasSession(first));
     QVERIFY(RecordingManager::isSessionActive(first)); // still locked by its dialog
     // A second recording starts meanwhile: both sessions stay.
-    manager.beginSession(second, QSize(16, 16), false);
+    beginSession(manager, second, QSize(16, 16), false);
     QVERIFY(SnapTray::RecordingSession::hasSession(first));
     QVERIFY(SnapTray::RecordingSession::hasSession(second));
     QCOMPARE(manager.m_session.videoPath, second);
     manager.endSession(true);
 }
+
+#ifdef Q_OS_WIN
+void TestRecordingStartup::liveWindowsStartupUnderLoad()
+{
+    if (!qEnvironmentVariableIsSet("SNAPTRAY_TEST_WINDOWS_RECORDING_LOAD"))
+        QSKIP("Opt-in Release test: records the primary display and saturates the CPU for ten seconds");
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    auto& settings = RecordingSettingsManager::instance();
+    settings.setShowPreview(false);
+    settings.setFrameRate(30);
+    settings.setWindowsGraphicsCapture(true);
+    settings.setNativeFrameEncoding(true);
+    settings.setAudioDevice({});
+    settings.setAudioSource(2); // Microphone and system audio, as in the hardware acceptance run.
+    FileSettingsManager::instance().saveAutoSaveRecordings(true);
+    FileSettingsManager::instance().saveRecordingPath(output.path());
+
+    QWidget target;
+    target.setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+    target.setScreen(QGuiApplication::primaryScreen());
+    target.showFullScreen();
+    QVERIFY(QTest::qWaitForWindowExposed(&target));
+
+    RecordingManager manager;
+    manager.prewarmRecordingControls();
+    QTest::qWait(2500);
+    QVERIFY(manager.m_standbyControlBar && manager.m_standbyControlBar->isReady());
+
+    using Clock = std::chrono::steady_clock;
+    const auto loadEnd = Clock::now() + std::chrono::seconds(10);
+    std::thread load([loadEnd] {
+        std::vector<std::thread> workers;
+        for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) {
+            workers.emplace_back([loadEnd] {
+                volatile unsigned value = 1;
+                while (Clock::now() < loadEnd) {
+                    for (int j = 0; j < 2000; ++j) value = value * 1664525u + 1013904223u;
+                }
+            });
+        }
+        for (auto& worker : workers) worker.join();
+    });
+    const auto joinLoad = qScopeGuard([&] { load.join(); });
+
+    QEventLoop loop;
+    QTimer heartbeat, timeout;
+    heartbeat.setTimerType(Qt::PreciseTimer);
+    heartbeat.setInterval(5);
+    QElapsedTimer interval;
+    constexpr auto guiBudget = std::chrono::milliseconds(50);
+    qint64 maxGapNs = 0;
+    bool measuring = false, started = false, saved = false;
+    QString failure;
+
+    // Windows can leave a precise Qt timer late while its GUI thread is
+    // asleep in MsgWaitForMultipleObjectsEx. Also time a real queued call
+    // from another thread. Keep at most one in flight to avoid a backlog.
+    std::atomic<bool> probeActive{false}, finishProbe{false}, pending{false};
+    Clock::duration maxDispatch{}, maxSubmissionGap{};
+    unsigned delivered = 0;
+    QObject probeTarget;
+    std::thread probe([&] {
+        auto previous = Clock::now();
+        while (!finishProbe.load()) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            const auto now = Clock::now();
+            if (probeActive.load()) {
+                maxSubmissionGap = std::max(maxSubmissionGap, now - previous);
+                if (!pending.exchange(true)) {
+                    QMetaObject::invokeMethod(&probeTarget, [&, now] {
+                        maxDispatch = std::max(maxDispatch, Clock::now() - now);
+                        ++delivered;
+                        pending = false;
+                    }, Qt::QueuedConnection);
+                }
+            }
+            previous = now;
+        }
+    });
+    connect(&heartbeat, &QTimer::timeout, &loop, [&] {
+        if (!measuring) return;
+        maxGapNs = qMax(maxGapNs, interval.nsecsElapsed());
+        interval.restart();
+        // Include the first event-loop turn after recordingStarted returns.
+        if (started) {
+            measuring = false;
+            probeActive = false;
+        }
+    });
+    connect(&manager, &RecordingManager::recordingStarted, &loop, [&] {
+        started = true;
+        QTimer::singleShot(1000, &manager, &RecordingManager::stopRecording);
+    });
+    connect(&manager, &RecordingManager::quickRecordingSaved, &loop, [&](const QString& path) {
+        saved = QFileInfo(path).size() > 0;
+        loop.quit();
+    });
+    connect(&manager, &RecordingManager::recordingError, &loop, [&](const QString& error) {
+        failure = error;
+        loop.quit();
+    });
+    connect(&timeout, &QTimer::timeout, &loop, &QEventLoop::quit);
+    timeout.setSingleShot(true);
+    timeout.start(60000);
+    heartbeat.start();
+    QTimer::singleShot(1200, &loop, [&] {
+        interval.start();
+        measuring = true;
+        probeActive = true;
+        manager.startScreenRecording(target.screen());
+    });
+    loop.exec();
+    finishProbe = true;
+    probe.join();
+    QVERIFY2(failure.isEmpty(), qPrintable(failure));
+    QVERIFY(started && saved && !measuring);
+    QVERIFY(delivered > 0);
+    using Milliseconds = std::chrono::duration<double, std::milli>;
+    qInfo() << "Windows startup maxima (ms): heartbeat" << maxGapNs / 1e6
+            << "posted event" << Milliseconds(maxDispatch).count()
+            << "probe thread interval" << Milliseconds(maxSubmissionGap).count();
+    QVERIFY2(maxSubmissionGap < guiBudget, "Probe thread missed the sampling budget under load");
+    QVERIFY2(maxDispatch < guiBudget, "GUI did not service a queued event within 50 ms");
+    QVERIFY2(std::chrono::nanoseconds(maxGapNs) < guiBudget, "GUI heartbeat interval reached 50 ms");
+}
+#endif
 
 void TestRecordingStartup::init()
 {
@@ -861,12 +1013,18 @@ void TestRecordingStartup::startRefusedWhenDiskIsFull()
 {
     RecordingSettingsManager::instance().setAudioEnabled(false);
     RecordingManager manager;
-    manager.m_freeBytesForPath = [](const QString&) { return qint64(10 * 1024 * 1024); };
+    QThread* guiThread = QThread::currentThread();
+    std::atomic<bool> queriedOffGui{false};
+    manager.m_freeBytesForPath = [&](const QString&) {
+        queriedOffGui = QThread::currentThread() != guiThread;
+        return qint64(10 * 1024 * 1024);
+    };
     prepare(manager);
     QSignalSpy errors(&manager, &RecordingManager::recordingError);
     manager.beginAsyncInitialization();
+    QTRY_COMPARE(errors.count(), 1);
     QCOMPARE(manager.state(), RecordingManager::State::Idle);
-    QCOMPARE(errors.count(), 1);
+    QVERIFY(queriedOffGui);
     QVERIFY(errors.first().first().toString().contains(QStringLiteral("Not enough free disk space")));
     QVERIFY(!manager.m_initTask);
 
@@ -877,8 +1035,33 @@ void TestRecordingStartup::startRefusedWhenDiskIsFull()
     prepare(unknown);
     QSignalSpy unknownErrors(&unknown, &RecordingManager::recordingError);
     unknown.beginAsyncInitialization();
-    QCOMPARE(unknownErrors.count(), 0);
+    QTRY_VERIFY(unknown.m_initTask || unknown.isRecording() || !unknownErrors.isEmpty());
+    for (const auto& error : unknownErrors)
+        QVERIFY(!error.first().toString().contains(QStringLiteral("Not enough free disk space")));
     unknown.cancelRecording();
+}
+
+void TestRecordingStartup::cancelledDiskCheckCannotStartRecording()
+{
+    RecordingManager manager;
+    prepare(manager);
+    auto entered = std::make_shared<QSemaphore>();
+    auto release = std::make_shared<QSemaphore>();
+    manager.m_freeBytesForPath = [entered, release](const QString&) {
+        entered->release();
+        release->tryAcquire(1, 5000);
+        return qint64(0);
+    };
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    manager.beginAsyncInitialization();
+    const bool started = entered->tryAcquire(1, 2000);
+    manager.cancelRecording();
+    release->release();
+    QVERIFY(started);
+    QTRY_VERIFY(manager.findChildren<QFutureWatcherBase*>().isEmpty());
+    QCOMPARE(manager.state(), RecordingManager::State::Idle);
+    QCOMPARE(errors.count(), 0);
+    QVERIFY(!manager.m_initTask);
 }
 
 void TestRecordingStartup::diskSamplesWarnAndStopSafely_data()
@@ -960,7 +1143,7 @@ void TestRecordingStartup::sessionManifestFollowsTheRecording()
     QTemporaryDir dir;
     const QString video = dir.filePath(QStringLiteral("SnapTray_Recording_s.mp4"));
     RecordingManager manager;
-    manager.beginSession(video, QSize(1920, 1080), true);
+    beginSession(manager, video, QSize(1920, 1080), true);
     QVERIFY(SnapTray::RecordingSession::hasSession(video));
     // Live: a scan (this or another SnapTray) must leave it alone.
     QVERIFY(RecordingManager::isSessionActive(video));
@@ -977,7 +1160,7 @@ void TestRecordingStartup::sessionManifestFollowsTheRecording()
     QVERIFY(SnapTray::RecordingSession::hasSession(video));
     QVERIFY(!RecordingManager::isSessionActive(video));
     // Saved or discarded: both go.
-    manager.beginSession(video, QSize(1920, 1080), false);
+    beginSession(manager, video, QSize(1920, 1080), false);
     manager.endSession(true);
     QVERIFY(!SnapTray::RecordingSession::hasSession(video));
 }
@@ -1004,7 +1187,7 @@ void TestRecordingStartup::finishedRecordingStaysRecoverable()
     }
     RecordingManager manager;
     manager.m_startSettings.showPreview = editMode;
-    manager.beginSession(video, QSize(16, 16), false);
+    beginSession(manager, video, QSize(16, 16), false);
     manager.m_state = RecordingManager::State::Encoding;
     QSignalSpy preview(&manager, &RecordingManager::previewRequested);
     manager.onEncodingFinished(true, video);
@@ -1048,7 +1231,7 @@ void TestRecordingStartup::quickModeSavesAndReportsTheFile()
     }
     RecordingManager manager;
     manager.m_startSettings.showPreview = false;
-    manager.beginSession(video, QSize(16, 16), false);
+    beginSession(manager, video, QSize(16, 16), false);
     manager.m_state = RecordingManager::State::Encoding;
     QSignalSpy quick(&manager, &RecordingManager::quickRecordingSaved);
     QSignalSpy stopped(&manager, &RecordingManager::recordingStopped);

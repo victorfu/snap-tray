@@ -78,6 +78,7 @@ private slots:
     // Result tests
     void testResultDefaultValues();
     void testResultCleanupNullPointers();
+    void pendingSessionProtectsManifestUntilAdoptedOrDiscarded();
     void testResultCleanupWithResources();
 
     // Signal tests
@@ -392,6 +393,27 @@ void TestRecordingInitTask::testResultDefaultValues()
     QVERIFY(result.gifEncoder == nullptr);
     QVERIFY(!result.usingNativeEncoder);
     QVERIFY(!result.captureEngineStarted);
+}
+
+void TestRecordingInitTask::pendingSessionProtectsManifestUntilAdoptedOrDiscarded()
+{
+    RecordingInitTask owner(createTestConfig());
+    auto& pending = owner.result();
+    pending.session.videoPath = m_tempDir->filePath("pending.mp4");
+    QVERIFY(pending.beginSession());
+    QVERIFY(SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+
+    RecordingInitTask contender(createTestConfig());
+    contender.result().session = pending.session;
+    QVERIFY(!contender.result().beginSession());
+    contender.discardResult();
+    QVERIFY(SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+
+    owner.cancel();
+    owner.discardResult();
+    QVERIFY(!SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+    QVERIFY(contender.result().beginSession());
+    contender.discardResult();
 }
 
 void TestRecordingInitTask::testResultCleanupNullPointers()

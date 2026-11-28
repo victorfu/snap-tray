@@ -9,6 +9,8 @@
 #include <QList>
 #include <qwindowdefs.h>
 #include <memory>
+#include <QLockFile>
+#include "recording/RecordingSession.h"
 
 #include "encoding/EncoderFactory.h"
 #include "capture/ICaptureEngine.h"
@@ -46,6 +48,7 @@ public:
         int audioChannels = 2;
         int audioBitsPerSample = 16;
         QString outputPath;
+        SnapTray::RecordingSessionInfo session;
         EncoderFactory::Format outputFormat = EncoderFactory::Format::MP4;
         QSize frameSize;
         int quality = 55;
@@ -74,6 +77,12 @@ public:
         std::unique_ptr<IVideoEncoder> nativeEncoder;
         std::unique_ptr<NativeGifEncoder> gifEncoder;
         std::unique_ptr<WebPAnimationEncoder> webpEncoder;
+
+        // The init worker owns the recovery files until the manager adopts
+        // a successful result. An abandoned result removes its own manifest.
+        SnapTray::RecordingSessionInfo session;
+        std::unique_ptr<QLockFile> sessionLock;
+        bool beginSession();
 
         bool usingNativeEncoder = false;
         bool fragmentedOutput = false;  // crash leaves a playable prefix
