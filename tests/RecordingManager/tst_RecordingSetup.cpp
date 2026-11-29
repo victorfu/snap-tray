@@ -901,6 +901,12 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 3)); // 1:1
     QCOMPARE(root->property("selW").toReal(), root->property("selH").toReal());
     QCOMPARE(root->property("selH").toReal(), 180.0);
+    const qreal minSide = root->property("minSide").toReal();
+    root->setProperty("selW", minSide);
+    root->setProperty("selH", minSide);
+    QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
+    QCOMPARE(root->property("selH").toReal(), minSide);
+    QVERIFY(qFuzzyCompare(root->property("selW").toReal() / minSide, 16.0 / 9.0));
     // Drawn past the edge: kept on this screen.
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 0));
     QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, root->width() - 50), Q_ARG(QVariant, 10),
