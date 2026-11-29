@@ -221,8 +221,7 @@ private:
                 plain[VK_CONTROL] = plain[VK_LCONTROL] = plain[VK_RCONTROL] = 0;
                 plain[VK_MENU] = plain[VK_LMENU] = plain[VK_RMENU] = 0;
                 const int letters = ToUnicodeEx(p.code, p.scan, plain.data(), chars, 16, 4, p.layout);
-                const auto points = letters > 0 ? QString::fromWCharArray(chars, letters).toUpper().toUcs4() : QList<uint>{};
-                if (points.size() == 1 && QChar::isPrint(points[0])) key = int(points[0]);
+                if (letters > 0) key = KeyCapturePolicy::printableKey(QString::fromWCharArray(chars, letters));
             }
             if (!key) continue;
             // Raw keys an input method composes are not the typed text (#210).

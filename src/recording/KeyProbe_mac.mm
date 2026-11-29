@@ -1,4 +1,5 @@
 #include "recording/KeyProbe.h"
+#include "recording/KeyTimeline.h"
 #import <Carbon/Carbon.h>
 #import <CoreGraphics/CoreGraphics.h>
 #include <mach/mach_time.h>
@@ -68,8 +69,7 @@ private:
         int key = 0;
         for (const auto& entry : namedKeys) if (entry.native == code) { key = entry.qt; break; }
         if (!key) {
-            const auto points = unmodifiedText(code).toUpper().toUcs4();
-            if (points.size() == 1 && QChar::isPrint(points[0])) key = int(points[0]);
+            key = KeyCapturePolicy::printableKey(unmodifiedText(code));
         }
         if (!key) return event;
         const auto flags = CGEventGetFlags(event);

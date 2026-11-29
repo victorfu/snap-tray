@@ -56,6 +56,8 @@ public:
 };
 
 namespace KeyCapturePolicy {
+// Qt key identity for one printable character from the keyboard layout.
+int printableKey(const QString& text);
 // Keys that are never text: Enter, Esc, Tab, Backspace, Delete, arrows,
 // Home/End/Page Up/Page Down, Insert, F1-F35, and the like.
 bool isNamedKey(int key);

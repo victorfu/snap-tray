@@ -56,6 +56,13 @@ const char* modeName(KeyRecordingMode mode)
 
 namespace KeyCapturePolicy {
 
+int printableKey(const QString& text)
+{
+    const auto points = text.toUcs4();
+    if (points.size() != 1 || !QChar::isPrint(points.front())) return 0;
+    return int(QChar::toUpper(points.front()));
+}
+
 bool isNamedKey(int key)
 {
     if (key >= Qt::Key_F1 && key <= Qt::Key_F35) return true;
