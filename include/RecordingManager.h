@@ -191,7 +191,8 @@ private:
     void transitionAudioSources(SnapTray::AudioSourceState from, SnapTray::AudioSourceState to);
     void configureAudioCapture();
     void finishAudioStart(bool success);
-    void beginAsyncInitialization();   // Start async initialization
+    void beginAsyncInitialization();
+    void initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes);   // Start async initialization
     void onInitializationComplete(const QSharedPointer<RecordingInitTask> &task,
                                   quint64 generation);   // Handle async init completion
     void startCaptureTimers();         // Start capture and duration timers
@@ -336,7 +337,7 @@ private:
     std::unique_ptr<class QLockFile> m_sessionLock;
     int m_sessionHeartbeat = 0;
     bool m_previewIsNewRecording = false;
-    void beginSession(const QString& videoPath, const QSize& frameSize, bool audioRequired);
+    SnapTray::RecordingSessionInfo makeSessionInfo(const QString& videoPath, const QSize& frameSize, bool audioRequired) const;
     void updateSession(SnapTray::RecordingSessionInfo::State state);
     void endSession(bool removeManifest);
     SnapTray::RecordingHealth::ClockCounters clockCountersLocked() const;
@@ -377,10 +378,9 @@ private:
     std::function<bool()> m_captureExcludesOverlays;
     // Free bytes on the volume holding `path`; replaced by tests.
     std::function<qint64(const QString&)> m_freeBytesForPath;
-    bool chooseIntermediateQuality(const QString& outputDirectory, const QSize& frameSize);
     // Whether this start records the high-quality intermediate; also stored in
     // m_recordedAsIntermediate. Without preview the disk is never queried.
-    bool decideIntermediateQuality(bool showPreview, const QString& outputDirectory, const QSize& frameSize);
+    bool decideIntermediateQuality(bool showPreview, qint64 freeBytes, const QSize& frameSize);
     bool m_recordedAsIntermediate = false;
     void warnAboutVisibleCaptureControls();
     QStringList m_startupAudioWarnings;

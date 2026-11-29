@@ -517,16 +517,20 @@ void WGCCaptureEngine::Private::repeatLoop(quint64 generationAtStart)
     // Windows Graphics Capture delivers nothing while the screen is static.
     // Sparse keep-alives bound encoder buffering; the encoder extends the
     // previous sample rather than converting every nominal frame interval.
-    std::unique_lock<std::mutex> wakeLock(repeaterMutex);
     quint64 seenPicture = pictureSerial.load(), settledPicture = 0;
     while (running && generation == generationAtStart) {
         const auto interval = seenPicture != settledPicture
             ? SnapTray::captureSettlingInterval(frameRate.load())
             : std::chrono::nanoseconds(SnapTray::kCaptureKeepAliveNs);
-        repeaterWake.wait_for(wakeLock, interval, [&] {
-            return refreshRequested.load() || pictureSerial.load() != seenPicture
-                || !running || generation != generationAtStart;
-        });
+        {
+            // requestFrame() runs on the GUI thread. Keep this lock out of
+            // texture readback, driver waits and direct frame callbacks.
+            std::unique_lock<std::mutex> wakeLock(repeaterMutex);
+            repeaterWake.wait_for(wakeLock, interval, [&] {
+                return refreshRequested.load() || pictureSerial.load() != seenPicture
+                    || !running || generation != generationAtStart;
+            });
+        }
         const bool refresh = refreshRequested.exchange(false);
         if (!refresh && pictureSerial.load() != seenPicture) {
             seenPicture = pictureSerial.load();
@@ -573,7 +577,7 @@ void WGCCaptureEngine::Private::emitFrame(const SnapTray::CapturedFrame &frame, 
         ++pictureSerial;
     }
     // Match the waiter's mutex after releasing emitMutex: this closes the
-    // predicate-to-wait gap without reversing repeatLoop's lock order.
+    // predicate-to-wait gap even when a picture arrives between waits.
     std::lock_guard<std::mutex> wakeLock(repeaterMutex);
     repeaterWake.notify_all();
 }

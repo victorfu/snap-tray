@@ -168,12 +168,11 @@ Item {
         z: 1
 
         // ── Recording indicator (animated circle) ──
-        Canvas {
-            id: indicatorCanvas
+        Item {
+            id: indicator
             objectName: "recordingIndicator"
             Layout.preferredWidth: ComponentTokens.recordingControlBarIndicatorSize
             Layout.preferredHeight: ComponentTokens.recordingControlBarIndicatorSize
-            renderStrategy: Canvas.Threaded
 
             property real gradientAngle: 0.0
             // One turn every eight seconds while recording.
@@ -196,44 +195,44 @@ Item {
                 target: root
                 function onDurationChanged() {
                     if (root.isPreparing || root.isPaused) return
-                    indicatorCanvas.gradientAngle =
-                        (indicatorCanvas.gradientAngle + indicatorCanvas.recordingStep) % 1
+                    indicator.gradientAngle =
+                        (indicator.gradientAngle + indicator.recordingStep) % 1
                 }
             }
 
-            onGradientAngleChanged: requestPaint()
-            // Pre-extract gradient RGB from tokens for Canvas rendering
-            readonly property color gradColor0: ComponentTokens.recordingBoundaryGradientStart
-            readonly property color gradColor1: ComponentTokens.recordingBoundaryGradientMid1
-            readonly property color gradColor2: ComponentTokens.recordingBoundaryGradientMid2
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                visible: root.isPreparing || root.isPaused
+                color: root.isPreparing ? Qt.rgba(180/255, 180/255, 180/255, 1)
+                                        : ComponentTokens.recordingBoundaryPaused
+                opacity: root.isPreparing ? (128 + 64 * Math.sin(indicator.gradientAngle * 2 * Math.PI)) / 255 : 1
+            }
 
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.reset()
-                ctx.clearRect(0, 0, width, height)
-                var cx = width / 2
-                var cy = height / 2
-                var rad = Math.min(cx, cy)
+            Canvas {
+                anchors.fill: parent
+                visible: !root.isPreparing && !root.isPaused
+                rotation: indicator.gradientAngle * 360
+                renderStrategy: Canvas.Immediate
 
-                if (root.isPreparing) {
-                    // Gray with sine pulse alpha: 128 ± 64
-                    var alpha = (128 + 64 * Math.sin(gradientAngle * 2 * Math.PI)) / 255
-                    ctx.fillStyle = Qt.rgba(180/255, 180/255, 180/255, alpha)
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, rad, 0, 2 * Math.PI)
-                    ctx.fill()
-                } else if (root.isPaused) {
-                    ctx.fillStyle = ComponentTokens.recordingBoundaryPaused
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, rad, 0, 2 * Math.PI)
-                    ctx.fill()
-                } else {
-                    // Conical gradient: blue → indigo → purple → blue
+                readonly property color gradColor0: ComponentTokens.recordingBoundaryGradientStart
+                readonly property color gradColor1: ComponentTokens.recordingBoundaryGradientMid1
+                readonly property color gradColor2: ComponentTokens.recordingBoundaryGradientMid2
+                onGradColor0Changed: requestPaint()
+                onGradColor1Changed: requestPaint()
+                onGradColor2Changed: requestPaint()
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.clearRect(0, 0, width, height)
+                    var cx = width / 2
+                    var cy = height / 2
+                    var rad = Math.min(cx, cy)
                     var c0r = gradColor0.r, c0g = gradColor0.g, c0b = gradColor0.b
                     var c1r = gradColor1.r, c1g = gradColor1.g, c1b = gradColor1.b
                     var c2r = gradColor2.r, c2g = gradColor2.g, c2b = gradColor2.b
                     var segments = 48
-                    var angleOffset = gradientAngle * 2 * Math.PI
                     for (var i = 0; i < segments; i++) {
                         var t = i / segments
                         var r, g, b
@@ -254,8 +253,8 @@ Item {
                             b = c2b + (c0b - c2b) * p3
                         }
 
-                        var startAngle = angleOffset + (i / segments) * 2 * Math.PI
-                        var endAngle = angleOffset + ((i + 1) / segments) * 2 * Math.PI
+                        var startAngle = (i / segments) * 2 * Math.PI
+                        var endAngle = ((i + 1) / segments) * 2 * Math.PI
 
                         ctx.fillStyle = Qt.rgba(r, g, b, 1.0)
                         ctx.beginPath()

@@ -74,7 +74,7 @@ private slots:
     void intermediateQualityFollowsFreeSpace();
     void previewRequestedCarriesIntermediateDecision_data();
     void previewRequestedCarriesIntermediateDecision();
-    void previewOffNeverQueriesDiskSpace();
+    void previewOffNeverSelectsIntermediateQuality();
     void blocksCaptureOnlyWhileRecordingWork();
 
 private:
@@ -852,15 +852,8 @@ void TestRecordingManagerLifecycle::intermediateQualityFollowsFreeSpace()
     QFETCH(int, expectWarnings);
     RecordingManager manager;
     manager.m_frameRate = 30;
-    QString queriedPath;
-    manager.m_freeBytesForPath = [&queriedPath, freeBytes](const QString& path) {
-        queriedPath = path;
-        return freeBytes;
-    };
     QSignalSpy warnings(&manager, &RecordingManager::recordingWarning);
-    const QString directory = QStringLiteral("C:/tmp/recordings");
-    QCOMPARE(manager.chooseIntermediateQuality(directory, QSize(1920, 1080)), expectIntermediate);
-    QCOMPARE(queriedPath, directory);
+    QCOMPARE(manager.decideIntermediateQuality(true, freeBytes, QSize(1920, 1080)), expectIntermediate);
     QCOMPARE(warnings.count(), expectWarnings);
     if (expectWarnings) {
         QCOMPARE(warnings.first().at(0).toString(), RecordingManager::tr(
@@ -887,11 +880,10 @@ void TestRecordingManagerLifecycle::previewRequestedCarriesIntermediateDecision(
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     m_manager->m_frameRate = 30;
-    m_manager->m_freeBytesForPath = [freeBytes](const QString&) { return freeBytes; };
     m_manager->m_startSettings.showPreview = true;
 
     // The decision beginAsyncInitialization() makes for a preview-on start...
-    QCOMPARE(m_manager->decideIntermediateQuality(true, dir.path(), QSize(1920, 1080)), expectIntermediate);
+    QCOMPARE(m_manager->decideIntermediateQuality(true, freeBytes, QSize(1920, 1080)), expectIntermediate);
 
     // ...reaches the preview when encoding finishes.
     QSignalSpy previewSpy(m_manager, &RecordingManager::previewRequested);
@@ -908,23 +900,17 @@ void TestRecordingManagerLifecycle::previewRequestedCarriesIntermediateDecision(
     m_manager->m_state = RecordingManager::State::Idle;
 }
 
-void TestRecordingManagerLifecycle::previewOffNeverQueriesDiskSpace()
+void TestRecordingManagerLifecycle::previewOffNeverSelectsIntermediateQuality()
 {
-    int seamCalls = 0;
     m_manager->m_frameRate = 30;
-    m_manager->m_freeBytesForPath = [&seamCalls](const QString&) {
-        ++seamCalls;
-        return qint64(0); // would warn if it were ever consulted
-    };
     m_manager->m_startSettings.showPreview = false;
     m_manager->m_recordedAsIntermediate = true;
     QSignalSpy warnings(m_manager, &RecordingManager::recordingWarning);
 
     // The same call beginAsyncInitialization() makes when building the init config.
     QCOMPARE(m_manager->decideIntermediateQuality(m_manager->m_startSettings.showPreview,
-                                                  QStringLiteral("C:/tmp/recordings"), QSize(1920, 1080)),
+                                                  0, QSize(1920, 1080)),
              false);
-    QCOMPARE(seamCalls, 0);
     QCOMPARE(warnings.count(), 0);
     QVERIFY(!m_manager->m_recordedAsIntermediate);
 }
