@@ -6,6 +6,10 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
+### Changed
+
+- Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.
+
 ## [1.0.74] - 2026-11-21
 
 ### Fixed

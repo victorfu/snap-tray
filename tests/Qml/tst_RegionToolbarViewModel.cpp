@@ -118,7 +118,6 @@ void tst_RegionToolbarViewModel::buttonsCarryGroups()
     QCOMPARE(groupById.value(int(ToolId::Arrow)), int(ToolbarGroup::Draw));
     QCOMPARE(groupById.value(int(ToolId::EmojiSticker)), int(ToolbarGroup::Draw));
     QCOMPARE(groupById.value(int(ToolId::Undo)), int(ToolbarGroup::Assist));
-    QCOMPARE(groupById.value(int(ToolId::MultiRegion)), int(ToolbarGroup::Assist));
     QCOMPARE(groupById.value(int(ToolId::Pin)), int(ToolbarGroup::Finish));
     QCOMPARE(groupById.value(int(ToolId::Copy)), int(ToolbarGroup::Finish));
 }
@@ -126,14 +125,13 @@ void tst_RegionToolbarViewModel::buttonsCarryGroups()
 void tst_RegionToolbarViewModel::collapsePriorityOrder()
 {
     QVERIFY(toolbarCollapsePriority(ToolId::QRCode) < toolbarCollapsePriority(ToolId::OCR));
-    QVERIFY(toolbarCollapsePriority(ToolId::OCR) < toolbarCollapsePriority(ToolId::MultiRegion));
-    QVERIFY(toolbarCollapsePriority(ToolId::MultiRegion) < toolbarCollapsePriority(ToolId::EmojiSticker));
+    QVERIFY(toolbarCollapsePriority(ToolId::OCR) < toolbarCollapsePriority(ToolId::EmojiSticker));
     QVERIFY(toolbarCollapsePriority(ToolId::EmojiSticker) < toolbarCollapsePriority(ToolId::StepBadge));
     QVERIFY(toolbarCollapsePriority(ToolId::StepBadge) < toolbarCollapsePriority(ToolId::Eraser));
     QVERIFY(toolbarCollapsePriority(ToolId::Eraser) < toolbarCollapsePriority(ToolId::Mosaic));
     QVERIFY(toolbarCollapsePriority(ToolId::Mosaic) < toolbarCollapsePriority(ToolId::Text));
     for (ToolId id : {ToolId::Copy, ToolId::Save, ToolId::Pin, ToolId::Undo, ToolId::Redo,
-                      ToolId::Cancel, ToolId::Exit, ToolId::MultiRegionDone})
+                      ToolId::Cancel, ToolId::Exit})
         QCOMPARE(toolbarCollapsePriority(id), kNeverCollapse);
 }
 

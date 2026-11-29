@@ -15,19 +15,16 @@
 #include "qml/QmlFloatingSubToolbar.h"
 #include "qml/QmlFloatingToolbar.h"
 #include "qml/PinToolOptionsViewModel.h"
-#include "qml/RegionToolbarViewModel.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
-class tst_RegionSelectorMultiRegionSubToolbar : public QObject
+class tst_RegionSelectorSubToolbar : public QObject
 {
     Q_OBJECT
 
 private slots:
-    void testMarkerTextCacheIsSingleRegionOnly();
+    void testMarkerTextCacheFollowsOcrAvailability();
     void initTestCase();
-    void testToolbarToggleHidesSubToolbarInMultiRegionMode();
-    void testBeginReplaceHidesStaleSubToolbar();
     void testCompletedSelectionReopensHiddenSubToolbar();
     void testSubToolbarFollowsNativeToolbarMoveAtBottom();
     void testWheelDoesNotAdjustWidthWithoutCompletedSelection();
@@ -35,7 +32,7 @@ private slots:
     void testStepBadgeSizeStartsSavedAndWheelStopsAtEnds();
 };
 
-void tst_RegionSelectorMultiRegionSubToolbar::testSubToolbarFollowsNativeToolbarMoveAtBottom()
+void tst_RegionSelectorSubToolbar::testSubToolbarFollowsNativeToolbarMoveAtBottom()
 {
     RegionSelector selector;
     const QRect available = QGuiApplication::primaryScreen()->availableGeometry();
@@ -62,7 +59,7 @@ void tst_RegionSelectorMultiRegionSubToolbar::testSubToolbarFollowsNativeToolbar
     QVERIFY(available.contains(selector.m_qmlSubToolbar->geometry()));
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::testMarkerTextCacheIsSingleRegionOnly()
+void tst_RegionSelectorSubToolbar::testMarkerTextCacheFollowsOcrAvailability()
 {
     AnnotationSettingsManager::instance().saveMarkerTextSnap(false);
     const auto cleanup = qScopeGuard([] { AnnotationSettingsManager::instance().saveMarkerTextSnap(false); });
@@ -86,68 +83,21 @@ void tst_RegionSelectorMultiRegionSubToolbar::testMarkerTextCacheIsSingleRegionO
     OCRResult result; result.success = true; result.blocks = {{"text",{.1,.2,.5,.1},-1}};
     callback(result);
     QVERIFY(selector.m_toolManager->context()->markerTextLines());
-    selector.m_inputState.multiRegionMode = true;
-    selector.syncMarkerTextSnap();
-    QVERIFY(!selector.m_toolOptionsViewModel->markerTextSnapAvailable());
-    QVERIFY(!selector.m_toolManager->context()->markerTextLines());
-    selector.m_inputState.multiRegionMode = false;
     selector.m_markerTextSnapSupported = false; // Linux / unavailable native OCR
     selector.syncMarkerTextSnap();
     QVERIFY(!selector.m_toolOptionsViewModel->markerTextSnapAvailable());
+    QVERIFY(!selector.m_toolManager->context()->markerTextLines());
     QCOMPARE(requests,1);
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::initTestCase()
+void tst_RegionSelectorSubToolbar::initTestCase()
 {
     if (QGuiApplication::screens().isEmpty()) {
         QSKIP("No screens available for RegionSelector floating UI tests in this environment.");
     }
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::testToolbarToggleHidesSubToolbarInMultiRegionMode()
-{
-    RegionSelector selector;
-
-    selector.m_inputState.currentTool = ToolId::Arrow;
-    selector.m_inputState.showSubToolbar = true;
-    selector.m_toolOptionsViewModel->showForTool(static_cast<int>(ToolId::Arrow));
-    QVERIFY(selector.m_toolOptionsViewModel->hasContent());
-
-    selector.handleToolbarClick(ToolId::MultiRegion);
-
-    QVERIFY(selector.m_inputState.multiRegionMode);
-    QVERIFY(!selector.m_inputState.showSubToolbar);
-    QVERIFY(!selector.m_toolOptionsViewModel->hasContent());
-
-    const QVariantList buttons = selector.m_toolbarViewModel->buttons();
-    QCOMPARE(buttons.size(), 2);
-    QCOMPARE(buttons.at(0).toMap().value(QStringLiteral("id")).toInt(),
-             static_cast<int>(ToolId::MultiRegionDone));
-    QCOMPARE(buttons.at(1).toMap().value(QStringLiteral("id")).toInt(),
-             static_cast<int>(ToolId::Cancel));
-}
-
-void tst_RegionSelectorMultiRegionSubToolbar::testBeginReplaceHidesStaleSubToolbar()
-{
-    RegionSelector selector;
-
-    selector.setMultiRegionMode(true);
-    selector.m_multiRegionManager->addRegion(QRect(20, 30, 120, 90));
-
-    selector.m_inputState.currentTool = ToolId::Arrow;
-    selector.m_inputState.showSubToolbar = true;
-    selector.m_toolOptionsViewModel->showForTool(static_cast<int>(ToolId::Arrow));
-    QVERIFY(selector.m_toolOptionsViewModel->hasContent());
-
-    selector.beginMultiRegionReplace(0);
-
-    QCOMPARE(selector.m_inputState.replaceTargetIndex, 0);
-    QCOMPARE(selector.m_inputState.currentTool, ToolId::Selection);
-    QVERIFY(!selector.m_inputState.showSubToolbar);
-    QVERIFY(!selector.m_toolOptionsViewModel->hasContent());
-}
-
-void tst_RegionSelectorMultiRegionSubToolbar::testCompletedSelectionReopensHiddenSubToolbar()
+void tst_RegionSelectorSubToolbar::testCompletedSelectionReopensHiddenSubToolbar()
 {
     RegionSelector selector;
 
@@ -168,7 +118,7 @@ void tst_RegionSelectorMultiRegionSubToolbar::testCompletedSelectionReopensHidde
     QVERIFY(selector.m_qmlSubToolbar->isVisible());
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::testWheelDoesNotAdjustWidthWithoutCompletedSelection()
+void tst_RegionSelectorSubToolbar::testWheelDoesNotAdjustWidthWithoutCompletedSelection()
 {
     RegionSelector selector;
 
@@ -193,7 +143,7 @@ void tst_RegionSelectorMultiRegionSubToolbar::testWheelDoesNotAdjustWidthWithout
     QCOMPARE(selector.m_toolOptionsViewModel->currentWidth(), 5);
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::testMosaicWheelDoesNotAdjustWidthWithCompletedSelection()
+void tst_RegionSelectorSubToolbar::testMosaicWheelDoesNotAdjustWidthWithCompletedSelection()
 {
     RegionSelector selector;
 
@@ -219,7 +169,7 @@ void tst_RegionSelectorMultiRegionSubToolbar::testMosaicWheelDoesNotAdjustWidthW
     QVERIFY(!event.isAccepted());
 }
 
-void tst_RegionSelectorMultiRegionSubToolbar::testStepBadgeSizeStartsSavedAndWheelStopsAtEnds()
+void tst_RegionSelectorSubToolbar::testStepBadgeSizeStartsSavedAndWheelStopsAtEnds()
 {
     auto& annotationSettings = AnnotationSettingsManager::instance();
     const StepBadgeSize previous = annotationSettings.loadStepBadgeSize();
@@ -249,5 +199,5 @@ void tst_RegionSelectorMultiRegionSubToolbar::testStepBadgeSizeStartsSavedAndWhe
     QCOMPARE(annotationSettings.loadStepBadgeSize(), StepBadgeSize::Medium);
 }
 
-QTEST_MAIN(tst_RegionSelectorMultiRegionSubToolbar)
-#include "tst_MultiRegionSubToolbar.moc"
+QTEST_MAIN(tst_RegionSelectorSubToolbar)
+#include "tst_SubToolbar.moc"

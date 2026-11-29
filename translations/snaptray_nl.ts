@@ -588,12 +588,6 @@
         <translation>Opnamegeschiedenis opnieuw afspelen</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Modus voor meerdere gebieden wisselen</translation>
-    </message>
-    <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
@@ -1783,33 +1777,6 @@ Bestandsgrootte: %3</translation>
         <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
         <source>Hover to measure. Values are image estimates.</source>
         <translation>Beweeg de aanwijzer om te meten. Waarden zijn schattingen uit de afbeelding.</translation>
-    </message>
-</context>
-<context>
-    <name>MultiRegionListPanel</name>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Gebieden</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Gebied %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Vervangen</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Verwijderen</translation>
     </message>
 </context>
 <context>
@@ -7072,29 +7039,9 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 gebied</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 gebieden</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="3954" />
         <source>Please wait for auto-blur to finish</source>
         <translation>Wacht tot automatisch vervagen klaar is</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Fout</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Kan gebieden niet samenvoegen. Probeer het opnieuw.</translation>
     </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
@@ -8510,16 +8457,6 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <location filename="../src/tools/ToolRegistry.cpp" line="339" />
         <source>Exit</source>
         <translation>Afsluiten</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Meervoudige gebiedsopname</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Meervoudige gebiedsopname voltooien</translation>
     </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="0" />

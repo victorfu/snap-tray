@@ -76,7 +76,7 @@ struct RegionLayoutState {
 };
 
 /**
- * @brief Manages the Region Layout Mode for repositioning regions in multi-region captures.
+ * @brief Manages the Region Layout Mode for repositioning images in merged pins.
  *
  * This class handles:
  * - Layout mode lifecycle (enter/exit)

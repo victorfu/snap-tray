@@ -588,12 +588,6 @@
         <translation>Aufnahmeverlauf erneut abspielen</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Mehrbereichsmodus umschalten</translation>
-    </message>
-    <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
@@ -1783,33 +1777,6 @@ Dateigröße: %3</translation>
         <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
         <source>Hover to measure. Values are image estimates.</source>
         <translation>Zum Messen mit dem Zeiger darüberfahren. Werte sind Schätzungen aus dem Bild.</translation>
-    </message>
-</context>
-<context>
-    <name>MultiRegionListPanel</name>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Bereiche</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Bereich %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Ersetzen</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Löschen</translation>
     </message>
 </context>
 <context>
@@ -7072,29 +7039,9 @@ Audio wird bei GIF-Aufnahmen nicht unterstützt.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 Bereich</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 Bereiche</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="3954" />
         <source>Please wait for auto-blur to finish</source>
         <translation>Bitte warten, bis die automatische Unschärfe abgeschlossen ist</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Fehler</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Bereiche konnten nicht zusammengeführt werden. Bitte erneut versuchen.</translation>
     </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
@@ -8510,16 +8457,6 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <location filename="../src/tools/ToolRegistry.cpp" line="339" />
         <source>Exit</source>
         <translation>Beenden</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Mehrbereichsaufnahme</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Mehrbereichsaufnahme abschließen</translation>
     </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="0" />

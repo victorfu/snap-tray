@@ -305,15 +305,6 @@ class DesignSystem : public QObject
     Q_PROPERTY(QColor captureOverlayIconDimmed READ captureOverlayIconDimmed CONSTANT)
     Q_PROPERTY(QColor captureOverlayControlHoverBg READ captureOverlayControlHoverBg CONSTANT)
 
-    // Multi-region list panel
-    Q_PROPERTY(QColor captureOverlayListItemHover READ captureOverlayListItemHover CONSTANT)
-    Q_PROPERTY(QColor captureOverlayListItemActive READ captureOverlayListItemActive CONSTANT)
-    Q_PROPERTY(QColor captureOverlayListButtonBg READ captureOverlayListButtonBg CONSTANT)
-    Q_PROPERTY(QColor captureOverlayListButtonHover READ captureOverlayListButtonHover CONSTANT)
-    Q_PROPERTY(QColor captureOverlaySliderTrack READ captureOverlaySliderTrack CONSTANT)
-    Q_PROPERTY(QColor captureOverlaySliderFill READ captureOverlaySliderFill CONSTANT)
-    Q_PROPERTY(QColor captureOverlaySliderKnob READ captureOverlaySliderKnob CONSTANT)
-
     // ====================================================================
     // Semantic: Icon overlay (theme-dependent)
     // ====================================================================
@@ -860,13 +851,6 @@ public:
     QColor captureOverlayIconActive() const;
     QColor captureOverlayIconDimmed() const;
     QColor captureOverlayControlHoverBg() const;
-    QColor captureOverlayListItemHover() const;
-    QColor captureOverlayListItemActive() const;
-    QColor captureOverlayListButtonBg() const;
-    QColor captureOverlayListButtonHover() const;
-    QColor captureOverlaySliderTrack() const;
-    QColor captureOverlaySliderFill() const;
-    QColor captureOverlaySliderKnob() const;
 
     // -- Semantic: Icon overlay (theme-dependent) -------------------------
     QColor iconColor() const;

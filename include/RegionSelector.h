@@ -37,7 +37,6 @@
 #include "region/UpdateThrottler.h"
 #include "region/TextAnnotationEditor.h"
 #include "region/ShapeAnnotationEditor.h"
-#include "region/MultiRegionManager.h"
 #include "region/RegionInputState.h"
 #include "settings/RegionCaptureSettingsManager.h"
 
@@ -84,7 +83,6 @@ class CaptureChromeWindow;
 class AnnotationContext;
 class CaptureShortcutHintsOverlay;
 class RegionControlViewModel;
-class MultiRegionListViewModel;
 namespace SnapTray { class QmlToast; }
 
 // ShapeType and ShapeFillMode are defined in annotations/ShapeAnnotation.h
@@ -93,7 +91,7 @@ class RegionSelector : public QWidget, public AnnotationHostAdapter
 {
     Q_OBJECT
 
-    friend class tst_RegionSelectorMultiRegionSubToolbar;
+    friend class tst_RegionSelectorSubToolbar;
     friend class tst_RegionSelectorTransientUiCancelGuard;
     friend class TestRegionSelectorStyleSync;
     friend class RegionSelectorTestAccess;
@@ -138,9 +136,6 @@ public:
     // Ensure cursor is set to CrossCursor (called after show and on focus/enter events)
     void ensureCrossCursor();
 
-    // Multi-region capture access (for CaptureManager)
-    bool isMultiRegionCapture() const;
-    MultiRegionManager* multiRegionManager() const { return m_multiRegionManager; }
     const QPixmap& backgroundPixmap() const { return m_backgroundPixmap; }
 signals:
     void regionSelected(const QPixmap &screenshot, const QPoint &globalPosition, const QRect &globalRect);
@@ -233,9 +228,6 @@ private:
     WindowDetector::QueryMode effectiveWindowDetectionQueryMode(
         const QPoint &localPos,
         WindowDetector::QueryMode requestedMode) const;
-    void setMultiRegionMode(bool enabled);
-    void completeMultiRegionCapture();
-    void cancelMultiRegionCapture();
     void copyToClipboard();
     void saveToFile();
     void finishSelection();
@@ -247,11 +239,10 @@ private:
     void setToolCursor();
     void hideShortcutHints();
     void positionRegionControlPanel();
-    void positionMultiRegionListPanel();
     void hideSelectionFloatingUi(bool preserveToolState);
     void updateCompletedSelectionDragUiSuppression();
     bool completedSelectionDragUiSuppressed() const;
-    void applyCanvasGeometry(const QSize& logicalSize);
+    void applyCanvasGeometry(const QSize& logicalSize, const QPoint& canvasOffset = {});
     void maybeDismissShortcutHintsAfterSelectionCompleted();
     void updateShortcutHintsHoverVisibilityDuringSelection(const QPoint& localPos);
     void syncMagnifierEnabledFromSettings();
@@ -280,8 +271,6 @@ private:
     std::optional<HistoryCaptureSnapshot> makeHistoryCaptureSnapshot(
         const QDateTime& createdAt = QDateTime::currentDateTime()) const;
     void submitPendingHistorySubmission(PendingHistorySubmission submission);
-    QRect currentHistorySelectionRect() const;
-    QVector<MultiRegionManager::Region> currentHistoryCaptureRegions() const;
     QPixmap capturePlainSelectionPixmap() const;
     QImage capturePlainSelectionImage() const;
     void applyCaptureContext(const SelectorCaptureContext& context);
@@ -300,9 +289,6 @@ private:
     void clearPreservedSelection();
     void finishPreservedSelection();
     void refreshWindowDetectorForCurrentScreen();
-    void refreshMultiRegionListPanel();
-    void beginMultiRegionReplace(int index);
-    void cancelMultiRegionReplace(bool restoreSelection);
     void syncRegionSubToolbar(bool refreshContent);
     void resetInitialRevealState();
     void beginInitialRevealPreparation(WindowDetector::QueryMode initialQueryMode);
@@ -386,6 +372,7 @@ private:
     quint64 m_postCaptureSaveCopyRequest = 0;
     RegionInputState m_inputState;
     QPointer<QScreen> m_currentScreen;
+    QPoint m_canvasOffset;
 
     // Selection state manager
     SelectionStateManager *m_selectionManager;
@@ -581,10 +568,10 @@ private:
         ScreenshotOrigin origin;
         QPixmap backgroundPixmap;
         QRect selectionRect;
-        QVector<MultiRegionManager::Region> captureRegions;
         QByteArray annotationsJson;
         qreal devicePixelRatio = 1.0;
         QSize canvasLogicalSize;
+        QPoint canvasOffset;
         int cornerRadius = 0;
         int maxEntries = 20;
         QDateTime createdAt;
@@ -598,11 +585,10 @@ private:
     struct HistoryLiveSlot {
         bool valid = false;
         QSize canvasLogicalSize;
+        QPoint canvasOffset;
         QPixmap backgroundPixmap;
         qreal devicePixelRatio = 1.0;
         QRect selectionRect;
-        bool multiRegionMode = false;
-        QVector<MultiRegionManager::Region> multiRegions;
         QByteArray annotationsJson;
         int cornerRadius = 0;
         QString windowTitle;
@@ -627,12 +613,6 @@ private:
     std::unique_ptr<SnapTray::QmlOverlayPanel> m_regionControlPanel;
     int m_cornerRadius = 0;  // Current corner radius in logical pixels
 
-    // Multi-region capture
-    MultiRegionManager* m_multiRegionManager = nullptr;       // Qt parent owns lifetime
-    MultiRegionListViewModel* m_multiRegionListViewModel = nullptr;
-    std::unique_ptr<SnapTray::QmlOverlayPanel> m_multiRegionListPanel;
-    QRect m_replaceOriginalRect;
-    bool m_multiRegionListRefreshPending = false;
 
     // Quick Pin mode (select region and pin immediately, skip toolbar)
     bool m_quickPinMode = false;

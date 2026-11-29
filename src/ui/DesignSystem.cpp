@@ -374,13 +374,6 @@ QColor DesignSystem::captureOverlayIconNormal() const     { return QColor(224, 2
 QColor DesignSystem::captureOverlayIconActive() const     { return primaryPurple(); }
 QColor DesignSystem::captureOverlayIconDimmed() const     { return QColor(224, 224, 238, 102); }
 QColor DesignSystem::captureOverlayControlHoverBg() const { return QColor(255, 255, 255, 20); }
-QColor DesignSystem::captureOverlayListItemHover() const  { return QColor(255, 255, 255, 15); }
-QColor DesignSystem::captureOverlayListItemActive() const { return QColor(255, 255, 255, 25); }
-QColor DesignSystem::captureOverlayListButtonBg() const   { return QColor(255, 255, 255, 20); }
-QColor DesignSystem::captureOverlayListButtonHover() const { return QColor(255, 255, 255, 38); }
-QColor DesignSystem::captureOverlaySliderTrack() const     { return QColor(255, 255, 255, 40); }
-QColor DesignSystem::captureOverlaySliderFill() const      { return QColor(108, 92, 231); }  // primaryPurple
-QColor DesignSystem::captureOverlaySliderKnob() const      { return QColor(255, 255, 255); }
 
 // ============================================================================
 // Semantic: Icon overlay (theme-dependent)

@@ -174,7 +174,7 @@ private slots:
     void testCompactDimensionLabelNeverCoversSelectionNearEdges_data();
     void testCompactDimensionLabelNeverCoversSelectionNearEdges();
     void testCompactDimensionLabelAtLeftEdgeMovesRight();
-    void testMultiRegionDimensionLabelNeverCoversSmallSelectionNearEdges();
+    void testDetectedWindowDimensionLabelNeverCoversSmallWindowNearEdges();
     void testFractionalDprPartialBackgroundRepaintMatchesFullPaint();
     void testFractionalDprSelectionTransitionNeedsFullRepaint();
     void testPencilPreviewExtendsBeyondDetachedAnnotationViewport();
@@ -570,7 +570,7 @@ void tst_RegionPainterChrome::testCompactDimensionLabelAtLeftEdgeMovesRight()
     QVERIFY(panelRect.left() - selectionRect.right() >= 8);
 }
 
-void tst_RegionPainterChrome::testMultiRegionDimensionLabelNeverCoversSmallSelectionNearEdges()
+void tst_RegionPainterChrome::testDetectedWindowDimensionLabelNeverCoversSmallWindowNearEdges()
 {
     QWidget hostWidget;
     hostWidget.resize(kHostRect.size());

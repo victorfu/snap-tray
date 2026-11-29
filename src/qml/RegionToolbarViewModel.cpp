@@ -29,7 +29,7 @@ void RegionToolbarViewModel::buildButtonList()
 
         auto options = defaultToolButtonOptions(toolId);
         // Group boundaries (ToolbarTraits) supply the separators; OCR keeps the
-        // sub-block break inside Assist (Undo/Redo | OCR/QR/Multi-Region).
+        // sub-block break inside Assist (Undo/Redo | OCR/QR).
         options.separatorBefore = (toolId == ToolId::OCR);
         options.isAction = (toolId == ToolId::Pin
                             || toolId == ToolId::Save
@@ -39,35 +39,6 @@ void RegionToolbarViewModel::buildButtonList()
     }
 
     setButtons(std::move(buttons));
-}
-
-void RegionToolbarViewModel::buildMultiRegionButtonList()
-{
-    QVariantList buttons;
-
-    // Multi-region mode: only Done and Cancel
-    ToolButtonOptions doneOptions;
-    doneOptions.isAction = true;
-    buttons.append(buildToolButtonEntry(ToolId::MultiRegionDone, doneOptions));
-
-    ToolButtonOptions cancelOptions;
-    cancelOptions.isCancel = true;
-    buttons.append(buildToolButtonEntry(ToolId::Cancel, cancelOptions));
-
-    setButtons(std::move(buttons));
-}
-
-void RegionToolbarViewModel::setMultiRegionMode(bool enabled)
-{
-    if (m_multiRegionMode == enabled) {
-        return;
-    }
-    m_multiRegionMode = enabled;
-    if (enabled) {
-        buildMultiRegionButtonList();
-    } else {
-        buildButtonList();
-    }
 }
 
 void RegionToolbarViewModel::handleButtonClicked(int buttonId)
@@ -91,8 +62,6 @@ void RegionToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::Pin):              emit pinClicked(); break;
     case static_cast<int>(ToolId::Save):             emit saveClicked(); break;
     case static_cast<int>(ToolId::Copy):             emit copyClicked(); break;
-    case static_cast<int>(ToolId::MultiRegion):      emit multiRegionToggled(); break;
-    case static_cast<int>(ToolId::MultiRegionDone):  emit multiRegionDoneClicked(); break;
     default: break;
     }
 }

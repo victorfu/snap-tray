@@ -135,8 +135,7 @@ void TestToolRegistry::testIsActionTool_ActionTools()
         ToolId::Undo, ToolId::Redo, ToolId::Clear,
         ToolId::Cancel, ToolId::OCR, ToolId::QRCode,
         ToolId::Pin, ToolId::Save,
-        ToolId::Copy, ToolId::Exit, ToolId::Beautify,
-        ToolId::MultiRegion, ToolId::MultiRegionDone
+        ToolId::Copy, ToolId::Exit, ToolId::Beautify
     };
 
     for (ToolId id : actionTools) {
@@ -224,12 +223,11 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
     QVERIFY(tools.contains(ToolId::OCR));
 #endif
     QVERIFY(tools.contains(ToolId::QRCode));
-    QVERIFY(tools.contains(ToolId::MultiRegion));
     QVERIFY(tools.contains(ToolId::Save));
     QVERIFY(tools.contains(ToolId::Copy));
 
     const int pinIndex = tools.indexOf(ToolId::Pin);
-    QVERIFY(pinIndex >= 0);
+    QCOMPARE(pinIndex, tools.indexOf(ToolId::QRCode) + 1);
     QCOMPARE(tools.at(pinIndex + 1), ToolId::Save);
     QCOMPARE(tools.at(pinIndex + 2), ToolId::Copy);
 }
@@ -292,7 +290,6 @@ void TestToolRegistry::testGetToolsForToolbar_PinWindow()
     // PinWindow toolbar should not expose capture-only actions.
     QVERIFY(!tools.contains(ToolId::Selection));
     QVERIFY(!tools.contains(ToolId::Cancel));
-    QVERIFY(!tools.contains(ToolId::MultiRegion));
 
     const int beautifyIndex = tools.indexOf(ToolId::Beautify);
     const int cropIndex = tools.indexOf(ToolId::Crop);

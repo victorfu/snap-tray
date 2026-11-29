@@ -3,7 +3,7 @@ last_modified_at: 2026-10-20
 layout: docs
 title: 영역 캡처
 seo_title: "SnapTray 영역 캡처: 정밀 스크린샷 및 돋보기"
-description: 돋보기, 창 감지, 다중 영역 지원, 내보내기 동작이 포함된 정밀 영역 선택.
+description: 돋보기, 창 감지, 내보내기 동작이 포함된 정밀 영역 선택.
 permalink: /ko/docs/region-capture/
 lang: ko
 route_key: docs_region_capture
@@ -52,10 +52,6 @@ doc_order: 1
 
 우클릭하거나 `Esc`를 눌러 현재 선택을 취소합니다.
 
-## 다중 영역 워크플로
-
-`M`을 눌러 다중 영역 캡처 모드를 전환합니다. 여러 영역을 수집한 후 합쳐서 또는 개별적으로 내보낼 수 있습니다.
-
 ## 선택 후 동작
 
 선택이 완료되면 툴바에서 다음 동작을 사용할 수 있습니다.
@@ -72,7 +68,6 @@ doc_order: 1
 | 영역 캡처 시작 | `F2` |
 | 커서 아래 색상 코드 복사 (돋보기 모드 활성 시) | `C` |
 | 종횡비 고정 | `Shift` 누르기 |
-| 다중 영역 전환 | `M` |
 | 취소 | `Esc` |
 
 ## 다음 단계

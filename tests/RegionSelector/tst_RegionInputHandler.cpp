@@ -293,11 +293,9 @@ void tst_RegionInputHandler::testBoundarySnapExcludedModes()
     QImage image(400,400,QImage::Format_RGB32);image.fill(Qt::black);
     {QPainter p(&image);p.fillRect(100,0,300,400,Qt::white);}
     m_handler->setBoundarySnapSource(image,1);
-    for (int mode=0;mode<4;++mode) {
-        m_state.multiRegionMode=mode==0;
-        m_state.replaceTargetIndex=mode==1 ? 0 : -1;
-        m_handler->setBoundarySnapAllowed(mode!=2); // history
-        m_selectionManager->setAspectRatio(mode==3 ? 1.0 : 0);
+    for (bool historyMode : {false, true}) {
+        m_handler->setBoundarySnapAllowed(!historyMode);
+        m_selectionManager->setAspectRatio(historyMode ? 0.0 : 1.0);
         const QRect original(20,20,77,80);
         m_selectionManager->setSelectionRect(original);
         m_selectionManager->startResize(QPoint(96,60),SelectionStateManager::ResizeHandle::Right);
@@ -357,20 +355,17 @@ void tst_RegionInputHandler::testReleaseAppliesFinalSelectionPoint_data()
 {
     QTest::addColumn<bool>("detected");
     QTest::addColumn<bool>("moved");
-    QTest::addColumn<bool>("multi");
     QTest::addColumn<bool>("floating");
-    for (int flags = 0; flags < 16; ++flags)
+    for (int flags = 0; flags < 8; ++flags)
         QTest::newRow(qPrintable(QString::number(flags)))
-            << bool(flags & 1) << bool(flags & 2) << bool(flags & 4) << bool(flags & 8);
+            << bool(flags & 1) << bool(flags & 2) << bool(flags & 4);
 }
 
 void tst_RegionInputHandler::testReleaseAppliesFinalSelectionPoint()
 {
     QFETCH(bool, detected);
     QFETCH(bool, moved);
-    QFETCH(bool, multi);
     QFETCH(bool, floating);
-    m_state.multiRegionMode = multi;
     m_state.hasDetectedWindow = detected;
     m_state.highlightedWindowRect = detected ? QRect(50, 50, 400, 300) : QRect();
     QSignalSpy finished(m_handler, &RegionInputHandler::selectionFinished);

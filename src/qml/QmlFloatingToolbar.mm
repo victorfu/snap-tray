@@ -463,8 +463,7 @@ void QmlFloatingToolbar::setupConnections()
     connectOrWarn(SIGNAL(overflowRequested(double,double,double,double)),
                   SLOT(onOverflowRequested(double,double,double,double)), "overflowRequested");
     if (auto* vm = qobject_cast<ToolbarViewModelBase*>(m_viewModel)) {
-        // The active tool never collapses, and the button set can change
-        // (multi-region mode), so both re-run the last layout.
+        // Recompute overflow when the active tool or available buttons change.
         auto relayout = [this] {
             if (!m_overflowBounds.isEmpty()) applyOverflowLayout(m_overflowBounds);
         };

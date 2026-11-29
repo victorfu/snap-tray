@@ -28,7 +28,6 @@ class EmojiStickerAnnotation;
 class ShapeAnnotation;
 class ArrowAnnotation;
 class PolylineAnnotation;
-class MultiRegionManager;
 
 /**
  * @brief Handles mouse input for RegionSelector.
@@ -57,7 +56,6 @@ public:
     void setToolManager(ToolManager* manager);
     void setTextEditor(InlineTextEditor* editor);
     void setTextAnnotationEditor(TextAnnotationEditor* editor);
-    void setMultiRegionManager(MultiRegionManager* manager);
     void setUpdateThrottler(UpdateThrottler* throttler);
     void setParentWidget(QWidget* widget);
     void setSharedState(RegionInputState* state);
@@ -104,7 +102,6 @@ signals:
     void windowDetectionRequested(const QPoint& pos);
     void selectionFinished();
     void fullScreenSelectionRequested();
-    void replaceSelectionCancelled();
 
     // State change notifications
     void drawingStateChanged(bool isDrawing);
@@ -119,7 +116,7 @@ private:
     bool handleAnnotationToolPress(const QPoint& pos);
     bool handleSelectionToolPress(const QPoint& pos);
     void handleNewSelectionPress(const QPoint& pos);
-    void handleRightButtonPress(const QPoint& pos);
+    void handleRightButtonPress();
 
     // Mouse move helpers
     bool handleTextEditorMove(const QPoint& pos);
@@ -175,7 +172,6 @@ private:
     ToolManager* m_toolManager = nullptr;
     InlineTextEditor* m_textEditor = nullptr;
     TextAnnotationEditor* m_textAnnotationEditor = nullptr;
-    MultiRegionManager* m_multiRegionManager = nullptr;
     UpdateThrottler* m_updateThrottler = nullptr;
     QWidget* m_parentWidget = nullptr;
     RegionInputState* m_state = nullptr;

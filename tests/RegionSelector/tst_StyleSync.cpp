@@ -133,6 +133,7 @@ private slots:
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
+    void mKeyPreservesCaptureSelection();
     void multiSelectionGroupEditsAreSingleSteps();
     void groupDragOwnsArrowKeys();
     void selectAllDuringSingleDragPreservesMoveUndo();
@@ -593,6 +594,20 @@ void TestRegionSelectorStyleSync::arrowEndpointDragIsUndoable()
     QCOMPARE(item()->controlPoint(), QPointF(105, 40));
     emit selector.m_toolbarHandler->redoRequested();
     QCOMPARE(item()->end(), QPoint(170, 90));
+}
+
+void TestRegionSelectorStyleSync::mKeyPreservesCaptureSelection()
+{
+    RegionSelector selector;
+    prepareSelectionTool(selector);
+    selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    const auto buttons = selector.m_toolbarViewModel->buttons();
+
+    QTest::keyClick(&selector, Qt::Key_M);
+
+    QCOMPARE(selector.m_selectionManager->selectionRect(), kSelectionRect);
+    QVERIFY(selector.m_selectionManager->isComplete());
+    QCOMPARE(selector.m_toolbarViewModel->buttons(), buttons);
 }
 
 // #370: Shift+drag marquee, Shift+click, a group drag, arrow nudges, Delete

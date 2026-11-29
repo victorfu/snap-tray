@@ -274,7 +274,6 @@ public:
         const QPixmap& backgroundPixmap,
         const QImage& resultImage,
         const QRect& selectionRect,
-        const QVector<MultiRegionManager::Region>& captureRegions,
         const QByteArray& annotationsJson,
         qreal devicePixelRatio,
         const QSize& canvasLogicalSize,
@@ -285,7 +284,6 @@ public:
         RegionSelector::PendingHistorySubmission submission;
         submission.snapshot.backgroundPixmap = backgroundPixmap;
         submission.snapshot.selectionRect = selectionRect;
-        submission.snapshot.captureRegions = captureRegions;
         submission.snapshot.annotationsJson = annotationsJson;
         submission.snapshot.devicePixelRatio = devicePixelRatio;
         submission.snapshot.canvasLogicalSize = canvasLogicalSize;

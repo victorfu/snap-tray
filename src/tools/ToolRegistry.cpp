@@ -355,29 +355,6 @@ void ToolRegistry::registerTools() {
         false, QColor()
     });
 
-    // Region-specific tools
-    registerTool({
-        ToolId::MultiRegion,
-        "multi-region",
-        QCoreApplication::translate("ToolRegistry", "Multi-Region Capture"),
-        "",
-        ToolCategory::Action,
-        false, false, false, false, false, false,
-        false, false, false,  // UI visibility: none
-        false, QColor()
-    });
-
-    registerTool({
-        ToolId::MultiRegionDone,
-        "done",
-        QCoreApplication::translate("ToolRegistry", "Complete Multi-Region"),
-        "",
-        ToolCategory::Action,
-        false, false, false, false, false, false,
-        false, false, false,  // UI visibility: none
-        false, QColor()
-    });
-
     registerTool({
         ToolId::Beautify,
         "beautify",
@@ -423,7 +400,6 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Redo,
             ToolId::OCR,
             ToolId::QRCode,
-            ToolId::MultiRegion,
             ToolId::Pin,
             ToolId::Save,
             ToolId::Copy

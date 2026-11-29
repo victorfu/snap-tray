@@ -77,7 +77,7 @@ With click-through on, clicks pass through the pin to the window below, and a **
 
 ### Arrange merged images
 
-**Merge Pins** keeps its existing original-size, wrapped layout. On the merged pin (or a multi-region capture), choose **Adjust Region Layout** to preview original sizes, a horizontal row with equal heights, or a vertical column with equal widths. Change spacing and use **Earlier / Later** to change image order. Numbers identify the same source image throughout the edit.
+**Merge Pins** keeps its existing original-size, wrapped layout. On the merged pin, choose **Adjust Region Layout** to preview original sizes, a horizontal row with equal heights, or a vertical column with equal widths. Change spacing and use **Earlier / Later** to change image order. Numbers identify the same source image throughout the edit.
 
 **Do not enlarge source pixels** is on by default. Equal-height/width modes use the smallest source dimension as the shared limit at the output DPR, preserving aspect ratios within pixel rounding. The dialog shows the saved image's pixel dimensions; screen size and display zoom do not select output quality. Turning the option off uses the largest source's natural logical height/width. Spacing is measured in logical output units.
 

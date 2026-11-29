@@ -21,13 +21,7 @@ struct QmlOverlayPanelOptions {
     bool acceptsFocus = false;
 };
 
-/**
- * @brief Generic QML overlay window wrapper for non-interactive or lightly-interactive panels.
- *
- * Follows the QmlFloatingToolbar pattern but stripped of toolbar-specific logic
- * (no drag, no tooltips, no cursor sync). Used for capture overlay panels
- * (shortcut hints, region control, multi-region list).
- */
+/** Wraps a QML capture overlay panel in a native window. */
 class QmlOverlayPanel : public QObject
 {
     Q_OBJECT
