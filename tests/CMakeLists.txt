@@ -1397,6 +1397,8 @@ set_tests_properties(Detection_CredentialDetector PROPERTIES TIMEOUT 60 LABELS "
 
 add_executable(Detection_QRCodeManager Detection/tst_QRCodeManager.cpp)
 target_link_libraries(Detection_QRCodeManager PRIVATE snaptray_platform Qt6::Widgets Qt6::Test)
+target_compile_definitions(Detection_QRCodeManager PRIVATE
+    ZXING_MICRO_QR_SAMPLE="${zxing_SOURCE_DIR}/test/samples/microqrcode-1/M2-Numeric.png")
 add_test(NAME Detection_QRCodeManager COMMAND Detection_QRCodeManager)
 set_tests_properties(Detection_QRCodeManager PROPERTIES TIMEOUT 60 LABELS "unit")
 
