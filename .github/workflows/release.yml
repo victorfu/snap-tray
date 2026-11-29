@@ -756,8 +756,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p pages-site/docs/updates
-          cp artifacts/macos-appcast/macos.xml pages-site/docs/updates/macos.xml
-          cp artifacts/windows-appcast/windows.xml pages-site/docs/updates/windows.xml
+          python3 scripts/install_appcast.py artifacts/macos-appcast/macos.xml pages-site/docs/updates/macos.xml
+          python3 scripts/install_appcast.py artifacts/windows-appcast/windows.xml pages-site/docs/updates/windows.xml
           mkdir -p "pages-site/docs/releases/${RELEASE_VERSION}"
 
           gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$RUNNER_TEMP/release.json"
