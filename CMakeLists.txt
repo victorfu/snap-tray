@@ -959,7 +959,6 @@ add_library(snaptray_ui STATIC
     src/region/UpdateThrottler.cpp
     src/region/TextAnnotationEditor.cpp
     src/region/ShapeAnnotationEditor.cpp
-    src/region/MultiRegionManager.cpp
     src/region/RegionPainter.cpp
     src/region/RegionInputHandler.cpp
     src/region/SelectionDirtyRegionPlanner.cpp
@@ -1055,7 +1054,6 @@ add_library(snaptray_ui STATIC
     include/region/UpdateThrottler.h
     include/region/TextAnnotationEditor.h
     include/region/ShapeAnnotationEditor.h
-    include/region/MultiRegionManager.h
     include/region/RegionPainter.h
     include/region/RegionInputHandler.h
     include/region/SelectionDirtyRegionPlanner.h
@@ -1244,7 +1242,6 @@ set_source_files_properties(src/qml/panels/HistoryWindow.qml PROPERTIES QT_RESOU
 # Capture overlay panels
 set_source_files_properties(src/qml/panels/ShortcutHintsPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/ShortcutHintsPanel.qml)
 set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/RegionControlPanel.qml)
-set_source_files_properties(src/qml/panels/MultiRegionListPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/MultiRegionListPanel.qml)
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
     src/qml/QmlOverlayManager.mm
@@ -1358,7 +1355,6 @@ qt_add_qml_module(snaptray_qml
         src/qml/toolbar/ArrangeSection.qml
         src/qml/panels/ShortcutHintsPanel.qml
         src/qml/panels/RegionControlPanel.qml
-        src/qml/panels/MultiRegionListPanel.qml
     RESOURCES
         src/qml/toolbar/ToolbarButtonState.js
     SOURCES
@@ -1450,8 +1446,6 @@ qt_add_qml_module(snaptray_qml
         include/qml/ShortcutHintsViewModel.h
         src/qml/RegionControlViewModel.cpp
         include/qml/RegionControlViewModel.h
-        src/qml/MultiRegionListViewModel.cpp
-        include/qml/MultiRegionListViewModel.h
 )
 
 target_include_directories(snaptray_qml

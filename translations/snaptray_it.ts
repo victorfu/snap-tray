@@ -588,12 +588,6 @@
         <translation>Ripeti cronologia catture</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Attiva/disattiva modalità multi-area</translation>
-    </message>
-    <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
@@ -1783,33 +1777,6 @@ Dimensione file: %3</translation>
         <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
         <source>Hover to measure. Values are image estimates.</source>
         <translation>Passa il puntatore per misurare. I valori sono stime dall'immagine.</translation>
-    </message>
-</context>
-<context>
-    <name>MultiRegionListPanel</name>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Aree</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Area %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Sostituisci</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Elimina</translation>
     </message>
 </context>
 <context>
@@ -7072,29 +7039,9 @@ L'audio non è supportato per le registrazioni GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 area</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 aree</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="3954" />
         <source>Please wait for auto-blur to finish</source>
         <translation>Attendi il completamento della sfocatura automatica</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Errore</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Impossibile unire le aree. Riprovare.</translation>
     </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
@@ -8510,16 +8457,6 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
         <location filename="../src/tools/ToolRegistry.cpp" line="339" />
         <source>Exit</source>
         <translation>Esci</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Cattura multi-area</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Completa cattura multi-area</translation>
     </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="0" />

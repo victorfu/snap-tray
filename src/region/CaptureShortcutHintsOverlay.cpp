@@ -35,8 +35,6 @@ constexpr char kConfirmSelection[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Confirm selection (after selection)");
 constexpr char kReplayCaptureHistory[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Replay capture history");
-constexpr char kToggleMultiRegionMode[] =
-    QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Toggle multi-region mode");
 constexpr char kSwitchRgbHex[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Switch RGB/HEX (when magnifier visible)");
 constexpr char kCopyColorValue[] =
@@ -58,16 +56,15 @@ QVector<QPair<QStringList, QString>> CaptureShortcutHintsOverlay::hintRows() con
         {QStringList{QStringLiteral("Esc")}, trOverlay(kCancelCapture)},
         {QStringList{QStringLiteral("Enter")}, trOverlay(kConfirmSelection)},
         {QStringList{QStringLiteral(", / .")}, trOverlay(kReplayCaptureHistory)},
-        {QStringList{QStringLiteral("M")}, trOverlay(kToggleMultiRegionMode)},
         {QStringList{QStringLiteral("Arrow")}, trOverlay(kMoveSelection)},
         {QStringList{QStringLiteral("Shift"), QStringLiteral("Arrow")},
             trOverlay(kResizeSelection)}
     };
 
     if (m_magnifierEnabled) {
-        rows.insert(4, {QStringList{QStringLiteral("Shift")},
+        rows.insert(3, {QStringList{QStringLiteral("Shift")},
                         trOverlay(kSwitchRgbHex)});
-        rows.insert(5, {QStringList{QStringLiteral("C")},
+        rows.insert(4, {QStringList{QStringLiteral("C")},
                         trOverlay(kCopyColorValue)});
     }
 

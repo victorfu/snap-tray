@@ -588,12 +588,6 @@
         <translation>キャプチャ履歴を再生</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>複数領域モードを切り替え</translation>
-    </message>
-    <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
@@ -1782,33 +1776,6 @@ File size: %3</source>
         <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
         <source>Hover to measure. Values are image estimates.</source>
         <translation>ポインターを重ねて測定します。値は画像からの推定値です。</translation>
-    </message>
-</context>
-<context>
-    <name>MultiRegionListPanel</name>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>リージョン</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>リージョン %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>置換</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>削除</translation>
     </message>
 </context>
 <context>
@@ -7068,29 +7035,9 @@ GIF録画では音声はサポートされていません。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1領域</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1領域</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="3954" />
         <source>Please wait for auto-blur to finish</source>
         <translation>自動ぼかしが完了するまでお待ちください</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>エラー</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>リージョンの結合に失敗しました。もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
@@ -8506,16 +8453,6 @@ It may be in use by another application.</source>
         <location filename="../src/tools/ToolRegistry.cpp" line="339" />
         <source>Exit</source>
         <translation>終了</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>マルチリージョンキャプチャ</translation>
-    </message>
-    <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>マルチリージョン完了</translation>
     </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="0" />

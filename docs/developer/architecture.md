@@ -156,7 +156,6 @@ Important extracted parts under `src/region/`:
 - `RegionExportManager`
 - `RegionInputHandler`
 - `RegionPainter`
-- `MultiRegionManager`
 - `RegionToolbarHandler`
 - `RegionSettingsHelper`
 - `SelectionDirtyRegionPlanner`

@@ -3,7 +3,7 @@ last_modified_at: 2026-11-07
 layout: docs
 title: Region Capture
 seo_title: "SnapTray Region Capture: Precise Screenshots and Magnifier"
-description: Precision region selection with magnifier, window detection, multi-region support, and quick export actions.
+description: Precision region selection with magnifier, window detection, and quick export actions.
 permalink: /docs/region-capture/
 lang: en
 route_key: docs_region_capture
@@ -48,7 +48,7 @@ When the countdown ends, SnapTray hides the pill, freezes the screen under the c
 
 After making a single selection, drag an edge or corner handle and hold `Alt` (`Option` on macOS) to align it with a nearby horizontal or vertical image boundary. You can instead hold plain `S` (without Ctrl/Cmd/Shift) **after starting the handle drag**, including when a Linux window manager reserves Alt-drag. A short accent line marks each successful snap. Releasing the key restores the raw drag position immediately, even without moving the pointer; releasing the mouse commits the current position. `Esc` during a live single-selection resize restores the selection from before the drag.
 
-Snapping looks for sustained contrast along the selected side. It does not recognize whole objects, and short lines, low-contrast borders or photo textures may not give the intended result. It is disabled for initial selection, whole-selection moves, multi-region/replacement, history editing and locked aspect ratios. Arrow-key adjustments keep their existing behavior.
+Snapping looks for sustained contrast along the selected side. It does not recognize whole objects, and short lines, low-contrast borders or photo textures may not give the intended result. It is disabled for initial selection, whole-selection moves, history editing and locked aspect ratios. Arrow-key adjustments keep their existing behavior.
 
 Only boundaries that the final screenshot crop can represent are eligible. At fractional scaling or Retina resolution, some physical pixel boundaries cannot be represented by the integer selection rectangle and are skipped. If analysis exceeds its budget, that update uses ordinary dragging. Guides are never included in saved, copied or history images.
 
@@ -58,11 +58,7 @@ When window detection is available, SnapTray can detect the window under the cur
 
 ### Cancel and retry
 
-Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture/replace cancellation behavior.
-
-## Multi-region workflow
-
-Press `M` to toggle multi-region capture mode. You can collect multiple regions, then export combined or separate outputs.
+Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
 ## Post-selection actions
 
@@ -82,7 +78,6 @@ When OCR is set to show the editor, the result window also offers **Retry as Ver
 | Start Region Capture | `F2` |
 | Copy color code under cursor (when magnifier mode is active) | `C` |
 | Constrain ratio | Hold `Shift` |
-| Toggle multi-region | `M` |
 | Pick a color from the screenshot (after selecting a region) | `I` |
 | Restore pre-drag selection during a live single-selection resize; otherwise normal cancellation | `Esc` |
 

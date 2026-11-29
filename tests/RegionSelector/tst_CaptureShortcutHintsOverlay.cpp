@@ -51,7 +51,6 @@ QStringList expectedHintSourceTexts()
         QStringLiteral("Cancel capture"),
         QStringLiteral("Confirm selection (after selection)"),
         QStringLiteral("Replay capture history"),
-        QStringLiteral("Toggle multi-region mode"),
         QStringLiteral("Switch RGB/HEX (when magnifier visible)"),
         QStringLiteral("Copy color value (before selection)"),
         QStringLiteral("Move selection by 1 pixel (after selection)"),
@@ -93,7 +92,6 @@ void TestCaptureShortcutHintsOverlay::testRuntimeTranslationLookup()
         QString::fromUtf8("取消擷取"),
         QString::fromUtf8("確認選取範圍（完成選取後）"),
         QString::fromUtf8("重播截圖歷程"),
-        QString::fromUtf8("切換多區域模式"),
         QString::fromUtf8("切換 RGB/HEX（顯示放大鏡時）"),
         QString::fromUtf8("複製顏色值（選取前）"),
         QString::fromUtf8("移動選取範圍 1 像素（完成選取後）"),
@@ -158,14 +156,14 @@ void TestCaptureShortcutHintsOverlay::testOverlayAndQmlHintSourcesStayInSync()
 void TestCaptureShortcutHintsOverlay::testRowCount()
 {
     CaptureShortcutHintsOverlay overlay;
-    QCOMPARE(overlay.rowCount(), 8);
+    QCOMPARE(overlay.rowCount(), 7);
 }
 
 void TestCaptureShortcutHintsOverlay::testRowCountWithoutMagnifierHints()
 {
     CaptureShortcutHintsOverlay overlay;
     overlay.setMagnifierEnabled(false);
-    QCOMPARE(overlay.rowCount(), 6);
+    QCOMPARE(overlay.rowCount(), 5);
 }
 
 void TestCaptureShortcutHintsOverlay::testLayoutMetrics()

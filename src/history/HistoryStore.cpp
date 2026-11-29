@@ -120,7 +120,7 @@ QColor deserializeColor(const QJsonValue& value)
                   array.size() > 3 ? array.at(3).toInt() : 255);
 }
 
-QJsonArray serializeCaptureRegions(const QVector<MultiRegionManager::Region>& regions)
+QJsonArray serializeCaptureRegions(const QVector<SnapTray::HistoryCaptureRegion>& regions)
 {
     QJsonArray array;
     for (const auto& region : regions) {
@@ -134,14 +134,14 @@ QJsonArray serializeCaptureRegions(const QVector<MultiRegionManager::Region>& re
     return array;
 }
 
-QVector<MultiRegionManager::Region> deserializeCaptureRegions(const QJsonValue& value)
+QVector<SnapTray::HistoryCaptureRegion> deserializeCaptureRegions(const QJsonValue& value)
 {
-    QVector<MultiRegionManager::Region> regions;
+    QVector<SnapTray::HistoryCaptureRegion> regions;
     const QJsonArray array = value.toArray();
     regions.reserve(array.size());
     for (const QJsonValue& regionValue : array) {
         const QJsonObject object = regionValue.toObject();
-        MultiRegionManager::Region region;
+        SnapTray::HistoryCaptureRegion region;
         region.rect = deserializeRect(object.value(QStringLiteral("rect")));
         region.color = deserializeColor(object.value(QStringLiteral("color")));
         region.index = object.value(QStringLiteral("index")).toInt();
@@ -340,9 +340,10 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
 
     // The document: taken over from an existing entry, or the request's own.
     QRect selectionRect = request.selectionRect;
-    QVector<MultiRegionManager::Region> captureRegions = request.captureRegions;
+    QVector<HistoryCaptureRegion> captureRegions = request.captureRegions;
     qreal devicePixelRatio = request.devicePixelRatio;
     QSize canvasLogicalSize = request.canvasLogicalSize;
+    QPoint canvasOffset = request.canvasOffset;
     int cornerRadius = request.cornerRadius;
     QString windowTitle = request.windowTitle;
     QString ownerApp = request.ownerApp;
@@ -357,6 +358,7 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
             captureRegions = source->captureRegions;
             devicePixelRatio = source->devicePixelRatio;
             canvasLogicalSize = source->canvasLogicalSize;
+            canvasOffset = source->canvasOffset;
             cornerRadius = source->cornerRadius;
             windowTitle = source->windowTitle;
             ownerApp = source->ownerApp;
@@ -391,6 +393,9 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
     manifest.insert(QStringLiteral("captureRegions"), serializeCaptureRegions(captureRegions));
     manifest.insert(QStringLiteral("devicePixelRatio"), devicePixelRatio);
     manifest.insert(QStringLiteral("canvasLogicalSize"), serializeSize(canvasLogicalSize));
+    if (!canvasOffset.isNull()) {
+        manifest.insert(QStringLiteral("canvasOffset"), QJsonArray{canvasOffset.x(), canvasOffset.y()});
+    }
     manifest.insert(QStringLiteral("resultSize"), serializeSize(request.resultImage.size()));
     manifest.insert(QStringLiteral("cornerRadius"), cornerRadius);
     manifest.insert(QStringLiteral("windowTitle"), windowTitle);
@@ -465,6 +470,10 @@ std::optional<HistoryEntry> HistoryStore::loadEntryFromDirectory(const QString& 
     entry.selectionRect = deserializeRect(manifest.value(QStringLiteral("selectionRect")));
     entry.captureRegions = deserializeCaptureRegions(manifest.value(QStringLiteral("captureRegions")));
     entry.canvasLogicalSize = deserializeSize(manifest.value(QStringLiteral("canvasLogicalSize")));
+    const QJsonArray offset = manifest.value(QStringLiteral("canvasOffset")).toArray();
+    if (offset.size() == 2) {
+        entry.canvasOffset = QPoint(offset.at(0).toInt(), offset.at(1).toInt());
+    }
     entry.cornerRadius = manifest.value(QStringLiteral("cornerRadius")).toInt();
     entry.windowTitle = manifest.value(QStringLiteral("windowTitle")).toString();
     entry.ownerApp = manifest.value(QStringLiteral("ownerApp")).toString();

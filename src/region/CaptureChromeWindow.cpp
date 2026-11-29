@@ -390,7 +390,6 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
     m_regionPainter.setShowSubToolbar(false);
     m_regionPainter.setCurrentTool(m_currentTool);
     m_regionPainter.setDevicePixelRatio(m_devicePixelRatio);
-    m_regionPainter.setMultiRegionMode(false);
     m_regionPainter.setSelectionPreviewActive(false);
     m_regionPainter.setCaptureChromeActive(false);
     const QRect annotationViewport =
@@ -398,7 +397,6 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
         ? m_selectionRect.adjusted(-64, -64, 64, 64).intersected(rect())
         : QRect();
     m_regionPainter.setAnnotationViewport(annotationViewport);
-    m_regionPainter.setReplacePreview(-1, QRect());
     m_regionPainter.paint(painter, QPixmap(), dirtyRegion);
     m_lastDimensionInfoRect = m_regionPainter.lastDimensionInfoRect();
 

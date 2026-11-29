@@ -1,9 +1,9 @@
 #pragma once
 
 #include "beautify/BeautifySettings.h"
-#include "region/MultiRegionManager.h"
 
 #include <QByteArray>
+#include <QColor>
 #include <QDateTime>
 #include <QImage>
 #include <QList>
@@ -16,6 +16,15 @@
 #include <optional>
 
 namespace SnapTray {
+
+// Region metadata stored in older capture manifests.
+struct HistoryCaptureRegion
+{
+    QRect rect;
+    QColor color;
+    int index = 0;
+    bool isActive = false;
+};
 
 struct HistoryEntry
 {
@@ -31,9 +40,10 @@ struct HistoryEntry
 
     QString canvasPath;
     QRect selectionRect;
-    QVector<MultiRegionManager::Region> captureRegions;
+    QVector<HistoryCaptureRegion> captureRegions;
     QString annotationsPath;
     QSize canvasLogicalSize;
+    QPoint canvasOffset; // Logical offset from the replay screen origin.
     int cornerRadius = 0;
     QString windowTitle;
     QString ownerApp;
@@ -59,10 +69,11 @@ struct CaptureSessionWriteRequest
     QImage canvasImage;
     QImage resultImage;
     QRect selectionRect;
-    QVector<MultiRegionManager::Region> captureRegions;
+    QVector<HistoryCaptureRegion> captureRegions;
     QByteArray annotationsJson;
     qreal devicePixelRatio = 1.0;
     QSize canvasLogicalSize;
+    QPoint canvasOffset; // Logical offset from the replay screen origin.
     int cornerRadius = 0;
     int maxEntries = 20;
     QDateTime createdAt = QDateTime::currentDateTime();

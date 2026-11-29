@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 
+#include <QDir>
 #include <QGuiApplication>
 #include "utils/CoordinateHelper.h"
 #include <QTemporaryDir>
@@ -97,12 +98,11 @@ struct EditState {
     QString windowTitle;
     QString ownerApp;
     int cornerRadius = 0;
-    QVector<QRect> regions;
     bool hasBeautify = false;
 
     bool operator==(const EditState& other) const
     {
-        return cornerRadius == other.cornerRadius && regions == other.regions &&
+        return cornerRadius == other.cornerRadius &&
                hasBeautify == other.hasBeautify &&
                selectionRect == other.selectionRect && annotations == other.annotations &&
                canUndo == other.canUndo && canRedo == other.canRedo &&
@@ -130,9 +130,6 @@ EditState editStateOf(RegionSelector& selector)
         state.windowTitle = request->windowTitle;
         state.ownerApp = request->ownerApp;
         state.cornerRadius = request->cornerRadius;
-        for (const auto& region : request->captureRegions) {
-            state.regions.append(region.rect);
-        }
     }
     state.hasBeautify = selector.historyReplayBeautify().has_value();
     return state;
@@ -173,9 +170,10 @@ private slots:
     void testDamagedEntryLeavesCurrentEditUntouched_data();
     void testDamagedEntryLeavesCurrentEditUntouched();
     void testNavigationStepsOverDamagedEntries();
-    void testFailedReplayKeepsMultiRegionBeautifiedEdit();
+    void testFailedReplayKeepsFlattenedLegacyEdit();
     void testEntryWithoutSelectionIsNotReplayed();
     void testValidEntriesStillReplay();
+    void testFlattenedLegacyCaptureKeepsScreenPosition();
 };
 
 void tst_RegionSelectorHistoryReplay::initTestCase()
@@ -335,9 +333,6 @@ void tst_RegionSelectorHistoryReplay::testBuildCaptureSessionWriteRequestPreserv
 
     QPixmap backgroundPixmap(QSize(24, 16));
     backgroundPixmap.fill(Qt::red);
-    const QVector<MultiRegionManager::Region> captureRegions = {
-        MultiRegionManager::Region{QRect(5, 6, 7, 8), QColor(Qt::green), 1, true}
-    };
     const QByteArray annotationsJson = QByteArrayLiteral("{\"annotations\":[]}");
     QImage resultImage(QSize(9, 7), QImage::Format_ARGB32_Premultiplied);
     resultImage.fill(Qt::blue);
@@ -354,7 +349,6 @@ void tst_RegionSelectorHistoryReplay::testBuildCaptureSessionWriteRequestPreserv
             backgroundPixmap,
             resultImage,
             selectionRect,
-            captureRegions,
             annotationsJson,
             devicePixelRatio,
             canvasLogicalSize,
@@ -365,11 +359,7 @@ void tst_RegionSelectorHistoryReplay::testBuildCaptureSessionWriteRequestPreserv
     QCOMPARE(request.canvasImage, backgroundPixmap.toImage());
     QCOMPARE(request.resultImage, resultImage);
     QCOMPARE(request.selectionRect, selectionRect);
-    QCOMPARE(request.captureRegions.size(), captureRegions.size());
-    QCOMPARE(request.captureRegions.first().rect, captureRegions.first().rect);
-    QCOMPARE(request.captureRegions.first().color, captureRegions.first().color);
-    QCOMPARE(request.captureRegions.first().index, captureRegions.first().index);
-    QCOMPARE(request.captureRegions.first().isActive, captureRegions.first().isActive);
+    QVERIFY(request.captureRegions.isEmpty());
     QCOMPARE(request.annotationsJson, annotationsJson);
     QCOMPARE(request.devicePixelRatio, devicePixelRatio);
     QCOMPARE(request.canvasLogicalSize, canvasLogicalSize);
@@ -942,9 +932,8 @@ void tst_RegionSelectorHistoryReplay::testNavigationStepsOverDamagedEntries()
     QCOMPARE(editStateOf(selector).background, liveState.background);
 }
 
-// The same guarantee for an edit that is more than one rectangle: a replayed
-// multi-region entry with a rounded corner and its own Beautify look.
-void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsMultiRegionBeautifiedEdit()
+// The legacy result already includes its rounded corners and Beautify look.
+void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsFlattenedLegacyEdit()
 {
     QTemporaryDir history;
     QVERIFY(history.isValid());
@@ -961,8 +950,8 @@ void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsMultiRegionBeautified
     request.canvasLogicalSize = request.canvasImage.size();
     request.selectionRect = QRect(10, 10, 200, 100);
     request.captureRegions = {
-        MultiRegionManager::Region{QRect(10, 10, 80, 60), QColor(Qt::green), 1, false},
-        MultiRegionManager::Region{QRect(120, 40, 90, 70), QColor(Qt::red), 2, true},
+        {QRect(10, 10, 80, 60), QColor(Qt::green), 1, false},
+        {QRect(120, 40, 90, 70), QColor(Qt::red), 2, true},
     };
     request.cornerRadius = 7;
     BeautifySettings look;
@@ -985,15 +974,15 @@ void tst_RegionSelectorHistoryReplay::testFailedReplayKeepsMultiRegionBeautified
     QVERIFY(selector.beginHistoryReplay(shown->id));
     addUndoableEdits(RegionSelectorTestAccess::annotationLayer(selector));
     const EditState before = editStateOf(selector);
-    QCOMPARE(before.regions, QVector<QRect>({QRect(10, 10, 80, 60), QRect(120, 40, 90, 70)}));
-    QCOMPARE(before.cornerRadius, 7);
-    QVERIFY(before.hasBeautify);
+    QCOMPARE(before.selectionRect, QRect(QPoint(), request.resultImage.size()));
+    QCOMPARE(before.cornerRadius, 0);
+    QVERIFY(!before.hasBeautify);
 
     QVERIFY(!selector.beginHistoryReplay(damaged->id));
     QVERIFY(editStateOf(selector) == before);
     QTest::keyClick(&selector, Qt::Key_Comma);
     QVERIFY(editStateOf(selector) == before);
-    QCOMPARE(selector.historyReplayBeautify()->padding, 17);
+    QVERIFY(!selector.historyReplayBeautify());
 }
 
 // A manifest that lost its selection is damaged too, not a capture of nothing.
@@ -1029,8 +1018,7 @@ void tst_RegionSelectorHistoryReplay::testEntryWithoutSelectionIsNotReplayed()
     QVERIFY(editStateOf(selector) == before);
 }
 
-// The stricter check keeps what was valid: a document with no annotations,
-// and multi-region captures at a fractional device pixel ratio.
+// Old multi-region captures replay the finished image, including transparent gaps.
 void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
 {
     QTemporaryDir history;
@@ -1050,14 +1038,26 @@ void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
     request.canvasLogicalSize = QSize(400, 300);
     request.selectionRect = QRect(10, 10, 200, 100);
     request.captureRegions = {
-        MultiRegionManager::Region{QRect(10, 10, 80, 60), QColor(Qt::green), 1, false},
-        MultiRegionManager::Region{QRect(120, 40, 90, 70), QColor(Qt::red), 2, true},
+        {QRect(10, 10, 80, 60), QColor(Qt::green), 1, false},
+        {QRect(120, 40, 90, 70), QColor(Qt::red), 2, true},
     };
-    request.resultImage = request.canvasImage.copy(QRect(15, 15, 300, 150));
-    request.annotationsJson = SnapTray::serializeAnnotationLayer(AnnotationLayer());
-    QCOMPARE(request.annotationsJson, QByteArray("{\"items\":[]}"));
+    request.resultImage = QImage(302, 151, QImage::Format_ARGB32_Premultiplied);
+    request.resultImage.fill(Qt::transparent);
+    request.resultImage.setPixelColor(0, 0, Qt::green);
+    request.resultImage.setPixelColor(301, 150, Qt::red);
+    request.resultImage.setPixelColor(10, 10, QColor(255, 0, 0, 128));
+    AnnotationLayer oldAnnotations;
+    addUndoableEdits(&oldAnnotations);
+    request.annotationsJson = SnapTray::serializeAnnotationLayer(oldAnnotations);
     const auto multiRegion = SnapTray::HistoryStore::writeCaptureSession(request);
     QVERIFY(multiRegion);
+    const auto readFile = [](const QString& path) {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QString manifestPath = QDir(multiRegion->entryDirectory).filePath("manifest.json");
+    const auto originalManifest = readFile(manifestPath);
+    QVERIFY(!originalManifest.isEmpty());
 
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
@@ -1071,13 +1071,30 @@ void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
     QVERIFY(layer->isEmpty());
     QVERIFY(RegionSelectorTestAccess::historyReplayActive(selector));
     QCOMPARE(RegionSelectorTestAccess::devicePixelRatio(selector), dpr);
-    QCOMPARE(RegionSelectorTestAccess::backgroundPixelSize(selector), QSize(600, 450));
-    QCOMPARE(selector.size(), QSize(400, 300));
+    QCOMPARE(RegionSelectorTestAccess::backgroundPixelSize(selector), request.resultImage.size());
+    QCOMPARE(selector.size(), QSize(202, 101));
     const auto replayed = RegionSelectorTestAccess::currentHistoryRequest(selector);
     QVERIFY(replayed);
-    QCOMPARE(replayed->captureRegions.size(), 2);
-    QCOMPARE(replayed->captureRegions.at(0).rect, QRect(10, 10, 80, 60));
-    QCOMPARE(replayed->captureRegions.at(1).rect, QRect(120, 40, 90, 70));
+    QVERIFY(replayed->captureRegions.isEmpty());
+    QCOMPARE(replayed->selectionRect, QRect(QPoint(), selector.size()));
+    QImage expected = request.resultImage;
+    expected.setDevicePixelRatio(dpr);
+    QCOMPARE(RegionSelectorTestAccess::exportSelection(selector).toImage()
+                 .convertToFormat(expected.format()), expected);
+
+    const auto original = SnapTray::HistoryStore::loadEntry(multiRegion->id);
+    QVERIFY(original);
+    QCOMPARE(original->captureRegions.size(), 2);
+    QCOMPARE(original->selectionRect, request.selectionRect);
+    QCOMPARE(readFile(manifestPath), originalManifest);
+    QCOMPARE(readFile(original->annotationsPath), request.annotationsJson);
+    QCOMPARE(QImage(original->canvasPath).convertToFormat(request.canvasImage.format()), request.canvasImage);
+    QCOMPARE(QImage(original->resultPath).convertToFormat(request.resultImage.format()), request.resultImage);
+    // A missing composite must never fall back to the unmasked canvas.
+    QVERIFY(QFile::remove(original->resultPath));
+    const auto before = editStateOf(selector);
+    QVERIFY(!selector.beginHistoryReplay(original->id));
+    QVERIFY(editStateOf(selector) == before);
 
     // A redacted entry comes back with its mosaic, drawn from its own canvas.
     const auto redacted = writeRedactedEntry(Qt::blue, QRect(5, 5, 80, 60),
@@ -1087,6 +1104,73 @@ void tst_RegionSelectorHistoryReplay::testValidEntriesStillReplay()
     QCOMPARE(layer->itemCount(), size_t(1));
     QVERIFY(dynamic_cast<MosaicRectAnnotation*>(layer->itemAt(0)));
     QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), QRect(5, 5, 80, 60));
+}
+
+void tst_RegionSelectorHistoryReplay::testFlattenedLegacyCaptureKeepsScreenPosition()
+{
+    QTemporaryDir history;
+    QVERIFY(history.isValid());
+    const QByteArray previousHistory = qgetenv("SNAPTRAY_HISTORY_DIR");
+    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
+    const auto restoreEnvironment = qScopeGuard([&] {
+        QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+        SnapTray::HistoryRecorder::instance().waitForIdleForTests();
+        if (previousHistory.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+        else qputenv("SNAPTRAY_HISTORY_DIR", previousHistory);
+    });
+
+    SnapTray::CaptureSessionWriteRequest request;
+    request.canvasImage = QImage(400, 300, QImage::Format_RGB32);
+    request.canvasImage.fill(Qt::white);
+    request.canvasLogicalSize = request.canvasImage.size();
+    request.captureRegions = {
+        {QRect(70, 35, 40, 20), Qt::red, 1, false},
+        {QRect(160, 80, 30, 25), Qt::green, 2, true},
+    };
+    request.selectionRect = request.captureRegions.first().rect.united(request.captureRegions.last().rect);
+    request.resultImage = request.canvasImage.copy(request.selectionRect);
+    request.annotationsJson = SnapTray::serializeAnnotationLayer(AnnotationLayer());
+    const auto original = SnapTray::HistoryStore::writeCaptureSession(request);
+    QVERIFY(original);
+
+    QScreen* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const QPoint replayOrigin = screen->geometry().topLeft() + request.selectionRect.topLeft();
+    const QPixmap liveCapture = QPixmap::fromImage(request.canvasImage);
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.initializeForScreen(screen, liveCapture);
+    const QRect liveGeometry = selector.geometry();
+    const QRect liveSelection(30, 40, 50, 60);
+    RegionSelectorTestAccess::setSelectionRect(selector, liveSelection);
+    QVERIFY(selector.beginHistoryReplay(original->id));
+    QCOMPARE(selector.geometry(), QRect(replayOrigin, request.selectionRect.size()));
+
+    QTest::keyClick(&selector, Qt::Key_Period);
+    QCOMPARE(selector.geometry(), liveGeometry);
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), liveSelection);
+    QVERIFY(selector.beginHistoryReplay(original->id));
+
+    const QRect crop(6, 9, 50, 30);
+    const QRect globalCrop = crop.translated(replayOrigin);
+    RegionSelectorTestAccess::setSelectionRect(selector, crop);
+    QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+    RegionSelectorTestAccess::finishSelection(selector);
+    QCOMPARE(pinned.count(), 1);
+    QCOMPARE(pinned.first().at(1).toPoint(), globalCrop.topLeft());
+    QCOMPARE(pinned.first().at(2).toRect(), globalCrop);
+    QCOMPARE(selector.lastScreenshotOrigin().globalRect, globalCrop);
+    const auto lastRegion = RegionCaptureSettingsManager::instance().lastCaptureRegion();
+    QVERIFY(lastRegion);
+    QCOMPARE(lastRegion->globalRect, globalCrop);
+
+    QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    RegionSelector reopened;
+    reopened.initializeForScreen(screen, liveCapture);
+    QVERIFY(reopened.beginHistoryReplay(selector.lastRecordedHistoryEntryId()));
+    QCOMPARE(reopened.geometry().topLeft(), replayOrigin);
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(reopened), crop);
 }
 
 QTEST_MAIN(tst_RegionSelectorHistoryReplay)

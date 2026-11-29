@@ -28,7 +28,7 @@ SnapTray is a Qt 6 screenshot and annotation app for macOS, Windows, and Ubuntu 
 
 ## Why SnapTray
 
-- Capture quickly with magnified selection, window detection, multi-region capture, cursor inclusion, and color picking
+- Capture quickly with magnified selection, window detection, cursor inclusion, and color picking
 - Annotate immediately with arrows, marker, shapes, text, mosaic, step badges, emoji, QR scan, and auto blur; OCR is macOS/Windows only
 - Pin screenshots above other windows so references stay visible while you work
 - On macOS, Windows, and Ubuntu 22.04 X11, record a full screen source from the tray menu or recording hotkey, with direct start on single-display setups and screen picking on multi-display setups

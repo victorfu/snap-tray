@@ -28,7 +28,6 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     // Assist group
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);
-    set(ToolId::MultiRegion, ToolbarGroup::Assist, 30);
     set(ToolId::Measure, ToolbarGroup::Assist, 35);
     set(ToolId::Crop, ToolbarGroup::Assist, 36);
     set(ToolId::CutOut, ToolbarGroup::Assist, 34);
@@ -49,7 +48,6 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Copy, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Cancel, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Exit, ToolbarGroup::Finish, kNeverCollapse);
-    set(ToolId::MultiRegionDone, ToolbarGroup::Finish, kNeverCollapse);
     return t;
 }
 inline constexpr auto kTable = makeTable();

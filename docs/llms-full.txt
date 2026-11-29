@@ -117,10 +117,6 @@ Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, 
 - Window detection allows one-click window selection
 - Right-click or `Esc` to cancel
 
-### Multi-region workflow
-
-Press `M` to toggle multi-region capture mode for collecting multiple regions.
-
 ### Post-selection actions
 
 - Annotation tools (Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser)
@@ -135,7 +131,6 @@ Press `M` to toggle multi-region capture mode for collecting multiple regions.
 | Start Region Capture | `F2` |
 | Copy color code | `C` |
 | Constrain ratio | Hold `Shift` |
-| Toggle multi-region | `M` |
 | Cancel | `Esc` |
 
 ---

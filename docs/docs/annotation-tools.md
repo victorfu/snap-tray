@@ -43,7 +43,7 @@ In a single Region Capture selection on macOS or Windows with OCR available, sel
 
 The line locks during the drag, so moving toward another row does not switch lines. Ambiguous rows or columns, unavailable OCR, and strokes started before recognition finishes use the normal marker behavior, including Shift. A late OCR result only affects later strokes. Each stroke remains one Undo/Redo step, and history restores its saved geometry without OCR.
 
-This mode does not select paragraphs, extend to word boundaries, or support vertical/rotated text. It is not available in multi-region capture, Pin Windows, Screen Canvas, or Linux. Disable the toggle to use ordinary freehand highlighting.
+This mode does not select paragraphs, extend to word boundaries, or support vertical/rotated text. It is not available in Pin Windows, Screen Canvas, or Linux. Disable the toggle to use ordinary freehand highlighting.
 
 ## Changing an annotation you already drew
 

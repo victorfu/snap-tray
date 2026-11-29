@@ -158,7 +158,7 @@ static QVariantList fakeButtons()
         {int(ToolId::Mosaic), 0, 70}, {int(ToolId::Eraser), 0, 60}, {int(ToolId::StepBadge), 0, 50},
         {int(ToolId::EmojiSticker), 0, 40}, {int(ToolId::Undo), 1, kNeverCollapse},
         {int(ToolId::Redo), 1, kNeverCollapse}, {int(ToolId::OCR), 1, 20},
-        {int(ToolId::QRCode), 1, 10}, {int(ToolId::MultiRegion), 1, 30},
+        {int(ToolId::QRCode), 1, 10},
         {int(ToolId::Pin), 2, kNeverCollapse}, {int(ToolId::Save), 2, kNeverCollapse},
         {int(ToolId::Copy), 2, kNeverCollapse}};
     QVariantList out;
@@ -186,19 +186,19 @@ void TestToolbarOverflow::collapsesByPriority()
     // not Copy and Save from the tail. Overflow keeps row order.
     auto layout = computeToolbarOverflow(buttons, toolbarContentWidth(buttons, true, false, {}) - 1, -1);
     QCOMPARE(ids(layout.overflowButtons), (QList<int>{int(ToolId::OCR), int(ToolId::QRCode)}));
-    // Exactly four collapse: QR, OCR, Multi-Region, Emoji. Overflow keeps row order.
+    // Exactly four collapse: QR, OCR, Emoji, Step Badge. Overflow keeps row order.
     QVariantList withoutFour;
     for (const auto& v : buttons) {
         const int id = v.toMap().value("id").toInt();
-        if (id != int(ToolId::QRCode) && id != int(ToolId::OCR) && id != int(ToolId::MultiRegion)
+        if (id != int(ToolId::QRCode) && id != int(ToolId::OCR) && id != int(ToolId::StepBadge)
             && id != int(ToolId::EmojiSticker))
             withoutFour.append(v);
     }
     const int width = toolbarContentWidth(restampGroupStarts(withoutFour), true, true, {});
     layout = computeToolbarOverflow(buttons, width, -1);
     QCOMPARE(ids(layout.overflowButtons),
-             (QList<int>{int(ToolId::EmojiSticker), int(ToolId::OCR), int(ToolId::QRCode),
-                         int(ToolId::MultiRegion)}));
+             (QList<int>{int(ToolId::StepBadge), int(ToolId::EmojiSticker), int(ToolId::OCR),
+                         int(ToolId::QRCode)}));
     for (int id : {int(ToolId::Pin), int(ToolId::Save), int(ToolId::Copy), int(ToolId::Undo),
                    int(ToolId::Redo)})
         QVERIFY(ids(layout.visibleButtons).contains(id));
@@ -221,9 +221,9 @@ void TestToolbarOverflow::keepToolStaysVisibleBesideActiveTool()
     // drawing tool in use is passed as keepToolId; neither may collapse.
     const QVariantList buttons = fakeButtons();
     const int width = toolbarContentWidth(buttons, true, false, {}) - 5 * 30;
-    const auto layout = computeToolbarOverflow(buttons, width, int(ToolId::MultiRegion), {},
+    const auto layout = computeToolbarOverflow(buttons, width, int(ToolId::StepBadge), {},
                                                int(ToolId::EmojiSticker));
-    for (int id : {int(ToolId::MultiRegion), int(ToolId::EmojiSticker)}) {
+    for (int id : {int(ToolId::StepBadge), int(ToolId::EmojiSticker)}) {
         QVERIFY(ids(layout.visibleButtons).contains(id));
         QVERIFY(!ids(layout.overflowButtons).contains(id));
     }

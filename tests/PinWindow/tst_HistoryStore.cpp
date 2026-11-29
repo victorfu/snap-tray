@@ -344,8 +344,8 @@ void tst_HistoryStore::testBeautifySnapshotRoundTrip()
     }
     if (multiRegion) {
         request.captureRegions = {
-            MultiRegionManager::Region{QRect(5, 6, 70, 40), QColor(Qt::green), 1, false},
-            MultiRegionManager::Region{QRect(90, 60, 50, 30), QColor(Qt::blue), 2, true},
+            {QRect(5, 6, 70, 40), QColor(Qt::green), 1, false},
+            {QRect(90, 60, 50, 30), QColor(Qt::blue), 2, true},
         };
     }
 
@@ -501,7 +501,7 @@ void tst_HistoryStore::testDocumentSourceKeepsCanvasAndAnnotations()
     capture.cornerRadius = 6;
     capture.windowTitle = QStringLiteral("Source window");
     capture.captureRegions = {
-        MultiRegionManager::Region{QRect(5, 6, 70, 40), QColor(Qt::green), 1, true},
+        {QRect(5, 6, 70, 40), QColor(Qt::green), 1, true},
     };
     const auto source = SnapTray::HistoryStore::writeCaptureSession(capture);
     QVERIFY(source);

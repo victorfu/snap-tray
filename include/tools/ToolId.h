@@ -41,12 +41,8 @@ enum class ToolId {
     Copy,
     Exit,
 
-    // Region-specific tools
-    MultiRegion,        // Multi-region capture mode
-    MultiRegionDone,    // Complete multi-region capture
-
-    // Panel / workflow actions
-    Beautify,           // Open beautify panel for styled export / copy
+    // Panel / workflow actions. Values 25 and 26 are retired.
+    Beautify = 27,           // Open beautify panel for styled export / copy
 
     // Appended, so the values above keep their numbers.
     CutOut,             // Remove a band across the pinned image, or insert a blank one

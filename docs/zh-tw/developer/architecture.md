@@ -154,7 +154,6 @@ SnapTray 以模組化 static-library 風格組織：
 - `RegionExportManager`
 - `RegionInputHandler`
 - `RegionPainter`
-- `MultiRegionManager`
 - `RegionToolbarHandler`
 - `RegionSettingsHelper`
 - `SelectionDirtyRegionPlanner`
