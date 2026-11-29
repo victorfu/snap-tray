@@ -34,6 +34,7 @@ signals:
 
 private:
     void ensureView();
+    void refreshExternalSettings();
     void syncCursorSurface();
     bool eventFilter(QObject* watched, QEvent* event) override;
 
