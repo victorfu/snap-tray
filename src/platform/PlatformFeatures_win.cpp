@@ -107,19 +107,22 @@ bool PlatformFeatures::copyImageOnlyPersistently(const QImage& image) const
         return false;
     }
 
-    // On Windows, use Qt clipboard with QMimeData
-    auto* mimeData = new QMimeData();
+    auto* clipboard = QGuiApplication::clipboard();
+    if (!clipboard)
+        return false;
 
-    // Add PNG data
     QByteArray pngData;
     QBuffer buffer(&pngData);
-    buffer.open(QIODevice::WriteOnly);
-    image.save(&buffer, "PNG");
-    mimeData->setData("image/png", pngData);
-    mimeData->setImageData(image);
+    if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG"))
+        return false;
 
-    QGuiApplication::clipboard()->setMimeData(mimeData);
-    return true;
+    auto* mimeData = new QMimeData;
+    mimeData->setData(QStringLiteral("image/png"), pngData);
+    mimeData->setImageData(image);
+    clipboard->setMimeData(mimeData);
+    // Qt discards the data object if OleSetClipboard fails. Flush while this
+    // object still owns the clipboard so pixels remain available after CLI exit.
+    return clipboard->ownsClipboard() && SUCCEEDED(OleFlushClipboard());
 }
 
 bool PlatformFeatures::clipboardIsDefinitelyEmpty()
