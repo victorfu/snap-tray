@@ -481,8 +481,6 @@ QString TypeHotkeyDialog::keyToString(int key) const
     case Qt::Key_Insert:     return QStringLiteral("Insert");
     case Qt::Key_Home:       return QStringLiteral("Home");
     case Qt::Key_End:        return QStringLiteral("End");
-    case Qt::Key_PageUp:     return QStringLiteral("PageUp");
-    case Qt::Key_PageDown:   return QStringLiteral("PageDown");
     case Qt::Key_Left:       return QStringLiteral("Left");
     case Qt::Key_Right:      return QStringLiteral("Right");
     case Qt::Key_Up:         return QStringLiteral("Up");

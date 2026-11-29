@@ -62,6 +62,18 @@ private slots:
     void testUpdateHotkey_SystemReservedShortcut();
     void testUpdateHotkey_SystemReservedShortcut_data();
     void testInitialize_PersistedSystemReservedShortcutFails();
+    void testLegacyPageShortcut()
+    {
+        using namespace SnapTray;
+        manager().shutdown();
+        auto settings = getSettings();
+        settings.setValue(kSettingsKeyRecordFullScreenHotkey, QStringLiteral("Ctrl+PageDown"));
+        manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
+        manager().initialize();
+        const auto config = manager().getConfig(HotkeyAction::RecordFullScreen);
+        QCOMPARE(QKeySequence(config.keySequence), QKeySequence(Qt::CTRL | Qt::Key_PageDown));
+        QCOMPARE(settings.value(kSettingsKeyRecordFullScreenHotkey).toString(), config.keySequence);
+    }
 
     // Reset tests
     void testResetToDefault_RestoresOriginal();

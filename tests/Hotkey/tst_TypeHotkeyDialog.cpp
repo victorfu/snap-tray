@@ -14,6 +14,16 @@ class tst_TypeHotkeyDialog : public QObject
     Q_OBJECT
 
 private slots:
+    void pageKeysRoundTrip()
+    {
+        for (Qt::Key key : {Qt::Key_PageUp, Qt::Key_PageDown}) {
+            SnapTray::TypeHotkeyDialog dialog;
+            QKeyEvent press(QEvent::KeyPress, key, Qt::ControlModifier);
+            QApplication::sendEvent(&dialog, &press);
+            QCOMPARE(QKeySequence::fromString(dialog.keySequence(), QKeySequence::PortableText),
+                     QKeySequence(Qt::ControlModifier | key));
+        }
+    }
     void testPhysicalModifiersExcludeLayoutFlags();
     void testWindowsPhysicalModifierBits();
     void testPrintKeyCapture_StoresPlatformSequence();
