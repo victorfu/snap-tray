@@ -57,6 +57,7 @@ public:
     void pause() override;
     void stop() override;
     void seek(qint64 positionMs) override;
+    void stepForward() override;
 
     State state() const override { return m_state; }
     qint64 duration() const override { return m_duration; }
@@ -90,6 +91,7 @@ private:
     void syncRemix(bool discontinuity = false);
     void updateFrame();
     void deliverSeekFrame();
+    void seekToTime(CMTime time);
     void setState(State newState);
 
     std::shared_ptr<AVFoundationSeekState> m_seekState;
@@ -99,6 +101,7 @@ private:
     SnapTray::RemixedAudioPreview m_remixed;
     bool m_audioSeeking = false;
     quint64 m_seekGeneration = 0;
+    CMTime m_seekTarget = kCMTimeInvalid;
     State m_state;
     qint64 m_duration;
     qint64 m_position;
@@ -311,7 +314,9 @@ bool AVFoundationPlayer::load(const QString &filePath)
     }
 
     // Create AVPlayer
-    AVPlayer *avPlayer = [AVPlayer playerWithURL:url];
+    AVURLAsset *asset = [AVURLAsset URLAssetWithURL:url
+                                            options:@{AVURLAssetPreferPreciseDurationAndTimingKey: @YES}];
+    AVPlayer *avPlayer = [AVPlayer playerWithPlayerItem:[AVPlayerItem playerItemWithAsset:asset]];
     if (!avPlayer) {
         emit error("Failed to create AVPlayer");
         return false;
@@ -358,12 +363,36 @@ void AVFoundationPlayer::stop()
 
 void AVFoundationPlayer::seek(qint64 positionMs)
 {
-    if (!m_helper.avPlayer) return;
+    seekToTime(CMTimeMake(positionMs, 1000));
+}
 
+void AVFoundationPlayer::stepForward()
+{
+    AVPlayerItem *item = m_helper.avPlayer.currentItem;
+    if (!item || !m_hasVideo) return;
+    pause();
+
+    AVAssetTrack *track = [item.asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    const CMTime current = m_audioSeeking ? m_seekTarget : item.currentTime;
+    AVSampleCursor *cursor = [track makeSampleCursorWithPresentationTimeStamp:current];
+    if (!cursor) {
+        emit error(tr("Cannot locate the next video frame."));
+        return;
+    }
+    if ([cursor stepInPresentationOrderByCount:1] == 1) {
+        // Seek at the native time scale; rounding down to milliseconds can
+        // put a fractional-rate sample back inside the previous frame.
+        seekToTime(cursor.presentationTimeStamp);
+    }
+}
+
+void AVFoundationPlayer::seekToTime(CMTime time)
+{
+    if (!m_helper.avPlayer) return;
     const quint64 generation = ++m_seekGeneration;
     m_audioSeeking = true;
-    m_remixed.synchronize(positionMs, false, m_playbackRate, true);
-    CMTime time = CMTimeMakeWithSeconds(positionMs / 1000.0, NSEC_PER_SEC);
+    m_seekTarget = time;
+    m_remixed.synchronize(qint64(CMTimeGetSeconds(time) * 1000), false, m_playbackRate, true);
 
     // Pure C++ state can outlive this player without depending on another
     // QObject or on a thread-pool event loop remaining active.
@@ -414,6 +443,7 @@ void AVFoundationPlayer::deliverSeekFrame()
     // Always emit frameReady so downstream consumers (like the preview's
     // animated export) don't hang waiting for a signal that never comes.
     // Consumers should handle null frames appropriately.
+    if (timeMs >= 0) onTimeUpdate(timeMs);
     emit frameReady(frame, timeMs);
 }
 

@@ -1254,6 +1254,13 @@ target_link_libraries(Encoding_EncodingWorker PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME Encoding_EncodingWorker COMMAND Encoding_EncodingWorker)
 set_tests_properties(Encoding_EncodingWorker PROPERTIES TIMEOUT 60 LABELS "unit")
 
+if(APPLE OR WIN32 OR SNAPTRAY_ENABLE_LINUX_RECORDING)
+    add_executable(Video_FrameStep Video/tst_FrameStep.cpp)
+    target_link_libraries(Video_FrameStep PRIVATE snaptray_platform Qt6::Test)
+    add_test(NAME Video_FrameStep COMMAND Video_FrameStep)
+    set_tests_properties(Video_FrameStep PROPERTIES TIMEOUT 30 LABELS "integration")
+endif()
+
 add_executable(Video_RemixedAudioPreview Video/tst_RemixedAudioPreview.cpp ../src/video/RemixedAudioPreview.cpp)
 target_include_directories(Video_RemixedAudioPreview PRIVATE ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(Video_RemixedAudioPreview PRIVATE snaptray_core Qt6::Gui Qt6::Test)
