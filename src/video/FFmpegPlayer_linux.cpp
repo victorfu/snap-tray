@@ -117,8 +117,11 @@ public:
         connect(&watcher, &QFutureWatcher<Decoded>::finished, this, [this] {
             const auto decoded = watcher.result();
             if (decoded.generation != generation) { dispatch(); return; }
-            if (!decoded.error.isEmpty()) { pause(); emit error(decoded.error); return; }
+            if (!decoded.error.isEmpty()) { pendingSteps = 0; pause(); emit error(decoded.error); return; }
+            decodedPosition = decoded.position;
+            nextFramePosition = decoded.nextFramePosition;
             if (!decoded.image.isNull()) emit frameReady(decoded.image, decoded.position);
+            if (decoded.generation != generation) return;
             if (!decoded.pcm.isEmpty() && m_state == State::Playing) {
                 if (output.write(decoded.pcm, muted ? 0.0f : gain)) audioCursor = decoded.audioEnd;
                 else {
@@ -128,11 +131,14 @@ public:
                 }
             }
             if (requestedPosition != decoded.position) dispatch();
+            else if (pendingSteps) advanceStep();
         });
     }
     ~FFmpegPlayer() override { timer.stop(); watcher.waitForFinished(); }
     bool load(const QString& path) override {
         stop(); watcher.waitForFinished(); ++generation; output.close();
+        decodedPosition = -1;
+        nextFramePosition = -1;
         media = SnapTray::FFmpeg::probeFile(path);
         video = std::make_unique<SnapTray::FFmpeg::FrameReader>(true);
         audio = std::make_unique<SnapTray::FFmpeg::AudioReader>();
@@ -144,10 +150,13 @@ public:
         // inspect the frame size or request an export after successful load().
         const auto first = video->frameAt(0);
         if (first.isNull()) { emit error(video->lastError()); media = {}; return false; }
+        decodedPosition = 0;
+        nextFramePosition = video->nextTimestampMs();
         emit frameReady(first); emit durationChanged(duration()); emit mediaLoaded(); return true;
     }
     void play() override {
         if (!hasVideo() || m_state == State::Playing) return;
+        pendingSteps = 0;
         if (positionBase >= duration()) seek(0);
         m_state = State::Playing; clock.restart();
         audioCursor = positionBase*48; output.reset(true, rate); ++generation;
@@ -159,14 +168,24 @@ public:
         output.reset(false, rate); ++generation; emit stateChanged(m_state);
     }
     void stop() override {
+        pendingSteps = 0;
         timer.stop(); ++generation; m_state = State::Stopped; positionBase = 0;
         requestedPosition = 0; audioCursor = 0; output.reset(false, rate);
         emit stateChanged(m_state); emit positionChanged(0);
     }
     void seek(qint64 ms) override {
-        positionBase = qBound<qint64>(0, ms, duration()); requestedPosition = positionBase;
-        clock.restart(); audioCursor = positionBase*48; ++generation;
-        output.reset(m_state == State::Playing, rate); emit positionChanged(positionBase); dispatch();
+        pendingSteps = 0;
+        seekTo(ms);
+    }
+    void stepForward() override {
+        if (!hasVideo()) return;
+        if (m_state == State::Playing) pause();
+        if (m_state == State::Stopped) {
+            m_state = State::Paused;
+            emit stateChanged(m_state);
+        }
+        ++pendingSteps;
+        advanceStep();
     }
     State state() const override { return m_state; }
     qint64 duration() const override { return media.durationMs; }
@@ -214,7 +233,25 @@ public:
     }
     float playbackRate() const override { return rate; }
 private:
-    struct Decoded { QImage image; QByteArray pcm; QString error; quint64 generation; qint64 position; qint64 audioEnd; };
+    struct Decoded { QImage image; QByteArray pcm; QString error; quint64 generation; qint64 position; qint64 audioEnd; qint64 nextFramePosition; };
+    void seekTo(qint64 ms) {
+        positionBase = qBound<qint64>(0, ms, duration()); requestedPosition = positionBase;
+        clock.restart(); audioCursor = positionBase*48; ++generation;
+        output.reset(m_state == State::Playing, rate); emit positionChanged(positionBase); dispatch();
+    }
+    void advanceStep() {
+        if (decodedPosition != positionBase) {
+            // A seek or pause is still being decoded. Its lookahead belongs
+            // to the decoder worker, so wait for that result before stepping.
+            requestedPosition = positionBase;
+            dispatch();
+        } else if (nextFramePosition > positionBase && nextFramePosition <= duration()) {
+            --pendingSteps;
+            seekTo(nextFramePosition);
+        } else {
+            pendingSteps = 0;
+        }
+    }
     void tick() {
         if (audioReady && !output.healthy()) {
             pause(); emit error(QStringLiteral("The playback audio device disconnected.")); return;
@@ -239,6 +276,7 @@ private:
             Decoded result; result.generation = token; result.position = target;
             result.audioEnd = audioStart;
             result.image = video->frameAt(target); result.error = video->lastError();
+            result.nextFramePosition = video->nextTimestampMs();
             if (audioCount) {
                 AudioSource source;
                 { QMutexLocker lock(&audioSourceMutex); source = audioSource; }
@@ -273,6 +311,8 @@ private:
     QElapsedTimer clock;
     State m_state = State::Stopped;
     qint64 positionBase = 0, requestedPosition = 0, audioCursor = 0;
+    qint64 decodedPosition = -1, nextFramePosition = -1;
+    int pendingSteps = 0;
     quint64 generation = 0;
     bool audioReady = false, muted = false, loop = false;
     float gain = 1.0f, rate = 1.0f;

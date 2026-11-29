@@ -16,7 +16,7 @@ language:
 hero:
   eyebrow: キャプチャ。注釈。録画。
   title: Mac・Windows・Linux beta 対応の高速スクリーンショットツール
-  tagline: SnapTray はシステムトレイに常駐し、即座に起動して精密なキャプチャと洗練された注釈を実現します。録画と OCR は macOS/Windows で利用可能。Linux beta はスクリーンショットと注釈に特化しています。
+  tagline: SnapTray はシステムトレイに常駐し、即座に起動して精密なキャプチャと洗練された注釈を実現します。macOS、Windows、Ubuntu 22.04 X11 beta で画面をキャプチャし、注釈、ピン留め、録画ができます。OCR は macOS と Windows で利用できます。
   cta_download: ダウンロード
   cta_github: GitHub で見る
   pills:
@@ -28,13 +28,13 @@ hero:
   runtime_items:
     - ルーペ精度付きの範囲キャプチャ
     - スクリーンキャンバス＋豊富な注釈ツール
-    - macOS/Windows での MP4 / GIF / WebP 録画
+    - macOS、Windows、Ubuntu 22.04 X11 での MP4 / GIF / WebP 録画
     - macOS/Windows での OCR（文字認識）、自動ぼかし、透かし、ピン留めウィンドウ
 
 features:
   eyebrow: 機能一覧
   title: 高速でプロフェッショナルなキャプチャワークフローのために
-  subtitle: ワンショットのスクリーンショットから macOS/Windows の録画セッションまで、SnapTray はすべてのキャプチャ作業をシステムトレイネイティブなワークフローに集約します。
+  subtitle: スクリーンショットも画面録画も、システムトレイから開始できます。
   items:
     - kind: Capture
       title: 範囲キャプチャ
@@ -56,7 +56,7 @@ features:
       body: ウィンドウ範囲を手動でドラッグせずに素早く選択できます。
     - kind: Recording
       title: 画面録画
-      body: macOS/Windows では、フル画面を録画して MP4（音声付き可）でエクスポート、または無音クリップ用に GIF/WebP で書き出せます。
+      body: macOS、Windows、Ubuntu 22.04 X11 では、フル画面を録画して MP4（音声付き可）でエクスポート、または無音クリップ用に GIF/WebP で書き出せます。
     - kind: Utility
       title: カラーピッカー
       body: 画面上の色を取得し、Shift で HEX/RGB を切り替え、C で即座にコピーできます。
@@ -65,7 +65,7 @@ features:
       body: 注釈操作の完全な操作履歴を保持し、編集をいつでも取り消せます。
     - kind: Branding
       title: 透かし
-      body: スクリーンショットやmacOS/Windows の録画にカスタム画像の透かしを適用します。
+      body: スクリーンショットや録画にカスタム画像の透かしを追加できます。
     - kind: Workflow
       title: ホットキー優先
       body: 範囲キャプチャ、キャンバス、貼り付け、クイックピン、ピンの表示/非表示はすべてワンキーで操作できます。
@@ -112,7 +112,7 @@ downloads:
     - title: Linux beta
       items:
         - Ubuntu 22.04 X11 セッション
-        - 録画と OCR は含まれていません
+        - X11 で録画できます。OCR は macOS と Windows に対応しています。
         - Wayland セッションは非対応です
 
 faq:
@@ -122,11 +122,11 @@ faq:
     - q: "SnapTray は利用状況を収集しますか？"
       a: "デスクトップアプリは利用統計を収集しません。snaptray.cc では、許可した場合に限り、Google アナリティクス 4 で訪問やリンクのクリックを集計します。選択はページ下部の解析設定から変更できます。"
     - q: SnapTray とは何ですか？
-      a: SnapTray は、macOS、Windows、および Ubuntu 22.04 X11 beta 向けの無料の軽量スクリーンショット・注釈ツールです。システムトレイに常駐し、範囲キャプチャ、スクリーンショットへの注釈付け、画像のピン留めが可能です。録画と OCR は Linux beta には含まれていません。
+      a: SnapTray は、macOS、Windows、および Ubuntu 22.04 X11 beta 向けの無料の軽量スクリーンショット・注釈ツールです。システムトレイに常駐し、範囲キャプチャ、スクリーンショットへの注釈付け、画像のピン留めが可能です。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR は macOS と Windows で利用できます。
     - q: SnapTray は無料ですか？
       a: はい、SnapTray は MIT ライセンスの下で完全に無料かつオープンソースです。広告、サブスクリプション、隠れたコストは一切ありません。
     - q: SnapTray と Snipping Tool の違いは何ですか？
-      a: SnapTray は基本的な画面キャプチャを超えた機能を提供します。画面上の注釈ツール、常時表示の参照用ピン留めウィンドウ、スクリーンキャンバスモード、QR コードスキャン、自動化のためのフル CLI を搭載。macOS/Windows では MP4 音声録画、GIF/WebP エクスポート、OCR テキスト抽出、自動ぼかしが利用可能ですが、Linux beta には含まれていません。
+      a: SnapTray は基本的な画面キャプチャを超えた機能を提供します。画面上の注釈ツール、常時表示の参照用ピン留めウィンドウ、スクリーンキャンバスモード、QR コードスキャン、自動化のためのフル CLI を搭載。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
 
 footer:
   product_title: SnapTray
@@ -176,7 +176,7 @@ error404:
 landing_screenshot_tool:
   hero:
     title: 高速キャプチャのための最高のスクリーンショットツール
-    intro: "スクリーンショットツールは、ドキュメント作成、バグ報告、チュートリアル、クイック共有のために画面の任意の部分を画像としてキャプチャします。ほとんどの OS には基本的なツールが搭載されていますが、組み込みツールはキャプチャ止まりです。注釈、録画、スクリーンショットの共有を日常的に行うなら、そのワークフローに特化したツールが必要です。SnapTray は macOS、Windows、Ubuntu 22.04 X11 beta 向けの無料オープンソースのスクリーンショットツールで、キャプチャと注釈を一か所で処理します。録画は macOS および Windows で利用可能です。"
+    intro: "スクリーンショットツールは、ドキュメント作成、バグ報告、チュートリアル、クイック共有のために画面の任意の部分を画像としてキャプチャします。ほとんどの OS には基本的なツールが搭載されていますが、組み込みツールはキャプチャ止まりです。注釈、録画、スクリーンショットの共有を日常的に行うなら、そのワークフローに特化したツールが必要です。SnapTray は macOS、Windows、Ubuntu 22.04 X11 beta 向けの無料オープンソースのスクリーンショットツールで、キャプチャと注釈を一か所で処理します。録画は macOS、Windows、Ubuntu 22.04 X11 で利用可能です。"
     cta_download: 無料でダウンロード
     cta_docs: ドキュメントを読む
   problems:
@@ -200,7 +200,7 @@ landing_screenshot_tool:
       - title: キャプチャを離れずに注釈
         body: 矢印、図形、テキスト、ステップバッジ、モザイクぼかし、絵文字スタンプが同じオーバーレイ内に表示されます。別のエディタを開いたり、他のアプリに貼り付けたりする必要はありません。
       - title: 保存またはピン留め
-        body: クリップボードにコピー、ディスクに保存、またはフローティング参照ウィンドウとしてピン留め。macOS/Windows ではフルスクリーン録画を MP4、GIF、WebP にエクスポート。すべての操作がワンキーで可能です。
+        body: クリップボードにコピー、ディスクに保存、またはフローティング参照ウィンドウとしてピン留め。macOS、Windows、Ubuntu 22.04 X11 ではフルスクリーン録画を MP4、GIF、WebP にエクスポート。すべての操作がワンキーで可能です。
   compare:
     eyebrow: 比較
     title: "SnapTray vs Snipping Tool vs Lightshot vs ShareX"
@@ -217,9 +217,9 @@ landing_screenshot_tool:
         values: [true, false, true, true]
       - feature: 画面へのピン留め
         values: [true, false, false, false]
-      - feature: 画面録画（MP4、macOS/Windows のみ）
+      - feature: 画面録画（MP4）
         values: [true, true, false, true]
-      - feature: GIF / WebP エクスポート（macOS/Windows のみ）
+      - feature: GIF / WebP エクスポート
         values: [true, false, false, true]
       - feature: OCR テキスト抽出（macOS/Windows のみ）
         values: [true, false, false, true]
@@ -236,13 +236,13 @@ landing_screenshot_tool:
     title: スクリーンショットツールを日常的に使う人たち
     items:
       - role: 開発者
-        scenario: エラートレースをキャプチャし、アーキテクチャ図に注釈を付け、macOS/Windows ではバグ報告用の再現手順を録画。GitHub の Issue や Slack に直接貼り付けられます。
+        scenario: エラートレースをキャプチャし、アーキテクチャ図に注釈を付け、macOS、Windows、Ubuntu 22.04 X11 ではバグ報告用の再現手順を録画。GitHub の Issue や Slack に直接貼り付けられます。
       - role: デザイナー
         scenario: 参照画像を画面にピン留めし、レイアウトを並べて比較し、ピクセル距離を計測し、開発者向けの注釈付きフィードバックをエクスポートします。
       - role: サポートチーム
         scenario: カスタマーの問題をスクリーンショットし、ステップバッジの注釈を追加し、機密データをぼかす。すべて会話を離れずに完結します。
       - role: 教育者
-        scenario: macOS/Windows でチュートリアルのウォークスルーを録画してインラインドキュメント用 GIF にエクスポート。スクリーンキャンバスでライブセッション中にスライドに注釈を付けます。
+        scenario: macOS、Windows、Ubuntu 22.04 X11 でチュートリアルのウォークスルーを録画してインラインドキュメント用 GIF にエクスポート。スクリーンキャンバスでライブセッション中にスライドに注釈を付けます。
   setup:
     eyebrow: クイックスタート
     title: SnapTray の使い始め方
@@ -258,17 +258,17 @@ landing_screenshot_tool:
     title: スクリーンショットツールに関するよくある質問
     items:
       - q: スクリーンショットツールとは何ですか？
-        a: スクリーンショットツールは、画面の一部または全体を画像としてキャプチャするソフトウェアです。基本的なツールは画像を保存するだけです。SnapTray のような高度なスクリーンショットツールは、注釈付けや画面へのキャプチャのピン留めも可能で、SnapTray は macOS/Windows でビデオ録画もできます。
+        a: スクリーンショットツールは、画面の一部または全体を画像としてキャプチャするソフトウェアです。基本的なツールは画像を保存するだけです。SnapTray のような高度なスクリーンショットツールは、注釈付けや画面へのキャプチャのピン留めも可能で、SnapTray は macOS、Windows、Ubuntu 22.04 X11 でビデオ録画もできます。
       - q: SnapTray とは何ですか？
-        a: SnapTray は macOS、Windows、Ubuntu 22.04 X11 beta 向けの無料オープンソースのスクリーンショット・注釈ツールです。システムトレイに常駐し、即座の範囲キャプチャ、豊富な注釈、ピン留めウィンドウ、CLI 自動化を提供します。MP4/GIF/WebP 録画と OCR は macOS および Windows で利用可能。Linux beta はキャプチャと注釈に特化しています。
+        a: SnapTray は macOS、Windows、Ubuntu 22.04 X11 beta 向けの無料オープンソースのスクリーンショット・注釈ツールです。システムトレイに常駐し、即座の範囲キャプチャ、豊富な注釈、ピン留めウィンドウ、CLI 自動化を提供します。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR は macOS と Windows で利用できます。
       - q: SnapTray は無料ですか？
         a: はい。SnapTray は MIT ライセンスの下で完全に無料かつオープンソースです。広告、サブスクリプション、アカウント登録、隠れたコストは一切ありません。
       - q: SnapTray と Snipping Tool の違いは何ですか？
-        a: Snipping Tool は最小限の注釈機能しか持たない基本的なキャプチャを提供します。SnapTray はルーペ、フル注釈ツールキット（矢印、図形、テキスト、ステップバッジ、モザイクぼかし）、ピン留めウィンドウ、CLI 自動化をサポートするプラットフォームで追加。画面録画、GIF/WebP エクスポート、OCR、自動ぼかしは macOS/Windows で利用可能です。
+        a: Snipping Tool は最小限の注釈機能しか持たない基本的なキャプチャを提供します。SnapTray はルーペ、矢印や図形、テキスト、ステップバッジ、モザイクのほか、ピン留め、CLI 自動化、画面録画に対応しています。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
       - q: SnapTray と Lightshot の違いは何ですか？
-        a: Lightshot はクイックキャプチャとシンプルな注釈を提供しますが、ピン留めウィンドウと CLI サポートが欠けています。SnapTray はサポートするプラットフォームでこれらを備え、macOS/Windows では画面録画、OCR、自動ぼかしを提供しながら、無料でオープンソースかつ完全オフラインです。
+        a: Lightshot はクイックキャプチャとシンプルな注釈を提供しますが、ピン留めウィンドウと CLI サポートが欠けています。SnapTray はピン留め、CLI、画面録画を備えた無料のオープンソースツールで、オフラインで利用できます。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
       - q: SnapTray はどのプラットフォームをサポートしていますか？
-        a: SnapTray は macOS 14+（Apple Silicon）、Windows 10+（x64）、Ubuntu 22.04 X11 AppImage beta をサポートしています。録画と OCR は Linux beta には含まれず、Wayland セッションは非対応です。
+        a: SnapTray は macOS 14+（Apple Silicon）、Windows 10+（x64）、Ubuntu 22.04 X11 AppImage beta をサポートしています。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR は macOS と Windows で利用できます。Wayland セッションは非対応です。
       - q: スクリプトでスクリーンショットを自動化できますか？
         a: "はい。SnapTray にはスクリーンショット、ピン留め、設定を自動化する CLI が含まれています。主なコマンドは snaptray full、snaptray screen、snaptray region、snaptray pin、snaptray config です。シェルスクリプト、CI パイプライン、自動化ワークフローに統合できます。"
   cta:
@@ -456,7 +456,7 @@ landing_windows:
       - q: SnapTray と ShareX の違いは何ですか？
         a: ShareX は数百の設定を持つ強力ですが複雑なツールです。SnapTray は速度とシンプルさに特化しています。トレイネイティブな起動、クリーンな注釈ツール、ピン留めウィンドウ、クロスプラットフォームサポート。どちらも無料でオープンソースです。
       - q: SnapTray と Greenshot の違いは何ですか？
-        a: Greenshot は基本的なキャプチャと注釈を提供しますが、画面録画、ピン留めウィンドウ、OCR、自動ぼかし、CLI 自動化が欠けています。SnapTray はサポートするプラットフォームでピン留めウィンドウと CLI 自動化を追加し、macOS/Windows では録画、OCR、自動ぼかしも提供します。さらに macOS と Linux beta（スクリーンショット・注釈ワークフロー向け）もサポートします。
+        a: Greenshot は基本的なキャプチャと注釈を提供しますが、画面録画、ピン留めウィンドウ、OCR、自動ぼかし、CLI 自動化が欠けています。SnapTray は macOS、Windows、Ubuntu 22.04 X11 でピン留め、CLI 自動化、画面録画に対応しています。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
       - q: SnapTray をスクリプトや自動化で使えますか？
         a: "はい。SnapTray にはフル CLI が含まれています: snaptray full、snaptray screen、snaptray region、snaptray gui、snaptray canvas、snaptray pin、snaptray config。PowerShell スクリプト、バッチファイル、CI パイプラインに統合できます。"
   cta:

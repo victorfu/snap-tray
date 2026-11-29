@@ -404,6 +404,7 @@ add_library(snaptray_core STATIC
     src/utils/OCRTextUtils.cpp
     src/utils/TextLayoutUtils.cpp
     # Headers with Q_OBJECT for MOC processing
+    include/settings/RecordingSettingsManager.h
     include/settings/AnnotationSettingsManager.h
     include/settings/AutoLaunchSyncPolicy.h
     include/settings/AutoLaunchSettingsManager.h

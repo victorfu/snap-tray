@@ -34,8 +34,7 @@ doc_order: 2
 
 ### Linux beta
 
-SnapTray 提供 Ubuntu 22.04 X11 beta AppImage。Linux beta 不包含錄影與 OCR，
-相關 UI 也會隱藏。Wayland session 不支援。
+Ubuntu 22.04 X11 AppImage 支援螢幕錄影。OCR 僅支援 macOS 與 Windows。Linux 版不支援 Wayland。
 
 ## 權限檢查清單
 
@@ -78,20 +77,12 @@ SnapTray 提供 Ubuntu 22.04 X11 beta AppImage。Linux beta 不包含錄影與 O
 3. 測試移動、調整大小與縮放。
 4. 切換 App，確認釘選仍可見。
 
-## 步驟 4：確認平台限定功能（3 分鐘）
-
-### macOS 與 Windows
+## 步驟 4：測試螢幕錄影（3 分鐘）
 
 1. 從托盤選單或已設定的錄影快捷鍵啟動錄影。
 2. 錄 5 到 10 秒。
 3. 停止並輸出 MP4。
 4. 在 Settings > Saving 確認輸出路徑。
-
-錄影與 OCR 僅 macOS 與 Windows 提供。
-
-### Linux beta
-
-確認 OCR 與 Recording 動作沒有顯示，然後繼續檢查快捷鍵。
 
 ## 步驟 5：處理快捷鍵衝突（2 分鐘）
 
@@ -114,4 +105,4 @@ SnapTray 提供 Ubuntu 22.04 X11 beta AppImage。Linux beta 不包含錄影與 O
 
 - [區域截圖](/zh-tw/docs/region-capture/)
 - [標註工具](/zh-tw/docs/annotation-tools/)
-- [錄影（僅 macOS/Windows）](/zh-tw/docs/recording/)
+- [錄影](/zh-tw/docs/recording/)

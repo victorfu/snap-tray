@@ -3948,8 +3948,8 @@ Taille : %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>masques : %1, incrustés dans l’export ; le fichier temporaire non masqué est supprimé après l’enregistrement</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>masques : %1, incrustés dans l’export</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ L'audio n'est pas pris en charge pour les enregistrements GIF.</translation>
         <translation>Toutes les touches, texte tapé compris</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Pour les indications de raccourcis dans l'aperçu. Les touches restent avec l'enregistrement temporaire et sont supprimées avec lui ; elles ne sont jamais dans le fichier enregistré.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Pas encore disponible sur ce système</translation>
@@ -7488,13 +7483,13 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Super, et touches comme Entrée ou Échap. Conservées seulement avec l'enregistrement temporaire.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Super, et touches comme Entrée ou Échap.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Win, et touches comme Entrée ou Échap. Conservées seulement avec l'enregistrement temporaire.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Win, et touches comme Entrée ou Échap.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Il est peut-être utilisé par une autre application.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Copie incomplète. Le presse-papiers a peut-être changé. Réessayez de copier.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Les projets modifiables conservent l’enregistrement original et les frappes de touches enregistrées.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Sans projet modifiable, la sauvegarde supprime l’enregistrement temporaire et les données de frappe associées.</translation>
     </message>
 </context>
 </TS>

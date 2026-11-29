@@ -16,7 +16,7 @@ language:
 hero:
   eyebrow: Capture. Annotate. Record.
   title: Fast Screenshot Tool for Mac, Windows, and Linux beta
-  tagline: SnapTray lives in your system tray and launches instantly for precise captures and polished annotations. Recording and OCR are available on macOS/Windows; Linux beta focuses on screenshots and annotation.
+  tagline: SnapTray lives in your system tray and launches instantly for precise captures and polished annotations. Capture, annotate, pin, and record your screen on macOS, Windows, and Ubuntu 22.04 X11 beta. OCR requires macOS or Windows.
   cta_download: Download
   cta_github: View on GitHub
   pills:
@@ -28,13 +28,13 @@ hero:
   runtime_items:
     - Region Capture with magnifier precision
     - Screen Canvas + rich annotation tools
-    - MP4 / GIF / WebP recording on macOS/Windows
+    - MP4 / GIF / WebP recording on macOS, Windows, and Ubuntu 22.04 X11
     - OCR on macOS/Windows, plus auto blur, watermark, and pin windows
 
 features:
   eyebrow: Feature Set
   title: Built for fast, professional capture pipelines
-  subtitle: From one-shot screenshots to macOS/Windows recording sessions, SnapTray keeps capture work inside a single tray-native workflow.
+  subtitle: From one-shot screenshots to full-screen recordings, start your capture from the system tray.
   items:
     - kind: Capture
       title: Region Capture
@@ -56,7 +56,7 @@ features:
       body: Quickly select windows without manually dragging exact bounds.
     - kind: Recording
       title: Screen Recording
-      body: On macOS/Windows, record a full screen source and export MP4 with optional audio, or GIF/WebP for silent clips.
+      body: On macOS, Windows, and Ubuntu 22.04 X11, record a full screen source and export MP4 with optional audio, or GIF/WebP for silent clips.
     - kind: Utility
       title: Color Picker
       body: Pick on-screen colors, switch HEX/RGB with Shift, copy instantly with C.
@@ -65,7 +65,7 @@ features:
       body: Full action history across annotation operations so edits stay reversible.
     - kind: Branding
       title: Watermark
-      body: Apply custom image watermark overlays to screenshots and, on macOS/Windows, recordings.
+      body: Apply a custom image watermark to screenshots and recordings.
     - kind: Workflow
       title: Hotkey First
       body: Region Capture, Canvas, Paste, Quick Pin, and Hide/Show Pins stay one keystroke away.
@@ -112,7 +112,7 @@ downloads:
     - title: Linux beta
       items:
         - Ubuntu 22.04 X11 session
-        - Recording and OCR are not included
+        - Screen recording on X11. OCR requires macOS or Windows.
         - Wayland sessions are not supported
 
 faq:
@@ -122,11 +122,11 @@ faq:
     - q: "Does SnapTray collect usage statistics?"
       a: "The desktop app does not collect usage statistics. On snaptray.cc, Google Analytics 4 measures visits and link clicks only if you allow it. You can change your choice in Analytics settings at the bottom of the page."
     - q: What is SnapTray?
-      a: SnapTray is a free, lightweight screenshot and annotation tool for macOS, Windows, and Ubuntu 22.04 X11 beta. It lives in your system tray and lets you capture regions, annotate screenshots, and pin images. Recording and OCR are not included in the Linux beta.
+      a: SnapTray is a free, lightweight screenshot and annotation tool for macOS, Windows, and Ubuntu 22.04 X11 beta. It lives in your system tray and lets you capture regions, annotate screenshots, and pin images. Record MP4 with optional audio or export silent GIF and WebP clips. OCR requires macOS or Windows.
     - q: Is SnapTray free?
       a: Yes, SnapTray is completely free and open source under the MIT license. There are no ads, subscriptions, or hidden costs.
     - q: How is SnapTray different from Snipping Tool?
-      a: SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, QR code scanning, and a full CLI for automation. MP4 recording with audio, GIF/WebP export, OCR text extraction, and auto blur are available on macOS/Windows; they are not included in the Linux beta.
+      a: SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, QR code scanning, and a full CLI for automation. Record MP4 with optional audio or export silent GIF and WebP clips. OCR and automatic blurring of sensitive text require macOS or Windows.
 
 footer:
   product_title: SnapTray
@@ -176,7 +176,7 @@ error404:
 landing_screenshot_tool:
   hero:
     title: Best Screenshot Tool for Fast Capture
-    intro: "A screenshot tool captures any part of your screen as an image — for documentation, bug reports, tutorials, or quick sharing. Most operating systems include a basic one, but built-in tools stop at capture. If you annotate, record, or share screenshots regularly, you need a tool built for that workflow. SnapTray is a free, open-source screenshot tool for macOS, Windows, and Ubuntu 22.04 X11 beta that handles capture and annotation in one place. Recording is available on macOS and Windows."
+    intro: "A screenshot tool captures any part of your screen as an image — for documentation, bug reports, tutorials, or quick sharing. Most operating systems include a basic one, but built-in tools stop at capture. If you annotate, record, or share screenshots regularly, you need a tool built for that workflow. SnapTray is a free, open-source screenshot tool for macOS, Windows, and Ubuntu 22.04 X11 beta that handles capture and annotation in one place. Recording is available on macOS, Windows, and Ubuntu 22.04 X11."
     cta_download: Download Free
     cta_docs: Read the Docs
   problems:
@@ -200,7 +200,7 @@ landing_screenshot_tool:
       - title: Annotate Without Leaving the Capture
         body: Arrows, shapes, text, step badges, mosaic blur, and emoji stickers appear in the same overlay. You do not need to open a separate editor or paste into another app.
       - title: Save or Pin the Result
-        body: Copy to clipboard, save to disk, or pin as a floating reference window. On macOS/Windows, full-screen recordings export to MP4, GIF, or WebP. Every action is one keystroke away.
+        body: Copy to clipboard, save to disk, or pin as a floating reference window. On macOS, Windows, and Ubuntu 22.04 X11, full-screen recordings export to MP4, GIF, or WebP. Every action is one keystroke away.
   compare:
     eyebrow: Comparison
     title: "SnapTray vs Snipping Tool vs Lightshot vs ShareX"
@@ -217,9 +217,9 @@ landing_screenshot_tool:
         values: [true, false, true, true]
       - feature: Pin to screen
         values: [true, false, false, false]
-      - feature: Screen recording (MP4, macOS/Windows only)
+      - feature: Screen recording (MP4)
         values: [true, true, false, true]
-      - feature: GIF / WebP export (macOS/Windows only)
+      - feature: GIF / WebP export
         values: [true, false, false, true]
       - feature: OCR text extraction (macOS/Windows only)
         values: [true, false, false, true]
@@ -236,13 +236,13 @@ landing_screenshot_tool:
     title: Who Uses a Screenshot Tool Daily
     items:
       - role: Developers
-        scenario: Capture error traces, annotate architecture diagrams, and, on macOS/Windows, record reproduction steps for bug reports — then paste directly into GitHub issues or Slack.
+        scenario: Capture error traces, annotate architecture diagrams, and record reproduction steps for bug reports — then paste directly into GitHub issues or Slack.
       - role: Designers
         scenario: Pin reference images on screen, compare layouts side by side, measure pixel distances, and export annotated feedback for developers.
       - role: Support Teams
         scenario: Screenshot customer issues, add step-badge annotations, and blur sensitive data — all without leaving the conversation.
       - role: Educators
-        scenario: On macOS/Windows, record tutorial walkthroughs and export GIFs for inline documentation; use Screen Canvas to annotate slides during live sessions.
+        scenario: Record tutorial walkthroughs and export GIFs for inline documentation; use Screen Canvas to annotate slides during live sessions.
   setup:
     eyebrow: Quick Start
     title: How to Start Using SnapTray
@@ -258,17 +258,17 @@ landing_screenshot_tool:
     title: Screenshot Tool — Frequently Asked Questions
     items:
       - q: What is a screenshot tool?
-        a: A screenshot tool is software that captures part or all of your screen as an image. Basic tools only save the image. Advanced screenshot tools like SnapTray also let you annotate and pin captures on screen; SnapTray records video on macOS/Windows.
+        a: A screenshot tool is software that captures part or all of your screen as an image. Basic tools only save the image. Advanced screenshot tools like SnapTray also let you annotate and pin captures on screen; SnapTray records video on macOS, Windows, and Ubuntu 22.04 X11.
       - q: What is SnapTray?
-        a: SnapTray is a free, open-source screenshot and annotation tool for macOS, Windows, and Ubuntu 22.04 X11 beta. It lives in your system tray and provides instant region capture, rich annotation, pin windows, and CLI automation. MP4/GIF/WebP recording and OCR are available on macOS and Windows; the Linux beta focuses on capture and annotation.
+        a: SnapTray is a free, open-source screenshot and annotation tool for macOS, Windows, and Ubuntu 22.04 X11 beta. It lives in your system tray and provides instant region capture, rich annotation, pin windows, and CLI automation. Record MP4 with optional audio or export silent GIF and WebP clips. OCR requires macOS or Windows.
       - q: Is SnapTray free?
         a: Yes. SnapTray is completely free and open source under the MIT license. There are no ads, subscriptions, accounts, or hidden costs.
       - q: How is SnapTray different from Snipping Tool?
-        a: Snipping Tool offers basic capture with minimal annotation. SnapTray adds a magnifier, full annotation toolkit (arrows, shapes, text, step badges, mosaic blur), pin windows, and CLI automation across supported platforms; screen recording, GIF/WebP export, OCR, and auto blur are available on macOS/Windows.
+        a: Snipping Tool offers basic capture with minimal annotation. SnapTray adds a magnifier, annotation tools (arrows, shapes, text, step badges, and mosaic blur), pin windows, CLI automation, and screen recording. OCR and automatic blurring of sensitive text require macOS or Windows.
       - q: How is SnapTray different from Lightshot?
-        a: Lightshot provides quick capture and simple annotation, but lacks pin windows and CLI support. SnapTray includes those across supported platforms, with screen recording, OCR, and auto blur on macOS/Windows, while remaining free, open source, and fully offline.
+        a: Lightshot provides quick capture and simple annotation, but lacks pin windows and CLI support. SnapTray includes both, adds screen recording, and runs entirely offline. It is free and open source. OCR and automatic blurring of sensitive text require macOS or Windows.
       - q: Which platforms does SnapTray support?
-        a: SnapTray supports macOS 14+ (Apple Silicon), Windows 10+ (x64), and an Ubuntu 22.04 X11 AppImage beta. Recording and OCR are not included in the Linux beta, and Wayland sessions are not supported.
+        a: SnapTray supports macOS 14+ (Apple Silicon), Windows 10+ (x64), and an Ubuntu 22.04 X11 AppImage beta. Record MP4 with optional audio or export silent GIF and WebP clips. OCR requires macOS or Windows. Wayland sessions are unsupported.
       - q: Can I automate screenshots with scripts?
         a: "Yes. SnapTray includes a CLI for screenshot, pin, and settings automation. Common commands include snaptray full, snaptray screen, snaptray region, snaptray pin, and snaptray config. Integrate them into shell scripts, CI pipelines, or automation workflows."
   cta:
@@ -456,7 +456,7 @@ landing_windows:
       - q: How is SnapTray different from ShareX?
         a: ShareX is powerful but complex with hundreds of settings. SnapTray focuses on speed and simplicity — tray-native launch, clean annotation tools, pin windows, and cross-platform support. Both are free and open source.
       - q: How is SnapTray different from Greenshot?
-        a: Greenshot offers basic capture and annotation but lacks screen recording, pin windows, OCR, auto blur, and CLI automation. SnapTray adds pin windows and CLI automation across supported platforms, with recording, OCR, and auto blur on macOS/Windows. It also supports macOS and a Linux beta for screenshot and annotation workflows.
+        a: Greenshot offers basic capture and annotation but lacks screen recording, pin windows, OCR, auto blur, and CLI automation. SnapTray supports pin windows, CLI automation, and screen recording on macOS, Windows, and Ubuntu 22.04 X11. OCR and automatic blurring of sensitive text require macOS or Windows.
       - q: Can I use SnapTray in scripts and automation?
         a: "Yes. SnapTray includes a full CLI: snaptray full, snaptray screen, snaptray region, snaptray gui, snaptray canvas, snaptray pin, and snaptray config. Integrate into PowerShell scripts, batch files, or CI pipelines."
   cta:

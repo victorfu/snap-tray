@@ -203,6 +203,11 @@ QString QRCodeResultViewModel::getFormatDisplayName(const QString& format) const
 {
     const QMap<QString, QString> formatNames = {
         {"QR_CODE", tr("QR Code")},
+        {"MICRO_QR_CODE", tr("Micro QR Code")},
+        {"RMQR_CODE", tr("rMQR Code")},
+        {"MAXICODE", tr("MaxiCode")},
+        {"DATA_BAR", tr("GS1 DataBar")},
+        {"DATA_BAR_EXPANDED", tr("GS1 DataBar Expanded")},
         {"DATA_MATRIX", tr("Data Matrix")},
         {"AZTEC", tr("Aztec Code")},
         {"PDF_417", tr("PDF417")},

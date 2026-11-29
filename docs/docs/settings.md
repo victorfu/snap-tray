@@ -16,8 +16,7 @@ doc_order: 4
 Pages are grouped by task. Every page except About starts with a title and a
 sentence saying what it covers. Updates and About sit below a divider.
 
-Recording and Text Recognition are available on macOS and Windows only. Linux
-beta hides both pages because those features are not included.
+Screen recording is available on macOS, Windows, and Ubuntu 22.04 X11. OCR requires macOS or Windows.
 
 ### General
 
@@ -81,7 +80,7 @@ App name, version, copyright, author, and website link.
 
 ## Recommended baseline profile
 
-- On macOS/Windows, 30 FPS MP4 for standard tutorials
+- On macOS, Windows, and Ubuntu 22.04 X11, 30 FPS MP4 for standard tutorials
 - Dedicated folders for screenshots and, where available, recordings
 - Auto update checks enabled daily
 

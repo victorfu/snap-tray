@@ -10,6 +10,7 @@ class tst_QRCodeManager : public QObject
 
 private slots:
     void decodesRgb888UsingRgbChannelOrder();
+    void preservesMicroQrFormat();
 };
 
 void tst_QRCodeManager::decodesRgb888UsingRgbChannelOrder()
@@ -35,6 +36,17 @@ void tst_QRCodeManager::decodesRgb888UsingRgbChannelOrder()
     QVERIFY2(result.success, qPrintable(result.error));
     QCOMPARE(result.text, payload);
     QCOMPARE(result.format, QStringLiteral("QR_CODE"));
+}
+
+void tst_QRCodeManager::preservesMicroQrFormat()
+{
+    const QPixmap sample(QStringLiteral(ZXING_MICRO_QR_SAMPLE));
+    QVERIFY(!sample.isNull());
+    QRCodeManager manager;
+    const auto result = manager.decodeSync(sample);
+    QVERIFY2(result.success, qPrintable(result.error));
+    QCOMPARE(result.text, QStringLiteral("1234567890"));
+    QCOMPARE(result.format, QStringLiteral("MICRO_QR_CODE"));
 }
 
 QTEST_MAIN(tst_QRCodeManager)

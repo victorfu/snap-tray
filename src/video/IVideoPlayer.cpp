@@ -1,12 +1,6 @@
 #include "video/IVideoPlayer.h"
 #include <QDebug>
 
-void IVideoPlayer::stepForward()
-{
-    pause();
-    seek(qMin(duration(), position() + frameIntervalMs()));
-}
-
 #ifdef Q_OS_MACOS
 class AVFoundationPlayer;
 IVideoPlayer* createAVFoundationPlayer(QObject *parent);

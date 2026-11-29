@@ -35,7 +35,19 @@ LibraryModel::LibraryModel(HistoryModel* history, RecordingLibraryViewModel* rec
             if (row >= 0 && m_rows.at(row).kind == Recording) {
                 auto& item = m_rows[row];
                 item.bytes = m_recordings->items().at(item.sourceRow).sizeBytes();
-                emit dataChanged(index(row), index(row), {ThumbnailUrlRole, MetaTextRole});
+                int destination = row;
+                if (m_history && m_history->sortOrder() == HistoryModel::LargestFirst) {
+                    while (destination > 0 && m_rows.at(destination - 1).bytes < item.bytes)
+                        --destination;
+                    while (destination + 1 < m_rows.size() && m_rows.at(destination + 1).bytes > item.bytes)
+                        ++destination;
+                }
+                if (destination != row) {
+                    beginMoveRows({}, row, row, {}, destination > row ? destination + 1 : destination);
+                    m_rows.move(row, destination);
+                    endMoveRows();
+                }
+                emit dataChanged(index(destination), index(destination), {ThumbnailUrlRole, MetaTextRole});
             }
         });
     }

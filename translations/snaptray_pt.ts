@@ -3948,8 +3948,8 @@ Tamanho: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>máscaras: %1, aplicadas na exportação; o arquivo temporário sem máscaras é excluído após salvar</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>máscaras: %1, aplicadas na exportação</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ O áudio não é suportado em gravações GIF.</translation>
         <translation>Todas as teclas, incluindo o texto digitado</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Para dicas de atalhos na prévia. As teclas ficam com a gravação temporária e são excluídas com ela; nunca estão no arquivo salvo.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Ainda não disponível neste sistema</translation>
@@ -7488,13 +7483,13 @@ Tokens de data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, ou {date}</translation
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Para dicas de atalhos na prévia: teclas com Ctrl, Alt ou Super, e teclas como Enter ou Esc. Mantidas apenas com a gravação temporária.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Para dicas de atalhos na prévia: teclas com Ctrl, Alt ou Super, e teclas como Enter ou Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Para dicas de atalhos na prévia: teclas com Ctrl, Alt ou Win, e teclas como Enter ou Esc. Mantidas apenas com a gravação temporária.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Para dicas de atalhos na prévia: teclas com Ctrl, Alt ou Win, e teclas como Enter ou Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Ele pode estar em uso por outro aplicativo.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Cópia incompleta. A área de transferência pode ter mudado. Tente copiar novamente.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Projetos editáveis mantêm a gravação original e as teclas registradas.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Sem um projeto editável, salvar exclui a gravação temporária e os dados das teclas.</translation>
     </message>
 </context>
 </TS>

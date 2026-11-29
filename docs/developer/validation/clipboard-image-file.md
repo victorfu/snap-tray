@@ -12,6 +12,8 @@ The captures came from `SnapTray region -r 0,0,320,240 -c` with **Image and PNG 
 
 On the base revision `7434e173`, the same copy exposed image targets alone. With the feature enabled, the private clipboard advertised both `image/png` and `text/uri-list`. An injected disk-full error during the PNG write made the CLI report failure and preserved the previous clipboard URL.
 
+Tests that write to the native clipboard run on disposable CI desktops. On a disposable Windows or macOS desktop, set `SNAPTRAY_TEST_NATIVE_CLIPBOARD=1` before running CTest.
+
 The Linux file and lifecycle tests can be run on a private desktop with the following command after building the tests.
 
 ```sh

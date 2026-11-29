@@ -3947,8 +3947,8 @@ Boyut: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maskeler: %1, dışa aktarıma işlendi; maskesiz geçici dosya kaydettikten sonra silinir</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maskeler: %1, dışa aktarıma işlendi</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6881,11 +6881,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <translation>Yazılan metin dahil tüm tuşlar</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Önizlemedeki kısayol ipuçları için. Tuşlar geçici kayıtla kalır ve onunla birlikte silinir; kaydedilen dosyada asla bulunmaz.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Bu sistemde henüz kullanılamıyor</translation>
@@ -7484,13 +7479,13 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Super ile basılan tuşlar ve Enter ya da Esc gibi tuşlar. Yalnızca geçici kayıtla saklanır.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Super ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Win ile basılan tuşlar ve Enter ya da Esc gibi tuşlar. Yalnızca geçici kayıtla saklanır.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Win ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9202,6 +9197,17 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopyalama tamamlanmadı. Pano değişmiş olabilir. Yeniden kopyalamayı deneyin.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Düzenlenebilir projeler özgün kaydı ve kaydedilen tuş vuruşlarını saklar.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Düzenlenebilir bir proje tutulmadığında, dosyayı kaydetmek geçici kaydı ve tuş verilerini siler.</translation>
     </message>
 </context>
 </TS>

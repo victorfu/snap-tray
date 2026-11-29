@@ -21,7 +21,7 @@ If you are new to SnapTray, start with the **Bug Report Workflow**. Each tutoria
 |---|---|---|
 | Report bugs with clear evidence | [Bug Report Workflow](/docs/tutorials/bug-report/) | [Annotation Tools](/docs/annotation-tools/) |
 | Keep references visible while working | [Live Reference with Pin](/docs/tutorials/live-reference/) | [Pin Window](/docs/pin-window/) |
-| Record and share product demos (macOS/Windows only) | [Recording Demo (macOS/Windows only)](/docs/tutorials/recording-demo/) | [Recording (macOS/Windows only)](/docs/recording/) |
+| Record and share product demos | [Recording Demo](/docs/tutorials/recording-demo/) | [Recording](/docs/recording/) |
 
 ## Tutorial style
 
@@ -42,5 +42,5 @@ Tutorials focus on outcomes. For full option references, use:
 - [Region Capture](/docs/region-capture/)
 - [Annotation Tools](/docs/annotation-tools/)
 - [Pin Window](/docs/pin-window/)
-- [Recording (macOS/Windows only)](/docs/recording/)
+- [Recording](/docs/recording/)
 - [CLI](/docs/cli/)

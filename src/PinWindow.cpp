@@ -3793,9 +3793,15 @@ void PinWindow::wheelEvent(QWheelEvent* event)
         return;
     }
 
+    const int verticalDelta = event->angleDelta().y();
+    if (verticalDelta == 0) {
+        event->ignore();
+        return;
+    }
+
     // Ctrl+Wheel = Opacity adjustment
     if (event->modifiers() & Qt::ControlModifier) {
-        adjustOpacityByStep(event->angleDelta().y() > 0 ? 1 : -1);
+        adjustOpacityByStep(verticalDelta > 0 ? 1 : -1);
         event->accept();
         return;
     }
@@ -3803,7 +3809,7 @@ void PinWindow::wheelEvent(QWheelEvent* event)
     // Plain wheel = Zoom (anchored at top-left corner)
     const qreal zoomStep = PinWindowSettingsManager::instance().loadZoomStep();
     qreal oldZoom = m_zoomLevel;
-    qreal newZoom = (event->angleDelta().y() > 0)
+    qreal newZoom = (verticalDelta > 0)
         ? m_zoomLevel + zoomStep
         : m_zoomLevel - zoomStep;
     newZoom = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), newZoom, 5.0);
@@ -6593,7 +6599,7 @@ void PinWindow::onContextFontFamilyDropdownRequested(const QPoint& pos)
 
 void PinWindow::onContextTextEditingFinished(const QString& text, const QPoint& position)
 {
-    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_annotationColor);
+    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_textEditor->color());
     if (createdNew) {
         applyTextOrientationCompensation(
             getSelectedTextAnnotation(),
@@ -6613,6 +6619,9 @@ void PinWindow::onContextTextEditingCancelled()
 
 void PinWindow::onColorSelected(const QColor& color)
 {
+    if (m_textEditor && m_textEditor->isEditing()) {
+        m_textEditor->setColor(color);
+    }
     m_annotationColor = color;
     if (m_toolManager) {
         m_toolManager->setColor(color);

@@ -37,8 +37,8 @@ bool AnnotationStyleEditor::applyZOrder(AnnotationLayer::ZOrderMove move)
 {
     // A pending style edit ends here, and its idle timer must not split
     // repeated moves into several undo steps.
-    m_idle.stop();
     if (!m_layer->moveSelectedItem(move)) return false;
+    m_idle.stop();
     if (QObject* target = m_announcementTarget ? m_announcementTarget() : parent()) {
         QAccessibleAnnouncementEvent event(target, AnnotationZOrderCommands::announcement(move));
         QAccessible::updateAccessibility(&event);

@@ -1,10 +1,14 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest>
 #include <optional>
 #include <QClipboard>
 #include <QProcess>
 #include <QScopeGuard>
 #ifdef Q_OS_WIN
+#include <QSemaphore>
+#include <thread>
 #include <windows.h>
+#include <ole2.h>
 #include <shellapi.h>
 #endif
 #include <QGuiApplication>
@@ -149,6 +153,7 @@ private slots:
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     void textCopyDuringFilePreparationSupersedesImage()
     {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
         auto& manager = FileSettingsManager::instance();
         const auto initialMode = manager.clipboardImageMode();
         const auto restore = qScopeGuard([&] { manager.setClipboardImageMode(initialMode); });
@@ -166,6 +171,42 @@ private slots:
 #endif
 
 #ifdef Q_OS_WIN
+    void persistentPixelsReportClipboardContention()
+    {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
+        auto& settings = FileSettingsManager::instance();
+        const auto oldMode = settings.clipboardImageMode();
+        const auto restore = qScopeGuard([&] { settings.setClipboardImageMode(oldMode); });
+        settings.setClipboardImageMode(Mode::ImageOnly);
+        auto* clipboard = QGuiApplication::clipboard();
+        const QString original = QStringLiteral("clipboard contention sentinel");
+        clipboard->setText(original);
+        QVERIFY(clipboard->ownsClipboard());
+        QVERIFY(SUCCEEDED(OleFlushClipboard()));
+
+        QSemaphore ready;
+        QSemaphore release;
+        bool locked = false;
+        QImage image(8, 5, QImage::Format_RGB32);
+        image.fill(Qt::blue);
+        {
+            std::thread holder([&] {
+                locked = OpenClipboard(nullptr);
+                ready.release();
+                release.acquire();
+                if (locked)
+                    CloseClipboard();
+            });
+            const auto join = qScopeGuard([&] { release.release(); holder.join(); });
+            ready.acquire();
+            QVERIFY(locked);
+            QVERIFY(!PlatformFeatures::instance().copyImageToClipboardPersistently(image));
+        }
+        QCOMPARE(clipboard->text(), original);
+        QVERIFY(PlatformFeatures::instance().copyImageToClipboardPersistently(image));
+        QCOMPARE(clipboard->image().convertToFormat(image.format()), image);
+    }
+
     void nativeWindowsFormats_data()
     {
         QTest::addColumn<bool>("includePixels");
@@ -175,6 +216,7 @@ private slots:
 
     void nativeWindowsFormats()
     {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
         QFETCH(bool, includePixels);
         auto& manager = FileSettingsManager::instance();
         const auto initialMode = manager.clipboardImageMode();

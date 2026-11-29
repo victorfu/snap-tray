@@ -553,8 +553,15 @@ QList<RecordingProject> list()
     for (const QString& name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QString path = dir.filePath(name);
         if (QFileInfo(path).isSymLink()) continue;
-        // Uncommitted create transactions are never library entries.
-        if (QFileInfo::exists(pendingMarker(dir, name))) continue;
+        const QString marker = pendingMarker(dir, name);
+        if (QFileInfo::exists(marker)) {
+            QLockFile lock(marker + QStringLiteral(".lock"));
+            lock.setStaleLockTime(0);
+            if (!lock.tryLock(0) || !QFileInfo::exists(QDir(path).filePath(QLatin1String(kManifestName))))
+                continue;
+            // The manifest was committed before the creator stopped.
+            QFile::remove(marker);
+        }
         if (auto project = load(path)) projects.append(*project);
         else {
             RecordingProject damaged;

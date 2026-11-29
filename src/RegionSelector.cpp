@@ -853,6 +853,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     if (m_captureChromeWindow) {
         m_captureChromeWindow->setSelectionManager(m_selectionManager);
         m_captureChromeWindow->setAnnotationLayer(m_annotationLayer);
+        m_captureChromeWindow->setMultiSelectionController(m_multiSelection.get());
         m_captureChromeWindow->setToolManager(m_toolManager);
         m_captureChromeWindow->setShortcutHintsOverlay(m_shortcutHintsOverlay.get());
         connect(m_captureChromeWindow.get(), &CaptureChromeWindow::framePainted,
@@ -5089,6 +5090,11 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
             // Note: eventFilter sees keys before keyPressEvent
             if (m_toolManager && m_toolManager->handleEscape()) {
                 return true; // Event handled, don't close
+            }
+
+            if (!m_inputState.multiRegionMode && m_multiSelection && m_multiSelection->handleKey(keyEvent)) {
+                requestCaptureSceneUpdate();
+                return true;
             }
 
             if (m_inputState.multiRegionMode) {

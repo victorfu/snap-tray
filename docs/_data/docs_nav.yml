@@ -52,11 +52,11 @@
         th: อ้างอิงสดด้วยการปักหมุด
     - route_key: docs_tutorial_recording_demo
       title:
-        en: Recording Demo (macOS/Windows only)
-        zh-tw: 錄影教學示範（僅 macOS/Windows）
-        ja: 録画デモ（macOS/Windows のみ）
-        ko: 녹화 데모 (macOS/Windows 전용)
-        th: สาธิตการบันทึก (เฉพาะ macOS/Windows)
+        en: Recording Demo
+        zh-tw: 錄影教學示範
+        ja: 録画デモ
+        ko: 녹화 데모
+        th: สาธิตการบันทึก
 
 - id: capture
   title:
@@ -105,11 +105,11 @@
         th: หน้าต่างปักหมุด
     - route_key: docs_recording
       title:
-        en: Recording (macOS/Windows only)
-        zh-tw: 錄影（僅 macOS/Windows）
-        ja: 録画（macOS/Windows のみ）
-        ko: 녹화 (macOS/Windows 전용)
-        th: การบันทึกหน้าจอ (เฉพาะ macOS/Windows)
+        en: Recording
+        zh-tw: 錄影
+        ja: 録画
+        ko: 녹화
+        th: การบันทึกหน้าจอ
     - route_key: docs_hotkeys
       title:
         en: Hotkeys

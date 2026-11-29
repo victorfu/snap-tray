@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest/QtTest>
 
 #include <QImage>
@@ -76,6 +77,7 @@ void tst_GuiClipboardOrdering::nativeFileAndPixelsAreOneItem()
 
 void tst_GuiClipboardOrdering::latestQueuedGuiCopyWins()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     QImage sentinelImage(QSize(7, 5), QImage::Format_ARGB32);
     sentinelImage.fill(QColor(201, 37, 91));
     QVERIFY(PlatformFeatures::instance().copyImageToClipboardForGui(sentinelImage));
@@ -162,6 +164,7 @@ void tst_GuiClipboardOrdering::colorSpaceTaggedImageCanFulfillNativePasteboardDa
 
 void tst_GuiClipboardOrdering::colorSpaceTaggedImageCanFulfillNativePasteboardData()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     QFETCH(QColorSpace, colorSpace);
     QFETCH(QSize, size);
     QImage image(size, QImage::Format_ARGB32_Premultiplied);

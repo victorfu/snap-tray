@@ -3948,8 +3948,8 @@ Storlek: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>masker: %1, inbrända i exporten; den tillfälliga filen utan masker tas bort efter sparning</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>masker: %1, inbrända i exporten</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ Ljud stöds inte för GIF-inspelningar.</translation>
         <translation>Alla tangenter, även skriven text</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>För kortkommandotips i förhandsvisningen. Tangenterna stannar med den tillfälliga inspelningen och raderas med den; de finns aldrig i den sparade filen.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Inte tillgängligt på det här systemet ännu</translation>
@@ -7488,13 +7483,13 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Super och tangenter som Enter eller Esc. Sparas bara med den tillfälliga inspelningen.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Super och tangenter som Enter eller Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Win och tangenter som Enter eller Esc. Sparas bara med den tillfälliga inspelningen.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Win och tangenter som Enter eller Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Den kan användas av ett annat program.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopieringen slutfördes inte. Urklippet kan ha ändrats. Försök kopiera igen.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Redigerbara projekt behåller originalinspelningen och alla registrerade tangenttryckningar.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Utan ett redigerbart projekt tas den tillfälliga inspelningen och dess tangentdata bort när du sparar.</translation>
     </message>
 </context>
 </TS>

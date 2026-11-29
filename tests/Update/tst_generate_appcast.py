@@ -63,6 +63,22 @@ def main() -> int:
         if f"{{{SPARKLE_NS}}}minimumSystemVersion" in enclosure.attrib:
             raise AssertionError("minimum system version must not be encoded as an enclosure attribute")
 
+        install = [sys.executable, str(generator.with_name("install_appcast.py")), str(output_path)]
+        deployed = Path(tmpdir) / "deployed.xml"
+        original = output_path.read_bytes()
+        subprocess.run([*install, str(deployed)], check=True)
+        newer = original.replace(b"1.2.3", b"1.10.0")
+        output_path.write_bytes(newer)
+        subprocess.run([*install, str(deployed)], check=True)
+        assert deployed.read_bytes() == newer
+        output_path.write_bytes(original)
+        subprocess.run([*install, str(deployed)], check=True)
+        assert deployed.read_bytes() == newer
+        rebuilt = newer.replace(b"fake-signature", b"new-signature")
+        output_path.write_bytes(rebuilt)
+        subprocess.run([*install, str(deployed)], check=True)
+        assert deployed.read_bytes() == rebuilt
+
     return 0
 
 

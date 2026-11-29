@@ -2,8 +2,8 @@
 last_modified_at: 2026-02-24
 layout: docs
 title: 録画デモ
-seo_title: "SnapTray 録画デモ：macOS/Windows のデモとウォークスルー"
-description: デモ、オンボーディング、問題説明のための簡潔な macOS/Windows 専用録画を作成；Linux beta には録画が含まれていません。
+seo_title: "SnapTray 録画デモ：macOS、Windows、Ubuntu 22.04 X11 のデモとウォークスルー"
+description: デモ、操作説明、バグ報告用の短い録画を作成します。
 permalink: /ja/docs/tutorials/recording-demo/
 lang: ja
 route_key: docs_tutorial_recording_demo
@@ -25,7 +25,7 @@ doc_order: 5
 
 ### 1. 録画スコープを定義
 
-録画は macOS/Windows でのみ利用可能です。Linux beta には録画が含まれていないため、このチュートリアルはスキップしてください。
+macOS、Windows、Ubuntu 22.04 X11 で画面を録画できます。
 
 - ウォークスルーとデモにはフルスクリーン録画を使用します。
 - トレイメニューまたは設定済みの録画ホットキーから開始します。

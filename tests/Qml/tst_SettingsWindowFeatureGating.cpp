@@ -16,6 +16,8 @@
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
+#include <QScopeGuard>
+#include <QStyleHints>
 #include <QtQml/qqmlextensionplugin.h>
 
 #include <memory>
@@ -52,6 +54,7 @@ private slots:
     void sidebarArrowKeysCrossTheDivider();
     void sidebarPagesArePageTabsForScreenReaders();
     void settingsControlsHaveDistinctNames();
+    void settingsButtonParticipatesInTabNavigation();
     void resetSettingRestoresManagerDefault();
     void resetButtonShowsOnlyWhenChanged();
     void searchFindsSettingsSectionsAndHotkeys();
@@ -665,6 +668,30 @@ void tst_SettingsWindowFeatureGating::sidebarArrowKeysCrossTheDivider()
     QTest::keyClick(&view, Qt::Key_Up);
     QTRY_VERIFY(pageShown(QStringLiteral("hotkeys")));
     QTRY_VERIFY(hotkeys->hasActiveFocus());
+}
+
+void tst_SettingsWindowFeatureGating::settingsButtonParticipatesInTabNavigation()
+{
+    // Buttons participate when the platform allows Tab to visit all controls.
+    auto* hints = QGuiApplication::styleHints();
+    const auto previous = hints->tabFocusBehavior();
+    const auto restore = qScopeGuard([hints, previous] { hints->setTabFocusBehavior(previous); });
+    hints->setTabFocusBehavior(Qt::TabFocusAllControls);
+    QQuickView view;
+    view.engine()->addImportPath("qrc:/");
+    QQmlComponent component(view.engine(), QUrl("qrc:/SnapTrayQml/controls/SettingsButton.qml"));
+    QQuickItem first(view.contentItem());
+    first.setActiveFocusOnTab(true);
+    std::unique_ptr<QObject> object(component.create());
+    auto* button = qobject_cast<QQuickItem*>(object.get());
+    QVERIFY2(button, qPrintable(component.errorString()));
+    button->setParentItem(view.contentItem());
+    QQuickItem last(view.contentItem());
+    last.setActiveFocusOnTab(true);
+    QCOMPARE(first.nextItemInFocusChain(), button);
+    QCOMPARE(last.nextItemInFocusChain(false), button);
+    button->setEnabled(false);
+    QCOMPARE(first.nextItemInFocusChain(), &last);
 }
 
 // #238: VoiceOver read the sidebar entries as menu items without a state, and

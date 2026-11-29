@@ -173,9 +173,7 @@ void CropToolHandler::onMouseReleaseF(ToolContext* ctx, const QPointF& pos) {
         return;
     }
 
-    if (m_dragExceededThreshold) {
-        onMouseMoveF(ctx, pos);
-    }
+    onMouseMoveF(ctx, pos);
     // A click keeps the draft as it was; so does a drag that ended with
     // nothing selectable (endGesture), instead of silently dropping it.
     if (m_dragExceededThreshold) {

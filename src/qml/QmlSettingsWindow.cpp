@@ -179,13 +179,22 @@ void QmlSettingsWindow::ensureView()
 #endif
 }
 
+void QmlSettingsWindow::refreshExternalSettings()
+{
+    if (!m_backend) {
+        return;
+    }
+    m_backend->refreshStartOnLogin();
+    m_backend->refreshRecordingMode();
+#ifdef Q_OS_MACOS
+    m_backend->refreshPermissions();
+#endif
+}
+
 void QmlSettingsWindow::show()
 {
     ensureView();
-    if (m_backend) {
-        m_backend->refreshStartOnLogin();
-        m_backend->refreshRecordingMode();
-    }
+    refreshExternalSettings();
 
 #ifdef Q_OS_MACOS
     // Stay in the Dock while open so the window survives app-deactivation
@@ -208,10 +217,7 @@ void QmlSettingsWindow::show()
 
 void QmlSettingsWindow::raise()
 {
-    if (m_backend) {
-        m_backend->refreshStartOnLogin();
-        m_backend->refreshRecordingMode();
-    }
+    refreshExternalSettings();
     if (m_view) {
         m_view->raise();
         m_view->requestActivate();
@@ -262,9 +268,8 @@ bool QmlSettingsWindow::eventFilter(QObject* watched, QEvent* event)
 #endif
             CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         } else {
-            if (event->type() == QEvent::WindowActivate && m_backend) {
-                m_backend->refreshStartOnLogin();
-                m_backend->refreshRecordingMode();
+            if (event->type() == QEvent::WindowActivate) {
+                refreshExternalSettings();
             }
             if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
                 syncCursorSurface();

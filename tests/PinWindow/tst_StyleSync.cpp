@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include "annotations/ShapeAnnotation.h"
 #include <QtTest/QtTest>
 
@@ -20,6 +21,7 @@
 #include "PinWindow.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotation/AnnotationSelectionController.h"
+#include "annotation/AnnotationStyleEditor.h"
 #include "annotations/TextBoxAnnotation.h"
 #include "region/TextAnnotationEditor.h"
 #include "InlineTextEditor.h"
@@ -203,6 +205,9 @@ private slots:
     void multiSelectionGroupEditsAreSingleSteps();
     void escapeMidDragRestores();
     void toolbarUndoDisabledWhileDragging();
+    void horizontalWheelPreservesZoomAndOpacity();
+    void textReEditUsesEditorColor_data();
+    void textReEditUsesEditorColor();
     void textDragEscapeRestores();
     void testMosaicPresetsUpdateCursorWithoutChangingStrokeWidth();
     void testNonAnnotationEdgeHoverUsesCorrectResizeCursor();
@@ -767,6 +772,7 @@ void TestPinWindowStyleSync::saveOnCloseCanRetry()
 
 void TestPinWindowStyleSync::closeDuringFailedSaveOrClipboardRender()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     ScopedCloseProtection guard;
     PinWindow window(createTestPixmap(), {});
     window.setAttribute(Qt::WA_DeleteOnClose, false);
@@ -1039,6 +1045,7 @@ void TestPinWindowStyleSync::testFailedSaveIsReported()
 // while the beautified picture renders is not overwritten by it.
 void TestPinWindowStyleSync::testBeautifyCopyBlocksSaveAndYieldsToANewerCopy()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     auto& settings = FileSettingsManager::instance();
@@ -2122,6 +2129,55 @@ void TestPinWindowStyleSync::toolbarUndoDisabledWhileDragging()
     QVERIFY(!window->m_toolbar->viewModel()->canUndo());
     window->handleArrowAnnotationRelease(view(QPoint(50, 50)));
     QVERIFY(window->m_toolbar->viewModel()->canUndo());
+}
+
+void TestPinWindowStyleSync::horizontalWheelPreservesZoomAndOpacity()
+{
+    PinWindow window(createTestPixmap(240, 160), {});
+    const qreal zoom = window.zoomLevel();
+    const qreal opacity = window.opacity();
+    for (Qt::KeyboardModifier modifier : {Qt::NoModifier, Qt::ControlModifier}) {
+        QWheelEvent wheel({10, 10}, {10, 10}, {}, {120, 0}, Qt::NoButton, modifier,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&window, &wheel);
+        QVERIFY(!wheel.isAccepted());
+        QCOMPARE(window.zoomLevel(), zoom);
+        QCOMPARE(window.opacity(), opacity);
+    }
+}
+
+void TestPinWindowStyleSync::textReEditUsesEditorColor_data()
+{
+    QTest::addColumn<bool>("changeColor");
+    QTest::newRow("retain original") << false;
+    QTest::newRow("choose new color") << true;
+}
+
+void TestPinWindowStyleSync::textReEditUsesEditorColor()
+{
+    QFETCH(bool, changeColor);
+    PinWindow window(createTestPixmap(240, 160), {});
+    window.initializeAnnotationComponents();
+    window.m_annotationMode = true;
+    // Keep the native floating style toolbar closed during the editor test.
+    const QSignalBlocker blockToolbar(window.m_styleEditor);
+    window.onColorSelected(Qt::blue);
+    window.m_annotationLayer->addItem(std::make_unique<TextBoxAnnotation>(
+        QPointF(30, 30), QStringLiteral("Pin text"), QFont(), Qt::red));
+    auto* text = static_cast<TextBoxAnnotation*>(window.m_annotationLayer->itemAt(0));
+    const QPoint pos = window.mapFromOriginalCoords(text->center()).toPoint();
+    QMouseEvent event(QEvent::MouseButtonDblClick, pos, window.mapToGlobal(pos),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    window.mouseDoubleClickEvent(&event);
+    QVERIFY(window.m_textEditor->isEditing());
+    QCOMPARE(window.m_textEditor->color(), QColor(Qt::red));
+    if (changeColor) {
+        window.onColorSelected(Qt::green);
+    }
+    window.m_textEditor->textEdit()->setPlainText(QStringLiteral("Updated"));
+    window.m_textEditor->finishEditing();
+    QCOMPARE(text->text(), QStringLiteral("Updated"));
+    QCOMPARE(text->color(), QColor(changeColor ? Qt::green : Qt::red));
 }
 
 // Review #237-1: Escape during a text drag in a pin puts the text back.

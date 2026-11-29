@@ -3947,8 +3947,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>遮罩：%1，已燒錄到匯出檔；儲存後會刪除未遮罩的暫存檔</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>遮罩：%1，已燒錄到匯出檔</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6876,11 +6876,6 @@ GIF 錄製不支援音訊。</translation>
         <translation>所有按鍵（包括輸入的文字）</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>用於預覽中的快捷鍵提示。按鍵只與暫存錄影一起保存並隨之刪除，絕不會出現在儲存的檔案中。</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>此系統尚不可用</translation>
@@ -7484,13 +7479,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Super 一起按下的鍵，以及 Enter、Esc 等按鍵。只與暫存錄影一起保存。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Super 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Win 一起按下的鍵，以及 Enter、Esc 等按鍵。只與暫存錄影一起保存。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Win 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9202,6 +9197,17 @@ It may be in use by another application.</source>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>複製未完成。剪貼簿可能已變更，請再複製一次。</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>可編輯專案會保留原始錄影和已記錄的按鍵。</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>如果不保留可編輯專案，儲存時會刪除暫存錄影及其按鍵資料。</translation>
     </message>
 </context>
 </TS>

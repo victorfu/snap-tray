@@ -3948,8 +3948,8 @@ Größe: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>Masken: %1, in den Export eingebrannt; die unmaskierte temporäre Datei wird nach dem Speichern gelöscht</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>Masken: %1, in den Export eingebrannt</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ Audio wird bei GIF-Aufnahmen nicht unterstützt.</translation>
         <translation>Alle Tasten, auch getippter Text</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Für Tastenkürzel-Hinweise in der Vorschau. Die Tasten bleiben bei der temporären Aufnahme und werden mit ihr gelöscht; sie sind nie in der gespeicherten Datei.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Auf diesem System noch nicht verfügbar</translation>
@@ -7488,13 +7483,13 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Für Tastenkürzel-Hinweise in der Vorschau: Tasten mit Strg, Alt oder Super und Tasten wie Enter oder Esc. Nur bei der temporären Aufnahme gespeichert.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Für Tastenkürzel-Hinweise in der Vorschau: Tasten mit Strg, Alt oder Super und Tasten wie Enter oder Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Für Tastenkürzel-Hinweise in der Vorschau: Tasten mit Strg, Alt oder Win und Tasten wie Enter oder Esc. Nur bei der temporären Aufnahme gespeichert.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Für Tastenkürzel-Hinweise in der Vorschau: Tasten mit Strg, Alt oder Win und Tasten wie Enter oder Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopiervorgang unvollständig. Die Zwischenablage hat sich möglicherweise geändert. Bitte erneut kopieren.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Bearbeitbare Projekte behalten die Originalaufnahme und alle aufgezeichneten Tastendrücke.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Ohne bearbeitbares Projekt werden die temporäre Aufnahme und ihre Tastendaten beim Speichern gelöscht.</translation>
     </message>
 </context>
 </TS>

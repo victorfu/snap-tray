@@ -948,7 +948,11 @@ void TestRecordingStartup::sessionClockFollowsRecordingLifecycle()
 
     manager.pauseRecording();
     QVERIFY(manager.m_sessionClock.isPaused());
+    // The delayed capture startup fires while paused.
+    QTRY_VERIFY(manager.m_durationTimer && manager.m_durationTimer->isActive());
+    QVERIFY(manager.m_captureTimer && !manager.m_captureTimer->isActive());
     manager.resumeRecording();
+    QVERIFY(manager.m_captureTimer->isActive());
     QVERIFY(!manager.m_sessionClock.isPaused());
 
     manager.stopRecording();

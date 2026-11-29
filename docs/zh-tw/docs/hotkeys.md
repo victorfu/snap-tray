@@ -27,7 +27,7 @@ doc_order: 3
 - Pin from Image
 - 素材庫（Library）
 - Toggle Hide/Show All Pins
-- Record Screen（僅 macOS/Windows）
+- Record Screen
 
 ## 編輯畫面內的按鍵
 
@@ -41,7 +41,7 @@ Settings > Hotkeys 會依功能分類管理：
 - Canvas
 - Clipboard
 - Pin
-- Recording（僅 macOS/Windows；Linux beta 會隱藏此分類）
+- Recording
 
 ## 衝突處理建議
 

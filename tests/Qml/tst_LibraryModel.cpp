@@ -82,6 +82,7 @@ private slots:
     void busyProjectIsMarked();
     void followsSourceChanges();
     void thumbnailPublicationDoesNotResetModel();
+    void thumbnailPublicationUpdatesSizeOrder();
 
 private:
     std::unique_ptr<QTemporaryDir> m_dir;
@@ -248,6 +249,31 @@ void tst_LibraryModel::thumbnailPublicationDoesNotResetModel()
     const QModelIndex changed = changes.first().first().value<QModelIndex>();
     QCOMPARE(model.keyAt(changed.row()), m_newProject);
     QCOMPARE(model.data(changed, LibraryModel::ThumbnailUrlRole).toString(), project->thumbnailUrl());
+}
+
+void tst_LibraryModel::thumbnailPublicationUpdatesSizeOrder()
+{
+    const auto first = SnapTray::RecordingProjects::load(m_oldProject);
+    const auto second = SnapTray::RecordingProjects::load(m_newProject);
+    QVERIFY(first && second);
+    QVERIFY(QFile::remove(second->thumbnailPath()));
+    // Put the smaller project just one byte behind before publishing its thumbnail.
+    const qint64 growth = first->sizeBytes() - second->sizeBytes() - 1;
+    QVERIFY(growth > 0);
+    QVERIFY(QFile::resize(second->videoPath(), QFileInfo(second->videoPath()).size() + growth));
+    HistoryModel history;
+    history.setSortOrder(HistoryModel::LargestFirst);
+    RecordingLibraryViewModel recordings;
+    LibraryModel model(&history, &recordings);
+    QCOMPARE(model.keyAt(0), m_oldProject);
+    QPersistentModelIndex selected(model.index(model.indexOfKey(m_newProject)));
+    QSignalSpy moves(&model, &QAbstractItemModel::rowsMoved);
+    QImage thumbnail(32, 18, QImage::Format_RGB32);
+    thumbnail.fill(Qt::black);
+    QVERIFY(SnapTray::RecordingProjects::publishThumbnail(*second, thumbnail));
+    QCOMPARE(moves.count(), 1);
+    QCOMPARE(selected.row(), 0);
+    QCOMPARE(model.keyAt(selected.row()), m_newProject);
 }
 
 QTEST_MAIN(tst_LibraryModel)

@@ -86,6 +86,8 @@ jobs:
         run: cmake --build build --config Release --parallel 1
 
       - name: Run Tests
+        env:
+          SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml"
 
       - name: Upload test evidence
@@ -189,8 +191,8 @@ jobs:
       - name: Setup MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install Ninja
-        run: choco install ninja -y
+      - name: Install Ninja and NSIS
+        run: choco install ninja nsis -y
 
       # ========================================
       # FetchContent Dependencies Cache
@@ -236,6 +238,8 @@ jobs:
         run: sccache --show-stats
 
       - name: Run Tests
+        env:
+          SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml" -C Release
 
       - name: Upload test evidence

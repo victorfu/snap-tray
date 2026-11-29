@@ -31,6 +31,12 @@ set(needs_configure FALSE)
 if(NOT EXISTS "${build_dir}/CMakeCache.txt" OR NOT EXISTS "${build_dir}/build.ninja" OR EXISTS "${pending}")
     set(needs_configure TRUE)
 else()
+    if(SNAPTRAY_REQUIRE_TESTS)
+        cache_value(BUILD_TESTING cached_testing)
+        if(NOT cached_testing)
+            set(needs_configure TRUE)
+        endif()
+    endif()
     cache_value(Qt6_DIR cached_qt_dir)
     normalize_path("${qt_dir}" selected)
     normalize_path("${cached_qt_dir}" cached)
@@ -53,8 +59,11 @@ if(needs_configure)
     # Keep this marker through configure/build/deployment failures. A retry must
     # regenerate partially updated caches and replace already-deployed Qt DLLs.
     file(WRITE "${pending}" "${qt_prefix}\n")
+    if(SNAPTRAY_REQUIRE_TESTS)
+        set(test_args -DBUILD_TESTING=ON)
+    endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -S "${source_dir}" -B "${build_dir}" -G Ninja
-        "-DCMAKE_BUILD_TYPE=${SNAPTRAY_BUILD_TYPE}"
+        "-DCMAKE_BUILD_TYPE=${SNAPTRAY_BUILD_TYPE}" ${test_args}
         -U "Qt6*_DIR" -U "QT_DIR"
         "-DCMAKE_PREFIX_PATH=${qt_prefix}" "-DQt6_DIR:PATH=${qt_dir}"
         RESULT_VARIABLE result)

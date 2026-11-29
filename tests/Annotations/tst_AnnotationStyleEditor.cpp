@@ -78,6 +78,8 @@ void tst_AnnotationStyleEditor::idleEndsCoalescing()
     layer.addItem(redArrow());
     layer.setSelectedIndex(0);
     vm.handleWidthChanged(5);
+    QKeyEvent forward(QEvent::KeyPress, Qt::Key_BracketRight, Qt::ControlModifier);
+    QVERIFY(editor.handleZOrderKey(&forward)); // already at the front
     QTest::qWait(AnnotationStyleEditor::kCoalesceIdleMs + 150);
     vm.handleWidthChanged(6);
     QCOMPARE(layer.historyCommandCount(), size_t(3));

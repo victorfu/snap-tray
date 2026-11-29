@@ -45,6 +45,11 @@ QString formatToString(ZXing::BarcodeFormat format)
 {
     switch (format) {
         case ZXing::BarcodeFormat::QRCode: return "QR_CODE";
+        case ZXing::BarcodeFormat::MicroQRCode: return "MICRO_QR_CODE";
+        case ZXing::BarcodeFormat::RMQRCode: return "RMQR_CODE";
+        case ZXing::BarcodeFormat::MaxiCode: return "MAXICODE";
+        case ZXing::BarcodeFormat::DataBar: return "DATA_BAR";
+        case ZXing::BarcodeFormat::DataBarExpanded: return "DATA_BAR_EXPANDED";
         case ZXing::BarcodeFormat::DataMatrix: return "DATA_MATRIX";
         case ZXing::BarcodeFormat::Aztec: return "AZTEC";
         case ZXing::BarcodeFormat::PDF417: return "PDF_417";

@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 
 #include <QWidget>
+#include <QWindow>
 
 #include "cursor/CursorAuthority.h"
 
@@ -10,9 +11,25 @@ class TestCursorAuthority : public QObject
 
 private slots:
     void testPriorityResolution();
+    void windowDestructionRemovesRegistration();
     void testLegacyMismatchTracking();
     void testGroupModeDefaultsAndOverride();
 };
+
+void TestCursorAuthority::windowDestructionRemovesRegistration()
+{
+    auto& authority = CursorAuthority::instance();
+    QString id;
+    {
+        QWindow window;
+        const QString initial = authority.registerWindowSurface(&window, "Initial", CursorSurfaceMode::Authority);
+        id = authority.registerWindowSurface(&window, "QmlDialog", CursorSurfaceMode::Authority);
+        QCOMPARE(authority.surfaceMode(initial), CursorSurfaceMode::Legacy);
+        QCOMPARE(authority.surfaceIdForWindow(&window), id);
+        QCOMPARE(authority.surfaceMode(id), CursorSurfaceMode::Authority);
+    }
+    QCOMPARE(authority.surfaceMode(id), CursorSurfaceMode::Legacy);
+}
 
 void TestCursorAuthority::testPriorityResolution()
 {

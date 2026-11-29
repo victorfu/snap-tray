@@ -49,6 +49,9 @@ add_test(NAME Packaging_MacQtSelection
 set_tests_properties(Packaging_MacQtSelection PROPERTIES TIMEOUT 60 LABELS "unit;packaging")
 
 if(WIN32)
+    add_test(NAME Packaging_WindowsNsisOwnership
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/tst_WindowsNsisOwnership.py" "${CMAKE_SOURCE_DIR}")
+    set_tests_properties(Packaging_WindowsNsisOwnership PROPERTIES TIMEOUT 90 LABELS "unit;packaging")
     add_test(NAME Packaging_WindowsNsisSigning
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/tst_WindowsNsisSigning.py" "${CMAKE_SOURCE_DIR}")
     set_tests_properties(Packaging_WindowsNsisSigning PROPERTIES TIMEOUT 30 LABELS "unit;packaging")
@@ -1202,6 +1205,18 @@ target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlp
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+add_test(NAME RegionSelector_MagnifierClipboardShortcuts
+    COMMAND RegionSelector_StyleSync -platform offscreen
+        testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts)
+set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEOUT 30 LABELS "unit")
+
+# Each disposable desktop has one shared native clipboard, including under ctest -j.
+set_tests_properties(App_MainApplicationTrayMenu PinWindow_PinExportJob PinWindow_StyleSync
+    PinWindow_Transform Platform_ClipboardImageFile Platform_LinuxClipboardOwner
+    RecordingManager_RecordingSetup RegionSelector_StyleSync PROPERTIES RESOURCE_LOCK native_clipboard)
+if(APPLE)
+    set_tests_properties(Platform_GuiClipboardOrdering PROPERTIES RESOURCE_LOCK native_clipboard)
+endif()
 
 # ============================================================================
 # Encoding Tests (link snaptray_platform)
@@ -1238,6 +1253,13 @@ add_executable(Encoding_EncodingWorker Encoding/tst_EncodingWorker.cpp)
 target_link_libraries(Encoding_EncodingWorker PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME Encoding_EncodingWorker COMMAND Encoding_EncodingWorker)
 set_tests_properties(Encoding_EncodingWorker PROPERTIES TIMEOUT 60 LABELS "unit")
+
+if(APPLE OR WIN32 OR SNAPTRAY_ENABLE_LINUX_RECORDING)
+    add_executable(Video_FrameStep Video/tst_FrameStep.cpp)
+    target_link_libraries(Video_FrameStep PRIVATE snaptray_platform Qt6::Test)
+    add_test(NAME Video_FrameStep COMMAND Video_FrameStep)
+    set_tests_properties(Video_FrameStep PROPERTIES TIMEOUT 30 LABELS "integration")
+endif()
 
 add_executable(Video_RemixedAudioPreview Video/tst_RemixedAudioPreview.cpp ../src/video/RemixedAudioPreview.cpp)
 target_include_directories(Video_RemixedAudioPreview PRIVATE ${CMAKE_SOURCE_DIR}/include)
@@ -1394,6 +1416,8 @@ set_tests_properties(Detection_CredentialDetector PROPERTIES TIMEOUT 60 LABELS "
 
 add_executable(Detection_QRCodeManager Detection/tst_QRCodeManager.cpp)
 target_link_libraries(Detection_QRCodeManager PRIVATE snaptray_platform Qt6::Widgets Qt6::Test)
+target_compile_definitions(Detection_QRCodeManager PRIVATE
+    ZXING_MICRO_QR_SAMPLE="${zxing_SOURCE_DIR}/test/samples/microqrcode-1/M2-Numeric.png")
 add_test(NAME Detection_QRCodeManager COMMAND Detection_QRCodeManager)
 set_tests_properties(Detection_QRCodeManager PROPERTIES TIMEOUT 60 LABELS "unit")
 

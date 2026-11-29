@@ -2,16 +2,16 @@
 #define CURSORAUTHORITY_H
 
 #include <QHash>
+#include <QObject>
 #include <QPointer>
 #include <QString>
 
 #include "cursor/CursorTypes.h"
 
-class QObject;
 class QWidget;
 class QWindow;
 
-class CursorAuthority
+class CursorAuthority : public QObject
 {
 public:
     static CursorAuthority& instance();
@@ -94,6 +94,7 @@ private:
         CursorSurfaceMode mode = CursorSurfaceMode::Shadow;
         QPointer<QWidget> widget;
         QPointer<QWindow> window;
+        QMetaObject::Connection windowDestroyed;
         QHash<QString, RequestState> requests;
         CursorStyleSpec legacyApplied;
         bool hasLegacyApplied = false;

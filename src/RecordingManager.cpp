@@ -1618,7 +1618,7 @@ void RecordingManager::startCaptureTimers()
 {
     // Safety check: ensure we're still in recording state
     // Object could have been cancelled or destroyed during the delay
-    if (m_state != State::Recording) {
+    if (m_state != State::Recording && m_state != State::Paused) {
         return;
     }
 
@@ -1633,14 +1633,16 @@ void RecordingManager::startCaptureTimers()
     }
 
     if (m_captureEngine && m_captureEngine->deliversFrames()) {
-        { QMutexLocker lock(&m_durationMutex); m_acceptAsyncFrames = true; }
-        m_captureEngine->requestFrame();
+        if (m_state == State::Recording) {
+            { QMutexLocker lock(&m_durationMutex); m_acceptAsyncFrames = true; }
+            m_captureEngine->requestFrame();
+        }
     } else {
         // Polling backends retain the existing GUI-thread path.
         m_captureTimer = std::make_unique<QTimer>(nullptr);
         m_captureTimer->setTimerType(Qt::PreciseTimer);
         connect(m_captureTimer.get(), &QTimer::timeout, this, &RecordingManager::captureFrame);
-        m_captureTimer->start(1000 / m_frameRate);
+        if (m_state == State::Recording) m_captureTimer->start(1000 / m_frameRate);
     }
 
     // Start duration timer (update UI at regular intervals)

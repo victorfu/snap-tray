@@ -19,7 +19,7 @@ doc_order: 1
 
 1. ต้องการรายงานปัญหาที่ทำซ้ำได้: [ขั้นตอนรายงานบัก](/th/docs/tutorials/bug-report/)
 2. ต้องการอ้างอิงที่มองเห็นได้ตลอดเวลา: [อ้างอิงสดด้วยการปักหมุด](/th/docs/tutorials/live-reference/)
-3. ต้องการวิดีโอสาธิตสั้น: [สาธิตการบันทึก (เฉพาะ macOS/Windows)](/th/docs/tutorials/recording-demo/)
+3. ต้องการวิดีโอสาธิตสั้น: [สาธิตการบันทึก](/th/docs/tutorials/recording-demo/)
 
 ## สร้างรากฐาน
 
@@ -42,7 +42,7 @@ doc_order: 1
 ### เวิร์กโฟลว์และการส่งต่อ
 
 - [หน้าต่างปักหมุด](/th/docs/pin-window/)
-- [การบันทึกหน้าจอ (เฉพาะ macOS/Windows)](/th/docs/recording/)
+- [การบันทึกหน้าจอ](/th/docs/recording/)
 - [ปุ่มลัด](/th/docs/hotkeys/)
 
 ### ขั้นสูงและการสนับสนุน

@@ -3947,8 +3947,8 @@ Kích thước: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>mặt nạ: %1, được áp vào tệp xuất; tệp tạm chưa che sẽ bị xóa sau khi lưu</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>mặt nạ: %1, được áp vào tệp xuất</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6881,11 +6881,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <translation>Mọi phím, kể cả văn bản đã gõ</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước. Các phím đi cùng bản ghi tạm và bị xóa cùng nó; không bao giờ có trong tệp đã lưu.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Chưa có trên hệ thống này</translation>
@@ -7484,13 +7479,13 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Super, và các phím như Enter hay Esc. Chỉ lưu cùng bản ghi tạm.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Super, và các phím như Enter hay Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Win, và các phím như Enter hay Esc. Chỉ lưu cùng bản ghi tạm.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Win, và các phím như Enter hay Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9202,6 +9197,17 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Sao chép chưa hoàn tất. Nội dung bảng nhớ tạm có thể đã thay đổi. Hãy thử sao chép lại.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Dự án có thể chỉnh sửa giữ lại bản ghi gốc và các lần nhấn phím đã ghi.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Nếu không giữ dự án có thể chỉnh sửa, thao tác lưu sẽ xóa bản ghi tạm và dữ liệu phím đi kèm.</translation>
     </message>
 </context>
 </TS>

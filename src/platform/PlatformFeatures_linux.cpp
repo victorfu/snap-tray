@@ -200,7 +200,11 @@ QString PlatformFeatures::getAppExecutablePath() const
 
 bool PlatformFeatures::isCLIInstalled() const
 {
-    QFile file(cliScriptPath());
+    const QFileInfo scriptInfo(cliScriptPath());
+    if (!scriptInfo.isFile() || !scriptInfo.isExecutable()) {
+        return false;
+    }
+    QFile file(scriptInfo.absoluteFilePath());
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return false;
     }
@@ -225,6 +229,10 @@ bool PlatformFeatures::installCLI() const
     QTextStream stream(&file);
     stream << "#!/bin/sh\n";
     stream << cliExecLine(getAppExecutablePath()) << "\n";
+    stream.flush();
+    if (stream.status() != QTextStream::Ok || !file.flush()) {
+        return false;
+    }
     file.close();
 
     return QFile::setPermissions(

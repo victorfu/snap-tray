@@ -53,6 +53,8 @@ private slots:
     void policyKeepsShortcutsThatMoveFocus();
     void policyDropsTextAnInputMethodComposes();
     void labels();
+    void printableLayoutKeys();
+    void altGrLayoutText();
     void writerRoundTripAndDamage();
     void textOnlyFromAllKeysRecordings();
     void recorderRespectsModeSecureInputAndPause();
@@ -90,6 +92,31 @@ void TestKeyTimeline::policyKeepsOnlyWhatTheModeAllows()
     // Secure input: nothing, in any mode.
     QVERIFY(!shouldRecord(shortcuts, Qt::Key_C, Qt::ControlModifier, true));
     QVERIFY(!shouldRecord(KeyRecordingMode::AllKeys, Qt::Key_A, Qt::NoModifier, true));
+}
+
+void TestKeyTimeline::altGrLayoutText()
+{
+    using KeyCapturePolicy::isAltGrText;
+    const auto ctrlAlt = Qt::ControlModifier | Qt::AltModifier;
+    const QString text = QStringLiteral("@");
+    const QString plain = QStringLiteral("q");
+    QVERIFY(isAltGrText(true, ctrlAlt, text, plain));
+    QVERIFY(!isAltGrText(false, ctrlAlt, text, plain));
+    QVERIFY(!isAltGrText(true, ctrlAlt | Qt::MetaModifier, text, plain));
+    QVERIFY(!isAltGrText(true, ctrlAlt, plain, plain));
+    QVERIFY(!isAltGrText(true, ctrlAlt, QStringLiteral("\x01"), plain));
+}
+
+void TestKeyTimeline::printableLayoutKeys()
+{
+    using KeyCapturePolicy::printableKey;
+    QCOMPARE(printableKey(QStringLiteral("a")), int(Qt::Key_A));
+    const QString sharpS = QStringLiteral("\u00df");
+    const int key = printableKey(sharpS);
+    QVERIFY(key != 0);
+    QCOMPARE(keyStrokeLabel({0, key, {}, sharpS}, false), sharpS);
+    QCOMPARE(printableKey(QStringLiteral("ab")), 0);
+    QCOMPARE(printableKey(QStringLiteral("\t")), 0);
 }
 
 void TestKeyTimeline::labels()

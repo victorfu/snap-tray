@@ -232,6 +232,15 @@ void HotkeyManager::loadFromSettings()
 
         // Load key sequence from settings, fallback to default
         QString storedValue = settings.value(config.settingsKey, config.defaultKeySequence).toString();
+        // Older shortcut dialogs wrote PageUp/PageDown, which Qt cannot parse.
+        const qsizetype keyStart = storedValue.lastIndexOf(QLatin1Char('+')) + 1;
+        const QString key = storedValue.mid(keyStart);
+        if (key == QLatin1String("PageUp") || key == QLatin1String("PageDown")) {
+            storedValue.replace(keyStart, key.size(),
+                QKeySequence(key == QLatin1String("PageUp") ? Qt::Key_PageUp : Qt::Key_PageDown)
+                    .toString(QKeySequence::PortableText));
+            settings.setValue(config.settingsKey, storedValue);
+        }
         config.keySequence = storedValue;
 
         // Load enabled state (stored as "<key>_enabled")

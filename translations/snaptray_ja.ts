@@ -3947,8 +3947,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>マスク：%1、書き出しに焼き込み。マスクなしの一時ファイルは保存後に削除されます</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>マスク：%1、書き出しに焼き込み</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6881,11 +6881,6 @@ GIF録画では音声はサポートされていません。</translation>
         <translation>入力した文字を含むすべてのキー</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>プレビューでのショートカット表示用です。キーは一時的な録画と一緒に保持され、それと一緒に削除されます。保存したファイルには含まれません。</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>このシステムではまだ使えません</translation>
@@ -7484,13 +7479,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Super と組み合わせたキーや Enter・Esc などのキーで、一時的な録画にだけ保存されます。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Super と組み合わせたキーや Enter・Esc などのキーです。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Win と組み合わせたキーや Enter・Esc などのキーで、一時的な録画にだけ保存されます。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Win と組み合わせたキーや Enter・Esc などのキーです。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9202,6 +9197,17 @@ It may be in use by another application.</source>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>コピーが完了しませんでした。クリップボードの内容が変わった可能性があります。もう一度コピーしてください。</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>編集可能なプロジェクトには元の録画と記録したキー入力が残ります。</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>編集可能なプロジェクトを残さない場合、保存時に一時録画とそのキー入力データが削除されます。</translation>
     </message>
 </context>
 </TS>

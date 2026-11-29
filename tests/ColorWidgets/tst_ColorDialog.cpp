@@ -1,6 +1,11 @@
 #include <QtTest>
+#include <QDragEnterEvent>
+#include <QDropEvent>
+#include <QMimeData>
+#include <QPushButton>
 #include "colorwidgets/ColorDialog.h"
 #include "colorwidgets/GradientSlider.h"
+#include "colorwidgets/ColorPreview.h"
 
 using snaptray::colorwidgets::ColorDialog;
 using snaptray::colorwidgets::GradientSlider;
@@ -9,6 +14,32 @@ class TestColorDialog : public QObject
 {
     Q_OBJECT
 private slots:
+    void droppingOnPreviewChangesSelectedColor()
+    {
+        ColorDialog dialog(Qt::red);
+        auto* preview = dialog.findChild<snaptray::colorwidgets::ColorPreview*>();
+        auto* ok = dialog.findChild<QPushButton*>("okButton");
+        auto* green = dialog.findChild<GradientSlider*>("greenSlider");
+        QVERIFY(preview && ok && green);
+        QSignalSpy changed(&dialog, &ColorDialog::colorChanged);
+        QSignalSpy selected(&dialog, &ColorDialog::colorSelected);
+        const QColor dropped(0, 212, 15, 128);
+        QMimeData mime;
+        mime.setColorData(dropped);
+        QDragEnterEvent enter(QPoint(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(preview, &enter);
+        QVERIFY(enter.isAccepted());
+        QDropEvent drop(QPointF(1, 1), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(preview, &drop);
+        QVERIFY(drop.isAccepted());
+        QCOMPARE(dialog.color(), dropped);
+        QCOMPARE(green->value(), dropped.green());
+        QCOMPARE(changed.count(), 1);
+        ok->click();
+        QCOMPARE(selected.count(), 1);
+        QCOMPARE(selected.first().first().value<QColor>(), dropped);
+    }
+
     void hsvThenRgbPreservesColor()
     {
         ColorDialog dialog(Qt::red);

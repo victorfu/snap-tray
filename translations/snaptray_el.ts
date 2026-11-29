@@ -3948,8 +3948,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>μάσκες: %1, ενσωματωμένες στην εξαγωγή· το προσωρινό αρχείο χωρίς μάσκες διαγράφεται μετά την αποθήκευση</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>μάσκες: %1, ενσωματωμένες στην εξαγωγή</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>Όλα τα πλήκτρα, μαζί με το κείμενο</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση. Τα πλήκτρα μένουν με την προσωρινή εγγραφή και διαγράφονται μαζί της· δεν μπαίνουν ποτέ στο αποθηκευμένο αρχείο.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Δεν είναι ακόμα διαθέσιμο σε αυτό το σύστημα</translation>
@@ -7488,13 +7483,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Super και πλήκτρα όπως Enter ή Esc. Κρατούνται μόνο με την προσωρινή εγγραφή.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Super και πλήκτρα όπως Enter ή Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Win και πλήκτρα όπως Enter ή Esc. Κρατούνται μόνο με την προσωρινή εγγραφή.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Win και πλήκτρα όπως Enter ή Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ It may be in use by another application.</source>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Η αντιγραφή δεν ολοκληρώθηκε. Το πρόχειρο ενδέχεται να έχει αλλάξει. Δοκιμάστε ξανά.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Τα επεξεργάσιμα έργα διατηρούν την αρχική εγγραφή και όσα πατήματα πλήκτρων καταγράφηκαν.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Χωρίς επεξεργάσιμο έργο, η αποθήκευση διαγράφει την προσωρινή εγγραφή και τα δεδομένα πλήκτρων της.</translation>
     </message>
 </context>
 </TS>

@@ -27,10 +27,14 @@ class NsisSigningTests(unittest.TestCase):
                     with tempfile.TemporaryDirectory(prefix="snaptray signing ") as directory:
                         folder = Path(directory)
                         shutil.copyfile(ROOT / "packaging/windows/package.bat", folder / "package.bat")
+                        shutil.copyfile(ROOT / "packaging/windows/uninstall-files.cmake", folder / "uninstall-files.cmake")
+                        (folder / "staging").mkdir()
+                        (folder / "staging/SnapTray.exe").touch()
                         (folder / "package-nsis.bat").write_text(
                             '@echo off\nsetlocal enabledelayedexpansion\n'
                             'set "SCRIPT_DIR=%~dp0"\nset "PROJECT_ROOT=%~dp0"\n'
                             'set "STAGING_DIR=%~dp0staging"\nset "OUTPUT_DIR=%~dp0dist"\n'
+                            'set "BUILD_DIR=%~dp0"\n'
                             'set APP_NAME=SnapTray\nset VERSION=1.2.3\n' + tail,
                             encoding="ascii")
                         (folder / "signtool.bat").write_text(

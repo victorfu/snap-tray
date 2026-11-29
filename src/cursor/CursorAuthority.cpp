@@ -112,12 +112,21 @@ QString CursorAuthority::registerWindowSurface(QWindow* window, const QString& g
 
     const QString resolvedGroup = group.isEmpty() ? defaultGroupForObject(window) : group;
     const QString surfaceId = surfaceIdForPointer(resolvedGroup, window);
+    const QString previous = m_windowSurfaceIds.value(window);
+    if (!previous.isEmpty() && previous != surfaceId) unregisterSurface(previous);
 
     SurfaceState& state = m_surfaceStates[surfaceId];
     state.surfaceId = surfaceId;
     state.group = resolvedGroup;
     state.mode = mode;
     state.window = window;
+    if (!state.windowDestroyed) {
+        state.windowDestroyed = QObject::connect(window, &QObject::destroyed, this,
+            [this, window, surfaceId] {
+                m_windowSurfaceIds.remove(window);
+                m_surfaceStates.remove(surfaceId);
+            });
+    }
     m_windowSurfaceIds[window] = surfaceId;
     return surfaceId;
 }
@@ -149,6 +158,7 @@ void CursorAuthority::unregisterSurface(const QString& surfaceId)
             m_widgetSurfaceIds.remove(state->widget.data());
         }
         if (state->window) {
+            QObject::disconnect(state->windowDestroyed);
             m_windowSurfaceIds.remove(state->window.data());
         }
     }

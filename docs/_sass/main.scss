@@ -1777,30 +1777,13 @@ svg {
     }
   }
 
-  .docs-prose {
-    table,
-    thead,
-    tbody,
-    tr,
-    td,
-    th {
-      display: block;
-      width: 100%;
-    }
+  .docs-content {
+    min-width: 0;
+  }
 
-    thead {
-      display: none;
-    }
-
-    tr {
-      border-bottom: 1px solid rgba(95, 133, 194, 0.2);
-      padding: 0.5rem 0;
-    }
-
-    td {
-      border: 0;
-      padding: 0.3rem 0;
-    }
+  .docs-prose table {
+    display: block;
+    overflow-x: auto;
   }
 }
 

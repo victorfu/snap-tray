@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include "MainApplication.h"
 #include "PlatformFeatures.h"
 #include "qml/QmlRecordingAreaSelector.h"
@@ -1244,6 +1245,7 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
     QFETCH(bool, large);
     QFETCH(bool, positioned);
     QFETCH(bool, clipboardFile);
+    if (clipboardFile) REQUIRE_ISOLATED_QT_CLIPBOARD();
     installFakeUpdateService(InstallSource::DirectDownload, false);
     MainApplication application;
     application.initialize();
@@ -1348,6 +1350,7 @@ void tst_MainApplicationTrayMenu::cliClipboardPinPosition_data()
 
 void tst_MainApplicationTrayMenu::cliClipboardPinPosition()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QFETCH(bool, text);
     QFETCH(int, coordinates);
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -1406,6 +1409,8 @@ void tst_MainApplicationTrayMenu::pasteClipboardFile()
     QFETCH(bool, quitDuringLoad);
     QFETCH(bool, secondaryScreen);
     QFETCH(bool, finderCopy);
+    if (finderCopy) REQUIRE_DISPOSABLE_CLIPBOARD();
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
 #ifndef Q_OS_MACOS
     if (finderCopy) {
         QSKIP("Finder pasteboard contents are macOS only");

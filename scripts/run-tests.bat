@@ -23,7 +23,7 @@ echo Using Qt from: %QT_PATH%
 echo.
 
 REM Configure if needed, including stale Qt package caches.
-cmake "-DSNAPTRAY_BUILD_DIR=%BUILD_DIR%" -DSNAPTRAY_BUILD_TYPE=Debug -P "%SCRIPT_DIR%configure-windows.cmake"
+cmake "-DSNAPTRAY_BUILD_DIR=%BUILD_DIR%" -DSNAPTRAY_BUILD_TYPE=Debug -DSNAPTRAY_REQUIRE_TESTS=ON -P "%SCRIPT_DIR%configure-windows.cmake"
 if errorlevel 1 exit /b 1
 
 REM Build all targets (including tests)
@@ -44,7 +44,14 @@ REM Run tests (add Qt bin to PATH for DLL loading)
 echo.
 echo Running tests...
 set "PATH=%QT_PATH%\bin;%PATH%"
-cd /d "%BUILD_DIR%" && ctest --interactive-debug-mode 0 --output-on-failure
+cd /d "%BUILD_DIR%" || exit /b 1
+REM CTest 3.16 treats an empty suite as success.
+ctest -N | findstr /R /C:"^Total Tests: [1-9][0-9]*$" >nul
+if errorlevel 1 (
+    echo No tests registered in "%BUILD_DIR%" 1>&2
+    exit /b 1
+)
+ctest --interactive-debug-mode 0 --output-on-failure
 set "TEST_EXIT_CODE=!ERRORLEVEL!"
 if not "!TEST_EXIT_CODE!"=="0" (
     echo.

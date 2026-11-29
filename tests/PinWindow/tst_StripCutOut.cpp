@@ -738,8 +738,9 @@ void TestPinWindowStripCutOut::toolDraftAppliesWithEnterAndCancelsWithEscape()
     CutOutToolHandler* tool = window.cutOutToolHandler();
     QSignalSpy closedSpy(&window, &PinWindow::closed);
 
-    // Marking a band changes nothing yet.
-    dragTool(window.m_toolManager, QPointF(150, 60), QPointF(150, 150));
+    // A release can be the first event beyond the drag threshold.
+    window.m_toolManager->handleMousePress(QPointF(150, 60));
+    window.m_toolManager->handleMouseRelease(QPointF(150, 150));
     QVERIFY(tool->hasDraft());
     QCOMPARE(tool->request().start, 60);
     QCOMPARE(tool->request().length, 90);

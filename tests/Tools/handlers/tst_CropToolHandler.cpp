@@ -74,7 +74,6 @@ void TestCropToolHandler::releaseKeepsDraftWithoutCropping()
 {
     m_handler.onMousePressF(&m_ctx, QPointF(20, 10));
     QVERIFY(m_handler.isDrawing());
-    m_handler.onMouseMoveF(&m_ctx, QPointF(120, 70));
     m_handler.onMouseReleaseF(&m_ctx, QPointF(120, 70));
 
     QVERIFY(!m_handler.isDrawing());

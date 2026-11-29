@@ -3948,8 +3948,8 @@ Grootte: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maskers: %1, ingebrand in de export; het tijdelijke bestand zonder maskers wordt na het opslaan verwijderd</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maskers: %1, ingebrand in de export</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
         <translation>Alle toetsen, ook getypte tekst</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Voor sneltoetshints in de voorvertoning. De toetsen blijven bij de tijdelijke opname en worden ermee verwijderd; ze staan nooit in het opgeslagen bestand.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Nog niet beschikbaar op dit systeem</translation>
@@ -7488,13 +7483,13 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Voor sneltoetshints in de voorvertoning: toetsen met Ctrl, Alt of Super, en toetsen zoals Enter of Esc. Alleen bewaard bij de tijdelijke opname.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Voor sneltoetshints in de voorvertoning: toetsen met Ctrl, Alt of Super, en toetsen zoals Enter of Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Voor sneltoetshints in de voorvertoning: toetsen met Ctrl, Alt of Win, en toetsen zoals Enter of Esc. Alleen bewaard bij de tijdelijke opname.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Voor sneltoetshints in de voorvertoning: toetsen met Ctrl, Alt of Win, en toetsen zoals Enter of Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopiëren is niet voltooid. Het klembord is mogelijk gewijzigd. Probeer opnieuw te kopiëren.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Bewerkbare projecten bewaren de oorspronkelijke opname en alle opgenomen toetsaanslagen.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Zonder bewerkbaar project worden de tijdelijke opname en de bijbehorende toetsgegevens bij het opslaan verwijderd.</translation>
     </message>
 </context>
 </TS>

@@ -5,6 +5,7 @@
 #include <QCoreApplication>
 #include <QImage>
 #include <QScreen>
+#include <QSemaphore>
 #include <QDebug>
 #include <QByteArray>
 #include <QtConcurrent>
@@ -17,7 +18,6 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <AppKit/AppKit.h>
-#import <dispatch/dispatch.h>
 
 #if __MAC_OS_X_VERSION_MAX_ALLOWED >= 120300
 #define HAS_SCREENCAPTUREKIT 1
@@ -242,33 +242,46 @@ bool isRefreshCancelled(const RefreshCancellationToken &token)
 }
 
 #if HAS_SCREENCAPTUREKIT
+constexpr int kWindowCaptureTimeoutMs = 3000;
+
+// The caller and completion block each hold a reference. After a timeout,
+// the completion block can still publish and dispose of its retained result.
+struct ShareableContentResult
+{
+    QSemaphore ready;
+    SCShareableContent *content = nil;
+    ~ShareableContentResult() { [content release]; }
+};
+
+struct WindowImageResult
+{
+    QSemaphore ready;
+    CGImageRef image = nullptr;
+    ~WindowImageResult()
+    {
+        if (image) {
+            CGImageRelease(image);
+        }
+    }
+};
+
 SCShareableContent *copyShareableContentForWindowCapture()
 {
     if (@available(macOS 14.0, *)) {
-        dispatch_semaphore_t contentSemaphore = dispatch_semaphore_create(0);
-        __block SCShareableContent *shareableContent = nil;
-        __block NSError *shareableContentError = nil;
-
+        const auto result = std::make_shared<ShareableContentResult>();
         [SCShareableContent getShareableContentExcludingDesktopWindows:YES
                                                    onScreenWindowsOnly:YES
                                                      completionHandler:^(
             SCShareableContent *content, NSError *error) {
-            shareableContent = [content retain];
-            shareableContentError = [error retain];
-            dispatch_semaphore_signal(contentSemaphore);
+            if (!error) {
+                result->content = [content retain];
+            }
+            result->ready.release();
         }];
 
-        const long contentWaitResult = dispatch_semaphore_wait(
-            contentSemaphore,
-            dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
-        if (contentWaitResult != 0 || !shareableContent || shareableContentError) {
-            [shareableContent release];
-            [shareableContentError release];
-            return nil;
+        if (result->ready.tryAcquire(1, kWindowCaptureTimeoutMs)) {
+            return [result->content retain];
         }
-
-        [shareableContentError release];
-        return shareableContent;
     }
 
     return nil;
@@ -352,45 +365,25 @@ public:
             config.includeChildWindows = YES;
         }
 
-        dispatch_semaphore_t captureSemaphore = dispatch_semaphore_create(0);
-        __block CGImageRef capturedImage = nil;
-        __block NSError *captureError = nil;
-
+        const auto result = std::make_shared<WindowImageResult>();
         [SCScreenshotManager captureImageWithFilter:filter
                                       configuration:config
                                   completionHandler:^(
             CGImageRef image, NSError *error) {
-            if (image) {
-                capturedImage = CGImageRetain(image);
+            if (!error && image) {
+                result->image = CGImageRetain(image);
             }
-            captureError = [error retain];
-            dispatch_semaphore_signal(captureSemaphore);
+            result->ready.release();
         }];
 
         [config release];
         [filter release];
 
-        const long captureWaitResult = dispatch_semaphore_wait(
-            captureSemaphore,
-            dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
-        if (captureWaitResult != 0 || !capturedImage || captureError) {
-            if (capturedImage) {
-                CGImageRelease(capturedImage);
-            }
-            [captureError release];
+        if (!result->ready.tryAcquire(1, kWindowCaptureTimeoutMs)
+            || !result->image || isRefreshCancelled(m_cancellationToken)) {
             return QImage();
         }
-
-        if (isRefreshCancelled(m_cancellationToken)) {
-            CGImageRelease(capturedImage);
-            [captureError release];
-            return QImage();
-        }
-
-        const QImage image = createQImageFromCGImage(capturedImage);
-        CGImageRelease(capturedImage);
-        [captureError release];
-        return image;
+        return createQImageFromCGImage(result->image);
     }
 
 private:

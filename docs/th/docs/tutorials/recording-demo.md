@@ -2,8 +2,8 @@
 last_modified_at: 2026-06-13
 layout: docs
 title: สาธิตการบันทึก
-seo_title: "สาธิตการบันทึก SnapTray: สาธิตและ walkthrough สำหรับ macOS/Windows"
-description: สร้างการบันทึกหน้าจอสั้นและชัดเจนสำหรับการสาธิต การ onboarding หรืออธิบายปัญหา; Linux beta ไม่รวมการบันทึก
+seo_title: "สาธิตการบันทึก SnapTray: สาธิตและ walkthrough สำหรับ macOS, Windows และ Ubuntu 22.04 X11"
+description: สร้างวิดีโอสั้นสำหรับสาธิต แนะนำการใช้งาน หรือรายงานปัญหา
 permalink: /th/docs/tutorials/recording-demo/
 lang: th
 route_key: docs_tutorial_recording_demo
@@ -25,7 +25,7 @@ doc_order: 5
 
 ### 1. กำหนดขอบเขตการบันทึก
 
-การบันทึกใช้ได้เฉพาะบน macOS/Windows เท่านั้น Linux beta ไม่รวมการบันทึก ให้ข้ามบทช่วยสอนนี้บนแพลตฟอร์มนั้น
+บันทึกหน้าจอได้บน macOS, Windows และ Ubuntu 22.04 X11
 
 - ใช้การบันทึกเต็มหน้าจอสำหรับ walkthrough และการสาธิต
 - เริ่มผ่านเมนูถาดระบบหรือปุ่มลัดการบันทึกที่กำหนดค่าไว้

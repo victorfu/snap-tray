@@ -3949,8 +3949,8 @@ Rozmiar: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maski: %1, wtopione w eksport; tymczasowy plik bez masek zostanie usunięty po zapisaniu</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maski: %1, wtopione w eksport</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6889,11 +6889,6 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
         <translation>Wszystkie klawisze, w tym wpisywany tekst</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie. Klawisze pozostają z tymczasowym nagraniem i są z nim usuwane; nigdy nie trafiają do zapisanego pliku.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Jeszcze niedostępne w tym systemie</translation>
@@ -7492,13 +7487,13 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Super oraz klawisze takie jak Enter czy Esc. Przechowywane tylko z tymczasowym nagraniem.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Super oraz klawisze takie jak Enter czy Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Win oraz klawisze takie jak Enter czy Esc. Przechowywane tylko z tymczasowym nagraniem.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Win oraz klawisze takie jak Enter czy Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9210,6 +9205,17 @@ Może być używany przez inną aplikację.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopiowanie nie zostało ukończone. Zawartość schowka mogła się zmienić. Spróbuj skopiować ponownie.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Edytowalne projekty zachowują oryginalne nagranie i zarejestrowane naciśnięcia klawiszy.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Bez edytowalnego projektu zapisanie pliku usuwa tymczasowe nagranie i dane o naciśniętych klawiszach.</translation>
     </message>
 </context>
 </TS>

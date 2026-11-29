@@ -18,6 +18,7 @@
 #include "qml/RecordingLibraryViewModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
+#include "../ClipboardTestIsolation.h"
 #include <QClipboard>
 #include <QMimeData>
 #include "recording/RecordingProject.h"
@@ -491,6 +492,7 @@ void TestRecordingSetup::dialogShowsSetup()
 
     auto* viewModel = new SnapTray::ScreenPickerViewModel({source});
     viewModel->setAudioEngineFactory(factory());
+    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
     SnapTray::QmlDialog dialog(QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
                                viewModel, QStringLiteral("viewModel"));
     viewModel->setParent(&dialog);
@@ -534,9 +536,6 @@ void TestRecordingSetup::dialogShowsSetup()
     QTRY_VERIFY(viewModel->devicesLoaded());
     QVERIFY(find("setupMicrophoneTest")->isVisible());
 
-    viewModel->toggleMicrophoneTest();
-    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
-    viewModel->stopMicrophoneTest();
     viewModel->toggleMicrophoneTest();
     QTRY_VERIFY(find("setupMicrophoneLevel")->isVisible());
     viewModel->cancel();
@@ -848,6 +847,7 @@ void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
     std::unique_ptr<QMimeData> data(SnapTray::QuickSaveAction::fileMimeData(path));
     QCOMPARE(data->urls(), QList<QUrl>{QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath())});
     QCOMPARE(data->text(), QFileInfo(path).absoluteFilePath());
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QVERIFY(SnapTray::QuickSaveAction::apply(RecordingSettingsManager::QuickSaveCopyFile, path, openUrl));
     const QMimeData* copied = QGuiApplication::clipboard()->mimeData();
     QVERIFY(copied);
@@ -901,6 +901,12 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 3)); // 1:1
     QCOMPARE(root->property("selW").toReal(), root->property("selH").toReal());
     QCOMPARE(root->property("selH").toReal(), 180.0);
+    const qreal minSide = root->property("minSide").toReal();
+    root->setProperty("selW", minSide);
+    root->setProperty("selH", minSide);
+    QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
+    QCOMPARE(root->property("selH").toReal(), minSide);
+    QVERIFY(qFuzzyCompare(root->property("selW").toReal() / minSide, 16.0 / 9.0));
     // Drawn past the edge: kept on this screen.
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 0));
     QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, root->width() - 50), Q_ARG(QVariant, 10),

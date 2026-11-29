@@ -734,21 +734,24 @@ QJsonObject screenToJson(const QPoint& point)
     };
 }
 
-void writeRecord(const QJsonObject& record, const QString& path)
+bool writeRecord(const QJsonObject& record, const QString& path)
 {
-    const QByteArray line = QJsonDocument(record).toJson(QJsonDocument::Compact);
-    out() << line << '\n';
+    const QByteArray line = QJsonDocument(record).toJson(QJsonDocument::Compact) + '\n';
+    out() << line;
     out().flush();
-    if (path.isEmpty()) {
-        return;
-    }
+    const bool stdoutOk = out().status() == QTextStream::Ok;
+    if (!stdoutOk)
+        err() << "cannot write measurement to standard output\n";
+    if (path.isEmpty())
+        return stdoutOk;
+
     QFile file(path);
-    if (!file.open(QIODevice::Append | QIODevice::Text)) {
+    if (!file.open(QIODevice::Append | QIODevice::Text)
+        || file.write(line) != line.size() || !file.flush()) {
         err() << "cannot write " << path << ": " << file.errorString() << '\n';
-        return;
+        return false;
     }
-    file.write(line);
-    file.write("\n");
+    return stdoutOk;
 }
 
 // Shows the area under the cursor while counting down, so the operator can
@@ -870,7 +873,8 @@ int runMeasure(const ProbeOptions& options)
         err() << "stopped; accessibility attributes restored, nothing written\n";
         return 1;
     }
-    writeRecord(record, options.output);
+    if (!writeRecord(record, options.output))
+        return 1;
     if (!options.contentOutput.isEmpty()) {
         // The record is written either way, but a requested export that was
         // not produced must not look like success to a calling script.

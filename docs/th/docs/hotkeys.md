@@ -27,7 +27,7 @@ doc_order: 3
 - Pin from Image
 - Pin History
 - Toggle Hide/Show All Pins
-- Record Screen (เฉพาะ macOS/Windows)
+- Record Screen
 
 ## หมวดหมู่ปุ่มลัด
 
@@ -37,7 +37,7 @@ doc_order: 3
 - Canvas
 - Clipboard
 - Pin
-- Recording (เฉพาะ macOS/Windows; ซ่อนใน Linux beta)
+- Recording
 
 ## กลยุทธ์การแก้ไขการชนกัน
 

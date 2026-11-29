@@ -216,13 +216,19 @@ private:
             const int count = ToUnicodeEx(p.code, p.scan, p.state.data(), chars, 16, 4, p.layout);
             const QString text = count > 0 ? QString::fromWCharArray(chars, count) : QString{};
             int key = namedKey(p.code);
-            if (!key) {
+            const bool rightAlt = p.state[VK_RMENU] & 0x80;
+            if (!key || (rightAlt && key == Qt::Key_Space)) {
                 auto plain = p.state;
                 plain[VK_CONTROL] = plain[VK_LCONTROL] = plain[VK_RCONTROL] = 0;
                 plain[VK_MENU] = plain[VK_LMENU] = plain[VK_RMENU] = 0;
                 const int letters = ToUnicodeEx(p.code, p.scan, plain.data(), chars, 16, 4, p.layout);
-                const auto points = letters > 0 ? QString::fromWCharArray(chars, letters).toUpper().toUcs4() : QList<uint>{};
-                if (points.size() == 1 && QChar::isPrint(points[0])) key = int(points[0]);
+                const QString plainText = letters > 0 ? QString::fromWCharArray(chars, letters) : QString{};
+                if (KeyCapturePolicy::isAltGrText(rightAlt, p.modifiers, text, plainText)) {
+                    // The layout consumed Ctrl, Alt and any Shift to produce text.
+                    p.modifiers = Qt::NoModifier;
+                    key = KeyCapturePolicy::printableKey(text);
+                }
+                if (!key) key = KeyCapturePolicy::printableKey(plainText);
             }
             if (!key) continue;
             // Raw keys an input method composes are not the typed text (#210).

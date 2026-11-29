@@ -15,8 +15,7 @@ doc_order: 4
 
 頁面依任務分組，除 About 外，每頁開頭有標題和一句說明。Updates 與 About 在分隔線下方。
 
-Recording 與 Text Recognition 僅 macOS 與 Windows 提供。Linux beta 不包含這些功能，
-因此會隱藏這兩頁。
+macOS、Windows 與 Ubuntu 22.04 X11 均支援螢幕錄影。OCR 僅支援 macOS 與 Windows。
 
 ### General
 
@@ -70,7 +69,7 @@ App 名稱、版本、版權、作者與網站連結。
 
 ## 推薦基準配置
 
-- macOS/Windows 的一般教學使用 30 FPS MP4
+- macOS、Windows 與 Ubuntu 22.04 X11 的一般教學使用 30 FPS MP4
 - 截圖與可用時的錄影分開資料夾管理
 - 每天自動檢查更新
 

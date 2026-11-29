@@ -1,6 +1,7 @@
 // #353: a pin's save, Beautify save and Beautify copy are composed and written
 // off the GUI thread from an immutable snapshot, one job at a time, and are
 // reported only once the file is published.
+#include "../ClipboardTestIsolation.h"
 #include <QtTest/QtTest>
 
 #include <QClipboard>
@@ -396,6 +397,7 @@ void TestPinExportJob::staleReservedClipboardCopyIsSuperseded()
 
 void TestPinExportJob::anyOtherClipboardChangeSupersedesAReservedCopy()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     QGuiApplication::clipboard()->setText(QStringLiteral("Previous clipboard value"));
     // Native backends distinguish a delayed signal from a new clipboard revision.
     const quint64 reserved = PlatformFeatures::reserveClipboardRequest();

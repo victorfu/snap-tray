@@ -3949,8 +3949,8 @@ Dydis: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>kaukės: %1, įrašytos į eksportą; laikinas failas be kaukių po išsaugojimo ištrinamas</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>kaukės: %1, įrašytos į eksportą</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6889,11 +6889,6 @@ GIF įrašuose garsas nepalaikomas.</translation>
         <translation>Visi klavišai, įskaitant rašomą tekstą</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje. Klavišai laikomi su laikinu įrašu ir ištrinami kartu su juo; jų niekada nėra išsaugotame faile.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Šioje sistemoje dar negalima</translation>
@@ -7492,13 +7487,13 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Super ir tokie kaip Enter ar Esc. Laikomi tik su laikinu įrašu.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Super ir tokie kaip Enter ar Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Win ir tokie kaip Enter ar Esc. Laikomi tik su laikinu įrašu.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Win ir tokie kaip Enter ar Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9210,6 +9205,17 @@ Jį gali naudoti kita programa.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopijavimas nebaigtas. Iškarpinės turinys galėjo pasikeisti. Pabandykite kopijuoti dar kartą.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Redaguojamuose projektuose išsaugomas pradinis įrašas ir užfiksuoti klavišų paspaudimai.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Jei redaguojamas projektas nepaliekamas, išsaugant pašalinamas laikinas įrašas ir jo klavišų duomenys.</translation>
     </message>
 </context>
 </TS>

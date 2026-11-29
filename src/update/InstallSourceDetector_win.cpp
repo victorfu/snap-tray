@@ -1,5 +1,4 @@
 #include "update/InstallSourceDetector.h"
-#include <QCoreApplication>
 #include <QDebug>
 
 #ifdef Q_OS_WIN
@@ -24,30 +23,14 @@ InstallSource InstallSourceDetector::detect()
 
     // Check if running as MSIX package (Microsoft Store or sideloaded)
     UINT32 length = 0;
-    LONG result = GetCurrentPackageFullName(&length, nullptr);
-
+    const LONG result = GetCurrentPackageFullName(&length, nullptr);
     if (result == ERROR_INSUFFICIENT_BUFFER) {
-        // We're running as a packaged app (MSIX)
-        // Allocate buffer and get the package name
-        wchar_t* packageFullName = new wchar_t[length];
-        result = GetCurrentPackageFullName(&length, packageFullName);
-
-        if (result == ERROR_SUCCESS) {
-            QString packageName = QString::fromWCharArray(packageFullName);
-            qDebug() << "InstallSourceDetector: MSIX package detected:" << packageName;
-            delete[] packageFullName;
-            s_cachedSource = InstallSource::MicrosoftStore;
-            return s_cachedSource;
-        }
-        delete[] packageFullName;
-    }
-
-    // Fallback: Check if running from WindowsApps folder
-    QString appPath = QCoreApplication::applicationDirPath();
-    if (appPath.contains("WindowsApps", Qt::CaseInsensitive)) {
-        qDebug() << "InstallSourceDetector: WindowsApps path detected";
+        qDebug() << "InstallSourceDetector: MSIX package identity detected";
         s_cachedSource = InstallSource::MicrosoftStore;
         return s_cachedSource;
+    }
+    if (result != APPMODEL_ERROR_NO_PACKAGE) {
+        qWarning() << "InstallSourceDetector: package identity query failed:" << result;
     }
 
     // Not a packaged app - direct download

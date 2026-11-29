@@ -34,9 +34,7 @@ doc_order: 2
 
 ### Linux beta
 
-SnapTray は Ubuntu 22.04 X11 beta の AppImage を提供しています。録画と OCR は
-Linux beta には含まれておらず、関連する UI は非表示になっています。Wayland セッションは
-サポートされていません。
+Ubuntu 22.04 X11 向けの AppImage は画面録画に対応しています。OCR は macOS と Windows で利用できます。Wayland セッションは非対応です。
 
 ## 権限チェックリスト
 
@@ -79,20 +77,12 @@ Linux beta には含まれておらず、関連する UI は非表示になっ�
 3. ピン留めウィンドウを移動、リサイズ、ズームします。
 4. 別のアプリに切り替えて、ピン留めウィンドウが表示されたままであることを確認します。
 
-## ステップ 4：プラットフォーム固有機能の確認（3分）
-
-### macOS と Windows
+## ステップ 4：画面録画を試す（3分）
 
 1. トレイメニューまたは設定済みの録画ホットキーで録画を開始します。
 2. 5〜10秒録画します。
 3. 停止して MP4 をエクスポートします。
 4. 設定 > 保存 で出力パスを確認します。
-
-録画と OCR は macOS と Windows でのみ利用可能です。
-
-### Linux beta
-
-OCR と Recording アクションが表示されていないことを確認し、ホットキーの確認に進んでください。
 
 ## ステップ 5：ホットキー競合の解消（2分）
 
@@ -115,4 +105,4 @@ OCR と Recording アクションが表示されていないことを確認し�
 
 - [範囲キャプチャ](/ja/docs/region-capture/)
 - [注釈ツール](/ja/docs/annotation-tools/)
-- [録画（macOS/Windows のみ）](/ja/docs/recording/)
+- [録画](/ja/docs/recording/)

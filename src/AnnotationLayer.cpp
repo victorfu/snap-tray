@@ -354,6 +354,7 @@ void AnnotationLayer::translateLayoutOwnedItems(
     const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem)
 {
     if (!deltaForItem || isHistoryLocked() || isAnyGestureActive()) return;
+    QScopedValueRollback<bool> bindingGuard(m_updatingBindings, true);
     const auto translate = [&deltaForItem](LayoutItemKey key, AnnotationItem* item) {
         if (item) item->translate(deltaForItem(key, *item));
     };
@@ -372,6 +373,7 @@ void AnnotationLayer::translateLayoutOwnedItems(
         }
     }
     trimHistory(m_currentHistoryState);
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
 }

@@ -34,9 +34,7 @@ doc_order: 2
 
 ### Linux beta
 
-SnapTray provides an Ubuntu 22.04 X11 beta as an AppImage. Recording and OCR are
-not included in the Linux beta and their UI is hidden. Wayland sessions are not
-supported.
+The Ubuntu 22.04 X11 AppImage supports screen recording. OCR requires macOS or Windows. Wayland sessions are unsupported.
 
 ## Permission checklist
 
@@ -79,20 +77,12 @@ If the tray icon does not appear, continue with [Troubleshooting](/docs/troubles
 3. Move, resize, and zoom the pin window.
 4. Switch apps and confirm the pin stays visible.
 
-## Step 4: Check platform-specific features (3 min)
-
-### macOS and Windows
+## Step 4: Test screen recording (3 min)
 
 1. Start recording from the tray menu or with the configured recording hotkey.
 2. Record 5 to 10 seconds.
 3. Stop and export MP4.
 4. Confirm the output path in Settings > Saving.
-
-Recording and OCR are available only on macOS and Windows.
-
-### Linux beta
-
-Confirm that OCR and Recording actions are not shown, then continue to hotkey checks.
 
 ## Step 5: Resolve hotkey conflicts (2 min)
 
@@ -115,4 +105,4 @@ If you want feature deep dives:
 
 - [Region Capture](/docs/region-capture/)
 - [Annotation Tools](/docs/annotation-tools/)
-- [Recording (macOS/Windows only)](/docs/recording/)
+- [Recording](/docs/recording/)
