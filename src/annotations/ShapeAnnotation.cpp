@@ -175,29 +175,14 @@ void ShapeAnnotation::draw(QPainter &painter) const
 
 QRect ShapeAnnotation::boundingRect() const
 {
-    const QRectF rect = normalizedRect();
-    QPolygonF visualPoly;
-    visualPoly << rect.topLeft()
-               << rect.topRight()
-               << rect.bottomRight()
-               << rect.bottomLeft();
-
+    // The mitered corners and the rest of the pen rotate and scale with the shape.
+    const qreal halfStroke = m_width / 2.0;
+    const QRectF stroked = normalizedRect().adjusted(-halfStroke, -halfStroke, halfStroke, halfStroke);
     const QPointF c = center();
-    const QTransform linear = localLinearTransform();
-    for (int i = 0; i < visualPoly.size(); ++i) {
-        visualPoly[i] = c + linear.map(visualPoly[i] - c);
-    }
-
-    const QPointF mappedUnitX = linear.map(QPointF(1.0, 0.0));
-    const QPointF mappedUnitY = linear.map(QPointF(0.0, 1.0));
-    const qreal scaleX = qHypot(mappedUnitX.x(), mappedUnitX.y());
-    const qreal scaleY = qHypot(mappedUnitY.x(), mappedUnitY.y());
-    const qreal maxScale = qMax(scaleX, scaleY);
-
-    const int baseMargin = m_width / 2 + 2;
-    const int margin = qMax(1, static_cast<int>(qCeil(static_cast<qreal>(baseMargin) * maxScale)));
-    return visualPoly.boundingRect().toAlignedRect().adjusted(
-        -margin, -margin, margin, margin);
+    const QRectF mapped = localLinearTransform().mapRect(stroked.translated(-c)).translated(c);
+    // Antialiasing can touch the adjacent screen pixel even when the shape is scaled down.
+    const qreal padding = qMax(1.0, qMax(m_scaleX, m_scaleY));
+    return mapped.adjusted(-padding, -padding, padding, padding).toAlignedRect();
 }
 
 std::unique_ptr<AnnotationItem> ShapeAnnotation::clone() const
