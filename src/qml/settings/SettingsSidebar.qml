@@ -126,6 +126,7 @@ Rectangle {
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Show setup before recording"), "recordingShowSetup"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Record keys"), "settingsRecordingKeys"),
+                e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Automatically add zooms to new recordings"), "recordingAutoZoomOnOpen"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Choose an area before recording"), "recordingPreselectArea"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Show countdown"), "countdownEnabled", QT_TRANSLATE_NOOP("RecordingSettings", "Countdown")),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Duration"), "countdownSeconds", QT_TRANSLATE_NOOP("RecordingSettings", "Countdown")),
