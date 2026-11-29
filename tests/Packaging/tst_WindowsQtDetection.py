@@ -122,6 +122,15 @@ class QtDetectionTests(unittest.TestCase):
                 self.assertEqual(fixture.configure_count(), 1)
                 self.assertFalse(fixture.pending.exists())
 
+    def test_only_test_runner_enables_a_disabled_test_cache(self):
+        for entry in ENTRIES:
+            with self.subTest(entry=entry), QtCacheFixture(entry) as fixture:
+                fixture.seed(fixture.new_qt, testing=False)
+                fixture.run_entry()
+                requires_tests = entry == "run-tests.bat"
+                self.assertEqual(fixture.configure_count(), 2 if requires_tests else 1)
+                self.assertEqual(fixture.cache()["BUILD_TESTING"], "ON" if requires_tests else "OFF")
+
     def test_missing_package_cache_and_build_type_change(self):
         for change in ("missing-qt-dir", "build-type"):
             with self.subTest(change=change), QtCacheFixture("build.bat") as fixture:
@@ -242,6 +251,7 @@ class QtCacheFixture:
             core.write_text('set(Qt6Core_FOUND TRUE)\n')
         (self.root / "CMakeLists.txt").write_text('''cmake_minimum_required(VERSION 3.16)
 project(QtCacheFixture LANGUAGES NONE)
+include(CTest)
 find_package(QT NAMES Qt6 CONFIG REQUIRED)
 find_package(Qt6 CONFIG REQUIRED)
 file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
@@ -263,9 +273,10 @@ file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
     def __exit__(self, *_):
         self.temp.cleanup()
 
-    def seed(self, qt, build_type=None):
+    def seed(self, qt, build_type=None, testing=True):
         subprocess.run(["cmake", "-S", str(self.root), "-B", str(self.build), "-G", "Ninja",
                         f"-DCMAKE_BUILD_TYPE={build_type or self.build_type}", f"-DCMAKE_PREFIX_PATH={qt}",
+                        f"-DBUILD_TESTING:BOOL={'ON' if testing else 'OFF'}",
                         "-DPRESERVED_OPTION:STRING=keep me"], check=True, capture_output=True, timeout=20)
 
     def run_entry(self, qt_path=None, expect_success=True):

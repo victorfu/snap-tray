@@ -16,13 +16,14 @@ configure_build_dir() {
     local build_type="$3"
     local cache_file="$build_dir/CMakeCache.txt"
     local buildsystem_file="$build_dir/Makefile"
+    local cached_testing=""
     local cached_type=""
     local cached_generator=""
     local cached_sysroot=""
     local desired_generator=""
     local desired_sdk=""
     local needs_reset=0
-    local -a cmake_args=(-S . -B "$build_name" -DCMAKE_BUILD_TYPE="$build_type")
+    local -a cmake_args=(-S . -B "$build_name" -DCMAKE_BUILD_TYPE="$build_type" -DBUILD_TESTING=ON)
 
     if [[ "$OSTYPE" == darwin* ]]; then
         desired_generator="Ninja"
@@ -46,6 +47,7 @@ configure_build_dir() {
         return
     fi
 
+    cached_testing="$(sed -n 's/^BUILD_TESTING:[^=]*=//p' "$cache_file" | head -n 1)"
     cached_type="$(sed -n 's/^CMAKE_BUILD_TYPE:STRING=//p' "$cache_file" | head -n 1)"
     cached_generator="$(sed -n 's/^CMAKE_GENERATOR:INTERNAL=//p' "$cache_file" | head -n 1)"
     cached_sysroot="$(sed -n 's/^CMAKE_OSX_SYSROOT:[^=]*=//p' "$cache_file" | head -n 1)"
@@ -62,7 +64,7 @@ configure_build_dir() {
         return
     fi
 
-    if [ "$cached_type" != "$build_type" ]; then
+    if [ "$cached_type" != "$build_type" ] || [ "$cached_testing" != ON ]; then
         echo "Reconfiguring project ($build_type)..."
         cmake "${cmake_args[@]}"
     fi
@@ -99,8 +101,14 @@ cmake --build "$BUILD_DIR"
 # Run tests
 echo ""
 echo "Running tests..."
+cd "$BUILD_DIR"
+# CTest 3.16 treats an empty suite as success.
+if ! ctest -N | grep -Eq '^Total Tests: [1-9][0-9]*$'; then
+    echo "No tests registered in $BUILD_DIR" >&2
+    exit 1
+fi
 if [[ "$OSTYPE" == linux* ]] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-    XDG_SESSION_TYPE=x11 xvfb-run -a ctest --test-dir "$BUILD_DIR" --output-on-failure
+    XDG_SESSION_TYPE=x11 xvfb-run -a ctest --output-on-failure
 else
-    ctest --test-dir "$BUILD_DIR" --output-on-failure
+    ctest --output-on-failure
 fi
