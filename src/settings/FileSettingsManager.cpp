@@ -83,6 +83,10 @@ QString FileSettingsManager::loadFilenameTemplate() const
         return templ;
     }
 
+    if (!settings.contains(kSettingsKeyFilenamePrefix) && !settings.contains(kSettingsKeyDateFormat)) {
+        return defaultFilenameTemplate();
+    }
+
     QString dateFormat = loadDateFormat().trimmed();
     if (dateFormat.isEmpty()) {
         dateFormat = defaultDateFormat();

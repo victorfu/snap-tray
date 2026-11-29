@@ -16,6 +16,12 @@ private slots:
     void init();
     void cleanup();
 
+    void testFreshFilenameTemplateUsesDefault()
+    {
+        QCOMPARE(FileSettingsManager::instance().loadFilenameTemplate(),
+                 FileSettingsManager::defaultFilenameTemplate());
+        QVERIFY(!SnapTray::getSettings().contains("files/filenameTemplate"));
+    }
     void testLoadFilenameTemplate_MigratesLegacy();
     void testLoadFilenameTemplate_UsesStoredValue();
     void testSaveLoadFilenameTemplate_Roundtrip();
