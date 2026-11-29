@@ -2,8 +2,8 @@
 last_modified_at: 2026-11-13
 layout: docs
 title: 録画
-seo_title: "SnapTray 画面録画：macOS・Windows 向け MP4、GIF、WebP キャプチャ"
-description: "macOS/Windows のみ：フル画面ソースを MP4、GIF、WebP で録画・エクスポート。"
+seo_title: "SnapTray 画面録画：macOS、Windows、Ubuntu 22.04 X11 向け MP4、GIF、WebP キャプチャ"
+description: "macOS、Windows、Ubuntu 22.04 X11：フル画面ソースを MP4、GIF、WebP で録画・エクスポート。"
 permalink: /ja/docs/recording/
 lang: ja
 route_key: docs_recording
@@ -11,8 +11,7 @@ doc_group: workflow
 doc_order: 2
 ---
 
-録画は macOS と Windows でのみ利用可能です。Linux beta には録画機能は含まれておらず、
-録画 UI は非表示になっています。
+macOS、Windows、Ubuntu 22.04 X11 で画面を録画できます。X11 での音声録音には PulseAudio または PipeWire の PulseAudio 互換サービスが必要です。
 
 Windows では、任意で使用する Windows Graphics Capture バックエンドで、繰り返された静止フレームの後に届く新しい映像が、タイムスタンプを理由に重複フレームとして数えられなくなりました。選択したフレームレートの制限は引き続き適用されます。
 
@@ -35,7 +34,7 @@ Windows では、任意で使用する Windows Graphics Capture バックエン�
 
 1. マルチディスプレイ環境では、録画する画面を選択します。
 2. 選択した画面で録画がすぐに開始されます。
-3. フローティングコントロールバーで録画時間を確認し、録画を停止します。
+3. フローティングコントロールバーで録画時間を確認し、録画を停止します。X11 ではトレイメニューから録画を一時停止または停止します。
 4. 停止をクリックしてエクスポートします。
 
 ## 出力フォーマット

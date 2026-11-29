@@ -78,4 +78,4 @@ doc_order: 1
 ## 다음 단계
 
 [주석 도구](/ko/docs/annotation-tools/)로 이동하여 저장/복사 전에 캡처를 편집하세요.
-macOS 또는 Windows에서 전체 화면 녹화를 하려면 [녹화](/ko/docs/recording/)를 사용하세요.
+macOS, Windows, Ubuntu 22.04 X11에서 전체 화면 녹화를 하려면 [녹화](/ko/docs/recording/)를 사용하세요.

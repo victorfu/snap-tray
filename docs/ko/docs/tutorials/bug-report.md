@@ -3,7 +3,7 @@ last_modified_at: 2026-06-13
 layout: docs
 title: 버그 보고 워크플로
 seo_title: "SnapTray 버그 보고 워크플로: 명확한 재현 단계 캡처하기"
-description: 명확한 시각 자료, 단계, 선택적 macOS/Windows 녹화로 재현 가능한 버그 보고서를 작성합니다.
+description: 명확한 시각 자료, 단계, 선택적 녹화로 재현 가능한 버그 보고서를 작성합니다.
 permalink: /ko/docs/tutorials/bug-report/
 lang: ko
 route_key: docs_tutorial_bug_report
@@ -19,7 +19,7 @@ doc_order: 3
 
 - 주석이 달린 스크린샷 1장
 - 간결한 재현 단계 목록 1개
-- 선택 사항: 10~30초 녹화 (macOS/Windows 전용; Linux beta에서는 건너뜀)
+- 선택 사항: 10~30초 녹화
 
 ## 워크플로
 
@@ -50,7 +50,7 @@ doc_order: 3
 
 ### 5. 선택 사항: 짧은 증거 영상 녹화
 
-타이밍이나 애니메이션에 따른 이슈라면 macOS/Windows에서만 녹화합니다. Linux beta는 녹화를 포함하지 않으므로 해당 단계를 건너뜁니다.
+타이밍이나 애니메이션에 따라 문제가 발생하면 짧은 영상을 녹화하세요.
 
 1. 트레이 메뉴 또는 구성한 녹화 단축키로 전체 화면 녹화를 시작합니다.
 2. 10~30초 녹화합니다.
@@ -75,7 +75,7 @@ doc_order: 3
 
 첨부 파일:
 - screenshot.png
-- recording.mp4 (선택 사항, macOS/Windows 전용)
+- recording.mp4 (선택 사항)
 ```
 
 ## 품질 체크리스트

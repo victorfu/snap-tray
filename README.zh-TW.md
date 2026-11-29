@@ -11,7 +11,7 @@
 ---
 
 <p align="center">
-  在桌面上完成截圖、標註與釘選，不必切換工具；錄影支援 macOS/Windows。
+  在桌面上完成截圖、標註與釘選，不必切換工具；錄影支援 macOS、Windows 與 Ubuntu 22.04 X11。
 </p>
 
 <p align="center">
@@ -24,16 +24,16 @@
   <a href="docs/zh-tw/docs/tutorials/index.md">教學</a>
 </p>
 
-SnapTray 是一款支援 macOS、Windows 與 Ubuntu 22.04 X11 beta 的 Qt 6 截圖與標註工具。它是為了快速桌面工作流而設計：擷取畫面、立即說明重點、把參考圖釘在畫面上。錄影與 OCR 僅支援 macOS/Windows；Linux beta 會隱藏且不包含這些功能。
+SnapTray 是一款支援 macOS、Windows 與 Ubuntu 22.04 X11 beta 的 Qt 6 截圖與標註工具。它是為了快速桌面工作流而設計：擷取畫面、立即說明重點、把參考圖釘在畫面上。macOS、Windows 與 Ubuntu 22.04 X11 均支援螢幕錄影。OCR 僅支援 macOS 與 Windows。
 
 ## 為什麼選擇 SnapTray
 
 - 擷取更快：支援放大鏡精準選取、視窗偵測、多區域擷取、包含游標與取色
 - 標註更快：內建箭頭、螢光筆、形狀、文字、馬賽克、步驟標記、貼圖、QR 掃描與自動模糊；OCR 僅支援 macOS/Windows
 - 工作不中斷：可把截圖釘選在其他視窗上方，讓參考畫面持續可見
-- 錄影更清楚：在 macOS/Windows 可從托盤選單或錄影快捷鍵錄製完整螢幕來源，單螢幕直接開始，多螢幕先選擇螢幕
+- 錄影更清楚：在 macOS、Windows 與 Ubuntu 22.04 X11 可從托盤選單或錄影快捷鍵錄製完整螢幕來源，單螢幕直接開始，多螢幕先選擇螢幕
 - 重複流程更順手：可從全域快捷鍵、托盤選單或 CLI 啟動常用流程
-- Linux beta：Ubuntu 22.04 X11 AppImage；不顯示錄影與 OCR。
+- Ubuntu 22.04 X11 AppImage 支援螢幕錄影。OCR 僅支援 macOS 與 Windows。Linux 版不支援 Wayland。
 
 ## 為真實工作流而設計
 
@@ -51,7 +51,7 @@ SnapTray 是一款支援 macOS、Windows 與 Ubuntu 22.04 X11 beta 的 Qt 6 截�
 
 ### 錄下真正重要的內容
 
-在 macOS/Windows 可從托盤選單或錄影快捷鍵啟動錄影；若是多螢幕，先選擇螢幕，再透過浮動控制列查看時間並停止錄影。
+在 macOS/Windows 可從托盤選單或錄影快捷鍵啟動錄影；若是多螢幕，先選擇螢幕，再透過浮動控制列查看時間並停止錄影。在 X11 上，請從系統匣選單暫停或停止錄影。
 
 ## Linux：AppImageLauncher 版本過舊
 

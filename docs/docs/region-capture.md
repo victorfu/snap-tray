@@ -99,4 +99,4 @@ When OCR is set to show the editor, the result window also offers **Retry as Ver
 ## Next step
 
 Go to [Annotation Tools](/docs/annotation-tools/) to edit captures before save/copy.
-For full-screen recording on macOS or Windows, use [Recording](/docs/recording/).
+For full-screen recording on macOS, Windows, and Ubuntu 22.04 X11, use [Recording](/docs/recording/).

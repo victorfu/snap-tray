@@ -16,7 +16,7 @@ language:
 hero:
   eyebrow: 擷取・標註・錄影
   title: 快速截圖工具｜Mac、Windows 與 Linux beta
-  tagline: SnapTray 常駐於系統托盤，需要時即刻啟動，提供精準截圖與完整標註。錄影與 OCR 支援 macOS/Windows；Linux beta 以截圖與標註為主。
+  tagline: SnapTray 常駐於系統托盤，需要時即刻啟動，提供精準截圖與完整標註。在 macOS、Windows 與 Ubuntu 22.04 X11 beta 上截圖、標註、釘選圖片與錄製螢幕。OCR 僅支援 macOS 與 Windows。
   cta_download: 立即下載
   cta_github: 查看 GitHub
   pills:
@@ -28,13 +28,13 @@ hero:
   runtime_items:
     - Region Capture 搭配放大鏡精準擷取
     - Screen Canvas 與完整標註工具
-    - macOS/Windows MP4 / GIF / WebP 錄影流程
+    - macOS、Windows 與 Ubuntu 22.04 X11 MP4 / GIF / WebP 錄影流程
     - macOS/Windows OCR，加上自動模糊、浮水印與釘選視窗
 
 features:
   eyebrow: 功能特色
   title: 為快速且專業的擷取流程而生
-  subtitle: 從一次性截圖到 macOS/Windows 錄影，SnapTray 讓擷取流程在同一個托盤工作流中完成。
+  subtitle: 從單張截圖到全螢幕錄影，都可以從系統匣啟動。
   items:
     - kind: 擷取
       title: Region Capture
@@ -56,7 +56,7 @@ features:
       body: 快速選取視窗，不必手動拖拉邊界。
     - kind: 錄影
       title: Screen Recording
-      body: 在 macOS/Windows 錄製完整螢幕來源並輸出可帶音訊的 MP4，或適合無音訊片段的 GIF、WebP。
+      body: 在 macOS、Windows 與 Ubuntu 22.04 X11 錄製完整螢幕來源並輸出可帶音訊的 MP4，或適合無音訊片段的 GIF、WebP。
     - kind: 工具
       title: Color Picker
       body: 擷取螢幕色彩，Shift 切換 HEX/RGB，C 一鍵複製。
@@ -65,7 +65,7 @@ features:
       body: 完整操作歷史，所有標註可隨時回復。
     - kind: 品牌
       title: Watermark
-      body: 套用自訂圖片浮水印到截圖；在 macOS/Windows 也可套用到錄影輸出。
+      body: 在截圖與錄影上套用自訂圖片浮水印。
     - kind: 工作流
       title: Hotkey First
       body: Region Capture、Canvas、Paste、Quick Pin、Hide/Show Pins 都是一鍵即達。
@@ -112,7 +112,7 @@ downloads:
     - title: Linux beta
       items:
         - Ubuntu 22.04 X11 session
-        - 不包含錄影與 OCR
+        - X11 支援錄影，OCR 僅支援 macOS 與 Windows。
         - 不支援 Wayland session
 
 faq:
@@ -122,11 +122,11 @@ faq:
     - q: "SnapTray 會統計使用情況嗎？"
       a: "桌面版不會蒐集使用統計。只有在你允許後，snaptray.cc 才會使用 Google Analytics 4 統計造訪與連結點擊。你可以在頁尾的統計設定變更選擇。"
     - q: SnapTray 是什麼？
-      a: SnapTray 是一款免費、輕量的截圖與標註工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。常駐系統托盤，可擷取區域、標註截圖並釘選圖片。Linux beta 不包含錄影與 OCR。
+      a: SnapTray 是一款免費、輕量的截圖與標註工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。常駐系統托盤，可擷取區域、標註截圖並釘選圖片。可錄製含音訊的 MP4，或匯出無聲的 GIF、WebP。OCR 僅支援 macOS 與 Windows。
     - q: SnapTray 是免費的嗎？
       a: 是的，SnapTray 完全免費且開源，採用 MIT 授權。沒有廣告、訂閱或隱藏費用。
     - q: SnapTray 和 Windows 內建截圖工具有什麼不同？
-      a: SnapTray 在支援平台提供螢幕標註工具、釘選視窗、螢幕畫布模式、QR Code 掃描與完整 CLI 自動化；支援音訊的 MP4 錄影、GIF/WebP 匯出、OCR 文字辨識與敏感內容自動模糊支援 macOS/Windows，Linux beta 不包含這些功能。
+      a: SnapTray 在支援平台提供螢幕標註工具、釘選視窗、螢幕畫布模式、QR Code 掃描與完整 CLI 自動化。可錄製含音訊的 MP4，或匯出無聲的 GIF、WebP。OCR 與敏感文字自動模糊僅支援 macOS 與 Windows。
 
 footer:
   product_title: SnapTray
@@ -176,7 +176,7 @@ error404:
 landing_screenshot_tool:
   hero:
     title: 最佳截圖工具 — 快速擷取螢幕畫面
-    intro: "截圖工具可以將螢幕上的任何區域擷取為圖片 — 用於文件、錯誤回報、教學或快速分享。大多數作業系統都內建基本截圖功能，但內建工具止步於擷取。如果你經常需要標註、錄影或分享截圖，你需要一個為這些工作流程而打造的工具。SnapTray 是一款免費開源的截圖工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta，將擷取與標註整合在一個應用程式中。錄影功能支援 macOS 與 Windows。"
+    intro: "截圖工具可以將螢幕上的任何區域擷取為圖片 — 用於文件、錯誤回報、教學或快速分享。大多數作業系統都內建基本截圖功能，但內建工具止步於擷取。如果你經常需要標註、錄影或分享截圖，你需要一個為這些工作流程而打造的工具。SnapTray 是一款免費開源的截圖工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta，將擷取與標註整合在一個應用程式中。錄影功能支援 macOS、Windows 與 Ubuntu 22.04 X11。"
     cta_download: 免費下載
     cta_docs: 閱讀文件
   problems:
@@ -200,7 +200,7 @@ landing_screenshot_tool:
       - title: 不離開擷取畫面直接標註
         body: 箭頭、形狀、文字、步驟標記、馬賽克模糊和貼圖都在同一個覆蓋層中。不需開啟其他編輯器或貼到別的應用程式。
       - title: 儲存或釘選結果
-        body: 複製到剪貼簿、存檔，或釘選為浮動參考視窗。在 macOS/Windows，完整螢幕錄影可匯出 MP4、GIF 或 WebP。每個動作只需一個快捷鍵。
+        body: 複製到剪貼簿、存檔，或釘選為浮動參考視窗。在 macOS、Windows 與 Ubuntu 22.04 X11，完整螢幕錄影可匯出 MP4、GIF 或 WebP。每個動作只需一個快捷鍵。
   compare:
     eyebrow: 工具比較
     title: "SnapTray vs 剪取工具 vs Lightshot vs ShareX"
@@ -217,9 +217,9 @@ landing_screenshot_tool:
         values: [true, false, true, true]
       - feature: 釘選至螢幕
         values: [true, false, false, false]
-      - feature: 螢幕錄影（MP4，僅 macOS/Windows）
+      - feature: 螢幕錄影（MP4）
         values: [true, true, false, true]
-      - feature: GIF / WebP 匯出（僅 macOS/Windows）
+      - feature: GIF / WebP 匯出
         values: [true, false, false, true]
       - feature: OCR 文字辨識（僅 macOS/Windows）
         values: [true, false, false, true]
@@ -236,13 +236,13 @@ landing_screenshot_tool:
     title: 誰每天都在使用截圖工具
     items:
       - role: 開發者
-        scenario: 擷取錯誤訊息、標註架構圖，並在 macOS/Windows 錄製重現步驟 — 直接貼到 GitHub Issue 或 Slack。
+        scenario: 擷取錯誤訊息、標註架構圖，並在 macOS、Windows 與 Ubuntu 22.04 X11 錄製重現步驟 — 直接貼到 GitHub Issue 或 Slack。
       - role: 設計師
         scenario: 釘選參考圖、並排比較版面、量測像素距離、匯出標註回饋給開發者。
       - role: 客服團隊
         scenario: 截圖客戶問題、加上步驟標記、模糊敏感資料 — 全程不離開對話視窗。
       - role: 教育工作者
-        scenario: 在 macOS/Windows 錄製教學影片並匯出 GIF 嵌入文件；也可用螢幕畫布在簡報上即時標註。
+        scenario: 在 macOS、Windows 與 Ubuntu 22.04 X11 錄製教學影片並匯出 GIF 嵌入文件；也可用螢幕畫布在簡報上即時標註。
   setup:
     eyebrow: 快速開始
     title: 如何開始使用 SnapTray
@@ -258,17 +258,17 @@ landing_screenshot_tool:
     title: 截圖工具 — 常見問題
     items:
       - q: 什麼是截圖工具？
-        a: 截圖工具是一種能擷取螢幕部分或全部畫面為圖片的軟體。基本工具只能儲存圖片。進階截圖工具如 SnapTray 還能標註並釘選截圖到螢幕；SnapTray 錄影支援 macOS/Windows。
+        a: 截圖工具是一種能擷取螢幕部分或全部畫面為圖片的軟體。基本工具只能儲存圖片。進階截圖工具如 SnapTray 還能標註並釘選截圖到螢幕；SnapTray 錄影支援 macOS、Windows 與 Ubuntu 22.04 X11。
       - q: SnapTray 是什麼？
-        a: SnapTray 是一款免費開源的截圖與標註工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。常駐系統托盤，提供即時區域擷取、豐富標註、釘選視窗和 CLI 自動化。MP4/GIF/WebP 錄影與 OCR 支援 macOS 與 Windows；Linux beta 以擷取與標註為主。
+        a: SnapTray 是一款免費開源的截圖與標註工具，支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。常駐系統托盤，提供即時區域擷取、豐富標註、釘選視窗和 CLI 自動化。可錄製含音訊的 MP4，或匯出無聲的 GIF、WebP。OCR 僅支援 macOS 與 Windows。
       - q: SnapTray 是免費的嗎？
         a: 是的。SnapTray 完全免費且開源，採用 MIT 授權。沒有廣告、訂閱、帳號或隱藏費用。
       - q: SnapTray 和剪取工具有什麼不同？
-        a: 剪取工具提供基本擷取和極少的標註功能。SnapTray 在支援平台額外提供放大鏡、完整標註工具組（箭頭、形狀、文字、步驟標記、馬賽克模糊）、釘選視窗和 CLI 自動化；螢幕錄影、GIF/WebP 匯出、OCR 與自動模糊支援 macOS/Windows。
+        a: 剪取工具提供基本擷取和極少的標註功能。SnapTray 則提供放大鏡、箭頭、圖形、文字、步驟標記與馬賽克，以及釘選視窗、CLI 自動化和螢幕錄影。OCR 與敏感文字自動模糊僅支援 macOS 與 Windows。
       - q: SnapTray 和 Lightshot 有什麼不同？
-        a: Lightshot 提供快速擷取和簡單標註，但缺少釘選視窗和 CLI 支援。SnapTray 在支援平台包含這些功能，並在 macOS/Windows 提供螢幕錄影、OCR 與自動模糊，同時保持免費、開源且完全離線。
+        a: Lightshot 提供快速擷取和簡單標註，但缺少釘選視窗和 CLI 支援。SnapTray 支援釘選、CLI 與螢幕錄影，免費開源，且可完全離線使用。OCR 與敏感文字自動模糊僅支援 macOS 與 Windows。
       - q: SnapTray 支援哪些平台？
-        a: SnapTray 支援 macOS 14+（Apple Silicon）、Windows 10+（x64），以及 Ubuntu 22.04 X11 AppImage beta。Linux beta 不包含錄影與 OCR，也不支援 Wayland session。
+        a: SnapTray 支援 macOS 14+（Apple Silicon）、Windows 10+（x64），以及 Ubuntu 22.04 X11 AppImage beta。可錄製含音訊的 MP4，或匯出無聲的 GIF、WebP。OCR 僅支援 macOS 與 Windows。不支援 Wayland 工作階段。
       - q: 可以用腳本自動化截圖嗎？
         a: 可以。SnapTray 內建 CLI，可自動化截圖、釘選與設定。常用指令包括 snaptray full、snaptray screen、snaptray region、snaptray pin 和 snaptray config。可整合 Shell 腳本、CI 流程或自動化工作流。
   cta:
@@ -456,7 +456,7 @@ landing_windows:
       - q: SnapTray 和 ShareX 有什麼不同？
         a: ShareX 功能強大但設定複雜，有數百個選項。SnapTray 專注於速度和簡潔 — 托盤原生啟動、乾淨的標註工具、釘選視窗和跨平台支援。兩者都是免費開源。
       - q: SnapTray 和 Greenshot 有什麼不同？
-        a: Greenshot 提供基本擷取和標註，但缺少螢幕錄影、釘選視窗、OCR、自動模糊和 CLI 自動化。SnapTray 在支援平台提供釘選視窗和 CLI 自動化，並在 macOS/Windows 提供錄影、OCR 和自動模糊；同時也支援 macOS，以及以截圖與標註為主的 Linux beta。
+        a: Greenshot 提供基本擷取和標註，但缺少螢幕錄影、釘選視窗、OCR、自動模糊和 CLI 自動化。SnapTray 在 macOS、Windows 與 Ubuntu 22.04 X11 上支援釘選視窗、CLI 自動化與錄影。OCR 與敏感文字自動模糊僅支援 macOS 與 Windows。
       - q: 可以在腳本和自動化中使用 SnapTray 嗎？
         a: 可以。SnapTray 內建完整 CLI：snaptray full、snaptray screen、snaptray region、snaptray gui、snaptray canvas、snaptray pin 和 snaptray config。可整合 PowerShell 腳本、批次檔或 CI 流程。
   cta:

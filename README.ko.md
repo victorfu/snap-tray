@@ -11,7 +11,7 @@
 ---
 
 <p align="center">
-  데스크톱을 벗어나지 않고 캡처, 주석, 고정까지. 녹화는 macOS/Windows에서 사용할 수 있습니다.
+  데스크톱을 벗어나지 않고 캡처, 주석, 고정까지. 녹화는 macOS, Windows, Ubuntu 22.04 X11에서 사용할 수 있습니다.
 </p>
 
 <p align="center">
@@ -24,16 +24,16 @@
   <a href="docs/ko/docs/tutorials/index.md">튜토리얼</a>
 </p>
 
-SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta를 지원하는 Qt 6 스크린샷 및 주석 앱입니다. 빠른 데스크톱 워크플로를 위해 만들어졌습니다. 영역을 캡처하고, 즉시 설명하고, 참조 화면을 계속 띄워 두세요. 녹화와 OCR은 macOS/Windows 전용이며 Linux beta에서는 숨겨지고 포함되지 않습니다.
+SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta를 지원하는 Qt 6 스크린샷 및 주석 앱입니다. 빠른 데스크톱 워크플로를 위해 만들어졌습니다. 영역을 캡처하고, 즉시 설명하고, 참조 화면을 계속 띄워 두세요. macOS, Windows, Ubuntu 22.04 X11에서 화면을 녹화할 수 있습니다. OCR은 macOS와 Windows에서만 사용할 수 있습니다.
 
 ## SnapTray를 선택하는 이유
 
 - 확대경 선택, 창 감지, 다중 영역 캡처, 커서 포함, 색상 추출로 빠르게 캡처
 - 화살표, 마커, 도형, 텍스트, 모자이크, 단계 배지, 이모지, QR 코드 스캔, 자동 블러로 즉시 주석 추가. OCR은 macOS/Windows 전용
 - 스크린샷을 다른 창 위에 고정해 작업하는 동안에도 참조 화면을 계속 볼 수 있습니다
-- macOS/Windows에서는 트레이 메뉴나 녹화 단축키로 전체 화면을 녹화합니다. 단일 디스플레이에서는 바로 시작하고, 다중 디스플레이에서는 화면을 선택합니다
+- macOS, Windows, Ubuntu 22.04 X11에서는 트레이 메뉴나 녹화 단축키로 전체 화면을 녹화합니다. 단일 디스플레이에서는 바로 시작하고, 다중 디스플레이에서는 화면을 선택합니다
 - 전역 단축키, 트레이 메뉴, CLI에서 반복 작업 흐름을 실행합니다
-- Linux beta: Ubuntu 22.04 X11 AppImage. 녹화와 OCR은 표시되지 않습니다.
+- Ubuntu 22.04 X11용 AppImage는 화면 녹화를 지원합니다. OCR은 macOS와 Windows에서 사용할 수 있습니다. Wayland 세션은 지원하지 않습니다.
 
 ## 실제 업무를 위한 설계
 
@@ -53,7 +53,7 @@ SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta를 지원하는 Qt 6 스크린
 
 ### 중요한 순간을 녹화
 
-macOS/Windows에서는 트레이 메뉴나 녹화 단축키로 시작하고, 필요하면 화면을 선택한 뒤 플로팅 컨트롤 바에서 시간을 확인하고 녹화를 중지합니다.
+macOS/Windows에서는 트레이 메뉴나 녹화 단축키로 시작하고, 필요하면 화면을 선택한 뒤 플로팅 컨트롤 바에서 시간을 확인하고 녹화를 중지합니다. X11에서는 트레이 메뉴에서 녹화를 일시 정지하거나 중지합니다.
 
 ## Linux: 오래된 AppImageLauncher
 

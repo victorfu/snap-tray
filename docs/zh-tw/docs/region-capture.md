@@ -97,4 +97,4 @@ doc_order: 1
 ## 下一步
 
 前往[標註工具](/zh-tw/docs/annotation-tools/)學習輸出前編修流程。
-若要在 macOS 或 Windows 進行全螢幕錄影，請使用[錄影](/zh-tw/docs/recording/)。
+若要在 macOS、Windows 與 Ubuntu 22.04 X11 進行全螢幕錄影，請使用[錄影](/zh-tw/docs/recording/)。

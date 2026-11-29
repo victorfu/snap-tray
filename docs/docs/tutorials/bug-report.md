@@ -3,7 +3,7 @@ last_modified_at: 2026-02-24
 layout: docs
 title: Bug Report Workflow
 seo_title: "SnapTray Bug Report Workflow: Capture Clear Repro Steps"
-description: Build a reproducible bug report with clear visuals, steps, and optional macOS/Windows recording.
+description: Build a reproducible bug report with clear visuals, steps, and optional recording.
 permalink: /docs/tutorials/bug-report/
 lang: en
 route_key: docs_tutorial_bug_report
@@ -19,7 +19,7 @@ Produce a bug report that engineers can reproduce on the first try.
 
 - 1 annotated screenshot
 - 1 short reproduction step list
-- Optional 10-30 second recording (macOS/Windows only; skip on Linux beta)
+- Optional 10-30 second recording
 
 ## Workflow
 
@@ -50,7 +50,7 @@ Save with a structured name such as:
 
 ### 5. Optional: record short evidence video
 
-If the issue depends on timing or animation, record on macOS/Windows only. Linux beta does not include recording, so skip this step there.
+If the issue depends on timing or animation, record a short clip.
 
 1. Start full-screen recording from the tray menu or with the configured recording hotkey.
 2. Record 10-30 seconds.
@@ -75,7 +75,7 @@ Actual:
 
 Attachments:
 - screenshot.png
-- recording.mp4 (optional, macOS/Windows only)
+- recording.mp4 (optional)
 ```
 
 ## Quality checklist

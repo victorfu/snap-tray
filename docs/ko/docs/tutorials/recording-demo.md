@@ -2,8 +2,8 @@
 last_modified_at: 2026-06-13
 layout: docs
 title: 녹화 데모
-seo_title: "SnapTray 녹화 데모: macOS/Windows 데모 및 워크스루"
-description: 데모, 온보딩, 이슈 설명을 위한 간결한 macOS/Windows 전용 녹화 제작; Linux beta는 녹화를 포함하지 않습니다.
+seo_title: "SnapTray 녹화 데모: macOS, Windows, Ubuntu 22.04 X11 데모 및 워크스루"
+description: 데모, 사용 안내 또는 버그 보고에 쓸 짧은 영상을 녹화합니다.
 permalink: /ko/docs/tutorials/recording-demo/
 lang: ko
 route_key: docs_tutorial_recording_demo
@@ -25,7 +25,7 @@ doc_order: 5
 
 ### 1. 녹화 범위 정의
 
-녹화는 macOS/Windows에서만 사용 가능합니다. Linux beta는 녹화를 포함하지 않으므로 해당 환경에서는 이 튜토리얼을 건너뛰세요.
+macOS, Windows, Ubuntu 22.04 X11에서 화면을 녹화할 수 있습니다.
 
 - 워크스루와 데모에는 전체 화면 녹화를 사용합니다.
 - 트레이 메뉴 또는 구성한 녹화 단축키로 시작합니다.

@@ -19,7 +19,7 @@ doc_order: 1
 
 1. 재현 가능한 이슈 보고서 필요: [버그 보고 워크플로](/ko/docs/tutorials/bug-report/)
 2. 항상 보이는 참조 화면 필요: [핀으로 참조 고정](/ko/docs/tutorials/live-reference/)
-3. 짧은 데모 영상 필요: [녹화 데모 (macOS/Windows 전용)](/ko/docs/tutorials/recording-demo/)
+3. 짧은 데모 영상 필요: [녹화 데모](/ko/docs/tutorials/recording-demo/)
 
 ## 기초 다지기
 
@@ -42,7 +42,7 @@ doc_order: 1
 ### 워크플로 및 전달
 
 - [핀 창](/ko/docs/pin-window/)
-- [녹화 (macOS/Windows 전용)](/ko/docs/recording/)
+- [녹화](/ko/docs/recording/)
 - [단축키](/ko/docs/hotkeys/)
 
 ### 고급 및 지원

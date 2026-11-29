@@ -78,4 +78,4 @@ doc_order: 1
 ## 次のステップ
 
 保存・コピー前にキャプチャを編集するには [注釈ツール](/ja/docs/annotation-tools/) へ進んでください。
-macOS または Windows でのフルスクリーン録画には [録画](/ja/docs/recording/) を使用してください。
+macOS、Windows、Ubuntu 22.04 X11 でのフルスクリーン録画には [録画](/ja/docs/recording/) を使用してください。

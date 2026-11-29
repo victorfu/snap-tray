@@ -16,7 +16,7 @@ language:
 hero:
   eyebrow: 캡처. 주석. 녹화.
   title: Mac·Windows·Linux beta를 위한 빠른 스크린샷 도구
-  tagline: SnapTray는 시스템 트레이에 상주하며 즉시 실행되어 정밀한 캡처와 세련된 주석 작업을 지원합니다. 녹화와 OCR은 macOS/Windows에서 사용 가능하며, Linux beta는 스크린샷과 주석에 특화되어 있습니다.
+  tagline: SnapTray는 시스템 트레이에 상주하며 즉시 실행되어 정밀한 캡처와 세련된 주석 작업을 지원합니다. macOS, Windows, Ubuntu 22.04 X11 베타에서 화면을 캡처하고 주석을 달거나 이미지를 고정하고 화면을 녹화하세요. OCR은 macOS와 Windows에서 사용할 수 있습니다.
   cta_download: 다운로드
   cta_github: GitHub에서 보기
   pills:
@@ -28,13 +28,13 @@ hero:
   runtime_items:
     - 돋보기 정밀도를 갖춘 영역 캡처
     - 스크린 캔버스 + 풍부한 주석 도구
-    - macOS/Windows에서 MP4 / GIF / WebP 녹화
+    - macOS, Windows, Ubuntu 22.04 X11에서 MP4 / GIF / WebP 녹화
     - macOS/Windows에서 OCR, 자동 블러, 워터마크, 핀 창
 
 features:
   eyebrow: 기능 목록
   title: 빠르고 전문적인 캡처 워크플로를 위해 설계
-  subtitle: 단발 스크린샷부터 macOS/Windows 녹화 세션까지, SnapTray는 모든 캡처 작업을 트레이 기반의 단일 워크플로에서 처리합니다.
+  subtitle: 스크린샷과 전체 화면 녹화를 모두 시스템 트레이에서 시작할 수 있습니다.
   items:
     - kind: Capture
       title: 영역 캡처
@@ -56,7 +56,7 @@ features:
       body: 정확한 경계를 수동으로 드래그하지 않고도 창을 빠르게 선택합니다.
     - kind: Recording
       title: 화면 녹화
-      body: macOS/Windows에서 전체 화면을 녹화하고 선택적 오디오를 포함한 MP4로 내보내거나, 무음 클립용 GIF/WebP로 저장할 수 있습니다.
+      body: macOS, Windows, Ubuntu 22.04 X11에서 전체 화면을 녹화하고 선택적 오디오를 포함한 MP4로 내보내거나, 무음 클립용 GIF/WebP로 저장할 수 있습니다.
     - kind: Utility
       title: 색상 선택기
       body: 화면 색상을 선택하고, Shift로 HEX/RGB를 전환하며, C로 즉시 복사합니다.
@@ -65,7 +65,7 @@ features:
       body: 주석 작업 전반에 걸친 완전한 작업 기록으로 편집 내용을 언제든 되돌릴 수 있습니다.
     - kind: Branding
       title: 워터마크
-      body: 스크린샷과 macOS/Windows 녹화에 커스텀 이미지 워터마크 오버레이를 적용합니다.
+      body: 스크린샷과 녹화 영상에 사용자 지정 이미지 워터마크를 적용합니다.
     - kind: Workflow
       title: 단축키 우선
       body: 영역 캡처, 캔버스, 붙여넣기, 빠른 고정, 핀 표시/숨기기를 모두 단 한 번의 키 입력으로 실행할 수 있습니다.
@@ -112,7 +112,7 @@ downloads:
     - title: Linux beta
       items:
         - Ubuntu 22.04 X11 세션
-        - 녹화 및 OCR은 포함되지 않음
+        - X11에서 녹화를 지원합니다. OCR은 macOS와 Windows에서 지원합니다.
         - Wayland 세션은 지원되지 않음
 
 faq:
@@ -122,11 +122,11 @@ faq:
     - q: "SnapTray는 사용 통계를 수집하나요?"
       a: "데스크톱 앱은 사용 통계를 수집하지 않습니다. snaptray.cc에서는 동의한 경우에만 Google 애널리틱스 4로 방문과 링크 클릭을 집계합니다. 페이지 하단의 분석 설정에서 언제든지 선택을 변경할 수 있습니다."
     - q: SnapTray란 무엇인가요?
-      a: SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 경량 스크린샷·주석 도구입니다. 시스템 트레이에 상주하며 영역 캡처, 스크린샷 주석 추가, 이미지 고정이 가능합니다. 녹화와 OCR은 Linux beta에 포함되지 않습니다.
+      a: SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 경량 스크린샷·주석 도구입니다. 시스템 트레이에 상주하며 영역 캡처, 스크린샷 주석 추가, 이미지 고정이 가능합니다. 소리를 포함한 MP4로 녹화하거나 무음 GIF 또는 WebP로 내보낼 수 있습니다. OCR은 macOS와 Windows에서 사용할 수 있습니다.
     - q: SnapTray는 무료인가요?
       a: 네, SnapTray는 MIT 라이선스 하에 완전히 무료 오픈 소스입니다. 광고, 구독, 숨겨진 비용이 없습니다.
     - q: SnapTray와 Snipping Tool의 차이점은 무엇인가요?
-      a: SnapTray는 기본 화면 캡처를 넘어 화면 주석 도구, 항상 위 참조용 핀 창, 스크린 캔버스 모드, QR 코드 스캔, 자동화를 위한 전체 CLI를 제공합니다. macOS/Windows에서는 MP4 오디오 녹화, GIF/WebP 내보내기, OCR 텍스트 추출, 자동 블러를 사용할 수 있으며 Linux beta에는 포함되지 않습니다.
+      a: SnapTray는 기본 화면 캡처를 넘어 화면 주석 도구, 항상 위 참조용 핀 창, 스크린 캔버스 모드, QR 코드 스캔, 자동화를 위한 전체 CLI를 제공합니다. 소리를 포함한 MP4로 녹화하거나 무음 GIF 또는 WebP로 내보낼 수 있습니다. OCR과 민감한 텍스트 자동 흐림 처리는 macOS와 Windows에서 사용할 수 있습니다.
 
 footer:
   product_title: SnapTray
@@ -176,7 +176,7 @@ error404:
 landing_screenshot_tool:
   hero:
     title: 빠른 캡처를 위한 최고의 스크린샷 도구
-    intro: "스크린샷 도구는 문서 작성, 버그 보고, 튜토리얼, 빠른 공유를 위해 화면의 일부를 이미지로 캡처합니다. 대부분의 운영 체제에는 기본 도구가 포함되어 있지만, 내장 도구는 캡처에서 멈춥니다. 주석, 녹화, 스크린샷 공유를 정기적으로 한다면 해당 워크플로에 맞는 도구가 필요합니다. SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 오픈 소스 스크린샷 도구로 캡처와 주석을 한 곳에서 처리합니다. 녹화는 macOS 및 Windows에서 사용 가능합니다."
+    intro: "스크린샷 도구는 문서 작성, 버그 보고, 튜토리얼, 빠른 공유를 위해 화면의 일부를 이미지로 캡처합니다. 대부분의 운영 체제에는 기본 도구가 포함되어 있지만, 내장 도구는 캡처에서 멈춥니다. 주석, 녹화, 스크린샷 공유를 정기적으로 한다면 해당 워크플로에 맞는 도구가 필요합니다. SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 오픈 소스 스크린샷 도구로 캡처와 주석을 한 곳에서 처리합니다. 녹화는 macOS, Windows, Ubuntu 22.04 X11에서 사용 가능합니다."
     cta_download: 무료 다운로드
     cta_docs: 문서 읽기
   problems:
@@ -200,7 +200,7 @@ landing_screenshot_tool:
       - title: 캡처를 벗어나지 않고 주석 추가
         body: 화살표, 도형, 텍스트, 단계 배지, 모자이크 블러, 이모지 스티커가 같은 오버레이 내에 표시됩니다. 별도의 편집기를 열거나 다른 앱에 붙여넣을 필요가 없습니다.
       - title: 저장 또는 고정
-        body: 클립보드에 복사, 디스크에 저장, 또는 플로팅 참조 창으로 고정합니다. macOS/Windows에서 전체 화면 녹화를 MP4, GIF, WebP로 내보낼 수 있습니다. 모든 작업이 단 하나의 키 입력으로 가능합니다.
+        body: 클립보드에 복사, 디스크에 저장, 또는 플로팅 참조 창으로 고정합니다. macOS, Windows, Ubuntu 22.04 X11에서 전체 화면 녹화를 MP4, GIF, WebP로 내보낼 수 있습니다. 모든 작업이 단 하나의 키 입력으로 가능합니다.
   compare:
     eyebrow: 비교
     title: "SnapTray vs Snipping Tool vs Lightshot vs ShareX"
@@ -217,9 +217,9 @@ landing_screenshot_tool:
         values: [true, false, true, true]
       - feature: 화면에 고정
         values: [true, false, false, false]
-      - feature: 화면 녹화(MP4, macOS/Windows만 해당)
+      - feature: 화면 녹화(MP4)
         values: [true, true, false, true]
-      - feature: GIF / WebP 내보내기(macOS/Windows만 해당)
+      - feature: GIF / WebP 내보내기
         values: [true, false, false, true]
       - feature: OCR 텍스트 추출(macOS/Windows만 해당)
         values: [true, false, false, true]
@@ -236,13 +236,13 @@ landing_screenshot_tool:
     title: 스크린샷 도구를 매일 사용하는 사람들
     items:
       - role: 개발자
-        scenario: 오류 추적을 캡처하고, 아키텍처 다이어그램에 주석을 추가하며, macOS/Windows에서 버그 보고용 재현 단계를 녹화하여 GitHub 이슈나 Slack에 바로 붙여넣습니다.
+        scenario: 오류 추적을 캡처하고, 아키텍처 다이어그램에 주석을 추가하며, macOS, Windows, Ubuntu 22.04 X11에서 버그 보고용 재현 단계를 녹화하여 GitHub 이슈나 Slack에 바로 붙여넣습니다.
       - role: 디자이너
         scenario: 참조 이미지를 화면에 고정하고, 레이아웃을 나란히 비교하며, 픽셀 거리를 측정하고, 개발자를 위한 주석이 달린 피드백을 내보냅니다.
       - role: 지원팀
         scenario: 고객 문제를 스크린샷하고, 단계 배지 주석을 추가하며, 민감한 데이터를 블러 처리합니다. 모든 작업이 대화를 벗어나지 않고 완료됩니다.
       - role: 교육자
-        scenario: macOS/Windows에서 튜토리얼 연습 과정을 녹화하고 인라인 문서용 GIF로 내보냅니다. 라이브 세션 중 스크린 캔버스로 슬라이드에 주석을 추가합니다.
+        scenario: macOS, Windows, Ubuntu 22.04 X11에서 튜토리얼 연습 과정을 녹화하고 인라인 문서용 GIF로 내보냅니다. 라이브 세션 중 스크린 캔버스로 슬라이드에 주석을 추가합니다.
   setup:
     eyebrow: 빠른 시작
     title: SnapTray 시작하는 방법
@@ -258,17 +258,17 @@ landing_screenshot_tool:
     title: 스크린샷 도구 — 자주 묻는 질문
     items:
       - q: 스크린샷 도구란 무엇인가요?
-        a: 스크린샷 도구는 화면의 일부 또는 전체를 이미지로 캡처하는 소프트웨어입니다. 기본 도구는 이미지를 저장하기만 합니다. SnapTray와 같은 고급 스크린샷 도구는 주석 추가, 화면에 캡처 고정도 가능하며, SnapTray는 macOS/Windows에서 동영상 녹화도 지원합니다.
+        a: 스크린샷 도구는 화면의 일부 또는 전체를 이미지로 캡처하는 소프트웨어입니다. 기본 도구는 이미지를 저장하기만 합니다. SnapTray와 같은 고급 스크린샷 도구는 주석 추가, 화면에 캡처 고정도 가능하며, SnapTray는 macOS, Windows, Ubuntu 22.04 X11에서 동영상 녹화도 지원합니다.
       - q: SnapTray란 무엇인가요?
-        a: SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 오픈 소스 스크린샷·주석 도구입니다. 시스템 트레이에 상주하며 즉각적인 영역 캡처, 풍부한 주석, 핀 창, CLI 자동화를 제공합니다. MP4/GIF/WebP 녹화와 OCR은 macOS 및 Windows에서 사용 가능하며, Linux beta는 캡처와 주석에 특화되어 있습니다.
+        a: SnapTray는 macOS, Windows, Ubuntu 22.04 X11 beta용 무료 오픈 소스 스크린샷·주석 도구입니다. 시스템 트레이에 상주하며 즉각적인 영역 캡처, 풍부한 주석, 핀 창, CLI 자동화를 제공합니다. 소리를 포함한 MP4로 녹화하거나 무음 GIF 또는 WebP로 내보낼 수 있습니다. OCR은 macOS와 Windows에서 사용할 수 있습니다.
       - q: SnapTray는 무료인가요?
         a: 네. SnapTray는 MIT 라이선스 하에 완전히 무료 오픈 소스입니다. 광고, 구독, 계정, 숨겨진 비용이 없습니다.
       - q: SnapTray와 Snipping Tool의 차이점은 무엇인가요?
-        a: Snipping Tool은 최소한의 주석 기능을 가진 기본 캡처를 제공합니다. SnapTray는 지원 플랫폼에서 돋보기, 전체 주석 툴킷(화살표, 도형, 텍스트, 단계 배지, 모자이크 블러), 핀 창, CLI 자동화를 추가합니다. 화면 녹화, GIF/WebP 내보내기, OCR, 자동 블러는 macOS/Windows에서 사용 가능합니다.
+        a: Snipping Tool은 최소한의 주석 기능을 가진 기본 캡처를 제공합니다. SnapTray는 돋보기, 화살표, 도형, 텍스트, 단계 배지, 모자이크와 함께 핀 창, CLI 자동화, 화면 녹화를 제공합니다. OCR과 민감한 텍스트 자동 흐림 처리는 macOS와 Windows에서 사용할 수 있습니다.
       - q: SnapTray와 Lightshot의 차이점은 무엇인가요?
-        a: Lightshot은 빠른 캡처와 간단한 주석을 제공하지만 핀 창과 CLI 지원이 없습니다. SnapTray는 지원 플랫폼에서 이를 모두 포함하며, macOS/Windows에서 화면 녹화, OCR, 자동 블러를 제공하면서도 무료, 오픈 소스, 완전 오프라인으로 유지됩니다.
+        a: Lightshot은 빠른 캡처와 간단한 주석을 제공하지만 핀 창과 CLI 지원이 없습니다. SnapTray는 핀 창, CLI, 화면 녹화를 지원하는 무료 오픈 소스 도구로 완전히 오프라인에서 작동합니다. OCR과 민감한 텍스트 자동 흐림 처리는 macOS와 Windows에서 사용할 수 있습니다.
       - q: SnapTray는 어떤 플랫폼을 지원하나요?
-        a: SnapTray는 macOS 14+(Apple Silicon), Windows 10+(x64), Ubuntu 22.04 X11 AppImage beta를 지원합니다. 녹화와 OCR은 Linux beta에 포함되지 않으며, Wayland 세션은 지원되지 않습니다.
+        a: SnapTray는 macOS 14+(Apple Silicon), Windows 10+(x64), Ubuntu 22.04 X11 AppImage beta를 지원합니다. 소리를 포함한 MP4로 녹화하거나 무음 GIF 또는 WebP로 내보낼 수 있습니다. OCR은 macOS와 Windows에서 사용할 수 있습니다. Wayland 세션은 지원하지 않습니다.
       - q: 스크립트로 스크린샷을 자동화할 수 있나요?
         a: "네. SnapTray에는 스크린샷, 고정 및 설정 자동화를 위한 CLI가 포함되어 있습니다. 주요 명령은 snaptray full, snaptray screen, snaptray region, snaptray pin, snaptray config입니다. 셸 스크립트, CI 파이프라인, 자동화 워크플로에 통합하세요."
   cta:
@@ -456,7 +456,7 @@ landing_windows:
       - q: SnapTray와 ShareX의 차이점은 무엇인가요?
         a: ShareX는 강력하지만 수백 가지 설정으로 복잡합니다. SnapTray는 속도와 단순함에 집중합니다. 트레이 기반 실행, 깔끔한 주석 도구, 핀 창, 크로스 플랫폼 지원. 둘 다 무료 오픈 소스입니다.
       - q: SnapTray와 Greenshot의 차이점은 무엇인가요?
-        a: Greenshot은 기본 캡처와 주석을 제공하지만 화면 녹화, 핀 창, OCR, 자동 블러, CLI 자동화가 없습니다. SnapTray는 지원 플랫폼에서 핀 창과 CLI 자동화를 추가하며, macOS/Windows에서는 녹화, OCR, 자동 블러도 제공합니다. 또한 macOS와 스크린샷·주석 워크플로를 위한 Linux beta도 지원합니다.
+        a: Greenshot은 기본 캡처와 주석을 제공하지만 화면 녹화, 핀 창, OCR, 자동 블러, CLI 자동화가 없습니다. SnapTray는 macOS, Windows, Ubuntu 22.04 X11에서 핀 창, CLI 자동화, 화면 녹화를 지원합니다. OCR과 민감한 텍스트 자동 흐림 처리는 macOS와 Windows에서 사용할 수 있습니다.
       - q: SnapTray를 스크립트와 자동화에 사용할 수 있나요?
         a: "네. SnapTray에는 전체 CLI가 포함되어 있습니다: snaptray full, snaptray screen, snaptray region, snaptray gui, snaptray canvas, snaptray pin, snaptray config. PowerShell 스크립트, 배치 파일, CI 파이프라인에 통합하세요."
   cta:

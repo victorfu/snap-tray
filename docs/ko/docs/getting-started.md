@@ -34,9 +34,7 @@ doc_order: 2
 
 ### Linux beta
 
-SnapTray는 Ubuntu 22.04 X11 beta를 AppImage로 제공합니다. 녹화와 OCR은
-Linux beta에 포함되지 않으며 해당 UI는 숨겨져 있습니다. Wayland 세션은
-지원되지 않습니다.
+Ubuntu 22.04 X11용 AppImage는 화면 녹화를 지원합니다. OCR은 macOS와 Windows에서 사용할 수 있습니다. Wayland 세션은 지원하지 않습니다.
 
 ## 권한 체크리스트
 
@@ -79,20 +77,12 @@ Linux beta에 포함되지 않으며 해당 UI는 숨겨져 있습니다. Waylan
 3. 핀 창을 이동, 크기 조정, 확대/축소합니다.
 4. 다른 앱으로 전환하고 핀이 계속 보이는지 확인합니다.
 
-## 4단계: 플랫폼별 기능 확인 (3분)
-
-### macOS 및 Windows
+## 4단계: 화면 녹화 테스트 (3분)
 
 1. 트레이 메뉴 또는 구성한 녹화 단축키로 녹화를 시작합니다.
 2. 5~10초 녹화합니다.
 3. 중지하고 MP4로 내보냅니다.
 4. 설정 > 저장에서 출력 경로를 확인합니다.
-
-녹화와 OCR은 macOS 및 Windows에서만 사용 가능합니다.
-
-### Linux beta
-
-OCR과 녹화 동작이 표시되지 않는지 확인한 후 단축키 확인으로 넘어가세요.
 
 ## 5단계: 단축키 충돌 해결 (2분)
 
@@ -115,4 +105,4 @@ OCR과 녹화 동작이 표시되지 않는지 확인한 후 단축키 확인으
 
 - [영역 캡처](/ko/docs/region-capture/)
 - [주석 도구](/ko/docs/annotation-tools/)
-- [녹화 (macOS/Windows 전용)](/ko/docs/recording/)
+- [녹화](/ko/docs/recording/)
