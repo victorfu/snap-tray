@@ -65,6 +65,7 @@ public:
 
     void setSelectionManager(SelectionStateManager* manager);
     void setAnnotationLayer(AnnotationLayer* layer);
+    void setMultiSelectionController(AnnotationSelectionController* controller);
     void setToolManager(ToolManager* manager);
     void setShortcutHintsOverlay(CaptureShortcutHintsOverlay* overlay);
     void markDirtyRegion(

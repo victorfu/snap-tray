@@ -176,6 +176,11 @@ void CaptureChromeWindow::setSelectionManager(SelectionStateManager* manager)
     m_regionPainter.setSelectionManager(manager);
 }
 
+void CaptureChromeWindow::setMultiSelectionController(AnnotationSelectionController* controller)
+{
+    m_regionPainter.setMultiSelectionController(controller);
+}
+
 void CaptureChromeWindow::setAnnotationLayer(AnnotationLayer* layer)
 {
     m_annotationLayer = layer;
