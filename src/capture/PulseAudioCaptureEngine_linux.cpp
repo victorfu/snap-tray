@@ -130,6 +130,13 @@ bool PulseAudioCaptureEngine::start() {
             pa_stream* stream = nullptr;
             Source source;
             std::function<void(pa_stream*, Source)> read;
+            void close() {
+                if (!stream) return;
+                pa_stream_set_read_callback(stream, nullptr, nullptr);
+                pa_stream_disconnect(stream);
+                pa_stream_unref(stream);
+                stream = nullptr;
+            }
         } inputs[2];
         const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
         const pa_buffer_attr buffers{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), 1920};
@@ -187,14 +194,22 @@ bool PulseAudioCaptureEngine::start() {
                 }
             }
             if (!connection.tick()) { initialized = false; break; }
-            for (auto& input : inputs) if (input.stream && !PA_STREAM_IS_GOOD(pa_stream_get_state(input.stream))) initialized = false;
+            bool lostSource = false;
+            for (auto& input : inputs) {
+                if (input.stream && !PA_STREAM_IS_GOOD(pa_stream_get_state(input.stream))) {
+                    input.close();
+                    deliver(mixer.setSourceEnabled(input.source, false, activeNs()));
+                    lostSource = true;
+                }
+            }
+            if (lostSource) {
+                if (!inputs[0].stream && !inputs[1].stream) { initialized = false; break; }
+                emit activeSourceChanged(inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio);
+            }
             if (!paused) deliver(mixer.advanceTo(activeNs()));
         }
         deliver(mixer.flush(activeNs()));
-        for (auto& input : inputs) if (input.stream) {
-            pa_stream_set_read_callback(input.stream, nullptr, nullptr);
-            pa_stream_disconnect(input.stream); pa_stream_unref(input.stream);
-        }
+        for (auto& input : inputs) input.close();
         if (!initialized && d->running) { emit warning(QStringLiteral("The audio server or capture device disconnected.")); emit activeSourceChanged(AudioSource::None); }
         d->running = false;
     });
