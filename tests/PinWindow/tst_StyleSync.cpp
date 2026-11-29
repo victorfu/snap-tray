@@ -204,6 +204,7 @@ private slots:
     void multiSelectionGroupEditsAreSingleSteps();
     void escapeMidDragRestores();
     void toolbarUndoDisabledWhileDragging();
+    void horizontalWheelPreservesZoomAndOpacity();
     void textReEditUsesEditorColor_data();
     void textReEditUsesEditorColor();
     void textDragEscapeRestores();
@@ -2125,6 +2126,21 @@ void TestPinWindowStyleSync::toolbarUndoDisabledWhileDragging()
     QVERIFY(!window->m_toolbar->viewModel()->canUndo());
     window->handleArrowAnnotationRelease(view(QPoint(50, 50)));
     QVERIFY(window->m_toolbar->viewModel()->canUndo());
+}
+
+void TestPinWindowStyleSync::horizontalWheelPreservesZoomAndOpacity()
+{
+    PinWindow window(createTestPixmap(240, 160), {});
+    const qreal zoom = window.zoomLevel();
+    const qreal opacity = window.opacity();
+    for (Qt::KeyboardModifier modifier : {Qt::NoModifier, Qt::ControlModifier}) {
+        QWheelEvent wheel({10, 10}, {10, 10}, {}, {120, 0}, Qt::NoButton, modifier,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&window, &wheel);
+        QVERIFY(!wheel.isAccepted());
+        QCOMPARE(window.zoomLevel(), zoom);
+        QCOMPARE(window.opacity(), opacity);
+    }
 }
 
 void TestPinWindowStyleSync::textReEditUsesEditorColor_data()

@@ -3793,9 +3793,15 @@ void PinWindow::wheelEvent(QWheelEvent* event)
         return;
     }
 
+    const int verticalDelta = event->angleDelta().y();
+    if (verticalDelta == 0) {
+        event->ignore();
+        return;
+    }
+
     // Ctrl+Wheel = Opacity adjustment
     if (event->modifiers() & Qt::ControlModifier) {
-        adjustOpacityByStep(event->angleDelta().y() > 0 ? 1 : -1);
+        adjustOpacityByStep(verticalDelta > 0 ? 1 : -1);
         event->accept();
         return;
     }
@@ -3803,7 +3809,7 @@ void PinWindow::wheelEvent(QWheelEvent* event)
     // Plain wheel = Zoom (anchored at top-left corner)
     const qreal zoomStep = PinWindowSettingsManager::instance().loadZoomStep();
     qreal oldZoom = m_zoomLevel;
-    qreal newZoom = (event->angleDelta().y() > 0)
+    qreal newZoom = (verticalDelta > 0)
         ? m_zoomLevel + zoomStep
         : m_zoomLevel - zoomStep;
     newZoom = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), newZoom, 5.0);
