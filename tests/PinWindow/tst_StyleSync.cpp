@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include "annotations/ShapeAnnotation.h"
 #include <QtTest/QtTest>
 
@@ -771,6 +772,7 @@ void TestPinWindowStyleSync::saveOnCloseCanRetry()
 
 void TestPinWindowStyleSync::closeDuringFailedSaveOrClipboardRender()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     ScopedCloseProtection guard;
     PinWindow window(createTestPixmap(), {});
     window.setAttribute(Qt::WA_DeleteOnClose, false);
@@ -1043,6 +1045,7 @@ void TestPinWindowStyleSync::testFailedSaveIsReported()
 // while the beautified picture renders is not overwritten by it.
 void TestPinWindowStyleSync::testBeautifyCopyBlocksSaveAndYieldsToANewerCopy()
 {
+    REQUIRE_DISPOSABLE_CLIPBOARD();
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     auto& settings = FileSettingsManager::instance();

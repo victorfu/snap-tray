@@ -1205,6 +1205,18 @@ target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlp
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+add_test(NAME RegionSelector_MagnifierClipboardShortcuts
+    COMMAND RegionSelector_StyleSync -platform offscreen
+        testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts)
+set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEOUT 30 LABELS "unit")
+
+# Each disposable desktop has one shared native clipboard, including under ctest -j.
+set_tests_properties(App_MainApplicationTrayMenu PinWindow_PinExportJob PinWindow_StyleSync
+    PinWindow_Transform Platform_ClipboardImageFile Platform_LinuxClipboardOwner
+    RecordingManager_RecordingSetup RegionSelector_StyleSync PROPERTIES RESOURCE_LOCK native_clipboard)
+if(APPLE)
+    set_tests_properties(Platform_GuiClipboardOrdering PROPERTIES RESOURCE_LOCK native_clipboard)
+endif()
 
 # ============================================================================
 # Encoding Tests (link snaptray_platform)

@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest/QtTest>
 
 #include <memory>
@@ -2029,6 +2030,7 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
 
 void TestRegionSelectorStyleSync::testDisabledMagnifierIgnoresShiftAndCopyShortcuts()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QScreen* screen = QGuiApplication::primaryScreen();
     if (!screen) {
         QSKIP("No screens available for RegionSelector magnifier shortcut test.");
@@ -2059,6 +2061,7 @@ void TestRegionSelectorStyleSync::testDisabledMagnifierIgnoresShiftAndCopyShortc
 
 void TestRegionSelectorStyleSync::testBeaverStyleIgnoresShiftAndCopyShortcuts()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QScreen* screen = QGuiApplication::primaryScreen();
     if (!screen) {
         QSKIP("No screens available for RegionSelector favicon shortcut test.");

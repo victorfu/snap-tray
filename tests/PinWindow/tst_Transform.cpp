@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include <QMenu>
 #include <QtTest/QtTest>
 #include <QGuiApplication>
@@ -619,6 +620,7 @@ private slots:
     }
 
     void testInfoCopyTracksCurrentTransform() {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
         PinWindow window(createTestPixmap(200, 160), QPoint(), nullptr, false, false);
         window.createContextMenu();
         const auto verifyInfo = [&] {

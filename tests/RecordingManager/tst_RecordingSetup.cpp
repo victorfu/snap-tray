@@ -18,6 +18,7 @@
 #include "qml/RecordingLibraryViewModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
+#include "../ClipboardTestIsolation.h"
 #include <QClipboard>
 #include <QMimeData>
 #include "recording/RecordingProject.h"
@@ -846,6 +847,7 @@ void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
     std::unique_ptr<QMimeData> data(SnapTray::QuickSaveAction::fileMimeData(path));
     QCOMPARE(data->urls(), QList<QUrl>{QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath())});
     QCOMPARE(data->text(), QFileInfo(path).absoluteFilePath());
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QVERIFY(SnapTray::QuickSaveAction::apply(RecordingSettingsManager::QuickSaveCopyFile, path, openUrl));
     const QMimeData* copied = QGuiApplication::clipboard()->mimeData();
     QVERIFY(copied);

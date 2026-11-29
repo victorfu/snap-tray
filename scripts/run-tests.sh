@@ -108,7 +108,7 @@ if ! ctest -N | grep -Eq '^Total Tests: [1-9][0-9]*$'; then
     exit 1
 fi
 if [[ "$OSTYPE" == linux* ]] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-    XDG_SESSION_TYPE=x11 xvfb-run -a ctest --output-on-failure
+    SNAPTRAY_TEST_X11_CLIPBOARD=1 XDG_SESSION_TYPE=x11 xvfb-run -a ctest --output-on-failure
 else
     ctest --output-on-failure
 fi

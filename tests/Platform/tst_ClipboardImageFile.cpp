@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest>
 #include <optional>
 #include <QClipboard>
@@ -149,6 +150,7 @@ private slots:
 #if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
     void textCopyDuringFilePreparationSupersedesImage()
     {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
         auto& manager = FileSettingsManager::instance();
         const auto initialMode = manager.clipboardImageMode();
         const auto restore = qScopeGuard([&] { manager.setClipboardImageMode(initialMode); });
@@ -175,6 +177,7 @@ private slots:
 
     void nativeWindowsFormats()
     {
+        REQUIRE_DISPOSABLE_CLIPBOARD();
         QFETCH(bool, includePixels);
         auto& manager = FileSettingsManager::instance();
         const auto initialMode = manager.clipboardImageMode();
