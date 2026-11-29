@@ -19,6 +19,8 @@ class RegionToolbarViewModel : public ToolbarViewModelBase
 public:
     explicit RegionToolbarViewModel(QObject* parent = nullptr);
 
+    RegionToolbarViewModel(QObject* parent, bool ocrAvailable);
+
     /**
      * @brief Switch between normal and multi-region toolbar layouts.
      */

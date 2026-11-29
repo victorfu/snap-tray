@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 #include "tools/ToolbarTraits.h"
+#include "platform/PlatformCapabilities.h"
 
 #include "qml/RegionToolbarViewModel.h"
 
@@ -36,6 +37,7 @@ class tst_RegionToolbarViewModel : public QObject
     Q_OBJECT
 
 private slots:
+    void testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability_data();
     void testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability();
     void testExportActionsRemainAvailable_data();
     void testExportActionsRemainAvailable();
@@ -43,9 +45,18 @@ private slots:
     void collapsePriorityOrder();
 };
 
+void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability_data()
+{
+    QTest::addColumn<bool>("ocrAvailable");
+    if (SnapTray::currentPlatformCapabilities().supportsOCR)
+        QTest::newRow("engine-available") << true;
+    QTest::newRow("engine-unavailable") << false;
+}
+
 void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability()
 {
-    RegionToolbarViewModel viewModel;
+    QFETCH(bool, ocrAvailable);
+    RegionToolbarViewModel viewModel(nullptr, ocrAvailable);
     const QVariantList buttons = viewModel.buttons();
 
     const QVariantMap cancelButton = findButtonById(buttons, static_cast<int>(ToolId::Cancel));
@@ -53,12 +64,9 @@ void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcr
 
     QVERIFY(cancelButton.isEmpty());
     QVERIFY(!containsButtonWithIconKey(buttons, QStringLiteral("record")));
-#if defined(Q_OS_LINUX)
-    QVERIFY(ocrButton.isEmpty());
-#else
-    QVERIFY(!ocrButton.isEmpty());
-    QVERIFY(ocrButton.value(QStringLiteral("separatorBefore")).toBool());
-#endif
+    QCOMPARE(!ocrButton.isEmpty(), ocrAvailable);
+    if (ocrAvailable)
+        QVERIFY(ocrButton.value(QStringLiteral("separatorBefore")).toBool());
 }
 
 void tst_RegionToolbarViewModel::testExportActionsRemainAvailable_data()

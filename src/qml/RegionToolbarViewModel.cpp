@@ -5,9 +5,14 @@
 #include "PlatformFeatures.h"
 
 RegionToolbarViewModel::RegionToolbarViewModel(QObject* parent)
+    : RegionToolbarViewModel(parent, PlatformFeatures::instance().isOCRAvailable())
+{
+}
+
+RegionToolbarViewModel::RegionToolbarViewModel(QObject* parent, bool ocrAvailable)
     : ToolbarViewModelBase(parent)
 {
-    setOCRAvailable(PlatformFeatures::instance().isOCRAvailable());
+    setOCRAvailable(ocrAvailable);
     buildButtonList();
 }
 
@@ -18,7 +23,7 @@ void RegionToolbarViewModel::buildButtonList()
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector);
 
     for (ToolId toolId : tools) {
-        if (toolId == ToolId::OCR && !PlatformFeatures::instance().isOCRAvailable()) {
+        if (toolId == ToolId::OCR && !ocrAvailable()) {
             continue;
         }
 
