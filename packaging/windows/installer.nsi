@@ -4,6 +4,8 @@
 !include "version.nsh"
 !include "MUI2.nsh"
 !include "FileFunc.nsh"
+!include "${STAGING_DIR}\..\uninstall-files.nsh"
+!include "payload-ownership.nsh"
 
 ; Installer attributes
 Name "${APP_NAME}"
@@ -45,15 +47,24 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 
 ; Installation section
 Section "Install"
+    !insertmacro LockPayload
     CreateDirectory "$INSTDIR"
 
     ; Close any running instance before overwriting files
-    nsExec::ExecToLog 'taskkill /F /IM ${APP_NAME}.exe'
+    nsExec::ExecToLog '"$SYSDIR\taskkill.exe" /F /IM ${APP_NAME}.exe'
 
     SetOutPath "$INSTDIR"
 
+    Call RemoveObsoletePayload
+
     ; Copy all files from staging directory
+    ClearErrors
     File /r "${STAGING_DIR}\*.*"
+
+    ${If} ${Errors}
+        Abort "Could not install every package file. Close SnapTray and retry setup."
+    ${EndIf}
+    Call UpdatePayloadOwnership
 
     ; Create Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\${APP_NAME}"
@@ -93,23 +104,47 @@ Section "Install"
     WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}" \
                       "EstimatedSize" "$0"
 
-    ; Create uninstaller
-    WriteUninstaller "$INSTDIR\uninstall.exe"
 SectionEnd
 
 ; Uninstaller section
 Section "Uninstall"
+    !insertmacro LockPayload
+    ; A copied or stale uninstaller has no ownership of this installation.
+    !insertmacro MatchRegisteredRoot "${CURRENT_KEY}" $0
+    ReadRegStr $1 HKLM "${PAYLOAD_KEY}" "Active"
+    StrCmp $0 1 0 invalid_owner
+    StrCmp $1 "${PAYLOAD_ID}" valid_owner
+    ; Setup may have replaced the executable just before registry activation.
+    ReadRegStr $1 HKLM "${PAYLOAD_KEY}" "Prepared"
+    StrCmp $1 "${PAYLOAD_ID}" valid_owner
+    invalid_owner:
+        Abort "This uninstaller does not match the registered installation."
+    valid_owner:
+    SetOutPath "$TEMP"
     ; Kill running process
-    nsExec::ExecToLog 'taskkill /F /IM ${APP_NAME}.exe'
+    nsExec::ExecToLog '"$SYSDIR\taskkill.exe" /F /IM ${APP_NAME}.exe'
 
     ; Remove files and directories
-    RMDir /r "$INSTDIR"
+    StrCpy $ownedRoot "$INSTDIR"
+    !insertmacro ForEachPayloadEntry UninstallEntry
 
     ; Remove Start Menu items
-    RMDir /r "$SMPROGRAMS\${APP_NAME}"
+    StrCpy $ownedRoot "$SMPROGRAMS"
+    !insertmacro UninstallEntry link F "${APP_NAME}\${APP_NAME}.lnk"
+    !insertmacro UninstallEntry link F "${APP_NAME}\Uninstall.lnk"
+    !insertmacro UninstallEntry folder D "${APP_NAME}"
 
     ; Remove Desktop shortcut
-    Delete "$DESKTOP\${APP_NAME}.lnk"
+    StrCpy $ownedRoot "$DESKTOP"
+    !insertmacro UninstallEntry desktop F "${APP_NAME}.lnk"
+
+    ; Keep the installed uninstaller available until all retryable file
+    ; removals have succeeded. An empty install folder is best-effort.
+    StrCpy $ownedRoot "$INSTDIR"
+    !insertmacro UninstallEntry self F "uninstall.exe"
+    StrCpy $ownedKind "D"
+    StrCpy $ownedPath ""
+    Call un.RemoveOwnedEntry
 
     ; Remove registry keys
     DeleteRegKey HKLM "Software\${APP_NAME}"

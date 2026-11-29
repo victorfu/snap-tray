@@ -324,6 +324,12 @@ WinSparkle DLL, and installer using SHA256. Any signing failure stops packaging
 with a nonzero exit code; do not distribute artifacts left by a failed run.
 Without `CODESIGN_CERT`, NSIS packaging skips signing.
 
+The NSIS installer records its packaged paths and installation root in HKLM.
+Upgrading in the same directory removes files retired by the new package and
+preserves unrelated files, including files inside old plugin directories.
+The first upgrade from an installer without an inventory leaves unknown legacy
+files in place.
+
 MSIX sideload / enterprise signing:
 
 ```batch

@@ -189,8 +189,8 @@ jobs:
       - name: Setup MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install Ninja
-        run: choco install ninja -y
+      - name: Install Ninja and NSIS
+        run: choco install ninja nsis -y
 
       # ========================================
       # FetchContent Dependencies Cache

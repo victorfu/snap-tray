@@ -49,6 +49,9 @@ add_test(NAME Packaging_MacQtSelection
 set_tests_properties(Packaging_MacQtSelection PROPERTIES TIMEOUT 60 LABELS "unit;packaging")
 
 if(WIN32)
+    add_test(NAME Packaging_WindowsNsisOwnership
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/tst_WindowsNsisOwnership.py" "${CMAKE_SOURCE_DIR}")
+    set_tests_properties(Packaging_WindowsNsisOwnership PROPERTIES TIMEOUT 90 LABELS "unit;packaging")
     add_test(NAME Packaging_WindowsNsisSigning
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Packaging/tst_WindowsNsisSigning.py" "${CMAKE_SOURCE_DIR}")
     set_tests_properties(Packaging_WindowsNsisSigning PROPERTIES TIMEOUT 30 LABELS "unit;packaging")

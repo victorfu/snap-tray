@@ -192,6 +192,9 @@ echo !define OUTPUT_DIR "%OUTPUT_DIR%" >> "%SCRIPT_DIR%version.nsh"
 echo !define PROJECT_ROOT "%PROJECT_ROOT%" >> "%SCRIPT_DIR%version.nsh"
 endlocal
 
+cmake "-DSTAGING_DIR=%STAGING_DIR%" "-DOUTPUT_FILE=%BUILD_DIR%\uninstall-files.nsh" -P "%SCRIPT_DIR%uninstall-files.cmake"
+if errorlevel 1 exit /b 1
+
 makensis /V3 "%SCRIPT_DIR%installer.nsi"
 if errorlevel 1 (
     echo ERROR: NSIS installer creation failed
