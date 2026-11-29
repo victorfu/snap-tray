@@ -586,9 +586,15 @@ int msf_gif_begin(MsfGifState * handle, int width, int height) { MsfTimeFunc
     handle->currentFrame.pixels =
         (uint32_t *) MSF_GIF_MALLOC(handle->customAllocatorContext, handle->width * handle->height * sizeof(uint32_t));
 
-    //setup header buffer header (lol)
+    handle->listHead = NULL;
+    if (!handle->lzwMem || !handle->tlbMem || !handle->usedMem ||
+        !handle->previousFrame.pixels || !handle->currentFrame.pixels) {
+        msf_free_gif_state(handle);
+        return 0;
+    }
+
     handle->listHead = (MsfGifBuffer *) MSF_GIF_MALLOC(handle->customAllocatorContext, offsetof(MsfGifBuffer, data) + 32);
-    if (!handle->listHead || !handle->lzwMem || !handle->previousFrame.pixels || !handle->currentFrame.pixels) {
+    if (!handle->listHead) {
         msf_free_gif_state(handle);
         return 0;
     }
