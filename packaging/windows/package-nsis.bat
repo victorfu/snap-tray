@@ -99,9 +99,16 @@ if not errorlevel 1 (
     set SCCACHE_ARGS=-DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_C_COMPILER_LAUNCHER=sccache
 )
 
+if not exist "%QT_PATH%\lib\cmake\Qt6\Qt6Config.cmake" (
+    echo ERROR: QT_PATH does not contain a Qt6 CMake package
+    exit /b 1
+)
+
 cmake -S "%PROJECT_ROOT%" -B "%BUILD_DIR%" -G Ninja ^
     -DCMAKE_BUILD_TYPE=Release ^
+    -U "Qt6*_DIR" -U "QT_DIR" ^
     -DCMAKE_PREFIX_PATH="%QT_PATH%" ^
+    -DQt6_DIR:PATH="%QT_PATH%\lib\cmake\Qt6" ^
     -DSNAPTRAY_WINSPARKLE_APPCAST_URL="%SNAPTRAY_WINSPARKLE_APPCAST_URL%" ^
     -DSNAPTRAY_WINSPARKLE_PUBLIC_KEY="%SNAPTRAY_WINSPARKLE_PUBLIC_KEY%" ^
     %SCCACHE_ARGS%

@@ -50,6 +50,19 @@ class QtDetectionTests(unittest.TestCase):
                         self.assertEqual(result.returncode == 0, succeeds,
                                          result.stdout + result.stderr)
 
+    def test_packaging_replaces_cached_qt(self):
+        for entry in ("package-nsis.bat", "package-msix.bat"):
+            with self.subTest(entry=entry), QtCacheFixture("build-release.bat") as fixture:
+                fixture.seed(fixture.old_qt)
+                source = (ROOT / "packaging/windows" / entry).read_text()
+                configure = source[source.index("cmake -S "):source.index("cmake --build ")]
+                (fixture.root / "probe.bat").write_text(configure, encoding="ascii")
+                env = dict(os.environ, PROJECT_ROOT=str(fixture.root), BUILD_DIR=str(fixture.build),
+                           QT_PATH=str(fixture.new_qt), SCCACHE_ARGS="")
+                subprocess.run(["cmd.exe", "/d", "/c", "probe.bat"], cwd=fixture.root,
+                               env=env, check=True, capture_output=True, timeout=30)
+                fixture.assert_selection(self, fixture.new_qt)
+
     def test_all_entries(self):
         cases = [
             (("6.12.0", "6.11.2", "6.10.1"), "", True),
