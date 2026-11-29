@@ -58,6 +58,8 @@ public:
 namespace KeyCapturePolicy {
 // Qt key identity for one printable character from the keyboard layout.
 int printableKey(const QString& text);
+// Windows exposes AltGr as Ctrl+right Alt. Identify text selected by the layout.
+bool isAltGrText(bool rightAlt, Qt::KeyboardModifiers modifiers, const QString& text, const QString& plain);
 // Keys that are never text: Enter, Esc, Tab, Backspace, Delete, arrows,
 // Home/End/Page Up/Page Down, Insert, F1-F35, and the like.
 bool isNamedKey(int key);
