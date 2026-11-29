@@ -191,6 +191,8 @@ void ColorDialog::setupUi()
 
 void ColorDialog::connectSignals()
 {
+    connect(m_preview, &ColorPreview::colorChanged, this, &ColorDialog::setColor);
+
     // Color wheel
     connect(m_wheel, &ColorWheel::colorChanged, this, &ColorDialog::onWheelColorChanged);
 
