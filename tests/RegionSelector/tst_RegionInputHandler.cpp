@@ -724,10 +724,17 @@ void tst_RegionInputHandler::testSelectionMoveClearsDragStateOnRightClickCancel(
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Moving);
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::SelectionDrag);
 
-    auto cancelEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::RightButton, Qt::RightButton);
+    QSignalSpy cancelled(m_handler, &RegionInputHandler::selectionCancelledByRightClick);
+    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(185, 200), Qt::NoButton, Qt::LeftButton);
+    m_handler->handleMouseMove(&moveEvent);
+    QVERIFY(m_selectionManager->selectionRect() != QRect(100, 120, 200, 160));
+
+    auto cancelEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(185, 200), Qt::RightButton, Qt::LeftButton | Qt::RightButton);
     m_handler->handleMousePress(&cancelEvent);
 
-    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::None);
+    QCOMPARE(cancelled.count(), 0);
+    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Complete);
+    QCOMPARE(m_selectionManager->selectionRect(), QRect(100, 120, 200, 160));
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::None);
 }
 

@@ -854,6 +854,14 @@ void RegionInputHandler::handleRightButtonPress(const QPoint& pos)
         return;
     }
 
+    if (m_selectionManager->isResizing() || m_selectionManager->isMoving()) {
+        m_boundarySnap.reset();
+        m_selectionManager->cancelResizeOrMove();
+        clearSelectionDrag();
+        emit updateRequested();
+        return;
+    }
+
     // Cancel capture if still selecting or not yet started
     if (m_selectionManager->isSelecting() || !m_selectionManager->isComplete()) {
         clearSelectionDrag();
@@ -873,12 +881,6 @@ void RegionInputHandler::handleRightButtonPress(const QPoint& pos)
             state().isDrawing = false;
             emit drawingStateChanged(false);
             m_toolManager->cancelDrawing();
-            emit updateRequested();
-            return;
-        }
-        if (m_selectionManager->isResizing() || m_selectionManager->isMoving()) {
-            m_selectionManager->cancelResizeOrMove();
-            clearSelectionDrag();
             emit updateRequested();
             return;
         }
