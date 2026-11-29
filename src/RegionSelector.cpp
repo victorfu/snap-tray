@@ -5091,6 +5091,11 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
                 return true; // Event handled, don't close
             }
 
+            if (!m_inputState.multiRegionMode && m_multiSelection && m_multiSelection->handleKey(keyEvent)) {
+                requestCaptureSceneUpdate();
+                return true;
+            }
+
             if (m_inputState.multiRegionMode) {
                 if (m_inputState.replaceTargetIndex >= 0) {
                     cancelMultiRegionReplace(true);

@@ -658,7 +658,7 @@ void TestRegionSelectorStyleSync::multiSelectionGroupEditsAreSingleSteps()
     QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
     key(Qt::Key_A, Qt::ControlModifier);
     QCOMPARE(layer->selectionCount(), 3);
-    key(Qt::Key_Escape);
+    QTest::keyClick(&selector, Qt::Key_Escape);
     QCOMPARE(layer->selectionCount(), 0);
     QCOMPARE(cancelled.count(), 0);
 
