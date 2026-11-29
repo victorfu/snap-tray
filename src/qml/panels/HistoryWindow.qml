@@ -276,6 +276,10 @@ Item {
     Connections {
         target: root.library
 
+        function onRowsMoved() {
+            root.syncSelection()
+        }
+
         function onModelReset() {
             root.syncSelection()
         }
