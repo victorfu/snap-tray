@@ -75,6 +75,20 @@ private slots:
         QCOMPARE(s.arrow->binding(false).targetId,id);
         QCOMPARE(s.arrow->binding(true).targetId,id);
     }
+    void layoutTranslationMovesBoundAndFreeEndpointsOnce() {
+        Scene s;
+        s.arrow->setBinding(true, {});
+        const auto translate = [&](int dy) {
+            s.layer.translateLayoutOwnedItems(s.layer.latestHistoryGeneration(),
+                [dy](auto, const AnnotationItem&) { return QPointF(0, dy); });
+        };
+        translate(10);
+        QCOMPARE(s.arrow->start(), QPoint(110,70));
+        QCOMPARE(s.arrow->end(), QPoint(250,70));
+        translate(-10);
+        QCOMPARE(s.arrow->start(), QPoint(110,60));
+        QCOMPARE(s.arrow->end(), QPoint(250,60));
+    }
     void textMirrorAndLayout() {
         AnnotationLayer layer;
         auto text = std::make_unique<TextBoxAnnotation>(QPointF(20,30), "Hello", QFont(), Qt::red);
