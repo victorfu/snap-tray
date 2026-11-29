@@ -491,6 +491,7 @@ void TestRecordingSetup::dialogShowsSetup()
 
     auto* viewModel = new SnapTray::ScreenPickerViewModel({source});
     viewModel->setAudioEngineFactory(factory());
+    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
     SnapTray::QmlDialog dialog(QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
                                viewModel, QStringLiteral("viewModel"));
     viewModel->setParent(&dialog);
@@ -534,9 +535,6 @@ void TestRecordingSetup::dialogShowsSetup()
     QTRY_VERIFY(viewModel->devicesLoaded());
     QVERIFY(find("setupMicrophoneTest")->isVisible());
 
-    viewModel->toggleMicrophoneTest();
-    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
-    viewModel->stopMicrophoneTest();
     viewModel->toggleMicrophoneTest();
     QTRY_VERIFY(find("setupMicrophoneLevel")->isVisible());
     viewModel->cancel();
