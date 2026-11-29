@@ -201,7 +201,9 @@ bool RecordingSettingsManager::keepProjects() const
 void RecordingSettingsManager::setKeepProjects(bool value)
 {
     auto settings = SnapTray::getSettings();
+    if (settings.value(kKeyKeepProjects, kDefaultKeepProjects).toBool() == value) return;
     settings.setValue(kKeyKeepProjects, value);
+    emit keepProjectsChanged();
 }
 
 int RecordingSettingsManager::projectCleanupDays() const

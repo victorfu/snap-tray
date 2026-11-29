@@ -993,6 +993,7 @@ private:
     bool m_discardConfirmationPending = false;
     // Save hand-off: the output waiting for completeSave().
     bool m_awaitingSave = false;
+    bool m_keepProjectForSave = false;
     QString m_pendingSaveOutput;
     bool m_processIndeterminate = false;
     bool m_exportCloseQuestionPending = false;

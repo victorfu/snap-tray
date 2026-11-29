@@ -3948,8 +3948,8 @@ Dimensione: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maschere: %1, impresse nell’esportazione; il file temporaneo senza maschere viene eliminato dopo il salvataggio</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maschere: %1, impresse nell’esportazione</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ L'audio non è supportato per le registrazioni GIF.</translation>
         <translation>Tutti i tasti, compreso il testo digitato</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Per i suggerimenti delle scorciatoie nell'anteprima. I tasti restano con la registrazione temporanea e vengono eliminati con essa; non sono mai nel file salvato.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Non ancora disponibile su questo sistema</translation>
@@ -7488,13 +7483,13 @@ Token di data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} o {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Per i suggerimenti delle scorciatoie nell'anteprima: tasti premuti con Ctrl, Alt o Super e tasti come Invio o Esc. Conservati solo con la registrazione temporanea.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Per i suggerimenti delle scorciatoie nell'anteprima: tasti premuti con Ctrl, Alt o Super e tasti come Invio o Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Per i suggerimenti delle scorciatoie nell'anteprima: tasti premuti con Ctrl, Alt o Win e tasti come Invio o Esc. Conservati solo con la registrazione temporanea.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Per i suggerimenti delle scorciatoie nell'anteprima: tasti premuti con Ctrl, Alt o Win e tasti come Invio o Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Copia incompleta. Il contenuto degli appunti potrebbe essere cambiato. Riprova a copiare.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>I progetti modificabili conservano la registrazione originale e le pressioni dei tasti registrate.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Senza un progetto modificabile, il salvataggio elimina la registrazione temporanea e i relativi dati sui tasti.</translation>
     </message>
 </context>
 </TS>

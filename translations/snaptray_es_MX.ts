@@ -3948,8 +3948,8 @@ Tamaño: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>máscaras: %1, grabadas en la exportación; el archivo temporal sin máscaras se elimina al guardar</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>máscaras: %1, grabadas en la exportación</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ El audio no es compatible con grabaciones GIF.</translation>
         <translation>Todas las teclas, incluido el texto escrito</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Para indicaciones de atajos en la vista previa. Las teclas se quedan con la grabación temporal y se eliminan con ella; nunca están en el archivo guardado.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Aún no está disponible en este sistema</translation>
@@ -7488,13 +7483,13 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Super, y teclas como Enter o Esc. Se guardan solo con la grabación temporal.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Super, y teclas como Enter o Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Win, y teclas como Enter o Esc. Se guardan solo con la grabación temporal.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Win, y teclas como Enter o Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Puede estar en uso por otra aplicación.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>La copia está incompleta. Es posible que el portapapeles haya cambiado. Vuelve a copiar.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Los proyectos editables conservan la grabación original y las pulsaciones de teclas registradas.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Sin un proyecto editable, al guardar se eliminan la grabación temporal y sus datos de teclas.</translation>
     </message>
 </context>
 </TS>

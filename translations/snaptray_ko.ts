@@ -3947,8 +3947,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>마스크: %1, 내보내기에 적용됨. 마스크 없는 임시 파일은 저장 후 삭제됩니다</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>마스크: %1, 내보내기에 적용됨</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6881,11 +6881,6 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
         <translation>입력한 글자를 포함한 모든 키</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>미리보기의 단축키 표시용입니다. 키는 임시 녹화와 함께 보관되고 함께 삭제되며, 저장된 파일에는 들어가지 않습니다.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>이 시스템에서는 아직 사용할 수 없습니다</translation>
@@ -7484,13 +7479,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Super와 함께 누른 키와 Enter, Esc 같은 키. 임시 녹화에만 보관됩니다.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Super와 함께 누른 키와 Enter, Esc 같은 키.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Win과 함께 누른 키와 Enter, Esc 같은 키. 임시 녹화에만 보관됩니다.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Win과 함께 누른 키와 Enter, Esc 같은 키.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9202,6 +9197,17 @@ It may be in use by another application.</source>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>복사가 완료되지 않았습니다. 클립보드가 변경되었을 수 있습니다. 다시 복사하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>편집 가능한 프로젝트에는 원본 녹화와 기록된 키 입력이 보관됩니다.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>편집 가능한 프로젝트를 보관하지 않으면 저장 시 임시 녹화와 키 입력 데이터가 삭제됩니다.</translation>
     </message>
 </context>
 </TS>

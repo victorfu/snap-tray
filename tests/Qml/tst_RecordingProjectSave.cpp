@@ -74,6 +74,17 @@ private slots:
         RecordingSettingsManager::instance().setKeepProjects(m_keepProjects);
         RecordingSettingsManager::instance().setProjectCleanupDays(m_cleanupDays);
     }
+    void retentionChangeNotifiesOpenPreview()
+    {
+        RecordingPreviewBackend backend(QStringLiteral("test.mp4"));
+        QSignalSpy changed(&backend, &RecordingPreviewBackend::projectChanged);
+        RecordingSettingsManager::instance().setKeepProjects(false);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(!backend.keepsProject());
+        RecordingSettingsManager::instance().setKeepProjects(true);
+        QCOMPARE(changed.count(), 2);
+        QVERIFY(backend.keepsProject());
+    }
     void draftCrashWriter();
     void recoverCommittedDraft_data();
     void recoverCommittedDraft();
@@ -90,6 +101,7 @@ private slots:
 private:
     static void handOff(RecordingPreviewBackend& backend, const QString& output)
     {
+        backend.m_keepProjectForSave = backend.keepsProject();
         backend.m_awaitingSave = true;
         backend.m_isProcessing = true;
         backend.m_pendingSaveOutput = output;

@@ -3742,8 +3742,8 @@ English is always included and cannot be removed.</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>มาสก์: %1 ฝังในไฟล์ส่งออก ไฟล์ชั่วคราวที่ไม่มีมาสก์จะถูกลบหลังบันทึก</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>มาสก์: %1 ฝังในไฟล์ส่งออก</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6605,11 +6605,6 @@ English is always included and cannot be removed.</source>
         <translation>ทุกปุ่ม รวมถึงข้อความที่พิมพ์</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง ปุ่มที่บันทึกจะอยู่กับการบันทึกชั่วคราวและถูกลบไปพร้อมกัน ไม่อยู่ในไฟล์ที่บันทึก</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>ยังไม่พร้อมใช้งานบนระบบนี้</translation>
@@ -7201,13 +7196,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Super และปุ่มอย่าง Enter หรือ Esc เก็บไว้กับการบันทึกชั่วคราวเท่านั้น</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Super และปุ่มอย่าง Enter หรือ Esc</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Win และปุ่มอย่าง Enter หรือ Esc เก็บไว้กับการบันทึกชั่วคราวเท่านั้น</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Win และปุ่มอย่าง Enter หรือ Esc</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -8895,6 +8890,17 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>คัดลอกไม่สมบูรณ์ คลิปบอร์ดอาจมีการเปลี่ยนแปลง โปรดลองคัดลอกอีกครั้ง</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>โปรเจกต์ที่แก้ไขได้จะเก็บวิดีโอต้นฉบับและข้อมูลการกดแป้นที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>หากไม่เก็บโปรเจกต์ที่แก้ไขได้ การบันทึกไฟล์จะลบวิดีโอชั่วคราวและข้อมูลการกดแป้น</translation>
     </message>
 </context>
 </TS>

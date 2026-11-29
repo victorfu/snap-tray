@@ -283,7 +283,8 @@ Flickable {
             width: parent.width
             wrapMode: Text.WordWrap
             text: settingsBackend.recordingKeysSupported
-                ? qsTr("For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.")
+                ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.") + " "
+                  + qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data.")
                 : qsTr("Not available on this system yet")
             color: SemanticTokens.textTertiary
             font.pixelSize: SemanticTokens.fontSizeCaption

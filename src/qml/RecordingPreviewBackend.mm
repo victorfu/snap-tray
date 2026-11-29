@@ -97,6 +97,8 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
     , m_videoPath(videoPath)
     , m_recordedAsIntermediate(recordedAsIntermediate)
 {
+    connect(&RecordingSettingsManager::instance(), &RecordingSettingsManager::keepProjectsChanged,
+            this, &RecordingPreviewBackend::projectChanged);
     for (const auto signal : {&RecordingPreviewBackend::trimRangeChanged, &RecordingPreviewBackend::timelineChanged,
                               &RecordingPreviewBackend::durationChanged}) {
         connect(this, signal, this, &RecordingPreviewBackend::outputDurationChanged);
@@ -2967,6 +2969,8 @@ void RecordingPreviewBackend::save()
     m_canRetrySave = false;
     clearError();
 
+    m_keepProjectForSave = keepsProject();
+
     // Output quality contract: snapshot the user's setting when Save begins;
     // every MP4 re-encode below uses it. Quality 80 is only the legacy default.
     m_outputQuality = outputQualityOverride() ? outputQualityOverride()()
@@ -3098,7 +3102,7 @@ void RecordingPreviewBackend::handOffForSave(const QString &outputPath, const QS
     // A kept project's source is never handed over (the save dialog moves
     // what it gets and drops its sidecars): an unedited save gets a copy.
     // Named like a recording, so a copy left by a crash is cleaned up.
-    if (keepsProject() && outputPath == m_videoPath) {
+    if (m_keepProjectForSave && outputPath == m_videoPath) {
         const QFileInfo source(m_videoPath);
         const QString copy = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
                                  .filePath(QStringLiteral("SnapTray_Recording_%1_project.%2")
@@ -3174,7 +3178,7 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
         // (an unedited save was handed a copy, so the source is still here).
         // When that fails nothing is deleted: the recording stays open
         // here, so it is not lost with the project (PR #203 review).
-        if (keepsProject() && !savedOverSource && !keepAsProject(savedPath)) {
+        if (m_keepProjectForSave && !savedOverSource && !keepAsProject(savedPath)) {
             finishProcessing();
             m_canRetrySave = true;
             setErrorMessage(tr("Saved to %1, but the recording could not be kept as an editable project. "

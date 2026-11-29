@@ -1,10 +1,12 @@
 #pragma once
 
 #include <QJsonObject>
+#include <QObject>
 #include <QString>
 
-class RecordingSettingsManager
+class RecordingSettingsManager : public QObject
 {
+    Q_OBJECT
 public:
     static RecordingSettingsManager& instance();
 
@@ -116,6 +118,9 @@ public:
     static constexpr int kDefaultProjectCleanupDays = 0; // 0 = keep forever
     static constexpr bool kDefaultNativeFrameEncoding = true;
     static constexpr bool kDefaultWindowsGraphicsCapture = true;
+
+signals:
+    void keepProjectsChanged();
 
 private:
     RecordingSettingsManager() = default;

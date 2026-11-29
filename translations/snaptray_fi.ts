@@ -3948,8 +3948,8 @@ Koko: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>peitteet: %1, poltettu vientiin; peittämätön väliaikainen tiedosto poistetaan tallennuksen jälkeen</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>peitteet: %1, poltettu vientiin</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -6885,11 +6885,6 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
         <translation>Kaikki näppäimet, myös kirjoitettu teksti</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten. Näppäimet säilyvät väliaikaisen tallenteen kanssa ja poistetaan sen mukana; ne eivät koskaan ole tallennetussa tiedostossa.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Ei vielä käytettävissä tässä järjestelmässä</translation>
@@ -7488,13 +7483,13 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Super-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet. Säilytetään vain väliaikaisen tallenteen kanssa.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Super-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Win-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet. Säilytetään vain väliaikaisen tallenteen kanssa.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Win-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -9206,6 +9201,17 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     <message>
         <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
         <translation>Kopiointi jäi kesken. Leikepöydän sisältö on saattanut muuttua. Yritä kopioida uudelleen.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Muokattavat projektit säilyttävät alkuperäisen tallenteen ja tallennetut näppäinpainallukset.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Ilman muokattavaa projektia tallentaminen poistaa väliaikaisen tallenteen ja sen näppäintiedot.</translation>
     </message>
 </context>
 </TS>

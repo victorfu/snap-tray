@@ -4374,8 +4374,12 @@ Item {
                 parts.push(qsTr("pointer effects need GIF or WebP on this system"))
             if (backend.masks.length > 0)
                 parts.push(backend.masksAvailable
-                           ? qsTr("masks: %1, burned into the export; the unmasked temporary file is deleted after saving").arg(backend.masks.length)
+                           ? qsTr("masks: %1, burned into the export").arg(backend.masks.length)
                            : qsTr("masks need GIF or WebP on this system"))
+            if (backend.masks.length > 0 || backend.hasKeyData)
+                parts.push(backend.keepsProject
+                           ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.")
+                           : qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data."))
             return parts.join(" · ")
         }
         footerText: backend.selectedFormat === 0 && backend.mp4EstimateText.length > 0
