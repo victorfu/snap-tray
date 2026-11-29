@@ -6593,7 +6593,7 @@ void PinWindow::onContextFontFamilyDropdownRequested(const QPoint& pos)
 
 void PinWindow::onContextTextEditingFinished(const QString& text, const QPoint& position)
 {
-    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_annotationColor);
+    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_textEditor->color());
     if (createdNew) {
         applyTextOrientationCompensation(
             getSelectedTextAnnotation(),
@@ -6613,6 +6613,9 @@ void PinWindow::onContextTextEditingCancelled()
 
 void PinWindow::onColorSelected(const QColor& color)
 {
+    if (m_textEditor && m_textEditor->isEditing()) {
+        m_textEditor->setColor(color);
+    }
     m_annotationColor = color;
     if (m_toolManager) {
         m_toolManager->setColor(color);
