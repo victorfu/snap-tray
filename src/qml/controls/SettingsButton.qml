@@ -15,6 +15,8 @@ Rectangle {
 
     signal clicked()
 
+    activeFocusOnTab: root.enabled
+
     Accessible.role: Accessible.Button
     Accessible.name: root.text
 
