@@ -163,9 +163,7 @@ void CutOutToolHandler::onMouseReleaseF(ToolContext* ctx, const QPointF& pos) {
     if (m_mode == Mode::Idle) {
         return;
     }
-    if (m_dragExceededThreshold) {
-        onMouseMoveF(ctx, pos);
-    }
+    onMouseMoveF(ctx, pos);
     // A click, or a drag that marked nothing, keeps the previous band.
     if (!m_dragExceededThreshold || !m_model.hasStrip()) {
         m_model.restore(m_startBeforeGesture, m_lengthBeforeGesture);
