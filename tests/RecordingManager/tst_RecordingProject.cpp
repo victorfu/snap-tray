@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <QtTest>
 
 #include <QDir>
@@ -428,6 +429,16 @@ void tst_RecordingProject::failedCleanupIsRetriedSafely()
     QFile marker(committedMarker);
     QVERIFY(marker.open(QIODevice::WriteOnly));
     marker.close();
+    QLockFile creator(committedMarker + ".lock");
+    QVERIFY(creator.tryLock(0));
+    QCOMPARE(RecordingProjects::list().size(), 1); // legacy directory only
+    creator.unlock();
+    const auto listed = RecordingProjects::list();
+    QCOMPARE(listed.size(), 2);
+    QVERIFY(std::any_of(listed.cbegin(), listed.cend(), [&](const auto& p) {
+        return p.dir == committed->dir && !p.unreadable;
+    }));
+    QVERIFY(!QFileInfo::exists(committedMarker));
     QVERIFY(RecordingProjects::create(source, false, {}, {}, 0, {}));
     QVERIFY(!QFileInfo::exists(incomplete));
     QVERIFY(RecordingProjects::load(committed->dir));
