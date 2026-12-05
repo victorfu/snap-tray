@@ -1367,7 +1367,7 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesClosedHandCursor()
                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     selector.m_inputHandler->handleMousePress(&pressEvent);
 
-    QCOMPARE(selector.cursor().shape(), Qt::ClosedHandCursor);
+    QCOMPARE(selector.cursor(), CursorStyleCatalog::instance().selectionDragCursor(selector.devicePixelRatioF()));
 
     QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
                              Qt::LeftButton, Qt::NoButton, Qt::NoModifier);

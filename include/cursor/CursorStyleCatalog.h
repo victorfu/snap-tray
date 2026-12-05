@@ -15,15 +15,16 @@ public:
     CursorStyleCatalog& operator=(const CursorStyleCatalog&) = delete;
 
     QCursor cursorForStyle(const CursorStyleSpec& spec) const;
+    QCursor selectionDragCursor(qreal devicePixelRatio) const;
     QCursor mosaicCursor(int size) const;
     QCursor eraserCursor(int diameter) const;
 
 private:
     CursorStyleCatalog() = default;
 
-    QCursor cachedCustomCursor(const QString& family, int logicalSize) const;
+    QCursor cachedCustomCursor(const QString& family, int logicalSize, qreal dpr) const;
 
-    mutable QHash<QString, QCursor> m_brushCursorCache;
+    mutable QHash<QString, QCursor> m_customCursorCache;
 };
 
 #endif // CURSORSTYLECATALOG_H

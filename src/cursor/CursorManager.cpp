@@ -319,15 +319,15 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 1. Drag state has highest priority
     if (state.dragState != DragState::None) {
-        Qt::CursorShape dragCursor = Qt::CrossCursor;
+        QCursor dragCursor(Qt::CrossCursor);
         switch (state.dragState) {
         case DragState::ToolbarDrag:
-            dragCursor = Qt::ClosedHandCursor;
-            break;
         case DragState::AnnotationDrag:
-        case DragState::SelectionDrag:
         case DragState::WidgetDrag:
             dragCursor = Qt::ClosedHandCursor;
+            break;
+        case DragState::SelectionDrag:
+            dragCursor = CursorStyleCatalog::instance().selectionDragCursor(widget->devicePixelRatioF());
             break;
         default:
             break;

@@ -107,6 +107,9 @@ void TestCursorManager::testSelectionDragUsesClosedHandAndRestores()
     QCOMPARE(widget.cursor().shape(), Qt::CrossCursor);
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
+    QCOMPARE(widget.cursor(), CursorStyleCatalog::instance().selectionDragCursor(widget.devicePixelRatioF()));
+
+    manager.setDragStateForWidget(&widget, DragState::WidgetDrag);
     QCOMPARE(widget.cursor().shape(), Qt::ClosedHandCursor);
 
     manager.setDragStateForWidget(&widget, DragState::None);
@@ -130,7 +133,7 @@ void TestCursorManager::testSelectionBodyUsesMoveCursor()
     verifyMoveCursor(widget.cursor());
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
-    QCOMPARE(widget.cursor().shape(), Qt::ClosedHandCursor);
+    QCOMPARE(widget.cursor(), CursorStyleCatalog::instance().selectionDragCursor(widget.devicePixelRatioF()));
 
     manager.setDragStateForWidget(&widget, DragState::None);
     verifyMoveCursor(widget.cursor());

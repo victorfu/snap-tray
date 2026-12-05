@@ -392,7 +392,7 @@ Item {
 
             SvgIcon {
                 id: icon
-                visible: actionButton.iconSource !== ""
+                visible: actionButton.iconSource.toString().length > 0
                 source: actionButton.iconSource
                 iconSize: ComponentTokens.iconSizeMenu
                 color: actionButton.danger ? ComponentTokens.editorDestructiveText : SemanticTokens.iconColor
@@ -400,6 +400,7 @@ Item {
 
             Text {
                 id: label
+                objectName: "historyActionLabel"
                 anchors.verticalCenter: parent.verticalCenter
                 text: actionButton.textLabel
                 color: actionButton.danger ? ComponentTokens.editorDestructiveText : SemanticTokens.textPrimary
