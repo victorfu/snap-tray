@@ -314,6 +314,14 @@ void tst_LibraryWindow::deleteScreenshotAsksFirst()
     click("libraryAction_delete");
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     QVERIFY(item("libraryConfirmText")->property("text").toString().contains(QStringLiteral("Files you saved from it stay")));
+    for (const char* name : {"libraryConfirmDelete", "libraryConfirmCancel"}) {
+        auto* button = item(name);
+        QVERIFY2(button, name);
+        auto* label = button->findChild<QQuickItem*>(QStringLiteral("historyActionLabel"));
+        QVERIFY2(label, name);
+        QTRY_VERIFY2(qAbs(label->mapToItem(button, label->boundingRect().center()).x()
+                          - button->boundingRect().center().x()) <= 0.5, name);
+    }
     QVERIFY(QFileInfo::exists(m_shotDir));
     click("libraryConfirmCancel");
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
