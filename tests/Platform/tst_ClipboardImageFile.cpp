@@ -8,7 +8,6 @@
 #include <QSemaphore>
 #include <thread>
 #include <windows.h>
-#include <ole2.h>
 #include <shellapi.h>
 #endif
 #include <QGuiApplication>
@@ -182,7 +181,16 @@ private slots:
         const QString original = QStringLiteral("clipboard contention sentinel");
         clipboard->setText(original);
         QVERIFY(clipboard->ownsClipboard());
-        QVERIFY(SUCCEEDED(OleFlushClipboard()));
+        const auto openClipboard = [] {
+            return QTest::qWaitFor([] { return OpenClipboard(nullptr) != FALSE; });
+        };
+        {
+            // Materialize the sentinel before the other thread locks the clipboard.
+            // Only CF_UNICODETEXT needs to survive the rejected image copy.
+            QVERIFY(openClipboard());
+            const auto close = qScopeGuard([] { CloseClipboard(); });
+            QVERIFY(GetClipboardData(CF_UNICODETEXT));
+        }
 
         QSemaphore ready;
         QSemaphore release;
@@ -191,7 +199,7 @@ private slots:
         image.fill(Qt::blue);
         {
             std::thread holder([&] {
-                locked = OpenClipboard(nullptr);
+                locked = openClipboard();
                 ready.release();
                 release.acquire();
                 if (locked)
