@@ -124,6 +124,7 @@ private slots:
     void escapeMidDragRestores();
     void rightClickMidDragRestores();
     void undoDisabledWhileDragging();
+    void testRegionSelectionUsesOpenCenterCrosshair();
     void testSelectionBodyHoverUsesArrowCursor();
     void testSelectionBodyHoverUsesEventPosWhenLiveCursorLags();
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
@@ -1170,6 +1171,31 @@ void TestRegionSelectorStyleSync::testLinuxSelectionManipulationRestoresToolbarW
     QCOMPARE(originalWindow->position(), selector.mapToGlobal(expectedTopLeft));
 }
 #endif
+
+void TestRegionSelectorStyleSync::testRegionSelectionUsesOpenCenterCrosshair()
+{
+    RegionSelector selector;
+    selector.ensureCrossCursor();
+    const QCursor cursor = selector.cursor();
+    QCOMPARE(cursor.shape(), Qt::BitmapCursor);
+
+    const QPixmap pixmap = cursor.pixmap();
+    const QPoint center = cursor.hotSpot();
+    QCOMPARE(center, QRect(QPoint(), pixmap.deviceIndependentSize().toSize()).center());
+    const QImage image = pixmap.toImage();
+    const auto alphaAt = [&](QPoint offset) {
+        return image.pixelColor(((center + offset) * pixmap.devicePixelRatio())).alpha();
+    };
+    QCOMPARE(alphaAt(QPoint()), 0);
+    for (const QPoint arm : {QPoint(-5, 0), QPoint(5, 0), QPoint(0, -5), QPoint(0, 5)}) {
+        QCOMPARE(alphaAt(arm), 255);
+    }
+
+    selector.restoreRegionCursorAt(QPoint(40, 40));
+    QCOMPARE(selector.cursor().pixmap().cacheKey(), pixmap.cacheKey());
+    CursorManager::instance().setInputStateForWidget(&selector, InputState::Selecting);
+    QCOMPARE(selector.cursor().pixmap().cacheKey(), pixmap.cacheKey());
+}
 
 void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesArrowCursor()
 {

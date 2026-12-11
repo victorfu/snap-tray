@@ -15,6 +15,7 @@ public:
     CursorStyleCatalog& operator=(const CursorStyleCatalog&) = delete;
 
     QCursor cursorForStyle(const CursorStyleSpec& spec) const;
+    QCursor regionSelectionCursor() const;
     QCursor mosaicCursor(int size) const;
     QCursor eraserCursor(int diameter) const;
 

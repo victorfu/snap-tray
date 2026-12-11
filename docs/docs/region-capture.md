@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Start capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, and the cursor companion appears according to the `Cursor companion` setting in Settings: Rulers (default), Magnifier, Beaver, or Off.
+Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. The cursor companion is off by default. To add one, choose Rulers, Magnifier, or Beaver in Settings.
 
 ## Full screen capture
 

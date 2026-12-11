@@ -74,7 +74,7 @@ void tst_RegionCaptureSettingsManager::testCursorCompanionStyleDefaultValue()
 {
     QCOMPARE(
         RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
-        RegionCaptureSettingsManager::CursorCompanionStyle::Rulers);
+        RegionCaptureSettingsManager::CursorCompanionStyle::None);
 }
 
 void tst_RegionCaptureSettingsManager::testSetDisabledRoundtrip()

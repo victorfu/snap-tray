@@ -13,6 +13,7 @@
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
 #include "cursor/CursorManager.h"
+#include "cursor/CursorStyleCatalog.h"
 #include "tools/ToolManager.h"
 #include "InlineTextEditor.h"
 #include "TransformationGizmo.h"
@@ -388,7 +389,8 @@ void RegionInputHandler::handleMouseMove(QMouseEvent* event)
     if (!m_selectionManager->hasActiveSelection() && !state().isDrawing && m_parentWidget) {
         auto& cm = CursorManager::instance();
         cm.setHoverTargetForWidget(m_parentWidget, HoverTarget::None);
-        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool, Qt::CrossCursor);
+        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool,
+            CursorStyleCatalog::instance().regionSelectionCursor());
     }
 
     // Handle text editor in confirm mode

@@ -8,7 +8,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ### Added
 
-- New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. It is now the default companion; Magnifier and Beaver remain available in Settings.
+- New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair by default. Choose Rulers, Magnifier, or Beaver in Settings to add a companion.
 
 ### Changed
 

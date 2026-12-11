@@ -102,6 +102,25 @@ QCursor renderCircleBrushCursor(int diameter, qreal dpr)
     return QCursor(pixmap, hotspot.x(), hotspot.y());
 }
 
+constexpr int kCrosshairRadius = 8;
+constexpr int kCrosshairGap = 2;
+constexpr int kCrosshairSize = 2 * kCrosshairRadius + 1;
+
+QCursor renderRegionSelectionCursor(qreal dpr)
+{
+    QPixmap pixmap = createCursorCanvas(QSize(kCrosshairSize, kCrosshairSize), dpr);
+    QPainter painter(&pixmap);
+    painter.translate(kCrosshairRadius + 0.5, kCrosshairRadius + 0.5);
+    for (int arm = 0; arm < 4; ++arm) {
+        const int length = kCrosshairRadius - kCrosshairGap;
+        painter.fillRect(QRectF(kCrosshairGap, -1.5, length, 3), Qt::black);
+        painter.fillRect(QRectF(kCrosshairGap + 1, -0.5, length - 2, 1), Qt::white);
+        painter.rotate(90);
+    }
+    painter.end();
+    return QCursor(pixmap, kCrosshairRadius, kCrosshairRadius);
+}
+
 QCursor renderMoveCursor(qreal dpr)
 {
     ensureCursorResourcesLoaded();
@@ -169,6 +188,11 @@ QCursor CursorStyleCatalog::cursorForStyle(const CursorStyleSpec& spec) const
     return QCursor(Qt::ArrowCursor);
 }
 
+QCursor CursorStyleCatalog::regionSelectionCursor() const
+{
+    return cachedCustomCursor(QStringLiteral("regionSelection"), kCrosshairSize, cursorRenderDpr());
+}
+
 QCursor CursorStyleCatalog::mosaicCursor(int size) const
 {
     return cachedCustomCursor(QStringLiteral("mosaic"), size, cursorRenderDpr());
@@ -194,6 +218,8 @@ QCursor CursorStyleCatalog::cachedCustomCursor(const QString& family, int logica
         cursor = renderSquareBrushCursor(clampedSize, dpr);
     } else if (family == QStringLiteral("eraser")) {
         cursor = renderCircleBrushCursor(clampedSize, dpr);
+    } else if (family == QStringLiteral("regionSelection")) {
+        cursor = renderRegionSelectionCursor(dpr);
     } else {
         cursor = renderMoveCursor(dpr);
     }

@@ -133,7 +133,7 @@ public:
     void setWindowDetector(WindowDetector *detector);
     void refreshWindowDetectionAtCursor();
 
-    // Ensure cursor is set to CrossCursor (called after show and on focus/enter events)
+    // Restore the region selection crosshair (called after show and on focus/enter events)
     void ensureCrossCursor();
 
     const QPixmap& backgroundPixmap() const { return m_backgroundPixmap; }
@@ -484,8 +484,9 @@ private:
     std::unique_ptr<StaticCaptureBackgroundWindow> m_staticCaptureBackgroundWindow;
     std::unique_ptr<CaptureChromeWindow> m_captureChromeWindow;
     RegionCaptureSettingsManager::CursorCompanionStyle m_cursorCompanionStyle =
-        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
-    bool m_magnifierEnabled = true;
+        RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
+    bool m_magnifierEnabled =
+        m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
 
     // Keep shortcut hints painter-based and in-window. A prior QML top-level
     // overlay version regressed on macOS by flashing and disappearing during

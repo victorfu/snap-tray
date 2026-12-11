@@ -27,9 +27,9 @@ void ToolManager::registerHandler(std::unique_ptr<IToolHandler> handler) {
     }
 }
 
-void ToolManager::registerDefaultHandlers() {
+void ToolManager::registerDefaultHandlers(const QCursor& selectionCursor) {
     // Register all default tool handlers
-    registerHandler(std::make_unique<SelectionToolHandler>());
+    registerHandler(std::make_unique<SelectionToolHandler>(selectionCursor));
     registerHandler(std::make_unique<PencilToolHandler>());
     registerHandler(std::make_unique<MarkerToolHandler>());
     registerHandler(std::make_unique<ArrowToolHandler>());

@@ -382,10 +382,10 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 3. Input state
     if (state.inputState != InputState::Idle) {
-        Qt::CursorShape inputCursor = Qt::CrossCursor;
+        QCursor inputCursor(Qt::CrossCursor);
         switch (state.inputState) {
         case InputState::Selecting:
-            inputCursor = Qt::CrossCursor;
+            inputCursor = CursorStyleCatalog::instance().regionSelectionCursor();
             break;
         case InputState::Moving:
             inputCursor = Qt::SizeAllCursor;

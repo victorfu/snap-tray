@@ -354,16 +354,16 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
 {
     auto settings = SnapTray::getSettings();
     SettingsBackend backend;
-    // Rulers are the default.
-    QCOMPARE(backend.cursorCompanionStyle(), 3);
+    // The short crosshair has no companion by default.
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
 
     QSignalSpy styleChangedSpy(&backend, &SettingsBackend::cursorCompanionStyleChanged);
     QSignalSpy magnifierChangedSpy(&backend, &SettingsBackend::magnifierEnabledChanged);
 
-    backend.setCursorCompanionStyle(3);
+    backend.setCursorCompanionStyle(0);
 
-    QCOMPARE(backend.cursorCompanionStyle(), 3);
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QCOMPARE(backend.magnifierEnabled(), false);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
     QCOMPARE(styleChangedSpy.count(), 0);

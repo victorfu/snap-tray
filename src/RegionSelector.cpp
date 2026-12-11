@@ -27,6 +27,7 @@
 #include "annotations/AllAnnotations.h"
 #include "cursor/CursorAuthority.h"
 #include "cursor/CursorManager.h"
+#include "cursor/CursorStyleCatalog.h"
 #include "IconRenderer.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "qml/PinToolOptionsViewModel.h"
@@ -298,7 +299,8 @@ RegionSelector::RegionSelector(QWidget* parent)
 
             if (newState == SelectionStateManager::State::None ||
                 newState == SelectionStateManager::State::Selecting) {
-                cm.pushCursorForWidget(this, CursorContext::Selection, Qt::CrossCursor);
+                cm.pushCursorForWidget(this, CursorContext::Selection,
+                    CursorStyleCatalog::instance().regionSelectionCursor());
             }
             else if (newState == SelectionStateManager::State::Moving) {
                 cm.pushCursorForWidget(this, CursorContext::Selection, Qt::ArrowCursor);
@@ -331,7 +333,7 @@ RegionSelector::RegionSelector(QWidget* parent)
 
     // Initialize tool manager
     m_toolManager = new ToolManager(this);
-    m_toolManager->registerDefaultHandlers();
+    m_toolManager->registerDefaultHandlers(CursorStyleCatalog::instance().regionSelectionCursor());
     m_toolManager->setAnnotationLayer(m_annotationLayer);
     m_toolManager->setColor(m_inputState.annotationColor);
     m_toolManager->setWidth(m_inputState.annotationWidth);
@@ -4545,15 +4547,14 @@ void RegionSelector::ensureCrossCursor()
     // 3. Hover context (150) overrides Tool context (100) with ArrowCursor
     // Override context beats all other contexts, ensuring cross cursor is shown.
     CursorManager::instance().pushCursorForWidget(
-        this, CursorContext::Override, Qt::CrossCursor);
+        this, CursorContext::Override, CursorStyleCatalog::instance().regionSelectionCursor());
 
     // After initialization stabilizes, transition to normal Tool context.
     // This allows normal state-driven cursor updates to work properly.
     QTimer::singleShot(100, this, [this]() {
         if (!m_isClosing) {
             CursorManager::instance().popCursorForWidget(this, CursorContext::Override);
-            CursorManager::instance().pushCursorForWidget(
-                this, CursorContext::Tool, Qt::CrossCursor);
+            setToolCursor();
         }
     });
 }

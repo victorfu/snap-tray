@@ -61,7 +61,7 @@ public:
 
     static constexpr bool kDefaultShortcutHintsEnabled = true;
     static constexpr CursorCompanionStyle kDefaultCursorCompanionStyle =
-        CursorCompanionStyle::Rulers;
+        CursorCompanionStyle::None;
     static constexpr FullScreenCaptureAction kDefaultFullScreenCaptureAction =
         FullScreenCaptureAction::CopyToClipboard;
     static constexpr std::array<int, 3> kDelayedCapturePresetSeconds = {3, 5, 10};
