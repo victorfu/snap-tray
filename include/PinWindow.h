@@ -78,7 +78,6 @@ class MeasureToolHandler;
 namespace ImageStrip { struct Request; }
 class InlineTextEditor;
 class TextAnnotationEditor;
-class AutoBlurManager;
 class TextBoxAnnotation;
 class EmojiStickerAnnotation;
 class ShapeAnnotation;
@@ -178,7 +177,6 @@ public:
     void prepareForMerge();
     PinLayoutGeometry::Source mergeSourceGeometry() const;
     QPixmap exportPixmapForMerge() const;
-    bool isAutoBlurInProgress() const { return m_autoBlurInProgress; }
 
 signals:
     void closed(PinWindow* window);
@@ -253,7 +251,6 @@ private:
     void adjustOpacityByStep(int direction);
     void saveToFile();
     void copyToClipboard();
-    bool ensureAutoBlurReadyForExport();
     // Remove Background (#363): segments the base image off the GUI thread
     // and replaces it with the cut-out as one crop-undo step. Annotations
     // stay editable on top; mosaics resample the new image.
@@ -297,21 +294,14 @@ private:
     void applyClickThroughState(bool enabled);
     void updateClickThroughForCursor();
 
+    // Undoes the display's rotation/flip so the pixmap lines up with the
+    // unrotated annotation space (the mosaic tools' sampling source).
+    static QPixmap buildUnorientedDisplaySource(const QPixmap& displayPixmap,
+                                                int rotationAngle,
+                                                bool flipHorizontal,
+                                                bool flipVertical);
+
     // OCR methods
-    void updateToolbarAutoBlurState();
-    void invalidateAutoBlurRequest();
-    bool isAutoBlurRequestCurrent(quint64 generation) const;
-    static QPixmap buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
-                                                 int rotationAngle,
-                                                 bool flipHorizontal,
-                                                 bool flipVertical);
-    static QRect mapAutoBlurDetectionRect(const QRect& physicalRect,
-                                          qreal devicePixelRatio,
-                                          const QSize& displayLogicalSize,
-                                          const QSize& annotationLogicalSize,
-                                          int rotationAngle,
-                                          bool flipHorizontal,
-                                          bool flipVertical);
     OCRManager* ensureOCRManager();
     void updateLoadingSpinnerState();
     void performOCR();
@@ -465,7 +455,6 @@ private:
     void onFontFamilyDropdownRequested(const QPoint& pos);
     void onFontSizeSelected(int size);
     void onFontFamilySelected(const QString& family);
-    void onAutoBlurRequested();
     void onMoreColorsRequested();
     // Eyedropper (#271): picks from the pinned image, not its annotations.
     void startColorPick();
@@ -727,16 +716,6 @@ private:
     QColor m_annotationColor;
     int m_annotationWidth = 3;
     StepBadgeSize m_stepBadgeSize = StepBadgeSize::Medium;
-
-    // AutoBlur
-    AutoBlurManager* m_autoBlurManager = nullptr;
-    bool m_autoBlurInProgress = false;
-    using ApplyRedactions = std::function<void(QVector<QRect>, QVector<QRect>)>;
-    void reviewAutoBlurCandidates(quint64 generation, const QImage& image, const QVector<QRect>& faces,
-                                  const QVector<QRect>& text, const QString& warning, ApplyRedactions apply);
-    QPointer<SnapTray::QmlDialog> m_redactionReview;
-    QPointer<QFutureWatcherBase> m_autoBlurWatcher;
-    quint64 m_autoBlurContentGeneration = 0;
 
     // Color picker dialog
     std::unique_ptr<snaptray::colorwidgets::ColorPickerDialogCompat> m_colorPickerDialog;

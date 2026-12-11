@@ -102,11 +102,10 @@ private slots:
     void failuresLeaveThePinUntouched();
     void staleResultIsDropped();
     void strokeBeingDrawnHoldsTheResult();
-    void autoBlurStartedMeanwhileHoldsTheResult();
     void mergedPinFlattensAndKeepsExportSize();
     void escapeCancelsWithoutClosing();
     void closingWhileRunningIsSafe();
-    void refusedDuringLiveUpdateAndAutoBlur();
+    void refusedDuringLiveUpdate();
     void exportKeepsTransparency();
     void menuActionFollowsCapability();
 };
@@ -182,7 +181,7 @@ void TestPinWindowRemoveBackground::annotationsStayEditableAndMosaicsResample()
     window.m_foregroundMaskProvider = halfMask;
     AnnotationLayer* layer = window.m_annotationLayer;
     layer->addItem(line(QPoint(10, 10), QPoint(200, 100)));
-    // A redaction over the background: after removal it covers transparent
+    // A mosaic over the background: after removal it covers transparent
     // pixels, never the original ones.
     layer->addItem(std::make_unique<MosaicRectAnnotation>(
         QRect(150, 20, 60, 60), window.m_sharedSourcePixmap, 8));
@@ -299,26 +298,6 @@ void TestPinWindowRemoveBackground::strokeBeingDrawnHoldsTheResult()
     window.m_toolManager->handleMouseRelease(QPointF(200, 60));
 }
 
-void TestPinWindowRemoveBackground::autoBlurStartedMeanwhileHoldsTheResult()
-{
-    const QPixmap source = patternPixmap(240, 120);
-    PinWindow window(source, QPoint(0, 0), nullptr, false);
-    Gate gate;
-    window.m_foregroundMaskProvider = gate.provider();
-    const quint64 autoBlurGeneration = window.m_autoBlurContentGeneration;
-
-    window.removeBackground();
-    QTRY_COMPARE(gate.calls->load(), 1);
-    window.m_autoBlurInProgress = true;   // started while the worker runs
-    gate.semaphore->release();
-    QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
-    // The auto-blur pass is still current and the pin unchanged.
-    QVERIFY(window.isAutoBlurRequestCurrent(autoBlurGeneration));
-    QCOMPARE(argb(window.m_originalPixmap.toImage()), argb(source.toImage()));
-    QVERIFY(window.m_cropUndoStack.isEmpty());
-    window.m_autoBlurInProgress = false;
-}
-
 void TestPinWindowRemoveBackground::mergedPinFlattensAndKeepsExportSize()
 {
     // Two overlapping regions: blue covers the right part of red. Cutting
@@ -421,7 +400,7 @@ void TestPinWindowRemoveBackground::closingWhileRunningIsSafe()
     QCoreApplication::processEvents();
 }
 
-void TestPinWindowRemoveBackground::refusedDuringLiveUpdateAndAutoBlur()
+void TestPinWindowRemoveBackground::refusedDuringLiveUpdate()
 {
     const QPixmap source = patternPixmap(120, 80);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
@@ -435,12 +414,6 @@ void TestPinWindowRemoveBackground::refusedDuringLiveUpdateAndAutoBlur()
     window.removeBackground();
     QVERIFY(!window.m_backgroundRemovalInProgress);
     window.m_isLiveMode = false;
-
-    // A redaction pass still running would not be part of the snapshot.
-    window.m_autoBlurInProgress = true;
-    window.removeBackground();
-    QVERIFY(!window.m_backgroundRemovalInProgress);
-    window.m_autoBlurInProgress = false;
 
     QTest::qWait(50);
     QCOMPARE(calls->load(), 0);

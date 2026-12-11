@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>Direcciones de correo electrónico</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>Direcciones web</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>Direcciones IPv4</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>Números de teléfono</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>Tarjetas de pago</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>Captura</translation>
@@ -499,44 +479,20 @@
         <translation>Castor</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Reglas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Color Dot</source>
+        <translation>Punto de color</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Mostrar sugerencias de atajos</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Desenfoque automático</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Cómo se ocultan rostros y texto al usar el desenfoque automático.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Tipo de difuminado</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pixelar</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussiano</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Intensidad de difuminado</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2105,11 +2061,6 @@ Tamaño: %2</translation>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Detectar y difuminar automáticamente rostros y credenciales</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2767,13 +2718,6 @@ Tamaño: %2</translation>
         <translation>Copiado al portapapeles</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Espera a que termine el desenfoque automático</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2828,26 +2772,6 @@ Tamaño: %2</translation>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>Actualización en vivo (L para detener, P para pausar)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Detén la captura en vivo antes de aplicar el desenfoque automático</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Detección de rostros no disponible</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Detección no disponible</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>No se pudo tomar una instantánea de la imagen actual</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7039,11 +6963,6 @@ El audio no es compatible con grabaciones GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Espera a que termine el desenfoque automático</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7076,41 +6995,6 @@ El audio no es compatible con grabaciones GIF.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>No se encontró código QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Detección de rostros no disponible</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Detección no disponible</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Se difuminaron %1 rostro(s) y %2 credencial(es)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Se difuminaron %1 cara(s)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Se difuminaron %1 credencial(es)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>No se detectaron rostros ni credenciales</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Error en la detección</translation>
     </message>
 </context>
 <context>
@@ -9098,39 +8982,6 @@ Puede estar en uso por otra aplicación.</translation>
     <message>
         <source>Increase text size</source>
         <translation>Aumentar el tamaño del texto</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>Revisar difuminado automático</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>Selecciona las regiones que deseas ocultar. El OCR puede pasar por alto texto sensible.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>Región %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Rostros difuminados: %1 · Regiones de texto: %2</translation>
-    </message>
-    <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>No se detectaron rostros ni texto sensible</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>Aplicar</translation>
     </message>
 </context>
 <context>

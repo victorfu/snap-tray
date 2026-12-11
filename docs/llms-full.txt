@@ -80,7 +80,7 @@ Most runtime permissions are handled by the OS and installer shape. If you recor
 ### Step 2: Test screenshot flow (2 min)
 
 1. Press `F2`.
-2. Drag any region and confirm the magnifier and size overlay appear.
+2. Confirm the Color Dot appears next to the cursor, then drag any region and check that the size overlay appears.
 3. Add one arrow annotation.
 4. Press `Ctrl/Cmd + C` and paste into a text editor.
 5. Press `Ctrl/Cmd + S` and confirm the file was written.
@@ -107,11 +107,13 @@ Open Settings > Hotkeys and rebind any conflicting actions.
 
 ## Region Capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, and the cursor companion appears.
+Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. By default, a small Color Dot next to the cursor shows a swatch of the pixel color under it; rest the cursor briefly and it grows to show the hex value. Press `Shift` to switch the value to RGB, or `C` to copy it. To switch companions, choose Rulers, Magnifier, Beaver, or Off in Settings.
 
 ### Selection behavior
 
 - Magnifier mode provides pixel-level feedback
+- The Color Dot shows the color under the cursor, with its HEX or RGB value when the cursor rests
+- Rulers along the top and left screen edges mark the cursor position and the selection range in pixels
 - Width and height are shown near the selection
 - Hold `Shift` to constrain aspect ratio
 - Window detection allows one-click window selection
@@ -121,7 +123,6 @@ Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, 
 
 - Annotation tools (Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser)
 - OCR (macOS/Windows) and QR Code Scan
-- Auto Blur (faces + credentials)
 - Pin, Save, and Copy
 
 ### Shortcuts
@@ -129,7 +130,8 @@ Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, 
 | Action | Shortcut |
 |---|---|
 | Start Region Capture | `F2` |
-| Copy color code | `C` |
+| Copy the color code shown by the Magnifier or Color Dot (before selecting a region) | `C` |
+| Switch that color code between HEX and RGB | `Shift` |
 | Constrain ratio | Hold `Shift` |
 | Cancel | `Esc` |
 
@@ -352,7 +354,7 @@ Pages are grouped by task; Updates and About sit below a divider. A search field
 at the top of the sidebar (Ctrl+F / Cmd+F) finds pages, settings and hotkeys.
 
 - **General**: Launch at startup, language, theme, CLI install
-- **Capture**: Action after full screen capture, Region Selector (magnifier, cursor companion, shortcut hints), Auto Blur
+- **Capture**: Action after full screen capture, Region Selector (cursor companion: Color Dot, Rulers, Magnifier, Beaver, or Off; shortcut hints)
 - **Pin Windows**: Pin appearance and steps
 - **Recording**: Frame rate, format, preview, audio, countdown
 - **Saving**: Screenshot/recording folders, filename templates, save behavior, watermark, screenshots kept in Library
@@ -375,7 +377,7 @@ Yes, SnapTray is completely free and open source under the MIT license. There ar
 
 ### How is SnapTray different from Snipping Tool?
 
-SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, auto blur for sensitive content, QR code scanning, and a full CLI for automation. Record MP4 with audio or export silent GIF and WebP clips on macOS, Windows, and Ubuntu 22.04 X11. OCR requires macOS or Windows.
+SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, QR code scanning, and a full CLI for automation. Record MP4 with audio or export silent GIF and WebP clips on macOS, Windows, and Ubuntu 22.04 X11. OCR requires macOS or Windows.
 
 ### Does SnapTray upload my captures?
 

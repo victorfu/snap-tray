@@ -81,7 +81,7 @@ With click-through on, clicks pass through the pin to the window below, and a **
 
 **Do not enlarge source pixels** is on by default. Equal-height/width modes use the smallest source dimension as the shared limit at the output DPR, preserving aspect ratios within pixel rounding. The dialog shows the saved image's pixel dimensions; screen size and display zoom do not select output quality. Turning the option off uses the largest source's natural logical height/width. Spacing is measured in logical output units.
 
-Choose **Manual** to restore the free layout you had before trying automatic arrangements in this editing session, then drag or resize on the canvas. **Cancel** restores the layout from before entering the editor. **Apply** commits one image undo step; open the annotation toolbar to Undo or Redo it. Source annotations and redactions are included in merged pixels, and merging waits for auto-blur. Annotations added to the merged pin retain the existing layout behavior: their centers follow their source region while their visual size stays fixed.
+Choose **Manual** to restore the free layout you had before trying automatic arrangements in this editing session, then drag or resize on the canvas. **Cancel** restores the layout from before entering the editor. **Apply** commits one image undo step; open the annotation toolbar to Undo or Redo it. Source annotations and redactions are included in merged pixels. Annotations added to the merged pin retain the existing layout behavior: their centers follow their source region while their visual size stays fixed.
 
 Layouts support up to 20 images, 10,000 logical units per canvas dimension, and 64 megapixels of output. Invalid or oversized layouts are rejected before composition. Saved images and history continue using the existing output pipeline.
 
@@ -136,7 +136,7 @@ An inserted band is transparent. The whole image cannot be removed, and an inser
 
 Annotations entirely on one side keep their place or move with the pixels, and a mosaic keeps hiding the same pixels. An annotation that touches the band (or spans the insertion line, even one you have undone and could redo) blocks the operation with a message: move or delete it first. This is deliberate, because shifting a redaction as a whole could uncover what it hides.
 
-Applying is one undo step that restores the image, its size, the annotations and the region layout together. Cut Out is not available during Live Update or while auto-blur is still running.
+Applying is one undo step that restores the image, its size, the annotations and the region layout together. Cut Out is not available during Live Update.
 
 ### Measure
 
@@ -159,7 +159,7 @@ Values use the underlying image's pixels at any zoom. Images from a high-DPI dis
 - When no subject is found, or the whole image is the subject, a message says so and nothing changes.
 - Save, copy and PNG export keep the transparency; JPEG export fills it with the export background as usual.
 
-It is not available during Live Update, while auto-blur is still running or while you are drawing; if one of these starts before it finishes, the result is discarded. Images are limited to 40 megapixels (a full 8K screen).
+It is not available during Live Update or while you are drawing; if one of these starts before it finishes, the result is discarded. Images are limited to 40 megapixels (a full 8K screen).
 
 ## Protect edited pins when closing
 

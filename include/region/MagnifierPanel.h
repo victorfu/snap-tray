@@ -63,6 +63,14 @@ public:
     QColor currentColor() const { return m_currentColor; }
 
     /**
+     * @brief Color of the background pixel under a cursor position.
+     * Shares the cached background image with the magnifier.
+     * @param cursorPos The cursor position (logical coordinates)
+     * @return The pixel color, or an invalid QColor if out of bounds.
+     */
+    QColor sampleColor(const QPoint& cursorPos, const QPixmap& backgroundPixmap);
+
+    /**
      * @brief Get the formatted color string (RGB or HEX).
      */
     QString colorString() const;

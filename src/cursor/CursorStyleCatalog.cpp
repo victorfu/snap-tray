@@ -102,6 +102,25 @@ QCursor renderCircleBrushCursor(int diameter, qreal dpr)
     return QCursor(pixmap, hotspot.x(), hotspot.y());
 }
 
+constexpr int kCrosshairRadius = 8;
+constexpr int kCrosshairGap = 2;
+constexpr int kCrosshairSize = 2 * kCrosshairRadius + 1;
+
+QCursor renderRegionSelectionCursor(qreal dpr)
+{
+    QPixmap pixmap = createCursorCanvas(QSize(kCrosshairSize, kCrosshairSize), dpr);
+    QPainter painter(&pixmap);
+    painter.translate(kCrosshairRadius + 0.5, kCrosshairRadius + 0.5);
+    for (int arm = 0; arm < 4; ++arm) {
+        const int length = kCrosshairRadius - kCrosshairGap;
+        painter.fillRect(QRectF(kCrosshairGap, -1.5, length, 3), Qt::black);
+        painter.fillRect(QRectF(kCrosshairGap + 1, -0.5, length - 2, 1), Qt::white);
+        painter.rotate(90);
+    }
+    painter.end();
+    return QCursor(pixmap, kCrosshairRadius, kCrosshairRadius);
+}
+
 QCursor renderMoveCursor(qreal dpr)
 {
     ensureCursorResourcesLoaded();
@@ -119,20 +138,6 @@ QCursor renderMoveCursor(qreal dpr)
     painter.drawPixmap(QRect(QPoint(0, 0), logicalSize), basePixmap);
 
     const QPoint hotspot(logicalSize.width() / 2, logicalSize.height() / 2);
-    return QCursor(pixmap, hotspot.x(), hotspot.y());
-}
-
-QCursor renderSelectionDragCursor(int logicalSize, qreal dpr)
-{
-    // The Windows QPA plugin registers this artwork and hotspot for Qt::ClosedHandCursor.
-    const QPixmap stock(QStringLiteral(":/qt-project.org/windows/cursors/images/closedhandcursor_64.png"));
-    if (stock.isNull()) {
-        return QCursor(Qt::ClosedHandCursor);
-    }
-    const QPoint stockHotspot(20, 24);
-    QPixmap pixmap = stock.scaledToWidth(qRound(logicalSize * dpr), Qt::SmoothTransformation);
-    pixmap.setDevicePixelRatio(dpr);
-    const QPoint hotspot = stockHotspot * (pixmap.deviceIndependentSize().width() / stock.width());
     return QCursor(pixmap, hotspot.x(), hotspot.y());
 }
 }  // namespace
@@ -183,19 +188,9 @@ QCursor CursorStyleCatalog::cursorForStyle(const CursorStyleSpec& spec) const
     return QCursor(Qt::ArrowCursor);
 }
 
-QCursor CursorStyleCatalog::selectionDragCursor(qreal devicePixelRatio) const
+QCursor CursorStyleCatalog::regionSelectionCursor() const
 {
-#ifdef Q_OS_WIN
-    // The fist occupies 29/64 of its canvas. At 50 logical pixels it matches
-    // the roughly 23-pixel-wide move cursor shown before the drag.
-    if (devicePixelRatio > 1.0) {
-        constexpr int kHandCanvasSize = 50;
-        return cachedCustomCursor(QStringLiteral("selectionDrag"), kHandCanvasSize, devicePixelRatio);
-    }
-#else
-    Q_UNUSED(devicePixelRatio)
-#endif
-    return QCursor(Qt::ClosedHandCursor);
+    return cachedCustomCursor(QStringLiteral("regionSelection"), kCrosshairSize, cursorRenderDpr());
 }
 
 QCursor CursorStyleCatalog::mosaicCursor(int size) const
@@ -223,8 +218,8 @@ QCursor CursorStyleCatalog::cachedCustomCursor(const QString& family, int logica
         cursor = renderSquareBrushCursor(clampedSize, dpr);
     } else if (family == QStringLiteral("eraser")) {
         cursor = renderCircleBrushCursor(clampedSize, dpr);
-    } else if (family == QStringLiteral("selectionDrag")) {
-        cursor = renderSelectionDragCursor(clampedSize, dpr);
+    } else if (family == QStringLiteral("regionSelection")) {
+        cursor = renderRegionSelectionCursor(dpr);
     } else {
         cursor = renderMoveCursor(dpr);
     }

@@ -7,7 +7,6 @@
 #include "hotkey/HotkeyManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "settings/AutoLaunchSettingsManager.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/LanguageManager.h"
 #include "settings/OCRSettingsManager.h"
@@ -86,18 +85,6 @@ QVariantList queryRecordingAudioDevices()
     return result;
 }
 
-int blurTypeToUiIndex(AutoBlurSettingsManager::BlurType type)
-{
-    return (type == AutoBlurSettingsManager::BlurType::Gaussian) ? 1 : 0;
-}
-
-AutoBlurSettingsManager::BlurType blurTypeFromUiIndex(int index)
-{
-    return (index == 1)
-        ? AutoBlurSettingsManager::BlurType::Gaussian
-        : AutoBlurSettingsManager::BlurType::Pixelate;
-}
-
 using CursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle;
 
 int cursorCompanionStyleToUiValue(CursorCompanionStyle style)
@@ -114,6 +101,10 @@ CursorCompanionStyle cursorCompanionStyleFromUiValue(int value)
         return CursorCompanionStyle::Magnifier;
     case static_cast<int>(CursorCompanionStyle::Beaver):
         return CursorCompanionStyle::Beaver;
+    case static_cast<int>(CursorCompanionStyle::Rulers):
+        return CursorCompanionStyle::Rulers;
+    case static_cast<int>(CursorCompanionStyle::ColorDot):
+        return CursorCompanionStyle::ColorDot;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }
@@ -137,13 +128,6 @@ const ResettableSetting kResettableSettings[] = {
     {"fullScreenCaptureAction", [] { return QVariant(int(RegionCaptureSettingsManager::kDefaultFullScreenCaptureAction)); }},
     {"cursorCompanionStyle", [] { return QVariant(cursorCompanionStyleToUiValue(RegionCaptureSettingsManager::kDefaultCursorCompanionStyle)); }},
     {"shortcutHintsEnabled", [] { return QVariant(RegionCaptureSettingsManager::kDefaultShortcutHintsEnabled); }},
-    {"blurType", [] { return QVariant(blurTypeToUiIndex(AutoBlurSettingsManager::kDefaultBlurType)); }},
-    {"blurEmail", [] { return QVariant(false); }},
-    {"blurUrl", [] { return QVariant(false); }},
-    {"blurIpv4", [] { return QVariant(false); }},
-    {"blurPhone", [] { return QVariant(false); }},
-    {"blurCard", [] { return QVariant(false); }},
-    {"blurIntensity", [] { return QVariant(AutoBlurSettingsManager::kDefaultBlurIntensity); }},
     // Pin Windows and Library
     {"pinDefaultOpacity", [] { return QVariant(qRound(PinWindowSettingsManager::kDefaultOpacity * 100.0)); }},
     {"pinShowHoverControls", [] { return QVariant(PinWindowSettingsManager::kDefaultShowHoverControls); }},
@@ -411,11 +395,6 @@ void SettingsBackend::loadAllSettings()
     m_fullScreenCaptureAction =
         static_cast<int>(RegionCaptureSettingsManager::instance().fullScreenCaptureAction());
 
-    auto blurOpts = AutoBlurSettingsManager::instance().load();
-    m_sensitiveCategories = blurOpts.sensitiveCategories;
-    m_blurIntensity = blurOpts.blurIntensity;
-    m_blurType = blurTypeToUiIndex(blurOpts.blurType);
-
     auto& pinMgr = PinWindowSettingsManager::instance();
     m_pinDefaultOpacity = qRound(pinMgr.loadDefaultOpacity() * 100.0);
     m_pinOpacityStep = qRound(pinMgr.loadOpacityStep() * 100.0);
@@ -671,7 +650,7 @@ void SettingsBackend::setCursorCompanionStyle(int v)
     v = qBound(
         static_cast<int>(CursorCompanionStyle::None),
         v,
-        static_cast<int>(CursorCompanionStyle::Beaver));
+        static_cast<int>(CursorCompanionStyle::ColorDot));
 
     if (m_cursorCompanionStyle == v) {
         return;
@@ -766,48 +745,6 @@ void SettingsBackend::setFullScreenCaptureAction(int v)
     RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
         static_cast<FullScreenCaptureAction>(v));
     emit fullScreenCaptureActionChanged();
-}
-
-void SettingsBackend::setSensitiveCategory(const QString& category, bool enabled)
-{
-    auto categories = m_sensitiveCategories;
-    categories.removeAll(category);
-    if (enabled)
-        categories.append(category);
-    setSensitiveCategories(categories);
-}
-
-QStringList SettingsBackend::sensitiveCategories() const
-{
-    return m_sensitiveCategories;
-}
-
-void SettingsBackend::setSensitiveCategories(const QStringList& categories)
-{
-    if (m_sensitiveCategories == categories)
-        return;
-    m_sensitiveCategories = categories;
-    AutoBlurSettingsManager::instance().saveSensitiveCategories(categories);
-    emit sensitiveCategoriesChanged();
-}
-
-int SettingsBackend::blurIntensity() const { return m_blurIntensity; }
-void SettingsBackend::setBlurIntensity(int v) {
-    if (m_blurIntensity != v) {
-        m_blurIntensity = v;
-        AutoBlurSettingsManager::instance().saveBlurIntensity(v);
-        emit blurIntensityChanged();
-    }
-}
-
-int SettingsBackend::blurType() const { return m_blurType; }
-void SettingsBackend::setBlurType(int v) {
-    v = qBound(0, v, 1);
-    if (m_blurType != v) {
-        m_blurType = v;
-        AutoBlurSettingsManager::instance().saveBlurType(blurTypeFromUiIndex(v));
-        emit blurTypeChanged();
-    }
 }
 
 int SettingsBackend::pinDefaultOpacity() const { return m_pinDefaultOpacity; }

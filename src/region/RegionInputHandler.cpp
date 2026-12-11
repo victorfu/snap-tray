@@ -13,6 +13,7 @@
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
 #include "cursor/CursorManager.h"
+#include "cursor/CursorStyleCatalog.h"
 #include "tools/ToolManager.h"
 #include "InlineTextEditor.h"
 #include "TransformationGizmo.h"
@@ -135,7 +136,19 @@ void RegionInputHandler::setToolManager(ToolManager* manager)
 
 void RegionInputHandler::setTextEditor(InlineTextEditor* editor)
 {
+    if (m_textEditor) {
+        disconnect(m_textEditor, nullptr, this, nullptr);
+    }
+    releaseTextEditorMoveCursor();
     m_textEditor = editor;
+    if (m_textEditor) {
+        // Enter/Escape end confirm mode without a mouse move, so the Moving
+        // state set while hovering the editor must be released here.
+        connect(m_textEditor, &InlineTextEditor::editingFinished,
+            this, &RegionInputHandler::releaseTextEditorMoveCursor);
+        connect(m_textEditor, &InlineTextEditor::editingCancelled,
+            this, &RegionInputHandler::releaseTextEditorMoveCursor);
+    }
 }
 
 void RegionInputHandler::setTextAnnotationEditor(TextAnnotationEditor* editor)
@@ -376,7 +389,8 @@ void RegionInputHandler::handleMouseMove(QMouseEvent* event)
     if (!m_selectionManager->hasActiveSelection() && !state().isDrawing && m_parentWidget) {
         auto& cm = CursorManager::instance();
         cm.setHoverTargetForWidget(m_parentWidget, HoverTarget::None);
-        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool, Qt::CrossCursor);
+        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool,
+            CursorStyleCatalog::instance().regionSelectionCursor());
     }
 
     // Handle text editor in confirm mode
@@ -803,7 +817,10 @@ void RegionInputHandler::handleRightButtonPress()
         clearSelectionDrag();
         m_selectionManager->clearSelection();
         m_annotationLayer->clear();
-        CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Selecting);
+        // The None selection state already shows the crosshair. Leaving
+        // InputState::Selecting here would make every later hover change
+        // re-push a Selection-context crosshair over the tool cursor.
+        CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
         emit updateRequested();
     }
 }
@@ -821,15 +838,26 @@ bool RegionInputHandler::handleTextEditorMove(const QPoint& pos)
     if (m_textEditor->isEditing() && m_textEditor->isConfirmMode()) {
         m_textEditor->handleMouseMove(pos);
         if (m_textEditor->contains(pos)) {
+            m_textEditorMoveCursorActive = true;
             CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Moving);
         }
         else {
-            CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
+            releaseTextEditorMoveCursor();
         }
         emit updateRequested();
         return true;
     }
+    releaseTextEditorMoveCursor();
     return false;
+}
+
+void RegionInputHandler::releaseTextEditorMoveCursor()
+{
+    if (!m_textEditorMoveCursorActive) {
+        return;
+    }
+    m_textEditorMoveCursorActive = false;
+    CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
 }
 
 
@@ -970,7 +998,7 @@ void RegionInputHandler::handleHoverMove(const QPoint& pos, Qt::MouseButtons but
             return;
         }
 
-        // Check if hovering inside selection for move (displays SizeAllCursor)
+        // Check if hovering inside selection for move (displays the arrow cursor)
         const bool moveHit =
             m_selectionManager->hitTestMove(pos) ||
             (m_isSelectionMoveExtensionAt && m_isSelectionMoveExtensionAt(pos));

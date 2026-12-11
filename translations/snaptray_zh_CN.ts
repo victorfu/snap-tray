@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>电子邮箱地址</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>网址</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>IPv4 地址</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>电话号码</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>支付卡号</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>截图</translation>
@@ -499,44 +479,20 @@
         <translation>海狸</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>标尺</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Color Dot</source>
+        <translation>色点</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>显示快捷键提示</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>自动模糊</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>使用自动模糊时，人脸和文字如何被隐藏。</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>模糊类型</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>像素化</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>高斯</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>模糊强度</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2104,11 +2060,6 @@ Size: %2</source>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>自动检测并模糊人脸和凭证信息</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2766,13 +2717,6 @@ Size: %2</source>
         <translation>已复制到剪贴板</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>请等待自动模糊完成</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2827,26 +2771,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>实时更新（L 停止，P 暂停）</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>运行自动模糊前请先停止实时捕获</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>无法使用人脸检测</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>无法使用检测功能</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>无法为当前图像创建快照</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7035,11 +6959,6 @@ GIF 录制不支持音频。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>请等待自动模糊完成</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7072,41 +6991,6 @@ GIF 录制不支持音频。</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>未找到二维码</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>无法使用人脸检测</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>无法使用检测功能</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>已模糊 %1 张人脸、%2 条凭证</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>已模糊 %1 张人脸</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>已模糊 %1 条凭证</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>未检测到人脸或凭证</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>检测失败</translation>
     </message>
 </context>
 <context>
@@ -9094,39 +8978,6 @@ It may be in use by another application.</source>
     <message>
         <source>Increase text size</source>
         <translation>放大文字</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>确认自动模糊范围</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>选择要遮盖的区域。OCR 可能漏掉敏感文字。</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>区域 %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>已模糊 %1 张人脸、%2 处文字</translation>
-    </message>
-    <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>未检测到人脸或敏感文字</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>应用</translation>
     </message>
 </context>
 <context>

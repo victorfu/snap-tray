@@ -24,15 +24,15 @@ QRect testToolbarRect()
     return QRect(available.topLeft() + QPoint(80, 80), QSize(260, 36));
 }
 
-const QString kAutoBlurButton = QStringLiteral("autoBlurButton");
+const QString kMosaicWidthPresetRow = QStringLiteral("mosaicWidthPresetRow");
 const QString kMarkerTextSnapToggle = QStringLiteral("markerTextSnapToggle");
 const QString kColorPickButton = QStringLiteral("colorPickButton");
 
 } // namespace
 
-// The sub-toolbar draws hover tooltips for its controls (the Auto Blur hint,
-// the eyedropper #305, and the marker's Snap to text toggle #304) in one
-// separate input-transparent window.
+// The sub-toolbar draws hover tooltips for its controls (the eyedropper #305,
+// and the marker's Snap to text toggle #304) in one separate
+// input-transparent window.
 class TestQmlFloatingSubToolbarTooltip : public QObject
 {
     Q_OBJECT
@@ -59,7 +59,7 @@ private slots:
         subToolbar.close();
     }
     void initTestCase();
-    void testAutoBlurHintLifecycle();
+    void testControlTooltipLifecycle();
     void testMarkerTextSnapTooltip();
     void testEyedropperTooltipLifecycle();
     void testControlsShareOneTooltip();
@@ -67,7 +67,6 @@ private slots:
 private:
     static bool tooltipVisible(SnapTray::QmlFloatingSubToolbar& subToolbar);
     static QString tooltipText(SnapTray::QmlFloatingSubToolbar& subToolbar);
-    static bool autoBlurEmphasized(SnapTray::QmlFloatingSubToolbar& subToolbar);
 };
 
 bool TestQmlFloatingSubToolbarTooltip::tooltipVisible(SnapTray::QmlFloatingSubToolbar& subToolbar)
@@ -83,11 +82,6 @@ QString TestQmlFloatingSubToolbarTooltip::tooltipText(SnapTray::QmlFloatingSubTo
         : QString();
 }
 
-bool TestQmlFloatingSubToolbarTooltip::autoBlurEmphasized(SnapTray::QmlFloatingSubToolbar& subToolbar)
-{
-    return subToolbar.m_rootItem->property("autoBlurHintActive").toBool();
-}
-
 void TestQmlFloatingSubToolbarTooltip::initTestCase()
 {
     if (QGuiApplication::screens().isEmpty()) {
@@ -95,7 +89,7 @@ void TestQmlFloatingSubToolbarTooltip::initTestCase()
     }
 }
 
-void TestQmlFloatingSubToolbarTooltip::testAutoBlurHintLifecycle()
+void TestQmlFloatingSubToolbarTooltip::testControlTooltipLifecycle()
 {
     PinToolOptionsViewModel viewModel;
     SnapTray::QmlFloatingSubToolbar subToolbar(&viewModel);
@@ -106,38 +100,36 @@ void TestQmlFloatingSubToolbarTooltip::testAutoBlurHintLifecycle()
     QTRY_VERIFY(subToolbar.isVisible());
     subToolbar.positionBelow(toolbarRect);
 
-    QVERIFY(subToolbar.controlGlobalRect(kAutoBlurButton).isValid());
-    subToolbar.onControlTooltipRequested(kAutoBlurButton, viewModel.autoBlurHintText());
+    const QString text = QStringLiteral("Control tooltip");
+    QVERIFY(subToolbar.controlGlobalRect(kMosaicWidthPresetRow).isValid());
+    subToolbar.onControlTooltipRequested(kMosaicWidthPresetRow, text);
 
     QCOMPARE(subToolbar.m_tooltipControl ? subToolbar.m_tooltipControl->objectName() : QString(),
-             kAutoBlurButton);
-    QVERIFY(autoBlurEmphasized(subToolbar));
+             kMosaicWidthPresetRow);
     QTRY_VERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), viewModel.autoBlurHintText());
+    QCOMPARE(tooltipText(subToolbar), text);
     QVERIFY(subToolbar.m_tooltip.window()->flags().testFlag(Qt::WindowTransparentForInput));
     QVERIFY(subToolbar.m_tooltip.window()->flags().testFlag(Qt::WindowDoesNotAcceptFocus));
 
     subToolbar.positionBelow(toolbarRect.translated(10, 10));
     QVERIFY(subToolbar.m_tooltipControl);
 
-    // Switching tools hides the button under a still pointer: the hint goes too.
+    // Switching tools hides the control under a still pointer: the tooltip goes too.
     viewModel.showLaserPointerOptions();
     QVERIFY(!subToolbar.m_tooltipControl);
-    QVERIFY(!autoBlurEmphasized(subToolbar));
     QVERIFY(!subToolbar.m_tooltip.window()->isVisible());
 
     subToolbar.showForTool(static_cast<int>(ToolId::Mosaic));
     subToolbar.positionBelow(toolbarRect);
-    subToolbar.onControlTooltipRequested(kAutoBlurButton, viewModel.autoBlurHintText());
+    subToolbar.onControlTooltipRequested(kMosaicWidthPresetRow, text);
     QVERIFY(subToolbar.m_tooltipControl);
 
-    subToolbar.onControlTooltipDismissed(kAutoBlurButton);
+    subToolbar.onControlTooltipDismissed(kMosaicWidthPresetRow);
     QVERIFY(!subToolbar.m_tooltipControl);
-    QVERIFY(!autoBlurEmphasized(subToolbar));
 
     // A hidden control cannot ask for a tooltip.
     subToolbar.showForTool(static_cast<int>(ToolId::Pencil));
-    subToolbar.onControlTooltipRequested(kAutoBlurButton, viewModel.autoBlurHintText());
+    subToolbar.onControlTooltipRequested(kMosaicWidthPresetRow, text);
     QVERIFY(!subToolbar.m_tooltipControl);
 
     subToolbar.close();
@@ -170,7 +162,6 @@ void TestQmlFloatingSubToolbarTooltip::testMarkerTextSnapTooltip()
                                       Q_ARG(QString, text)));
 
     QCOMPARE(subToolbar.m_tooltipControl.data(), toggle);
-    QVERIFY(!autoBlurEmphasized(subToolbar));
     QTRY_VERIFY(tooltipVisible(subToolbar));
     QCOMPARE(tooltipText(subToolbar), text);
 
@@ -181,7 +172,7 @@ void TestQmlFloatingSubToolbarTooltip::testMarkerTextSnapTooltip()
     QVERIFY(subToolbar.m_tooltipControl);
 
     // Dismissing another control leaves this tooltip alone.
-    subToolbar.onControlTooltipDismissed(kAutoBlurButton);
+    subToolbar.onControlTooltipDismissed(kColorPickButton);
     QVERIFY(subToolbar.m_tooltipControl);
 
     // Leaving Marker hides the toggle under a still pointer: the tooltip goes too.
@@ -226,7 +217,6 @@ void TestQmlFloatingSubToolbarTooltip::testEyedropperTooltipLifecycle()
     QVERIFY(requestTooltip());
     QTRY_VERIFY(tooltipOverPick());
     QCOMPARE(tooltipText(subToolbar), text);
-    QVERIFY(!autoBlurEmphasized(subToolbar));
 
     // Moving the strip carries the tooltip along with the eyedropper.
     subToolbar.positionBelow(toolbarRect.translated(40, 10));
@@ -265,49 +255,45 @@ void TestQmlFloatingSubToolbarTooltip::testEyedropperTooltipLifecycle()
 void TestQmlFloatingSubToolbarTooltip::testControlsShareOneTooltip()
 {
     PinToolOptionsViewModel viewModel;
+    viewModel.setMarkerTextSnapAvailable(true);
     SnapTray::QmlFloatingSubToolbar subToolbar(&viewModel);
     const QRect toolbarRect = testToolbarRect();
     QVERIFY(toolbarRect.isValid());
 
-    subToolbar.showForTool(static_cast<int>(ToolId::Mosaic));
+    // Marker shows both the eyedropper and the Snap to text toggle.
+    subToolbar.showForTool(static_cast<int>(ToolId::Marker));
     QTRY_VERIFY(subToolbar.isVisible());
     subToolbar.positionBelow(toolbarRect);
 
-    const QString hintText = viewModel.autoBlurHintText();
-    subToolbar.onControlTooltipRequested(kAutoBlurButton, hintText);
-    QVERIFY(autoBlurEmphasized(subToolbar));
+    const QString pickText = QStringLiteral("Pick color from screen (I)");
+    subToolbar.onControlTooltipRequested(kColorPickButton, pickText);
     QTRY_VERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), hintText);
+    QCOMPARE(tooltipText(subToolbar), pickText);
 
-    // Mosaic has no colors: a request for the hidden eyedropper leaves the hint up.
-    subToolbar.onControlTooltipRequested(kColorPickButton,
-                                         QStringLiteral("Pick color from screen (I)"));
-    QCOMPARE(subToolbar.m_tooltipControl->objectName(), kAutoBlurButton);
-    QVERIFY(autoBlurEmphasized(subToolbar));
+    // Marker has no Mosaic presets: a request for the hidden row leaves the tooltip up.
+    subToolbar.onControlTooltipRequested(kMosaicWidthPresetRow, QStringLiteral("Presets"));
+    QCOMPARE(subToolbar.m_tooltipControl->objectName(), kColorPickButton);
     QVERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), hintText);
+    QCOMPARE(tooltipText(subToolbar), pickText);
 
-    // Another visible control takes over, without hiding the tooltip, and drops
-    // the hint's emphasis...
-    const QString presets = QStringLiteral("mosaicWidthPresetRow");
-    const QString controlText = QStringLiteral("Control tooltip");
-    subToolbar.onControlTooltipRequested(presets, controlText);
-    QVERIFY(!autoBlurEmphasized(subToolbar));
+    // Another visible control takes over without hiding the tooltip...
+    const QString snapText = QStringLiteral("Control tooltip");
+    subToolbar.onControlTooltipRequested(kMarkerTextSnapToggle, snapText);
+    QCOMPARE(subToolbar.m_tooltipControl->objectName(), kMarkerTextSnapToggle);
     QVERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), controlText);
-    // ...and the Auto Blur button's hover exit leaves it alone.
-    subToolbar.onControlTooltipDismissed(kAutoBlurButton);
+    QCOMPARE(tooltipText(subToolbar), snapText);
+    // ...and the eyedropper's hover exit leaves it alone.
+    subToolbar.onControlTooltipDismissed(kColorPickButton);
     QVERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), controlText);
+    QCOMPARE(tooltipText(subToolbar), snapText);
 
-    // The hint takes over again, and a late dismissal of the other control leaves it up.
-    subToolbar.onControlTooltipRequested(kAutoBlurButton, hintText);
-    QVERIFY(autoBlurEmphasized(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), hintText);
-    subToolbar.onControlTooltipDismissed(presets);
-    QVERIFY(autoBlurEmphasized(subToolbar));
+    // The eyedropper takes over again, and a late dismissal of the toggle leaves it up.
+    subToolbar.onControlTooltipRequested(kColorPickButton, pickText);
+    QCOMPARE(tooltipText(subToolbar), pickText);
+    subToolbar.onControlTooltipDismissed(kMarkerTextSnapToggle);
+    QCOMPARE(subToolbar.m_tooltipControl->objectName(), kColorPickButton);
     QVERIFY(tooltipVisible(subToolbar));
-    QCOMPARE(tooltipText(subToolbar), hintText);
+    QCOMPARE(tooltipText(subToolbar), pickText);
 
     subToolbar.close();
 }

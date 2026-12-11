@@ -28,7 +28,6 @@ private slots:
     void testHotkeyConflictGuidanceTranslatedForAllLocales();
     void testRememberLastFolderTranslatedForAllLocales();
     void testTaskSettingsAndBeautifyTranslatedForAllLocales();
-    void testAutoBlurHintTranslatedForAllLocales();
     void testStyleStripNamesTranslatedForAllLocales();
     void testCropDraftControlsTranslatedForAllLocales();
     void testImageExportTranslatedForAllLocales();
@@ -244,8 +243,9 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
     // contexts, and the new page names and Beautify strings are translated.
     const QList<QPair<QByteArray, QByteArray>> messages = {
         {"CaptureSettings", "Cursor companion"},
+        {"CaptureSettings", "Rulers"},
+        {"CaptureSettings", "Color Dot"},
         {"CaptureSettings", "After full screen capture"},
-        {"CaptureSettings", "Auto Blur"},
         {"PinWindowSettings", "Default opacity"},
         {"PinWindowSettings", "Show controls on hover"},
         {"PinWindowSettings", "Pin Windows"},
@@ -296,35 +296,6 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
                                         .arg(qmFile, QStringLiteral("%1"), QString::fromUtf8(source))));
             }
         }
-    }
-}
-
-void tst_QmlTranslations::testAutoBlurHintTranslatedForAllLocales()
-{
-    const QByteArray context = "PinToolOptionsViewModel";
-    const QByteArray source = "Automatically detect and blur faces and credentials";
-
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        const QString translated = translator.translate(context.constData(),
-                                                        source.constData());
-        QVERIFY2(!translated.isEmpty(),
-                 qPrintable(QStringLiteral("%1 is missing the auto-blur hint")
-                                .arg(qmFile)));
-        QVERIFY2(translated != QString::fromUtf8(source),
-                 qPrintable(QStringLiteral("%1 fell back to English for the auto-blur hint")
-                                .arg(qmFile)));
     }
 }
 

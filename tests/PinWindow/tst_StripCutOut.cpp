@@ -719,12 +719,6 @@ void TestPinWindowStripCutOut::liveUpdateIsRefused()
     QCOMPARE(argb(window.m_originalPixmap.toImage()), argb(source.toImage()));
     QVERIFY(!window.canUndoCrop());
     window.m_isLiveMode = false;
-
-    // A redaction pass still running would place its results on the old image.
-    window.m_autoBlurInProgress = true;
-    QVERIFY(!window.applyStrip(strip(Axis::Rows, Operation::Remove, 60, 90)));
-    QCOMPARE(window.size(), QSize(300, 240));
-    window.m_autoBlurInProgress = false;
     QVERIFY(window.applyStrip(strip(Axis::Rows, Operation::Remove, 60, 90)));
 }
 

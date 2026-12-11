@@ -6,9 +6,22 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
+### Added
+
+- New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.
+- New `Color Dot` cursor companion, now the default for Region Capture: a small glass chip beside the cursor shows a swatch of the pixel color under it, and grows to show the hex value when the cursor rests. Choose Rulers, Magnifier, Beaver, or Off in Settings instead.
+- With the Color Dot, press `Shift` to switch its label between HEX and RGB, and press `C` before selecting a region to copy the value it shows, as with the Magnifier.
+
 ### Changed
 
 - Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.
+- Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.
+- Auto Blur has been removed, together with its face detection, sensitive-text detection, review dialog, and settings in Settings > Capture. To hide faces or sensitive text, use the Mosaic tool.
+- SnapTray no longer bundles OpenCV, which makes the app smaller and faster to build. The Mosaic tool's Blur mode keeps the same look.
+
+### Fixed
+
+- In Region Capture, the move cursor no longer stays on screen after you finish a text box with `Enter` or `Esc`, and drawing tools keep their own cursor after a right-click starts a new selection.
 
 ## [1.0.74] - 2026-11-21
 

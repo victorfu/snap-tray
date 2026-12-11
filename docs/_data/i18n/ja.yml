@@ -29,7 +29,7 @@ hero:
     - ルーペ精度付きの範囲キャプチャ
     - スクリーンキャンバス＋豊富な注釈ツール
     - macOS、Windows、Ubuntu 22.04 X11 での MP4 / GIF / WebP 録画
-    - macOS/Windows での OCR（文字認識）、自動ぼかし、透かし、ピン留めウィンドウ
+    - macOS/Windows での OCR（文字認識）、QR スキャン、透かし、ピン留めウィンドウ
 
 features:
   eyebrow: 機能一覧
@@ -49,8 +49,8 @@ features:
       title: 豊富なツール群
       body: 矢印、ペン、マーカー、図形、テキスト、モザイク、ステップバッジ、絵文字スタンプ。
     - kind: Automation
-      title: OCR（文字認識）＋自動ぼかし
-      body: macOS/Windows でテキストを抽出し、機密性の高い顔や認証情報を自動でマスクして安全に共有できます。
+      title: OCR（文字認識）＋QR スキャン
+      body: macOS/Windows でテキストを抽出し、キャプチャから直接 QR コードを読み取れます。
     - kind: Detection
       title: ウィンドウ検出
       body: ウィンドウ範囲を手動でドラッグせずに素早く選択できます。
@@ -126,7 +126,7 @@ faq:
     - q: SnapTray は無料ですか？
       a: はい、SnapTray は MIT ライセンスの下で完全に無料かつオープンソースです。広告、サブスクリプション、隠れたコストは一切ありません。
     - q: SnapTray と Snipping Tool の違いは何ですか？
-      a: SnapTray は基本的な画面キャプチャを超えた機能を提供します。画面上の注釈ツール、常時表示の参照用ピン留めウィンドウ、スクリーンキャンバスモード、QR コードスキャン、自動化のためのフル CLI を搭載。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
+      a: SnapTray は基本的な画面キャプチャを超えた機能を提供します。画面上の注釈ツール、常時表示の参照用ピン留めウィンドウ、スクリーンキャンバスモード、QR コードスキャン、自動化のためのフル CLI を搭載。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR は macOS と Windows で利用できます。
 
 footer:
   product_title: SnapTray
@@ -223,8 +223,6 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR テキスト抽出（macOS/Windows のみ）
         values: [true, false, false, true]
-      - feature: 自動ぼかし（顔・認証情報）
-        values: [true, false, false, false]
       - feature: CLI 自動化
         values: [true, false, false, true]
       - feature: クロスプラットフォーム（macOS + Windows + Linux beta）
@@ -264,9 +262,9 @@ landing_screenshot_tool:
       - q: SnapTray は無料ですか？
         a: はい。SnapTray は MIT ライセンスの下で完全に無料かつオープンソースです。広告、サブスクリプション、アカウント登録、隠れたコストは一切ありません。
       - q: SnapTray と Snipping Tool の違いは何ですか？
-        a: Snipping Tool は最小限の注釈機能しか持たない基本的なキャプチャを提供します。SnapTray はルーペ、矢印や図形、テキスト、ステップバッジ、モザイクのほか、ピン留め、CLI 自動化、画面録画に対応しています。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
+        a: Snipping Tool は最小限の注釈機能しか持たない基本的なキャプチャを提供します。SnapTray はルーペ、矢印や図形、テキスト、ステップバッジ、モザイクのほか、ピン留め、CLI 自動化、画面録画に対応しています。OCR は macOS と Windows で利用できます。
       - q: SnapTray と Lightshot の違いは何ですか？
-        a: Lightshot はクイックキャプチャとシンプルな注釈を提供しますが、ピン留めウィンドウと CLI サポートが欠けています。SnapTray はピン留め、CLI、画面録画を備えた無料のオープンソースツールで、オフラインで利用できます。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
+        a: Lightshot はクイックキャプチャとシンプルな注釈を提供しますが、ピン留めウィンドウと CLI サポートが欠けています。SnapTray はピン留め、CLI、画面録画を備えた無料のオープンソースツールで、オフラインで利用できます。OCR は macOS と Windows で利用できます。
       - q: SnapTray はどのプラットフォームをサポートしていますか？
         a: SnapTray は macOS 14+（Apple Silicon）、Windows 10+（x64）、Ubuntu 22.04 X11 AppImage beta をサポートしています。音声付きの MP4 を録画したり、音声なしの GIF や WebP を書き出したりできます。OCR は macOS と Windows で利用できます。Wayland セッションは非対応です。
       - q: スクリプトでスクリーンショットを自動化できますか？
@@ -332,8 +330,6 @@ landing_mac:
         values: [true, false, false, true]
       - feature: OCR テキスト抽出（Mac）
         values: [true, false, true, true]
-      - feature: 自動ぼかし
-        values: [true, false, false, true]
       - feature: CLI 自動化
         values: [true, false, false, false]
       - feature: 無料かつオープンソース
@@ -363,7 +359,7 @@ landing_mac:
       - q: SnapTray で Mac の画面を録画できますか？
         a: はい。SnapTray はフルスクリーンを音声付きで MP4 に録画するか、無音クリップ用に GIF/WebP にエクスポートします。システム音声のキャプチャには macOS 13+ または BlackHole などの仮想オーディオデバイスが必要です。
       - q: SnapTray は Shottr より優れていますか？
-        a: "Shottr は高速で軽量ですが、画面録画、ピン留めウィンドウ、CLI 自動化が欠けています。SnapTray はこれらすべてに加えて自動ぼかし、透かし、クロスプラットフォームサポートを提供しながら、無料でオープンソースです。"
+        a: "Shottr は高速で軽量ですが、画面録画、ピン留めウィンドウ、CLI 自動化が欠けています。SnapTray はこれらすべてに加えて透かし、クロスプラットフォームサポートを提供しながら、無料でオープンソースです。"
   cta:
     eyebrow: さっそく始めよう
     title: macOS 向け SnapTray をダウンロード
@@ -425,8 +421,6 @@ landing_windows:
         values: [true, false, true, false]
       - feature: OCR テキスト抽出（Windows）
         values: [true, false, true, false]
-      - feature: 自動ぼかし
-        values: [true, false, false, false]
       - feature: CLI 自動化
         values: [true, false, true, false]
       - feature: クロスプラットフォーム
@@ -456,7 +450,7 @@ landing_windows:
       - q: SnapTray と ShareX の違いは何ですか？
         a: ShareX は数百の設定を持つ強力ですが複雑なツールです。SnapTray は速度とシンプルさに特化しています。トレイネイティブな起動、クリーンな注釈ツール、ピン留めウィンドウ、クロスプラットフォームサポート。どちらも無料でオープンソースです。
       - q: SnapTray と Greenshot の違いは何ですか？
-        a: Greenshot は基本的なキャプチャと注釈を提供しますが、画面録画、ピン留めウィンドウ、OCR、自動ぼかし、CLI 自動化が欠けています。SnapTray は macOS、Windows、Ubuntu 22.04 X11 でピン留め、CLI 自動化、画面録画に対応しています。OCR と機密テキストの自動ぼかしは macOS と Windows で利用できます。
+        a: Greenshot は基本的なキャプチャと注釈を提供しますが、画面録画、ピン留めウィンドウ、OCR、CLI 自動化が欠けています。SnapTray は macOS、Windows、Ubuntu 22.04 X11 でピン留め、CLI 自動化、画面録画に対応しています。OCR は macOS と Windows で利用できます。
       - q: SnapTray をスクリプトや自動化で使えますか？
         a: "はい。SnapTray にはフル CLI が含まれています: snaptray full、snaptray screen、snaptray region、snaptray gui、snaptray canvas、snaptray pin、snaptray config。PowerShell スクリプト、バッチファイル、CI パイプラインに統合できます。"
   cta:

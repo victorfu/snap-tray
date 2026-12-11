@@ -82,7 +82,7 @@ bool PinToolOptionsViewModel::hasContent() const
 {
     return m_showColor || m_showWidth || m_showText ||
            m_showArrowStyle || m_showLineStyle || m_showShape ||
-           m_showSize || m_showAutoBlur || m_showCrop || m_showCutOut || m_showMeasure;
+           m_showSize || m_showCrop || m_showCutOut || m_showMeasure;
 }
 
 void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
@@ -91,8 +91,7 @@ void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
                                                      bool showArrowStyle,
                                                      bool showLineStyle,
                                                      bool showShape,
-                                                     bool showSize,
-                                                     bool showAutoBlur)
+                                                     bool showSize)
 {
     m_showColor = showColor;
     m_showWidth = showWidth;
@@ -101,7 +100,6 @@ void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
     m_showLineStyle = showLineStyle;
     m_showShape = showShape;
     m_showSize = showSize;
-    m_showAutoBlur = showAutoBlur;
     // Only showForTool() turns the crop section on.
     const bool hadToolLabel = m_showCrop || m_showCutOut || m_showMeasure;
     m_showCrop = false;
@@ -125,14 +123,14 @@ void PinToolOptionsViewModel::clearSections()
 {
     setActiveTool(ToolId::Count);
     setShowingEmojiPicker(false);
-    applySectionVisibility(false, false, false, false, false, false, false, false);
+    applySectionVisibility(false, false, false, false, false, false, false);
 }
 
 void PinToolOptionsViewModel::showLaserPointerOptions()
 {
     setActiveTool(ToolId::Selection);
     setShowingEmojiPicker(false);
-    applySectionVisibility(true, true, false, false, false, false, false, false);
+    applySectionVisibility(true, true, false, false, false, false, false);
 }
 
 // ── Section configuration ──
@@ -151,7 +149,7 @@ void PinToolOptionsViewModel::showForTool(int toolId)
         setActiveTool(id);
         setShowingEmojiPicker(false);
         applySectionVisibility(false, false, false, false,
-                               false, false, false, false);
+                               false, false, false);
         setShowingEmojiPicker(true);
         emit emojiPickerRequested();
         return;
@@ -168,8 +166,7 @@ void PinToolOptionsViewModel::showForTool(int toolId)
                            config.showArrowStyleSection,
                            config.showLineStyleSection,
                            config.showShapeSection,
-                           config.showSizeSection,
-                           config.showAutoBlurSection);
+                           config.showSizeSection);
     if (config.showCropSection || config.showCutOutSection || config.showMeasureSection) {
         m_showCrop = config.showCropSection;
         m_showCutOut = config.showCutOutSection;
@@ -375,11 +372,6 @@ void PinToolOptionsViewModel::handleCropCancel()
     emit cropCancelRequested();
 }
 
-QString PinToolOptionsViewModel::autoBlurHintText() const
-{
-    return tr("Automatically detect and blur faces and credentials");
-}
-
 QString PinToolOptionsViewModel::arrowStyleLabel() const
 {
     return AnnotationStyleLabels::arrowStyle(static_cast<LineEndStyle>(m_arrowStyle));
@@ -486,22 +478,6 @@ void PinToolOptionsViewModel::setStepBadgeSize(int size)
     if (m_stepBadgeSize != size) {
         m_stepBadgeSize = size;
         emit stepBadgeSizeChanged();
-    }
-}
-
-void PinToolOptionsViewModel::setAutoBlurEnabled(bool value)
-{
-    if (m_autoBlurEnabled != value) {
-        m_autoBlurEnabled = value;
-        emit autoBlurEnabledChanged();
-    }
-}
-
-void PinToolOptionsViewModel::setAutoBlurProcessing(bool value)
-{
-    if (m_autoBlurProcessing != value) {
-        m_autoBlurProcessing = value;
-        emit autoBlurProcessingChanged();
     }
 }
 
@@ -756,11 +732,6 @@ void PinToolOptionsViewModel::handleStepBadgeSizeSelected(int size)
     emit stepBadgeSizeSelected(size);
 }
 
-void PinToolOptionsViewModel::handleAutoBlurClicked()
-{
-    emit autoBlurRequested();
-}
-
 void PinToolOptionsViewModel::handleEmojiPickerRequested()
 {
     emit emojiPickerRequested();
@@ -869,7 +840,7 @@ void PinToolOptionsViewModel::showSelectionValues(const AnnotationStyleValues& v
                            m_fontSize, m_fontFamily, m_arrowStyle, m_lineStyle, m_shapeType,
                            m_shapeFillMode,
                            {m_showColor, m_showWidth, m_showText, m_showArrowStyle,
-                            m_showLineStyle, m_showShape, m_showSize, m_showAutoBlur},
+                            m_showLineStyle, m_showShape, m_showSize},
                            m_activeToolId};
     }
     const bool changed = targetChangedAnyway || !m_editingSelection
@@ -896,7 +867,7 @@ void PinToolOptionsViewModel::showSelectionValues(const AnnotationStyleValues& v
     }
     setShowingEmojiPicker(false);
     applySectionVisibility(sections.color, sections.width, sections.text, sections.arrowStyle,
-                           sections.lineStyle, sections.shape, false, false);
+                           sections.lineStyle, sections.shape, false);
     if (changed) emit targetChanged();
 }
 
@@ -921,7 +892,7 @@ void PinToolOptionsViewModel::clearSelectionTarget()
     setShapeType(d.shapeType);
     setShapeFillMode(d.shapeFillMode);
     applySectionVisibility(d.sections[0], d.sections[1], d.sections[2], d.sections[3],
-                           d.sections[4], d.sections[5], d.sections[6], d.sections[7]);
+                           d.sections[4], d.sections[5], d.sections[6]);
     emit targetChanged();
 }
 

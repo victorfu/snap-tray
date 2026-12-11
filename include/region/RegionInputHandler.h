@@ -120,6 +120,7 @@ private:
 
     // Mouse move helpers
     bool handleTextEditorMove(const QPoint& pos);
+    void releaseTextEditorMoveCursor();
     bool handleEmojiStickerMove(const QPoint& pos);
     bool handleArrowAnnotationMove(const QPoint& pos);
     void handleWindowDetectionMove(const QPoint& pos);
@@ -171,6 +172,8 @@ private:
     AnnotationSelectionController* m_multiSelection = nullptr;
     ToolManager* m_toolManager = nullptr;
     InlineTextEditor* m_textEditor = nullptr;
+    // True while hovering a confirm-mode text editor set InputState::Moving.
+    bool m_textEditorMoveCursorActive = false;
     TextAnnotationEditor* m_textAnnotationEditor = nullptr;
     UpdateThrottler* m_updateThrottler = nullptr;
     QWidget* m_parentWidget = nullptr;

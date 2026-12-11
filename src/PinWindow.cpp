@@ -45,9 +45,6 @@
 #include "annotations/EmojiStickerAnnotation.h"
 #include "annotations/MosaicStroke.h"
 #include "annotations/MosaicRectAnnotation.h"
-#include "detection/AutoBlurManager.h"
-#include "detection/CredentialDetector.h"
-#include "qml/RedactionReview.h"
 #include "tools/ToolManager.h"
 #include "tools/ToolRepaintHelper.h"
 #include "tools/handlers/EmojiStickerToolHandler.h"
@@ -57,7 +54,6 @@
 #include "tools/handlers/MeasureToolHandler.h"
 #include "pinwindow/ImageStripTransform.h"
 #include "settings/AnnotationSettingsManager.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "settings/BeautifySettingsManager.h"
@@ -666,12 +662,8 @@ PinWindow::PinWindow(const QPixmap& screenshot,
 
 PinWindow::~PinWindow()
 {
-    SnapTray::abandonRedactionReview(m_redactionReview);
     m_isDestructing = true;
 
-    if (m_autoBlurWatcher) {
-        m_autoBlurWatcher->waitForFinished();
-    }
     // A save still being written when the pin closes is finished, not
     // abandoned, and still reported (#353).
     if (m_exportRunner) {
@@ -1150,7 +1142,6 @@ void PinWindow::onResizeFinished()
 {
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
-        invalidateAutoBlurRequest();
         // Perform high-quality scaling after resize is complete
         m_displayPixmap = buildDisplayPixmap(size(), Qt::SmoothTransformation);
         refreshMosaicSources();
@@ -1217,7 +1208,6 @@ void PinWindow::updateSize(bool liveFrame)
 {
     // The Export dialog holds a snapshot of the image as it was composed.
     closeStaleImageExport();
-    invalidateAutoBlurRequest();
     const QSize transformedLogicalSize = transformedContentLogicalSize();
     QSize newLogicalSize = (transformedLogicalSize * m_zoomLevel).expandedTo(QSize(1, 1));
 
@@ -1886,7 +1876,7 @@ void PinWindow::saveToFile()
         return;
     }
     QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
-    if (!ensureAutoBlurReadyForExport() || rejectIfExportInProgress()) {
+    if (rejectIfExportInProgress()) {
         return;
     }
 
@@ -1967,9 +1957,6 @@ void PinWindow::saveToFile()
 
 void PinWindow::exportImage()
 {
-    if (!ensureAutoBlurReadyForExport()) {
-        return;
-    }
     openImageExport(getExportPixmapWithAnnotations());
 }
 
@@ -2024,10 +2011,6 @@ SnapTray::ImageExportDialogController* PinWindow::imageExportController()
 
 void PinWindow::copyToClipboard()
 {
-    if (!ensureAutoBlurReadyForExport()) {
-        return;
-    }
-
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
     if (pixmapToCopy.isNull()) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
@@ -2053,18 +2036,6 @@ void PinWindow::copyToClipboard()
                 success ? SnapTray::QmlToast::Level::Success : SnapTray::QmlToast::Level::Error,
                 success ? tr("Copied to clipboard") : PlatformFeatures::clipboardErrorMessage(result));
         });
-}
-
-bool PinWindow::ensureAutoBlurReadyForExport()
-{
-    // Auto-blur applies redaction annotations asynchronously; exporting now can
-    // capture an unredacted snapshot before those annotations are added.
-    if (!m_autoBlurInProgress) {
-        return true;
-    }
-
-    m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Please wait for auto-blur to finish"));
-    return false;
 }
 
 namespace {
@@ -2104,12 +2075,6 @@ QString PinWindow::backgroundRemovalBlocker() const
 {
     if (m_isLiveMode) {
         return tr("Stop Live Update before removing the background");
-    }
-    // Auto-blur places its redactions asynchronously for the current image,
-    // and replacing the image discards a pass still running. Checked again
-    // when the result arrives: auto-blur may start while the worker runs.
-    if (m_autoBlurInProgress) {
-        return tr("Please wait for auto-blur to finish");
     }
     // While an erase, a drag or a new stroke is open the history cannot take
     // a new step; a mosaic still being drawn holds the old pixels and would
@@ -2283,8 +2248,7 @@ OCRManager* PinWindow::ensureOCRManager()
 
 bool PinWindow::hasSpinnerTask() const
 {
-    return m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress
-        || m_backgroundRemovalInProgress;
+    return m_ocrInProgress || m_qrCodeInProgress || m_backgroundRemovalInProgress;
 }
 
 void PinWindow::updateLoadingSpinnerState()
@@ -2300,27 +2264,10 @@ void PinWindow::updateLoadingSpinnerState()
     }
 }
 
-void PinWindow::updateToolbarAutoBlurState()
-{
-    if (m_toolbar) {
-        m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
-    }
-}
-
-void PinWindow::invalidateAutoBlurRequest()
-{
-    ++m_autoBlurContentGeneration;
-}
-
-bool PinWindow::isAutoBlurRequestCurrent(quint64 generation) const
-{
-    return generation == m_autoBlurContentGeneration;
-}
-
-QPixmap PinWindow::buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
-                                                 int rotationAngle,
-                                                 bool flipHorizontal,
-                                                 bool flipVertical)
+QPixmap PinWindow::buildUnorientedDisplaySource(const QPixmap& displayPixmap,
+                                                int rotationAngle,
+                                                bool flipHorizontal,
+                                                bool flipVertical)
 {
     if (displayPixmap.isNull() ||
         (rotationAngle == 0 && !flipHorizontal && !flipVertical)) {
@@ -2337,42 +2284,6 @@ QPixmap PinWindow::buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
     QPixmap annotationSource = displayPixmap.transformed(inverse, Qt::SmoothTransformation);
     annotationSource.setDevicePixelRatio(displayPixmap.devicePixelRatio());
     return annotationSource;
-}
-
-QRect PinWindow::mapAutoBlurDetectionRect(const QRect& physicalRect,
-                                          qreal devicePixelRatio,
-                                          const QSize& displayLogicalSize,
-                                          const QSize& annotationLogicalSize,
-                                          int rotationAngle,
-                                          bool flipHorizontal,
-                                          bool flipVertical)
-{
-    if (physicalRect.isEmpty() || displayLogicalSize.isEmpty() ||
-        annotationLogicalSize.isEmpty()) {
-        return {};
-    }
-
-    const qreal dpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
-    const QRectF displayRect(
-        physicalRect.x() / dpr,
-        physicalRect.y() / dpr,
-        physicalRect.width() / dpr,
-        physicalRect.height() / dpr);
-
-    bool invertible = false;
-    const QTransform displayToAnnotation = buildPinWindowTransform(
-        QRectF(QPointF(0.0, 0.0), QSizeF(displayLogicalSize)),
-        rotationAngle,
-        flipHorizontal,
-        flipVertical).inverted(&invertible);
-    if (!invertible) {
-        return {};
-    }
-
-    const QRect mapped = displayToAnnotation.mapRect(displayRect)
-                             .normalized()
-                             .toAlignedRect();
-    return mapped.intersected(QRect(QPoint(0, 0), annotationLogicalSize));
 }
 
 void PinWindow::performOCR()
@@ -2992,7 +2903,7 @@ void PinWindow::paintEvent(QPaintEvent* event)
     // Draw watermark
     WatermarkRenderer::render(painter, pixmapRect, m_watermarkSettings);
 
-    // Draw loading spinner while OCR, QR, auto-blur or background removal runs
+    // Draw loading spinner while OCR, QR or background removal runs
     if (hasSpinnerTask()) {
         QPoint center = pixmapRect.center();
         m_loadingSpinner->draw(painter, center);
@@ -3547,7 +3458,6 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
         // Use FastTransformation during resize for responsiveness.
         // Rebuild mosaic sources and annotation caches only when resize finishes.
-        invalidateAutoBlurRequest();
         m_displayPixmap = buildDisplayPixmap(newSize, Qt::FastTransformation);
 
         // Schedule high-quality update after resize ends
@@ -4248,8 +4158,6 @@ void PinWindow::closeEvent(QCloseEvent* event)
         event->ignore();
         return;
     }
-    SnapTray::abandonRedactionReview(m_redactionReview);
-    invalidateAutoBlurRequest();
     if (m_colorPickOverlay) {
         m_colorPickOverlay->cancel();
     }
@@ -4333,7 +4241,7 @@ void PinWindow::refreshMosaicSources(bool liveFrame)
     } else {
         // Tool points are in zoomed, unrotated display coordinates. Full updates
         // also preserve fractional crop boundaries and display smoothing.
-        source = buildAutoBlurAnnotationSource(
+        source = buildUnorientedDisplaySource(
             m_displayPixmap, m_rotationAngle, m_flipHorizontal, m_flipVertical);
     }
     m_sharedSourcePixmap = std::make_shared<const QPixmap>(source);
@@ -4460,7 +4368,6 @@ void PinWindow::initializeAnnotationComponents()
     // Initialize QML toolbar (separate floating QQuickView window)
     m_toolbar = std::make_unique<SnapTray::QmlWindowedToolbar>(nullptr);
     m_toolbar->viewModel()->setOCRAvailable(PlatformFeatures::instance().isOCRAvailable());
-    m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
@@ -4610,8 +4517,6 @@ void PinWindow::initializeAnnotationComponents()
         this, [this](int mode) { onShapeFillModeChanged(static_cast<ShapeFillMode>(mode)); });
     connect(optionsVM, &PinToolOptionsViewModel::stepBadgeSizeSelected,
         this, [this](int size) { onStepBadgeSizeChanged(static_cast<StepBadgeSize>(size)); });
-    connect(optionsVM, &PinToolOptionsViewModel::autoBlurRequested,
-        this, &PinWindow::onAutoBlurRequested);
     connect(m_subToolbar.get(), &SnapTray::QmlFloatingSubToolbar::emojiPickerRequested,
         this, [this]() { showEmojiPickerPopup(); });
 
@@ -4722,7 +4627,6 @@ void PinWindow::showToolbar()
         this, &PinWindow::hideToolbarPreservingToolState, Qt::UniqueConnection);
 
     updateUndoRedoState();
-    m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
     m_toolbar->show();
 
     m_toolbarVisible = m_toolbar->isVisible();
@@ -5325,10 +5229,6 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("This strip cannot be applied"));
         return false;
     }
-    // Auto-blur adds redactions asynchronously, placed for the current image.
-    if (!ensureAutoBlurReadyForExport()) {
-        return false;
-    }
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
@@ -5350,7 +5250,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         static_cast<qreal>(rows ? toolImageSize.height() : toolImageSize.width()) / gridExtent;
     // Pixels after the strip, and the annotations on them, must move by a
     // whole number of view units. A fraction would be rounded differently by
-    // each annotation type and add up strip after strip, until a redaction no
+    // each annotation type and add up strip after strip, until a mosaic no
     // longer covers what it hides.
     qreal dprForStep = m_originalPixmap.devicePixelRatio();
     if (dprForStep <= 0.0) dprForStep = 1.0;
@@ -5372,7 +5272,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
     };
 
     // A visible annotation touching the strip cannot simply be moved: a
-    // redaction would stop covering what it hides, a stroke would be joined
+    // mosaic would stop covering what it hides, a stroke would be joined
     // across the gap. Refuse instead of guessing.
     if (m_annotationLayer) {
         for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
@@ -5475,7 +5375,6 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         newSampleRect.setWidth(previousSampleRect.width() + signedLength);
     }
 
-    invalidateAutoBlurRequest();
     m_originalPixmap = newPixmap;
     setContentLogicalSize(newLogicalSize);
     setSourceSampleRect(newSampleRect);
@@ -6132,7 +6031,6 @@ QPixmap PinWindow::getExportPixmapWithAnnotations() const
 
 PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
 {
-    if (m_autoBlurInProgress) return {};
     const qreal dpr = m_originalPixmap.devicePixelRatio();
     QSize logicalSize = transformedContentLogicalSize();
     if (isRegionLayoutMode()) {
@@ -6745,323 +6643,6 @@ void PinWindow::onFontFamilySelected(const QString& family)
     }
 }
 
-void PinWindow::reviewAutoBlurCandidates(quint64 generation, const QImage& image, const QVector<QRect>& faces,
-                                        const QVector<QRect>& text, const QString& warning, ApplyRedactions apply)
-{
-    const auto clearProgress = [this] {
-        m_autoBlurInProgress = false;
-        updateToolbarAutoBlurState();
-        updateLoadingSpinnerState();
-        update();
-    };
-    m_redactionReview = SnapTray::reviewRedactions(this, image, faces, text,
-        [this, generation, clearProgress, apply](bool accepted, QVector<QRect> chosenFaces, QVector<QRect> chosenText) {
-            if (!accepted || (chosenFaces.isEmpty() && chosenText.isEmpty())) {
-                clearProgress();
-                return;
-            }
-            if (!isAutoBlurRequestCurrent(generation)) {
-                clearProgress();
-                m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Image changed; auto-blur result discarded"));
-                return;
-            }
-            apply(std::move(chosenFaces), std::move(chosenText));
-        }, warning);
-    if (!m_redactionReview) {
-        clearProgress();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Detection failed"));
-        return;
-    }
-    m_redactionReview->showCenteredOnScreen(screen());
-}
-
-void PinWindow::onAutoBlurRequested()
-{
-    if (m_autoBlurInProgress) {
-        return;
-    }
-
-    if (m_isLiveMode) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Info,
-            tr("Stop live capture before running auto-blur"));
-        return;
-    }
-
-    // Lazy initialize AutoBlurManager
-    if (!m_autoBlurManager) {
-        m_autoBlurManager = new AutoBlurManager(this);
-    }
-
-    m_autoBlurInProgress = true;
-    updateToolbarAutoBlurState();
-    updateLoadingSpinnerState();
-    update();
-
-    // Reload latest settings before detection
-    m_autoBlurManager->setOptions(AutoBlurSettingsManager::instance().load());
-    const auto options = m_autoBlurManager->options();
-    const bool wantsFaceDetection = options.detectFaces;
-    bool runFaceDetection = false;
-    if (wantsFaceDetection) {
-        runFaceDetection = m_autoBlurManager->isInitialized() || m_autoBlurManager->initialize();
-    }
-    const QString faceUnavailableError =
-        (wantsFaceDetection && !runFaceDetection) ? tr("Face detection unavailable") : QString();
-
-    OCRManager* ocrManager = ensureOCRManager();
-    const bool runCredentialDetection = (ocrManager != nullptr);
-
-    if (!runFaceDetection && !runCredentialDetection) {
-        m_autoBlurInProgress = false;
-        updateToolbarAutoBlurState();
-        updateLoadingSpinnerState();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            faceUnavailableError.isEmpty() ? tr("Detection unavailable") : faceUnavailableError);
-        return;
-    }
-
-    // Capture the exact source snapshot used for detection.
-    // Annotation source and coordinate conversion must use the same snapshot.
-    QPixmap detectionPixmap = m_displayPixmap;
-    QImage image = detectionPixmap.toImage();
-    const QSize imageSize = image.size();
-    qreal dpr = detectionPixmap.devicePixelRatio();
-    if (dpr <= 0.0) {
-        dpr = 1.0;
-    }
-
-    const quint64 requestGeneration = m_autoBlurContentGeneration;
-    const int requestRotationAngle = m_rotationAngle;
-    const bool requestFlipHorizontal = m_flipHorizontal;
-    const bool requestFlipVertical = m_flipVertical;
-    const QSize displayLogicalSize = logicalSizeFromPixmap(detectionPixmap);
-    const QPixmap annotationSource = buildAutoBlurAnnotationSource(
-        detectionPixmap,
-        requestRotationAngle,
-        requestFlipHorizontal,
-        requestFlipVertical);
-    const QSize annotationLogicalSize = logicalSizeFromPixmap(annotationSource);
-    if (image.isNull() || displayLogicalSize.isEmpty() || annotationLogicalSize.isEmpty()) {
-        m_autoBlurInProgress = false;
-        updateToolbarAutoBlurState();
-        updateLoadingSpinnerState();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            tr("Unable to snapshot the current image"));
-        return;
-    }
-    const auto sharedAnnotationSource =
-        std::make_shared<const QPixmap>(annotationSource);
-
-    struct AggregatedResult {
-        QVector<QRect> faceRegions;
-        QVector<QRect> credentialRegions;
-        bool facePending = false;
-        bool ocrPending = false;
-        bool faceAttempted = false;
-        bool ocrAttempted = false;
-        QString faceError;
-        QString ocrError;
-    };
-
-    auto aggregated = std::make_shared<AggregatedResult>();
-    aggregated->facePending = runFaceDetection;
-    aggregated->ocrPending = runCredentialDetection;
-    aggregated->faceAttempted = wantsFaceDetection;
-    aggregated->ocrAttempted = runCredentialDetection;
-    aggregated->faceError = faceUnavailableError;
-
-    QPointer<PinWindow> safeThis = this;
-    auto complete = [safeThis](bool success, int faceCount, int credentialCount, const QString& error) {
-        if (!safeThis) {
-            return;
-        }
-
-        safeThis->m_autoBlurInProgress = false;
-        safeThis->updateToolbarAutoBlurState();
-        safeThis->updateLoadingSpinnerState();
-
-        QString message;
-        auto toastLevel = SnapTray::QmlToast::Level::Success;
-        if (success) {
-            message = SnapTray::redactionSummary(faceCount, credentialCount);
-            if (!faceCount && !credentialCount)
-                toastLevel = SnapTray::QmlToast::Level::Info;
-        } else {
-            message = error.isEmpty() ? safeThis->tr("Detection failed") : error;
-            toastLevel = SnapTray::QmlToast::Level::Error;
-        }
-
-        safeThis->m_toast->showToast(toastLevel, message);
-        safeThis->update();
-    };
-
-    auto applyReviewed = [safeThis,
-                          aggregated,
-                          requestGeneration,
-                          requestRotationAngle,
-                          requestFlipHorizontal,
-                          requestFlipVertical,
-                          displayLogicalSize,
-                          annotationLogicalSize,
-                          sharedAnnotationSource,
-                          dpr,
-                          options,
-                          complete]() {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending) {
-            return;
-        }
-
-        if (!safeThis->isAutoBlurRequestCurrent(requestGeneration)) {
-            safeThis->m_autoBlurInProgress = false;
-            safeThis->updateToolbarAutoBlurState();
-            safeThis->updateLoadingSpinnerState();
-            safeThis->m_toast->showToast(SnapTray::QmlToast::Level::Info,
-                safeThis->tr("Image changed; auto-blur result discarded"));
-            safeThis->update();
-            return;
-        }
-
-        if (!aggregated->faceRegions.isEmpty() || !aggregated->credentialRegions.isEmpty()) {
-            QString warningMessage;
-            if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-                warningMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-            } else if (!aggregated->faceError.isEmpty()) {
-                warningMessage = aggregated->faceError;
-            } else if (!aggregated->ocrError.isEmpty()) {
-                warningMessage = aggregated->ocrError;
-            }
-
-            const int blockSize =
-                AutoBlurManager::intensityToBlockSize(options.blurIntensity);
-            const auto blurType = options.blurType;
-
-            auto addRegions = [&](const QVector<QRect>& regions) {
-                int count = 0;
-                for (const QRect& rect : regions) {
-                    const QRect annotationRect = PinWindow::mapAutoBlurDetectionRect(
-                        rect,
-                        dpr,
-                        displayLogicalSize,
-                        annotationLogicalSize,
-                        requestRotationAngle,
-                        requestFlipHorizontal,
-                        requestFlipVertical);
-                    if (annotationRect.isEmpty()) {
-                        continue;
-                    }
-
-                    auto mosaic = std::make_unique<MosaicRectAnnotation>(
-                        annotationRect, sharedAnnotationSource, blockSize, blurType
-                    );
-                    safeThis->m_annotationLayer->addItem(std::move(mosaic));
-                    ++count;
-                }
-                return count;
-            };
-
-            const int faceCount = addRegions(aggregated->faceRegions);
-            const int credentialCount = addRegions(aggregated->credentialRegions);
-            safeThis->updateUndoRedoState();
-            if (warningMessage.isEmpty()) {
-                complete(true, faceCount, credentialCount, QString());
-                return;
-            }
-
-            const QString partialMessage = SnapTray::redactionSummary(faceCount, credentialCount)
-                + QLatin1Char(' ') + warningMessage;
-            complete(false, faceCount, credentialCount, partialMessage);
-            return;
-        }
-
-        QString errorMessage;
-        if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-            errorMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-        } else if (!aggregated->faceError.isEmpty()) {
-            errorMessage = aggregated->faceError;
-        } else if (!aggregated->ocrError.isEmpty()) {
-            errorMessage = aggregated->ocrError;
-        }
-
-        if (errorMessage.isEmpty()) {
-            complete(true, 0, 0, QString());
-        } else {
-            complete(false, 0, 0, errorMessage);
-        }
-    };
-
-    auto finishIfReady = [safeThis, aggregated, applyReviewed, requestGeneration, image] {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending)
-            return;
-        if (!safeThis->isAutoBlurRequestCurrent(requestGeneration) || (aggregated->faceRegions.isEmpty() && aggregated->credentialRegions.isEmpty())) {
-            applyReviewed();
-            return;
-        }
-        QStringList warnings{aggregated->faceError, aggregated->ocrError};
-        warnings.removeAll(QString());
-        safeThis->reviewAutoBlurCandidates(requestGeneration, image, aggregated->faceRegions,
-            aggregated->credentialRegions, warnings.join("; "),
-            [aggregated, applyReviewed](QVector<QRect> faces, QVector<QRect> text) {
-                aggregated->faceRegions = std::move(faces);
-                aggregated->credentialRegions = std::move(text);
-                applyReviewed();
-            });
-    };
-
-    m_autoBlurWatcher = nullptr;
-
-    if (runFaceDetection) {
-        auto* watcher = new QFutureWatcher<AutoBlurManager::DetectionResult>(this);
-        m_autoBlurWatcher = watcher;
-        connect(watcher, &QFutureWatcher<AutoBlurManager::DetectionResult>::finished,
-                this, [this, watcher, aggregated, finishIfReady]() {
-            const auto result = watcher->result();
-            m_autoBlurWatcher = nullptr;
-            watcher->deleteLater();
-
-            if (result.success) {
-                aggregated->faceRegions = result.faceRegions;
-            } else {
-                aggregated->faceError = result.errorMessage;
-            }
-
-            aggregated->facePending = false;
-            finishIfReady();
-        });
-
-        AutoBlurManager* manager = m_autoBlurManager;
-        watcher->setFuture(QtConcurrent::run([manager, image]() {
-            return manager->detect(image);
-        }));
-    }
-
-    if (runCredentialDetection) {
-        QPixmap ocrPixmap = detectionPixmap;
-        ocrPixmap.setDevicePixelRatio(1.0);
-        ocrManager->recognizeText(ocrPixmap,
-            [safeThis, aggregated, finishIfReady, imageSize, categories = options.sensitiveCategories](const OCRResult& result) {
-                if (!safeThis) {
-                    return;
-                }
-
-                if (result.success && !result.blocks.isEmpty()) {
-                    aggregated->credentialRegions =
-                        CredentialDetector::detect(result.blocks, imageSize, categories);
-                } else if (!result.success && !result.error.isEmpty()
-                           && result.error != ocrNoTextDetectedError()) {
-                    aggregated->ocrError = result.error;
-                }
-
-                aggregated->ocrPending = false;
-                finishIfReady();
-            });
-    } else {
-        aggregated->ocrPending = false;
-        if (!runFaceDetection) {
-            finishIfReady();
-        }
-    }
-}
-
 void PinWindow::onMoreColorsRequested()
 {
     const bool editingSelection = m_subToolbar && m_subToolbar->viewModel()->editingSelection();
@@ -7399,7 +6980,6 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
-    invalidateAutoBlurRequest();
     m_sourceRegion = region;
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
@@ -7429,12 +7009,6 @@ void PinWindow::startLiveCapture()
         return;
     }
 
-    if (m_autoBlurInProgress) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Info,
-            tr("Please wait for auto-blur to finish"));
-        return;
-    }
-
     QScreen* sourceScreen = m_sourceScreen.data();
     if (m_isLiveMode || m_sourceRegion.isEmpty() || !sourceScreen) {
         qWarning() << "Cannot start live capture: invalid state or no source region";
@@ -7447,9 +7021,6 @@ void PinWindow::startLiveCapture()
         return;
     }
 
-    // A live source changes the image identity. Invalidate any request that
-    // might have outlived its visible processing state before frames arrive.
-    invalidateAutoBlurRequest();
     m_isLiveMode = true;
     // Frames are about to replace the image under the crop tool.
     if (isImageEditToolActive()) {
@@ -7962,8 +7533,7 @@ void PinWindow::enterRegionLayoutMode()
 {
     // The hover bar hides while the layout is edited (#225).
     const auto syncBar = qScopeGuard([this] { syncHoverBar(); });
-    if (!m_hasMultiRegionData || m_isLiveMode || isRegionLayoutMode()
-        || !ensureAutoBlurReadyForExport()) {
+    if (!m_hasMultiRegionData || m_isLiveMode || isRegionLayoutMode()) {
         return;
     }
 
@@ -8021,7 +7591,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
     }
 
     if (apply) {
-        if (!ensureAutoBlurReadyForExport() || !m_regionLayoutManager->arrangementValid()) return;
+        if (!m_regionLayoutManager->arrangementValid()) return;
         // Recompose the image
         qreal dpr = m_originalPixmap.devicePixelRatio();
         QVector<LayoutRegion> committedRegions;
@@ -8040,7 +7610,6 @@ void PinWindow::exitRegionLayoutMode(bool apply)
             return;
         }
 
-        invalidateAutoBlurRequest();
         // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
     if (m_annotationLayer && (m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
@@ -8249,7 +7818,7 @@ SnapTray::CaptureSessionWriteRequest PinWindow::beautifiedHistoryRequest(
 
 void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 {
-    if (!ensureAutoBlurReadyForExport() || rejectIfExportInProgress()) {
+    if (rejectIfExportInProgress()) {
         return;
     }
 
@@ -8317,7 +7886,7 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 
 void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
-    if (!ensureAutoBlurReadyForExport() || rejectIfExportInProgress()) return;
+    if (rejectIfExportInProgress()) return;
     rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
     SnapTray::PinExportRequest request;
@@ -8344,7 +7913,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
         return;
     }
     QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
-    if (!ensureAutoBlurReadyForExport() || rejectIfExportInProgress()) {
+    if (rejectIfExportInProgress()) {
         return;
     }
 

@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>E-posta adresleri</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>Web adresleri</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>IPv4 adresleri</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>Telefon numaraları</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>Ödeme kartları</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>Yakalama</translation>
@@ -499,44 +479,20 @@
         <translation>Kunduz</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Cetveller</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Color Dot</source>
+        <translation>Renk noktası</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Kısayol ipuçlarını göster</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Otomatik bulanıklaştırma</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Otomatik bulanıklaştırma kullanıldığında yüzlerin ve metinlerin nasıl gizlendiği.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Bulanıklık türü</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pikselleştirme</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gauss</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Bulanıklık yoğunluğu</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2104,11 +2060,6 @@ Boyut: %2</translation>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Yüzleri ve kimlik bilgilerini otomatik olarak algılayıp bulanıklaştırın</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2766,13 +2717,6 @@ Boyut: %2</translation>
         <translation>Panoya kopyalandı</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Lütfen otomatik bulanıklaştırmanın tamamlanmasını bekleyin</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2827,26 +2771,6 @@ Boyut: %2</translation>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>Canlı Güncelleme (durdurmak için L, duraklatmak için P)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Otomatik bulanıklaştırmadan önce canlı yakalamayı durdurun</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Geçerli görüntünün anlık görüntüsü alınamadı</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7035,11 +6959,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Lütfen otomatik bulanıklaştırmanın bitmesini bekleyin</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7072,41 +6991,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR kodu bulunamadı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>%1 yüz ve %2 kimlik bilgisi bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>%1 yüz bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>%1 kimlik bilgisi bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Yüz veya kimlik bilgisi algılanmadı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Algılama başarısız</translation>
     </message>
 </context>
 <context>
@@ -9094,39 +8978,6 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     <message>
         <source>Increase text size</source>
         <translation>Metni büyüt</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>Otomatik bulanıklaştırmayı gözden geçir</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>Gizlenecek bölgeleri seçin. OCR hassas metinleri gözden kaçırabilir.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>Bölge %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Bulanıklaştırılan yüzler: %1 · Metin bölgeleri: %2</translation>
-    </message>
-    <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Yüz veya hassas metin algılanmadı</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>Uygula</translation>
     </message>
 </context>
 <context>

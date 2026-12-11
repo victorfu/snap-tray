@@ -16,6 +16,10 @@ CursorCompanionStyle cursorCompanionStyleFromInt(int value)
         return CursorCompanionStyle::Magnifier;
     case static_cast<int>(CursorCompanionStyle::Beaver):
         return CursorCompanionStyle::Beaver;
+    case static_cast<int>(CursorCompanionStyle::Rulers):
+        return CursorCompanionStyle::Rulers;
+    case static_cast<int>(CursorCompanionStyle::ColorDot):
+        return CursorCompanionStyle::ColorDot;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }

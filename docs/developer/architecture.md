@@ -31,7 +31,7 @@ snap-tray/
 │   ├── cli/                    # CLI handler, commands, IPC protocol
 │   ├── colorwidgets/           # Custom color widgets
 │   ├── cursor/                 # Cursor management
-│   ├── detection/              # Face / table / credential detection
+│   ├── detection/              # Table detection, text-line and boundary snapping
 │   ├── encoding/               # Video, GIF, WebP encoders
 │   ├── history/                # History data models and helpers
 │   ├── hotkey/                 # Hotkey manager and action types
@@ -60,7 +60,7 @@ snap-tray/
 ├── tests/                      # Qt Test suites by subsystem
 ├── docs/                       # Website, user docs, and developer docs
 ├── packaging/                  # Platform packaging
-├── resources/                  # Icons, cascades, shaders, and resources.qrc
+├── resources/                  # Icons, shaders, and resources.qrc
 ├── scripts/                    # Build, run, test, and i18n scripts
 ├── translations/               # Translation sources and outputs
 └── CMakeLists.txt              # Top-level configuration and dependency setup
@@ -86,7 +86,6 @@ Use subsystem-specific settings managers instead of ad-hoc `QSettings` access.
 - `AnnotationSettingsManager`
 - `FileSettingsManager`
 - `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
 - `OCRSettingsManager`
 - `WatermarkSettingsManager`
 - `RecordingSettingsManager`

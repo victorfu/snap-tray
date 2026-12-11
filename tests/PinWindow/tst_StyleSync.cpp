@@ -37,8 +37,6 @@
 #include <QMimeData>
 #include "PlatformFeatures.h"
 #include "qml/PinToolOptionsViewModel.h"
-#include "qml/RedactionReview.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "qml/PinToolbarViewModel.h"
 #include "qml/QmlEmojiPickerPopup.h"
 #include "qml/QmlBeautifyPanel.h"
@@ -214,11 +212,8 @@ private slots:
     void testOverlayRestoreReturnsArrowToolCursor();
     void testPolylineReleaseRecomputesHoverCursor();
     void testReleaseOverFloatingToolbarFinishesWindowDrag();
-    void testAutoBlurMapsRotatedDisplayRectToAnnotationSpace();
-    void testNativeRedactionReviewAndExport();
-    void reviewOutcome_data();
-    void reviewOutcome();
-    void testAutoBlurGaussianCoversMappedHiDpiRegion();
+    void testUnorientedDisplaySourceUndoesRotation();
+    void testMosaicGaussianCoversHiDpiRegion();
     void testAutomaticSavesPreserveEarlierImage_data();
     void testAutomaticSavesPreserveEarlierImage();
     void testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data();
@@ -229,12 +224,8 @@ private slots:
     void testFailedSaveIsReported();
     void testBeautifyCopyBlocksSaveAndYieldsToANewerCopy();
     void testQuittingFinishesASaveInFlight();
-    void testAutoBlurMapsFlippedDisplayRectToAnnotationSpace();
-    void testAutoBlurMapsCombinedRotationAndFlips_data();
-    void testAutoBlurMapsCombinedRotationAndFlips();
-    void testAutoBlurAnnotationSourceRestoresCombinedOrientation();
-    void testAutoBlurGenerationInvalidatesOnTransformChange();
-    void testLiveCaptureWaitsForAutoBlur();
+    void testUnorientedDisplaySourceUndoesFlip();
+    void testUnorientedDisplaySourceRestoresCombinedOrientation();
     void testLiveCaptureVersionGate_data();
     void testLiveCaptureVersionGate();
     void testPopupRestoreReturnsMosaicCursor();
@@ -1104,129 +1095,14 @@ void TestPinWindowStyleSync::testQuittingFinishesASaveInFlight()
     delete window.data();
 }
 
-void TestPinWindowStyleSync::reviewOutcome_data()
-{
-    QTest::addColumn<QString>("action");
-    for (const auto* action : {"apply", "cancel", "empty", "stale", "destroy"})
-        QTest::newRow(action) << QString::fromLatin1(action);
-}
-
-void TestPinWindowStyleSync::reviewOutcome()
-{
-    QFETCH(QString, action);
-    const auto image = createTestPixmap();
-    auto window = std::make_unique<PinWindow>(image, QPoint(0, 0));
-    window->m_autoBlurInProgress = true;
-    const QVector<QRect> text{{50, 10, 40, 20}};
-    int applied = 0;
-    window->reviewAutoBlurCandidates(window->m_autoBlurContentGeneration, image.toImage(),
-        {{5, 10, 20, 10}}, text, {}, [&](QVector<QRect> acceptedFaces, QVector<QRect> acceptedText) {
-            ++applied;
-            QVERIFY(acceptedFaces.isEmpty());
-            QCOMPARE(acceptedText, text);
-        });
-    QPointer<SnapTray::RedactionReview> model = window->findChild<SnapTray::RedactionReview*>();
-    QVERIFY(model);
-    if (action == "destroy") {
-        window.reset();
-        QVERIFY(!model);
-        QCOMPARE(applied, 0);
-        return;
-    }
-    model->select(0, false);
-    if (action == "empty")
-        model->select(1, false);
-    if (action == "stale")
-        window->invalidateAutoBlurRequest();
-    if (action == "cancel")
-        emit model->cancel();
-    else
-        emit model->apply();
-    QCOMPARE(applied, action == "apply" ? 1 : 0);
-    if (!applied)
-        QVERIFY(!window->m_autoBlurInProgress);
-}
-
-void TestPinWindowStyleSync::testNativeRedactionReviewAndExport()
-{
-    if (!qEnvironmentVariableIsSet("SNAPTRAY_TEST_NATIVE_OCR"))
-        QSKIP("Set SNAPTRAY_TEST_NATIVE_OCR=1 to exercise the native OCR and pin review.");
-
-    auto& blur = AutoBlurSettingsManager::instance();
-    const auto original = blur.load();
-    const auto restore = qScopeGuard([&] { blur.save(original); });
-    blur.saveDetectFaces(false);
-    blur.saveSensitiveCategories({"email"});
-
-    QPixmap image(720, 200);
-    image.fill(Qt::white);
-    {
-        QPainter painter(&image);
-        QFont font("Arial");
-        font.setPixelSize(32);
-        painter.setFont(font);
-        painter.drawText(30, 70, QStringLiteral("first@example.org"));
-        painter.drawText(30, 150, QStringLiteral("second@example.org"));
-    }
-    PinWindow window(image, QPoint(50, 50));
-    window.show();
-    window.showToolbar();
-    window.onAutoBlurRequested();
-    QTRY_VERIFY_WITH_TIMEOUT(window.findChild<SnapTray::RedactionReview*>(), 60000);
-    auto* review = window.findChild<SnapTray::RedactionReview*>();
-    QCOMPARE(review->thumbnails().size(), 2);
-    QVERIFY(window.m_autoBlurInProgress);
-    QCOMPARE(window.m_annotationLayer->itemCount(), size_t(0));
-    review->select(1, false);
-    emit review->apply();
-    QVERIFY(!window.m_autoBlurInProgress);
-    QCOMPARE(window.m_annotationLayer->itemCount(), size_t(1));
-
-    QTemporaryDir dir;
-    QVERIFY(dir.isValid());
-    auto& files = FileSettingsManager::instance();
-    const QString previousPath = files.loadScreenshotPath();
-    const QString previousTemplate = files.loadFilenameTemplate();
-    const bool previousAutoSave = files.loadAutoSaveScreenshots();
-    const auto restoreFiles = qScopeGuard([&] {
-        files.saveScreenshotPath(previousPath);
-        files.saveFilenameTemplate(previousTemplate);
-        files.saveAutoSaveScreenshots(previousAutoSave);
-    });
-    files.saveScreenshotPath(dir.path());
-    files.saveAutoSaveScreenshots(true);
-    files.saveFilenameTemplate("review.png");
-    QSignalSpy saved(&window, &PinWindow::saveCompleted);
-    window.saveToFile();
-    QTRY_COMPARE(saved.count(), 1);
-    const QImage output(saved.first().at(1).toString());
-    QCOMPARE(output.size(), image.size());
-    const auto pixels = image.toImage().convertToFormat(QImage::Format_RGB32);
-    const auto exported = output.convertToFormat(QImage::Format_RGB32);
-    const QRect firstLine(20, 30, 370, 55);
-    const QRect secondLine = firstLine.translated(0, 80);
-    int changedPixels = 0;
-    for (int y = firstLine.top(); y <= firstLine.bottom(); ++y) {
-        for (int x = firstLine.left(); x <= firstLine.right(); ++x)
-            changedPixels += exported.pixel(x, y) != pixels.pixel(x, y);
-    }
-    QVERIFY(changedPixels > 0);
-    for (int y = secondLine.top(); y <= secondLine.bottom(); ++y) {
-        for (int x = secondLine.left(); x <= secondLine.right(); ++x)
-            QCOMPARE(exported.pixel(x, y), pixels.pixel(x, y));
-    }
-    QVERIFY(output.textKeys().isEmpty());
-}
-
-void TestPinWindowStyleSync::testAutoBlurGaussianCoversMappedHiDpiRegion()
+void TestPinWindowStyleSync::testMosaicGaussianCoversHiDpiRegion()
 {
     QPixmap display(200, 240);
     display.fill(Qt::red);
     display.setDevicePixelRatio(2.0);
-    const QPixmap source = PinWindow::buildAutoBlurAnnotationSource(display, 90, false, false);
-    const QRect rect = PinWindow::mapAutoBlurDetectionRect(
-        QRect(20, 40, 60, 80), 2.0, display.size() / 2, source.size() / 2, 90, false, false);
-    QVERIFY(!rect.isEmpty());
+    const QPixmap source = PinWindow::buildUnorientedDisplaySource(display, 90, false, false);
+    QCOMPARE(source.size(), QSize(240, 200));
+    const QRect rect(40, 10, 40, 30);
     MosaicRectAnnotation annotation(rect, std::make_shared<const QPixmap>(source),
                                      12, MosaicBlurType::Gaussian);
     QImage output(source.size(), QImage::Format_ARGB32);
@@ -1238,74 +1114,37 @@ void TestPinWindowStyleSync::testAutoBlurGaussianCoversMappedHiDpiRegion()
             QCOMPARE(output.pixelColor(x, y), QColor(Qt::red));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsRotatedDisplayRectToAnnotationSpace()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceUndoesRotation()
 {
     QPixmap rotatedDisplay(100, 200);
     rotatedDisplay.fill(Qt::red);
     rotatedDisplay.setDevicePixelRatio(1.0);
 
-    const QPixmap annotationSource = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap annotationSource = PinWindow::buildUnorientedDisplaySource(
         rotatedDisplay, 90, false, false);
     QCOMPARE(annotationSource.size(), QSize(200, 100));
-
-    const QRect mapped = PinWindow::mapAutoBlurDetectionRect(
-        QRect(10, 20, 30, 40),
-        1.0,
-        QSize(100, 200),
-        QSize(200, 100),
-        90,
-        false,
-        false);
-    QCOMPARE(mapped, QRect(20, 60, 40, 30));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsFlippedDisplayRectToAnnotationSpace()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceUndoesFlip()
 {
     QPixmap flippedDisplay(200, 100);
-    flippedDisplay.fill(Qt::red);
+    flippedDisplay.fill(Qt::transparent);
+    {
+        QPainter painter(&flippedDisplay);
+        painter.fillRect(QRect(0, 0, 100, 100), Qt::red);
+        painter.fillRect(QRect(100, 0, 100, 100), Qt::green);
+    }
     flippedDisplay.setDevicePixelRatio(1.0);
 
-    const QPixmap annotationSource = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap annotationSource = PinWindow::buildUnorientedDisplaySource(
         flippedDisplay, 0, true, false);
     QCOMPARE(annotationSource.size(), QSize(200, 100));
-
-    const QRect mapped = PinWindow::mapAutoBlurDetectionRect(
-        QRect(10, 20, 30, 40),
-        1.0,
-        QSize(200, 100),
-        QSize(200, 100),
-        0,
-        true,
-        false);
-    QCOMPARE(mapped, QRect(160, 20, 30, 40));
+    const QImage restored = annotationSource.toImage();
+    QCOMPARE(restored.pixelColor(25, 50), QColor(Qt::green));
+    QCOMPARE(restored.pixelColor(175, 50), QColor(Qt::red));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsCombinedRotationAndFlips_data()
-{
-    QTest::addColumn<qreal>("dpr");
-    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
-        QTest::addRow("dpr-%g", dpr) << dpr;
-    }
-}
-
-void TestPinWindowStyleSync::testAutoBlurMapsCombinedRotationAndFlips()
-{
-    QFETCH(qreal, dpr);
-    const QSize displaySize(100, 200);
-    const QSize annotationSize(200, 100);
-    const QRect detectionRect(12 * dpr, 20 * dpr, 32 * dpr, 40 * dpr);
-
-    QCOMPARE(PinWindow::mapAutoBlurDetectionRect(
-                 detectionRect, dpr, displaySize, annotationSize,
-                 90, true, false),
-             QRect(140, 56, 40, 32));
-    QCOMPARE(PinWindow::mapAutoBlurDetectionRect(
-                 detectionRect, dpr, displaySize, annotationSize,
-                 90, false, true),
-             QRect(20, 12, 40, 32));
-}
-
-void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrientation()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceRestoresCombinedOrientation()
 {
     QPixmap annotation(200, 100);
     annotation.fill(Qt::transparent);
@@ -1322,7 +1161,7 @@ void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrienta
     orientation.scale(-1.0, 1.0);
     const QPixmap display = annotation.transformed(
         orientation, Qt::SmoothTransformation);
-    const QPixmap restored = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap restored = PinWindow::buildUnorientedDisplaySource(
         display, 90, true, false);
 
     QCOMPARE(restored.size(), annotation.size());
@@ -1331,36 +1170,6 @@ void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrienta
     QCOMPARE(restoredImage.pixelColor(175, 25), QColor(Qt::green));
     QCOMPARE(restoredImage.pixelColor(25, 75), QColor(Qt::blue));
     QCOMPARE(restoredImage.pixelColor(175, 75), QColor(Qt::yellow));
-}
-
-void TestPinWindowStyleSync::testAutoBlurGenerationInvalidatesOnTransformChange()
-{
-    PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    const quint64 requestGeneration = window.m_autoBlurContentGeneration;
-    QVERIFY(window.isAutoBlurRequestCurrent(requestGeneration));
-
-    window.rotateRight();
-
-    QVERIFY(!window.isAutoBlurRequestCurrent(requestGeneration));
-}
-
-void TestPinWindowStyleSync::testLiveCaptureWaitsForAutoBlur()
-{
-    PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-
-    const QRect sourceRegion(screen->geometry().topLeft(), QSize(100, 80));
-    window.setSourceRegion(sourceRegion, screen);
-    window.m_autoBlurInProgress = true;
-    const quint64 requestGeneration = window.m_autoBlurContentGeneration;
-
-    window.startLiveCapture();
-
-    QVERIFY(!window.m_isLiveMode);
-    QVERIFY(!window.m_captureEngine);
-    QCOMPARE(window.m_autoBlurContentGeneration, requestGeneration);
-    window.m_autoBlurInProgress = false;
 }
 
 void TestPinWindowStyleSync::testLiveCaptureVersionGate_data()

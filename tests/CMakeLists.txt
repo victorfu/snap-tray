@@ -220,12 +220,6 @@ target_sources(Qml_ImageExportDialog PRIVATE ${CMAKE_SOURCE_DIR}/resources/resou
 add_test(NAME Qml_ImageExportDialog COMMAND Qml_ImageExportDialog)
 set_tests_properties(Qml_ImageExportDialog PROPERTIES TIMEOUT 60 LABELS "unit;integration" ENVIRONMENT "QT_QUICK_BACKEND=software")
 
-add_executable(Qml_RedactionReview Qml/tst_RedactionReview.cpp)
-target_link_libraries(Qml_RedactionReview PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
-target_sources(Qml_RedactionReview PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
-add_test(NAME Qml_RedactionReview COMMAND Qml_RedactionReview)
-set_tests_properties(Qml_RedactionReview PROPERTIES TIMEOUT 60 LABELS "unit;integration" ENVIRONMENT "QT_QUICK_BACKEND=software")
-
 add_executable(Qml_PinLayoutDialog Qml/tst_PinLayoutDialog.cpp)
 target_link_libraries(Qml_PinLayoutDialog PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
 target_sources(Qml_PinLayoutDialog PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
@@ -1067,6 +1061,16 @@ target_link_libraries(RegionSelector_MagnifierPanel PRIVATE snaptray_ui Qt6::Tes
 add_test(NAME RegionSelector_MagnifierPanel COMMAND RegionSelector_MagnifierPanel)
 set_tests_properties(RegionSelector_MagnifierPanel PROPERTIES TIMEOUT 60 LABELS "unit")
 
+add_executable(RegionSelector_CursorRulerPainter RegionSelector/tst_CursorRulerPainter.cpp)
+target_link_libraries(RegionSelector_CursorRulerPainter PRIVATE snaptray_ui Qt6::Test)
+add_test(NAME RegionSelector_CursorRulerPainter COMMAND RegionSelector_CursorRulerPainter)
+set_tests_properties(RegionSelector_CursorRulerPainter PROPERTIES TIMEOUT 60 LABELS "unit")
+
+add_executable(RegionSelector_CursorColorDotPainter RegionSelector/tst_CursorColorDotPainter.cpp)
+target_link_libraries(RegionSelector_CursorColorDotPainter PRIVATE snaptray_ui Qt6::Test)
+add_test(NAME RegionSelector_CursorColorDotPainter COMMAND RegionSelector_CursorColorDotPainter)
+set_tests_properties(RegionSelector_CursorColorDotPainter PROPERTIES TIMEOUT 60 LABELS "unit")
+
 add_executable(RegionSelector_CaptureShortcutHintsOverlay
     RegionSelector/tst_CaptureShortcutHintsOverlay.cpp
     RegionSelector/tst_CaptureShortcutHintsOverlay.h
@@ -1182,7 +1186,8 @@ add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
-        testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts)
+        testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts
+        testColorDotStyleSupportsShiftAndCopyShortcuts)
 set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEOUT 30 LABELS "unit")
 
 # Each disposable desktop has one shared native clipboard, including under ctest -j.
@@ -1338,19 +1343,6 @@ target_link_libraries(ColorWidgets_ColorDialog PRIVATE snaptray_colorwidgets Qt6
 add_test(NAME ColorWidgets_ColorDialog COMMAND ColorWidgets_ColorDialog)
 set_tests_properties(ColorWidgets_ColorDialog PROPERTIES TIMEOUT 60 LABELS "unit")
 
-add_executable(Detection_FaceDetector Detection/tst_FaceDetector.cpp)
-target_link_libraries(Detection_FaceDetector PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
-# Add resources for cascade file
-target_sources(Detection_FaceDetector PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
-add_test(NAME Detection_FaceDetector COMMAND Detection_FaceDetector)
-set_tests_properties(Detection_FaceDetector PROPERTIES TIMEOUT 60 LABELS "unit")
-
-add_executable(Detection_AutoBlurManager Detection/tst_AutoBlurManager.cpp)
-target_link_libraries(Detection_AutoBlurManager PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
-target_sources(Detection_AutoBlurManager PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
-add_test(NAME Detection_AutoBlurManager COMMAND Detection_AutoBlurManager)
-set_tests_properties(Detection_AutoBlurManager PROPERTIES TIMEOUT 60 LABELS "unit")
-
 add_executable(Detection_TableDetector Detection/tst_TableDetector.cpp)
 target_link_libraries(Detection_TableDetector PRIVATE snaptray_algorithms Qt6::Test)
 add_test(NAME Detection_TableDetector COMMAND Detection_TableDetector)
@@ -1372,10 +1364,10 @@ add_test(NAME Detection_VerticalCJKNormalizer COMMAND Detection_VerticalCJKNorma
 set_tests_properties(Detection_VerticalCJKNormalizer PROPERTIES TIMEOUT 60 LABELS "unit")
 
 if(APPLE OR WIN32)
-    add_executable(Detection_OCRCredentialGeometry Detection/tst_OCRCredentialGeometry.cpp)
-    target_link_libraries(Detection_OCRCredentialGeometry PRIVATE snaptray_platform snaptray_algorithms Qt6::Test)
-    add_test(NAME Detection_OCRCredentialGeometry COMMAND Detection_OCRCredentialGeometry)
-    set_tests_properties(Detection_OCRCredentialGeometry PROPERTIES TIMEOUT 120 LABELS "integration")
+    add_executable(Detection_NativeOCR Detection/tst_NativeOCR.cpp)
+    target_link_libraries(Detection_NativeOCR PRIVATE snaptray_platform snaptray_algorithms Qt6::Test)
+    add_test(NAME Detection_NativeOCR COMMAND Detection_NativeOCR)
+    set_tests_properties(Detection_NativeOCR PROPERTIES TIMEOUT 120 LABELS "integration")
 
     # Opt-in (SNAPTRAY_TEST_NATIVE_OCR=1): native OCR vs vertical CJK retry.
     add_executable(Detection_VerticalCJKOCRBenchmark Detection/tst_VerticalCJKOCRBenchmark.cpp)
@@ -1383,11 +1375,6 @@ if(APPLE OR WIN32)
     add_test(NAME Detection_VerticalCJKOCRBenchmark COMMAND Detection_VerticalCJKOCRBenchmark)
     set_tests_properties(Detection_VerticalCJKOCRBenchmark PROPERTIES TIMEOUT 300 LABELS "integration")
 endif()
-
-add_executable(Detection_CredentialDetector Detection/tst_CredentialDetector.cpp)
-target_link_libraries(Detection_CredentialDetector PRIVATE snaptray_algorithms Qt6::Test)
-add_test(NAME Detection_CredentialDetector COMMAND Detection_CredentialDetector)
-set_tests_properties(Detection_CredentialDetector PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Detection_QRCodeManager Detection/tst_QRCodeManager.cpp)
 target_link_libraries(Detection_QRCodeManager PRIVATE snaptray_platform Qt6::Widgets Qt6::Test)
@@ -1698,24 +1685,19 @@ set_tests_properties(Annotations_MarkerStroke PROPERTIES TIMEOUT 60 LABELS "unit
 add_executable(Annotations_MosaicStroke
     Annotations/tst_MosaicStroke.cpp
     Annotations/reference/LegacyMosaicStroke.cpp)
-target_link_libraries(Annotations_MosaicStroke PRIVATE snaptray_algorithms opencv_imgproc Qt6::Widgets Qt6::Test)
-target_include_directories(Annotations_MosaicStroke PRIVATE
-    ${CMAKE_BINARY_DIR}
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-)
+target_link_libraries(Annotations_MosaicStroke PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
 add_test(NAME Annotations_MosaicStroke COMMAND Annotations_MosaicStroke)
 set_tests_properties(Annotations_MosaicStroke PROPERTIES TIMEOUT 180 LABELS "unit")
 
 add_executable(Annotations_MosaicRectAnnotation Annotations/tst_MosaicRectAnnotation.cpp)
-target_link_libraries(Annotations_MosaicRectAnnotation PRIVATE snaptray_algorithms opencv_imgproc Qt6::Widgets Qt6::Test)
-target_include_directories(Annotations_MosaicRectAnnotation PRIVATE
-    ${CMAKE_BINARY_DIR}
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-)
+target_link_libraries(Annotations_MosaicRectAnnotation PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
 add_test(NAME Annotations_MosaicRectAnnotation COMMAND Annotations_MosaicRectAnnotation)
 set_tests_properties(Annotations_MosaicRectAnnotation PROPERTIES TIMEOUT 60 LABELS "unit")
+
+add_executable(Utils_ImageBlur Utils/tst_ImageBlur.cpp)
+target_link_libraries(Utils_ImageBlur PRIVATE snaptray_algorithms Qt6::Gui Qt6::Test)
+add_test(NAME Utils_ImageBlur COMMAND Utils_ImageBlur)
+set_tests_properties(Utils_ImageBlur PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Annotations_PencilStroke Annotations/tst_PencilStroke.cpp)
 target_link_libraries(Annotations_PencilStroke PRIVATE snaptray_core Qt6::Widgets Qt6::Test)

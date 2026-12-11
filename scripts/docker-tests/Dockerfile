@@ -11,7 +11,7 @@ RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-ins
     libxcb-image0-dev libxcb-icccm4-dev libxcb-randr0-dev libxcb-shape0-dev \
     libxcb-xfixes0-dev libxcb-sync-dev libxrender-dev libxi-dev libxtst-dev \
     libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-    libpulse-dev libxcb-shm0-dev pulseaudio pulseaudio-utils \
+    libpulse-dev libxcb-shm0-dev zlib1g-dev pulseaudio pulseaudio-utils \
     && rm -rf /var/lib/apt/lists/*
 
 # Ubuntu 22.04 ships CMake 3.22. The Qt 6.12 SDK requires at least 3.25.

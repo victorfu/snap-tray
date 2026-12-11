@@ -26,8 +26,7 @@ macOS 另外提供 Screen Recording / Accessibility 權限狀態與一鍵開啟�
 ### Capture
 
 - **After Capture**：`After full screen capture` 要做什麼（複製、存檔或開啟編輯器）。
-- **Region Selector**：游標旁輔助視覺（放大鏡）與快捷鍵提示。
-- **Auto Blur**：Auto Blur 遮住臉部與文字時使用的模糊類型與強度。
+- **Region Selector**：游標旁輔助視覺（色點、尺標、放大鏡、海狸或關閉）與快捷鍵提示。
 
 三個截圖選項預設皆關閉。你可以分別開啟操作卡片、自動複製，或自動將每張截圖存到指定的截圖資料夾。卡片會顯示最近一張截圖六秒，游標移到卡片上就會暫停倒數。按 **…** 可釘圖、從歷史記錄重開標註或美化。開始下一次擷取時，卡片會收起。
 

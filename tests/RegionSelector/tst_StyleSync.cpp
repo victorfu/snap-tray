@@ -14,7 +14,6 @@
 #include "qml/QmlOverlayManager.h"
 #include <QtMath>
 #include "RegionSelector.h"
-#include "qml/RedactionReview.h"
 #include "RegionSelectorTestAccess.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/ShapeAnnotation.h"
@@ -36,6 +35,8 @@
 #include "region/RegionToolbarHandler.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/CaptureShortcutHintsOverlay.h"
+#include "region/MagnifierOverlay.h"
+#include "region/MagnifierPanel.h"
 #include "region/SelectionDimensionLabel.h"
 #include "region/SelectionDirtyRegionPlanner.h"
 #include "tools/ToolManager.h"
@@ -83,34 +84,15 @@ private:
     QVariant m_mosaicWidth;
 };
 
-void verifyMoveCursor(const QCursor& cursor)
+// The completed selection shows the arrow while hovered and while dragged.
+void verifySelectionBodyCursor(const QCursor& cursor)
 {
-#ifdef Q_OS_MACOS
-    const QCursor expected =
-        CursorStyleCatalog::instance().cursorForStyle(CursorStyleSpec::fromShape(Qt::SizeAllCursor));
-    QCOMPARE(cursor.shape(), Qt::BitmapCursor);
-    QVERIFY(!cursor.pixmap().isNull());
-    QCOMPARE(cursor.hotSpot(), expected.hotSpot());
-    QCOMPARE(cursor.pixmap().deviceIndependentSize(),
-             expected.pixmap().deviceIndependentSize());
-#else
-    QCOMPARE(cursor.shape(), Qt::SizeAllCursor);
-#endif
+    QCOMPARE(cursor.shape(), Qt::ArrowCursor);
 }
 
-bool isMoveCursor(const QCursor& cursor)
+bool isSelectionBodyCursor(const QCursor& cursor)
 {
-#ifdef Q_OS_MACOS
-    const QCursor expected =
-        CursorStyleCatalog::instance().cursorForStyle(CursorStyleSpec::fromShape(Qt::SizeAllCursor));
-    return cursor.shape() == Qt::BitmapCursor &&
-           !cursor.pixmap().isNull() &&
-           cursor.hotSpot() == expected.hotSpot() &&
-           cursor.pixmap().deviceIndependentSize() ==
-               expected.pixmap().deviceIndependentSize();
-#else
-    return cursor.shape() == Qt::SizeAllCursor;
-#endif
+    return cursor.shape() == Qt::ArrowCursor;
 }
 }  // namespace
 
@@ -143,24 +125,20 @@ private slots:
     void escapeMidDragRestores();
     void rightClickMidDragRestores();
     void undoDisabledWhileDragging();
-    void testSelectionBodyHoverUsesMoveCursor();
+    void testRegionSelectionUsesOpenCenterCrosshair();
+    void testSelectionBodyHoverUsesArrowCursor();
     void testSelectionBodyHoverUsesEventPosWhenLiveCursorLags();
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
-    void testSelectionDragUsesClosedHandCursor();
+    void testSelectionDragUsesArrowCursor();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation_data();
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation();
-    void testAutoBlurRequestGuardRejectsStaleContext();
-    void reviewOutcome_data();
-    void reviewOutcome();
-    void testAutoBlurGaussianCoversDetectedRegion_data();
-    void testAutoBlurGaussianCoversDetectedRegion();
     void testOverlayRequestRestoreReturnsArrowToolCursor();
     void testFloatingToolbarWindowOwnsArrowCursor();
     void testToolbarLeaveRestoresArrowToolCrossCursor();
-    void testToolbarLeaveRestoresSelectionBodyMoveCursor();
+    void testToolbarLeaveRestoresSelectionBodyCursor();
     void testArrowControlReleaseRestoresSelectionBodyCursor();
     void testRestoreRegionCursorAfterArrowControlHoverReturnsSelectionBodyCursor();
     void testPopupRestoreReturnsSelectionBodyCursor();
@@ -170,8 +148,10 @@ private slots:
     void testInitializeForScreen_BeaverStyleDisablesMagnifierMode();
     void testInitializeForScreen_BeaverStyleSkipsMagnifierPrewarm();
     void testInitializeForScreen_MagnifierStylePrewarmsCache();
+    void testColorDotLabelFadesInWhenCursorRests();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
+    void testColorDotStyleSupportsShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
     void testHostFallbackUsesOverlayRenderHints();
     void testInitialRevealTimeoutRevealsReadySelector();
@@ -1190,7 +1170,32 @@ void TestRegionSelectorStyleSync::testLinuxSelectionManipulationRestoresToolbarW
 }
 #endif
 
-void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesMoveCursor()
+void TestRegionSelectorStyleSync::testRegionSelectionUsesOpenCenterCrosshair()
+{
+    RegionSelector selector;
+    selector.ensureCrossCursor();
+    const QCursor cursor = selector.cursor();
+    QCOMPARE(cursor.shape(), Qt::BitmapCursor);
+
+    const QPixmap pixmap = cursor.pixmap();
+    const QPoint center = cursor.hotSpot();
+    QCOMPARE(center, QRect(QPoint(), pixmap.deviceIndependentSize().toSize()).center());
+    const QImage image = pixmap.toImage();
+    const auto alphaAt = [&](QPoint offset) {
+        return image.pixelColor(((center + offset) * pixmap.devicePixelRatio())).alpha();
+    };
+    QCOMPARE(alphaAt(QPoint()), 0);
+    for (const QPoint arm : {QPoint(-5, 0), QPoint(5, 0), QPoint(0, -5), QPoint(0, 5)}) {
+        QCOMPARE(alphaAt(arm), 255);
+    }
+
+    selector.restoreRegionCursorAt(QPoint(40, 40));
+    QCOMPARE(selector.cursor().pixmap().cacheKey(), pixmap.cacheKey());
+    CursorManager::instance().setInputStateForWidget(&selector, InputState::Selecting);
+    QCOMPARE(selector.cursor().pixmap().cacheKey(), pixmap.cacheKey());
+}
+
+void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesArrowCursor()
 {
     RegionSelector selector;
     auto& cursorManager = CursorManager::instance();
@@ -1200,7 +1205,7 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesMoveCursor()
     selector.m_inputHandler->syncHoverCursorAt(kSelectionBodyPos);
     cursorManager.reapplyCursorForWidget(&selector);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCursorLags()
@@ -1219,7 +1224,7 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCurs
 
     RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 
     QCursor::setPos(originalCursorPos);
 }
@@ -1357,7 +1362,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
 #endif
 }
 
-void TestRegionSelectorStyleSync::testSelectionDragUsesClosedHandCursor()
+void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()
 {
     RegionSelector selector;
 
@@ -1367,7 +1372,7 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesClosedHandCursor()
                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     selector.m_inputHandler->handleMousePress(&pressEvent);
 
-    QCOMPARE(selector.cursor(), CursorStyleCatalog::instance().selectionDragCursor(selector.devicePixelRatioF()));
+    verifySelectionBodyCursor(selector.cursor());
 
     QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
                              Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
@@ -1495,163 +1500,6 @@ void TestRegionSelectorStyleSync::testReleaseOverFloatingUiCancelsSingleClickAnn
     QVERIFY(!selector.m_inputState.isDrawing);
 }
 
-void TestRegionSelectorStyleSync::testAutoBlurGaussianCoversDetectedRegion_data()
-{
-    QTest::addColumn<qreal>("dpr");
-    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
-        QTest::addRow("dpr-%g", dpr) << dpr;
-    }
-}
-
-void TestRegionSelectorStyleSync::testAutoBlurGaussianCoversDetectedRegion()
-{
-    QFETCH(qreal, dpr);
-    RegionSelector selector;
-    AnnotationLayer layer;
-    QPixmap capture(240, 200);
-    capture.fill(Qt::red);
-    capture.setDevicePixelRatio(dpr);
-    RegionSelector::AutoBlurRequestSnapshot request;
-    request.selectionRect = QRect(16, 16, 80, 60);
-    request.clampedPhysicalRect = QRect(16 * dpr, 16 * dpr, 80 * dpr, 60 * dpr);
-    request.devicePixelRatio = dpr;
-    request.sourcePixmap = std::make_shared<const QPixmap>(capture);
-    request.annotationLayer = &layer;
-    request.blockSize = 12;
-    request.blurType = MosaicBlurType::Gaussian;
-    const QRect detected(17, 13, 31, 21);
-    selector.addAutoBlurRegions(request, {detected});
-    QCOMPARE(layer.itemCount(), size_t(1));
-    QImage output(240, 200, QImage::Format_ARGB32);
-    output.setDevicePixelRatio(dpr);
-    output.fill(Qt::transparent);
-    { QPainter painter(&output); layer.itemAt(0)->draw(painter); }
-    const QRect expected = detected.translated(request.clampedPhysicalRect.topLeft());
-    for (int y = expected.top(); y <= expected.bottom(); ++y)
-        for (int x = expected.left(); x <= expected.right(); ++x)
-            QCOMPARE(output.pixelColor(x, y), QColor(Qt::red));
-}
-
-void TestRegionSelectorStyleSync::reviewOutcome_data()
-{
-    QTest::addColumn<QString>("action");
-    for (const auto* action : {"apply", "cancel", "empty", "stale", "destroy"})
-        QTest::newRow(action) << QString::fromLatin1(action);
-}
-
-void TestRegionSelectorStyleSync::reviewOutcome()
-{
-    QFETCH(QString, action);
-    auto selector = std::make_unique<RegionSelector>();
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-    QPixmap capture(240, 160);
-    capture.fill(Qt::white);
-    selector->initializeForScreen(screen, capture);
-    selector->m_selectionManager->setSelectionRect(QRect(0, 0, 200, 120));
-    RegionSelector::AutoBlurRequestSnapshot request;
-    request.generation = selector->m_autoBlurGeneration;
-    request.selectionRect = selector->m_selectionManager->selectionRect();
-    request.clampedPhysicalRect = capture.rect();
-    request.devicePixelRatio = selector->m_devicePixelRatio;
-    request.sourcePixmap = selector->m_sharedSourcePixmap;
-    request.sourceScreen = screen;
-    request.annotationLayer = selector->m_annotationLayer;
-    selector->m_activeAutoBlurGeneration = request.generation;
-    selector->m_autoBlurInProgress = true;
-    selector->reviewAutoBlurResult(request, capture.toImage(), {{5, 5, 15, 20}},
-                                   {{40, 40, 50, 15}}, QStringLiteral("Partial scan"));
-    QPointer<SnapTray::RedactionReview> model = selector->findChild<SnapTray::RedactionReview*>();
-    QVERIFY(model);
-    QCOMPARE(model->property("warning").toString(), QStringLiteral("Partial scan"));
-    QVERIFY(selector->m_autoBlurInProgress);
-    if (action == "destroy") {
-        selector.reset();
-        QVERIFY(!model);
-        return;
-    }
-    model->select(0, false);
-    if (action == "stale")
-        ++selector->m_autoBlurGeneration;
-    if (action == "empty")
-        model->select(1, false);
-    if (action == "cancel")
-        emit model->cancel();
-    else
-        emit model->apply();
-    QVERIFY(!selector->m_autoBlurInProgress);
-    QCOMPARE(selector->m_annotationLayer->itemCount(), size_t(action == "apply" ? 1 : 0));
-}
-
-void TestRegionSelectorStyleSync::testAutoBlurRequestGuardRejectsStaleContext()
-{
-    QScreen* screen = QGuiApplication::primaryScreen();
-    if (!screen) {
-        QSKIP("No screen available for auto-blur request guard test.");
-    }
-
-    RegionSelector selector;
-    QPixmap capture(240, 160);
-    capture.fill(Qt::darkCyan);
-    selector.initializeForScreen(screen, capture);
-    selector.m_selectionManager->setSelectionRect(QRect(20, 20, 100, 80));
-
-    RegionSelector::AutoBlurRequestSnapshot request;
-    request.generation = selector.m_autoBlurGeneration;
-    request.selectionRect = selector.m_selectionManager->selectionRect();
-    request.clampedPhysicalRect = QRect(20, 20, 100, 80);
-    request.devicePixelRatio = selector.m_devicePixelRatio;
-    request.sourcePixmap = selector.m_sharedSourcePixmap;
-    request.sourceScreen = selector.m_currentScreen;
-    request.annotationLayer = selector.m_annotationLayer;
-    request.blockSize = 14;
-    request.blurType = MosaicBlurType::Pixelate;
-    QVERIFY(selector.isAutoBlurRequestCurrent(request));
-
-    auto stale = request;
-    ++stale.generation;
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    stale = request;
-    stale.selectionRect.translate(1, 0);
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    stale = request;
-    stale.devicePixelRatio += 0.25;
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    stale = request;
-    stale.sourcePixmap = std::make_shared<const QPixmap>(capture);
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    stale = request;
-    stale.sourceScreen = nullptr;
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    QPointer<QScreen> savedCurrentScreen = selector.m_currentScreen;
-    selector.m_currentScreen = nullptr;
-    stale = request;
-    stale.sourceScreen = nullptr;
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-    selector.m_currentScreen = savedCurrentScreen;
-
-    stale = request;
-    stale.annotationLayer = nullptr;
-    QVERIFY(!selector.isAutoBlurRequestCurrent(stale));
-
-    const quint64 selectionGeneration = selector.m_autoBlurGeneration;
-    selector.m_selectionManager->setSelectionRect(QRect(21, 20, 100, 80));
-    QCOMPARE(selector.m_autoBlurGeneration, selectionGeneration + 1);
-    QVERIFY(!selector.isAutoBlurRequestCurrent(request));
-
-    const quint64 captureGeneration = selector.m_autoBlurGeneration;
-    QPixmap replacementCapture(240, 160);
-    replacementCapture.fill(Qt::darkMagenta);
-    selector.applyCaptureContext(
-        {replacementCapture, selector.m_devicePixelRatio, selector.m_currentScreen});
-    QCOMPARE(selector.m_autoBlurGeneration, captureGeneration + 1);
-}
-
 void TestRegionSelectorStyleSync::testOverlayRequestRestoreReturnsArrowToolCursor()
 {
     RegionSelector selector;
@@ -1749,7 +1597,7 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
     QCursor::setPos(originalCursorPos);
 }
 
-void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyMoveCursor()
+void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyCursor()
 {
     RegionSelector selector;
     auto& cursorManager = CursorManager::instance();
@@ -1786,7 +1634,7 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyMoveCurso
     RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
     cursorManager.reapplyCursorForWidget(&selector);
 
-    QTRY_VERIFY(isMoveCursor(selector.cursor()));
+    QTRY_VERIFY(isSelectionBodyCursor(selector.cursor()));
     QCursor::setPos(originalCursorPos);
 }
 
@@ -1817,7 +1665,7 @@ void TestRegionSelectorStyleSync::testArrowControlReleaseRestoresSelectionBodyCu
     cursorManager.reapplyCursorForWidget(&selector);
 
     QCOMPARE(arrow->controlPoint(), draggedControl);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testRestoreRegionCursorAfterArrowControlHoverReturnsSelectionBodyCursor()
@@ -1833,7 +1681,7 @@ void TestRegionSelectorStyleSync::testRestoreRegionCursorAfterArrowControlHoverR
     QCOMPARE(selector.cursor().shape(), Qt::PointingHandCursor);
 
     selector.restoreRegionCursorAt(kSelectionBodyPos);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
@@ -1845,7 +1693,7 @@ void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
     prepareSelectionTool(selector);
     selector.restoreRegionCursorAt(kSelectionBodyPos);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 
     authority.submitWidgetRequest(
         &selector, QStringLiteral("floating.popup"), CursorRequestSource::Popup,
@@ -1855,7 +1703,7 @@ void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
 
     authority.clearWidgetRequest(&selector, QStringLiteral("floating.popup"));
     selector.restoreRegionCursorAt(kSelectionBodyPos);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testPopupRestoreReturnsMosaicCursor()
@@ -2107,6 +1955,50 @@ void TestRegionSelectorStyleSync::testBeaverStyleIgnoresShiftAndCopyShortcuts()
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
 }
 
+void TestRegionSelectorStyleSync::testColorDotStyleSupportsShiftAndCopyShortcuts()
+{
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
+    QScreen* screen = QGuiApplication::primaryScreen();
+    if (!screen) {
+        QSKIP("No screens available for RegionSelector Color Dot shortcut test.");
+    }
+
+    auto& settings = RegionCaptureSettingsManager::instance();
+    settings.setCursorCompanionStyle(
+        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+
+    RegionSelector selector;
+    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
+    QPixmap preCapture(size);
+    preCapture.fill(QColor(58, 123, 213));
+    selector.initializeForScreen(screen, preCapture);
+    selector.m_inputState.currentPoint = QPoint(10, 10);
+    // The hints list the Shift and C rows, as for the magnifier.
+    CaptureShortcutHintsOverlay withoutColorRows;
+    withoutColorRows.setMagnifierEnabled(false);
+    QCOMPARE(selector.m_shortcutHintsOverlay->rowCount(), withoutColorRows.rowCount() + 2);
+
+    QCOMPARE(selector.m_magnifierOverlay->colorDotLabelFormat(),
+             CursorColorDotPainter::LabelFormat::Hex);
+    QKeyEvent copyHexEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+    selector.keyPressEvent(&copyHexEvent);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("#3A7BD5"));
+
+    // Shift switches the label only while the companion is shown.
+    selector.m_magnifierOverlay->toggleColorDotLabelFormat();
+    QCOMPARE(selector.m_magnifierOverlay->colorDotLabelFormat(),
+             CursorColorDotPainter::LabelFormat::Rgb);
+    QKeyEvent copyRgbEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+    selector.keyPressEvent(&copyRgbEvent);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("rgb(58, 123, 213)"));
+
+    // The magnifier's own format is left alone.
+    QCOMPARE(selector.m_magnifierPanel->showHexColor(), false);
+
+    settings.setCursorCompanionStyle(
+        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
+}
+
 void TestRegionSelectorStyleSync::testInitialRevealTimeoutRevealsReadySelector()
 {
     QScreen* screen = QGuiApplication::primaryScreen();
@@ -2162,4 +2054,41 @@ int main(int argc, char** argv)
     }
     return result;
 }
+void TestRegionSelectorStyleSync::testColorDotLabelFadesInWhenCursorRests()
+{
+    using Style = RegionCaptureSettingsManager::CursorCompanionStyle;
+
+    QWidget host;
+    host.resize(QSize(320, 240));
+    QPixmap background(host.size());
+    background.fill(QColor(58, 123, 213));
+    MagnifierPanel panel;
+    MagnifierOverlay overlay(&panel);
+    QSignalSpy repaintSpy(&overlay, &MagnifierOverlay::companionRepaintRequested);
+
+    // The host paints the companion itself here, as on Linux: the overlay
+    // stays hidden but still drives the label.
+    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
+    QVERIFY(!overlay.isVisible());
+    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
+    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
+    QCOMPARE(panel.sampleColor(QPoint(100, 100), background), QColor(58, 123, 213));
+
+    QTRY_COMPARE_WITH_TIMEOUT(overlay.m_colorLabelProgress, 1.0, 3000);
+    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
+    QVERIFY(repaintSpy.count() > 0);
+
+    // Resting at the same spot keeps the label; moving hides it again.
+    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
+    QCOMPARE(overlay.m_colorLabelProgress, 1.0);
+    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::ColorDot, false);
+    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
+    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
+
+    // Other styles stop the label timers.
+    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::Beaver, false);
+    QVERIFY(!overlay.m_colorLabelDwellTimer.isActive());
+    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
+}
+
 #include "tst_StyleSync.moc"

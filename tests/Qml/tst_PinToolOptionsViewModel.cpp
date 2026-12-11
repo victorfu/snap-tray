@@ -51,7 +51,7 @@ private slots:
     void testLineStyleOptions_AreValueOnly();
     void testShowLaserPointerOptions_ShowsOnlyColorAndWidth();
     void testClearSections_DisablesWidthWheelHandling();
-    void testAutoBlurHintText();
+    void testMosaicShowsOnlyWidthSection();
     void testMosaicWidthPresetOptions_HaveExpectedValues();
     void testMosaicWidthPresetSelection_UpdatesWidth();
     void testMosaicWidthPresetSelection_IgnoresInactiveAndInvalidValues();
@@ -169,11 +169,22 @@ void tst_PinToolOptionsViewModel::testClearSections_DisablesWidthWheelHandling()
     QVERIFY(!viewModel.handleWidthWheelDelta(120));
 }
 
-void tst_PinToolOptionsViewModel::testAutoBlurHintText()
+void tst_PinToolOptionsViewModel::testMosaicShowsOnlyWidthSection()
 {
     PinToolOptionsViewModel viewModel;
-    QCOMPARE(viewModel.autoBlurHintText(),
-             QStringLiteral("Automatically detect and blur faces and credentials"));
+    viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
+
+    QVERIFY(viewModel.hasContent());
+    QVERIFY(viewModel.showWidthSection());
+    QVERIFY(!viewModel.showColorSection());
+    QVERIFY(!viewModel.showTextSection());
+    QVERIFY(!viewModel.showArrowStyleSection());
+    QVERIFY(!viewModel.showLineStyleSection());
+    QVERIFY(!viewModel.showShapeSection());
+    QVERIFY(!viewModel.showSizeSection());
+    QVERIFY(!viewModel.showCropSection());
+    QVERIFY(!viewModel.showCutOutSection());
+    QVERIFY(!viewModel.showMeasureSection());
 }
 
 void tst_PinToolOptionsViewModel::testMosaicWidthPresetOptions_HaveExpectedValues()

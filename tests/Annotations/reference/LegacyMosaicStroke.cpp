@@ -1,14 +1,17 @@
 // Frozen renderer from bc6f6818333a58d0e30a6139416d7495a2e547ea for pixel parity.
-// Keep independent of the production incremental implementation.
+// Keep independent of the production incremental implementation. Like the
+// frozen original, it shares the blur primitive with production
+// (SnapTray::gaussianBlur, as it once shared cv::GaussianBlur), so the parity
+// tests check stroke assembly; tst_ImageBlur and the ReferenceBlur checks in
+// tst_MosaicStroke cover the blur itself.
 #include "LegacyMosaicStroke.h"
 #include "utils/CoordinateHelper.h"
-#include "utils/MatConverter.h"
+#include "utils/ImageBlur.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QPainterPathStroker>
 #include <QtMath>
 #include <algorithm>
-#include <opencv2/imgproc.hpp>
 
 // ============================================================================
 // LegacyMosaicStroke Implementation (classic pixelation)
@@ -203,11 +206,7 @@ QImage LegacyMosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
         sigma = 1.0;
     }
 
-    cv::Mat mat = MatConverter::toMat(rgb);
-    if (mat.empty()) {
-        return {};
-    }
-    cv::GaussianBlur(mat, mat, cv::Size(0, 0), sigma);
+    SnapTray::gaussianBlur(rgb, sigma);
 
     // Copy blurred result (detaches from original buffer)
     QImage blurred = rgb.copy();

@@ -31,7 +31,7 @@ snap-tray/
 │   ├── cli/                    # CLI handler、commands、IPC protocol
 │   ├── colorwidgets/           # 自訂色彩元件
 │   ├── cursor/                 # 游標管理
-│   ├── detection/              # Face / table / credential detection
+│   ├── detection/              # Table detection, text-line and boundary snapping
 │   ├── encoding/               # Video、GIF、WebP encoders
 │   ├── history/                # 歷史資料模型與輔助物件
 │   ├── hotkey/                 # Hotkey manager 與 action types
@@ -60,7 +60,7 @@ snap-tray/
 ├── tests/                      # 依 subsystem 分組的 Qt Test
 ├── docs/                       # 網站、使用者文件、開發者文件
 ├── packaging/                  # 平台打包
-├── resources/                  # Icons、cascades、shaders、resources.qrc
+├── resources/                  # Icons、shaders、resources.qrc
 ├── scripts/                    # build、run、test、i18n 腳本
 ├── translations/               # 翻譯來源與輸出
 └── CMakeLists.txt              # 最上層設定與依賴管理
@@ -86,7 +86,6 @@ SnapTray 以模組化 static-library 風格組織：
 - `AnnotationSettingsManager`
 - `FileSettingsManager`
 - `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
 - `OCRSettingsManager`
 - `WatermarkSettingsManager`
 - `RecordingSettingsManager`

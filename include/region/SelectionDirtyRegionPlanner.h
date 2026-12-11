@@ -63,6 +63,12 @@ public:
         RegionCaptureSettingsManager::CursorCompanionStyle style,
         const QPoint& cursorPos,
         const QSize& viewportSize) const;
+    // The area the companion paints. Rulers cover two screen-edge strips, so
+    // their bounding rect would be the whole screen.
+    QRegion cursorCompanionRegionForCursor(
+        RegionCaptureSettingsManager::CursorCompanionStyle style,
+        const QPoint& cursorPos,
+        const QSize& viewportSize) const;
     QRect magnifierRectForCursor(const QPoint& cursorPos, const QSize& viewportSize) const;
     QRect beaverRectForCursor(const QPoint& cursorPos, const QSize& viewportSize) const;
     QRect dimensionInfoRectForSelection(const QRect& selectionRect,

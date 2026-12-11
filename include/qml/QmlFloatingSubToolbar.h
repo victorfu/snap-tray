@@ -91,7 +91,6 @@ private:
     QRect controlGlobalRect(const QString& controlName) const;
     void showControlTooltip();
     void hideControlTooltip();
-    void setAutoBlurHintEmphasis(bool active);
 
     PinToolOptionsViewModel* m_viewModel = nullptr;
     QQuickView* m_view = nullptr;

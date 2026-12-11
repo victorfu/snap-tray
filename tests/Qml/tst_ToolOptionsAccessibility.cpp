@@ -17,7 +17,7 @@
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 // #248: the style strip under the capture toolbar (sizes, colors, width, arrow
-// and line styles, shape, text formatting, Auto Blur) exposed no names or
+// and line styles, shape, text formatting) exposed no names or
 // states, so VoiceOver could neither tell what a control does nor which one is
 // chosen.
 class tst_ToolOptionsAccessibility : public QObject
@@ -133,7 +133,6 @@ void tst_ToolOptionsAccessibility::everyStyleControlIsNamed()
 {
     QFETCH(int, tool);
     PinToolOptionsViewModel viewModel;
-    viewModel.setAutoBlurEnabled(true);
     viewModel.showForTool(tool);
     auto view = load(viewModel);
     QVERIFY(view);

@@ -1,4 +1,6 @@
 #include "region/SelectionDirtyRegionPlanner.h"
+#include "region/CursorColorDotPainter.h"
+#include "region/CursorRulerPainter.h"
 #include "region/SelectionDimensionLabel.h"
 
 #include <QtGlobal>
@@ -97,11 +99,27 @@ QRect SelectionDirtyRegionPlanner::cursorCompanionRectForCursor(
         return magnifierRectForCursor(cursorPos, viewportSize);
     case RegionCaptureSettingsManager::CursorCompanionStyle::Beaver:
         return beaverRectForCursor(cursorPos, viewportSize);
+    case RegionCaptureSettingsManager::CursorCompanionStyle::Rulers:
+        return CursorRulerPainter::region(viewportSize).boundingRect();
+    case RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot:
+        return CursorColorDotPainter::rect(cursorPos, viewportSize);
     case RegionCaptureSettingsManager::CursorCompanionStyle::None:
         return QRect();
     }
 
     return QRect();
+}
+
+QRegion SelectionDirtyRegionPlanner::cursorCompanionRegionForCursor(
+    RegionCaptureSettingsManager::CursorCompanionStyle style,
+    const QPoint& cursorPos,
+    const QSize& viewportSize) const
+{
+    if (style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers) {
+        return CursorRulerPainter::region(viewportSize);
+    }
+    const QRect rect = cursorCompanionRectForCursor(style, cursorPos, viewportSize);
+    return rect.isValid() ? QRegion(rect) : QRegion();
 }
 
 QRect SelectionDirtyRegionPlanner::dimensionInfoRectForSelection(const QRect& selectionRect,

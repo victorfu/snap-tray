@@ -85,8 +85,6 @@ Rectangle {
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Automatically save each screenshot"), "postCaptureSave", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Cursor companion"), "cursorCompanionStyle", QT_TRANSLATE_NOOP("CaptureSettings", "Region Selector")),
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Show shortcut hints"), "shortcutHintsEnabled", QT_TRANSLATE_NOOP("CaptureSettings", "Region Selector")),
-            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Blur type"), "blurType", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Blur intensity"), "blurIntensity", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Default opacity"), "pinDefaultOpacity", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Show controls on hover"), "pinShowHoverControls", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Confirm before closing edited pins"), "pinProtectUnsavedEdits", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
@@ -106,15 +104,6 @@ Rectangle {
             e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Auto-check updates"), "autoCheckUpdates", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates")),
             e("updates", "UpdatesSettings", QT_TRANSLATE_NOOP("UpdatesSettings", "Check frequency"), "checkFrequencyHours", QT_TRANSLATE_NOOP("UpdatesSettings", "Automatic Updates"))
         ]
-        if (settingsBackend.ocrSupported) {
-            entries = entries.concat([
-                e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Email addresses"), "blurEmail", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-                e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Web addresses"), "blurUrl", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-                e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "IPv4 addresses"), "blurIpv4", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-                e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Phone numbers"), "blurPhone", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-                e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Payment cards"), "blurCard", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur"))
-            ])
-        }
         if (settingsBackend.isMacOS) {
             entries.push(e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "Screen Recording"), "screenRecordingPermissionRow", QT_TRANSLATE_NOOP("GeneralSettings", "Permissions")))
             entries.push(e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "Accessibility"), "accessibilityPermissionRow", QT_TRANSLATE_NOOP("GeneralSettings", "Permissions")))

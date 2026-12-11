@@ -91,7 +91,7 @@ export QT_ROOT_DIR="$HOME/Qt/6.12.0/gcc_64"
 ```
 
 The Linux beta artifact targets Ubuntu 22.04 X11. Recording is enabled in the
-AppImage build. Install `libavcodec-dev`, `libavformat-dev`, `libavutil-dev`,
+AppImage build. Install `zlib1g-dev`, `libavcodec-dev`, `libavformat-dev`, `libavutil-dev`,
 `libswscale-dev`, `libswresample-dev`, `libpulse-dev`, and `libxcb-shm0-dev` on the
 build host. linuxdeploy bundles the linked media libraries and their runtime
 dependencies; this avoids depending on the target distribution's FFmpeg SONAME.

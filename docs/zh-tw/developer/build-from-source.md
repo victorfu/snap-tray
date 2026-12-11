@@ -40,11 +40,12 @@ SnapTray 目前支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。
 - Ninja
 - Git
 - Qt 與 QHotkey 所需的 X11 development libraries
+- zlib 開發標頭檔（`zlib1g-dev`），libspng 產生 PNG 縮圖時使用
 
 ### 自動抓取的相依套件
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey)：全域熱鍵
-- [OpenCV 4.10.0](https://github.com/opencv/opencv)：臉部與結構偵測
+- [libspng 0.7.4](https://github.com/randy408/libspng)：串流解碼 PNG 縮圖
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp)：WebP 動畫編碼
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp)：QR / 條碼處理
 

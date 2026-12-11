@@ -68,7 +68,6 @@ class OCRManager;
 class TextLineGeometryCache;
 struct OCRResult;
 class QRCodeManager;
-class AutoBlurManager;
 class QTimer;
 class RegionPainter;
 class RegionInputHandler;
@@ -133,7 +132,7 @@ public:
     void setWindowDetector(WindowDetector *detector);
     void refreshWindowDetectionAtCursor();
 
-    // Ensure cursor is set to CrossCursor (called after show and on focus/enter events)
+    // Restore the region selection crosshair (called after show and on focus/enter events)
     void ensureCrossCursor();
 
     const QPixmap& backgroundPixmap() const { return m_backgroundPixmap; }
@@ -184,6 +183,8 @@ private:
     bool usesDetachedCaptureWindows() const;
     void requestCaptureSceneUpdate();
     void requestCaptureSceneUpdate(const QRect& rect);
+    void requestCaptureSceneUpdate(const QRegion& region);
+    QRegion hostFallbackCursorCompanionRegion() const;
 
     // Corner radius helpers
     void onCornerRadiusChanged(int radius);
@@ -231,8 +232,6 @@ private:
     void copyToClipboard();
     void saveToFile();
     void finishSelection();
-    bool ensureAutoBlurReadyForExport();
-    void updateToolbarAutoBlurState();
     void finalizePolylineForToolbarInteraction();
 
     // Cursor helpers
@@ -318,6 +317,7 @@ private:
     bool shouldShowCursorCompanion() const;
     bool cursorCompanionRequiresOverlay() const;
     bool shouldShowMagnifier() const;
+    bool isColorDotCompanion() const;
     bool hasActiveAnnotationInteraction() const;
     QRect selectedAnnotationInteractionVisualRect() const;
     bool requestLocalizedAnnotationInteractionUpdate();
@@ -427,37 +427,6 @@ private:
     void performQRCodeScan();
     void onQRCodeComplete(bool success, const QString &text, const QString &format, const QString &error, const QPixmap &sourceImage);
 
-    // Auto-blur detection
-    struct AutoBlurRequestSnapshot {
-        quint64 generation = 0;
-        QRect selectionRect;
-        QRect clampedPhysicalRect;
-        qreal devicePixelRatio = 1.0;
-        SharedPixmap sourcePixmap;
-        QPointer<QScreen> sourceScreen;
-        QPointer<AnnotationLayer> annotationLayer;
-        int blockSize = 0;
-        MosaicBlurType blurType = MosaicBlurType::Pixelate;
-    };
-
-    AutoBlurManager *m_autoBlurManager;
-    bool m_autoBlurInProgress;
-    QPointer<SnapTray::QmlDialog> m_redactionReview;
-    QPointer<QFutureWatcherBase> m_autoBlurWatcher;
-    quint64 m_autoBlurGeneration = 0;
-    quint64 m_activeAutoBlurGeneration = 0;
-
-    void performAutoBlur();
-    bool isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& request) const;
-    void reviewAutoBlurResult(const AutoBlurRequestSnapshot& request, const QImage& image,
-                              const QVector<QRect>& faces, const QVector<QRect>& text,
-                              const QString& warning);
-    int addAutoBlurRegions(const AutoBlurRequestSnapshot& request,
-                            const QVector<QRect>& regions);
-    void clearAutoBlurProgress(quint64 generation);
-    void onAutoBlurComplete(quint64 generation, bool success, int faceCount,
-                            int credentialCount, const QString &error);
-
     // Inline text editing
     InlineTextEditor *m_textEditor;
 
@@ -482,8 +451,9 @@ private:
     std::unique_ptr<StaticCaptureBackgroundWindow> m_staticCaptureBackgroundWindow;
     std::unique_ptr<CaptureChromeWindow> m_captureChromeWindow;
     RegionCaptureSettingsManager::CursorCompanionStyle m_cursorCompanionStyle =
-        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
-    bool m_magnifierEnabled = true;
+        RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
+    bool m_magnifierEnabled =
+        m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
 
     // Keep shortcut hints painter-based and in-window. A prior QML top-level
     // overlay version regressed on macOS by flashing and disappearing during
@@ -511,7 +481,10 @@ private:
     // Dirty region tracking for partial updates
     QRect m_lastSelectionRect;  // Previous selection rect for dirty region calculation
     QRect m_lastMagnifierRect;  // Previous magnifier rect
-    QRect m_hostFallbackCursorCompanionRect;
+    QRect m_hostFallbackCursorCompanionRect;    // Bounding rect of the region below
+    QRegion m_hostFallbackCursorCompanionRegion;
+    QPoint m_hostFallbackCursorCompanionPos;
+    QRect m_hostFallbackCursorCompanionSelection;
     QRect m_lastAnnotationInteractionVisualRect;
     bool m_forceFullRepaintOnNextWindowTransition = false;
     bool m_detachedCaptureWindowsNeedFullClear = false;
