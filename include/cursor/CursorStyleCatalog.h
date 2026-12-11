@@ -15,7 +15,6 @@ public:
     CursorStyleCatalog& operator=(const CursorStyleCatalog&) = delete;
 
     QCursor cursorForStyle(const CursorStyleSpec& spec) const;
-    QCursor selectionDragCursor(qreal devicePixelRatio) const;
     QCursor mosaicCursor(int size) const;
     QCursor eraserCursor(int diameter) const;
 

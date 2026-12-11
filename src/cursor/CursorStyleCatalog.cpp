@@ -121,20 +121,6 @@ QCursor renderMoveCursor(qreal dpr)
     const QPoint hotspot(logicalSize.width() / 2, logicalSize.height() / 2);
     return QCursor(pixmap, hotspot.x(), hotspot.y());
 }
-
-QCursor renderSelectionDragCursor(int logicalSize, qreal dpr)
-{
-    // The Windows QPA plugin registers this artwork and hotspot for Qt::ClosedHandCursor.
-    const QPixmap stock(QStringLiteral(":/qt-project.org/windows/cursors/images/closedhandcursor_64.png"));
-    if (stock.isNull()) {
-        return QCursor(Qt::ClosedHandCursor);
-    }
-    const QPoint stockHotspot(20, 24);
-    QPixmap pixmap = stock.scaledToWidth(qRound(logicalSize * dpr), Qt::SmoothTransformation);
-    pixmap.setDevicePixelRatio(dpr);
-    const QPoint hotspot = stockHotspot * (pixmap.deviceIndependentSize().width() / stock.width());
-    return QCursor(pixmap, hotspot.x(), hotspot.y());
-}
 }  // namespace
 
 CursorStyleCatalog& CursorStyleCatalog::instance()
@@ -183,21 +169,6 @@ QCursor CursorStyleCatalog::cursorForStyle(const CursorStyleSpec& spec) const
     return QCursor(Qt::ArrowCursor);
 }
 
-QCursor CursorStyleCatalog::selectionDragCursor(qreal devicePixelRatio) const
-{
-#ifdef Q_OS_WIN
-    // The fist occupies 29/64 of its canvas. At 50 logical pixels it matches
-    // the roughly 23-pixel-wide move cursor shown before the drag.
-    if (devicePixelRatio > 1.0) {
-        constexpr int kHandCanvasSize = 50;
-        return cachedCustomCursor(QStringLiteral("selectionDrag"), kHandCanvasSize, devicePixelRatio);
-    }
-#else
-    Q_UNUSED(devicePixelRatio)
-#endif
-    return QCursor(Qt::ClosedHandCursor);
-}
-
 QCursor CursorStyleCatalog::mosaicCursor(int size) const
 {
     return cachedCustomCursor(QStringLiteral("mosaic"), size, cursorRenderDpr());
@@ -223,8 +194,6 @@ QCursor CursorStyleCatalog::cachedCustomCursor(const QString& family, int logica
         cursor = renderSquareBrushCursor(clampedSize, dpr);
     } else if (family == QStringLiteral("eraser")) {
         cursor = renderCircleBrushCursor(clampedSize, dpr);
-    } else if (family == QStringLiteral("selectionDrag")) {
-        cursor = renderSelectionDragCursor(clampedSize, dpr);
     } else {
         cursor = renderMoveCursor(dpr);
     }

@@ -35,7 +35,7 @@ class TestCursorManager : public QObject
 private slots:
     void testShadowModeKeepsLegacyCursor();
     void testAuthorityModeUsesResolvedCursorAndRestores();
-    void testSelectionDragUsesClosedHandAndRestores();
+    void testSelectionDragUsesMoveCursorAndRestores();
     void testSelectionBodyUsesMoveCursor();
     void testWindowEdgeUsesResizeMapping_data();
     void testWindowEdgeUsesResizeMapping();
@@ -92,7 +92,7 @@ void TestCursorManager::testAuthorityModeUsesResolvedCursorAndRestores()
     manager.unregisterWidget(&widget);
 }
 
-void TestCursorManager::testSelectionDragUsesClosedHandAndRestores()
+void TestCursorManager::testSelectionDragUsesMoveCursorAndRestores()
 {
     TestCursorManagerWidget widget;
     auto& manager = CursorManager::instance();
@@ -107,7 +107,7 @@ void TestCursorManager::testSelectionDragUsesClosedHandAndRestores()
     QCOMPARE(widget.cursor().shape(), Qt::CrossCursor);
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
-    QCOMPARE(widget.cursor(), CursorStyleCatalog::instance().selectionDragCursor(widget.devicePixelRatioF()));
+    verifyMoveCursor(widget.cursor());
 
     manager.setDragStateForWidget(&widget, DragState::WidgetDrag);
     QCOMPARE(widget.cursor().shape(), Qt::ClosedHandCursor);
@@ -133,7 +133,7 @@ void TestCursorManager::testSelectionBodyUsesMoveCursor()
     verifyMoveCursor(widget.cursor());
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
-    QCOMPARE(widget.cursor(), CursorStyleCatalog::instance().selectionDragCursor(widget.devicePixelRatioF()));
+    verifyMoveCursor(widget.cursor());
 
     manager.setDragStateForWidget(&widget, DragState::None);
     verifyMoveCursor(widget.cursor());

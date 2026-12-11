@@ -3663,14 +3663,16 @@ bool RegionSelector::isSelectionMoveHoverExtensionAt(const QPoint& localPos) con
         return QRect();
     };
 
-    const QRect toolbarBridge =
-        bridgeToFloatingRect(m_qmlToolbar ? m_qmlToolbar->geometry() : QRect());
+    // Hidden toolbars keep their last geometry; only a visible one may extend
+    // the selection's move hover area.
+    const QRect toolbarBridge = bridgeToFloatingRect(
+        m_qmlToolbar && m_qmlToolbar->isVisible() ? m_qmlToolbar->geometry() : QRect());
     if (toolbarBridge.contains(localPos)) {
         return true;
     }
 
-    const QRect subToolbarBridge =
-        bridgeToFloatingRect(m_qmlSubToolbar ? m_qmlSubToolbar->geometry() : QRect());
+    const QRect subToolbarBridge = bridgeToFloatingRect(
+        m_qmlSubToolbar && m_qmlSubToolbar->isVisible() ? m_qmlSubToolbar->geometry() : QRect());
     return subToolbarBridge.contains(localPos);
 }
 

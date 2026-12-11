@@ -147,7 +147,7 @@ private slots:
     void testSelectionBodyHoverUsesEventPosWhenLiveCursorLags();
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
-    void testSelectionDragUsesClosedHandCursor();
+    void testSelectionDragUsesMoveCursor();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation_data();
@@ -1357,7 +1357,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
 #endif
 }
 
-void TestRegionSelectorStyleSync::testSelectionDragUsesClosedHandCursor()
+void TestRegionSelectorStyleSync::testSelectionDragUsesMoveCursor()
 {
     RegionSelector selector;
 
@@ -1367,7 +1367,7 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesClosedHandCursor()
                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     selector.m_inputHandler->handleMousePress(&pressEvent);
 
-    QCOMPARE(selector.cursor(), CursorStyleCatalog::instance().selectionDragCursor(selector.devicePixelRatioF()));
+    verifyMoveCursor(selector.cursor());
 
     QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
                              Qt::LeftButton, Qt::NoButton, Qt::NoModifier);

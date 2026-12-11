@@ -327,7 +327,8 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
             dragCursor = Qt::ClosedHandCursor;
             break;
         case DragState::SelectionDrag:
-            dragCursor = CursorStyleCatalog::instance().selectionDragCursor(widget->devicePixelRatioF());
+            // Keep the native move cursor shown while hovering the selection.
+            dragCursor = Qt::SizeAllCursor;
             break;
         default:
             break;
@@ -340,7 +341,7 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 2. Hover target
     if (state.hoverTarget != HoverTarget::None) {
-        Qt::CursorShape hoverCursor = Qt::CrossCursor;
+        QCursor hoverCursor(Qt::CrossCursor);
         switch (state.hoverTarget) {
         case HoverTarget::Toolbar:
         case HoverTarget::ToolbarButton:

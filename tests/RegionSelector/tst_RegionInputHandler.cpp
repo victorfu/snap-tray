@@ -5,6 +5,7 @@
 #include <QMouseEvent>
 #include <QSignalSpy>
 #include <QWidget>
+#include <QTextEdit>
 #include <QScreen>
 #include <QGuiApplication>
 
@@ -15,6 +16,7 @@
 #include "annotations/EmojiStickerAnnotation.h"
 #include "settings/AnnotationSettingsManager.h"
 #include "cursor/CursorManager.h"
+#include "InlineTextEditor.h"
 #include "region/RegionInputHandler.h"
 #include "region/RegionInputState.h"
 #include "region/SelectionStateManager.h"
@@ -141,6 +143,9 @@ private slots:
     void testDetectedWindowRealDragMarksSelectionTransition();
     void testSelectionMoveSetsAndClearsDragStateOnRelease();
     void testSelectionMoveClearsDragStateOnRightClickCancel();
+    void testRightClickResetLeavesInputStateIdle();
+    void testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds_data();
+    void testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds();
     void testMouseMoveEmitsCurrentPointUpdatedDuringSelectionDrag();
 
     void testCompletedSelectionHoverSkipsMagnifierDirtyRegionWhenDisabled();
@@ -731,6 +736,60 @@ void tst_RegionInputHandler::testSelectionMoveClearsDragStateOnRightClickCancel(
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Complete);
     QCOMPARE(m_selectionManager->selectionRect(), QRect(100, 120, 200, 160));
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::None);
+}
+
+void tst_RegionInputHandler::testRightClickResetLeavesInputStateIdle()
+{
+    m_state.currentTool = ToolId::Selection;
+    m_selectionManager->setSelectionRect(QRect(100, 120, 200, 160));
+    QVERIFY(m_selectionManager->isComplete());
+
+    auto rightPress = makeMouseEvent(
+        QEvent::MouseButtonPress, QPoint(160, 180), Qt::RightButton, Qt::RightButton);
+    m_handler->handleMousePress(&rightPress);
+
+    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::None);
+    // A lingering Selecting state would later re-push a Selection-context
+    // crosshair above the tool cursor on every hover change.
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Idle);
+}
+
+void tst_RegionInputHandler::testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds_data()
+{
+    QTest::addColumn<bool>("finish");
+    QTest::newRow("finish") << true;
+    QTest::newRow("cancel") << false;
+}
+
+void tst_RegionInputHandler::testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds()
+{
+    QFETCH(bool, finish);
+
+    InlineTextEditor editor(m_parentWidget);
+    m_handler->setTextEditor(&editor);
+    m_selectionManager->setSelectionRect(QRect(100, 100, 600, 400));
+
+    editor.startEditing(QPoint(200, 200), QRect(100, 100, 600, 400));
+    editor.textEdit()->setPlainText(QStringLiteral("hello"));
+    editor.enterConfirmMode();
+    QVERIFY(editor.isConfirmMode());
+
+    const QPoint insideEditor = editor.textEdit()->geometry().center();
+    QVERIFY(editor.contains(insideEditor));
+    auto hover = makeMouseEvent(QEvent::MouseMove, insideEditor, Qt::NoButton, Qt::NoButton);
+    m_handler->handleMouseMove(&hover);
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Moving);
+
+    // Enter / Escape end editing without any mouse move.
+    if (finish) {
+        editor.finishEditing();
+    } else {
+        editor.cancelEditing();
+    }
+
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Idle);
+    QVERIFY(m_parentWidget->cursor().shape() != Qt::SizeAllCursor);
+    m_handler->setTextEditor(nullptr);
 }
 
 void tst_RegionInputHandler::testMouseMoveEmitsCurrentPointUpdatedDuringSelectionDrag()
