@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Start capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, and the cursor companion appears according to the `Cursor companion` setting in Settings.
+Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, and the cursor companion appears according to the `Cursor companion` setting in Settings: Rulers (default), Magnifier, Beaver, or Off.
 
 ## Full screen capture
 
@@ -41,6 +41,7 @@ When the countdown ends, SnapTray hides the pill, freezes the screen under the c
 ### Precision targeting
 
 - Magnifier mode provides pixel-level feedback
+- Rulers along the top and left screen edges mark the cursor position and the selection range in pixels
 - Width and height are shown near the selection
 - Hold `Shift` to constrain aspect ratio
 

@@ -499,6 +499,11 @@
         <translation>Bebras</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Liniuotės</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>

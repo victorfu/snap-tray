@@ -327,8 +327,8 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
             dragCursor = Qt::ClosedHandCursor;
             break;
         case DragState::SelectionDrag:
-            // Keep the native move cursor shown while hovering the selection.
-            dragCursor = Qt::SizeAllCursor;
+            // Keep the arrow shown while hovering the selection.
+            dragCursor = Qt::ArrowCursor;
             break;
         default:
             break;
@@ -350,8 +350,10 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
             hoverCursor = Qt::ArrowCursor;
             break;
         case HoverTarget::Annotation:
-        case HoverTarget::SelectionBody:
             hoverCursor = Qt::SizeAllCursor;
+            break;
+        case HoverTarget::SelectionBody:
+            hoverCursor = Qt::ArrowCursor;
             break;
         case HoverTarget::ResizeHandle:
             if (state.hoverHandleIndex >= 0) {

@@ -6,9 +6,18 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
+### Added
+
+- New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. It is now the default companion; Magnifier and Beaver remain available in Settings.
+
 ### Changed
 
 - Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.
+- Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.
+
+### Fixed
+
+- In Region Capture, the move cursor no longer stays on screen after you finish a text box with `Enter` or `Esc`, and drawing tools keep their own cursor after a right-click starts a new selection.
 
 ## [1.0.74] - 2026-11-21
 

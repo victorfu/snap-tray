@@ -1,6 +1,7 @@
 #include "region/MagnifierOverlay.h"
 
 #include "platform/WindowLevel.h"
+#include "region/CursorRulerPainter.h"
 #include "region/MagnifierPanel.h"
 
 #include <QPaintEvent>
@@ -29,8 +30,10 @@ void MagnifierOverlay::syncToHost(QWidget* host,
                                   const QPoint& cursorPos,
                                   const QPixmap* backgroundPixmap,
                                   RegionCaptureSettingsManager::CursorCompanionStyle style,
-                                  bool shouldShow)
+                                  bool shouldShow,
+                                  const QRect& selectionRect)
 {
+    m_selectionRect = selectionRect;
     m_host = host;
     m_backgroundPixmap = backgroundPixmap;
 #ifdef Q_OS_LINUX
@@ -49,6 +52,7 @@ void MagnifierOverlay::syncToHost(QWidget* host,
         m_panel && m_backgroundPixmap && !m_backgroundPixmap->isNull();
     const bool canRenderBeaver = !m_beaverPixmap.isNull();
     const bool canRenderCurrentStyle =
+        m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers ||
         (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier &&
          canRenderMagnifier) ||
         (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Beaver &&
@@ -65,25 +69,22 @@ void MagnifierOverlay::syncToHost(QWidget* host,
         setGeometry(globalRect);
     }
 
-    const QRect currentMagnifierRect =
-        m_dirtyRegionPlanner.cursorCompanionRectForCursor(m_style, m_cursorPos, m_host->size());
-    QRect dirtyRect = currentMagnifierRect;
-    if (!m_lastMagnifierRect.isNull() && m_lastMagnifierRect != currentMagnifierRect) {
-        dirtyRect = dirtyRect.united(m_lastMagnifierRect);
-    }
+    const QRegion currentCompanionRegion =
+        m_dirtyRegionPlanner.cursorCompanionRegionForCursor(m_style, m_cursorPos, m_host->size());
+    const QRegion dirtyRegion = currentCompanionRegion.united(m_lastCompanionRegion);
 
     if (!isVisible()) {
         show();
         raise();
         m_hasPaintedSinceShow = false;
-        m_lastMagnifierRect = currentMagnifierRect;
+        m_lastCompanionRegion = currentCompanionRegion;
         repaint();
         return;
     }
 
-    m_lastMagnifierRect = currentMagnifierRect;
-    if (dirtyRect.isValid() && !dirtyRect.isEmpty()) {
-        repaint(dirtyRect);
+    m_lastCompanionRegion = currentCompanionRegion;
+    if (!dirtyRegion.isEmpty()) {
+        repaint(dirtyRegion);
     } else if (geometryChanged) {
         repaint();
     }
@@ -91,7 +92,7 @@ void MagnifierOverlay::syncToHost(QWidget* host,
 
 void MagnifierOverlay::hideOverlay()
 {
-    m_lastMagnifierRect = QRect();
+    m_lastCompanionRegion = QRegion();
     m_hasPaintedSinceShow = false;
     hide();
 }
@@ -133,6 +134,13 @@ void MagnifierOverlay::paintCurrentStyle(QPainter& painter, const QSize& viewpor
             return;
         }
         m_panel->draw(painter, m_cursorPos, viewportSize, *m_backgroundPixmap);
+        return;
+    }
+
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers) {
+        const qreal devicePixelRatio = m_host ? m_host->devicePixelRatioF() : devicePixelRatioF();
+        CursorRulerPainter::paint(painter, viewportSize, m_cursorPos, m_selectionRect,
+                                  devicePixelRatio);
         return;
     }
 

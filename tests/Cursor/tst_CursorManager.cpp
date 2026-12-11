@@ -35,8 +35,8 @@ class TestCursorManager : public QObject
 private slots:
     void testShadowModeKeepsLegacyCursor();
     void testAuthorityModeUsesResolvedCursorAndRestores();
-    void testSelectionDragUsesMoveCursorAndRestores();
-    void testSelectionBodyUsesMoveCursor();
+    void testSelectionDragUsesArrowAndRestores();
+    void testSelectionBodyUsesArrowCursor();
     void testWindowEdgeUsesResizeMapping_data();
     void testWindowEdgeUsesResizeMapping();
 };
@@ -92,7 +92,7 @@ void TestCursorManager::testAuthorityModeUsesResolvedCursorAndRestores()
     manager.unregisterWidget(&widget);
 }
 
-void TestCursorManager::testSelectionDragUsesMoveCursorAndRestores()
+void TestCursorManager::testSelectionDragUsesArrowAndRestores()
 {
     TestCursorManagerWidget widget;
     auto& manager = CursorManager::instance();
@@ -107,7 +107,7 @@ void TestCursorManager::testSelectionDragUsesMoveCursorAndRestores()
     QCOMPARE(widget.cursor().shape(), Qt::CrossCursor);
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
-    verifyMoveCursor(widget.cursor());
+    QCOMPARE(widget.cursor().shape(), Qt::ArrowCursor);
 
     manager.setDragStateForWidget(&widget, DragState::WidgetDrag);
     QCOMPARE(widget.cursor().shape(), Qt::ClosedHandCursor);
@@ -118,7 +118,7 @@ void TestCursorManager::testSelectionDragUsesMoveCursorAndRestores()
     manager.unregisterWidget(&widget);
 }
 
-void TestCursorManager::testSelectionBodyUsesMoveCursor()
+void TestCursorManager::testSelectionBodyUsesArrowCursor()
 {
     TestCursorManagerWidget widget;
     auto& manager = CursorManager::instance();
@@ -130,12 +130,16 @@ void TestCursorManager::testSelectionBodyUsesMoveCursor()
 
     manager.pushCursorForWidget(&widget, CursorContext::Tool, Qt::CrossCursor);
     manager.setHoverTargetForWidget(&widget, HoverTarget::SelectionBody);
-    verifyMoveCursor(widget.cursor());
+    QCOMPARE(widget.cursor().shape(), Qt::ArrowCursor);
 
     manager.setDragStateForWidget(&widget, DragState::SelectionDrag);
-    verifyMoveCursor(widget.cursor());
+    QCOMPARE(widget.cursor().shape(), Qt::ArrowCursor);
 
     manager.setDragStateForWidget(&widget, DragState::None);
+    QCOMPARE(widget.cursor().shape(), Qt::ArrowCursor);
+
+    // Annotations keep the move cursor.
+    manager.setHoverTargetForWidget(&widget, HoverTarget::Annotation);
     verifyMoveCursor(widget.cursor());
 
     manager.unregisterWidget(&widget);

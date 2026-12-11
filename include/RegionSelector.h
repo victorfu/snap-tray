@@ -184,6 +184,8 @@ private:
     bool usesDetachedCaptureWindows() const;
     void requestCaptureSceneUpdate();
     void requestCaptureSceneUpdate(const QRect& rect);
+    void requestCaptureSceneUpdate(const QRegion& region);
+    QRegion hostFallbackCursorCompanionRegion() const;
 
     // Corner radius helpers
     void onCornerRadiusChanged(int radius);
@@ -511,7 +513,10 @@ private:
     // Dirty region tracking for partial updates
     QRect m_lastSelectionRect;  // Previous selection rect for dirty region calculation
     QRect m_lastMagnifierRect;  // Previous magnifier rect
-    QRect m_hostFallbackCursorCompanionRect;
+    QRect m_hostFallbackCursorCompanionRect;    // Bounding rect of the region below
+    QRegion m_hostFallbackCursorCompanionRegion;
+    QPoint m_hostFallbackCursorCompanionPos;
+    QRect m_hostFallbackCursorCompanionSelection;
     QRect m_lastAnnotationInteractionVisualRect;
     bool m_forceFullRepaintOnNextWindowTransition = false;
     bool m_detachedCaptureWindowsNeedFullClear = false;

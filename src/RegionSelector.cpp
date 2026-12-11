@@ -301,7 +301,7 @@ RegionSelector::RegionSelector(QWidget* parent)
                 cm.pushCursorForWidget(this, CursorContext::Selection, Qt::CrossCursor);
             }
             else if (newState == SelectionStateManager::State::Moving) {
-                cm.pushCursorForWidget(this, CursorContext::Selection, Qt::SizeAllCursor);
+                cm.pushCursorForWidget(this, CursorContext::Selection, Qt::ArrowCursor);
             }
             else if (newState == SelectionStateManager::State::ResizingHandle) {
                 SelectionStateManager::ResizeHandle handle =
@@ -2126,6 +2126,7 @@ void RegionSelector::resetInitialRevealState()
     m_selectionCompletionHandoffPending = false;
     m_detachedWindowDeactivateGuardPending = false;
     m_hostFallbackCursorCompanionRect = QRect();
+    m_hostFallbackCursorCompanionRegion = QRegion();
 
     if (m_initialRevealTimer) {
         m_initialRevealTimer->stop();
@@ -2736,6 +2737,34 @@ void RegionSelector::requestCaptureSceneUpdate()
     update();
 }
 
+void RegionSelector::requestCaptureSceneUpdate(const QRegion& region)
+{
+    if (region.isEmpty()) {
+        return;
+    }
+
+    if (usesDetachedCaptureWindows()) {
+        if (m_captureChromeWindow) {
+            m_captureChromeWindow->markDirtyRegion(region);
+        }
+        syncCaptureChromeWindow();
+        return;
+    }
+
+    update(region);
+}
+
+QRegion RegionSelector::hostFallbackCursorCompanionRegion() const
+{
+    // Tests and older paths may set only the bounding rect.
+    if (!m_hostFallbackCursorCompanionRegion.isEmpty()) {
+        return m_hostFallbackCursorCompanionRegion;
+    }
+    return m_hostFallbackCursorCompanionRect.isValid()
+        ? QRegion(m_hostFallbackCursorCompanionRect)
+        : QRegion();
+}
+
 void RegionSelector::requestCaptureSceneUpdate(const QRect& rect)
 {
     if (usesDetachedCaptureWindows()) {
@@ -3022,14 +3051,15 @@ void RegionSelector::paintHostForegroundOverlays(QPainter& painter,
         shouldShowCursorCompanion()) {
         if (m_hostFallbackCursorCompanionRect.isValid()) {
             painter.save();
-            painter.setClipRect(m_hostFallbackCursorCompanionRect, Qt::IntersectClip);
+            painter.setClipRegion(hostFallbackCursorCompanionRegion(), Qt::IntersectClip);
             m_magnifierOverlay->paintFallback(painter, size());
             painter.restore();
         }
     } else if (m_hostFallbackCursorCompanionRect.isValid()) {
-        const QRect fallbackRect = m_hostFallbackCursorCompanionRect;
+        const QRegion fallbackRegion = hostFallbackCursorCompanionRegion();
         m_hostFallbackCursorCompanionRect = QRect();
-        requestCaptureSceneUpdate(fallbackRect);
+        m_hostFallbackCursorCompanionRegion = QRegion();
+        requestCaptureSceneUpdate(fallbackRegion);
     }
 }
 
@@ -3056,26 +3086,38 @@ void RegionSelector::syncMagnifierOverlay()
     const bool shouldTrackHostFallback =
         shouldShow &&
         (!requiresOverlay || !m_magnifierOverlay->hasPaintedSinceShow());
-    const QRect currentFallbackRect = shouldTrackHostFallback
-        ? g_cursorCompanionDirtyRegionPlanner.cursorCompanionRectForCursor(
+    const QRect companionSelectionRect =
+        m_selectionManager && m_selectionManager->hasSelection()
+            ? m_selectionManager->selectionRect().normalized()
+            : QRect();
+    const QRegion currentFallbackRegion = shouldTrackHostFallback
+        ? g_cursorCompanionDirtyRegionPlanner.cursorCompanionRegionForCursor(
             m_cursorCompanionStyle, companionCursorPos, size())
-        : QRect();
-    if (currentFallbackRect != m_hostFallbackCursorCompanionRect) {
-        QRect dirtyRect = currentFallbackRect;
-        if (m_hostFallbackCursorCompanionRect.isValid()) {
-            dirtyRect = dirtyRect.isValid()
-                ? dirtyRect.united(m_hostFallbackCursorCompanionRect)
-                : m_hostFallbackCursorCompanionRect;
-        }
-        if (dirtyRect.isValid() && !dirtyRect.isEmpty()) {
-            requestCaptureSceneUpdate(dirtyRect);
+        : QRegion();
+    const QRect currentFallbackRect = currentFallbackRegion.boundingRect();
+    // Rulers keep one region while their marks follow the cursor and selection.
+    const bool fallbackContentChanged =
+        !currentFallbackRegion.isEmpty() &&
+        (companionCursorPos != m_hostFallbackCursorCompanionPos ||
+         companionSelectionRect != m_hostFallbackCursorCompanionSelection);
+    if (currentFallbackRect != m_hostFallbackCursorCompanionRect ||
+        currentFallbackRegion != m_hostFallbackCursorCompanionRegion ||
+        fallbackContentChanged) {
+        const QRegion dirtyRegion =
+            currentFallbackRegion.united(hostFallbackCursorCompanionRegion());
+        if (!dirtyRegion.isEmpty()) {
+            requestCaptureSceneUpdate(dirtyRegion);
         }
         m_hostFallbackCursorCompanionRect = currentFallbackRect;
+        m_hostFallbackCursorCompanionRegion = currentFallbackRegion;
     }
+    m_hostFallbackCursorCompanionPos = companionCursorPos;
+    m_hostFallbackCursorCompanionSelection = companionSelectionRect;
 
     if (m_initialRevealState != InitialRevealState::Revealed) {
         m_magnifierOverlay->hideOverlay();
         m_hostFallbackCursorCompanionRect = QRect();
+        m_hostFallbackCursorCompanionRegion = QRegion();
         return;
     }
 
@@ -3084,7 +3126,8 @@ void RegionSelector::syncMagnifierOverlay()
         companionCursorPos,
         &m_backgroundPixmap,
         m_cursorCompanionStyle,
-        requiresOverlay);
+        requiresOverlay,
+        companionSelectionRect);
 }
 
 void RegionSelector::positionRegionControlPanel()

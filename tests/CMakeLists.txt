@@ -1067,6 +1067,11 @@ target_link_libraries(RegionSelector_MagnifierPanel PRIVATE snaptray_ui Qt6::Tes
 add_test(NAME RegionSelector_MagnifierPanel COMMAND RegionSelector_MagnifierPanel)
 set_tests_properties(RegionSelector_MagnifierPanel PROPERTIES TIMEOUT 60 LABELS "unit")
 
+add_executable(RegionSelector_CursorRulerPainter RegionSelector/tst_CursorRulerPainter.cpp)
+target_link_libraries(RegionSelector_CursorRulerPainter PRIVATE snaptray_ui Qt6::Test)
+add_test(NAME RegionSelector_CursorRulerPainter COMMAND RegionSelector_CursorRulerPainter)
+set_tests_properties(RegionSelector_CursorRulerPainter PROPERTIES TIMEOUT 60 LABELS "unit")
+
 add_executable(RegionSelector_CaptureShortcutHintsOverlay
     RegionSelector/tst_CaptureShortcutHintsOverlay.cpp
     RegionSelector/tst_CaptureShortcutHintsOverlay.h

@@ -996,7 +996,7 @@ void RegionInputHandler::handleHoverMove(const QPoint& pos, Qt::MouseButtons but
             return;
         }
 
-        // Check if hovering inside selection for move (displays SizeAllCursor)
+        // Check if hovering inside selection for move (displays the arrow cursor)
         const bool moveHit =
             m_selectionManager->hitTestMove(pos) ||
             (m_isSelectionMoveExtensionAt && m_isSelectionMoveExtensionAt(pos));

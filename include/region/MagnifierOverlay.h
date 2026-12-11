@@ -1,6 +1,7 @@
 #ifndef MAGNIFIEROVERLAY_H
 #define MAGNIFIEROVERLAY_H
 
+#include <QRegion>
 #include <QPoint>
 #include <QRect>
 #include <QSize>
@@ -35,7 +36,8 @@ public:
                     const QPoint& cursorPos,
                     const QPixmap* backgroundPixmap,
                     RegionCaptureSettingsManager::CursorCompanionStyle style,
-                    bool shouldShow);
+                    bool shouldShow,
+                    const QRect& selectionRect = QRect());
     void hideOverlay();
     bool hasPaintedSinceShow() const { return m_hasPaintedSinceShow; }
     void paintFallback(QPainter& painter, const QSize& viewportSize);
@@ -56,7 +58,8 @@ private:
     QWidget* m_host = nullptr;
     const QPixmap* m_backgroundPixmap = nullptr;
     QPoint m_cursorPos;
-    QRect m_lastMagnifierRect;
+    QRegion m_lastCompanionRegion;
+    QRect m_selectionRect;  // Shaded on the rulers
     RegionCaptureSettingsManager::CursorCompanionStyle m_style =
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
     QPixmap m_beaverPixmap;

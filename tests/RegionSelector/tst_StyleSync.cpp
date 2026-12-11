@@ -83,34 +83,15 @@ private:
     QVariant m_mosaicWidth;
 };
 
-void verifyMoveCursor(const QCursor& cursor)
+// The completed selection shows the arrow while hovered and while dragged.
+void verifySelectionBodyCursor(const QCursor& cursor)
 {
-#ifdef Q_OS_MACOS
-    const QCursor expected =
-        CursorStyleCatalog::instance().cursorForStyle(CursorStyleSpec::fromShape(Qt::SizeAllCursor));
-    QCOMPARE(cursor.shape(), Qt::BitmapCursor);
-    QVERIFY(!cursor.pixmap().isNull());
-    QCOMPARE(cursor.hotSpot(), expected.hotSpot());
-    QCOMPARE(cursor.pixmap().deviceIndependentSize(),
-             expected.pixmap().deviceIndependentSize());
-#else
-    QCOMPARE(cursor.shape(), Qt::SizeAllCursor);
-#endif
+    QCOMPARE(cursor.shape(), Qt::ArrowCursor);
 }
 
-bool isMoveCursor(const QCursor& cursor)
+bool isSelectionBodyCursor(const QCursor& cursor)
 {
-#ifdef Q_OS_MACOS
-    const QCursor expected =
-        CursorStyleCatalog::instance().cursorForStyle(CursorStyleSpec::fromShape(Qt::SizeAllCursor));
-    return cursor.shape() == Qt::BitmapCursor &&
-           !cursor.pixmap().isNull() &&
-           cursor.hotSpot() == expected.hotSpot() &&
-           cursor.pixmap().deviceIndependentSize() ==
-               expected.pixmap().deviceIndependentSize();
-#else
-    return cursor.shape() == Qt::SizeAllCursor;
-#endif
+    return cursor.shape() == Qt::ArrowCursor;
 }
 }  // namespace
 
@@ -143,11 +124,11 @@ private slots:
     void escapeMidDragRestores();
     void rightClickMidDragRestores();
     void undoDisabledWhileDragging();
-    void testSelectionBodyHoverUsesMoveCursor();
+    void testSelectionBodyHoverUsesArrowCursor();
     void testSelectionBodyHoverUsesEventPosWhenLiveCursorLags();
     void testSelectionCompletionShowsToolbarBeforeChromePaint();
     void testSelectionCompletionPositionsToolbarBeforeChromePaint();
-    void testSelectionDragUsesMoveCursor();
+    void testSelectionDragUsesArrowCursor();
     void testReleaseOverFloatingUiFinishesSelectionDrag();
     void testReleaseOverFloatingUiFinishesDrawingDrag();
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation_data();
@@ -160,7 +141,7 @@ private slots:
     void testOverlayRequestRestoreReturnsArrowToolCursor();
     void testFloatingToolbarWindowOwnsArrowCursor();
     void testToolbarLeaveRestoresArrowToolCrossCursor();
-    void testToolbarLeaveRestoresSelectionBodyMoveCursor();
+    void testToolbarLeaveRestoresSelectionBodyCursor();
     void testArrowControlReleaseRestoresSelectionBodyCursor();
     void testRestoreRegionCursorAfterArrowControlHoverReturnsSelectionBodyCursor();
     void testPopupRestoreReturnsSelectionBodyCursor();
@@ -1190,7 +1171,7 @@ void TestRegionSelectorStyleSync::testLinuxSelectionManipulationRestoresToolbarW
 }
 #endif
 
-void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesMoveCursor()
+void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesArrowCursor()
 {
     RegionSelector selector;
     auto& cursorManager = CursorManager::instance();
@@ -1200,7 +1181,7 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesMoveCursor()
     selector.m_inputHandler->syncHoverCursorAt(kSelectionBodyPos);
     cursorManager.reapplyCursorForWidget(&selector);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCursorLags()
@@ -1219,7 +1200,7 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCurs
 
     RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 
     QCursor::setPos(originalCursorPos);
 }
@@ -1357,7 +1338,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionPositionsToolbarBeforeC
 #endif
 }
 
-void TestRegionSelectorStyleSync::testSelectionDragUsesMoveCursor()
+void TestRegionSelectorStyleSync::testSelectionDragUsesArrowCursor()
 {
     RegionSelector selector;
 
@@ -1367,7 +1348,7 @@ void TestRegionSelectorStyleSync::testSelectionDragUsesMoveCursor()
                            Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     selector.m_inputHandler->handleMousePress(&pressEvent);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 
     QMouseEvent releaseEvent(QEvent::MouseButtonRelease, kSelectionBodyPos, kSelectionBodyPos,
                              Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
@@ -1749,7 +1730,7 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresArrowToolCrossCursor()
     QCursor::setPos(originalCursorPos);
 }
 
-void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyMoveCursor()
+void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyCursor()
 {
     RegionSelector selector;
     auto& cursorManager = CursorManager::instance();
@@ -1786,7 +1767,7 @@ void TestRegionSelectorStyleSync::testToolbarLeaveRestoresSelectionBodyMoveCurso
     RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, kSelectionBodyPos);
     cursorManager.reapplyCursorForWidget(&selector);
 
-    QTRY_VERIFY(isMoveCursor(selector.cursor()));
+    QTRY_VERIFY(isSelectionBodyCursor(selector.cursor()));
     QCursor::setPos(originalCursorPos);
 }
 
@@ -1817,7 +1798,7 @@ void TestRegionSelectorStyleSync::testArrowControlReleaseRestoresSelectionBodyCu
     cursorManager.reapplyCursorForWidget(&selector);
 
     QCOMPARE(arrow->controlPoint(), draggedControl);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testRestoreRegionCursorAfterArrowControlHoverReturnsSelectionBodyCursor()
@@ -1833,7 +1814,7 @@ void TestRegionSelectorStyleSync::testRestoreRegionCursorAfterArrowControlHoverR
     QCOMPARE(selector.cursor().shape(), Qt::PointingHandCursor);
 
     selector.restoreRegionCursorAt(kSelectionBodyPos);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
@@ -1845,7 +1826,7 @@ void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
     prepareSelectionTool(selector);
     selector.restoreRegionCursorAt(kSelectionBodyPos);
 
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 
     authority.submitWidgetRequest(
         &selector, QStringLiteral("floating.popup"), CursorRequestSource::Popup,
@@ -1855,7 +1836,7 @@ void TestRegionSelectorStyleSync::testPopupRestoreReturnsSelectionBodyCursor()
 
     authority.clearWidgetRequest(&selector, QStringLiteral("floating.popup"));
     selector.restoreRegionCursorAt(kSelectionBodyPos);
-    verifyMoveCursor(selector.cursor());
+    verifySelectionBodyCursor(selector.cursor());
 }
 
 void TestRegionSelectorStyleSync::testPopupRestoreReturnsMosaicCursor()

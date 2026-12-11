@@ -114,6 +114,8 @@ CursorCompanionStyle cursorCompanionStyleFromUiValue(int value)
         return CursorCompanionStyle::Magnifier;
     case static_cast<int>(CursorCompanionStyle::Beaver):
         return CursorCompanionStyle::Beaver;
+    case static_cast<int>(CursorCompanionStyle::Rulers):
+        return CursorCompanionStyle::Rulers;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }
@@ -671,7 +673,7 @@ void SettingsBackend::setCursorCompanionStyle(int v)
     v = qBound(
         static_cast<int>(CursorCompanionStyle::None),
         v,
-        static_cast<int>(CursorCompanionStyle::Beaver));
+        static_cast<int>(CursorCompanionStyle::Rulers));
 
     if (m_cursorCompanionStyle == v) {
         return;

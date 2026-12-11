@@ -244,6 +244,7 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
     // contexts, and the new page names and Beautify strings are translated.
     const QList<QPair<QByteArray, QByteArray>> messages = {
         {"CaptureSettings", "Cursor companion"},
+        {"CaptureSettings", "Rulers"},
         {"CaptureSettings", "After full screen capture"},
         {"CaptureSettings", "Auto Blur"},
         {"PinWindowSettings", "Default opacity"},
