@@ -96,18 +96,6 @@ private slots:
         QCOMPARE(backend.clipboardImageMode(), 0);
         QCOMPARE(changed.count(), 2);
     }
-    void optionalSensitiveCategoriesRoundTrip() {
-        SettingsBackend backend;
-        const QStringList categories{"email", "ipv4"};
-        backend.setSensitiveCategories(categories);
-        QCOMPARE(SettingsBackend().sensitiveCategories(), categories);
-        QVERIFY(backend.canResetSetting("blurEmail"));
-        backend.resetSetting("blurEmail");
-        QCOMPARE(SettingsBackend().sensitiveCategories(), QStringList{"ipv4"});
-        backend.resetSetting("blurIpv4");
-        QVERIFY(SettingsBackend().sensitiveCategories().isEmpty());
-    }
-    void testBlurTypeMapping_RoundTripMatchesUiIndices();
     void testUseLastScreenshotSaveLocation_RoundTripPersistsAndSignals();
     void testCheckForUpdates_Started_EmitsNoTerminalSignals();
     void testCheckForUpdates_Failed_EmitsFailure();
@@ -133,8 +121,6 @@ void tst_SettingsBackend::initTestCase()
     auto settings = SnapTray::getSettings();
     const QStringList keys = {
         QStringLiteral("recording/audioDevice"),
-        QStringLiteral("detection/blurType"),
-        QStringLiteral("detection/sensitiveCategories"),
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
@@ -182,8 +168,6 @@ void tst_SettingsBackend::clearTestSettings()
 {
     auto settings = SnapTray::getSettings();
     settings.remove("recording/audioDevice");
-    settings.remove("detection/blurType");
-    settings.remove("detection/sensitiveCategories");
     settings.remove("general/startOnLogin");
     settings.remove("regionCapture/cursorCompanionStyle");
     settings.remove("regionCapture/fullScreenCaptureAction");
@@ -462,28 +446,6 @@ void tst_SettingsBackend::testNormalizeRecordingAudioSettings_PreservesUnavailab
     QVERIFY(!backend.normalizeRecordingAudioSettings());
     QCOMPARE(backend.recordingAudioDevice(), QStringLiteral("stale-device"));
     QCOMPARE(deviceChangedSpy.count(), 0);
-}
-
-void tst_SettingsBackend::testBlurTypeMapping_RoundTripMatchesUiIndices()
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue("detection/blurType", QStringLiteral("gaussian"));
-    settings.sync();
-
-    SettingsBackend backend;
-    QCOMPARE(backend.blurType(), 1);
-
-    backend.setBlurType(0);
-    QCOMPARE(settings.value("detection/blurType").toString(), QStringLiteral("pixelate"));
-
-    settings.setValue("detection/blurType", QStringLiteral("pixelate"));
-    settings.sync();
-
-    SettingsBackend reloadedBackend;
-    QCOMPARE(reloadedBackend.blurType(), 0);
-
-    reloadedBackend.setBlurType(1);
-    QCOMPARE(settings.value("detection/blurType").toString(), QStringLiteral("gaussian"));
 }
 
 void tst_SettingsBackend::testUseLastScreenshotSaveLocation_RoundTripPersistsAndSignals()

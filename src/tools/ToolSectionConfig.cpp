@@ -5,40 +5,40 @@
 namespace {
 
 // Data-driven tool section configurations
-// Key: ToolId, Value: {color, width, text, arrowStyle, lineStyle, shape, size, autoBlur, crop, cutOut, measure}
+// Key: ToolId, Value: {color, width, text, arrowStyle, lineStyle, shape, size, crop, cutOut, measure}
 const std::map<ToolId, ToolSectionConfig> kToolSectionConfigs = {
     // Pencil: color, width, line style
-    {ToolId::Pencil, {true, true, false, false, true, false, false, false}},
+    {ToolId::Pencil, {true, true, false, false, true, false, false}},
 
     // Marker: color only (no width control)
-    {ToolId::Marker, {true, false, false, false, false, false, false, false}},
+    {ToolId::Marker, {true, false, false, false, false, false, false}},
 
     // Arrow: color, width, arrow style, line style
-    {ToolId::Arrow, {true, true, false, true, true, false, false, false}},
+    {ToolId::Arrow, {true, true, false, true, true, false, false}},
 
     // Shape: color, width, shape section
-    {ToolId::Shape, {true, true, false, false, false, true, false, false}},
+    {ToolId::Shape, {true, true, false, false, false, true, false}},
 
     // Text: color, text section
-    {ToolId::Text, {true, false, true, false, false, false, false, false}},
+    {ToolId::Text, {true, false, true, false, false, false, false}},
 
-    // Mosaic: width, auto blur section (no color)
-    {ToolId::Mosaic, {false, true, false, false, false, false, false, true}},
+    // Mosaic: width only (no color)
+    {ToolId::Mosaic, {false, true, false, false, false, false, false}},
 
     // StepBadge: color, size section
-    {ToolId::StepBadge, {true, false, false, false, false, false, true, false}},
+    {ToolId::StepBadge, {true, false, false, false, false, false, true}},
 
     // Polyline: color, width, line style (same as Pencil)
-    {ToolId::Polyline, {true, true, false, false, true, false, false, false}},
+    {ToolId::Polyline, {true, true, false, false, true, false, false}},
 
     // Crop: aspect presets, size readout, apply / cancel
-    {ToolId::Crop, {false, false, false, false, false, false, false, false, true}},
+    {ToolId::Crop, {false, false, false, false, false, false, false, true}},
 
     // CutOut: remove / insert, band direction, size readout, apply / cancel
-    {ToolId::CutOut, {false, false, false, false, false, false, false, false, false, true}},
+    {ToolId::CutOut, {false, false, false, false, false, false, false, false, true}},
 
     // Measure: manual / auto mode (#348)
-    {ToolId::Measure, {false, false, false, false, false, false, false, false, false, false, true}},
+    {ToolId::Measure, {false, false, false, false, false, false, false, false, false, true}},
 };
 
 } // anonymous namespace
@@ -57,6 +57,6 @@ bool ToolSectionConfig::hasAnySectionEnabled() const
 {
     return showColorSection || showWidthSection || showTextSection ||
            showArrowStyleSection || showLineStyleSection || showShapeSection ||
-           showSizeSection || showAutoBlurSection || showCropSection || showCutOutSection ||
+           showSizeSection || showCropSection || showCutOutSection ||
            showMeasureSection;
 }

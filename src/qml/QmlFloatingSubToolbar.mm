@@ -26,8 +26,6 @@ namespace SnapTray {
 namespace {
 constexpr int kParentCursorRestoreRetryDelayMs = 16;
 constexpr int kParentCursorRestoreMaxAttempts = 6;
-// The auto-blur button is also emphasized while its tooltip shows.
-const QLatin1String kAutoBlurButtonName("autoBlurButton");
 
 QSize resolvedViewSize(QQuickView* view, QQuickItem* rootItem)
 {
@@ -117,7 +115,6 @@ void QmlFloatingSubToolbar::ensureView()
         m_rootItem->setProperty(
             "viewModel",
             QVariant::fromValue(static_cast<QObject*>(m_viewModel)));
-        m_rootItem->setProperty("autoBlurHintActive", false);
         connect(m_rootItem,
                 SIGNAL(controlTooltipRequested(QString,QString)),
                 this,
@@ -444,7 +441,6 @@ void QmlFloatingSubToolbar::showControlTooltip()
     placementAnchor.setBottom(qMax(placementAnchor.bottom(),
                                    m_view->y() + m_view->height() - 1));
 
-    setAutoBlurHintEmphasis(m_tooltipControl->objectName() == kAutoBlurButtonName);
     m_tooltip.showFor(m_tooltipText, placementAnchor, m_view, m_tooltipPlacement);
 }
 
@@ -454,14 +450,6 @@ void QmlFloatingSubToolbar::hideControlTooltip()
     disconnect(m_tooltipControlVisibility);
     m_tooltipControl.clear();
     m_tooltipText.clear();
-    setAutoBlurHintEmphasis(false);
-}
-
-void QmlFloatingSubToolbar::setAutoBlurHintEmphasis(bool active)
-{
-    if (m_rootItem) {
-        m_rootItem->setProperty("autoBlurHintActive", active);
-    }
 }
 
 QQuickItem* QmlFloatingSubToolbar::visibleControl(const QString& controlName) const

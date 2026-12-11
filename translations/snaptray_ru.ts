@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>Адреса электронной почты</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>Веб-адреса</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>Адреса IPv4</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>Номера телефонов</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>Платёжные карты</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>Захват</translation>
@@ -513,40 +493,6 @@
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Показывать подсказки сочетаний клавиш</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Авторазмытие</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How sensitive text is hidden when you use Auto Blur.</source>
-        <translation>Как скрывается конфиденциальный текст при авторазмытии.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Тип размытия</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Пикселизация</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Гауссово</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Интенсивность размытия</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2116,11 +2062,6 @@ Size: %2</source>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur sensitive text</source>
-        <translation>Автоматически обнаруживать и размывать конфиденциальный текст</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2778,13 +2719,6 @@ Size: %2</source>
         <translation>Скопировано в буфер обмена</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Дождитесь завершения авторазмытия</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2839,21 +2773,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>Обновление в реальном времени (L — остановить, P — пауза)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Остановите захват в реальном времени перед авторазмытием</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Обнаружение недоступно</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Не удалось сделать снимок текущего изображения</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7048,11 +6967,6 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Дождитесь завершения авторазмытия</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7085,36 +6999,6 @@ Audio is not supported for GIF recordings.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR-код не найден</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Обнаружение недоступно</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Размыто: лиц — %1, учётных данных — %2</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Размыто лиц: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Размыто учётных данных: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Лица или учётные данные не обнаружены</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Ошибка обнаружения</translation>
     </message>
 </context>
 <context>
@@ -9102,39 +8986,6 @@ It may be in use by another application.</source>
     <message>
         <source>Increase text size</source>
         <translation>Увеличить текст</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>Проверка автоматического размытия</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>Выберите области, которые нужно скрыть. Распознавание может пропустить конфиденциальный текст.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>Область %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred text regions: %1</source>
-        <translation>Размыто областей текста: %1</translation>
-    </message>
-    <message>
-        <source>No sensitive text detected</source>
-        <translation>Конфиденциальный текст не обнаружен</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отмена</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>Применить</translation>
     </message>
 </context>
 <context>

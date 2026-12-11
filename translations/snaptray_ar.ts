@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>عناوين البريد الإلكتروني</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>عناوين الويب</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>عناوين IPv4</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>أرقام الهواتف</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>بطاقات الدفع</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>الالتقاط</translation>
@@ -513,40 +493,6 @@
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>إظهار تلميحات الاختصارات</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>التمويه التلقائي</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How sensitive text is hidden when you use Auto Blur.</source>
-        <translation>كيف يُخفى النص الحساس عند استخدام التمويه التلقائي.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>نوع الضبابية</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>تقطيع بكسلي</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>غاوسي</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>شدة الضبابية</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2119,11 +2065,6 @@ Size: %2</source>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur sensitive text</source>
-        <translation>اكتشف النص الحساس وموّهه تلقائيًا</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2781,13 +2722,6 @@ Size: %2</source>
         <translation>تم النسخ إلى الحافظة</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>يرجى الانتظار حتى يكتمل التمويه التلقائي</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2842,21 +2776,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>التحديث المباشر (L للإيقاف، P للإيقاف المؤقت)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>أوقف الالتقاط المباشر قبل تشغيل التمويه التلقائي</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>الاكتشاف غير متاح</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>تعذّر التقاط لقطة للصورة الحالية</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7060,11 +6979,6 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>يرجى الانتظار حتى يكتمل التمويه التلقائي</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7097,36 +7011,6 @@ Audio is not supported for GIF recordings.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>لم يتم العثور على رمز QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>الاكتشاف غير متاح</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>تم تمويه %1 وجهًا و%2 بيانات اعتماد</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>تم تعتيم %1 وجه (وجوه)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>تم تمويه %1 بيانات اعتماد</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>لم يتم اكتشاف وجوه أو بيانات اعتماد</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>فشل الاكتشاف</translation>
     </message>
 </context>
 <context>
@@ -9114,39 +8998,6 @@ It may be in use by another application.</source>
     <message>
         <source>Increase text size</source>
         <translation>تكبير النص</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>مراجعة التمويه التلقائي</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>حدد المناطق المراد إخفاؤها. قد يفوت التعرف الضوئي نصًا حساسًا.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>المنطقة %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred text regions: %1</source>
-        <translation>مناطق النص المموهة: %1</translation>
-    </message>
-    <message>
-        <source>No sensitive text detected</source>
-        <translation>لم يتم اكتشاف نص حساس</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>إلغاء</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>تطبيق</translation>
     </message>
 </context>
 <context>

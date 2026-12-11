@@ -65,7 +65,7 @@ If the tray icon does not appear, continue with [Troubleshooting](/docs/troubles
 ## Step 2: Test screenshot flow (2 min)
 
 1. Press `F2`.
-2. Drag any region and confirm the magnifier and size overlay appear.
+2. Confirm the Color Dot appears next to the cursor, then drag any region and check that the size overlay appears.
 3. Add one arrow annotation.
 4. Press `Ctrl/Cmd + C` and paste into a text editor.
 5. Press `Ctrl/Cmd + S` and confirm the file was written.

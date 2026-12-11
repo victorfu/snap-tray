@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import SnapTrayQml
 
 /**
- * CaptureSettings (#227): what follows a capture, region selector helpers, Auto Blur.
+ * CaptureSettings (#227): what follows a capture and region selector helpers.
  */
 Flickable {
     id: root
@@ -94,50 +94,6 @@ Flickable {
             label: qsTr("Show shortcut hints")
             checked: settingsBackend.shortcutHintsEnabled
             onToggled: function(checked) { settingsBackend.shortcutHintsEnabled = checked }
-        }
-
-        SettingsSection {
-            title: qsTr("Auto Blur")
-            description: qsTr("How sensitive text is hidden when you use Auto Blur.")
-        }
-
-        SettingsCombo {
-            resetKey: "blurType"
-            objectName: "blurTypeCombo"
-            label: qsTr("Blur type")
-            model: [
-                { text: qsTr("Pixelate"), value: 0 },
-                { text: qsTr("Gaussian"), value: 1 }
-            ]
-            currentIndex: settingsBackend.blurType
-            onActivated: function(index) { settingsBackend.blurType = index }
-        }
-
-        Repeater {
-            model: settingsBackend.ocrSupported ? [
-                { key: "blurEmail", label: qsTr("Email addresses") },
-                { key: "blurUrl", label: qsTr("Web addresses") },
-                { key: "blurIpv4", label: qsTr("IPv4 addresses") },
-                { key: "blurPhone", label: qsTr("Phone numbers") },
-                { key: "blurCard", label: qsTr("Payment cards") }
-            ] : []
-            SettingsToggle {
-                required property var modelData
-                label: modelData.label
-                resetKey: modelData.key
-                checked: settingsBackend[modelData.key]
-                onToggled: function(enabled) { settingsBackend[modelData.key] = enabled }
-            }
-        }
-
-        SettingsSlider {
-            resetKey: "blurIntensity"
-            objectName: "blurIntensitySlider"
-            label: qsTr("Blur intensity")
-            value: settingsBackend.blurIntensity
-            from: 1
-            to: 100
-            onMoved: function(value) { settingsBackend.blurIntensity = value }
         }
     }
 }

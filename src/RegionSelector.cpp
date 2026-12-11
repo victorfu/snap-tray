@@ -14,6 +14,7 @@
 #include "region/RegionToolbarHandler.h"
 #include "region/RegionSettingsHelper.h"
 #include "region/RegionExportManager.h"
+#include "region/CursorColorDotPainter.h"
 #include "region/MagnifierOverlay.h"
 #include "region/CapturePerfRecorder.h"
 #include "region/StaticCaptureBackgroundWindow.h"
@@ -42,11 +43,7 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include "tools/handlers/MarkerToolHandler.h"
 #include "QRCodeManager.h"
 #include "PlatformFeatures.h"
-#include "detection/AutoBlurManager.h"
-#include "detection/CredentialDetector.h"
-#include "qml/RedactionReview.h"
 #include "settings/AnnotationSettingsManager.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/OCRSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
@@ -215,8 +212,6 @@ RegionSelector::RegionSelector(QWidget* parent)
     , m_ocrInProgress(false)
     , m_qrCodeManager(nullptr)
     , m_qrCodeInProgress(false)
-    , m_autoBlurManager(nullptr)
-    , m_autoBlurInProgress(false)
     , m_textEditor(nullptr)
     , m_colorPickerDialog(nullptr)
     , m_magnifierPanel(nullptr)
@@ -242,7 +237,6 @@ RegionSelector::RegionSelector(QWidget* parent)
                 m_markerTextCache->clear();
                 static_cast<MarkerToolHandler*>(m_toolManager->handler(ToolId::Marker))->clearHover();
             }
-            ++m_autoBlurGeneration;
             if (m_inputState.completedSelectionDragUiSuppressed && m_toolbarUserDragged) {
                 m_toolbarUserDragged = false;
             }
@@ -399,12 +393,8 @@ RegionSelector::RegionSelector(QWidget* parent)
 
     // OCR manager is lazy-initialized via ensureOCRManager() when first needed
 
-    // Initialize auto-blur manager (lazy initialization - cascade loaded on first use)
-    m_autoBlurManager = new AutoBlurManager(this);
-
     // Initialize QML toolbar ViewModels
     m_toolbarViewModel = new RegionToolbarViewModel(this);
-    m_toolbarViewModel->setAutoBlurProcessing(m_autoBlurInProgress);
     m_toolOptionsViewModel = new PinToolOptionsViewModel(this);
     m_markerTextSnapSupported = PlatformFeatures::instance().isOCRAvailable() && OCRManager::isAvailable();
     m_toolOptionsViewModel->setMarkerTextSnapEnabled(AnnotationSettingsManager::instance().loadMarkerTextSnap());
@@ -572,7 +562,7 @@ RegionSelector::RegionSelector(QWidget* parent)
         this, syncTextFormattingToSubToolbar);
     syncTextFormattingToSubToolbar();
 
-    // Connect shape/stepBadge/autoBlur signals via sub-toolbar ViewModel
+    // Connect shape/stepBadge signals via sub-toolbar ViewModel
     connect(m_toolOptionsViewModel, &PinToolOptionsViewModel::shapeTypeSelected,
         this, [this](int type) {
             m_inputState.shapeType = static_cast<ShapeType>(type);
@@ -585,8 +575,6 @@ RegionSelector::RegionSelector(QWidget* parent)
         });
     connect(m_toolOptionsViewModel, &PinToolOptionsViewModel::stepBadgeSizeSelected,
         this, [this](int size) { onStepBadgeSizeChanged(static_cast<StepBadgeSize>(size)); });
-    connect(m_toolOptionsViewModel, &PinToolOptionsViewModel::autoBlurRequested,
-        this, &RegionSelector::performAutoBlur);
     // Track user drag to prevent paintEvent from overriding toolbar position
     connect(m_qmlToolbar.get(), &SnapTray::QmlFloatingToolbar::dragFinished,
         this, [this]() { m_toolbarUserDragged = true; });
@@ -627,7 +615,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     // EmojiPickerPopup is lazy-initialized via showEmojiPickerPopup() when first needed
     // LoadingSpinner is lazy-initialized via ensureLoadingSpinner() when first needed
 
-    // Selection toast (shows OCR/QR/auto-blur results near selection)
+    // Selection toast (shows OCR/QR results near selection)
     m_selectionToast = new SnapTray::QmlToast(this);
 
     m_screenSwitchTimer = new QTimer(this);
@@ -755,7 +743,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_exportManager, &RegionExportManager::saveCompleted,
         this, [this](const QPixmap& pixmap, const QImage& image, const QString& filePath) {
             m_exportInProgress = false;
-            if (m_loadingSpinner && !(m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress)) {
+            if (m_loadingSpinner && !(m_ocrInProgress || m_qrCodeInProgress)) {
                 m_loadingSpinner->stop();
             }
             recordCaptureSession(image);
@@ -765,7 +753,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_exportManager, &RegionExportManager::saveFailed,
         this, [this](const QString& filePath, const QString& error) {
             m_exportInProgress = false;
-            if (m_loadingSpinner && !(m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress)) {
+            if (m_loadingSpinner && !(m_ocrInProgress || m_qrCodeInProgress)) {
                 m_loadingSpinner->stop();
             }
             emit saveFailed(filePath, error);
@@ -957,8 +945,6 @@ RegionSelector::RegionSelector(QWidget* parent)
 
 RegionSelector::~RegionSelector()
 {
-    SnapTray::abandonRedactionReview(m_redactionReview);
-
     if (m_magnifierOverlay) {
         m_magnifierOverlay->hideOverlay();
     }
@@ -1286,7 +1272,6 @@ void RegionSelector::applyCanvasGeometry(const QSize& logicalSize, const QPoint&
 
 void RegionSelector::applyCaptureContext(const SelectorCaptureContext& context)
 {
-    ++m_autoBlurGeneration;
     const qreal normalizedDpr = context.devicePixelRatio > 0.0 ? context.devicePixelRatio : 1.0;
     if (m_markerTextCache) {
         m_markerTextCache->clear();
@@ -1912,8 +1897,15 @@ void RegionSelector::syncMagnifierEnabledFromSettings()
         m_cursorCompanionStyle ==
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
     if (m_shortcutHintsOverlay) {
-        m_shortcutHintsOverlay->setMagnifierEnabled(m_magnifierEnabled);
+        // Both color companions support Shift (RGB/HEX) and C (copy color).
+        m_shortcutHintsOverlay->setMagnifierEnabled(m_magnifierEnabled || isColorDotCompanion());
     }
+}
+
+bool RegionSelector::isColorDotCompanion() const
+{
+    return m_cursorCompanionStyle ==
+        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot;
 }
 
 bool RegionSelector::isSelectionComplete() const
@@ -2663,7 +2655,6 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
             }
             m_toolbarViewModel->setCanUndo(m_annotationLayer && m_annotationLayer->canUndo());
             m_toolbarViewModel->setCanRedo(m_annotationLayer && m_annotationLayer->canRedo());
-            m_toolbarViewModel->setAutoBlurProcessing(m_autoBlurInProgress);
             // Map the native window only after its final position and button
             // state are ready, so the first frame appears in the right place.
             if (!m_qmlToolbar->isVisible()) {
@@ -2886,8 +2877,7 @@ void RegionSelector::syncCaptureChromeWindow()
         selectionRect.isValid() &&
         m_selectionManager->hasSelection();
     const bool shouldDrawBusySpinner = hasSelectableCapture &&
-        (m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress ||
-         m_exportInProgress);
+        (m_ocrInProgress || m_qrCodeInProgress || m_exportInProgress);
 
     const bool wasVisible = m_captureChromeWindow->isVisible();
     const QRect previousGeometry = m_captureChromeWindow->geometry();
@@ -3029,8 +3019,7 @@ void RegionSelector::paintEvent(QPaintEvent* event)
         selectionRect.isValid() &&
         m_selectionManager->hasSelection();
     const bool shouldDrawBusySpinner = hasSelectableCapture &&
-        (m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress ||
-         m_exportInProgress);
+        (m_ocrInProgress || m_qrCodeInProgress || m_exportInProgress);
     if (!detachedCaptureWindowsActive && shouldDrawBusySpinner && m_loadingSpinner) {
         m_loadingSpinner->draw(painter, selectionRect.center());
     }
@@ -3787,27 +3776,6 @@ void RegionSelector::handleToolbarClick(ToolId tool)
     m_toolbarHandler->handleToolbarClick(tool);
 }
 
-bool RegionSelector::ensureAutoBlurReadyForExport()
-{
-    if (!m_autoBlurInProgress) {
-        return true;
-    }
-
-    if (m_selectionToast && m_selectionManager) {
-        m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
-            tr("Please wait for auto-blur to finish"),
-            m_selectionManager->selectionRect());
-    }
-    return false;
-}
-
-void RegionSelector::updateToolbarAutoBlurState()
-{
-    if (m_toolbarViewModel) {
-        m_toolbarViewModel->setAutoBlurProcessing(m_autoBlurInProgress);
-    }
-}
-
 void RegionSelector::syncRegionSubToolbar(bool refreshContent)
 {
     syncMarkerTextSnap();
@@ -3863,12 +3831,6 @@ void RegionSelector::syncRegionSubToolbar(bool refreshContent)
                                       !m_toolOptionsViewModel->hasContent();
     if (shouldRefreshContent) {
         syncActiveToolWidth();
-
-        if (m_inputState.currentTool == ToolId::Mosaic) {
-            // Auto Blur finds sensitive text with OCR.
-            m_toolOptionsViewModel->setAutoBlurEnabled(
-                m_autoBlurManager != nullptr && PlatformFeatures::instance().isOCRAvailable());
-        }
         m_qmlSubToolbar->showForTool(static_cast<int>(m_inputState.currentTool));
     }
 
@@ -3892,7 +3854,7 @@ void RegionSelector::finalizePolylineForToolbarInteraction()
 
 void RegionSelector::copyToClipboard()
 {
-    if (m_exportInProgress || !ensureAutoBlurReadyForExport()) {
+    if (m_exportInProgress) {
         return;
     }
 
@@ -3922,8 +3884,7 @@ void RegionSelector::copyToClipboard()
 
             safeThis->m_exportInProgress = false;
             if (safeThis->m_loadingSpinner &&
-                !(safeThis->m_ocrInProgress || safeThis->m_qrCodeInProgress ||
-                  safeThis->m_autoBlurInProgress)) {
+                !(safeThis->m_ocrInProgress || safeThis->m_qrCodeInProgress)) {
                 safeThis->m_loadingSpinner->stop();
             }
 
@@ -3967,7 +3928,7 @@ void RegionSelector::copyToClipboard()
 
 void RegionSelector::saveToFile()
 {
-    if (m_exportInProgress || !ensureAutoBlurReadyForExport()) {
+    if (m_exportInProgress) {
         return;
     }
 
@@ -4031,9 +3992,6 @@ void RegionSelector::saveToFile()
 void RegionSelector::finishSelection()
 {
     if (m_isClosing || m_exportInProgress) {
-        return;
-    }
-    if (!ensureAutoBlurReadyForExport()) {
         return;
     }
 
@@ -4356,11 +4314,13 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
         startColorPick();
     }
     else if (event->key() == Qt::Key_Shift) {
-        // Switch RGB/HEX color format display (only when magnifier is shown)
+        // Switch RGB/HEX color format display (only while a color companion is shown)
         if (shouldShowMagnifier()) {
             m_magnifierPanel->toggleColorFormat();
             syncMagnifierOverlay();
             update();
+        } else if (isColorDotCompanion() && shouldShowCursorCompanion() && m_magnifierOverlay) {
+            m_magnifierOverlay->toggleColorDotLabelFormat();
         }
     }
     else if (event->key() == Qt::Key_C && m_magnifierEnabled && !m_selectionManager->isComplete()) {
@@ -4376,6 +4336,16 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
                 .arg(c.blue());
         }
         QGuiApplication::clipboard()->setText(colorText);
+    }
+    else if (event->key() == Qt::Key_C && isColorDotCompanion() &&
+             !m_selectionManager->isComplete()) {
+        // Copy the value the Color Dot shows, in its current format.
+        const QColor color =
+            m_magnifierPanel->sampleColor(m_inputState.currentPoint, m_backgroundPixmap);
+        if (color.isValid() && m_magnifierOverlay) {
+            QGuiApplication::clipboard()->setText(CursorColorDotPainter::clipboardText(
+                color, m_magnifierOverlay->colorDotLabelFormat()));
+        }
     }
     // Drawing order of the selected annotation (#268).
     else if (m_selectionManager->isComplete()
@@ -4460,8 +4430,6 @@ void RegionSelector::closeEvent(QCloseEvent* event)
     }
 
     m_isClosing = true;
-    SnapTray::abandonRedactionReview(m_redactionReview);
-    ++m_autoBlurGeneration;
     m_inputHandler->setBoundarySnapSource({}, 1.0);
     if (m_markerTextCache) m_markerTextCache->clear();
     if (auto* marker = m_toolManager->handler(ToolId::Marker)) marker->cancelDrawing();
@@ -4877,214 +4845,6 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
 
     update();
 }
-
-void RegionSelector::performAutoBlur()
-{
-    if (!m_autoBlurManager || m_exportInProgress || m_autoBlurInProgress ||
-        !m_selectionManager->isComplete()) {
-        return;
-    }
-
-    const quint64 requestGeneration = ++m_autoBlurGeneration;
-    m_activeAutoBlurGeneration = requestGeneration;
-    m_autoBlurInProgress = true;
-    updateToolbarAutoBlurState();
-    m_toolOptionsViewModel->setAutoBlurProcessing(true);
-    ensureLoadingSpinner()->start();
-    update();
-
-    // Reload latest settings before detection
-    m_autoBlurManager->setOptions(AutoBlurSettingsManager::instance().load());
-
-    const QRect sel = m_selectionManager->selectionRect();
-    const qreal requestDpr = m_devicePixelRatio;
-    const SharedPixmap requestSource = m_sharedSourcePixmap;
-    const QRect physicalRect = CoordinateHelper::toPhysicalCoveringRect(sel, requestDpr);
-    const QRect clampedPhysicalRect = requestSource
-        ? physicalRect.intersected(requestSource->rect())
-        : QRect();
-    QPixmap selectedPixmap = requestSource
-        ? requestSource->copy(clampedPhysicalRect)
-        : QPixmap();
-    if (!selectedPixmap.isNull()) {
-        selectedPixmap.setDevicePixelRatio(requestDpr);
-    }
-    const QImage selectedImage = selectedPixmap.toImage();
-    if (selectedImage.isNull() || clampedPhysicalRect.isEmpty()) {
-        onAutoBlurComplete(requestGeneration, false, 0,
-                           tr("Failed to process selected region"));
-        return;
-    }
-    const QSize selectedImageSize = selectedImage.size();
-
-    const auto opts = m_autoBlurManager->options();
-    AutoBlurRequestSnapshot snapshot;
-    snapshot.generation = requestGeneration;
-    snapshot.selectionRect = sel;
-    snapshot.clampedPhysicalRect = clampedPhysicalRect;
-    snapshot.devicePixelRatio = requestDpr;
-    snapshot.sourcePixmap = requestSource;
-    snapshot.sourceScreen = m_currentScreen;
-    snapshot.annotationLayer = m_annotationLayer;
-    snapshot.blockSize = AutoBlurManager::intensityToBlockSize(opts.blurIntensity);
-    snapshot.blurType = opts.blurType;
-    const auto request =
-        std::make_shared<const AutoBlurRequestSnapshot>(std::move(snapshot));
-
-    OCRManager* ocrManager = ensureOCRManager();
-    if (!ocrManager) {
-        onAutoBlurComplete(requestGeneration, false, 0, tr("Detection unavailable"));
-        return;
-    }
-
-    QPointer<RegionSelector> safeThis = this;
-    QPixmap ocrSource = selectedPixmap;
-    ocrSource.setDevicePixelRatio(1.0);
-    ocrManager->recognizeText(ocrSource,
-        [safeThis, request, selectedImage, selectedImageSize,
-         categories = opts.sensitiveCategories](const OCRResult& result) {
-            if (!safeThis) {
-                return;
-            }
-
-            QVector<QRect> credentialRegions;
-            QString ocrError;
-            if (result.success && !result.blocks.isEmpty()) {
-                credentialRegions =
-                    CredentialDetector::detect(result.blocks, selectedImageSize, categories);
-            } else if (!result.success && !result.error.isEmpty()
-                       && result.error != ocrNoTextDetectedError()) {
-                ocrError = result.error;
-            }
-            safeThis->reviewAutoBlurResult(*request, selectedImage, credentialRegions, ocrError);
-        });
-}
-
-bool RegionSelector::isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& request) const
-{
-    return request.generation == m_autoBlurGeneration &&
-           m_selectionManager &&
-           m_selectionManager->selectionRect() == request.selectionRect &&
-           qFuzzyCompare(m_devicePixelRatio, request.devicePixelRatio) &&
-           m_sharedSourcePixmap == request.sourcePixmap &&
-           m_currentScreen.data() == request.sourceScreen.data() &&
-           m_annotationLayer == request.annotationLayer.data() &&
-           request.sourcePixmap &&
-           request.sourceScreen &&
-           request.annotationLayer;
-}
-
-void RegionSelector::reviewAutoBlurResult(const AutoBlurRequestSnapshot& request, const QImage& image,
-                                          const QVector<QRect>& text, const QString& warning)
-{
-    const auto current = [this, request] {
-        if (isAutoBlurRequestCurrent(request))
-            return true;
-        if (m_activeAutoBlurGeneration == request.generation && !m_isClosing) {
-            onAutoBlurComplete(request.generation, false, 0,
-                QCoreApplication::translate("PinWindow", "Image changed; auto-blur result discarded"));
-        } else {
-            clearAutoBlurProgress(request.generation);
-        }
-        return false;
-    };
-    if (!current())
-        return;
-    if (text.isEmpty()) {
-        onAutoBlurComplete(request.generation, warning.isEmpty(), 0, warning);
-        return;
-    }
-    m_redactionReview = SnapTray::reviewRedactions(this, image, text,
-        [this, request, current, warning](bool accepted, QVector<QRect> chosenText) {
-            if (!accepted || chosenText.isEmpty()) {
-                clearAutoBlurProgress(request.generation);
-                return;
-            }
-            if (!current())
-                return;
-            const int textCount = addAutoBlurRegions(request, chosenText);
-            const QString message = warning.isEmpty() ? QString()
-                : SnapTray::redactionSummary(textCount) + QLatin1Char(' ') + warning;
-            onAutoBlurComplete(request.generation, warning.isEmpty(), textCount, message);
-        }, warning);
-    if (!m_redactionReview) {
-        onAutoBlurComplete(request.generation, false, 0, tr("Detection failed"));
-        return;
-    }
-    trackBlockingDialog(m_redactionReview);
-    m_redactionReview->showCenteredOnScreen(screen());
-}
-
-int RegionSelector::addAutoBlurRegions(const AutoBlurRequestSnapshot& request,
-                                        const QVector<QRect>& regions)
-{
-    if (!request.sourcePixmap || !request.annotationLayer) {
-        return 0;
-    }
-
-    int count = 0;
-    for (const QRect& region : regions) {
-        const QRect absolutePhysicalRect =
-            region.translated(request.clampedPhysicalRect.topLeft());
-        const QRect logicalRect =
-            QRectF(absolutePhysicalRect.x() / request.devicePixelRatio,
-                   absolutePhysicalRect.y() / request.devicePixelRatio,
-                   absolutePhysicalRect.width() / request.devicePixelRatio,
-                   absolutePhysicalRect.height() / request.devicePixelRatio).toAlignedRect()
-                .intersected(request.selectionRect);
-        if (logicalRect.isEmpty()) {
-            continue;
-        }
-
-        auto mosaic = std::make_unique<MosaicRectAnnotation>(
-            logicalRect, request.sourcePixmap, request.blockSize, request.blurType);
-        request.annotationLayer->addItem(std::move(mosaic));
-        ++count;
-    }
-    return count;
-}
-
-void RegionSelector::clearAutoBlurProgress(quint64 generation)
-{
-    if (m_activeAutoBlurGeneration != generation) {
-        return;
-    }
-
-    m_activeAutoBlurGeneration = 0;
-    m_autoBlurInProgress = false;
-    updateToolbarAutoBlurState();
-    m_toolOptionsViewModel->setAutoBlurProcessing(false);
-    if (m_loadingSpinner) {
-        m_loadingSpinner->stop();
-    }
-    update();
-}
-
-void RegionSelector::onAutoBlurComplete(quint64 generation, bool success, int credentialCount,
-                                        const QString& error)
-{
-    if (m_activeAutoBlurGeneration != generation) {
-        return;
-    }
-
-    clearAutoBlurProgress(generation);
-
-    QString msg;
-    auto level = SnapTray::QmlToast::Level::Info;
-    if (success) {
-        msg = SnapTray::redactionSummary(credentialCount);
-        if (credentialCount)
-            level = SnapTray::QmlToast::Level::Success;
-    } else {
-        msg = error.isEmpty() ? tr("Detection failed") : error;
-        level = SnapTray::QmlToast::Level::Error;
-    }
-
-    m_selectionToast->showNearRect(level, msg, m_selectionManager->selectionRect());
-
-    update();
-}
-
 
 QPoint RegionSelector::localToGlobal(const QPoint& localPos) const
 {

@@ -68,7 +68,6 @@ class OCRManager;
 class TextLineGeometryCache;
 struct OCRResult;
 class QRCodeManager;
-class AutoBlurManager;
 class QTimer;
 class RegionPainter;
 class RegionInputHandler;
@@ -233,8 +232,6 @@ private:
     void copyToClipboard();
     void saveToFile();
     void finishSelection();
-    bool ensureAutoBlurReadyForExport();
-    void updateToolbarAutoBlurState();
     void finalizePolylineForToolbarInteraction();
 
     // Cursor helpers
@@ -320,6 +317,7 @@ private:
     bool shouldShowCursorCompanion() const;
     bool cursorCompanionRequiresOverlay() const;
     bool shouldShowMagnifier() const;
+    bool isColorDotCompanion() const;
     bool hasActiveAnnotationInteraction() const;
     QRect selectedAnnotationInteractionVisualRect() const;
     bool requestLocalizedAnnotationInteractionUpdate();
@@ -428,35 +426,6 @@ private:
 
     void performQRCodeScan();
     void onQRCodeComplete(bool success, const QString &text, const QString &format, const QString &error, const QPixmap &sourceImage);
-
-    // Auto-blur detection
-    struct AutoBlurRequestSnapshot {
-        quint64 generation = 0;
-        QRect selectionRect;
-        QRect clampedPhysicalRect;
-        qreal devicePixelRatio = 1.0;
-        SharedPixmap sourcePixmap;
-        QPointer<QScreen> sourceScreen;
-        QPointer<AnnotationLayer> annotationLayer;
-        int blockSize = 0;
-        MosaicBlurType blurType = MosaicBlurType::Pixelate;
-    };
-
-    AutoBlurManager *m_autoBlurManager;
-    bool m_autoBlurInProgress;
-    QPointer<SnapTray::QmlDialog> m_redactionReview;
-    quint64 m_autoBlurGeneration = 0;
-    quint64 m_activeAutoBlurGeneration = 0;
-
-    void performAutoBlur();
-    bool isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& request) const;
-    void reviewAutoBlurResult(const AutoBlurRequestSnapshot& request, const QImage& image,
-                              const QVector<QRect>& text, const QString& warning);
-    int addAutoBlurRegions(const AutoBlurRequestSnapshot& request,
-                            const QVector<QRect>& regions);
-    void clearAutoBlurProgress(quint64 generation);
-    void onAutoBlurComplete(quint64 generation, bool success, int credentialCount,
-                            const QString &error);
 
     // Inline text editing
     InlineTextEditor *m_textEditor;

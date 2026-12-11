@@ -5,7 +5,7 @@
 #include <algorithm>
 
 // ============================================================================
-// MosaicRectAnnotation Implementation (rectangular pixelation for auto-blur)
+// MosaicRectAnnotation Implementation (rectangular pixelation or blur)
 // ============================================================================
 
 MosaicRectAnnotation::MosaicRectAnnotation(const QRect& rect, SharedPixmap sourcePixmap,

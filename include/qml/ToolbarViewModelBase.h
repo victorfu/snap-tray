@@ -24,7 +24,6 @@ class ToolbarViewModelBase : public QObject
     Q_PROPERTY(bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged)
     Q_PROPERTY(bool canRedo READ canRedo WRITE setCanRedo NOTIFY canRedoChanged)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable WRITE setOCRAvailable NOTIFY ocrAvailableChanged)
-    Q_PROPERTY(bool autoBlurProcessing READ autoBlurProcessing WRITE setAutoBlurProcessing NOTIFY autoBlurProcessingChanged)
 
 public:
     struct ToolButtonOptions {
@@ -62,9 +61,6 @@ public:
     bool ocrAvailable() const;
     void setOCRAvailable(bool value);
 
-    bool autoBlurProcessing() const;
-    void setAutoBlurProcessing(bool value);
-
 signals:
     void buttonsChanged();
     void activeToolChanged();
@@ -72,7 +68,6 @@ signals:
     void canUndoChanged();
     void canRedoChanged();
     void ocrAvailableChanged();
-    void autoBlurProcessingChanged();
 
 protected:
     ToolButtonOptions defaultToolButtonOptions(ToolId toolId) const;
@@ -93,5 +88,4 @@ private:
     bool m_canUndo = false;
     bool m_canRedo = false;
     bool m_ocrAvailable = true;
-    bool m_autoBlurProcessing = false;
 };

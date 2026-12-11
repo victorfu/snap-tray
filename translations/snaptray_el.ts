@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>Διευθύνσεις email</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>Διευθύνσεις ιστού</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>Διευθύνσεις IPv4</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>Αριθμοί τηλεφώνου</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>Κάρτες πληρωμών</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>Λήψη</translation>
@@ -513,40 +493,6 @@
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Εμφάνιση υποδείξεων συντομεύσεων</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Αυτόματη θόλωση</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How sensitive text is hidden when you use Auto Blur.</source>
-        <translation>Πώς κρύβεται το ευαίσθητο κείμενο όταν χρησιμοποιείτε την αυτόματη θόλωση.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Τύπος θολώματος</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Εικονοστοιχειοποίηση</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Γκαουσιανό</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Ένταση θολώματος</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2115,11 +2061,6 @@ Size: %2</source>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur sensitive text</source>
-        <translation>Αυτόματος εντοπισμός και θόλωση ευαίσθητου κειμένου</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2777,13 +2718,6 @@ Size: %2</source>
         <translation>Αντιγράφηκε στο πρόχειρο</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Περιμένετε να ολοκληρωθεί το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2838,21 +2772,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>Ζωντανή ενημέρωση (L για διακοπή, P για παύση)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Διακόψτε τη ζωντανή λήψη πριν από το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Η ανίχνευση δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Δεν είναι δυνατή η λήψη στιγμιότυπου της τρέχουσας εικόνας</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7044,11 +6963,6 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Περιμένετε να ολοκληρωθεί το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7081,36 +6995,6 @@ Audio is not supported for GIF recordings.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Δεν βρέθηκε κωδικός QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Η ανίχνευση δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Εφαρμόστηκε θόλωση σε %1 πρόσωπο(α), %2 διαπιστευτήριο(α)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Θολώθηκαν %1 πρόσωπα</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Εφαρμόστηκε θόλωση σε %1 διαπιστευτήριο(α)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Δεν ανιχνεύθηκαν πρόσωπα ή διαπιστευτήρια</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Αποτυχία ανίχνευσης</translation>
     </message>
 </context>
 <context>
@@ -9098,39 +8982,6 @@ It may be in use by another application.</source>
     <message>
         <source>Increase text size</source>
         <translation>Αύξηση μεγέθους κειμένου</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>Έλεγχος αυτόματης θόλωσης</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>Επιλέξτε τις περιοχές για απόκρυψη. Η αναγνώριση κειμένου μπορεί να παραλείψει ευαίσθητο κείμενο.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>Περιοχή %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred text regions: %1</source>
-        <translation>Θολωμένες περιοχές κειμένου: %1</translation>
-    </message>
-    <message>
-        <source>No sensitive text detected</source>
-        <translation>Δεν εντοπίστηκε ευαίσθητο κείμενο</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Ακύρωση</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>Εφαρμογή</translation>
     </message>
 </context>
 <context>

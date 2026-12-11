@@ -174,9 +174,7 @@ void tst_SettingsWindowFeatureGating::taskPagesHoldTheFormerSettings_data()
     QTest::newRow("capture") << QStringLiteral("CaptureSettings")
                              << QStringList{QStringLiteral("fullScreenCaptureActionCombo"),
                                             QStringLiteral("cursorCompanionCombo"),
-                                            QStringLiteral("shortcutHintsToggle"),
-                                            QStringLiteral("blurTypeCombo"),
-                                            QStringLiteral("blurIntensitySlider")};
+                                            QStringLiteral("shortcutHintsToggle")};
     QTest::newRow("pins") << QStringLiteral("PinWindowSettings")
                           << QStringList{QStringLiteral("pinDefaultOpacitySlider"),
                                          QStringLiteral("pinHoverControlsToggle"),
@@ -414,7 +412,7 @@ void tst_SettingsWindowFeatureGating::searchFindsSettingsSectionsAndHotkeys()
     // By label, any case. The first query after an empty field must already
     // give results (the "searching" binding can lag behind onQueryChanged).
     QVERIFY(hasTarget(results(QStringLiteral("zoom STEP")), QStringLiteral("pins"), QStringLiteral("pinZoomStep")));
-    QCOMPARE(hasTarget(results("Payment cards"), "capture", "blurCard"), backend.ocrSupported());
+    QVERIFY(hasTarget(results(QStringLiteral("shortcut HINTS")), QStringLiteral("capture"), QStringLiteral("shortcutHintsEnabled")));
     // By section: every watermark setting, under Saving.
     const auto watermark = results(QStringLiteral("watermark"));
     QVERIFY(hasTarget(watermark, QStringLiteral("saving"), QStringLiteral("watermarkEnabled")));
@@ -442,11 +440,11 @@ void tst_SettingsWindowFeatureGating::searchFindsSettingsSectionsAndHotkeys()
 
     // Opening a result asks for the page and row.
     QSignalSpy requested(root.get(), SIGNAL(settingRequested(QString,QString)));
-    results(QStringLiteral("blur intensity"));
+    results(QStringLiteral("cursor companion"));
     QVERIFY(QMetaObject::invokeMethod(root.get(), "openResult", Q_ARG(QVariant, 0)));
     QCOMPARE(requested.count(), 1);
     QCOMPARE(requested.at(0).at(0).toString(), QStringLiteral("capture"));
-    QCOMPARE(requested.at(0).at(1).toString(), QStringLiteral("blurIntensity"));
+    QCOMPARE(requested.at(0).at(1).toString(), QStringLiteral("cursorCompanionStyle"));
     QCOMPARE(root->property("currentKey").toString(), QStringLiteral("capture"));
 }
 

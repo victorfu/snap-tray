@@ -29,7 +29,7 @@ hero:
     - Region Capture with magnifier precision
     - Screen Canvas + rich annotation tools
     - MP4 / GIF / WebP recording on macOS, Windows, and Ubuntu 22.04 X11
-    - OCR on macOS/Windows, plus auto blur, watermark, and pin windows
+    - OCR on macOS/Windows, plus QR scan, watermark, and pin windows
 
 features:
   eyebrow: Feature Set
@@ -49,8 +49,8 @@ features:
       title: Rich Tooling
       body: Arrow, pencil, marker, shapes, text, mosaic, step badges, and emoji stickers.
     - kind: Automation
-      title: OCR + Auto Blur
-      body: Extract text on macOS/Windows and automatically mask credentials and other sensitive text for safer sharing.
+      title: OCR + QR Scan
+      body: Extract text on macOS/Windows and decode QR codes straight from a capture.
     - kind: Detection
       title: Window Detection
       body: Quickly select windows without manually dragging exact bounds.
@@ -126,7 +126,7 @@ faq:
     - q: Is SnapTray free?
       a: Yes, SnapTray is completely free and open source under the MIT license. There are no ads, subscriptions, or hidden costs.
     - q: How is SnapTray different from Snipping Tool?
-      a: SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, QR code scanning, and a full CLI for automation. Record MP4 with optional audio or export silent GIF and WebP clips. OCR and automatic blurring of sensitive text require macOS or Windows.
+      a: SnapTray goes beyond basic screen capture by offering on-screen annotation tools, pin windows for always-on-top references, screen canvas mode, QR code scanning, and a full CLI for automation. Record MP4 with optional audio or export silent GIF and WebP clips. OCR requires macOS or Windows.
 
 footer:
   product_title: SnapTray
@@ -223,8 +223,6 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR text extraction (macOS/Windows only)
         values: [true, false, false, true]
-      - feature: Auto blur (sensitive text)
-        values: [true, false, false, false]
       - feature: CLI automation
         values: [true, false, false, true]
       - feature: Cross-platform (macOS + Windows + Linux beta)
@@ -264,9 +262,9 @@ landing_screenshot_tool:
       - q: Is SnapTray free?
         a: Yes. SnapTray is completely free and open source under the MIT license. There are no ads, subscriptions, accounts, or hidden costs.
       - q: How is SnapTray different from Snipping Tool?
-        a: Snipping Tool offers basic capture with minimal annotation. SnapTray adds a magnifier, annotation tools (arrows, shapes, text, step badges, and mosaic blur), pin windows, CLI automation, and screen recording. OCR and automatic blurring of sensitive text require macOS or Windows.
+        a: Snipping Tool offers basic capture with minimal annotation. SnapTray adds a magnifier, annotation tools (arrows, shapes, text, step badges, and mosaic blur), pin windows, CLI automation, and screen recording. OCR requires macOS or Windows.
       - q: How is SnapTray different from Lightshot?
-        a: Lightshot provides quick capture and simple annotation, but lacks pin windows and CLI support. SnapTray includes both, adds screen recording, and runs entirely offline. It is free and open source. OCR and automatic blurring of sensitive text require macOS or Windows.
+        a: Lightshot provides quick capture and simple annotation, but lacks pin windows and CLI support. SnapTray includes both, adds screen recording, and runs entirely offline. It is free and open source. OCR requires macOS or Windows.
       - q: Which platforms does SnapTray support?
         a: SnapTray supports macOS 14+ (Apple Silicon), Windows 10+ (x64), and an Ubuntu 22.04 X11 AppImage beta. Record MP4 with optional audio or export silent GIF and WebP clips. OCR requires macOS or Windows. Wayland sessions are unsupported.
       - q: Can I automate screenshots with scripts?
@@ -332,8 +330,6 @@ landing_mac:
         values: [true, false, false, true]
       - feature: OCR text extraction (Mac)
         values: [true, false, true, true]
-      - feature: Auto blur
-        values: [true, false, false, true]
       - feature: CLI automation
         values: [true, false, false, false]
       - feature: Free and open source
@@ -363,7 +359,7 @@ landing_mac:
       - q: Can I record my screen on Mac with SnapTray?
         a: Yes. SnapTray records full screen to MP4 with optional audio, or exports as GIF/WebP for silent clips. System audio capture requires macOS 13+ or a virtual audio device like BlackHole.
       - q: Is SnapTray better than Shottr?
-        a: "Shottr is fast and lightweight but lacks screen recording, pin windows, and CLI automation. SnapTray includes all of these plus auto blur, watermarks, and cross-platform support — while remaining free and open source."
+        a: "Shottr is fast and lightweight but lacks screen recording, pin windows, and CLI automation. SnapTray includes all of these plus watermarks and cross-platform support — while remaining free and open source."
   cta:
     eyebrow: Get Started
     title: Download SnapTray for macOS
@@ -425,8 +421,6 @@ landing_windows:
         values: [true, false, true, false]
       - feature: OCR text extraction (Windows)
         values: [true, false, true, false]
-      - feature: Auto blur
-        values: [true, false, false, false]
       - feature: CLI automation
         values: [true, false, true, false]
       - feature: Cross-platform
@@ -456,7 +450,7 @@ landing_windows:
       - q: How is SnapTray different from ShareX?
         a: ShareX is powerful but complex with hundreds of settings. SnapTray focuses on speed and simplicity — tray-native launch, clean annotation tools, pin windows, and cross-platform support. Both are free and open source.
       - q: How is SnapTray different from Greenshot?
-        a: Greenshot offers basic capture and annotation but lacks screen recording, pin windows, OCR, auto blur, and CLI automation. SnapTray supports pin windows, CLI automation, and screen recording on macOS, Windows, and Ubuntu 22.04 X11. OCR and automatic blurring of sensitive text require macOS or Windows.
+        a: Greenshot offers basic capture and annotation but lacks screen recording, pin windows, OCR, and CLI automation. SnapTray supports pin windows, CLI automation, and screen recording on macOS, Windows, and Ubuntu 22.04 X11. OCR requires macOS or Windows.
       - q: Can I use SnapTray in scripts and automation?
         a: "Yes. SnapTray includes a full CLI: snaptray full, snaptray screen, snaptray region, snaptray gui, snaptray canvas, snaptray pin, and snaptray config. Integrate into PowerShell scripts, batch files, or CI pipelines."
   cta:

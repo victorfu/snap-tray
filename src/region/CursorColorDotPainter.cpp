@@ -17,28 +17,40 @@ const QColor kGlassBackground(28, 30, 36, 226);
 const QColor kGlassHighlight(255, 255, 255, 26);
 const QColor kGlassBorder(255, 255, 255, 38);
 const QColor kSwatchRing(255, 255, 255, 80);
-const QColor kHashColor(255, 255, 255, 120);
-const QColor kHexColor(255, 255, 255, 240);
+const QColor kPunctuationColor(255, 255, 255, 120);
+const QColor kValueColor(255, 255, 255, 240);
 constexpr int kLabelPixelSize = 11;
 
 // Soft drop shadow, from the tightest layer outwards.
 constexpr int kShadowAlphas[] = {30, 18, 10, 5};
 constexpr qreal kShadowOffsetY = 1.5;
 
-// The expanded chip, placed beside the cursor.
+int textWidth(LabelFormat format)
+{
+    return format == LabelFormat::Rgb ? kRgbTextWidth : kTextWidth;
+}
+
+int expandedWidth(LabelFormat format)
+{
+    return format == LabelFormat::Rgb ? kChipExpandedRgbWidth : kChipExpandedWidth;
+}
+
+// Room for the widest expanded chip, placed beside the cursor. Placing every
+// format in the same slot keeps the chip from jumping when the format changes.
 QRect contentRect(const QPoint& cursorPos, const QSize& viewportSize)
 {
+    constexpr int width = kChipExpandedRgbWidth;
     int x = cursorPos.x() + kCursorOffset;
     int y = cursorPos.y() + kCursorOffset;
-    if (x + kChipExpandedWidth + kViewportMargin > viewportSize.width()) {
-        x = cursorPos.x() - kCursorOffset - kChipExpandedWidth;
+    if (x + width + kViewportMargin > viewportSize.width()) {
+        x = cursorPos.x() - kCursorOffset - width;
     }
     if (y + kChipHeight + kViewportMargin > viewportSize.height()) {
         y = cursorPos.y() - kCursorOffset - kChipHeight;
     }
     x = qMax(kViewportMargin, x);
     y = qMax(kViewportMargin, y);
-    return QRect(x, y, kChipExpandedWidth, kChipHeight);
+    return QRect(x, y, width, kChipHeight);
 }
 
 // The chip grows away from the cursor, so it starts at the content's far end
@@ -92,16 +104,20 @@ void paintSwatch(QPainter& painter, const QRectF& swatch, const QColor& color)
     painter.drawEllipse(swatch.adjusted(0.5, 0.5, -0.5, -0.5));
 }
 
-void paintLabel(QPainter& painter, const QRect& chip, const QRect& swatch, bool leftward,
-                const QColor& color, qreal opacity)
+bool isPunctuation(QChar ch)
 {
-    const QRectF textRect = leftward
-        ? QRectF(swatch.left() - kTextGap - kTextWidth, chip.top(), kTextWidth, chip.height())
-        : QRectF(swatch.right() + 1 + kTextGap, chip.top(), kTextWidth, chip.height());
+    return ch == QLatin1Char('#') || ch == QLatin1Char(',');
+}
 
-    const QString hex = hexLabel(color);
-    const QString hash = hex.left(1);
-    const QString digits = hex.mid(1);
+void paintLabel(QPainter& painter, const QRect& chip, const QRect& swatch, bool leftward,
+                const QColor& color, LabelFormat format, qreal opacity)
+{
+    const int width = textWidth(format);
+    const QRectF textRect = leftward
+        ? QRectF(swatch.left() - kTextGap - width, chip.top(), width, chip.height())
+        : QRectF(swatch.right() + 1 + kTextGap, chip.top(), width, chip.height());
+
+    const QString text = label(color, format);
 
     painter.save();
     QPainterPath clip;
@@ -110,19 +126,17 @@ void paintLabel(QPainter& painter, const QRect& chip, const QRect& swatch, bool 
     painter.setOpacity(painter.opacity() * opacity);
     painter.setFont(labelFont(painter));
 
+    // Center the whole label in its slot, then dim the "#" and the commas.
     const QFontMetricsF metrics(painter.font());
-    const qreal hashWidth = metrics.horizontalAdvance(hash);
-    // Center the whole label in its slot, then split the colors.
-    const qreal totalWidth = hashWidth + metrics.horizontalAdvance(digits);
-    const qreal startX = textRect.left() + (textRect.width() - totalWidth) / 2.0;
-    const QRectF hashRect(startX, textRect.top(), hashWidth, textRect.height());
-    const QRectF digitsRect(startX + hashWidth, textRect.top(),
-                            textRect.right() - startX - hashWidth, textRect.height());
-
-    painter.setPen(kHashColor);
-    painter.drawText(hashRect, Qt::AlignLeft | Qt::AlignVCenter, hash);
-    painter.setPen(kHexColor);
-    painter.drawText(digitsRect, Qt::AlignLeft | Qt::AlignVCenter, digits);
+    qreal x = textRect.left() + (textRect.width() - metrics.horizontalAdvance(text)) / 2.0;
+    for (const QChar ch : text) {
+        const QString glyph(ch);
+        const qreal advance = metrics.horizontalAdvance(glyph);
+        painter.setPen(isPunctuation(ch) ? kPunctuationColor : kValueColor);
+        painter.drawText(QRectF(x, textRect.top(), advance, textRect.height()),
+                         Qt::AlignLeft | Qt::AlignVCenter, glyph);
+        x += advance;
+    }
     painter.restore();
 }
 
@@ -136,11 +150,12 @@ QRect rect(const QPoint& cursorPos, const QSize& viewportSize)
         .adjusted(-kOuterPadding, -kOuterPadding, kOuterPadding, kOuterPadding);
 }
 
-QRect chipRect(const QPoint& cursorPos, const QSize& viewportSize, qreal labelProgress)
+QRect chipRect(const QPoint& cursorPos, const QSize& viewportSize, qreal labelProgress,
+               LabelFormat format)
 {
     const QRect content = contentRect(cursorPos, viewportSize);
     const int width = qRound(kChipHeight +
-                             (kChipExpandedWidth - kChipHeight) * easeOutCubic(labelProgress));
+                             (expandedWidth(format) - kChipHeight) * easeOutCubic(labelProgress));
     const int x = growsLeft(content, cursorPos) ? content.right() + 1 - width : content.left();
     return QRect(x, content.top(), width, kChipHeight);
 }
@@ -159,13 +174,29 @@ QString hexLabel(const QColor& color)
     return color.name(QColor::HexRgb).toUpper();
 }
 
+QString label(const QColor& color, LabelFormat format)
+{
+    if (format == LabelFormat::Hex) {
+        return hexLabel(color);
+    }
+    return QStringLiteral("%1, %2, %3").arg(color.red()).arg(color.green()).arg(color.blue());
+}
+
+QString clipboardText(const QColor& color, LabelFormat format)
+{
+    if (format == LabelFormat::Hex) {
+        return hexLabel(color);
+    }
+    return QStringLiteral("rgb(%1)").arg(label(color, format));
+}
+
 void paint(QPainter& painter, const QSize& viewportSize, const QPoint& cursorPos,
-           const QColor& color, qreal labelProgress)
+           const QColor& color, qreal labelProgress, LabelFormat format)
 {
     const qreal progress = qBound(0.0, labelProgress, 1.0);
     const QRect content = contentRect(cursorPos, viewportSize);
     const bool leftward = growsLeft(content, cursorPos);
-    const QRect chip = chipRect(cursorPos, viewportSize, progress);
+    const QRect chip = chipRect(cursorPos, viewportSize, progress, format);
     const QRect swatch = swatchRect(cursorPos, viewportSize);
 
     painter.save();
@@ -180,7 +211,7 @@ void paint(QPainter& painter, const QSize& viewportSize, const QPoint& cursorPos
     // The text trails the growth so it never shows clipped mid-letter for long.
     const qreal textOpacity = qBound(0.0, (easeOutCubic(progress) - 0.45) / 0.55, 1.0);
     if (textOpacity > 0.0) {
-        paintLabel(painter, chip, swatch, leftward, color, textOpacity);
+        paintLabel(painter, chip, swatch, leftward, color, format, textOpacity);
     }
 
     painter.restore();

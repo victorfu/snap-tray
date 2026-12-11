@@ -55,16 +55,6 @@ PinMergeResult PinMergeHelper::merge(const QList<PinWindow*>& windows,
         return result;
     }
 
-    // Validate every source before taking any snapshots. Skipping a busy pin
-    // could silently produce a partial merge and discard its pending redaction.
-    for (const PinWindow* window : eligible) {
-        if (window->isAutoBlurInProgress()) {
-            result.errorMessage = QCoreApplication::translate(
-                "PinWindow", "Please wait for auto-blur to finish");
-            return result;
-        }
-    }
-
     QVector<PinLayoutGeometry::Source> sources;
     qreal targetDpr = 1.0;
     for (const auto* window : eligible) {

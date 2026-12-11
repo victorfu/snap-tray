@@ -88,7 +88,6 @@ Common examples:
 - `AnnotationSettingsManager`
 - `FileSettingsManager`
 - `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
 - `OCRSettingsManager`
 - `WatermarkSettingsManager`
 - `RecordingSettingsManager`

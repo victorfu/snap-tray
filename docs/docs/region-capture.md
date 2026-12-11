@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Start capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. By default, a small Color Dot next to the cursor shows a swatch of the pixel color under it; rest the cursor briefly and it grows to show the hex value. To switch companions, choose Rulers, Magnifier, Beaver, or Off in Settings.
+Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. By default, a small Color Dot next to the cursor shows a swatch of the pixel color under it; rest the cursor briefly and it grows to show the hex value. Press `Shift` to switch the value to RGB, or `C` to copy it. To switch companions, choose Rulers, Magnifier, Beaver, or Off in Settings.
 
 ## Full screen capture
 
@@ -41,7 +41,7 @@ When the countdown ends, SnapTray hides the pill, freezes the screen under the c
 ### Precision targeting
 
 - Magnifier mode provides pixel-level feedback
-- The Color Dot shows the color under the cursor, with its hex value when the cursor rests
+- The Color Dot shows the color under the cursor, with its HEX or RGB value when the cursor rests
 - Rulers along the top and left screen edges mark the cursor position and the selection range in pixels
 - Width and height are shown near the selection
 - Hold `Shift` to constrain aspect ratio
@@ -68,7 +68,6 @@ After the selection is complete, the toolbar supports:
 
 - Annotation + edit tools (Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser)
 - `OCR` (macOS/Windows only; hidden on Linux beta) and `QR Code Scan`
-- `Auto Blur` (credentials and other sensitive text; uses OCR, so it is hidden where OCR is unavailable, including the Linux beta)
 - `Pin`, `Save`, and `Copy`
 
 When OCR is set to show the editor, the result window also offers **Retry as Vertical Text** for one column of upright Chinese or Japanese characters read top to bottom. The window opens even when OCR finds no text, because that often happens with vertical text. SnapTray lays the characters out in one row and recognizes them again. **Show Original** brings back the first result, with any edits you made to it. A selection that is not a single vertical column, such as horizontal text, a list, code or several columns, is not retried, and the first result stays. The retry gives text only, so **Copy as TSV** is off while its result is shown. The same window opens from a pin's OCR.
@@ -78,7 +77,8 @@ When OCR is set to show the editor, the result window also offers **Retry as Ver
 | Action | Shortcut |
 |---|---|
 | Start Region Capture | `F2` |
-| Copy color code under cursor (when magnifier mode is active) | `C` |
+| Copy the color code shown by the Magnifier or Color Dot (before selecting a region) | `C` |
+| Switch that color code between HEX and RGB | `Shift` |
 | Constrain ratio | Hold `Shift` |
 | Pick a color from the screenshot (after selecting a region) | `I` |
 | Restore pre-drag selection during a live single-selection resize; otherwise normal cancellation | `Esc` |

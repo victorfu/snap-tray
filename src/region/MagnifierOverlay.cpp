@@ -183,7 +183,17 @@ void MagnifierOverlay::drawColorDot(QPainter& painter, const QSize& viewportSize
     }
 
     CursorColorDotPainter::paint(painter, viewportSize, m_cursorPos, color,
-                                 m_colorLabelProgress);
+                                 m_colorLabelProgress, m_colorDotLabelFormat);
+}
+
+void MagnifierOverlay::toggleColorDotLabelFormat()
+{
+    m_colorDotLabelFormat = m_colorDotLabelFormat == CursorColorDotPainter::LabelFormat::Hex
+        ? CursorColorDotPainter::LabelFormat::Rgb
+        : CursorColorDotPainter::LabelFormat::Hex;
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
+        requestCompanionRepaint();
+    }
 }
 
 void MagnifierOverlay::updateColorLabelState()

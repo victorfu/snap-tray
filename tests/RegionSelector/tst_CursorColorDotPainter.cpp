@@ -7,13 +7,15 @@
 
 namespace {
 
+using LabelFormat = CursorColorDotPainter::LabelFormat;
+
 QImage paintColorDot(const QSize& size, const QPoint& cursor, const QColor& color,
-                     qreal labelOpacity)
+                     qreal labelOpacity, LabelFormat format = LabelFormat::Hex)
 {
     QImage image(size, QImage::Format_ARGB32_Premultiplied);
     image.fill(Qt::transparent);
     QPainter painter(&image);
-    CursorColorDotPainter::paint(painter, size, cursor, color, labelOpacity);
+    CursorColorDotPainter::paint(painter, size, cursor, color, labelOpacity, format);
     return image;
 }
 
@@ -47,6 +49,8 @@ private slots:
     void testPaintStaysInsideRect_data();
     void testPaintStaysInsideRect();
     void testHexLabel();
+    void testRgbLabelAndClipboardText();
+    void testRgbChipIsWiderAndStaysInsideRect();
 };
 
 void tst_CursorColorDotPainter::testRectSitsBelowRightOfCursor()
@@ -151,18 +155,47 @@ void tst_CursorColorDotPainter::testPaintStaysInsideRect()
 {
     QFETCH(QPoint, cursor);
     const QSize size(400, 300);
-    const QImage image = paintColorDot(size, cursor, QColor(Qt::white), 1.0);
-    const QRect bounds = paintedBounds(image);
+    for (const LabelFormat format : {LabelFormat::Hex, LabelFormat::Rgb}) {
+        const QImage image = paintColorDot(size, cursor, QColor(Qt::white), 1.0, format);
+        const QRect bounds = paintedBounds(image);
 
-    QVERIFY(bounds.isValid());
-    QVERIFY2(CursorColorDotPainter::rect(cursor, size).contains(bounds),
-             "Painting outside the rect would leave trails behind the cursor");
+        QVERIFY(bounds.isValid());
+        QVERIFY2(CursorColorDotPainter::rect(cursor, size).contains(bounds),
+                 "Painting outside the rect would leave trails behind the cursor");
+    }
 }
 
 void tst_CursorColorDotPainter::testHexLabel()
 {
     QCOMPARE(CursorColorDotPainter::hexLabel(QColor(58, 123, 213)), QStringLiteral("#3A7BD5"));
     QCOMPARE(CursorColorDotPainter::hexLabel(QColor(0, 0, 0, 10)), QStringLiteral("#000000"));
+}
+
+void tst_CursorColorDotPainter::testRgbLabelAndClipboardText()
+{
+    const QColor color(58, 123, 213);
+    QCOMPARE(CursorColorDotPainter::label(color, LabelFormat::Hex), QStringLiteral("#3A7BD5"));
+    QCOMPARE(CursorColorDotPainter::label(color, LabelFormat::Rgb), QStringLiteral("58, 123, 213"));
+    QCOMPARE(CursorColorDotPainter::clipboardText(color, LabelFormat::Hex),
+             QStringLiteral("#3A7BD5"));
+    QCOMPARE(CursorColorDotPainter::clipboardText(color, LabelFormat::Rgb),
+             QStringLiteral("rgb(58, 123, 213)"));
+}
+
+void tst_CursorColorDotPainter::testRgbChipIsWiderAndStaysInsideRect()
+{
+    const QSize size(400, 300);
+    for (const QPoint& cursor : {QPoint(100, 100), QPoint(395, 295)}) {
+        const QRect hex = CursorColorDotPainter::chipRect(cursor, size, 1.0, LabelFormat::Hex);
+        const QRect rgb = CursorColorDotPainter::chipRect(cursor, size, 1.0, LabelFormat::Rgb);
+
+        QCOMPARE(rgb.width(), CursorColorDotPainter::kChipExpandedRgbWidth);
+        QVERIFY(rgb.width() > hex.width());
+        // Both grow from the same swatch, so switching formats does not move it.
+        QVERIFY(hex.contains(CursorColorDotPainter::swatchRect(cursor, size)));
+        QVERIFY(rgb.contains(CursorColorDotPainter::swatchRect(cursor, size)));
+        QVERIFY(CursorColorDotPainter::rect(cursor, size).contains(rgb));
+    }
 }
 
 QTEST_MAIN(tst_CursorColorDotPainter)

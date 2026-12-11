@@ -31,7 +31,7 @@ snap-tray/
 │   ├── cli/                    # CLI handler, commands, IPC protocol
 │   ├── colorwidgets/           # Custom color widgets
 │   ├── cursor/                 # Cursor management
-│   ├── detection/              # Table / credential detection
+│   ├── detection/              # Table detection, text-line and boundary snapping
 │   ├── encoding/               # Video, GIF, WebP encoders
 │   ├── history/                # History data models and helpers
 │   ├── hotkey/                 # Hotkey manager and action types
@@ -86,7 +86,6 @@ Use subsystem-specific settings managers instead of ad-hoc `QSettings` access.
 - `AnnotationSettingsManager`
 - `FileSettingsManager`
 - `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
 - `OCRSettingsManager`
 - `WatermarkSettingsManager`
 - `RecordingSettingsManager`

@@ -414,26 +414,6 @@
 <context>
     <name>CaptureSettings</name>
     <message>
-        <source>Email addresses</source>
-        <translation>Địa chỉ email</translation>
-    </message>
-    <message>
-        <source>Web addresses</source>
-        <translation>Địa chỉ web</translation>
-    </message>
-    <message>
-        <source>IPv4 addresses</source>
-        <translation>Địa chỉ IPv4</translation>
-    </message>
-    <message>
-        <source>Phone numbers</source>
-        <translation>Số điện thoại</translation>
-    </message>
-    <message>
-        <source>Payment cards</source>
-        <translation>Thẻ thanh toán</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="22" />
         <source>Capture</source>
         <translation>Chụp</translation>
@@ -513,40 +493,6 @@
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Hiển thị gợi ý phím tắt</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Tự động làm mờ</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How sensitive text is hidden when you use Auto Blur.</source>
-        <translation>Cách văn bản nhạy cảm được che khi dùng tự động làm mờ.</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Loại làm mờ</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Khảm điểm ảnh</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussian</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Cường độ làm mờ</translation>
     </message>
     <message>
         <source>Copy screenshots as</source>
@@ -2114,11 +2060,6 @@ Kích thước: %2</translation>
 <context>
     <name>PinToolOptionsViewModel</name>
     <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur sensitive text</source>
-        <translation>Tự động phát hiện và làm mờ văn bản nhạy cảm</translation>
-    </message>
-    <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
         <source>New object</source>
@@ -2776,13 +2717,6 @@ Kích thước: %2</translation>
         <translation>Đã sao chép vào bộ nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Vui lòng đợi tự động làm mờ hoàn tất</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2837,21 +2771,6 @@ Kích thước: %2</translation>
         <location filename="../src/PinWindow.cpp" line="2637" />
         <source>Live Update (L to stop, P to pause)</source>
         <translation>Cập nhật trực tiếp (L để dừng, P để tạm dừng)</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Hãy dừng chụp trực tiếp trước khi chạy tự động làm mờ</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Không thể phát hiện</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Không thể chụp nhanh hình ảnh hiện tại</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
@@ -7040,11 +6959,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Vui lòng đợi tự động làm mờ hoàn tất</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -7077,36 +6991,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Không tìm thấy mã QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Không thể phát hiện</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Đã làm mờ %1 khuôn mặt, %2 thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Đã làm mờ %1 khuôn mặt</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Đã làm mờ %1 thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Không phát hiện khuôn mặt hoặc thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Phát hiện thất bại</translation>
     </message>
 </context>
 <context>
@@ -9094,39 +8978,6 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     <message>
         <source>Increase text size</source>
         <translation>Tăng cỡ chữ</translation>
-    </message>
-</context>
-<context>
-    <name>RedactionReview</name>
-    <message>
-        <source>Review Auto Blur</source>
-        <translation>Xem lại các vùng làm mờ tự động</translation>
-    </message>
-    <message>
-        <source>Select the regions to hide. OCR can miss sensitive text.</source>
-        <translation>Chọn vùng cần ẩn. OCR có thể bỏ sót văn bản nhạy cảm.</translation>
-    </message>
-    <message>
-        <source>Region %1
-(%2, %3)</source>
-        <translation>Vùng %1
-(%2, %3)</translation>
-    </message>
-    <message>
-        <source>Blurred text regions: %1</source>
-        <translation>Số vùng văn bản đã làm mờ: %1</translation>
-    </message>
-    <message>
-        <source>No sensitive text detected</source>
-        <translation>Không phát hiện văn bản nhạy cảm</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Hủy</translation>
-    </message>
-    <message>
-        <source>Apply</source>
-        <translation>Áp dụng</translation>
     </message>
 </context>
 <context>

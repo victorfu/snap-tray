@@ -31,7 +31,7 @@ snap-tray/
 │   ├── cli/                    # CLI handler、commands、IPC protocol
 │   ├── colorwidgets/           # 自訂色彩元件
 │   ├── cursor/                 # 游標管理
-│   ├── detection/              # Table / credential detection
+│   ├── detection/              # Table detection, text-line and boundary snapping
 │   ├── encoding/               # Video、GIF、WebP encoders
 │   ├── history/                # 歷史資料模型與輔助物件
 │   ├── hotkey/                 # Hotkey manager 與 action types
@@ -86,7 +86,6 @@ SnapTray 以模組化 static-library 風格組織：
 - `AnnotationSettingsManager`
 - `FileSettingsManager`
 - `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
 - `OCRSettingsManager`
 - `WatermarkSettingsManager`
 - `RecordingSettingsManager`

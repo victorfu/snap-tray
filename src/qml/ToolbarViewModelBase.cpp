@@ -90,19 +90,6 @@ void ToolbarViewModelBase::setOCRAvailable(bool value)
     }
 }
 
-bool ToolbarViewModelBase::autoBlurProcessing() const
-{
-    return m_autoBlurProcessing;
-}
-
-void ToolbarViewModelBase::setAutoBlurProcessing(bool value)
-{
-    if (m_autoBlurProcessing != value) {
-        m_autoBlurProcessing = value;
-        emit autoBlurProcessingChanged();
-    }
-}
-
 ToolbarViewModelBase::ToolButtonOptions ToolbarViewModelBase::defaultToolButtonOptions(ToolId toolId) const
 {
     ToolButtonOptions options;

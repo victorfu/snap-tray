@@ -225,7 +225,7 @@ Fixed (each with a regression test that fails before the fix):
 
 The gaps that audit left were fixed in [#248](https://github.com/victorfu/snap-tray/issues/248), again checked in the AX tree of the running app:
 
-- The style strip below the capture toolbar: sizes and colors are named choices (the custom color button reads the current color); the stroke width is a slider with increase and decrease, and Mosaic's widths are choices; the arrow and line style buttons read the current style; shapes are choices and Filled is a checkbox; Bold, Italic and Underline are checkboxes; font size and font read their value; Auto Blur is named by its hint (`Qml_ToolOptionsAccessibility`). The arrow and line style names are now translated, in the menus too, where they were English-only.
+- The style strip below the capture toolbar: sizes and colors are named choices (the custom color button reads the current color); the stroke width is a slider with increase and decrease, and Mosaic's widths are choices; the arrow and line style buttons read the current style; shapes are choices and Filled is a checkbox; Bold, Italic and Underline are checkboxes; font size and font read their value (`Qml_ToolOptionsAccessibility`). The arrow and line style names are now translated, in the menus too, where they were English-only.
 - A toolbar button drawn as disabled (Undo with nothing to undo) is reported as unavailable; a hover layer keeps its tooltip (`tst_ToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips`).
 - Library results read as one-of-many choices with a selected state, sections and smart folders as tabs, and Grid/List as a choice (`tst_LibraryWindow::itemsAndSectionsReadTheirSelection`).
 - The macOS tray icon has an accessibility label: "SnapTray - Screenshot Utility", followed by the tray's recording status (state, elapsed time, mode, audio and warnings) from the start of a recording until it is finished (`Platform_MacTrayAccessibility`).
@@ -356,7 +356,7 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 - Marker's **Snap to text** (#304) is a 22×22 icon toggle styled like Shape's Filled toggle, so its width does not depend on the locale.
   - It sits 2 px after the eyedropper, the spacing of adjacent icon buttons such as Shape's, so the two icon buttons read as one group. The icons are then as far apart as the last swatch is from the eyedropper icon. This replaces #305's 12 px gap before the next section.
   - Off: transparent with the toolbar icon color. Hover: the strip's hover background. On: a solid accent block with the active icon color, also while hovered.
-  - Its explanation is in the sub-toolbar tooltip (`ToolOptionsStrip.controlTooltipRequested` → `QmlFloatingSubToolbar` → `ToolbarTooltipController`, shared with Auto Blur and the eyedropper; dismissals name their control, so a late one never closes another control's tooltip) and in `Accessible.description`.
+  - Its explanation is in the sub-toolbar tooltip (`ToolOptionsStrip.controlTooltipRequested` → `QmlFloatingSubToolbar` → `ToolbarTooltipController`, shared with the eyedropper; dismissals name their control, so a late one never closes another control's tooltip) and in `Accessible.description`.
   - Screen readers get a checkbox that toggles on both the toggle and press actions.
   - The button shows only the preference, never OCR progress.
 
@@ -578,7 +578,7 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
   - Pages load on first selection.
   - The keys are `general`, `capture`, `pins`, `recording`, `saving`, `ocr`, `hotkeys`, `updates`, `about`. `SettingsWindow.selectPage(key)` opens one.
 - **What moved:**
-  - Advanced is split. Capture gets After Capture, Region Selector and Auto Blur. Pin Windows gets Appearance and Steps.
+  - Advanced is split. Capture gets After Capture and Region Selector. Pin Windows gets Appearance and Steps.
   - Files and Watermark become Saving.
   - "Max history entries" becomes **Saving > Library > Screenshots kept in Library**.
   - Setting keys, managers and stored values are unchanged.

@@ -9,6 +9,7 @@
 #include <QSize>
 #include <QWidget>
 
+#include "region/CursorColorDotPainter.h"
 #include "region/SelectionDirtyRegionPlanner.h"
 #include "settings/RegionCaptureSettingsManager.h"
 
@@ -44,9 +45,14 @@ public:
     bool hasPaintedSinceShow() const { return m_hasPaintedSinceShow; }
     void paintFallback(QPainter& painter, const QSize& viewportSize);
 
+    // Color Dot label format, switched with Shift. Starts as hex.
+    CursorColorDotPainter::LabelFormat colorDotLabelFormat() const { return m_colorDotLabelFormat; }
+    void toggleColorDotLabelFormat();
+
 signals:
     // The companion changed without the cursor moving (the Color Dot label
-    // fading in). A host painting the companion itself should repaint it.
+    // fading in or switching format). A host painting the companion itself
+    // should repaint it.
     void companionRepaintRequested();
 
 protected:
@@ -77,7 +83,9 @@ private:
     SelectionDirtyRegionPlanner m_dirtyRegionPlanner;
     bool m_hasPaintedSinceShow = false;
 
-    // Color Dot hex label: hidden while the cursor moves, grows in at rest.
+    // Color Dot label: hidden while the cursor moves, grows in at rest.
+    CursorColorDotPainter::LabelFormat m_colorDotLabelFormat =
+        CursorColorDotPainter::LabelFormat::Hex;
     QTimer m_colorLabelDwellTimer;
     QTimer m_colorLabelFadeTimer;
     QElapsedTimer m_colorLabelFadeClock;

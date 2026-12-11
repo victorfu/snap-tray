@@ -259,7 +259,6 @@ add_library(snaptray_core STATIC
     src/settings/AnnotationSettingsManager.cpp
     src/settings/AutoLaunchSyncPolicy.cpp
     src/settings/AutoLaunchSettingsManager.cpp
-    src/settings/AutoBlurSettingsManager.cpp
     src/settings/FileSettingsManager.cpp
     src/settings/OCRSettingsManager.cpp
     src/settings/PinWindowSettingsManager.cpp
@@ -452,14 +451,10 @@ add_library(snaptray_algorithms STATIC
     src/annotations/MosaicRectAnnotation.cpp
     # Detection
     src/detection/BoundarySnapIndex.cpp
-    src/detection/AutoBlurManager.cpp
     src/detection/TextLineSnapper.cpp
     src/detection/TextLineGeometryCache.cpp
-    src/detection/CredentialDetector.cpp
     src/detection/TableDetector.cpp
     # Headers with Q_OBJECT for MOC processing
-    include/detection/AutoBlurManager.h
-    include/detection/CredentialDetector.h
     include/detection/TableDetector.h
 )
 
@@ -1101,7 +1096,6 @@ set_source_files_properties(src/qml/toolbar/MeasureSection.qml PROPERTIES QT_RES
 set_source_files_properties(src/qml/toolbar/ArrowStyleSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ArrowStyleSection.qml)
 set_source_files_properties(src/qml/toolbar/LineStyleSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/LineStyleSection.qml)
 set_source_files_properties(src/qml/toolbar/SizeSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/SizeSection.qml)
-set_source_files_properties(src/qml/toolbar/AutoBlurSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/AutoBlurSection.qml)
 set_source_files_properties(src/qml/toolbar/ArrangeSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ArrangeSection.qml)
 
 # Settings controls
@@ -1142,7 +1136,6 @@ set_source_files_properties(src/qml/dialogs/UpdateDialog.qml PROPERTIES QT_RESOU
 set_source_files_properties(src/qml/dialogs/QRCodeResultDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/QRCodeResultDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinLayoutDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinLayoutDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinCloseDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinCloseDialog.qml)
-set_source_files_properties(src/qml/dialogs/RedactionReview.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/RedactionReview.qml)
 set_source_files_properties(src/qml/dialogs/ImageExportDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ImageExportDialog.qml)
 set_source_files_properties(src/qml/recording/RecordingPrompterView.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPrompterView.qml)
 set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ScreenPickerDialog.qml)
@@ -1257,7 +1250,6 @@ qt_add_qml_module(snaptray_qml
         src/qml/dialogs/ScreenPickerDialog.qml
         src/qml/dialogs/PinLayoutDialog.qml
         src/qml/dialogs/PinCloseDialog.qml
-        src/qml/dialogs/RedactionReview.qml
         src/qml/dialogs/ImageExportDialog.qml
         src/qml/dialogs/RecordingRecoveryDialog.qml
         src/qml/toolbar/FloatingToolbar.qml
@@ -1275,7 +1267,6 @@ qt_add_qml_module(snaptray_qml
         src/qml/toolbar/ArrowStyleSection.qml
         src/qml/toolbar/LineStyleSection.qml
         src/qml/toolbar/SizeSection.qml
-        src/qml/toolbar/AutoBlurSection.qml
         src/qml/toolbar/ArrangeSection.qml
         src/qml/panels/ShortcutHintsPanel.qml
         src/qml/panels/RegionControlPanel.qml
@@ -1362,9 +1353,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/UpdateDialogViewModel.cpp
         include/qml/UpdateDialogViewModel.h
         src/qml/QRCodeResultViewModel.cpp
-        src/qml/RedactionReview.cpp
         include/qml/QRCodeResultViewModel.h
-        include/qml/RedactionReview.h
         include/qml/QmlOverlayPanel.h
         src/qml/ShortcutHintsViewModel.cpp
         include/qml/ShortcutHintsViewModel.h

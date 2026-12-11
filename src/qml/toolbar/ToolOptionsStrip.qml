@@ -17,9 +17,8 @@ Item {
     readonly property int targetLabelInset: 8
     readonly property int targetLabelPixelSize: 11
     Accessible.name: root.hasViewModel ? root.viewModel.targetLabel : ""
-    property bool autoBlurHintActive: false
-    // A control asks for a tooltip (Auto Blur, the eyedropper #305, Snap to text
-    // #304). QmlFloatingSubToolbar draws it outside this window, anchored to the
+    // A control asks for a tooltip (the eyedropper #305, Snap to text #304).
+    // QmlFloatingSubToolbar draws it outside this window, anchored to the
     // control it finds by controlName (its objectName).
     signal controlTooltipRequested(string controlName, string text)
     signal controlTooltipDismissed(string controlName)
@@ -132,8 +131,7 @@ Item {
         Row {
             visible: root.hasViewModel
                      && (root.viewModel.showWidthSection
-                         || root.viewModel.showColorSection
-                         || root.viewModel.showAutoBlurSection)
+                         || root.viewModel.showColorSection)
             spacing: {
                 if (!root.hasViewModel)
                     return 0
@@ -143,10 +141,6 @@ Item {
                     return root.markerTextSnapGap - colorPaletteSection.sectionPadding
                 if (root.viewModel.showWidthSection && root.viewModel.showColorSection)
                     return -2
-                if (root.viewModel.showWidthSection
-                        && !root.viewModel.showColorSection
-                        && root.viewModel.showAutoBlurSection)
-                    return 1
                 return 0
             }
             anchors.verticalCenter: parent.verticalCenter
@@ -220,16 +214,6 @@ Item {
                     onExited: root.controlTooltipDismissed(markerTextSnapToggle.objectName)
                     onClicked: markerTextSnapToggle.toggle()
                 }
-            }
-
-            AutoBlurSection {
-                visible: root.hasViewModel && root.viewModel.showAutoBlurSection
-                viewModel: root.viewModel
-                hintActive: root.autoBlurHintActive
-                anchors.verticalCenter: parent.verticalCenter
-                onButtonHovered: root.controlTooltipRequested(
-                    "autoBlurButton", root.hasViewModel ? root.viewModel.autoBlurHintText : "")
-                onButtonHoverExited: root.controlTooltipDismissed("autoBlurButton")
             }
         }
 

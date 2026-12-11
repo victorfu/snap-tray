@@ -35,7 +35,6 @@ class PinToolOptionsViewModel : public QObject
     Q_PROPERTY(bool showLineStyleSection READ showLineStyleSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showShapeSection READ showShapeSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showSizeSection READ showSizeSection NOTIFY sectionVisibilityChanged)
-    Q_PROPERTY(bool showAutoBlurSection READ showAutoBlurSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showCropSection READ showCropSection NOTIFY sectionVisibilityChanged)
 
     // Cut-out section (#371): remove or insert, band direction, sizes.
@@ -99,12 +98,6 @@ class PinToolOptionsViewModel : public QObject
     // Step badge size section
     Q_PROPERTY(int stepBadgeSize READ stepBadgeSize WRITE setStepBadgeSize NOTIFY stepBadgeSizeChanged)
 
-    // Auto-blur section. Auto Blur needs OCR; showForTool() shows the button
-    // only while autoBlurEnabled is true.
-    Q_PROPERTY(bool autoBlurEnabled READ autoBlurEnabled WRITE setAutoBlurEnabled NOTIFY autoBlurEnabledChanged)
-    Q_PROPERTY(bool autoBlurProcessing READ autoBlurProcessing WRITE setAutoBlurProcessing NOTIFY autoBlurProcessingChanged)
-    Q_PROPERTY(QString autoBlurHintText READ autoBlurHintText CONSTANT)
-
     // Arrow/line style option lists for QML Repeater
     Q_PROPERTY(QVariantList arrowStyleOptions READ arrowStyleOptions CONSTANT)
     Q_PROPERTY(QVariantList lineStyleOptions READ lineStyleOptions CONSTANT)
@@ -143,7 +136,6 @@ public:
     bool showLineStyleSection() const { return m_showLineStyle; }
     bool showShapeSection() const { return m_showShape; }
     bool showSizeSection() const { return m_showSize; }
-    bool showAutoBlurSection() const { return m_showAutoBlur; }
     bool showCropSection() const { return m_showCrop; }
     bool hasContent() const;
 
@@ -240,13 +232,6 @@ public:
     int stepBadgeSize() const { return m_stepBadgeSize; }
     void setStepBadgeSize(int size);
 
-    // Auto-blur
-    bool autoBlurEnabled() const { return m_autoBlurEnabled; }
-    void setAutoBlurEnabled(bool value);
-    bool autoBlurProcessing() const { return m_autoBlurProcessing; }
-    void setAutoBlurProcessing(bool value);
-    QString autoBlurHintText() const;
-
     // Option lists
     QVariantList arrowStyleOptions() const;
     QVariantList lineStyleOptions() const;
@@ -317,8 +302,6 @@ signals:
     void arrowStyleChanged();
     void lineStyleChanged();
     void stepBadgeSizeChanged();
-    void autoBlurEnabledChanged();
-    void autoBlurProcessingChanged();
     void showingEmojiPickerChanged();
     void targetChanged();
     void selectionStyleEdited(int property, const QVariant& value);
@@ -343,7 +326,6 @@ signals:
     void arrowStyleSelected(int style);
     void lineStyleSelected(int style);
     void stepBadgeSizeSelected(int size);
-    void autoBlurRequested();
     void emojiPickerRequested();
     void cropAspectChanged();
     void cropDraftChanged();
@@ -378,7 +360,6 @@ public slots:
     void handleArrowStyleSelected(int style);
     void handleLineStyleSelected(int style);
     void handleStepBadgeSizeSelected(int size);
-    void handleAutoBlurClicked();
     void handleEmojiPickerRequested();
     void handleCropAspectSelected(int aspect);
     void handleCropApply();
@@ -405,8 +386,7 @@ private:
                                 bool showArrowStyle,
                                 bool showLineStyle,
                                 bool showShape,
-                                bool showSize,
-                                bool showAutoBlur);
+                                bool showSize);
     void setShowingEmojiPicker(bool visible);
     void setActiveTool(ToolId toolId);
 
@@ -418,7 +398,6 @@ private:
     bool m_showLineStyle = false;
     bool m_showShape = false;
     bool m_showSize = false;
-    bool m_showAutoBlur = false;
     bool m_showCrop = false;
     bool m_showingEmojiPicker = false;
 
@@ -448,7 +427,7 @@ private:
         int fontSize = 0;
         QString fontFamily;
         int arrowStyle = 0, lineStyle = 0, shapeType = 0, shapeFillMode = 0;
-        bool sections[8] = {};
+        bool sections[7] = {};
         ToolId activeTool = ToolId::Count;
     };
     void applyDisplayedValue(StyleProperty property, const QVariant& value);
@@ -490,7 +469,4 @@ private:
     // Step badge size
     int m_stepBadgeSize = 1; // StepBadgeSize::Medium
 
-    // Auto-blur
-    bool m_autoBlurEnabled = false;
-    bool m_autoBlurProcessing = false;
 };

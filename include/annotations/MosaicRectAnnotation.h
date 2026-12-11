@@ -14,7 +14,8 @@ using SharedPixmap = std::shared_ptr<const QPixmap>;
 /**
  * @brief Rectangular mosaic annotation with pixelation or Gaussian blur effect.
  *
- * Used by auto-blur to cover detected sensitive text with a mosaic overlay.
+ * No tool creates these any more; they are kept so that annotations saved by
+ * the removed Auto Blur feature still load from capture history and pins.
  * Unlike MosaicStroke (freehand), this fills an entire rectangle.
  */
 class MosaicRectAnnotation : public AnnotationItem

@@ -18,7 +18,6 @@ struct ToolSectionConfig {
     bool showLineStyleSection = false;
     bool showShapeSection = false;
     bool showSizeSection = false;
-    bool showAutoBlurSection = false;
     bool showCropSection = false;
     bool showCutOutSection = false;
     bool showMeasureSection = false;

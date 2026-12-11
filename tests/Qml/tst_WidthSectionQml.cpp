@@ -106,7 +106,6 @@ private slots:
     void testMosaicPresetClickUpdatesWidth();
     void testMosaicPresetConsumesWheelWithoutChangingWidth();
     void testNonMosaicWidthPreviewAllowsStripWideWheelAdjustment();
-    void testToolOptionsStripForwardsAutoBlurHover();
     void testMarkerTextSnapToggleHoverAndStates();
 };
 
@@ -491,75 +490,6 @@ void tst_WidthSectionQml::testNonMosaicWidthPreviewAllowsStripWideWheelAdjustmen
 
     QTRY_COMPARE(viewModel.currentWidth(), 19);
     QVERIFY(wheelEvent.isAccepted());
-}
-
-void tst_WidthSectionQml::testToolOptionsStripForwardsAutoBlurHover()
-{
-    if (QGuiApplication::screens().isEmpty())
-        QSKIP("Auto-blur hover test requires a screen");
-
-    PinToolOptionsViewModel viewModel;
-    viewModel.setAutoBlurEnabled(true);
-    viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
-
-    QQuickView view;
-    view.rootContext()->setContextProperty(
-        QStringLiteral("pinToolOptionsViewModel"), &viewModel);
-    view.setResizeMode(QQuickView::SizeViewToRootObject);
-    view.setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/ToolOptionsStrip.qml")));
-
-    if (view.status() != QQuickView::Ready) {
-        const auto errors = view.errors();
-        QStringList messages;
-        for (const auto& error : errors)
-            messages.append(error.toString());
-        QFAIL(qPrintable(messages.join('\n')));
-    }
-
-    view.show();
-    if (!QTest::qWaitForWindowExposed(&view))
-        QSKIP("Auto-blur hover test window could not be exposed");
-
-    auto* rootItem = view.rootObject();
-    QVERIFY(rootItem);
-    auto* autoBlurButton =
-        rootItem->findChild<QQuickItem*>(QStringLiteral("autoBlurButton"));
-    auto* presetRow =
-        rootItem->findChild<QQuickItem*>(QStringLiteral("mosaicWidthPresetRow"));
-    QVERIFY(autoBlurButton);
-    QVERIFY(presetRow);
-
-    QSignalSpy hoverSpy(rootItem, SIGNAL(controlTooltipRequested(QString,QString)));
-    QSignalSpy exitSpy(rootItem, SIGNAL(controlTooltipDismissed(QString)));
-    QVERIFY(hoverSpy.isValid());
-    QVERIFY(exitSpy.isValid());
-
-    QVERIFY(rootItem->setProperty("autoBlurHintActive", true));
-    QTRY_VERIFY(autoBlurButton->scale() > 1.0);
-    QVERIFY(rootItem->setProperty("autoBlurHintActive", false));
-    QTRY_COMPARE(autoBlurButton->scale(), 1.0);
-
-    const QRectF presetRect = presetRow->mapRectToScene(
-        QRectF(0.0, 0.0, presetRow->width(), presetRow->height()));
-    const QRectF autoBlurRect = autoBlurButton->mapRectToScene(
-        QRectF(0.0, 0.0, autoBlurButton->width(), autoBlurButton->height()));
-
-    QTest::mouseMove(&view, presetRect.center().toPoint());
-    QCoreApplication::processEvents();
-    hoverSpy.clear();
-    exitSpy.clear();
-
-    // The sub-toolbar anchors the tooltip to the control it names.
-    QTest::mouseMove(&view, autoBlurRect.center().toPoint());
-    QTRY_COMPARE(hoverSpy.count(), 1);
-    const auto arguments = hoverSpy.takeFirst();
-    QCOMPARE(arguments.at(0).toString(), QStringLiteral("autoBlurButton"));
-    QCOMPARE(arguments.at(1).toString(), viewModel.autoBlurHintText());
-
-    QTest::mouseMove(&view, presetRect.center().toPoint());
-    QTRY_COMPARE(exitSpy.count(), 1);
-    QCOMPARE(exitSpy.takeFirst().at(0).toString(), QStringLiteral("autoBlurButton"));
 }
 
 // #304: Snap to text is a 22x22 icon toggle styled like Shape's Filled toggle,
