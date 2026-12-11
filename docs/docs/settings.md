@@ -27,7 +27,7 @@ On macOS, this page also shows Screen Recording and Accessibility permission sta
 ### Capture
 
 - **After Capture**: what `After full screen capture` does (copy, save, or open the editor).
-- **Region Selector**: the cursor companion (Rulers, Magnifier, Beaver, or Off) and shortcut hints.
+- **Region Selector**: the cursor companion (Color Dot, Rulers, Magnifier, Beaver, or Off) and shortcut hints.
 - **Auto Blur**: blur type and intensity used when Auto Blur hides faces and text.
 
 The three screenshot options start off. You can show the action card, copy each screenshot, and save each screenshot to the configured screenshot folder independently. The card shows the latest screenshot for six seconds. Hover over it to pause. Use **…** to pin it, reopen its annotations from history, or beautify it. Starting another capture dismisses the card.

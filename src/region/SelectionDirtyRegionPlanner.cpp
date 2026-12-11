@@ -1,4 +1,5 @@
 #include "region/SelectionDirtyRegionPlanner.h"
+#include "region/CursorColorDotPainter.h"
 #include "region/CursorRulerPainter.h"
 #include "region/SelectionDimensionLabel.h"
 
@@ -100,6 +101,8 @@ QRect SelectionDirtyRegionPlanner::cursorCompanionRectForCursor(
         return beaverRectForCursor(cursorPos, viewportSize);
     case RegionCaptureSettingsManager::CursorCompanionStyle::Rulers:
         return CursorRulerPainter::region(viewportSize).boundingRect();
+    case RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot:
+        return CursorColorDotPainter::rect(cursorPos, viewportSize);
     case RegionCaptureSettingsManager::CursorCompanionStyle::None:
         return QRect();
     }

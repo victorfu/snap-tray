@@ -1,8 +1,10 @@
 #ifndef MAGNIFIEROVERLAY_H
 #define MAGNIFIEROVERLAY_H
 
+#include <QElapsedTimer>
 #include <QRegion>
 #include <QPoint>
+#include <QTimer>
 #include <QRect>
 #include <QSize>
 #include <QWidget>
@@ -42,6 +44,11 @@ public:
     bool hasPaintedSinceShow() const { return m_hasPaintedSinceShow; }
     void paintFallback(QPainter& painter, const QSize& viewportSize);
 
+signals:
+    // The companion changed without the cursor moving (the Color Dot label
+    // fading in). A host painting the companion itself should repaint it.
+    void companionRepaintRequested();
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void showEvent(QShowEvent* event) override;
@@ -53,6 +60,10 @@ private:
     QPoint currentHostCursorPos() const;
     void drawBeaver(QPainter& painter, const QSize& viewportSize);
     void paintCurrentStyle(QPainter& painter, const QSize& viewportSize);
+    void drawColorDot(QPainter& painter, const QSize& viewportSize);
+    void updateColorLabelState();
+    void advanceColorLabelFade();
+    void requestCompanionRepaint();
 
     MagnifierPanel* m_panel = nullptr;
     QWidget* m_host = nullptr;
@@ -65,6 +76,14 @@ private:
     QPixmap m_beaverPixmap;
     SelectionDirtyRegionPlanner m_dirtyRegionPlanner;
     bool m_hasPaintedSinceShow = false;
+
+    // Color Dot hex label: hidden while the cursor moves, grows in at rest.
+    QTimer m_colorLabelDwellTimer;
+    QTimer m_colorLabelFadeTimer;
+    QElapsedTimer m_colorLabelFadeClock;
+    QPoint m_colorLabelCursorPos;
+    bool m_hasColorLabelCursorPos = false;
+    qreal m_colorLabelProgress = 0.0;
 };
 
 #endif // MAGNIFIEROVERLAY_H

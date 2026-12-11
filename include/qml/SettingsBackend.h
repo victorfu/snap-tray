@@ -484,7 +484,7 @@ private:
 #endif
 
     // Advanced
-    int m_cursorCompanionStyle = 0;  // CursorCompanionStyle::None
+    int m_cursorCompanionStyle = 4;  // CursorCompanionStyle::ColorDot
     bool m_shortcutHintsEnabled = true;
     int m_fullScreenCaptureAction = 0;
     void setSensitiveCategory(const QString& category, bool enabled);

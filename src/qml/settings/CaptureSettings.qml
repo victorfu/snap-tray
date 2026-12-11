@@ -81,7 +81,8 @@ Flickable {
                 { text: qsTr("Off"), value: 0 },
                 { text: qsTr("Magnifier"), value: 1 },
                 { text: qsTr("Beaver"), value: 2 },
-                { text: qsTr("Rulers"), value: 3 }
+                { text: qsTr("Rulers"), value: 3 },
+                { text: qsTr("Color Dot"), value: 4 }
             ]
             currentIndex: settingsBackend.cursorCompanionStyle
             onActivated: function(index) { settingsBackend.cursorCompanionStyle = index }

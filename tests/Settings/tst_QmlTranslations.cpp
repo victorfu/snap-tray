@@ -245,6 +245,7 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
     const QList<QPair<QByteArray, QByteArray>> messages = {
         {"CaptureSettings", "Cursor companion"},
         {"CaptureSettings", "Rulers"},
+        {"CaptureSettings", "Color Dot"},
         {"CaptureSettings", "After full screen capture"},
         {"CaptureSettings", "Auto Blur"},
         {"PinWindowSettings", "Default opacity"},

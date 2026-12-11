@@ -21,6 +21,7 @@ private slots:
     void testSetMagnifierEnabledRoundtrip();
     void testSetCursorCompanionStyleBeaverRoundtrip();
     void testSetCursorCompanionStyleRulersRoundtrip();
+    void testSetCursorCompanionStyleColorDotRoundtrip();
     void testFullScreenCaptureActionDefaultValue();
     void testFullScreenCaptureActionRoundtrip();
     void testFullScreenCaptureActionInvalidStoredValueFallsBack();
@@ -74,7 +75,7 @@ void tst_RegionCaptureSettingsManager::testCursorCompanionStyleDefaultValue()
 {
     QCOMPARE(
         RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
-        RegionCaptureSettingsManager::CursorCompanionStyle::None);
+        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
 }
 
 void tst_RegionCaptureSettingsManager::testSetDisabledRoundtrip()
@@ -242,6 +243,22 @@ void tst_RegionCaptureSettingsManager::testSetCursorCompanionStyleRulersRoundtri
         RegionCaptureSettingsManager::CursorCompanionStyle::Rulers);
     QCOMPARE(manager.isMagnifierEnabled(), false);
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 3);
+}
+
+void tst_RegionCaptureSettingsManager::testSetCursorCompanionStyleColorDotRoundtrip()
+{
+    auto settings = SnapTray::getSettings();
+    auto& manager = RegionCaptureSettingsManager::instance();
+    manager.setCursorCompanionStyle(
+        RegionCaptureSettingsManager::CursorCompanionStyle::None);
+    manager.setCursorCompanionStyle(
+        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+
+    QCOMPARE(
+        manager.cursorCompanionStyle(),
+        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+    QCOMPARE(manager.isMagnifierEnabled(), false);
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
 }
 
 #include "tst_RegionCaptureSettingsManager.moc"

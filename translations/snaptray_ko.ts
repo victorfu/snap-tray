@@ -504,6 +504,11 @@
         <translation>눈금자</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Color Dot</source>
+        <translation>색상 점</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>

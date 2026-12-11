@@ -1,6 +1,7 @@
 #include "region/MagnifierOverlay.h"
 
 #include "platform/WindowLevel.h"
+#include "region/CursorColorDotPainter.h"
 #include "region/CursorRulerPainter.h"
 #include "region/MagnifierPanel.h"
 
@@ -23,6 +24,17 @@ MagnifierOverlay::MagnifierOverlay(MagnifierPanel* panel, QWidget* parent)
     setAttribute(Qt::WA_ShowWithoutActivating);
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setFocusPolicy(Qt::NoFocus);
+
+    m_colorLabelDwellTimer.setSingleShot(true);
+    m_colorLabelDwellTimer.setInterval(CursorColorDotPainter::kLabelDwellMs);
+    connect(&m_colorLabelDwellTimer, &QTimer::timeout, this, [this]() {
+        m_colorLabelFadeClock.start();
+        m_colorLabelFadeTimer.start();
+    });
+    m_colorLabelFadeTimer.setInterval(16);
+    connect(&m_colorLabelFadeTimer, &QTimer::timeout, this,
+            &MagnifierOverlay::advanceColorLabelFade);
+
     hide();
 }
 
@@ -47,13 +59,17 @@ void MagnifierOverlay::syncToHost(QWidget* host,
     m_cursorPos = effectiveCursorPos;
 #endif
     m_style = style;
+    // Runs before the early return below: a host that paints the companion
+    // itself (Linux) never shows this overlay but still uses its label state.
+    updateColorLabelState();
 
     const bool canRenderMagnifier =
         m_panel && m_backgroundPixmap && !m_backgroundPixmap->isNull();
     const bool canRenderBeaver = !m_beaverPixmap.isNull();
     const bool canRenderCurrentStyle =
         m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers ||
-        (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier &&
+        ((m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier ||
+          m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) &&
          canRenderMagnifier) ||
         (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Beaver &&
          canRenderBeaver);
@@ -144,10 +160,73 @@ void MagnifierOverlay::paintCurrentStyle(QPainter& painter, const QSize& viewpor
         return;
     }
 
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
+        drawColorDot(painter, viewportSize);
+        return;
+    }
+
     if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Beaver &&
         !m_beaverPixmap.isNull()) {
         drawBeaver(painter, viewportSize);
     }
+}
+
+void MagnifierOverlay::drawColorDot(QPainter& painter, const QSize& viewportSize)
+{
+    if (!m_panel || !m_backgroundPixmap || m_backgroundPixmap->isNull()) {
+        return;
+    }
+
+    const QColor color = m_panel->sampleColor(m_cursorPos, *m_backgroundPixmap);
+    if (!color.isValid()) {
+        return;
+    }
+
+    CursorColorDotPainter::paint(painter, viewportSize, m_cursorPos, color,
+                                 m_colorLabelProgress);
+}
+
+void MagnifierOverlay::updateColorLabelState()
+{
+    if (m_style != RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
+        m_colorLabelDwellTimer.stop();
+        m_colorLabelFadeTimer.stop();
+        m_colorLabelProgress = 0.0;
+        m_hasColorLabelCursorPos = false;
+        return;
+    }
+
+    if (m_hasColorLabelCursorPos && m_colorLabelCursorPos == m_cursorPos) {
+        return;
+    }
+
+    // The cursor moved: hide the label until it rests again. The move already
+    // repaints the companion, so no extra repaint is needed here.
+    m_colorLabelCursorPos = m_cursorPos;
+    m_hasColorLabelCursorPos = true;
+    m_colorLabelProgress = 0.0;
+    m_colorLabelFadeTimer.stop();
+    m_colorLabelDwellTimer.start();
+}
+
+void MagnifierOverlay::advanceColorLabelFade()
+{
+    const qreal progress =
+        static_cast<qreal>(m_colorLabelFadeClock.elapsed()) / CursorColorDotPainter::kLabelFadeMs;
+    m_colorLabelProgress = qBound(0.0, progress, 1.0);
+    if (m_colorLabelProgress >= 1.0) {
+        m_colorLabelFadeTimer.stop();
+    }
+    requestCompanionRepaint();
+}
+
+void MagnifierOverlay::requestCompanionRepaint()
+{
+    if (isVisible() && m_host) {
+        update(m_dirtyRegionPlanner.cursorCompanionRegionForCursor(
+            m_style, m_cursorPos, m_host->size()));
+    }
+    emit companionRepaintRequested();
 }
 
 void MagnifierOverlay::showEvent(QShowEvent* event)

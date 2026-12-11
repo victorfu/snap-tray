@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Start capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. The cursor companion is off by default. To add one, choose Rulers, Magnifier, or Beaver in Settings.
+Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. By default, a small Color Dot next to the cursor shows a swatch of the pixel color under it; rest the cursor briefly and it grows to show the hex value. To switch companions, choose Rulers, Magnifier, Beaver, or Off in Settings.
 
 ## Full screen capture
 
@@ -41,6 +41,7 @@ When the countdown ends, SnapTray hides the pill, freezes the screen under the c
 ### Precision targeting
 
 - Magnifier mode provides pixel-level feedback
+- The Color Dot shows the color under the cursor, with its hex value when the cursor rests
 - Rulers along the top and left screen edges mark the cursor position and the selection range in pixels
 - Width and height are shown near the selection
 - Hold `Shift` to constrain aspect ratio

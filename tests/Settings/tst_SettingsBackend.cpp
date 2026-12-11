@@ -354,19 +354,27 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
 {
     auto settings = SnapTray::getSettings();
     SettingsBackend backend;
-    // The short crosshair has no companion by default.
-    QCOMPARE(backend.cursorCompanionStyle(), 0);
+    // Color Dot is the default companion.
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
 
     QSignalSpy styleChangedSpy(&backend, &SettingsBackend::cursorCompanionStyleChanged);
     QSignalSpy magnifierChangedSpy(&backend, &SettingsBackend::magnifierEnabledChanged);
 
+    backend.setCursorCompanionStyle(4);
+
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.magnifierEnabled(), false);
+    QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
+    QCOMPARE(styleChangedSpy.count(), 0);
+    QCOMPARE(magnifierChangedSpy.count(), 0);
+
     backend.setCursorCompanionStyle(0);
 
     QCOMPARE(backend.cursorCompanionStyle(), 0);
     QCOMPARE(backend.magnifierEnabled(), false);
-    QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
-    QCOMPARE(styleChangedSpy.count(), 0);
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 0);
+    QCOMPARE(styleChangedSpy.count(), 1);
     QCOMPARE(magnifierChangedSpy.count(), 0);
 
     backend.setCursorCompanionStyle(1);
@@ -374,7 +382,7 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     QCOMPARE(backend.cursorCompanionStyle(), 1);
     QCOMPARE(backend.magnifierEnabled(), true);
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 1);
-    QCOMPARE(styleChangedSpy.count(), 1);
+    QCOMPARE(styleChangedSpy.count(), 2);
     QCOMPARE(magnifierChangedSpy.count(), 1);
 
     backend.setCursorCompanionStyle(2);
@@ -382,7 +390,7 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 2);
     QCOMPARE(backend.cursorCompanionStyle(), 2);
     QCOMPARE(backend.magnifierEnabled(), false);
-    QCOMPARE(styleChangedSpy.count(), 2);
+    QCOMPARE(styleChangedSpy.count(), 3);
     QCOMPARE(magnifierChangedSpy.count(), 2);
 
     backend.setCursorCompanionStyle(3);
@@ -390,13 +398,21 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 3);
     QCOMPARE(backend.cursorCompanionStyle(), 3);
     QCOMPARE(backend.magnifierEnabled(), false);
-    QCOMPARE(styleChangedSpy.count(), 3);
+    QCOMPARE(styleChangedSpy.count(), 4);
+    QCOMPARE(magnifierChangedSpy.count(), 2);
+
+    backend.setCursorCompanionStyle(4);
+
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.magnifierEnabled(), false);
+    QCOMPARE(styleChangedSpy.count(), 5);
     QCOMPARE(magnifierChangedSpy.count(), 2);
 
     // Values past the last style clamp to it.
-    backend.setCursorCompanionStyle(4);
-    QCOMPARE(backend.cursorCompanionStyle(), 3);
-    QCOMPARE(styleChangedSpy.count(), 3);
+    backend.setCursorCompanionStyle(5);
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(styleChangedSpy.count(), 5);
 }
 
 void tst_SettingsBackend::testFullScreenCaptureAction_RoundTripPersistsAndSignals()

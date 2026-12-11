@@ -36,6 +36,8 @@
 #include "region/RegionToolbarHandler.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/CaptureShortcutHintsOverlay.h"
+#include "region/MagnifierOverlay.h"
+#include "region/MagnifierPanel.h"
 #include "region/SelectionDimensionLabel.h"
 #include "region/SelectionDirtyRegionPlanner.h"
 #include "tools/ToolManager.h"
@@ -152,6 +154,7 @@ private slots:
     void testInitializeForScreen_BeaverStyleDisablesMagnifierMode();
     void testInitializeForScreen_BeaverStyleSkipsMagnifierPrewarm();
     void testInitializeForScreen_MagnifierStylePrewarmsCache();
+    void testColorDotLabelFadesInWhenCursorRests();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -2169,4 +2172,41 @@ int main(int argc, char** argv)
     }
     return result;
 }
+void TestRegionSelectorStyleSync::testColorDotLabelFadesInWhenCursorRests()
+{
+    using Style = RegionCaptureSettingsManager::CursorCompanionStyle;
+
+    QWidget host;
+    host.resize(QSize(320, 240));
+    QPixmap background(host.size());
+    background.fill(QColor(58, 123, 213));
+    MagnifierPanel panel;
+    MagnifierOverlay overlay(&panel);
+    QSignalSpy repaintSpy(&overlay, &MagnifierOverlay::companionRepaintRequested);
+
+    // The host paints the companion itself here, as on Linux: the overlay
+    // stays hidden but still drives the label.
+    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
+    QVERIFY(!overlay.isVisible());
+    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
+    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
+    QCOMPARE(panel.sampleColor(QPoint(100, 100), background), QColor(58, 123, 213));
+
+    QTRY_COMPARE_WITH_TIMEOUT(overlay.m_colorLabelProgress, 1.0, 3000);
+    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
+    QVERIFY(repaintSpy.count() > 0);
+
+    // Resting at the same spot keeps the label; moving hides it again.
+    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
+    QCOMPARE(overlay.m_colorLabelProgress, 1.0);
+    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::ColorDot, false);
+    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
+    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
+
+    // Other styles stop the label timers.
+    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::Beaver, false);
+    QVERIFY(!overlay.m_colorLabelDwellTimer.isActive());
+    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
+}
+
 #include "tst_StyleSync.moc"

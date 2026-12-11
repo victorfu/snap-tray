@@ -656,6 +656,13 @@ RegionSelector::RegionSelector(QWidget* parent)
     // Initialize magnifier panel component
     m_magnifierPanel = new MagnifierPanel(this);
     m_magnifierOverlay = std::make_unique<MagnifierOverlay>(m_magnifierPanel);
+    connect(m_magnifierOverlay.get(), &MagnifierOverlay::companionRepaintRequested, this,
+            [this]() {
+                // Only the host copy needs this; the overlay repaints itself.
+                if (m_hostFallbackCursorCompanionRect.isValid()) {
+                    requestCaptureSceneUpdate(hostFallbackCursorCompanionRegion());
+                }
+            });
 #ifdef Q_OS_WIN
     m_staticCaptureBackgroundWindow = std::make_unique<StaticCaptureBackgroundWindow>();
     m_captureChromeWindow = std::make_unique<CaptureChromeWindow>();
@@ -1330,9 +1337,11 @@ void RegionSelector::refreshMagnifierContext(const QPoint& cursorPos,
     const qreal normalizedDpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
     m_magnifierPanel->setDevicePixelRatio(normalizedDpr);
     m_magnifierPanel->invalidateCache();
+    // Color Dot samples the same cached background image as the magnifier.
     const bool shouldPreWarmMagnifier =
         preWarmCache &&
-        m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
+        (m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier ||
+         m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
     if (shouldPreWarmMagnifier && !backgroundPixmap.isNull()) {
         m_magnifierPanel->preWarmCache(cursorPos, backgroundPixmap);
     }
