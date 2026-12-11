@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Otomatik bulanıklaştırma kullanıldığında yüzlerin ve metinlerin nasıl gizlendiği.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Otomatik bulanıklaştırma kullanıldığında hassas metinlerin nasıl gizlendiği.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Boyut: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Yüzleri ve kimlik bilgilerini otomatik olarak algılayıp bulanıklaştırın</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Hassas metinleri otomatik olarak algılayıp bulanıklaştırın</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Boyut: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Otomatik bulanıklaştırmadan önce canlı yakalamayı durdurun</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <translation>QR kodu bulunamadı</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Algılama kullanılamıyor</translation>
@@ -9123,12 +9113,12 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Bulanıklaştırılan yüzler: %1 · Metin bölgeleri: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Bulanıklaştırılan metin bölgeleri: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Yüz veya hassas metin algılanmadı</translation>
+        <source>No sensitive text detected</source>
+        <translation>Hassas metin algılanmadı</translation>
     </message>
     <message>
         <source>Cancel</source>

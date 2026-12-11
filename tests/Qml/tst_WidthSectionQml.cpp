@@ -499,6 +499,7 @@ void tst_WidthSectionQml::testToolOptionsStripForwardsAutoBlurHover()
         QSKIP("Auto-blur hover test requires a screen");
 
     PinToolOptionsViewModel viewModel;
+    viewModel.setAutoBlurEnabled(true);
     viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
 
     QQuickView view;

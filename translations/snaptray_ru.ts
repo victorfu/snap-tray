@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Как скрываются лица и текст при авторазмытии.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Как скрывается конфиденциальный текст при авторазмытии.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2117,8 +2117,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Автоматически обнаруживать и размывать лица и учётные данные</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Автоматически обнаруживать и размывать конфиденциальный текст</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2844,11 +2844,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Остановите захват в реальном времени перед авторазмытием</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Обнаружение лиц недоступно</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7092,11 +7087,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>QR-код не найден</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Обнаружение лиц недоступно</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Обнаружение недоступно</translation>
@@ -9131,12 +9121,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Размыто лиц: %1 · Областей текста: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Размыто областей текста: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Лица и конфиденциальный текст не обнаружены</translation>
+        <source>No sensitive text detected</source>
+        <translation>Конфиденциальный текст не обнаружен</translation>
     </message>
     <message>
         <source>Cancel</source>

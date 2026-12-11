@@ -31,7 +31,7 @@ snap-tray/
 │   ├── cli/                    # CLI handler, commands, IPC protocol
 │   ├── colorwidgets/           # Custom color widgets
 │   ├── cursor/                 # Cursor management
-│   ├── detection/              # Face / table / credential detection
+│   ├── detection/              # Table / credential detection
 │   ├── encoding/               # Video, GIF, WebP encoders
 │   ├── history/                # History data models and helpers
 │   ├── hotkey/                 # Hotkey manager and action types
@@ -60,7 +60,7 @@ snap-tray/
 ├── tests/                      # Qt Test suites by subsystem
 ├── docs/                       # Website, user docs, and developer docs
 ├── packaging/                  # Platform packaging
-├── resources/                  # Icons, cascades, shaders, and resources.qrc
+├── resources/                  # Icons, shaders, and resources.qrc
 ├── scripts/                    # Build, run, test, and i18n scripts
 ├── translations/               # Translation sources and outputs
 └── CMakeLists.txt              # Top-level configuration and dependency setup

@@ -100,7 +100,4 @@
         <file>icons/frame.svg</file>
         <file>icons/plus.svg</file>
     </qresource>
-    <qresource prefix="/cascades">
-        <file>cascades/haarcascade_frontalface_default.xml</file>
-    </qresource>
 </RCC>

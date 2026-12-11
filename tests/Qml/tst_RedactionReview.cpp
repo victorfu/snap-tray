@@ -27,15 +27,13 @@ private slots:
         QWidget owner;
         QImage input(100, 40, QImage::Format_RGB32);
         input.fill(Qt::white);
-        const QVector<QRect> faces{{0, 0, 20, 20}};
-        const QVector<QRect> text{{40, 0, 40, 20}};
+        const QVector<QRect> text{{0, 0, 20, 20}, {40, 0, 40, 20}};
         int calls = 0;
-        auto* dialog = SnapTray::reviewRedactions(&owner, input, faces, text,
-            [&](bool accepted, QVector<QRect> selectedFaces, QVector<QRect> selectedText) {
+        auto* dialog = SnapTray::reviewRedactions(&owner, input, text,
+            [&](bool accepted, QVector<QRect> selectedText) {
                 ++calls;
                 QCOMPARE(accepted, accept);
-                QVERIFY(selectedFaces.isEmpty());
-                QCOMPARE(selectedText, accept ? text : QVector<QRect>{});
+                QCOMPARE(selectedText, accept ? QVector<QRect>{text[1]} : QVector<QRect>{});
             });
         auto* review = dialog->findChild<SnapTray::RedactionReview*>();
         QVERIFY(review);
@@ -60,7 +58,9 @@ private slots:
         const QVector<QRect> regions{{0, 0, 20, 30}, {30, 20, 30, 20}};
         QImage input(100, 100, QImage::Format_RGB32);
         input.fill(Qt::green);
-        SnapTray::RedactionReview model(input, {QRect(), QRect(200, 300, 10, 10)}, regions, "OCR failed");
+        // Empty and off-image regions are dropped.
+        SnapTray::RedactionReview model(
+            input, {QRect(), regions[0], QRect(200, 300, 10, 10), regions[1]}, "OCR failed");
         QQuickView view;
         view.engine()->addImageProvider("dialog", new SnapTray::DialogImageProvider);
         view.setInitialProperties({{"viewModel", QVariant::fromValue(&model)}});

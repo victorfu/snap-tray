@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Πώς κρύβονται πρόσωπα και κείμενο όταν χρησιμοποιείτε την αυτόματη θόλωση.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Πώς κρύβεται το ευαίσθητο κείμενο όταν χρησιμοποιείτε την αυτόματη θόλωση.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Αυτόματος εντοπισμός και θόλωση προσώπων και διαπιστευτηρίων</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Αυτόματος εντοπισμός και θόλωση ευαίσθητου κειμένου</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Διακόψτε τη ζωντανή λήψη πριν από το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Η ανίχνευση προσώπου δεν είναι διαθέσιμη</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>Δεν βρέθηκε κωδικός QR</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Η ανίχνευση προσώπου δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Η ανίχνευση δεν είναι διαθέσιμη</translation>
@@ -9127,12 +9117,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Θολωμένα πρόσωπα: %1 · Περιοχές κειμένου: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Θολωμένες περιοχές κειμένου: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Δεν εντοπίστηκαν πρόσωπα ή ευαίσθητο κείμενο</translation>
+        <source>No sensitive text detected</source>
+        <translation>Δεν εντοπίστηκε ευαίσθητο κείμενο</translation>
     </message>
     <message>
         <source>Cancel</source>

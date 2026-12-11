@@ -471,8 +471,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>วิธีซ่อนใบหน้าและข้อความเมื่อใช้เบลออัตโนมัติ</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>วิธีซ่อนข้อความที่ละเอียดอ่อนเมื่อใช้เบลออัตโนมัติ</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -1978,8 +1978,8 @@ English is always included and cannot be removed.</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>ตรวจจับและเบลอใบหน้าและข้อมูลประจำตัวโดยอัตโนมัติ</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>ตรวจจับและเบลอข้อความที่ละเอียดอ่อนโดยอัตโนมัติ</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2710,11 +2710,6 @@ English is always included and cannot be removed.</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>หยุดการจับภาพสดก่อนใช้เบลออัตโนมัติ</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>การตรวจจับใบหน้าไม่พร้อมใช้งาน</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -6812,11 +6807,6 @@ English is always included and cannot be removed.</source>
         <translation>ไม่พบคิวอาร์โค้ด</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>การตรวจจับใบหน้าไม่พร้อมใช้งาน</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>การตรวจจับไม่พร้อมใช้งาน</translation>
@@ -8820,12 +8810,12 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>ใบหน้าที่เบลอ: %1 · บริเวณข้อความ: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>บริเวณข้อความที่เบลอ: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>ไม่พบใบหน้าหรือข้อความที่ละเอียดอ่อน</translation>
+        <source>No sensitive text detected</source>
+        <translation>ไม่พบข้อความที่ละเอียดอ่อน</translation>
     </message>
     <message>
         <source>Cancel</source>

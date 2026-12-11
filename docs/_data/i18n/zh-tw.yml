@@ -50,7 +50,7 @@ features:
       body: 箭頭、鉛筆、螢光筆、形狀、文字、馬賽克、步驟標記與貼圖。
     - kind: 自動化
       title: OCR + Auto Blur
-      body: 在 macOS/Windows 擷取文字，並自動模糊敏感臉孔與憑證等資訊，提升分享安全性。
+      body: 在 macOS/Windows 擷取文字，並自動模糊憑證等敏感文字，提升分享安全性。
     - kind: 偵測
       title: Window Detection
       body: 快速選取視窗，不必手動拖拉邊界。
@@ -223,7 +223,7 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR 文字辨識（僅 macOS/Windows）
         values: [true, false, false, true]
-      - feature: 自動模糊（人臉/機敏資料）
+      - feature: 自動模糊（敏感文字）
         values: [true, false, false, false]
       - feature: CLI 自動化
         values: [true, false, false, true]

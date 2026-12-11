@@ -50,7 +50,7 @@ features:
       body: 矢印、ペン、マーカー、図形、テキスト、モザイク、ステップバッジ、絵文字スタンプ。
     - kind: Automation
       title: OCR（文字認識）＋自動ぼかし
-      body: macOS/Windows でテキストを抽出し、機密性の高い顔や認証情報を自動でマスクして安全に共有できます。
+      body: macOS/Windows でテキストを抽出し、認証情報などの機密テキストを自動でマスクして安全に共有できます。
     - kind: Detection
       title: ウィンドウ検出
       body: ウィンドウ範囲を手動でドラッグせずに素早く選択できます。
@@ -223,7 +223,7 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR テキスト抽出（macOS/Windows のみ）
         values: [true, false, false, true]
-      - feature: 自動ぼかし（顔・認証情報）
+      - feature: 自動ぼかし（機密テキスト）
         values: [true, false, false, false]
       - feature: CLI 自動化
         values: [true, false, false, true]

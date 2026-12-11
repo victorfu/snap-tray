@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>자동 블러를 사용할 때 얼굴과 텍스트를 가리는 방식.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>자동 블러를 사용할 때 민감한 텍스트를 가리는 방식.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>얼굴과 자격 증명을 자동으로 감지하여 블러 처리</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>민감한 텍스트를 자동으로 감지하여 블러 처리</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>자동 블러를 실행하기 전에 실시간 캡처를 중지하세요</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>얼굴 감지를 사용할 수 없습니다</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
         <translation>QR 코드를 찾을 수 없음</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>얼굴 감지를 사용할 수 없습니다</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>감지를 사용할 수 없습니다</translation>
@@ -9123,12 +9113,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>흐리게 처리한 얼굴: %1개 · 텍스트 영역: %2개</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>흐리게 처리한 텍스트 영역: %1개</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>얼굴이나 민감한 텍스트가 감지되지 않았습니다</translation>
+        <source>No sensitive text detected</source>
+        <translation>민감한 텍스트가 감지되지 않았습니다</translation>
     </message>
     <message>
         <source>Cancel</source>

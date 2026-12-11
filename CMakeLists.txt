@@ -156,106 +156,43 @@ if(MSVC)
     target_compile_options(ZXing PRIVATE /utf-8)
 endif()
 
-# Disable AUTOMOC/AUTOUIC/AUTORCC while fetching OpenCV and libwebp to avoid
-# race conditions with generated headers (e.g., OpenCV's opencl_kernels_*.hpp)
+# Disable AUTOMOC/AUTOUIC/AUTORCC while fetching libspng and libwebp so the
+# third-party targets do not get Qt code generation.
 set(CMAKE_AUTOMOC OFF)
 set(CMAKE_AUTORCC OFF)
 set(CMAKE_AUTOUIC OFF)
 
 # ============================================================================
-# OpenCV for Detection (static build) - Optimized Configuration
+# libspng for streaming PNG thumbnails (PngThumbnail)
 # ============================================================================
-# Required modules:
-#   - core: Mat operations, basic data structures
-#   - imgproc: cvtColor, GaussianBlur, matchTemplate, CLAHE, Sobel
-#   - features2d: ORB detector, BFMatcher, MSER (text detection)
-#   - flann: Required by features2d for kNN matching
-#   - calib3d: Required by objdetect (dependency in OpenCV 4.10.0)
-#   - objdetect: CascadeClassifier for Haar Cascade face detection
-# ============================================================================
+# Qt's PNG reader scales only after allocating the full image, so wallpaper
+# thumbnails decode through libspng. Only spng.c is built; SOURCE_SUBDIR points
+# at a folder that does not exist so libspng's own CMake project is not used.
+enable_language(C)
 FetchContent_Declare(
-    OpenCV
-    GIT_REPOSITORY https://github.com/opencv/opencv.git
-    GIT_TAG        4.10.0
+    libspng
+    GIT_REPOSITORY https://github.com/randy408/libspng.git
+    GIT_TAG        v0.7.4
     GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  snaptray-no-cmake
 )
+FetchContent_MakeAvailable(libspng)
 
-# Configure OpenCV for minimal static build (only what we need)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(BUILD_WITH_STATIC_CRT OFF CACHE BOOL "" FORCE)  # Use dynamic runtime (/MD) to match Qt6
-set(BUILD_opencv_apps OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_calib3d ON CACHE BOOL "" FORCE)  # Required by objdetect
-set(BUILD_opencv_dnn OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_flann ON CACHE BOOL "" FORCE)  # Required by features2d
-set(BUILD_opencv_gapi OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_highgui OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_ml OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_objdetect ON CACHE BOOL "" FORCE)  # Required for face detection (Haar Cascade)
-set(BUILD_opencv_photo OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_stitching OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_video OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_videoio OFF CACHE BOOL "" FORCE)
-set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(BUILD_PERF_TESTS OFF CACHE BOOL "" FORCE)
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(WITH_FFMPEG OFF CACHE BOOL "" FORCE)
-set(WITH_GSTREAMER OFF CACHE BOOL "" FORCE)
-set(WITH_GTK OFF CACHE BOOL "" FORCE)
-set(WITH_QT OFF CACHE BOOL "" FORCE)
-set(WITH_OPENEXR OFF CACHE BOOL "" FORCE)
-set(WITH_JASPER OFF CACHE BOOL "" FORCE)
-set(WITH_TIFF OFF CACHE BOOL "" FORCE)
-set(WITH_WEBP OFF CACHE BOOL "" FORCE)
-set(WITH_PNG OFF CACHE BOOL "" FORCE)
-# Reuse the pinned OpenCV distribution's streaming PNG reader for wallpaper
-# thumbnails. Qt's PNG reader scales only after allocating the full image.
-set(WITH_SPNG ON CACHE BOOL "" FORCE)
-set(BUILD_SPNG ON CACHE BOOL "" FORCE)
-set(WITH_JPEG OFF CACHE BOOL "" FORCE)
-set(WITH_VTK OFF CACHE BOOL "VTK: Not needed" FORCE)
-set(WITH_OBSENSOR OFF CACHE BOOL "" FORCE)
-set(WITH_1394 OFF CACHE BOOL "" FORCE)
-
-# Hardware Acceleration - DISABLED (reduces compile time and binary size)
-set(WITH_OPENCL OFF CACHE BOOL "OpenCL: Not needed" FORCE)
-set(WITH_OPENCL_SVM OFF CACHE BOOL "OpenCL SVM: Not needed" FORCE)
-set(WITH_CUDA OFF CACHE BOOL "CUDA: Not needed" FORCE)
-set(WITH_IPP OFF CACHE BOOL "Intel IPP: Reduces binary size ~1-2MB" FORCE)
-set(WITH_TBB OFF CACHE BOOL "Intel TBB: Qt provides threading" FORCE)
-set(WITH_OPENMP OFF CACHE BOOL "OpenMP: Not needed" FORCE)
-
-# Math Libraries - DISABLED
-set(WITH_EIGEN OFF CACHE BOOL "Eigen: Not needed" FORCE)
-set(WITH_LAPACK OFF CACHE BOOL "LAPACK: Not needed" FORCE)
-
-# Additional Multimedia - DISABLED
-set(WITH_V4L OFF CACHE BOOL "Video4Linux: Not needed" FORCE)
-set(WITH_DSHOW OFF CACHE BOOL "DirectShow: Not needed" FORCE)
-set(WITH_MSMF OFF CACHE BOOL "Media Foundation via OpenCV: Using directly" FORCE)
-set(WITH_AVFOUNDATION OFF CACHE BOOL "AVFoundation via OpenCV: Using directly" FORCE)
-
-# Build Optimizations
-set(ENABLE_FAST_MATH ON CACHE BOOL "Enable fast math" FORCE)
-set(CV_TRACE OFF CACHE BOOL "Disable tracing" FORCE)
-set(CV_ENABLE_INTRINSICS ON CACHE BOOL "Enable SIMD" FORCE)
-set(OPENCV_ENABLE_NONFREE OFF CACHE BOOL "Non-free: Not needed" FORCE)
-
-# Language Bindings - DISABLED
-set(BUILD_opencv_python2 OFF CACHE BOOL "Python2: Not needed" FORCE)
-set(BUILD_opencv_python3 OFF CACHE BOOL "Python3: Not needed" FORCE)
-set(BUILD_opencv_java OFF CACHE BOOL "Java: Not needed" FORCE)
-set(BUILD_JAVA OFF CACHE BOOL "Java: Not needed" FORCE)
-set(BUILD_opencv_world OFF CACHE BOOL "World module: Not needed" FORCE)
-
-# Use system zlib to avoid build conflicts on macOS
-set(BUILD_ZLIB OFF CACHE BOOL "" FORCE)
-# Keep: core, imgproc, features2d, flann
-set(BUILD_opencv_core ON CACHE BOOL "" FORCE)
-set(BUILD_opencv_imgproc ON CACHE BOOL "" FORCE)
-set(BUILD_opencv_features2d ON CACHE BOOL "" FORCE)
-
-FetchContent_MakeAvailable(OpenCV)
+add_library(libspng STATIC ${libspng_SOURCE_DIR}/spng/spng.c)
+target_include_directories(libspng PUBLIC ${libspng_SOURCE_DIR}/spng)
+target_compile_definitions(libspng PUBLIC SPNG_STATIC)
+if(MSVC)
+    target_compile_definitions(libspng PRIVATE _CRT_SECURE_NO_DEPRECATE)
+endif()
+if(WIN32)
+    # Qt Core exports its bundled zlib (with the z_ prefix) on Windows.
+    find_package(Qt6 REQUIRED COMPONENTS ZlibPrivate)
+    target_link_libraries(libspng PUBLIC Qt6::ZlibPrivate Qt6::Core)
+else()
+    find_package(ZLIB REQUIRED)
+    target_link_libraries(libspng PUBLIC ZLIB::ZLIB)
+endif()
+set(SPNG_LICENSE_DIR ${libspng_SOURCE_DIR})
 
 # ============================================================================
 # libwebp for WebP animation encoding
@@ -266,6 +203,8 @@ FetchContent_Declare(
     GIT_TAG        v1.3.2
     GIT_SHALLOW    TRUE
 )
+# Link libwebp statically like the other fetched dependencies.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 # Disable building command-line tools and extras, but keep libwebpmux for animation
 set(WEBP_BUILD_ANIM_UTILS OFF CACHE BOOL "" FORCE)
 set(WEBP_BUILD_CWEBP OFF CACHE BOOL "" FORCE)
@@ -435,7 +374,6 @@ target_include_directories(snaptray_core
         ${CMAKE_BINARY_DIR}/generated
     PRIVATE
         ${CMAKE_SOURCE_DIR}/src
-        ${SPNG_INCLUDE_DIR}
         ${CMAKE_BINARY_DIR}
 )
 
@@ -452,8 +390,8 @@ target_link_libraries(snaptray_core
 
 qt_add_resources(snaptray_core "spng_license"
     PREFIX "/licenses/spng"
-    BASE "${SPNG_INCLUDE_DIR}"
-    FILES "${SPNG_INCLUDE_DIR}/LICENSE")
+    BASE "${SPNG_LICENSE_DIR}"
+    FILES "${SPNG_LICENSE_DIR}/LICENSE")
 
 # Disable qDebug() output in Release builds for core library
 target_compile_definitions(snaptray_core PRIVATE
@@ -505,24 +443,21 @@ target_compile_definitions(snaptray_colorwidgets PRIVATE
 )
 
 # ----------------------------------------------------------------------------
-# snaptray_algorithms: Detection algorithms (OpenCV dependency)
+# snaptray_algorithms: Detection and image-processing algorithms
 # ----------------------------------------------------------------------------
 add_library(snaptray_algorithms STATIC
-    # QImage ↔ cv::Mat conversion utility
-    src/utils/MatConverter.cpp
-    # Mosaic annotations (require OpenCV for blur)
+    # Gaussian blur for the mosaic tool
+    src/utils/ImageBlur.cpp
     src/annotations/MosaicStroke.cpp
     src/annotations/MosaicRectAnnotation.cpp
     # Detection
     src/detection/BoundarySnapIndex.cpp
-    src/detection/FaceDetector.cpp
     src/detection/AutoBlurManager.cpp
     src/detection/TextLineSnapper.cpp
     src/detection/TextLineGeometryCache.cpp
     src/detection/CredentialDetector.cpp
     src/detection/TableDetector.cpp
     # Headers with Q_OBJECT for MOC processing
-    include/detection/FaceDetector.h
     include/detection/AutoBlurManager.h
     include/detection/CredentialDetector.h
     include/detection/TableDetector.h
@@ -535,24 +470,11 @@ target_include_directories(snaptray_algorithms
         ${CMAKE_SOURCE_DIR}/src
         ${CMAKE_BINARY_DIR}/generated
         ${CMAKE_BINARY_DIR}
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/features2d/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/flann/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/objdetect/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/calib3d/include
 )
 
 target_link_libraries(snaptray_algorithms
     PUBLIC
         snaptray_core
-    PRIVATE
-        opencv_core
-        opencv_imgproc
-        opencv_features2d
-        opencv_flann
-        opencv_calib3d
-        opencv_objdetect
 )
 
 target_compile_definitions(snaptray_algorithms PRIVATE
@@ -1556,7 +1478,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 # macOS-specific settings
 if(APPLE)
-    # Suppress duplicate library warnings from OpenCV dependencies
+    # Suppress duplicate library warnings from the static library graph
     target_link_options(${PROJECT_NAME} PRIVATE "-Wl,-no_warn_duplicate_libraries")
     # Add icon to bundle
     set(MACOSX_BUNDLE_ICON_FILE snaptray.icns)

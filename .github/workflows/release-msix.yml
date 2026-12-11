@@ -91,9 +91,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild

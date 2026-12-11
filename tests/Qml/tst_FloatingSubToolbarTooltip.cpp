@@ -98,6 +98,7 @@ void TestQmlFloatingSubToolbarTooltip::initTestCase()
 void TestQmlFloatingSubToolbarTooltip::testAutoBlurHintLifecycle()
 {
     PinToolOptionsViewModel viewModel;
+    viewModel.setAutoBlurEnabled(true);
     SnapTray::QmlFloatingSubToolbar subToolbar(&viewModel);
     const QRect toolbarRect = testToolbarRect();
     QVERIFY(toolbarRect.isValid());
@@ -198,6 +199,7 @@ void TestQmlFloatingSubToolbarTooltip::testMarkerTextSnapTooltip()
 void TestQmlFloatingSubToolbarTooltip::testEyedropperTooltipLifecycle()
 {
     PinToolOptionsViewModel viewModel;
+    viewModel.setAutoBlurEnabled(true);
     SnapTray::QmlFloatingSubToolbar subToolbar(&viewModel);
     const QRect toolbarRect = testToolbarRect();
     QVERIFY(toolbarRect.isValid());
@@ -265,6 +267,7 @@ void TestQmlFloatingSubToolbarTooltip::testEyedropperTooltipLifecycle()
 void TestQmlFloatingSubToolbarTooltip::testControlsShareOneTooltip()
 {
     PinToolOptionsViewModel viewModel;
+    viewModel.setAutoBlurEnabled(true);
     SnapTray::QmlFloatingSubToolbar subToolbar(&viewModel);
     const QRect toolbarRect = testToolbarRect();
     QVERIFY(toolbarRect.isValid());

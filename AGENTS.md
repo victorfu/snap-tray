@@ -63,7 +63,7 @@ For routine verification, use the build and test scripts. Running the app is onl
 Key auto-fetched dependencies:
 
 - QHotkey
-- OpenCV 4.10.0
+- libspng 0.7.4
 - libwebp 1.3.2
 - ZXing-CPP v2.2.1
 

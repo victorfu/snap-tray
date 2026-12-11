@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>使用自動模糊時，臉孔和文字會如何被隱藏。</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>使用自動模糊時，敏感文字會如何被隱藏。</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>自動偵測並模糊人臉與認證資訊</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>自動偵測並模糊敏感文字</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>執行自動模糊前請先停止即時擷取</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>無法使用人臉偵測</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ GIF 錄製不支援音訊。</translation>
         <translation>未找到 QR Code</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>無法使用人臉偵測</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>無法使用偵測功能</translation>
@@ -9123,12 +9113,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>已模糊 %1 張人臉、%2 處文字</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>已模糊 %1 處文字</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>未偵測到人臉或敏感文字</translation>
+        <source>No sensitive text detected</source>
+        <translation>未偵測到敏感文字</translation>
     </message>
     <message>
         <source>Cancel</source>

@@ -50,7 +50,7 @@ features:
       body: Arrow, pencil, marker, shapes, text, mosaic, step badges, and emoji stickers.
     - kind: Automation
       title: OCR + Auto Blur
-      body: Extract text on macOS/Windows and automatically mask sensitive faces or credentials for safer sharing.
+      body: Extract text on macOS/Windows and automatically mask credentials and other sensitive text for safer sharing.
     - kind: Detection
       title: Window Detection
       body: Quickly select windows without manually dragging exact bounds.
@@ -223,7 +223,7 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR text extraction (macOS/Windows only)
         values: [true, false, false, true]
-      - feature: Auto blur (faces / credentials)
+      - feature: Auto blur (sensitive text)
         values: [true, false, false, false]
       - feature: CLI automation
         values: [true, false, false, true]

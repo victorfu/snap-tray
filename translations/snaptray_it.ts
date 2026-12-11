@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Come vengono nascosti volti e testo con la sfocatura automatica.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Come viene nascosto il testo sensibile con la sfocatura automatica.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Dimensione: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Rileva e sfoca automaticamente volti e credenziali</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Rileva e sfoca automaticamente il testo sensibile</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Dimensione: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Interrompi l'acquisizione dal vivo prima di avviare la sfocatura automatica</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Rilevamento volti non disponibile</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ L'audio non è supportato per le registrazioni GIF.</translation>
         <translation>Nessun codice QR trovato</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Rilevamento volti non disponibile</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Rilevamento non disponibile</translation>
@@ -9127,12 +9117,12 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Volti sfocati: %1 · Aree di testo: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Aree di testo sfocate: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Nessun volto o testo sensibile rilevato</translation>
+        <source>No sensitive text detected</source>
+        <translation>Nessun testo sensibile rilevato</translation>
     </message>
     <message>
         <source>Cancel</source>

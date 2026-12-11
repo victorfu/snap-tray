@@ -731,11 +731,10 @@ private:
     // AutoBlur
     AutoBlurManager* m_autoBlurManager = nullptr;
     bool m_autoBlurInProgress = false;
-    using ApplyRedactions = std::function<void(QVector<QRect>, QVector<QRect>)>;
-    void reviewAutoBlurCandidates(quint64 generation, const QImage& image, const QVector<QRect>& faces,
+    using ApplyRedactions = std::function<void(QVector<QRect>)>;
+    void reviewAutoBlurCandidates(quint64 generation, const QImage& image,
                                   const QVector<QRect>& text, const QString& warning, ApplyRedactions apply);
     QPointer<SnapTray::QmlDialog> m_redactionReview;
-    QPointer<QFutureWatcherBase> m_autoBlurWatcher;
     quint64 m_autoBlurContentGeneration = 0;
 
     // Color picker dialog

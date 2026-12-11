@@ -1,12 +1,11 @@
 #include "annotations/MosaicStroke.h"
 #include "utils/CoordinateHelper.h"
-#include "utils/MatConverter.h"
+#include "utils/ImageBlur.h"
 #include <QPainter>
 #include <QPainterPath>
 #include <QPainterPathStroker>
 #include <QtMath>
 #include <algorithm>
-#include <opencv2/imgproc.hpp>
 
 // ============================================================================
 // MosaicStroke Implementation (classic pixelation)
@@ -204,11 +203,7 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
         sigma = 1.0;
     }
 
-    cv::Mat mat = MatConverter::toMat(rgb);
-    if (mat.empty()) {
-        return {};
-    }
-    cv::GaussianBlur(mat, mat, cv::Size(0, 0), sigma);
+    SnapTray::gaussianBlur(rgb, sigma);
 
     // Copy blurred result (detaches from original buffer)
     QImage blurred = rgb.copy();

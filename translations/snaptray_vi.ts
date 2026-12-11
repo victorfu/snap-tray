@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Cách khuôn mặt và văn bản được che khi dùng tự động làm mờ.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Cách văn bản nhạy cảm được che khi dùng tự động làm mờ.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Kích thước: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Tự động phát hiện và làm mờ khuôn mặt cùng thông tin đăng nhập</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Tự động phát hiện và làm mờ văn bản nhạy cảm</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Kích thước: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Hãy dừng chụp trực tiếp trước khi chạy tự động làm mờ</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Không thể nhận diện khuôn mặt</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <translation>Không tìm thấy mã QR</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Không thể nhận diện khuôn mặt</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Không thể phát hiện</translation>
@@ -9123,12 +9113,12 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Số khuôn mặt đã làm mờ: %1 · Vùng văn bản: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Số vùng văn bản đã làm mờ: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Không phát hiện khuôn mặt hoặc văn bản nhạy cảm</translation>
+        <source>No sensitive text detected</source>
+        <translation>Không phát hiện văn bản nhạy cảm</translation>
     </message>
     <message>
         <source>Cancel</source>

@@ -98,7 +98,7 @@ Flickable {
 
         SettingsSection {
             title: qsTr("Auto Blur")
-            description: qsTr("How faces and text are hidden when you use Auto Blur.")
+            description: qsTr("How sensitive text is hidden when you use Auto Blur.")
         }
 
         SettingsCombo {

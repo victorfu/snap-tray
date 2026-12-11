@@ -304,7 +304,7 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
 void tst_QmlTranslations::testAutoBlurHintTranslatedForAllLocales()
 {
     const QByteArray context = "PinToolOptionsViewModel";
-    const QByteArray source = "Automatically detect and blur faces and credentials";
+    const QByteArray source = "Automatically detect and blur sensitive text";
 
     const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
     const QStringList qmFiles = translationsDir.entryList(

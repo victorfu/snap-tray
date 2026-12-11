@@ -52,6 +52,7 @@ private slots:
     void testShowLaserPointerOptions_ShowsOnlyColorAndWidth();
     void testClearSections_DisablesWidthWheelHandling();
     void testAutoBlurHintText();
+    void testAutoBlurSectionNeedsAutoBlurEnabled();
     void testMosaicWidthPresetOptions_HaveExpectedValues();
     void testMosaicWidthPresetSelection_UpdatesWidth();
     void testMosaicWidthPresetSelection_IgnoresInactiveAndInvalidValues();
@@ -173,7 +174,29 @@ void tst_PinToolOptionsViewModel::testAutoBlurHintText()
 {
     PinToolOptionsViewModel viewModel;
     QCOMPARE(viewModel.autoBlurHintText(),
-             QStringLiteral("Automatically detect and blur faces and credentials"));
+             QStringLiteral("Automatically detect and blur sensitive text"));
+}
+
+void tst_PinToolOptionsViewModel::testAutoBlurSectionNeedsAutoBlurEnabled()
+{
+    // Without OCR there is no Auto Blur, so the Mosaic tool hides its button.
+    PinToolOptionsViewModel viewModel;
+    viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
+    QVERIFY(!viewModel.showAutoBlurSection());
+    QVERIFY(viewModel.showWidthSection());
+
+    viewModel.setAutoBlurEnabled(true);
+    viewModel.showForTool(static_cast<int>(ToolId::Mosaic));
+    QVERIFY(viewModel.showAutoBlurSection());
+
+    QSignalSpy visibility(&viewModel, &PinToolOptionsViewModel::sectionVisibilityChanged);
+    viewModel.setAutoBlurEnabled(false);
+    QVERIFY(!viewModel.showAutoBlurSection());
+    QCOMPARE(visibility.count(), 1);
+
+    viewModel.setAutoBlurEnabled(true);
+    viewModel.showForTool(static_cast<int>(ToolId::Arrow));
+    QVERIFY(!viewModel.showAutoBlurSection());
 }
 
 void tst_PinToolOptionsViewModel::testMosaicWidthPresetOptions_HaveExpectedValues()

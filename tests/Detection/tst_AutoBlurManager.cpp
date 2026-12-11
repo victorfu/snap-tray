@@ -3,15 +3,12 @@
 #include "detection/AutoBlurManager.h"
 #include "settings/AutoBlurSettingsManager.h"
 #include "settings/Settings.h"
-#include <QImage>
-#include <QPainter>
 #include <QSettings>
 
 /**
  * @brief Test class for AutoBlurManager.
  *
- * Tests the orchestration of face detection,
- * blur application, and settings management.
+ * Tests the Auto Blur options, the intensity mapping and their persistence.
  */
 class tst_AutoBlurManager : public QObject
 {
@@ -23,11 +20,6 @@ private slots:
     void init();
     void cleanup();
 
-    // Initialization tests
-    void testInitialState();
-    void testInitialize();
-    void testInitializeMultipleTimes();
-
     // Options tests
     void testDefaultOptions();
     void testSetOptions();
@@ -37,32 +29,10 @@ private slots:
     // Settings persistence tests
     void testSaveAndLoadSettings();
     void testSettingsDefaults();
-
-    // Detection tests
-    void testDetect_EmptyImage();
-    void testDetect_NullImage();
-    void testDetect_BeforeInitialize();
-    void testDetect_ValidImage();
-    void testDetect_FacesEnabled();
-    void testDetect_FacesDisabled();
-
-    // Blur application tests
-    void testApplyBlur_EmptyRegions();
-    void testApplyBlur_GaussianBlur();
-    void testApplyBlur_PixelateBlur();
-    void testApplyBlur_SingleRegion();
-    void testApplyBlur_MultipleRegions();
-
-    // DetectAndBlur combined tests
-    void testDetectAndBlur_EmptyImage();
-    void testDetectAndBlur_ValidImage();
+    void testRemovedFaceSettingIsIgnored();
 
 private:
     AutoBlurManager* m_manager;
-
-    // Helper to create test images
-    QImage createTestImage(int width, int height);
-    QImage createImageWithRegions(int width, int height);
 
     // Clear test settings
     void clearTestSettings();
@@ -98,29 +68,6 @@ void tst_AutoBlurManager::clearTestSettings()
     settings.remove("detection/detectFaces");
     settings.remove("detection/blurIntensity");
     settings.remove("detection/blurType");
-    settings.sync();
-}
-
-void tst_AutoBlurManager::testInitialState()
-{
-    QVERIFY(!m_manager->isInitialized());
-}
-
-void tst_AutoBlurManager::testInitialize()
-{
-    bool result = m_manager->initialize();
-    QVERIFY(result);
-    QVERIFY(m_manager->isInitialized());
-}
-
-void tst_AutoBlurManager::testInitializeMultipleTimes()
-{
-    QVERIFY(m_manager->initialize());
-    QVERIFY(m_manager->isInitialized());
-
-    // Second initialization should also succeed
-    QVERIFY(m_manager->initialize());
-    QVERIFY(m_manager->isInitialized());
 }
 
 void tst_AutoBlurManager::testDefaultOptions()
@@ -128,7 +75,6 @@ void tst_AutoBlurManager::testDefaultOptions()
     AutoBlurManager::Options opts = m_manager->options();
 
     QVERIFY(opts.enabled);
-    QVERIFY(opts.detectFaces);
     QCOMPARE(opts.blurIntensity, 50);
     QCOMPARE(opts.blurType, MosaicBlurType::Pixelate);
 }
@@ -137,7 +83,6 @@ void tst_AutoBlurManager::testSetOptions()
 {
     AutoBlurManager::Options newOpts;
     newOpts.enabled = false;
-    newOpts.detectFaces = true;
     newOpts.blurIntensity = 75;
     newOpts.blurType = MosaicBlurType::Gaussian;
 
@@ -145,7 +90,6 @@ void tst_AutoBlurManager::testSetOptions()
 
     AutoBlurManager::Options retrieved = m_manager->options();
     QVERIFY(!retrieved.enabled);
-    QVERIFY(retrieved.detectFaces);
     QCOMPARE(retrieved.blurIntensity, 75);
     QCOMPARE(retrieved.blurType, MosaicBlurType::Gaussian);
 }
@@ -189,7 +133,6 @@ void tst_AutoBlurManager::testSaveAndLoadSettings()
 
     AutoBlurSettingsManager::Options opts;
     opts.enabled = true;
-    opts.detectFaces = false;
     opts.blurIntensity = 80;
     opts.blurType = MosaicBlurType::Gaussian;
 
@@ -198,7 +141,6 @@ void tst_AutoBlurManager::testSaveAndLoadSettings()
     // Load settings from storage
     AutoBlurSettingsManager::Options loaded = AutoBlurSettingsManager::instance().load();
     QVERIFY(loaded.enabled);
-    QVERIFY(!loaded.detectFaces);
     QCOMPARE(loaded.blurIntensity, 80);
     QCOMPARE(loaded.blurType, MosaicBlurType::Gaussian);
 }
@@ -210,215 +152,23 @@ void tst_AutoBlurManager::testSettingsDefaults()
     // Load settings when none exist - should use defaults
     AutoBlurSettingsManager::Options opts = AutoBlurSettingsManager::instance().load();
     QVERIFY(opts.enabled);
-    QVERIFY(opts.detectFaces);
     QCOMPARE(opts.blurIntensity, 50);
     QCOMPARE(opts.blurType, MosaicBlurType::Pixelate);
 }
 
-void tst_AutoBlurManager::testDetect_EmptyImage()
+void tst_AutoBlurManager::testRemovedFaceSettingIsIgnored()
 {
-    QVERIFY(m_manager->initialize());
+    clearTestSettings();
 
-    QImage emptyImage;
-    AutoBlurManager::DetectionResult result = m_manager->detect(emptyImage);
+    // Settings saved by versions with face detection still load.
+    QSettings settings = SnapTray::getSettings();
+    settings.setValue("detection/detectFaces", false);
+    settings.setValue("detection/blurIntensity", 30);
 
-    QVERIFY(!result.success);
-    QVERIFY(result.faceRegions.isEmpty());
-}
-
-void tst_AutoBlurManager::testDetect_NullImage()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage nullImage(0, 0, QImage::Format_ARGB32);
-    AutoBlurManager::DetectionResult result = m_manager->detect(nullImage);
-
-    QVERIFY(!result.success);
-}
-
-void tst_AutoBlurManager::testDetect_BeforeInitialize()
-{
-    QImage testImage = createTestImage(200, 200);
-    AutoBlurManager::DetectionResult result = m_manager->detect(testImage);
-
-    QVERIFY(!result.success);
-    QVERIFY(!result.errorMessage.isEmpty());
-}
-
-void tst_AutoBlurManager::testDetect_ValidImage()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createTestImage(400, 300);
-    AutoBlurManager::DetectionResult result = m_manager->detect(testImage);
-
-    QVERIFY(result.success);
-    // Results may be empty (no actual faces in synthetic image)
-    QVERIFY(result.errorMessage.isEmpty());
-}
-
-void tst_AutoBlurManager::testDetect_FacesEnabled()
-{
-    QVERIFY(m_manager->initialize());
-
-    AutoBlurManager::Options opts = m_manager->options();
-    opts.detectFaces = true;
-    m_manager->setOptions(opts);
-
-    QImage testImage = createTestImage(400, 300);
-    AutoBlurManager::DetectionResult result = m_manager->detect(testImage);
-
-    QVERIFY(result.success);
-}
-
-void tst_AutoBlurManager::testDetect_FacesDisabled()
-{
-    QVERIFY(m_manager->initialize());
-
-    AutoBlurManager::Options opts = m_manager->options();
-    opts.detectFaces = false;
-    m_manager->setOptions(opts);
-
-    QImage testImage = createTestImage(400, 300);
-    AutoBlurManager::DetectionResult result = m_manager->detect(testImage);
-
-    QVERIFY(result.success);
-    // Face regions should be empty when detectFaces is false
-    QVERIFY(result.faceRegions.isEmpty());
-}
-
-void tst_AutoBlurManager::testApplyBlur_EmptyRegions()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createTestImage(200, 200);
-    QImage originalCopy = testImage.copy();
-
-    QVector<QRect> emptyRegions;
-    m_manager->applyBlur(testImage, emptyRegions, 50, MosaicBlurType::Pixelate);
-
-    // Image should be unchanged
-    QCOMPARE(testImage, originalCopy);
-}
-
-void tst_AutoBlurManager::testApplyBlur_GaussianBlur()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createImageWithRegions(200, 200);
-    QImage originalCopy = testImage.copy();
-
-    QVector<QRect> regions;
-    regions.append(QRect(50, 50, 100, 100));
-
-    m_manager->applyBlur(testImage, regions, 50, MosaicBlurType::Gaussian);
-
-    // Image should be modified
-    QVERIFY(testImage != originalCopy);
-}
-
-void tst_AutoBlurManager::testApplyBlur_PixelateBlur()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createImageWithRegions(200, 200);
-    QImage originalCopy = testImage.copy();
-
-    QVector<QRect> regions;
-    regions.append(QRect(50, 50, 100, 100));
-
-    m_manager->applyBlur(testImage, regions, 50, MosaicBlurType::Pixelate);
-
-    // Image should be modified
-    QVERIFY(testImage != originalCopy);
-}
-
-void tst_AutoBlurManager::testApplyBlur_SingleRegion()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createImageWithRegions(200, 200);
-
-    QVector<QRect> regions;
-    regions.append(QRect(50, 50, 50, 50));
-
-    // Should not crash
-    m_manager->applyBlur(testImage, regions, 50, MosaicBlurType::Pixelate);
-
-    QVERIFY(!testImage.isNull());
-}
-
-void tst_AutoBlurManager::testApplyBlur_MultipleRegions()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createImageWithRegions(400, 300);
-
-    QVector<QRect> regions;
-    regions.append(QRect(10, 10, 50, 50));
-    regions.append(QRect(100, 100, 80, 60));
-    regions.append(QRect(250, 50, 100, 100));
-
-    // Should not crash
-    m_manager->applyBlur(testImage, regions, 50, MosaicBlurType::Pixelate);
-
-    QVERIFY(!testImage.isNull());
-}
-
-void tst_AutoBlurManager::testDetectAndBlur_EmptyImage()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage emptyImage;
-    AutoBlurManager::DetectionResult result = m_manager->detectAndBlur(emptyImage);
-
-    QVERIFY(!result.success);
-}
-
-void tst_AutoBlurManager::testDetectAndBlur_ValidImage()
-{
-    QVERIFY(m_manager->initialize());
-
-    QImage testImage = createTestImage(400, 300);
-    AutoBlurManager::DetectionResult result = m_manager->detectAndBlur(testImage);
-
-    QVERIFY(result.success);
-    QVERIFY(!testImage.isNull());
-}
-
-QImage tst_AutoBlurManager::createTestImage(int width, int height)
-{
-    QImage image(width, height, QImage::Format_RGB32);
-    image.fill(Qt::white);
-
-    QPainter painter(&image);
-    painter.setBrush(Qt::gray);
-    painter.drawEllipse(width/4, height/4, width/2, height/2);
-    painter.end();
-
-    return image;
-}
-
-QImage tst_AutoBlurManager::createImageWithRegions(int width, int height)
-{
-    QImage image(width, height, QImage::Format_RGB32);
-    image.fill(Qt::white);
-
-    QPainter painter(&image);
-
-    // Draw some colorful regions
-    painter.setBrush(Qt::red);
-    painter.drawRect(10, 10, 50, 50);
-
-    painter.setBrush(Qt::blue);
-    painter.drawRect(100, 100, 80, 60);
-
-    painter.setBrush(Qt::green);
-    painter.drawEllipse(50, 50, 100, 100);
-
-    painter.end();
-
-    return image;
+    const AutoBlurSettingsManager::Options opts = AutoBlurSettingsManager::instance().load();
+    QVERIFY(opts.enabled);
+    QCOMPARE(opts.blurIntensity, 30);
+    QCOMPARE(opts.blurType, MosaicBlurType::Pixelate);
 }
 
 QTEST_MAIN(tst_AutoBlurManager)

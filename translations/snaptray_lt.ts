@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Kaip naudojant automatinį suliejimą paslepiami veidai ir tekstas.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Kaip naudojant automatinį suliejimą paslepiamas neskelbtinas tekstas.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2117,8 +2117,8 @@ Dydis: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Automatiškai aptikti ir sulieti veidus bei prisijungimo duomenis</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Automatiškai aptikti ir sulieti neskelbtiną tekstą</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2844,11 +2844,6 @@ Dydis: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Prieš paleisdami automatinį suliejimą, sustabdykite tiesioginį fiksavimą</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Veidų aptikimas nepasiekiamas</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7092,11 +7087,6 @@ GIF įrašuose garsas nepalaikomas.</translation>
         <translation>QR kodas nerastas</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Veidų aptikimas nepasiekiamas</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Aptikimas nepasiekiamas</translation>
@@ -9131,12 +9121,12 @@ Jį gali naudoti kita programa.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Sulieti veidai: %1 · Teksto sritys: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Sulietos teksto sritys: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Veidų ar neskelbtino teksto neaptikta</translation>
+        <source>No sensitive text detected</source>
+        <translation>Neskelbtino teksto neaptikta</translation>
     </message>
     <message>
         <source>Cancel</source>

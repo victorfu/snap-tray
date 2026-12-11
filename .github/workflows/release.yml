@@ -205,9 +205,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -428,9 +428,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -610,7 +610,7 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxcb-sync-dev \
             libxrender-dev libxi-dev libxtst-dev \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-            libpulse-dev libxcb-shm0-dev pulseaudio pulseaudio-utils
+            libpulse-dev libxcb-shm0-dev zlib1g-dev pulseaudio pulseaudio-utils
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4

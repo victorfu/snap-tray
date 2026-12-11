@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>使用自动模糊时，人脸和文字如何被隐藏。</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>使用自动模糊时，敏感文字如何被隐藏。</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>自动检测并模糊人脸和凭证信息</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>自动检测并模糊敏感文字</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>运行自动模糊前请先停止实时捕获</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>无法使用人脸检测</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ GIF 录制不支持音频。</translation>
         <translation>未找到二维码</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>无法使用人脸检测</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>无法使用检测功能</translation>
@@ -9123,12 +9113,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>已模糊 %1 张人脸、%2 处文字</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>已模糊 %1 处文字</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>未检测到人脸或敏感文字</translation>
+        <source>No sensitive text detected</source>
+        <translation>未检测到敏感文字</translation>
     </message>
     <message>
         <source>Cancel</source>

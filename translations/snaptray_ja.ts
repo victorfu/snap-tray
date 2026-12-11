@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>自動ぼかしを使うときに顔やテキストを隠す方法。</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>自動ぼかしを使うときに機密テキストを隠す方法。</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2115,8 +2115,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>顔と認証情報を自動検出してぼかす</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>機密テキストを自動検出してぼかす</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2842,11 +2842,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>自動ぼかしを実行する前にライブキャプチャを停止してください</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>顔検出を利用できません</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7084,11 +7079,6 @@ GIF録画では音声はサポートされていません。</translation>
         <translation>QRコードが見つかりません</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>顔検出を利用できません</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>検出を利用できません</translation>
@@ -9123,12 +9113,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>ぼかした顔：%1 件 · テキスト領域：%2 件</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>ぼかしたテキスト領域：%1 件</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>顔や機密テキストは検出されませんでした</translation>
+        <source>No sensitive text detected</source>
+        <translation>機密テキストは検出されませんでした</translation>
     </message>
     <message>
         <source>Cancel</source>

@@ -121,7 +121,7 @@ Press `F2` (default) to enter Region Capture. The cursor switches to crosshair, 
 
 - Annotation tools (Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser)
 - OCR (macOS/Windows) and QR Code Scan
-- Auto Blur (faces + credentials)
+- Auto Blur (credentials and other sensitive text; needs OCR, hidden on Linux beta)
 - Pin, Save, and Copy
 
 ### Shortcuts

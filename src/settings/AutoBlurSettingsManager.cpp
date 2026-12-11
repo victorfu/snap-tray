@@ -14,7 +14,6 @@ AutoBlurSettingsManager::Options AutoBlurSettingsManager::load() const
     Options options;
     options.sensitiveCategories = loadSensitiveCategories();
     options.enabled = loadEnabled();
-    options.detectFaces = loadDetectFaces();
     options.blurIntensity = loadBlurIntensity();
     options.blurType = loadBlurType();
     return options;
@@ -24,7 +23,6 @@ void AutoBlurSettingsManager::save(const Options& options)
 {
     saveSensitiveCategories(options.sensitiveCategories);
     saveEnabled(options.enabled);
-    saveDetectFaces(options.detectFaces);
     saveBlurIntensity(options.blurIntensity);
     saveBlurType(options.blurType);
 }
@@ -49,18 +47,6 @@ void AutoBlurSettingsManager::saveEnabled(bool enabled)
 {
     auto settings = SnapTray::getSettings();
     settings.setValue(kKeyEnabled, enabled);
-}
-
-bool AutoBlurSettingsManager::loadDetectFaces() const
-{
-    auto settings = SnapTray::getSettings();
-    return settings.value(kKeyDetectFaces, kDefaultDetectFaces).toBool();
-}
-
-void AutoBlurSettingsManager::saveDetectFaces(bool detect)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kKeyDetectFaces, detect);
 }
 
 int AutoBlurSettingsManager::loadBlurIntensity() const

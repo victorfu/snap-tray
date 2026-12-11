@@ -669,9 +669,6 @@ PinWindow::~PinWindow()
     SnapTray::abandonRedactionReview(m_redactionReview);
     m_isDestructing = true;
 
-    if (m_autoBlurWatcher) {
-        m_autoBlurWatcher->waitForFinished();
-    }
     // A save still being written when the pin closes is finished, not
     // abandoned, and still reported (#353).
     if (m_exportRunner) {
@@ -4610,6 +4607,8 @@ void PinWindow::initializeAnnotationComponents()
         this, [this](int mode) { onShapeFillModeChanged(static_cast<ShapeFillMode>(mode)); });
     connect(optionsVM, &PinToolOptionsViewModel::stepBadgeSizeSelected,
         this, [this](int size) { onStepBadgeSizeChanged(static_cast<StepBadgeSize>(size)); });
+    // Auto Blur finds sensitive text with OCR.
+    optionsVM->setAutoBlurEnabled(PlatformFeatures::instance().isOCRAvailable());
     connect(optionsVM, &PinToolOptionsViewModel::autoBlurRequested,
         this, &PinWindow::onAutoBlurRequested);
     connect(m_subToolbar.get(), &SnapTray::QmlFloatingSubToolbar::emojiPickerRequested,
@@ -6745,7 +6744,7 @@ void PinWindow::onFontFamilySelected(const QString& family)
     }
 }
 
-void PinWindow::reviewAutoBlurCandidates(quint64 generation, const QImage& image, const QVector<QRect>& faces,
+void PinWindow::reviewAutoBlurCandidates(quint64 generation, const QImage& image,
                                         const QVector<QRect>& text, const QString& warning, ApplyRedactions apply)
 {
     const auto clearProgress = [this] {
@@ -6754,9 +6753,9 @@ void PinWindow::reviewAutoBlurCandidates(quint64 generation, const QImage& image
         updateLoadingSpinnerState();
         update();
     };
-    m_redactionReview = SnapTray::reviewRedactions(this, image, faces, text,
-        [this, generation, clearProgress, apply](bool accepted, QVector<QRect> chosenFaces, QVector<QRect> chosenText) {
-            if (!accepted || (chosenFaces.isEmpty() && chosenText.isEmpty())) {
+    m_redactionReview = SnapTray::reviewRedactions(this, image, text,
+        [this, generation, clearProgress, apply](bool accepted, QVector<QRect> chosenText) {
+            if (!accepted || chosenText.isEmpty()) {
                 clearProgress();
                 return;
             }
@@ -6765,7 +6764,7 @@ void PinWindow::reviewAutoBlurCandidates(quint64 generation, const QImage& image
                 m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Image changed; auto-blur result discarded"));
                 return;
             }
-            apply(std::move(chosenFaces), std::move(chosenText));
+            apply(std::move(chosenText));
         }, warning);
     if (!m_redactionReview) {
         clearProgress();
@@ -6800,23 +6799,13 @@ void PinWindow::onAutoBlurRequested()
     // Reload latest settings before detection
     m_autoBlurManager->setOptions(AutoBlurSettingsManager::instance().load());
     const auto options = m_autoBlurManager->options();
-    const bool wantsFaceDetection = options.detectFaces;
-    bool runFaceDetection = false;
-    if (wantsFaceDetection) {
-        runFaceDetection = m_autoBlurManager->isInitialized() || m_autoBlurManager->initialize();
-    }
-    const QString faceUnavailableError =
-        (wantsFaceDetection && !runFaceDetection) ? tr("Face detection unavailable") : QString();
 
     OCRManager* ocrManager = ensureOCRManager();
-    const bool runCredentialDetection = (ocrManager != nullptr);
-
-    if (!runFaceDetection && !runCredentialDetection) {
+    if (!ocrManager) {
         m_autoBlurInProgress = false;
         updateToolbarAutoBlurState();
         updateLoadingSpinnerState();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            faceUnavailableError.isEmpty() ? tr("Detection unavailable") : faceUnavailableError);
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Detection unavailable"));
         return;
     }
 
@@ -6852,26 +6841,8 @@ void PinWindow::onAutoBlurRequested()
     const auto sharedAnnotationSource =
         std::make_shared<const QPixmap>(annotationSource);
 
-    struct AggregatedResult {
-        QVector<QRect> faceRegions;
-        QVector<QRect> credentialRegions;
-        bool facePending = false;
-        bool ocrPending = false;
-        bool faceAttempted = false;
-        bool ocrAttempted = false;
-        QString faceError;
-        QString ocrError;
-    };
-
-    auto aggregated = std::make_shared<AggregatedResult>();
-    aggregated->facePending = runFaceDetection;
-    aggregated->ocrPending = runCredentialDetection;
-    aggregated->faceAttempted = wantsFaceDetection;
-    aggregated->ocrAttempted = runCredentialDetection;
-    aggregated->faceError = faceUnavailableError;
-
     QPointer<PinWindow> safeThis = this;
-    auto complete = [safeThis](bool success, int faceCount, int credentialCount, const QString& error) {
+    auto complete = [safeThis](bool success, int credentialCount, const QString& error) {
         if (!safeThis) {
             return;
         }
@@ -6883,8 +6854,8 @@ void PinWindow::onAutoBlurRequested()
         QString message;
         auto toastLevel = SnapTray::QmlToast::Level::Success;
         if (success) {
-            message = SnapTray::redactionSummary(faceCount, credentialCount);
-            if (!faceCount && !credentialCount)
+            message = SnapTray::redactionSummary(credentialCount);
+            if (!credentialCount)
                 toastLevel = SnapTray::QmlToast::Level::Info;
         } else {
             message = error.isEmpty() ? safeThis->tr("Detection failed") : error;
@@ -6895,8 +6866,9 @@ void PinWindow::onAutoBlurRequested()
         safeThis->update();
     };
 
+    // Adds the reviewed regions as mosaic annotations. A non-empty warning
+    // reports an OCR failure alongside whatever was found.
     auto applyReviewed = [safeThis,
-                          aggregated,
                           requestGeneration,
                           requestRotationAngle,
                           requestFlipHorizontal,
@@ -6906,8 +6878,8 @@ void PinWindow::onAutoBlurRequested()
                           sharedAnnotationSource,
                           dpr,
                           options,
-                          complete]() {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending) {
+                          complete](const QVector<QRect>& regions, const QString& warning) {
+        if (!safeThis) {
             return;
         }
 
@@ -6921,145 +6893,64 @@ void PinWindow::onAutoBlurRequested()
             return;
         }
 
-        if (!aggregated->faceRegions.isEmpty() || !aggregated->credentialRegions.isEmpty()) {
-            QString warningMessage;
-            if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-                warningMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-            } else if (!aggregated->faceError.isEmpty()) {
-                warningMessage = aggregated->faceError;
-            } else if (!aggregated->ocrError.isEmpty()) {
-                warningMessage = aggregated->ocrError;
+        if (regions.isEmpty()) {
+            complete(warning.isEmpty(), 0, warning);
+            return;
+        }
+
+        const int blockSize = AutoBlurManager::intensityToBlockSize(options.blurIntensity);
+        int count = 0;
+        for (const QRect& rect : regions) {
+            const QRect annotationRect = PinWindow::mapAutoBlurDetectionRect(
+                rect,
+                dpr,
+                displayLogicalSize,
+                annotationLogicalSize,
+                requestRotationAngle,
+                requestFlipHorizontal,
+                requestFlipVertical);
+            if (annotationRect.isEmpty()) {
+                continue;
             }
 
-            const int blockSize =
-                AutoBlurManager::intensityToBlockSize(options.blurIntensity);
-            const auto blurType = options.blurType;
+            auto mosaic = std::make_unique<MosaicRectAnnotation>(
+                annotationRect, sharedAnnotationSource, blockSize, options.blurType);
+            safeThis->m_annotationLayer->addItem(std::move(mosaic));
+            ++count;
+        }
+        safeThis->updateUndoRedoState();
+        if (warning.isEmpty()) {
+            complete(true, count, QString());
+            return;
+        }
+        complete(false, count, SnapTray::redactionSummary(count) + QLatin1Char(' ') + warning);
+    };
 
-            auto addRegions = [&](const QVector<QRect>& regions) {
-                int count = 0;
-                for (const QRect& rect : regions) {
-                    const QRect annotationRect = PinWindow::mapAutoBlurDetectionRect(
-                        rect,
-                        dpr,
-                        displayLogicalSize,
-                        annotationLogicalSize,
-                        requestRotationAngle,
-                        requestFlipHorizontal,
-                        requestFlipVertical);
-                    if (annotationRect.isEmpty()) {
-                        continue;
-                    }
-
-                    auto mosaic = std::make_unique<MosaicRectAnnotation>(
-                        annotationRect, sharedAnnotationSource, blockSize, blurType
-                    );
-                    safeThis->m_annotationLayer->addItem(std::move(mosaic));
-                    ++count;
-                }
-                return count;
-            };
-
-            const int faceCount = addRegions(aggregated->faceRegions);
-            const int credentialCount = addRegions(aggregated->credentialRegions);
-            safeThis->updateUndoRedoState();
-            if (warningMessage.isEmpty()) {
-                complete(true, faceCount, credentialCount, QString());
+    QPixmap ocrPixmap = detectionPixmap;
+    ocrPixmap.setDevicePixelRatio(1.0);
+    ocrManager->recognizeText(ocrPixmap,
+        [safeThis, applyReviewed, requestGeneration, image, imageSize,
+         categories = options.sensitiveCategories](const OCRResult& result) {
+            if (!safeThis) {
                 return;
             }
 
-            const QString partialMessage = SnapTray::redactionSummary(faceCount, credentialCount)
-                + QLatin1Char(' ') + warningMessage;
-            complete(false, faceCount, credentialCount, partialMessage);
-            return;
-        }
-
-        QString errorMessage;
-        if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-            errorMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-        } else if (!aggregated->faceError.isEmpty()) {
-            errorMessage = aggregated->faceError;
-        } else if (!aggregated->ocrError.isEmpty()) {
-            errorMessage = aggregated->ocrError;
-        }
-
-        if (errorMessage.isEmpty()) {
-            complete(true, 0, 0, QString());
-        } else {
-            complete(false, 0, 0, errorMessage);
-        }
-    };
-
-    auto finishIfReady = [safeThis, aggregated, applyReviewed, requestGeneration, image] {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending)
-            return;
-        if (!safeThis->isAutoBlurRequestCurrent(requestGeneration) || (aggregated->faceRegions.isEmpty() && aggregated->credentialRegions.isEmpty())) {
-            applyReviewed();
-            return;
-        }
-        QStringList warnings{aggregated->faceError, aggregated->ocrError};
-        warnings.removeAll(QString());
-        safeThis->reviewAutoBlurCandidates(requestGeneration, image, aggregated->faceRegions,
-            aggregated->credentialRegions, warnings.join("; "),
-            [aggregated, applyReviewed](QVector<QRect> faces, QVector<QRect> text) {
-                aggregated->faceRegions = std::move(faces);
-                aggregated->credentialRegions = std::move(text);
-                applyReviewed();
-            });
-    };
-
-    m_autoBlurWatcher = nullptr;
-
-    if (runFaceDetection) {
-        auto* watcher = new QFutureWatcher<AutoBlurManager::DetectionResult>(this);
-        m_autoBlurWatcher = watcher;
-        connect(watcher, &QFutureWatcher<AutoBlurManager::DetectionResult>::finished,
-                this, [this, watcher, aggregated, finishIfReady]() {
-            const auto result = watcher->result();
-            m_autoBlurWatcher = nullptr;
-            watcher->deleteLater();
-
-            if (result.success) {
-                aggregated->faceRegions = result.faceRegions;
-            } else {
-                aggregated->faceError = result.errorMessage;
+            QVector<QRect> credentialRegions;
+            QString ocrError;
+            if (result.success && !result.blocks.isEmpty()) {
+                credentialRegions = CredentialDetector::detect(result.blocks, imageSize, categories);
+            } else if (!result.success && !result.error.isEmpty()
+                       && result.error != ocrNoTextDetectedError()) {
+                ocrError = result.error;
             }
 
-            aggregated->facePending = false;
-            finishIfReady();
+            if (credentialRegions.isEmpty() || !safeThis->isAutoBlurRequestCurrent(requestGeneration)) {
+                applyReviewed(credentialRegions, ocrError);
+                return;
+            }
+            safeThis->reviewAutoBlurCandidates(requestGeneration, image, credentialRegions, ocrError,
+                [applyReviewed, ocrError](QVector<QRect> text) { applyReviewed(text, ocrError); });
         });
-
-        AutoBlurManager* manager = m_autoBlurManager;
-        watcher->setFuture(QtConcurrent::run([manager, image]() {
-            return manager->detect(image);
-        }));
-    }
-
-    if (runCredentialDetection) {
-        QPixmap ocrPixmap = detectionPixmap;
-        ocrPixmap.setDevicePixelRatio(1.0);
-        ocrManager->recognizeText(ocrPixmap,
-            [safeThis, aggregated, finishIfReady, imageSize, categories = options.sensitiveCategories](const OCRResult& result) {
-                if (!safeThis) {
-                    return;
-                }
-
-                if (result.success && !result.blocks.isEmpty()) {
-                    aggregated->credentialRegions =
-                        CredentialDetector::detect(result.blocks, imageSize, categories);
-                } else if (!result.success && !result.error.isEmpty()
-                           && result.error != ocrNoTextDetectedError()) {
-                    aggregated->ocrError = result.error;
-                }
-
-                aggregated->ocrPending = false;
-                finishIfReady();
-            });
-    } else {
-        aggregated->ocrPending = false;
-        if (!runFaceDetection) {
-            finishIfReady();
-        }
-    }
 }
 
 void PinWindow::onMoreColorsRequested()

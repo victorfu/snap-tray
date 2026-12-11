@@ -3,7 +3,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QPixmap>
-#include <opencv2/imgproc.hpp>
+#include "reference/ReferenceGaussianBlur.h"
 
 #include "annotations/MosaicStroke.h"
 
@@ -77,22 +77,33 @@ QPixmap patternedSource(qreal dpr, bool alternate = false)
     return QPixmap::fromImage(image);
 }
 
+// The fixed-point blur stays within one level of the exact one; drawing at a
+// different DPR can add one more. Returns false after recording a failure.
+bool expectNearReference(const QImage& actual, const QImage& expected)
+{
+    const int difference = ReferenceBlur::maxChannelDifference(actual, expected);
+    if (difference >= 0 && difference <= 2)
+        return true;
+    QTest::qFail(qPrintable(QStringLiteral("max channel difference %1").arg(difference)),
+                 __FILE__, __LINE__);
+    return false;
+}
+
 QImage gaussianReference(const QPixmap& source, const QRect& bounds, qreal targetDpr)
 {
     const qreal sourceDpr = source.devicePixelRatio();
     const QRect clipped = physicalRect(bounds, sourceDpr).intersected(source.rect());
     QImage patch = source.toImage().copy(clipped).convertToFormat(QImage::Format_RGB32);
-    cv::Mat input(patch.height(), patch.width(), CV_8UC4, patch.bits(), patch.bytesPerLine());
-    cv::Mat blurred;
-    cv::GaussianBlur(input, blurred, cv::Size(), qMax(1.0, qRound(kBlockSize * sourceDpr) / 2.0));
+    const QImage blurred =
+        ReferenceBlur::gaussianBlur(patch, qMax(1.0, qRound(kBlockSize * sourceDpr) / 2.0));
 
     // Assemble the reference in physical pixels, without the production patch
     // drawImage or stroke mask. Tests sample only the fully covered brush interior.
     QImage canvas(source.size(), QImage::Format_ARGB32_Premultiplied);
     canvas.fill(Qt::transparent);
-    for (int y = 0; y < blurred.rows; ++y) {
-        const QRgb* row = reinterpret_cast<const QRgb*>(blurred.ptr(y));
-        for (int x = 0; x < blurred.cols; ++x) {
+    for (int y = 0; y < blurred.height(); ++y) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(blurred.constScanLine(y));
+        for (int x = 0; x < blurred.width(); ++x) {
             canvas.setPixel(clipped.x() + x, clipped.y() + y, row[x]);
         }
     }
@@ -265,7 +276,9 @@ void TestMosaicStroke::gaussianMatchesReference()
     for (qreal dpr : {sourceDpr, targetDpr, targetDpr}) {
         const QRect samples = physicalRect(sampleRect, dpr);
         const QImage expected = gaussianReference(*source, stroke.boundingRect(), dpr);
-        QCOMPARE(renderStroke(stroke, kLogicalSize, dpr).copy(samples), expected.copy(samples));
+        if (!expectNearReference(renderStroke(stroke, kLogicalSize, dpr).copy(samples),
+                                 expected.copy(samples)))
+            return;
     }
 
     // Replacing the source must discard both the previous pixels and cached DPR.
@@ -274,7 +287,8 @@ void TestMosaicStroke::gaussianMatchesReference()
     stroke.setSourcePixmap(source);
     const QRect samples = physicalRect(sampleRect, targetDpr);
     const QImage expected = gaussianReference(*source, stroke.boundingRect(), targetDpr);
-    QCOMPARE(renderStroke(stroke, kLogicalSize, targetDpr).copy(samples), expected.copy(samples));
+    QVERIFY(expectNearReference(renderStroke(stroke, kLogicalSize, targetDpr).copy(samples),
+                                expected.copy(samples)));
 }
 
 

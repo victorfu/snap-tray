@@ -58,7 +58,7 @@ doc_order: 1
 
 - เครื่องมือมาร์กอัปและแก้ไข (Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser)
 - `OCR` (เฉพาะ macOS/Windows; ซ่อนใน Linux beta) และ `QR Code Scan`
-- `Auto Blur` (ใบหน้า + ข้อมูลสำคัญ)
+- `Auto Blur` (ข้อมูลสำคัญและข้อความที่ละเอียดอ่อน ใช้ OCR จึงซ่อนเมื่อใช้ OCR ไม่ได้ รวมถึงใน Linux beta)
 - `Pin`, `Save` และ `Copy`
 
 ## ปุ่มลัดที่มีประโยชน์

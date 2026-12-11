@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Hoe gezichten en tekst worden verborgen met automatisch vervagen.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Hoe gevoelige tekst wordt verborgen met automatisch vervagen.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Grootte: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Gezichten en inloggegevens automatisch detecteren en vervagen</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Gevoelige tekst automatisch detecteren en vervagen</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Grootte: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Stop de live-opname voordat je automatisch vervagen uitvoert</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Gezichtsdetectie niet beschikbaar</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
         <translation>Geen QR-code gevonden</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Gezichtsdetectie niet beschikbaar</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Detectie niet beschikbaar</translation>
@@ -9127,12 +9117,12 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Vervaagde gezichten: %1 · Tekstgebieden: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Vervaagde tekstgebieden: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Geen gezichten of gevoelige tekst gedetecteerd</translation>
+        <source>No sensitive text detected</source>
+        <translation>Geen gevoelige tekst gedetecteerd</translation>
     </message>
     <message>
         <source>Cancel</source>

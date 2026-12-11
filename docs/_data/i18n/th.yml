@@ -50,7 +50,7 @@ features:
       body: ลูกศร ดินสอ มาร์กเกอร์ รูปทรง ข้อความ โมเสก แบดจ์ขั้นตอน และสติกเกอร์อีโมจิ
     - kind: Automation
       title: OCR + เบลออัตโนมัติ
-      body: แยกข้อความบน macOS/Windows และปิดบังใบหน้าหรือข้อมูลสำคัญโดยอัตโนมัติเพื่อการแชร์ที่ปลอดภัยยิ่งขึ้น
+      body: แยกข้อความบน macOS/Windows และปิดบังข้อมูลสำคัญและข้อความที่ละเอียดอ่อนโดยอัตโนมัติเพื่อการแชร์ที่ปลอดภัยยิ่งขึ้น
     - kind: Detection
       title: ตรวจจับหน้าต่าง
       body: เลือกหน้าต่างได้อย่างรวดเร็วโดยไม่ต้องลากขอบด้วยมือ
@@ -223,7 +223,7 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: แยกข้อความด้วย OCR (เฉพาะ macOS/Windows)
         values: [true, false, false, true]
-      - feature: เบลออัตโนมัติ (ใบหน้า / ข้อมูลสำคัญ)
+      - feature: เบลออัตโนมัติ (ข้อความที่ละเอียดอ่อน)
         values: [true, false, false, false]
       - feature: ระบบอัตโนมัติด้วย CLI
         values: [true, false, false, true]

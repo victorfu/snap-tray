@@ -1117,13 +1117,12 @@ void TestPinWindowStyleSync::reviewOutcome()
     const auto image = createTestPixmap();
     auto window = std::make_unique<PinWindow>(image, QPoint(0, 0));
     window->m_autoBlurInProgress = true;
-    const QVector<QRect> text{{50, 10, 40, 20}};
+    const QVector<QRect> text{{5, 10, 20, 10}, {50, 10, 40, 20}};
     int applied = 0;
     window->reviewAutoBlurCandidates(window->m_autoBlurContentGeneration, image.toImage(),
-        {{5, 10, 20, 10}}, text, {}, [&](QVector<QRect> acceptedFaces, QVector<QRect> acceptedText) {
+        text, {}, [&](QVector<QRect> acceptedText) {
             ++applied;
-            QVERIFY(acceptedFaces.isEmpty());
-            QCOMPARE(acceptedText, text);
+            QCOMPARE(acceptedText, QVector<QRect>{text[1]});
         });
     QPointer<SnapTray::RedactionReview> model = window->findChild<SnapTray::RedactionReview*>();
     QVERIFY(model);
@@ -1155,7 +1154,6 @@ void TestPinWindowStyleSync::testNativeRedactionReviewAndExport()
     auto& blur = AutoBlurSettingsManager::instance();
     const auto original = blur.load();
     const auto restore = qScopeGuard([&] { blur.save(original); });
-    blur.saveDetectFaces(false);
     blur.saveSensitiveCategories({"email"});
 
     QPixmap image(720, 200);

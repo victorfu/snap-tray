@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>كيف تُخفى الوجوه والنصوص عند استخدام التمويه التلقائي.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>كيف يُخفى النص الحساس عند استخدام التمويه التلقائي.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2120,8 +2120,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>اكتشف الوجوه وبيانات الاعتماد وموّهها تلقائيًا</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>اكتشف النص الحساس وموّهه تلقائيًا</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2847,11 +2847,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>أوقف الالتقاط المباشر قبل تشغيل التمويه التلقائي</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>اكتشاف الوجوه غير متاح</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7104,11 +7099,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>لم يتم العثور على رمز QR</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>اكتشاف الوجوه غير متاح</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>الاكتشاف غير متاح</translation>
@@ -9143,12 +9133,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>الوجوه المموهة: %1 · مناطق النص: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>مناطق النص المموهة: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>لم يتم اكتشاف وجوه أو نص حساس</translation>
+        <source>No sensitive text detected</source>
+        <translation>لم يتم اكتشاف نص حساس</translation>
     </message>
     <message>
         <source>Cancel</source>

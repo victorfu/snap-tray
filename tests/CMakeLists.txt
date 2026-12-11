@@ -1348,16 +1348,8 @@ target_link_libraries(ColorWidgets_ColorDialog PRIVATE snaptray_colorwidgets Qt6
 add_test(NAME ColorWidgets_ColorDialog COMMAND ColorWidgets_ColorDialog)
 set_tests_properties(ColorWidgets_ColorDialog PROPERTIES TIMEOUT 60 LABELS "unit")
 
-add_executable(Detection_FaceDetector Detection/tst_FaceDetector.cpp)
-target_link_libraries(Detection_FaceDetector PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
-# Add resources for cascade file
-target_sources(Detection_FaceDetector PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
-add_test(NAME Detection_FaceDetector COMMAND Detection_FaceDetector)
-set_tests_properties(Detection_FaceDetector PROPERTIES TIMEOUT 60 LABELS "unit")
-
 add_executable(Detection_AutoBlurManager Detection/tst_AutoBlurManager.cpp)
 target_link_libraries(Detection_AutoBlurManager PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
-target_sources(Detection_AutoBlurManager PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME Detection_AutoBlurManager COMMAND Detection_AutoBlurManager)
 set_tests_properties(Detection_AutoBlurManager PROPERTIES TIMEOUT 60 LABELS "unit")
 
@@ -1708,24 +1700,19 @@ set_tests_properties(Annotations_MarkerStroke PROPERTIES TIMEOUT 60 LABELS "unit
 add_executable(Annotations_MosaicStroke
     Annotations/tst_MosaicStroke.cpp
     Annotations/reference/LegacyMosaicStroke.cpp)
-target_link_libraries(Annotations_MosaicStroke PRIVATE snaptray_algorithms opencv_imgproc Qt6::Widgets Qt6::Test)
-target_include_directories(Annotations_MosaicStroke PRIVATE
-    ${CMAKE_BINARY_DIR}
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-)
+target_link_libraries(Annotations_MosaicStroke PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
 add_test(NAME Annotations_MosaicStroke COMMAND Annotations_MosaicStroke)
 set_tests_properties(Annotations_MosaicStroke PROPERTIES TIMEOUT 180 LABELS "unit")
 
 add_executable(Annotations_MosaicRectAnnotation Annotations/tst_MosaicRectAnnotation.cpp)
-target_link_libraries(Annotations_MosaicRectAnnotation PRIVATE snaptray_algorithms opencv_imgproc Qt6::Widgets Qt6::Test)
-target_include_directories(Annotations_MosaicRectAnnotation PRIVATE
-    ${CMAKE_BINARY_DIR}
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-    ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-)
+target_link_libraries(Annotations_MosaicRectAnnotation PRIVATE snaptray_algorithms Qt6::Widgets Qt6::Test)
 add_test(NAME Annotations_MosaicRectAnnotation COMMAND Annotations_MosaicRectAnnotation)
 set_tests_properties(Annotations_MosaicRectAnnotation PROPERTIES TIMEOUT 60 LABELS "unit")
+
+add_executable(Utils_ImageBlur Utils/tst_ImageBlur.cpp)
+target_link_libraries(Utils_ImageBlur PRIVATE snaptray_algorithms Qt6::Gui Qt6::Test)
+add_test(NAME Utils_ImageBlur COMMAND Utils_ImageBlur)
+set_tests_properties(Utils_ImageBlur PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Annotations_PencilStroke Annotations/tst_PencilStroke.cpp)
 target_link_libraries(Annotations_PencilStroke PRIVATE snaptray_core Qt6::Widgets Qt6::Test)

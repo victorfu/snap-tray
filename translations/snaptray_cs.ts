@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Jak se při automatickém rozmazání skrývají obličeje a text.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Jak se při automatickém rozmazání skrývá citlivý text.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2117,8 +2117,8 @@ Velikost: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Automaticky rozpoznat a rozmazat obličeje a přihlašovací údaje</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Automaticky rozpoznat a rozmazat citlivý text</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2844,11 +2844,6 @@ Velikost: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Před spuštěním automatického rozmazání zastavte živé snímání</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Detekce obličeje není dostupná</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7092,11 +7087,6 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
         <translation>Nebyl nalezen žádný QR kód</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Detekce obličeje není dostupná</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Detekce není dostupná</translation>
@@ -9131,12 +9121,12 @@ Může být používána jinou aplikací.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Rozmazané obličeje: %1 · Textové oblasti: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Rozmazané textové oblasti: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Nebyly nalezeny obličeje ani citlivý text</translation>
+        <source>No sensitive text detected</source>
+        <translation>Nebyl nalezen citlivý text</translation>
     </message>
     <message>
         <source>Cancel</source>

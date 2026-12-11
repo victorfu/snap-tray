@@ -958,9 +958,6 @@ RegionSelector::RegionSelector(QWidget* parent)
 RegionSelector::~RegionSelector()
 {
     SnapTray::abandonRedactionReview(m_redactionReview);
-    if (m_autoBlurWatcher) {
-        m_autoBlurWatcher->waitForFinished();
-    }
 
     if (m_magnifierOverlay) {
         m_magnifierOverlay->hideOverlay();
@@ -3868,7 +3865,9 @@ void RegionSelector::syncRegionSubToolbar(bool refreshContent)
         syncActiveToolWidth();
 
         if (m_inputState.currentTool == ToolId::Mosaic) {
-            m_toolOptionsViewModel->setAutoBlurEnabled(m_autoBlurManager != nullptr);
+            // Auto Blur finds sensitive text with OCR.
+            m_toolOptionsViewModel->setAutoBlurEnabled(
+                m_autoBlurManager != nullptr && PlatformFeatures::instance().isOCRAvailable());
         }
         m_qmlSubToolbar->showForTool(static_cast<int>(m_inputState.currentTool));
     }
@@ -4912,7 +4911,7 @@ void RegionSelector::performAutoBlur()
     }
     const QImage selectedImage = selectedPixmap.toImage();
     if (selectedImage.isNull() || clampedPhysicalRect.isEmpty()) {
-        onAutoBlurComplete(requestGeneration, false, 0, 0,
+        onAutoBlurComplete(requestGeneration, false, 0,
                            tr("Failed to process selected region"));
         return;
     }
@@ -4932,105 +4931,33 @@ void RegionSelector::performAutoBlur()
     const auto request =
         std::make_shared<const AutoBlurRequestSnapshot>(std::move(snapshot));
 
-    const bool wantsFaceDetection = opts.detectFaces;
-    bool runFaceDetection = false;
-    if (wantsFaceDetection) {
-        runFaceDetection = m_autoBlurManager->isInitialized() || m_autoBlurManager->initialize();
-    }
-    const QString faceUnavailableError =
-        (wantsFaceDetection && !runFaceDetection) ? tr("Face detection unavailable") : QString();
-
     OCRManager* ocrManager = ensureOCRManager();
-    const bool runCredentialDetection = (ocrManager != nullptr);
-
-    if (!runFaceDetection && !runCredentialDetection) {
-        onAutoBlurComplete(
-            requestGeneration, false, 0, 0,
-            faceUnavailableError.isEmpty() ? tr("Detection unavailable") : faceUnavailableError);
+    if (!ocrManager) {
+        onAutoBlurComplete(requestGeneration, false, 0, tr("Detection unavailable"));
         return;
     }
 
-    struct AggregatedResult {
-        QVector<QRect> faceRegions;
-        QVector<QRect> credentialRegions;
-        bool facePending = false;
-        bool ocrPending = false;
-        bool faceAttempted = false;
-        bool ocrAttempted = false;
-        QString faceError;
-        QString ocrError;
-    };
-
-    auto aggregated = std::make_shared<AggregatedResult>();
-    aggregated->facePending = runFaceDetection;
-    aggregated->ocrPending = runCredentialDetection;
-    aggregated->faceAttempted = wantsFaceDetection;
-    aggregated->ocrAttempted = runCredentialDetection;
-    aggregated->faceError = faceUnavailableError;
-
     QPointer<RegionSelector> safeThis = this;
-    auto finishIfReady = [safeThis, aggregated, request, selectedImage] {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending)
-            return;
-        QStringList warnings{aggregated->faceError, aggregated->ocrError};
-        warnings.removeAll(QString());
-        safeThis->reviewAutoBlurResult(*request, selectedImage, aggregated->faceRegions,
-                                       aggregated->credentialRegions, warnings.join("; "));
-    };
-
-    m_autoBlurWatcher = nullptr;
-
-    if (runFaceDetection) {
-        auto* watcher = new QFutureWatcher<AutoBlurManager::DetectionResult>(this);
-        m_autoBlurWatcher = watcher;
-        connect(watcher, &QFutureWatcher<AutoBlurManager::DetectionResult>::finished,
-                this, [this, watcher, aggregated, finishIfReady]() {
-            const auto result = watcher->result();
-            m_autoBlurWatcher = nullptr;
-            watcher->deleteLater();
-
-            if (result.success) {
-                aggregated->faceRegions = result.faceRegions;
-            } else {
-                aggregated->faceError = result.errorMessage;
+    QPixmap ocrSource = selectedPixmap;
+    ocrSource.setDevicePixelRatio(1.0);
+    ocrManager->recognizeText(ocrSource,
+        [safeThis, request, selectedImage, selectedImageSize,
+         categories = opts.sensitiveCategories](const OCRResult& result) {
+            if (!safeThis) {
+                return;
             }
 
-            aggregated->facePending = false;
-            finishIfReady();
+            QVector<QRect> credentialRegions;
+            QString ocrError;
+            if (result.success && !result.blocks.isEmpty()) {
+                credentialRegions =
+                    CredentialDetector::detect(result.blocks, selectedImageSize, categories);
+            } else if (!result.success && !result.error.isEmpty()
+                       && result.error != ocrNoTextDetectedError()) {
+                ocrError = result.error;
+            }
+            safeThis->reviewAutoBlurResult(*request, selectedImage, credentialRegions, ocrError);
         });
-
-        AutoBlurManager* manager = m_autoBlurManager;
-        watcher->setFuture(QtConcurrent::run([manager, selectedImage]() {
-            return manager->detect(selectedImage);
-        }));
-    }
-
-    if (runCredentialDetection) {
-        QPixmap ocrSource = selectedPixmap;
-        ocrSource.setDevicePixelRatio(1.0);
-        ocrManager->recognizeText(ocrSource,
-            [safeThis, aggregated, finishIfReady, selectedImageSize, categories = opts.sensitiveCategories](const OCRResult& result) {
-                if (!safeThis) {
-                    return;
-                }
-
-                if (result.success && !result.blocks.isEmpty()) {
-                    aggregated->credentialRegions =
-                        CredentialDetector::detect(result.blocks, selectedImageSize, categories);
-                } else if (!result.success && !result.error.isEmpty()
-                           && result.error != ocrNoTextDetectedError()) {
-                    aggregated->ocrError = result.error;
-                }
-
-                aggregated->ocrPending = false;
-                finishIfReady();
-            });
-    } else {
-        aggregated->ocrPending = false;
-        if (!runFaceDetection) {
-            finishIfReady();
-        }
-    }
 }
 
 bool RegionSelector::isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& request) const
@@ -5048,14 +4975,13 @@ bool RegionSelector::isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& req
 }
 
 void RegionSelector::reviewAutoBlurResult(const AutoBlurRequestSnapshot& request, const QImage& image,
-                                          const QVector<QRect>& faces, const QVector<QRect>& text,
-                                          const QString& warning)
+                                          const QVector<QRect>& text, const QString& warning)
 {
     const auto current = [this, request] {
         if (isAutoBlurRequestCurrent(request))
             return true;
         if (m_activeAutoBlurGeneration == request.generation && !m_isClosing) {
-            onAutoBlurComplete(request.generation, false, 0, 0,
+            onAutoBlurComplete(request.generation, false, 0,
                 QCoreApplication::translate("PinWindow", "Image changed; auto-blur result discarded"));
         } else {
             clearAutoBlurProgress(request.generation);
@@ -5064,26 +4990,25 @@ void RegionSelector::reviewAutoBlurResult(const AutoBlurRequestSnapshot& request
     };
     if (!current())
         return;
-    if (faces.isEmpty() && text.isEmpty()) {
-        onAutoBlurComplete(request.generation, warning.isEmpty(), 0, 0, warning);
+    if (text.isEmpty()) {
+        onAutoBlurComplete(request.generation, warning.isEmpty(), 0, warning);
         return;
     }
-    m_redactionReview = SnapTray::reviewRedactions(this, image, faces, text,
-        [this, request, current, warning](bool accepted, QVector<QRect> chosenFaces, QVector<QRect> chosenText) {
-            if (!accepted || (chosenFaces.isEmpty() && chosenText.isEmpty())) {
+    m_redactionReview = SnapTray::reviewRedactions(this, image, text,
+        [this, request, current, warning](bool accepted, QVector<QRect> chosenText) {
+            if (!accepted || chosenText.isEmpty()) {
                 clearAutoBlurProgress(request.generation);
                 return;
             }
             if (!current())
                 return;
-            const int faceCount = addAutoBlurRegions(request, chosenFaces);
             const int textCount = addAutoBlurRegions(request, chosenText);
             const QString message = warning.isEmpty() ? QString()
-                : SnapTray::redactionSummary(faceCount, textCount) + QLatin1Char(' ') + warning;
-            onAutoBlurComplete(request.generation, warning.isEmpty(), faceCount, textCount, message);
+                : SnapTray::redactionSummary(textCount) + QLatin1Char(' ') + warning;
+            onAutoBlurComplete(request.generation, warning.isEmpty(), textCount, message);
         }, warning);
     if (!m_redactionReview) {
-        onAutoBlurComplete(request.generation, false, 0, 0, tr("Detection failed"));
+        onAutoBlurComplete(request.generation, false, 0, tr("Detection failed"));
         return;
     }
     trackBlockingDialog(m_redactionReview);
@@ -5135,8 +5060,8 @@ void RegionSelector::clearAutoBlurProgress(quint64 generation)
     update();
 }
 
-void RegionSelector::onAutoBlurComplete(quint64 generation, bool success, int faceCount,
-                                        int credentialCount, const QString& error)
+void RegionSelector::onAutoBlurComplete(quint64 generation, bool success, int credentialCount,
+                                        const QString& error)
 {
     if (m_activeAutoBlurGeneration != generation) {
         return;
@@ -5147,8 +5072,8 @@ void RegionSelector::onAutoBlurComplete(quint64 generation, bool success, int fa
     QString msg;
     auto level = SnapTray::QmlToast::Level::Info;
     if (success) {
-        msg = SnapTray::redactionSummary(faceCount, credentialCount);
-        if (faceCount || credentialCount)
+        msg = SnapTray::redactionSummary(credentialCount);
+        if (credentialCount)
             level = SnapTray::QmlToast::Level::Success;
     } else {
         msg = error.isEmpty() ? tr("Detection failed") : error;

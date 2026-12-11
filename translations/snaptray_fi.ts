@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Miten kasvot ja teksti piilotetaan automaattisella sumennuksella.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Miten arkaluonteinen teksti piilotetaan automaattisella sumennuksella.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Koko: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Tunnista ja sumenna kasvot ja tunnistetiedot automaattisesti</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Tunnista ja sumenna arkaluonteinen teksti automaattisesti</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Koko: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Pysäytä live-kaappaus ennen automaattista sumennusta</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Kasvojentunnistus ei ole käytettävissä</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
         <translation>QR-koodia ei löytynyt</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Kasvojentunnistus ei ole käytettävissä</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Tunnistus ei ole käytettävissä</translation>
@@ -9127,12 +9117,12 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Sumennettuja kasvoja: %1 · Tekstialueita: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Sumennettuja tekstialueita: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Kasvoja tai arkaluonteista tekstiä ei havaittu</translation>
+        <source>No sensitive text detected</source>
+        <translation>Arkaluonteista tekstiä ei havaittu</translation>
     </message>
     <message>
         <source>Cancel</source>

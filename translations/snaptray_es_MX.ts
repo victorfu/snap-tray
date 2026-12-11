@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Cómo se ocultan rostros y texto al usar el desenfoque automático.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Cómo se oculta el texto sensible al usar el desenfoque automático.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Tamaño: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Detectar y difuminar automáticamente rostros y credenciales</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Detectar y difuminar automáticamente texto sensible</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Tamaño: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Detén la captura en vivo antes de aplicar el desenfoque automático</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Detección de rostros no disponible</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ El audio no es compatible con grabaciones GIF.</translation>
         <translation>No se encontró código QR</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Detección de rostros no disponible</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Detección no disponible</translation>
@@ -9127,12 +9117,12 @@ Puede estar en uso por otra aplicación.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Rostros difuminados: %1 · Regiones de texto: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Regiones de texto difuminadas: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>No se detectaron rostros ni texto sensible</translation>
+        <source>No sensitive text detected</source>
+        <translation>No se detectó texto sensible</translation>
     </message>
     <message>
         <source>Cancel</source>

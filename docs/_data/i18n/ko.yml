@@ -50,7 +50,7 @@ features:
       body: 화살표, 펜, 마커, 도형, 텍스트, 모자이크, 단계 배지, 이모지 스티커.
     - kind: Automation
       title: OCR + 자동 블러
-      body: macOS/Windows에서 텍스트를 추출하고 민감한 얼굴이나 자격 증명을 자동으로 마스킹하여 안전하게 공유합니다.
+      body: macOS/Windows에서 텍스트를 추출하고 자격 증명 등 민감한 텍스트를 자동으로 마스킹하여 안전하게 공유합니다.
     - kind: Detection
       title: 창 감지
       body: 정확한 경계를 수동으로 드래그하지 않고도 창을 빠르게 선택합니다.
@@ -223,7 +223,7 @@ landing_screenshot_tool:
         values: [true, false, false, true]
       - feature: OCR 텍스트 추출(macOS/Windows만 해당)
         values: [true, false, false, true]
-      - feature: 자동 블러(얼굴·자격 증명)
+      - feature: 자동 블러(민감한 텍스트)
         values: [true, false, false, false]
       - feature: CLI 자동화
         values: [true, false, false, true]

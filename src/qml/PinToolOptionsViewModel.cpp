@@ -169,7 +169,7 @@ void PinToolOptionsViewModel::showForTool(int toolId)
                            config.showLineStyleSection,
                            config.showShapeSection,
                            config.showSizeSection,
-                           config.showAutoBlurSection);
+                           config.showAutoBlurSection && m_autoBlurEnabled);
     if (config.showCropSection || config.showCutOutSection || config.showMeasureSection) {
         m_showCrop = config.showCropSection;
         m_showCutOut = config.showCutOutSection;
@@ -377,7 +377,7 @@ void PinToolOptionsViewModel::handleCropCancel()
 
 QString PinToolOptionsViewModel::autoBlurHintText() const
 {
-    return tr("Automatically detect and blur faces and credentials");
+    return tr("Automatically detect and blur sensitive text");
 }
 
 QString PinToolOptionsViewModel::arrowStyleLabel() const
@@ -494,6 +494,11 @@ void PinToolOptionsViewModel::setAutoBlurEnabled(bool value)
     if (m_autoBlurEnabled != value) {
         m_autoBlurEnabled = value;
         emit autoBlurEnabledChanged();
+        // Hide the button at once; showForTool() shows it again when enabled.
+        if (!value && m_showAutoBlur) {
+            m_showAutoBlur = false;
+            emit sectionVisibilityChanged();
+        }
     }
 }
 

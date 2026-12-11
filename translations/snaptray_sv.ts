@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Hur ansikten och text döljs när du använder automatisk oskärpa.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Hur känslig text döljs när du använder automatisk oskärpa.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2116,8 +2116,8 @@ Storlek: %2</translation>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Identifiera och sudda automatiskt ansikten och inloggningsuppgifter</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Identifiera och sudda automatiskt känslig text</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2843,11 +2843,6 @@ Storlek: %2</translation>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Stoppa liveinfångningen innan automatisk oskärpa körs</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Ansiktsdetektering är inte tillgänglig</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7088,11 +7083,6 @@ Ljud stöds inte för GIF-inspelningar.</translation>
         <translation>Ingen QR-kod hittades</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Ansiktsdetektering är inte tillgänglig</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Detektering är inte tillgänglig</translation>
@@ -9127,12 +9117,12 @@ Den kan användas av ett annat program.</translation>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Oskarpa ansikten: %1 · Textområden: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Oskarpa textområden: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Inga ansikten eller känsliga texter upptäcktes</translation>
+        <source>No sensitive text detected</source>
+        <translation>Ingen känslig text upptäcktes</translation>
     </message>
     <message>
         <source>Cancel</source>

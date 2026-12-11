@@ -523,8 +523,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Како се лица и текст скривају при аутоматском замућењу.</translation>
+        <source>How sensitive text is hidden when you use Auto Blur.</source>
+        <translation>Како се осетљив текст скрива при аутоматском замућењу.</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
@@ -2117,8 +2117,8 @@ Size: %2</source>
     <name>PinToolOptionsViewModel</name>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Аутоматски откријте и замаглите лица и акредитиве</translation>
+        <source>Automatically detect and blur sensitive text</source>
+        <translation>Аутоматски откријте и замаглите осетљив текст</translation>
     </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
@@ -2844,11 +2844,6 @@ Size: %2</source>
         <location filename="../src/PinWindow.cpp" line="5191" />
         <source>Stop live capture before running auto-blur</source>
         <translation>Зауставите снимање уживо пре покретања аутоматског замућења</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Детекција лица није доступна</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="5224" />
@@ -7092,11 +7087,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>QR код није пронађен</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Детекција лица није доступна</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="5119" />
         <source>Detection unavailable</source>
         <translation>Детекција није доступна</translation>
@@ -9131,12 +9121,12 @@ It may be in use by another application.</source>
 (%2, %3)</translation>
     </message>
     <message>
-        <source>Blurred faces: %1 · Text regions: %2</source>
-        <translation>Замућена лица: %1 · Области текста: %2</translation>
+        <source>Blurred text regions: %1</source>
+        <translation>Замућене области текста: %1</translation>
     </message>
     <message>
-        <source>No faces or sensitive text detected</source>
-        <translation>Нису откривена лица ни осетљив текст</translation>
+        <source>No sensitive text detected</source>
+        <translation>Није откривен осетљив текст</translation>
     </message>
     <message>
         <source>Cancel</source>

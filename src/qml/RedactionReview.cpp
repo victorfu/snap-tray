@@ -7,26 +7,22 @@
 #include <QWidget>
 
 namespace SnapTray {
-RedactionReview::RedactionReview(const QImage& image, const QVector<QRect>& faces,
-                                 const QVector<QRect>& text, const QString& warning)
+RedactionReview::RedactionReview(const QImage& image, const QVector<QRect>& text,
+                                 const QString& warning)
     : m_warning(warning)
 {
     constexpr QSize kThumbnailBounds(320, 64);
     const QString prefix = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    const auto append = [&](const QVector<QRect>& regions, bool face) {
-        for (const auto& rect : regions) {
-            const QRect clipped = rect.intersected(image.rect());
-            if (clipped.isEmpty())
-                continue;
-            const QString id = prefix + '-' + QString::number(m_entries.size());
-            const QImage crop = image.copy(clipped);
-            DialogImageProvider::setImage(id, crop.scaled(crop.size().boundedTo(kThumbnailBounds),
-                                                         Qt::KeepAspectRatio, Qt::SmoothTransformation));
-            m_entries.append({id, clipped, face});
-        }
-    };
-    append(faces, true);
-    append(text, false);
+    for (const auto& rect : text) {
+        const QRect clipped = rect.intersected(image.rect());
+        if (clipped.isEmpty())
+            continue;
+        const QString id = prefix + '-' + QString::number(m_entries.size());
+        const QImage crop = image.copy(clipped);
+        DialogImageProvider::setImage(id, crop.scaled(crop.size().boundedTo(kThumbnailBounds),
+                                                     Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        m_entries.append({id, clipped});
+    }
 }
 
 RedactionReview::~RedactionReview()
@@ -49,31 +45,27 @@ void RedactionReview::select(int index, bool selected)
         m_entries[index].selected = selected;
 }
 
-QVector<QRect> RedactionReview::selected(bool faces) const
+QVector<QRect> RedactionReview::selectedText() const
 {
     QVector<QRect> result;
     for (const auto& entry : m_entries) {
-        if (entry.selected && entry.face == faces)
+        if (entry.selected)
             result.append(entry.rect);
     }
     return result;
 }
 
-QVector<QRect> RedactionReview::selectedFaces() const { return selected(true); }
-QVector<QRect> RedactionReview::selectedText() const { return selected(false); }
-
-QString redactionSummary(int faces, int textRegions)
+QString redactionSummary(int textRegions)
 {
-    if (!faces && !textRegions)
-        return QCoreApplication::translate("RedactionReview", "No faces or sensitive text detected");
-    return QCoreApplication::translate("RedactionReview", "Blurred faces: %1 · Text regions: %2")
-        .arg(faces).arg(textRegions);
+    if (!textRegions)
+        return QCoreApplication::translate("RedactionReview", "No sensitive text detected");
+    return QCoreApplication::translate("RedactionReview", "Blurred text regions: %1").arg(textRegions);
 }
 
-QmlDialog* reviewRedactions(QWidget* owner, const QImage& image, const QVector<QRect>& faces,
-                            const QVector<QRect>& text, ReviewCallback callback, const QString& warning)
+QmlDialog* reviewRedactions(QWidget* owner, const QImage& image, const QVector<QRect>& text,
+                            ReviewCallback callback, const QString& warning)
 {
-    auto* review = new RedactionReview(image, faces, text, warning);
+    auto* review = new RedactionReview(image, text, warning);
     auto* dialog = new QmlDialog(QUrl("qrc:/SnapTrayQml/dialogs/RedactionReview.qml"),
                                  review, "viewModel", owner);
     dialog->setModal(true);
@@ -83,15 +75,14 @@ QmlDialog* reviewRedactions(QWidget* owner, const QImage& image, const QVector<Q
     }
     QObject::connect(review, &RedactionReview::apply, dialog, [dialog, review, callback] {
         QObject::disconnect(dialog, &QmlDialog::closed, review, nullptr);
-        auto selectedFaces = review->selectedFaces();
         auto selectedText = review->selectedText();
         dialog->close();
-        callback(true, std::move(selectedFaces), std::move(selectedText));
+        callback(true, std::move(selectedText));
     });
     QObject::connect(review, &RedactionReview::cancel, dialog, &QmlDialog::close);
     QObject::connect(dialog, &QmlDialog::closed, review, [dialog, callback] {
         dialog->deleteLater();
-        callback(false, {}, {});
+        callback(false, {});
     }, Qt::SingleShotConnection);
     return dialog;
 }

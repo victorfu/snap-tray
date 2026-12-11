@@ -66,7 +66,7 @@ doc_order: 1
 
 - 標註與編修工具（Arrow/Pencil/Marker/Shape/Text/Mosaic/Step Badge/Emoji/Eraser）
 - `OCR`（僅 macOS/Windows；Linux beta 會隱藏）與 `QR Code Scan`
-- `Auto Blur`（臉孔 + 憑證等敏感資訊）
+- `Auto Blur`（憑證等敏感文字；使用 OCR，因此在無法使用 OCR 的環境會隱藏，包括 Linux beta）
 - `Pin`、`Save`、`Copy`
 
 ## 常用快捷鍵

@@ -1569,8 +1569,8 @@ void TestRegionSelectorStyleSync::reviewOutcome()
     request.annotationLayer = selector->m_annotationLayer;
     selector->m_activeAutoBlurGeneration = request.generation;
     selector->m_autoBlurInProgress = true;
-    selector->reviewAutoBlurResult(request, capture.toImage(), {{5, 5, 15, 20}},
-                                   {{40, 40, 50, 15}}, QStringLiteral("Partial scan"));
+    selector->reviewAutoBlurResult(request, capture.toImage(), {{5, 5, 15, 20}, {40, 40, 50, 15}},
+                                   QStringLiteral("Partial scan"));
     QPointer<SnapTray::RedactionReview> model = selector->findChild<SnapTray::RedactionReview*>();
     QVERIFY(model);
     QCOMPARE(model->property("warning").toString(), QStringLiteral("Partial scan"));

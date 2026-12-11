@@ -15,6 +15,8 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 - Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.
 - Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.
+- Auto Blur now finds credentials and other sensitive text only; face detection has been removed. Blur any faces with the Mosaic tool. Because Auto Blur now relies on OCR, its button is hidden where OCR is unavailable: on the Linux beta, and on Windows without an OCR language pack.
+- SnapTray no longer bundles OpenCV, which makes the app smaller and faster to build. The Mosaic tool's Blur mode keeps the same look.
 
 ### Fixed
 

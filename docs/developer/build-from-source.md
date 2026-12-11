@@ -41,12 +41,13 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 - Ninja
 - Git
 - X11 development libraries required by Qt and QHotkey
+- zlib development headers (`zlib1g-dev`), used by libspng for PNG thumbnails
 - FFmpeg, PulseAudio, and XCB shared-memory development packages (see Linux recording below)
 
 ### Auto-fetched dependencies
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey) for global hotkeys
-- [OpenCV 4.10.0](https://github.com/opencv/opencv) for face and structure detection
+- [libspng 0.7.4](https://github.com/randy408/libspng) for streaming PNG thumbnails
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp) for WebP animation encoding
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp) for QR and barcode processing
 
@@ -282,7 +283,7 @@ launch the `ffmpeg` executable. Windows and macOS retain their native backends.
 Existing `SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE` build caches migrate to the new option.
 
 ```bash
-sudo apt install pkg-config libavcodec-dev libavformat-dev libavutil-dev \
+sudo apt install zlib1g-dev pkg-config libavcodec-dev libavformat-dev libavutil-dev \
   libswscale-dev libswresample-dev libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
   libxfixes-dev libxi-dev
 ./scripts/build-and-run.sh

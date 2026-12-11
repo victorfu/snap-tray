@@ -99,7 +99,8 @@ class PinToolOptionsViewModel : public QObject
     // Step badge size section
     Q_PROPERTY(int stepBadgeSize READ stepBadgeSize WRITE setStepBadgeSize NOTIFY stepBadgeSizeChanged)
 
-    // Auto-blur section
+    // Auto-blur section. Auto Blur needs OCR; showForTool() shows the button
+    // only while autoBlurEnabled is true.
     Q_PROPERTY(bool autoBlurEnabled READ autoBlurEnabled WRITE setAutoBlurEnabled NOTIFY autoBlurEnabledChanged)
     Q_PROPERTY(bool autoBlurProcessing READ autoBlurProcessing WRITE setAutoBlurProcessing NOTIFY autoBlurProcessingChanged)
     Q_PROPERTY(QString autoBlurHintText READ autoBlurHintText CONSTANT)
