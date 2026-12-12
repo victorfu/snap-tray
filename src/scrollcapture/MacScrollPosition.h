@@ -13,6 +13,19 @@ inline bool macScrollAreaContainsPoint(const QRect& bounds, const QPoint& point)
     return bounds.isValid() && bounds.contains(point);
 }
 
+// A Finder list exposes the column header inside AXScrollArea. Only
+// remove a full-width top header independently confirmed by the track.
+inline QRect finderListViewport(const QRect& area, const QRect& header, const QRect& track)
+{
+    constexpr int kTrackRoundingPt = 1;
+    if (!area.isValid() || !header.isValid() || !track.isValid()
+        || area.topLeft() != header.topLeft() || area.width() != header.width()
+        || header.height() >= area.height() || !area.intersects(track)
+        || qAbs(track.top() - header.bottom() - 1) > kTrackRoundingPt
+        || qAbs(track.bottom() - area.bottom()) > kTrackRoundingPt) return {};
+    return area.adjusted(0, header.height(), 0, 0);
+}
+
 // AXContents can describe a viewport rather than document geometry, including
 // native AXOutline providers. Do not let a zero-range frame override a scrollbar.
 // Pure geometry policy so platform AX observations can be regression-tested.

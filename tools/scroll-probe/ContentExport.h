@@ -26,6 +26,17 @@ QJsonObject webPositionEvidence(const ScrollAreaSnapshot& before, const ScrollAr
 // Explicit Safari experiment only. Do not change platform-reported offsets.
 ScrollAreaSnapshot safariCandidate(ScrollAreaSnapshot area);
 
+// Input planning only. No inferred geometry is used to approve an export.
+std::optional<int> safariOverlayStepLimit(const ScrollAreaSnapshot& first, int maxSteps);
+
+ScrollAreaSnapshot structuralCandidate(ScrollAreaSnapshot area);
+QString anchorConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                       const ShiftEstimate& visual, double scale);
+
+QJsonObject textAnchorEvidence(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                               const ShiftEstimate& visual, double scale);
+bool sameRestartDocument(const ScrollAreaSnapshot& changed, const ScrollAreaSnapshot& current);
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx);
 
 QString positionSyncUnavailableReason(bool settled, bool hasOffsetBefore, bool hasOffsetAfter,
@@ -49,7 +60,8 @@ struct ContentSaveResult {
     bool ok() const { return stage.isEmpty(); }
 };
 ContentSaveResult saveContentImage(const QImage& image, const QString& path,
-                                   const std::function<bool()>& cancelled = {});
+                                   const std::function<bool()>& cancelled = {},
+                                   const std::function<bool()>& beginCommit = {});
 
 // Probe-only downward session. A successful segment is never enough to
 // authorize a complete export. Check the live endpoint again before saving.
@@ -62,7 +74,8 @@ public:
     bool stopped() const { return !m_error.isEmpty() || m_bottom; }
     QJsonObject finish(const QString& path, const std::function<bool()>& cancelled,
                        const std::function<ScrollAreaSnapshot()>& snapshot,
-                       const std::function<QImage(const QRect&)>& capture);
+                       const std::function<QImage(const QRect&)>& capture,
+                       const std::function<bool()>& beginCommit = {});
 
 private:
     QString checkTarget(const ScrollAreaSnapshot& area) const;
@@ -80,14 +93,19 @@ private:
 class ContentExportSession
 {
 public:
-    explicit ContentExportSession(qint64 maxPixels = kDefaultMaxScrollContentPixels)
-        : m_maxPixels(maxPixels) {}
+    explicit ContentExportSession(qint64 maxPixels = kDefaultMaxScrollContentPixels, bool anchored = false)
+        : m_maxPixels(maxPixels) { if (anchored) m_stream.emplace(maxPixels); }
+    bool failed() const { return !m_error.isEmpty(); }
     void add(int repeatIndex, const ContentRepeat& repeat);
-    QJsonObject finish(const QString& path, bool interrupted = false) const;
-    const QVector<ScrollContentPair>& pairs() const { return m_pairs; }
+    QJsonObject finish(const QString& path, bool interrupted = false,
+                       const std::function<bool()>& beginCommit = {},
+                       const std::function<bool(const ScrollContentResult&)>& verifyEnd = {},
+                       const std::function<bool()>& cancelled = {}) const;
 
 private:
     qint64 m_maxPixels;
+    std::optional<ScrollContentStream> m_stream;
+    QRect m_movingColumns;
     qint64 m_retainedPixels = 0;
     QVector<ScrollContentPair> m_pairs;
     QString m_error;

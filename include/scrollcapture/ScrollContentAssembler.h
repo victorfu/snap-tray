@@ -34,6 +34,9 @@ public:
     explicit ScrollContentStream(qint64 maxPixels = kDefaultMaxScrollContentPixels);
     QString add(const ScrollContentPair& pair);
     ScrollContentResult finish(const std::function<bool()>& cancelled = {}) const;
+    // Negative evidence only. False means no majority-height exact
+    // rectangle can contain this inclusive span, even with more frames.
+    bool mayCoverColumns(int left, int right) const;
     qint64 retainedBytes() const { return m_retained; }
     qsizetype count() const { return m_frames.size(); }
 

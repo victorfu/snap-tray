@@ -367,12 +367,111 @@ and independently measured visual displacement must agree to half a
 physical pixel. Normal automatic capture and platform position reporting
 stay unchanged.
 
+With `--adaptive-step` and macOS overlay scrollbars, the Safari experiment
+can cap wheel travel using the initial track and viewport sizes. This keeps
+a moving thumb from resembling shifted page pixels. The estimate never
+removes pixels, authorizes export or changes the repeat ceiling. If the cap
+would require too many inputs, normal adaptive planning stays in effect.
+The phase reports `overlayStepLimitPt` when a cap is available. The actual
+step can be smaller.
+
 The probe also tracks individual columns whose changing pixels follow
 the verified motion. If a crop drops such a column, it rejects the image
 with `web_content_outside_crop`, even when a window border interferes
 with strip matching. This extra veto cannot establish motion on its own.
-Public-page validation remains limited. Preserve failure records and
+When no majority-height exact overlap can include the full span of moving
+columns, the probe stops before another input. A possible overlap still
+requires all final checks. Public-page validation remains limited. Preserve failure records and
 independently check the first and last lines before trusting new pages.
+
+### One restart after a Safari height change
+
+```bash
+build/bin/SnapTrayScrollProbe measure --auto-capture --safari-experiment \
+    --restart-at-top --adaptive-step --content-output retry.png --output retry.jsonl
+```
+
+This optional mode requires a readable Safari AXWebArea and document URL.
+The probe compares them in memory and logs only a verification flag. If a
+settled downward input changes the document height while both origin and
+scrollbar advance, the failed stream is released. When prompted on stderr,
+return the same document to the top within ten seconds. The probe sends
+no reverse input. It checks the foreground hit, original element, URL,
+bounds, new height, exact top, and a pixel-identical run lasting at least
+300 ms. The first capture of the retry must match the verified top.
+
+There is at most one new attempt. It shares the original input ceiling and
+uses none of the previous pixels. `scroll.discardedAttempt` retains the
+failed record, including any raw frame paths. `scroll.restartStatus` and
+`restartWaitMs` describe the restart. Statistics for the successful attempt
+exclude the discarded one. A page that changes height again or returns to
+its original height remains unsupported. Without this flag, behavior on a
+height change is unchanged.
+
+### Chromium text anchor diagnostics
+
+For Google Chrome and VS Code on macOS, an initial AXStaticText hit can
+supply `textAnchorEvidence`. The probe retains the element and records
+geometry only. Both boxes must remain interior, equal in size, and at the
+same horizontal position. If the position initially disagrees with a settled
+visual shift and no offset is available, up to six additional samples are
+logged at 50 ms intervals within the measurement timeout. These observations
+never provide a shift prior, absolute position, endpoint or export approval.
+
+### Structural anchors for Finder and Chrome (macOS experiment)
+
+```bash
+# Finder list at the top, with native position and row corroboration
+build/bin/SnapTrayScrollProbe measure --auto-capture --ax-anchors --adaptive-step \
+    --interval 0 --content-output finder.png --output finder.jsonl
+# Chrome segment only, on a page exposing an accessible paragraph tree
+build/bin/SnapTrayScrollProbe measure --ax-anchors --scroll wheel-pixels-continuous \
+    --amount 128 --repeats 5 --interval 0 --content-output segment.png --output segment.jsonl
+```
+
+`--ax-anchors` is separate from `--safari-experiment`. The probe retains three
+AX objects and checks identity, item count, geometry and individual and
+cumulative displacements against independently measured image motion.
+The comparison limit is half a physical pixel. No text is read. The CLI
+refuses a missing structure before input and stops on contradictory evidence.
+All normal settle, exact overlap, continuity, crop and budget checks apply.
+
+For Finder the anchors are the first, middle and last AXRows of an AXOutline.
+Native offsets, scrollbar endpoints and visible terminal rows are required
+for automatic export. With adaptive steps, a uniform sampled layout can
+use a 64 pt input when that fits the viewport and is not an exact multiple
+of the measured row pitch. The normal list step stays at 38 pt.
+
+For Chrome the probe requires a single scroll level and three separated
+trailing text elements. It inspects up to 64 direct children from the end,
+accepting static text or a group containing one static text child. It queries
+`AXBoundsForRange` for their first characters. The probe-local offset is
+relative to the last character anchor, **not the document origin**. It can
+be negative. The source is `experimental.AXBoundsForRange`. No fraction
+or endpoint is invented. Chrome auto-capture remains unavailable.
+Segment exports report `scope=segment` and `complete=false`, even when
+the selected input count happens to reach the end. The final visible
+body and anchor positions are rechecked before the atomic write.
+
+The Chrome experiment was verified on an isolated renderer-accessible
+test profile, not an ordinary browser session. See the
+[phase 10 measurements](../../docs/developer/validation/scroll-probe-macos-phase10.md).
+
+### Capture lifecycle
+
+`ScrollCaptureSession` is the reusable coordinator in `snaptray_core`.
+The owner serializes lifecycle calls and issues one step ticket at a time.
+A worker can retain an attempt handle to request cancellation. Old step
+results cannot attach to a reopened session. A restart requires a fresh
+generation, the verified top image and the remaining input budget.
+Cancellation can win until the atomic commit transition. Once the writer
+claims commit, its outcome determines the result. A late stop cannot
+withdraw a committed file or suppress the success record.
+
+Finder list detection checks a full-width fixed column header against the
+scrollbar track and excludes it from the selected viewport. A hit inside
+the header or conflicting header geometry is rejected. See the
+[controlled acceptance matrix](../../docs/developer/validation/scroll-probe-macos-phase9.md).
 
 ### Schema history
 
@@ -391,6 +490,10 @@ independently check the first and last lines before trusting new pages.
 | 12 | Adds diagnostic web frame and scrollbar consistency checks via `webPositionEvidence`. |
 | 13 | Adds `bundleIdentifier` on macOS and the opt-in `scroll.safariExperiment` with source `experimental.AXWebArea.origin`. |
 | 14 | `scroll.adaptiveStep` records the automatic step policy. The stream preserves a single verified color profile. |
+| 15 | Adds the optional Safari overlay step cap and early rejection of impossible column coverage. |
+| 16 | Adds opt-in Safari restart records and geometry-only text anchor observations. |
+| 17 | Finder list diagnostics retain `outerScrollFrame` and `fixedHeaderFrame` when a header is available. |
+| 18 | Opt-in `structuralAnchors`, `anchorFramesBefore` and `anchorFramesAfter`, with partial output explicitly marked for fixed-repeat anchored segments. |
 
 ## Record fields
 
@@ -416,7 +519,7 @@ independently check the first and last lines before trusting new pages.
   `hashHorizontalInsetPx` is the perimeter excluded from row matching, and `frames` holds the saved
   PNG paths when `--frames-dir` is set.
   Each shift result also has the searched range (`searchLowPx`..`searchHighPx`) and the runner-up shift
-  with its votes. `expectedShiftSource` is `platform_offset`, `experimental_web_origin` or `none` (with `expectedShiftMissing`);
+  with its votes. `expectedShiftSource` is `platform_offset`, `experimental_web_origin`, `experimental_character_origin` or `none` (with `expectedShiftMissing`);
   the prior never comes from earlier repeats. A timed-out settle has a `timeoutReason`:
   `no_scroll_motion_minor_changes_only`, `minor_changes_persisted_after_motion` or
   `content_kept_changing`. An unchanged area alone does not mean the end was reached; read it together

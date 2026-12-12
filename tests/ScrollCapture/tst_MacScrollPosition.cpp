@@ -9,6 +9,7 @@ class tst_MacScrollPosition : public QObject
     Q_OBJECT
 private slots:
     void scrollAreaMustCoverHitPoint();
+    void finderViewportRequiresCorroboratedHeader();
     void webViewportDoesNotProveEndpoints();
     void webScrollBarStillReportsEndpoints_data();
     void webScrollBarStillReportsEndpoints();
@@ -26,6 +27,23 @@ void tst_MacScrollPosition::scrollAreaMustCoverHitPoint()
     QVERIFY(!macScrollAreaContainsPoint(QRect(), QPoint()));
     QVERIFY(macScrollAreaContainsPoint(QRect(123, 123, 1324, 833), hit));
     QVERIFY(macScrollAreaContainsPoint(QRect(-800, 0, 800, 600), QPoint(-1, 599)));
+}
+
+void tst_MacScrollPosition::finderViewportRequiresCorroboratedHeader()
+{
+    const QRect area(385, 107, 665, 463);
+    const QRect header(385, 107, 665, 28);
+    const QRect track(1032, 134, 19, 437);
+    const auto body = finderListViewport(area, header, track);
+    QCOMPARE(body, QRect(385, 135, 665, 435));
+    QVERIFY(!macScrollAreaContainsPoint(body, QPoint(700, 134)));
+    QVERIFY(macScrollAreaContainsPoint(body, QPoint(700, 135)));
+    QVERIFY(finderListViewport(area, header, {}).isEmpty());
+    QVERIFY(finderListViewport(area, header.translated(0, 1), track).isEmpty());
+    QVERIFY(finderListViewport(area, header.adjusted(0, 0, -1, 0), track).isEmpty());
+    QVERIFY(finderListViewport(area, header, track.translated(0, -2)).isEmpty());
+    QVERIFY(finderListViewport(area, header, track.translated(80, 0)).isEmpty());
+    QVERIFY(finderListViewport(area, area, track).isEmpty());
 }
 
 void tst_MacScrollPosition::webViewportDoesNotProveEndpoints()

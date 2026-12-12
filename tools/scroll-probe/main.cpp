@@ -10,6 +10,7 @@
 #include "capture/ScreenSnapshot.h"
 #include "platform/WindowLevel.h"
 #include "scrollcapture/FrameRowHashes.h"
+#include "scrollcapture/ScrollCaptureSession.h"
 #include "scrollcapture/FrameSettleDetector.h"
 #include "scrollcapture/RowHashShiftEstimator.h"
 #include "scrollcapture/ScrollAreaLocator.h"
@@ -54,7 +55,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 14;
+constexpr int kSchemaVersion = 18;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -86,7 +87,9 @@ struct ProbeOptions {
     bool measure = false;
     bool automatic = false;
     bool adaptive = false;
+    bool anchors = false;
     bool safariExperiment = false;
+    bool restartAtTop = false;
     int level = 0;
     int delaySeconds = kDefaultDelaySeconds;
     int attempts = kDefaultAttempts;
@@ -343,12 +346,14 @@ struct RepeatOutcome {
 
 ScrollAreaSnapshot probeSnapshot(const ScrollArea& area, const ProbeOptions& options)
 {
+    if (options.anchors) return structuralCandidate(area.snapshot());
     return options.safariExperiment ? safariCandidate(area.snapshot()) : area.snapshot();
 }
 
 RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injector,
                         const ProbeOptions& options, const ScrollAreaSnapshot& before,
-                        const std::optional<QPoint>& parkingPoint)
+                        const std::optional<QPoint>& parkingPoint, const QImage* verifiedStart,
+                        const std::function<bool()>& cancelled)
 {
     RepeatOutcome outcome;
     QJsonObject& json = outcome.json;
@@ -356,19 +361,24 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     json.insert(QStringLiteral("before"), toJson(before.position));
 
     constexpr int kPointerSettleMs = 50;
-    if (parkCursor(parkingPoint)) waitWithCancellation(kPointerSettleMs, stopRequested);
-    if (stopRequested()) {
+    if (parkCursor(parkingPoint)) waitWithCancellation(kPointerSettleMs, cancelled);
+    if (cancelled()) {
         outcome.content.error = QStringLiteral("cancelled");
         return outcome;
     }
     const Frame start = captureArea(before.bounds);
-    if (processCancellation(stopRequested)) {
+    if (processCancellation(cancelled)) {
         outcome.content.error = QStringLiteral("cancelled");
         return outcome;
     }
     if (start.image.isNull()) {
         outcome.content.error = QStringLiteral("capture_failed");
         json.insert(QStringLiteral("error"), QStringLiteral("screen capture failed"));
+        return outcome;
+    }
+    if (verifiedStart && *verifiedStart != start.image) {
+        outcome.content.error = QStringLiteral("restart_image_changed");
+        json.insert("error", outcome.content.error);
         return outcome;
     }
     json.insert(QStringLiteral("frameSize"), QStringLiteral("%1x%2").arg(start.image.width()).arg(start.image.height()));
@@ -388,6 +398,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
 
     using Clock = std::chrono::steady_clock;
     const Clock::time_point called = Clock::now();
+    if (cancelled()) return outcome;
     const InjectResult inject = injector.scroll(area, request);
     // Settle timing starts when the input was dispatched: finding a target
     // point beforehand must not use up the grace period or the timeout.
@@ -410,8 +421,8 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     if (parkingPoint && QCursor::pos() != *parkingPoint) {
         // Let the native wheel dispatch reach the selected point before
         // moving the pointer out of the captured region again.
-        waitWithCancellation(kPointerSettleMs, stopRequested);
-        if (!stopRequested()) parkCursor(parkingPoint);
+        waitWithCancellation(kPointerSettleMs, cancelled);
+        if (!cancelled()) parkCursor(parkingPoint);
     }
 
     qint64 captureMs = 0;
@@ -421,7 +432,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         const Frame frame = captureArea(before.bounds);
         captureMs += captureClock.elapsed();
         return frame.image;
-    }, sinceDispatchMs, stopRequested);
+    }, sinceDispatchMs, cancelled);
     if (loopResult == SettleLoopResult::Cancelled) {
         outcome.content.error = QStringLiteral("cancelled");
         return outcome;
@@ -467,7 +478,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         std::optional<qint64> changedAt;
         int identicalPairs = 0;
         while (true) {
-            if (stopRequested()) {
+            if (cancelled()) {
                 outcome.content.error = QStringLiteral("cancelled");
                 return outcome;
             }
@@ -482,7 +493,8 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
             const double apiShift = (*after.position.offset - *before.position.offset) * start.scale;
             if (!changedAt && contentShift.status == ShiftEstimate::Status::Found
                 && contentShift.shift == initialShift
-                && positionSupportsShift(apiShift, contentShift.shift, options.searchRadius)) {
+                && positionSupportsShift(apiShift, contentShift.shift, options.searchRadius)
+                && (!options.anchors || anchorConflict(before, after, contentShift, start.scale).isEmpty())) {
                 syncOutcome = QStringLiteral("within_search_window");
                 break;
             }
@@ -491,7 +503,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
                 break;
             }
             QThread::msleep(kPositionPollMs);
-            if (processCancellation(stopRequested)) {
+            if (processCancellation(cancelled)) {
                 outcome.content.error = QStringLiteral("cancelled");
                 return outcome;
             }
@@ -531,6 +543,15 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
             outcome.targetConflict = QStringLiteral("web_") + status;
         if (!outcome.targetConflict.isEmpty())
             json.insert(QStringLiteral("targetConflict"), outcome.targetConflict);
+    }
+    if (options.anchors) {
+        json.insert("anchorFramesBefore", before.diagnostics.value("anchorFrames"));
+        json.insert("anchorFramesAfter", after.diagnostics.value("anchorFrames"));
+        const auto conflict = anchorConflict(before, after, contentShift, start.scale);
+        if (outcome.targetConflict.isEmpty()) outcome.targetConflict = conflict;
+        if (outcome.targetConflict.isEmpty() && syncOutcome != "within_search_window")
+            outcome.targetConflict = QStringLiteral("anchor_sync_failed");
+        if (!outcome.targetConflict.isEmpty()) json.insert("targetConflict", outcome.targetConflict);
     }
     json.insert(QStringLiteral("contentShift"), shiftToJson(contentShift));
     json.insert(QStringLiteral("positionSync"), QJsonObject{
@@ -575,7 +596,9 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
             json.insert(QStringLiteral("apiShiftErrorPx"), apiShift - contentShift.shift);
         }
         json.insert(QStringLiteral("expectedShiftSource"), options.safariExperiment
-            ? QStringLiteral("experimental_web_origin") : QStringLiteral("platform_offset"));
+            ? QStringLiteral("experimental_web_origin")
+            : before.position.sources.contains("experimental.AXBoundsForRange")
+                ? QStringLiteral("experimental_character_origin") : QStringLiteral("platform_offset"));
         shiftOptions.expectedShift = qRound(apiShift);
     } else {
         json.insert(QStringLiteral("expectedShiftSource"), QStringLiteral("none"));
@@ -639,6 +662,28 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     if (estimate.status == ShiftEstimate::Status::Found) {
         outcome.shiftPx = estimate.shift;
     }
+    // A Chromium accessibility update can lag the settled pixels. Keep
+    // the first observation and late samples separate from all acceptance
+    // decisions, position timings and priors. Never send another input here.
+    auto anchor = textAnchorEvidence(before, after, contentShift, start.scale);
+    if (!anchor.isEmpty()) {
+        if (anchor.value("status") == "disagrees" && !before.position.offset
+            && settle.outcome == FrameSettleDetector::Outcome::Settled) {
+            constexpr int kMaxAnchorPolls = 6;
+            QJsonArray samples;
+            for (int poll = 0; poll < kMaxAnchorPolls; ++poll) {
+                if (sinceDispatchMs() + kPositionPollMs >= options.timeoutMs) break;
+                waitWithCancellation(kPositionPollMs, cancelled);
+                if (cancelled()) break;
+                auto sample = textAnchorEvidence(before, area.snapshot(), contentShift, start.scale);
+                sample.insert("elapsedMs", sinceDispatchMs());
+                samples.append(sample);
+                if (sample.value("status") != "disagrees") break;
+            }
+            anchor.insert("lateSamples", samples);
+        }
+        json.insert("textAnchorEvidence", anchor);
+    }
     if (!options.contentOutput.isEmpty()) {
         if (!outcome.targetConflict.isEmpty()) {
             outcome.content.error = outcome.targetConflict;
@@ -687,8 +732,16 @@ QJsonObject statistics(const std::vector<int>& shifts, const std::vector<qint64>
     return stats;
 }
 
-QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, const ProbeOptions& options)
+QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, const ProbeOptions& options,
+                             bool overlayScrollbars, ScrollCaptureSession& session,
+                             const ScrollCaptureSession::Attempt& attempt, ScrollAreaSnapshot& changed,
+                             const ScrollAreaSnapshot* restartFrom = nullptr)
 {
+    const auto cancelled = [&] {
+        if (stopRequested()) attempt.cancel();
+        return attempt.cancelled();
+    };
+    const auto commit = [&] { return !cancelled() && attempt.beginCommit(); };
     QJsonObject phase{
         {QStringLiteral("method"), QLatin1String(scrollMethodName(*options.method))},
         {QStringLiteral("amount"), options.amount},
@@ -700,8 +753,14 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
         {QStringLiteral("searchRadius"), options.searchRadius},
     };
     QJsonArray repeats;
-    ContentExportSession contentSession;
+    ContentExportSession contentSession(kDefaultMaxScrollContentPixels, options.anchors);
+    std::optional<ScrollAreaSnapshot> firstAnchor;
+    std::optional<ScrollAreaSnapshot> lastAnchor;
+    double anchorScale = 0;
+    int anchorTravel = 0;
+    if (options.anchors) phase.insert("structuralAnchors", true);
     AutoScrollSession automatic(options.safariExperiment);
+    std::optional<int> overlayLimit;
     if (options.safariExperiment) phase.insert("safariExperiment", true);
     std::vector<int> contentShifts;
     if (options.automatic) {
@@ -718,28 +777,77 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
         ? QJsonValue(QJsonObject{{QStringLiteral("x"), parkingPoint->x()}, {QStringLiteral("y"), parkingPoint->y()}})
         : QJsonValue());
     const bool towardBottom = options.method == ScrollMethod::PatternSetPercent || options.amount >= 0;
-    for (int index = 0; index < options.repeats && !stopRequested(); ++index) {
+    for (int index = 0; index < options.repeats && !cancelled(); ++index) {
         const ScrollAreaSnapshot before = probeSnapshot(area, options);
+        if (restartFrom && index == 0 && !sameRestartDocument(*restartFrom, before)) {
+            session.finish(attempt, false);
+            phase.insert("contentExport", QJsonObject{{"status", "rejected"}, {"complete", false},
+                {"reason", "restart_target_changed"}, {"path", options.contentOutput},
+                {"staleFileAtPath", QFile::exists(options.contentOutput)}});
+            return phase;
+        }
+        if (options.anchors && (!before.diagnostics.value("anchorsReady").toBool()
+            || (lastAnchor && (lastAnchor->bounds != before.bounds
+                || lastAnchor->diagnostics.value("anchorFrames") != before.diagnostics.value("anchorFrames")
+                || lastAnchor->position.offset != before.position.offset)))) {
+            const auto reason = lastAnchor ? QStringLiteral("anchor_discontinuity") : QStringLiteral("anchors_unavailable");
+            phase.insert("stoppedOnTargetConflict", index);
+            phase.insert("reason", reason);
+            if (!options.contentOutput.isEmpty()) {
+                phase.insert("contentExport", QJsonObject{{"status", "rejected"}, {"complete", false},
+                    {"reason", reason}, {"path", options.contentOutput},
+                    {"staleFileAtPath", QFile::exists(options.contentOutput)}});
+            }
+            phase.insert("repeats", repeats);
+            phase.insert("stats", statistics(shifts, settleTimes, int(repeats.size())));
+            session.finish(attempt, false);
+            return phase;
+        }
         ProbeOptions step = options;
         if (options.automatic) {
             step.amount = automatic.nextAmount(before, options.adaptive);
             if (!step.amount) break;
+            if (index == 0 && options.safariExperiment && options.adaptive && overlayScrollbars) {
+                overlayLimit = safariOverlayStepLimit(before, options.repeats);
+                if (overlayLimit) phase.insert("overlayStepLimitPt", *overlayLimit);
+            }
+            if (overlayLimit) step.amount = std::min(step.amount, *overlayLimit);
         }
         const std::optional<bool> atEnd = towardBottom ? before.position.atBottom : before.position.atTop;
         if (atEnd.value_or(false) && options.method != ScrollMethod::PatternSetPercent) {
             phase.insert(QStringLiteral("stoppedAtEnd"), index);
             break;
         }
-        RepeatOutcome outcome = runRepeat(index, area, injector, step, before, parkingPoint);
+        const auto ticket = session.beginStep(attempt);
+        if (!ticket) break;
+        const auto seed = session.verifiedTop(attempt);
+        const auto* verifiedStart = restartFrom && index == 0 ? &seed : nullptr;
+        RepeatOutcome outcome = runRepeat(index, area, injector, step, before, parkingPoint, verifiedStart, cancelled);
         if (options.automatic) outcome.json.insert("amount", step.amount);
-        if (processCancellation(stopRequested)) break;
+        if (processCancellation(cancelled) || !session.completeStep(*ticket)) break;
+        if (options.anchors && outcome.targetConflict.isEmpty() && outcome.content.pair) {
+            if (!firstAnchor) {
+                firstAnchor = before;
+                anchorScale = outcome.scale;
+            }
+            anchorTravel += outcome.content.pair->shift;
+            ShiftEstimate total;
+            total.status = ShiftEstimate::Status::Found;
+            total.shift = anchorTravel;
+            if (anchorScale != outcome.scale || !anchorConflict(*firstAnchor, outcome.after, total, anchorScale).isEmpty()) {
+                outcome.targetConflict = QStringLiteral("anchor_accumulated_drift");
+                outcome.json.insert("targetConflict", outcome.targetConflict);
+                outcome.content = {std::nullopt, outcome.targetConflict, false};
+            }
+        }
         repeats.append(outcome.json);
+        if (options.anchors) lastAnchor = outcome.after;
         if (options.automatic) {
             automatic.accept(outcome.content, outcome.after, outcome.scale);
-            if (outcome.content.pair) contentShifts.push_back(outcome.content.pair->shift);
         } else if (!options.contentOutput.isEmpty()) {
             contentSession.add(index, outcome.content);
         }
+        if (outcome.content.pair) contentShifts.push_back(outcome.content.pair->shift);
         if (outcome.shiftPx) {
             shifts.push_back(*outcome.shiftPx);
         }
@@ -747,26 +855,117 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
             settleTimes.push_back(*outcome.strictSettleMs);
         }
         if (!outcome.targetConflict.isEmpty()) {
+            if (options.restartAtTop && !restartFrom && outcome.targetConflict == "web_height_changed"
+                && outcome.strictSettleMs && outcome.after.bounds == before.bounds
+                && outcome.after.diagnostics.value("webDocumentVerified").toBool()
+                && outcome.after.position.offset && before.position.offset
+                && *outcome.after.position.offset > *before.position.offset
+                && outcome.after.position.fraction && before.position.fraction
+                && *outcome.after.position.fraction > *before.position.fraction) {
+                changed = outcome.after;
+            }
             phase.insert(QStringLiteral("stoppedOnTargetConflict"), index);
             break;
         }
-        if (options.automatic && automatic.stopped()) break;
-        waitWithCancellation(options.repeatIntervalMs, stopRequested);
+        if ((options.automatic && automatic.stopped()) || (options.anchors && contentSession.failed())) break;
+        waitWithCancellation(options.repeatIntervalMs, cancelled);
     }
     phase.insert(QStringLiteral("repeats"), repeats);
     phase.insert(QStringLiteral("stats"), statistics(shifts, settleTimes, static_cast<int>(repeats.size())));
+    session.beginFinalization(attempt);
     if (!options.contentOutput.isEmpty()) {
+        const auto verifySegmentEnd = [&](const ScrollContentResult& assembled) {
+            if (!lastAnchor || cancelled()) return false;
+            const auto last = captureArea(lastAnchor->bounds);
+            const auto end = probeSnapshot(area, options);
+            if (last.image.isNull() || last.scale != anchorScale || end.bounds != lastAnchor->bounds
+                || !end.diagnostics.value("anchorsReady").toBool()
+                || end.diagnostics.value("anchorFrames") != lastAnchor->diagnostics.value("anchorFrames"))
+                return false;
+            QRect body = assembled.contentRect;
+            body.setBottom(assembled.image.height() - anchorTravel - 1);
+            if (!last.image.rect().contains(body)) return false;
+            const auto actual = last.image.copy(body).convertToFormat(QImage::Format_ARGB32);
+            return !actual.isNull() && actual == assembled.image.copy(body.translated(0, anchorTravel));
+        };
         QJsonObject content = options.automatic
-            ? automatic.finish(options.contentOutput, stopRequested, [&] { return probeSnapshot(area, options); },
-                               [](const QRect& bounds) { return captureArea(bounds).image; })
-            : contentSession.finish(options.contentOutput, stopRequested());
+            ? automatic.finish(options.contentOutput, cancelled, [&] { return probeSnapshot(area, options); },
+                               [](const QRect& bounds) { return captureArea(bounds).image; }, commit)
+            : contentSession.finish(options.contentOutput, cancelled(), commit, verifySegmentEnd, cancelled);
         if (content.value(QStringLiteral("status")).toString() == QLatin1String("exported")) {
-            for (const auto& pair : contentSession.pairs()) contentShifts.push_back(pair.shift);
             content.insert(QStringLiteral("stats"), statistics(contentShifts, settleTimes, int(repeats.size())));
         }
+        if (options.anchors && !options.automatic) {
+            content.insert("complete", false);
+            content.insert("scope", "segment");
+        }
         phase.insert(QStringLiteral("contentExport"), content);
+        if (changed.position.contentHeight && content.value("reason") == "web_height_changed"
+            && !cancelled()) {
+            if (session.waitForTop(attempt)) return phase;
+            phase.insert("restartStatus", "step_limit");
+        }
+        session.finish(attempt, content.value("status") == "exported");
+    } else {
+        session.finish(attempt, commit());
     }
     return phase;
+}
+
+// A fresh invocation owns all frame buffers. Only the remaining input
+// budget and the externally verified top can cross the restart boundary.
+QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, const ProbeOptions& options,
+                           bool overlayScrollbars)
+{
+    ScrollCaptureSession session;
+    const auto attempt = session.start(options.repeats, options.strictPairs, options.restartAtTop);
+    ScrollAreaSnapshot changed;
+    auto first = runScrollAttempt(area, injector, options, overlayScrollbars, session, attempt, changed);
+    if (attempt.state() != ScrollCaptureSession::State::WaitingForTop) return first;
+
+    constexpr int kPollMs = 100;
+    err() << "Document height changed. Return the same document to the top within 10 seconds to retry once.\n";
+    err().flush();
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < ScrollCaptureSession::returnTimeoutMs) {
+        waitWithCancellation(kPollMs, stopRequested);
+        if (stopRequested()) {
+            attempt.cancel();
+            break;
+        }
+        const auto sample = probeSnapshot(area, options);
+        const bool matches = sameRestartDocument(changed, sample);
+        const bool atTop = sample.position.atTop.value_or(false)
+            && sample.position.fraction == 0.0 && sample.position.offset == 0.0;
+        const auto image = matches && atTop ? captureArea(sample.bounds).image : QImage{};
+        const auto next = session.observeTop(attempt, matches, atTop, image, timer.elapsed());
+        if (!matches) {
+            first.insert("restartStatus", "document_or_height_changed");
+            first.insert("restartObservation", QJsonObject{
+                {"documentVerified", sample.diagnostics.value("webDocumentVerified").toBool()},
+                {"expectedHeight", *changed.position.contentHeight},
+                {"position", toJson(sample.position)}});
+            return first;
+        }
+        if (atTop && image.isNull()) {
+            first.insert("restartStatus", "capture_failed");
+            return first;
+        }
+        if (!next) continue;
+        ProbeOptions retry = options;
+        retry.repeats = session.remaining();
+        const auto waitMs = timer.elapsed();
+        ScrollAreaSnapshot unused;
+        auto second = runScrollAttempt(area, injector, retry, overlayScrollbars, session, *next, unused, &changed);
+        second.insert("restartStatus", "restarted");
+        second.insert("restartWaitMs", waitMs);
+        second.insert("discardedAttempt", first);
+        return second;
+    }
+    session.finish(attempt, false);
+    first.insert("restartStatus", attempt.cancelled() ? "cancelled" : "top_not_confirmed");
+    return first;
 }
 
 QJsonObject screenToJson(const QPoint& point)
@@ -866,6 +1065,8 @@ int runMeasure(const ProbeOptions& options)
     LocateOptions locateOptions;
     locateOptions.level = options.level;
     locateOptions.maxAttempts = options.attempts;
+    locateOptions.verifyWebDocument = options.restartAtTop;
+    locateOptions.trackStructureAnchors = options.anchors;
     LocateResult located = locator->locateAt(cursor, locateOptions);
     record.insert(QStringLiteral("locate"), locateToJson(located));
 
@@ -903,7 +1104,9 @@ int runMeasure(const ProbeOptions& options)
 
     if (options.method && !stopRequested()) {
         if (located.area) {
-            record.insert(QStringLiteral("scroll"), runScrollPhase(*located.area, *injector, options));
+            const auto style = record.value("environment").toObject().value("preferredScrollerStyle");
+            record.insert(QStringLiteral("scroll"), runScrollPhase(*located.area, *injector, options,
+                                                                    style == QStringLiteral("overlay")));
         } else {
             QJsonObject skipped{{QStringLiteral("skipped"), QStringLiteral("no scroll area")}};
             if (!options.contentOutput.isEmpty()) {
@@ -919,8 +1122,11 @@ int runMeasure(const ProbeOptions& options)
     }
     locator->restoreAccessibility();
 
-    if (processCancellation(stopRequested)) {
-        err() << "stopped; accessibility attributes restored, nothing written\n";
+    // A late stop cannot undo a committed PNG. Keep its success record.
+    const bool committed = record.value("scroll").toObject().value("contentExport")
+        .toObject().value("status") == "exported";
+    if (processCancellation(stopRequested) && !committed) {
+        err() << "stopped; accessibility attributes restored, no content exported\n";
         return 1;
     }
     if (!writeRecord(record, options.output))
@@ -1124,8 +1330,12 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption anchors(QStringLiteral("ax-anchors"),
+        QStringLiteral("Require three stable Finder rows or Chrome character ranges."));
     const QCommandLineOption adaptive(QStringLiteral("adaptive-step"),
         QStringLiteral("Choose bounded step sizes from viewport and remaining travel in automatic mode."));
+    const QCommandLineOption restartAtTop(QStringLiteral("restart-at-top"),
+        QStringLiteral("Safari experiment: wait for an external return to the top after one height change."));
     const QCommandLineOption safariExperiment(QStringLiteral("safari-experiment"),
         QStringLiteral("Require Safari web origin, scrollbar and visual corroboration with --auto-capture."));
     const QCommandLineOption automatic(QStringLiteral("auto-capture"),
@@ -1161,7 +1371,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({anchors, restartAtTop, adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1202,12 +1412,23 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
             return std::nullopt;
         }
     }
+    options.anchors = parser.isSet(anchors);
+    if (options.anchors && (!options.measure || parser.isSet(safariExperiment)
+        || !methodNames.contains(QStringLiteral("wheel-pixels-continuous")))) {
+        err() << "--ax-anchors requires macOS measure without --safari-experiment\n";
+        return std::nullopt;
+    }
     options.adaptive = parser.isSet(adaptive);
     if (options.adaptive && !parser.isSet(automatic)) {
         err() << "--adaptive-step requires --auto-capture\n";
         return std::nullopt;
     }
     options.safariExperiment = parser.isSet(safariExperiment);
+    options.restartAtTop = parser.isSet(restartAtTop);
+    if (options.restartAtTop && !options.safariExperiment) {
+        err() << "--restart-at-top requires --safari-experiment\n";
+        return std::nullopt;
+    }
     if (options.safariExperiment && !parser.isSet(automatic)) {
         err() << "--safari-experiment requires --auto-capture\n";
         return std::nullopt;

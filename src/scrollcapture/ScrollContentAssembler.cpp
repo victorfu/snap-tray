@@ -391,6 +391,26 @@ QString ScrollContentStream::append(const ScrollContentPair& pair)
     return {};
 }
 
+bool ScrollContentStream::mayCoverColumns(int left, int right) const
+{
+    const int width = m_previous.width();
+    const int height = m_previous.height();
+    if (!m_error.isEmpty() || left < 0 || right < left || right >= width) return false;
+    if (m_candidate.left() <= left && m_candidate.right() >= right) return true;
+
+    // A later pair can only raise the required top for each bottom row.
+    // Check the entire mandatory span, not just its ends. A different
+    // rectangle from the current maximum-area candidate may still work.
+    int top = 0;
+    for (int bottom = 0; bottom < height; ++bottom) {
+        const auto* row = m_requiredTop.constData() + bottom * width;
+        top = std::max(top, *std::max_element(row + left, row + right + 1));
+        if (bottom - top + 1 > height / 2) return true;
+        if (height - top <= height / 2) break;
+    }
+    return false;
+}
+
 ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& cancelled) const
 {
     if (!m_error.isEmpty()) return {m_error, {}, {}};

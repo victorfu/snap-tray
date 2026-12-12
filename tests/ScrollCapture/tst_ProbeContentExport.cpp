@@ -1,4 +1,5 @@
 #include "ContentExport.h"
+#include "scrollcapture/ScrollCaptureSession.h"
 #include "InspectState.h"
 #include "ProbeEventLoop.h"
 #include <QTimer>
@@ -47,10 +48,16 @@ class tst_ProbeContentExport : public QObject
 {
     Q_OBJECT
 private slots:
+    void chromeRangesRequireThreeIndependentMotions();
+    void finderRowPlanKeepsNativeEndpoints();
+    void anchoredSegmentRequiresLiveEnd();
     void automaticRequiresBothEndpoints();
+    void restartRequiresOriginalDocumentAndPostChangeHeight();
+    void textAnchorIsDiagnosticOnly();
     void adaptiveStepsRespectViewportAndPosition();
     void webProgressCanVetoButNeverAuthorizeExport();
     void safariRequiresIndependentEvidence();
+    void overlayPlanningOnlyCapsVerifiedWebInput();
     void synchronizationRequiresIndependentPositionProgress();
     void syncCauseUsesUnconstrainedEstimateAndOffsetPresence();
     void activeSettleDeliversQueuedCancellation();
@@ -63,6 +70,7 @@ private slots:
     void failedRepeatPreservesFirstReasonAndStaleFile();
     void captureBudgetBoundary();
     void savesAtomicallyAndReportsStage();
+    void cancelledWriterCannotReplaceNewSessionOutput();
     void validatesDestinationBeforeCapture();
     void noMotionWithoutContentRejects();
     void rejectsInvalidCommandLine();
@@ -108,6 +116,26 @@ void tst_ProbeContentExport::webProgressCanVetoButNeverAuthorizeExport()
     QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_target_changed"));
     start.diagnostics = {};
     QVERIFY(webPositionConflict(start, end, visual).isEmpty());
+}
+
+void tst_ProbeContentExport::overlayPlanningOnlyCapsVerifiedWebInput()
+{
+    ScrollAreaSnapshot area;
+    area.bounds = QRect(160, 145, 890, 620);
+    area.availableLevels = 1;
+    area.position.fraction = 0.0;
+    area.position.sources << "AXVerticalScrollBar.AXValue";
+    area.diagnostics.insert("bundleIdentifier", "com.apple.Safari");
+    area.diagnostics.insert("contentsRole", "AXWebArea");
+    area.diagnostics.insert("contentsFrame", QJsonObject{{"x",160},{"y",145},{"width",890},{"height",5964}});
+    area.diagnostics.insert("scrollBarFrame", QJsonObject{{"height",613},{"width",17}});
+    QVERIFY(!safariOverlayStepLimit(area, 128));
+    auto verified = safariCandidate(area);
+    QCOMPARE(safariOverlayStepLimit(verified, 128).value_or(0), 50);
+    QVERIFY(!safariOverlayStepLimit(verified, 100));
+    verified.diagnostics.remove("scrollBarFrame");
+    QVERIFY(!safariOverlayStepLimit(verified, 128));
+    QVERIFY(!area.position.offset);
 }
 
 void tst_ProbeContentExport::safariRequiresIndependentEvidence()
@@ -175,9 +203,12 @@ void tst_ProbeContentExport::safariRequiresIndependentEvidence()
     AutoScrollSession cropped(true);
     QVERIFY(cropped.nextAmount(top));
     cropped.accept({ScrollContentPair{clipped(0), clipped(30), 30}, {}, false}, mid, 1);
-    QVERIFY(cropped.nextAmount(mid));
-    cropped.accept({ScrollContentPair{clipped(30), clipped(60), 30}, {}, false}, end, 1);
-    QCOMPARE(finish(cropped)["reason"].toString(), QStringLiteral("web_content_outside_crop"));
+    QVERIFY(cropped.stopped());
+    QCOMPARE(cropped.nextAmount(mid), 0);
+    const auto rejection = finish(cropped);
+    QCOMPARE(rejection["reason"].toString(), QStringLiteral("web_content_outside_crop"));
+    QCOMPARE(rejection["acceptedPairs"].toInt(), 1);
+    QCOMPARE(rejection["totalShiftPx"].toInt(), 30);
     QVERIFY(!QFile::exists(path));
 
     AutoScrollSession session(true);
@@ -424,6 +455,24 @@ void tst_ProbeContentExport::captureBudgetBoundary()
     QCOMPARE(result.value("repeatIndex").toInt(), 0);
 }
 
+void tst_ProbeContentExport::cancelledWriterCannotReplaceNewSessionOutput()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath("result.png");
+    ScrollCaptureSession session;
+    const auto old = session.start(1, 1, false);
+    QVERIFY(session.beginFinalization(old));
+    QVERIFY(old.cancel());
+    const auto current = session.start(1, 1, false);
+    QVERIFY(session.beginFinalization(current));
+    QVERIFY(saveContentImage(frame(30), path, {}, [&] { return current.beginCommit(); }).ok());
+    QVERIFY(session.finish(current, true));
+    const auto late = saveContentImage(frame(0), path, {}, [&] { return old.beginCommit(); });
+    QCOMPARE(late.stage, QStringLiteral("interrupted"));
+    QCOMPARE(QImage(path), frame(30));
+}
+
 void tst_ProbeContentExport::savesAtomicallyAndReportsStage()
 {
     QTemporaryDir directory;
@@ -479,6 +528,7 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
 #ifdef Q_OS_MACOS
     const QString png = directory.filePath("capture.png");
     for (const auto& extra : {QStringList{"--amount", "38"}, QStringList{"--repeats", "129"},
+                              QStringList{"--restart-at-top"},
                               QStringList{"--frames-dir", QStringLiteral(SCROLL_PROBE_EXECUTABLE)},
                               QStringList{"--output", png}, QStringList{"--scroll", method}}) {
         QProcess process;
@@ -610,6 +660,161 @@ void tst_ProbeContentExport::automaticRequiresBothEndpoints()
     const auto original = QImage(path);
     QCOMPARE(saveContentImage(frame(10), path, [] { return true; }).stage, QStringLiteral("interrupted"));
     QCOMPARE(QImage(path), original);
+}
+
+void tst_ProbeContentExport::restartRequiresOriginalDocumentAndPostChangeHeight()
+{
+    ScrollAreaSnapshot raw;
+    raw.bounds = QRect(0, 50, 800, 500);
+    raw.processId = 42;
+    raw.availableLevels = 1;
+    raw.role = "AXScrollArea";
+    raw.position.sources << "AXVerticalScrollBar.AXValue";
+    raw.position.fraction = 0;
+    raw.position.atTop = true;
+    raw.position.atBottom = false;
+    raw.diagnostics = QJsonObject{{"bundleIdentifier", "com.apple.Safari"},
+                                  {"contentsRole", "AXWebArea"}, {"webDocumentVerified", true},
+                                  {"contentsFrame", QJsonObject{{"x", 0}, {"y", 50},
+                                                               {"width", 800}, {"height", 1500}}}};
+    auto top = safariCandidate(raw);
+    raw.position.fraction = 0.25;
+    raw.position.atTop = false;
+    raw.diagnostics.insert("contentsFrame", QJsonObject{{"x", 0}, {"y", -200}, {"width", 800}, {"height", 1500}});
+    const auto changed = safariCandidate(raw);
+    QVERIFY(sameRestartDocument(changed, top));
+    auto wrong = top;
+    wrong.position.contentHeight = 1250;
+    QVERIFY(!sameRestartDocument(changed, wrong));
+    wrong = top;
+    ++wrong.processId;
+    QVERIFY(!sameRestartDocument(changed, wrong));
+    wrong = top;
+    wrong.bounds.translate(1, 0);
+    QVERIFY(!sameRestartDocument(changed, wrong));
+    wrong = top;
+    wrong.diagnostics.insert("webDocumentVerified", false);
+    QVERIFY(!sameRestartDocument(changed, wrong));
+    QCOMPARE(AutoScrollSession(true).nextAmount(wrong), 0);
+    wrong.diagnostics.remove("webDocumentVerified");
+    QVERIFY(!sameRestartDocument(changed, wrong));
+}
+
+void tst_ProbeContentExport::textAnchorIsDiagnosticOnly()
+{
+    ScrollAreaSnapshot before;
+    before.bounds = QRect(0, 0, 800, 500);
+    auto box = [](int y, int h) { return QJsonObject{{"x", 20}, {"y", y}, {"width", 500}, {"height", h}}; };
+    before.diagnostics.insert("textAnchorFrame", box(150, 20));
+    auto after = before;
+    after.diagnostics.insert("textAnchorFrame", box(86, 20));
+    ShiftEstimate visual;
+    visual.status = ShiftEstimate::Status::Found;
+    visual.shift = 128;
+    const auto evidence = [&] { return textAnchorEvidence(before, after, visual, 2); };
+    QCOMPARE(evidence()["status"].toString(), QStringLiteral("consistent"));
+    QCOMPARE(evidence()["shiftPx"].toDouble(), 128.);
+    QCOMPARE(AutoScrollSession().nextAmount(before), 0);
+    visual.shift = 127;
+    QCOMPARE(evidence()["status"].toString(), QStringLiteral("disagrees"));
+    after.diagnostics.insert("textAnchorFrame", box(0, 20));
+    QCOMPARE(evidence()["status"].toString(), QStringLiteral("clipped_or_changed"));
+    after.diagnostics.insert("textAnchorFrame", box(86, 18));
+    QVERIFY(!evidence().contains("shiftPx"));
+    after.diagnostics.remove("textAnchorFrame");
+    QCOMPARE(evidence()["status"].toString(), QStringLiteral("unavailable"));
+}
+
+void tst_ProbeContentExport::chromeRangesRequireThreeIndependentMotions()
+{
+    const auto snapshot = [](int delta, int middleError = 0) {
+        ScrollAreaSnapshot area;
+        area.bounds = QRect(150, 147, 960, 633);
+        area.availableLevels = 1;
+        QJsonArray frames;
+        for (int y : {1838, 2006 + middleError, 2174}) {
+            frames.append(QJsonObject{{"x", 190}, {"y", y - delta}, {"width", 10}, {"height", 19}});
+        }
+        area.diagnostics = QJsonObject{{"bundleIdentifier", "com.google.Chrome"},
+            {"contentsRole", "AXWebArea"}, {"anchorKind", "chrome_range"},
+            {"anchorItemCount", 85}, {"anchorFrames", frames}};
+        return area;
+    };
+    ShiftEstimate visual;
+    visual.status = ShiftEstimate::Status::Found;
+    visual.shift = 256;
+    const auto start = structuralCandidate(snapshot(0));
+    const auto after = structuralCandidate(snapshot(128));
+    QVERIFY(anchorConflict(start, after, visual, 2).isEmpty());
+    QVERIFY(!start.position.atTop && !after.position.atBottom && !after.position.fraction);
+    QCOMPARE(AutoScrollSession().nextAmount(start), 0);
+    QCOMPARE(anchorConflict(start, structuralCandidate(snapshot(128, 1)), visual, 2),
+             QStringLiteral("anchor_motion_disagrees"));
+    QCOMPARE(anchorConflict(start, start, visual, 2), QStringLiteral("anchor_position_disagrees"));
+    auto changed = snapshot(128);
+    changed.diagnostics.insert("anchorItemCount", 86);
+    QCOMPARE(anchorConflict(start, structuralCandidate(changed), visual, 2),
+             QStringLiteral("anchor_target_changed"));
+    changed.diagnostics.remove("anchorFrames");
+    QVERIFY(!structuralCandidate(changed).position.offset);
+    QVERIFY(!structuralCandidate(snapshot(1700)).position.offset);
+    changed = snapshot(128);
+    changed.level = 1;
+    QVERIFY(!structuralCandidate(changed).position.offset);
+    changed = snapshot(128);
+    changed.diagnostics.insert("bundleIdentifier", "other.app");
+    QVERIFY(!structuralCandidate(changed).position.offset);
+}
+
+void tst_ProbeContentExport::finderRowPlanKeepsNativeEndpoints()
+{
+    ScrollAreaSnapshot area;
+    area.bounds = QRect(385, 135, 665, 435);
+    area.position.sources << "AXContents" << "AXVerticalScrollBar.AXValue";
+    area.position.offset = 1;
+    area.position.fraction = 0;
+    area.position.contentHeight = 817;
+    area.position.atTop = true;
+    area.position.atBottom = false;
+    area.diagnostics = QJsonObject{{"bundleIdentifier","com.apple.finder"}, {"contentsRole","AXOutline"},
+        {"anchorKind","finder_row"}, {"anchorItemCount",40}};
+    const auto sample = [&](int height, int y) {
+        QJsonArray rows;
+        for (int top : {y, y + 20 * height, y + 39 * height})
+            rows.append(QJsonObject{{"x",385},{"y",top},{"width",665},{"height",height}});
+        area.diagnostics.insert("anchorFrames", rows);
+        return structuralCandidate(area);
+    };
+    QCOMPARE(AutoScrollSession().nextAmount(sample(20, 140), true), 64);
+    QCOMPARE(AutoScrollSession().nextAmount(sample(20, 140)), 38);
+    QCOMPARE(AutoScrollSession().nextAmount(sample(16, 140), true), 38);
+    area.diagnostics.insert("anchorItemCount", 41);
+    QCOMPARE(AutoScrollSession().nextAmount(sample(20, 140), true), 38);
+    area.diagnostics.insert("anchorItemCount", 40);
+    QCOMPARE(AutoScrollSession().nextAmount(sample(20, 120), true), 0);
+    area.position.offset.reset();
+    QCOMPARE(AutoScrollSession().nextAmount(sample(20, 140), true), 0);
+}
+
+void tst_ProbeContentExport::anchoredSegmentRequiresLiveEnd()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath("segment.png");
+    ContentExportSession session(kDefaultMaxScrollContentPixels, true);
+    session.add(0, moving());
+    session.add(1, moving(30));
+    QVERIFY(!session.failed());
+    QCOMPARE(session.finish(path)["reason"].toString(), QStringLiteral("anchor_endpoint_changed"));
+    QVERIFY(!QFile::exists(path));
+    const auto result = session.finish(path, false, {}, [](const ScrollContentResult& assembled) {
+        return assembled.image.copy(0, 60, 80, 180) == frame(60);
+    });
+    QCOMPARE(result["status"].toString(), QStringLiteral("exported"));
+    QCOMPARE(QImage(path).size(), QSize(80, 240));
+    ContentExportSession tooSmall(80 * 180 * 2 - 1, true);
+    tooSmall.add(0, moving());
+    QCOMPARE(tooSmall.finish(path)["reason"].toString(), QStringLiteral("capture_budget_exceeded"));
 }
 
 QTEST_GUILESS_MAIN(tst_ProbeContentExport)

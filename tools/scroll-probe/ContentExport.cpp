@@ -1,6 +1,7 @@
 #include "ContentExport.h"
 
 #include <QDir>
+#include <QJsonArray>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageWriter>
@@ -109,6 +110,145 @@ ScrollAreaSnapshot safariCandidate(ScrollAreaSnapshot area)
     return area;
 }
 
+std::optional<int> safariOverlayStepLimit(const ScrollAreaSnapshot& first, int maxSteps)
+{
+    if (maxSteps <= 0 || !first.position.sources.contains(kWebOrigin)
+        || !first.position.contentHeight || first.bounds.isEmpty()) return std::nullopt;
+    const double height = *first.position.contentHeight;
+    const double viewport = first.bounds.height();
+    const auto bar = first.diagnostics.value("scrollBarFrame").toObject();
+    const double track = bar.value("height").toDouble();
+    const double width = bar.value("width").toDouble();
+    if (!std::isfinite(height) || height <= viewport || !(track > 0 && track <= viewport)
+        || !(width > 0 && width < track)) return std::nullopt;
+
+    // The thumb travels down as the content moves up. A large step can
+    // align the newly exposed background with background beyond the old
+    // thumb, which correctly triggers the conservative edge veto. Aim to
+    // keep their relative travel within the thumb, allowing for rounded
+    // ends. This estimate only caps input; every pixel check still runs.
+    const double ratio = track / height;
+    const double thumb = viewport * ratio;
+    const double endAllowance = width / 2;
+    const int cap = static_cast<int>(std::floor((thumb - endAllowance) / (1.0 + ratio)));
+    if (cap < 1 || double(cap) * maxSteps < height - viewport) return std::nullopt;
+    return cap;
+}
+
+// Three distinct, ordered objects. The platform retains their identities
+// and rechecks the collection size and indices on every snapshot.
+static QVector<QRectF> anchorBoxes(const ScrollAreaSnapshot& area)
+{
+    const auto& d = area.diagnostics;
+    const auto frames = d.value("anchorFrames").toArray();
+    const auto kind = d.value("anchorKind").toString();
+    const bool chrome = kind == "chrome_range" && d.value("bundleIdentifier") == "com.google.Chrome"
+        && d.value("contentsRole") == "AXWebArea";
+    const bool finder = kind == "finder_row" && d.value("bundleIdentifier") == "com.apple.finder"
+        && d.value("contentsRole") == "AXOutline";
+    if ((!chrome && !finder) || area.bounds.isEmpty() || frames.size() != 3
+        || d.value("anchorItemCount").toInteger() < 3) return {};
+    QVector<QRectF> boxes;
+    for (const auto& value : frames) {
+        const auto o = value.toObject();
+        if (!o.value("x").isDouble() || !o.value("y").isDouble()) return {};
+        QRectF rect(o.value("x").toDouble(), o.value("y").toDouble(),
+                    o.value("width").toDouble(), o.value("height").toDouble());
+        if (!rect.isValid() || !std::isfinite(rect.bottom())
+            || (chrome && rect.top() <= area.bounds.top())
+            || rect.left() < area.bounds.left() || rect.right() > area.bounds.x() + area.bounds.width()
+            || (!boxes.isEmpty() && rect.top() < boxes.last().bottom())) return {};
+        boxes.append(rect);
+    }
+    return boxes;
+}
+
+ScrollAreaSnapshot structuralCandidate(ScrollAreaSnapshot area)
+{
+    const auto boxes = anchorBoxes(area);
+    if (boxes.isEmpty()) return area;
+    if (area.diagnostics.value("anchorKind") == "chrome_range") {
+        // Relative to a fixed trailing glyph, not a page origin. A
+        // visible first/last glyph cannot prove that a page margin is visible.
+        if (area.level != 0 || area.availableLevels != 1 || area.position.offset
+            || area.position.fraction || area.position.contentHeight) return area;
+        area.position.offset = area.bounds.top() - boxes.last().top();
+        area.position.sources << QStringLiteral("experimental.AXBoundsForRange");
+    } else if (!area.position.sources.contains(QStringLiteral("AXContents"))) {
+        return area;
+    }
+    area.diagnostics.insert("anchorsReady", true);
+    return area;
+}
+
+QString anchorConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                       const ShiftEstimate& visual, double scale)
+{
+    const auto first = anchorBoxes(before);
+    const auto last = anchorBoxes(after);
+    if (first.isEmpty() || last.isEmpty() || !before.position.offset || !after.position.offset
+        || !before.diagnostics.value("anchorsReady").toBool() || !after.diagnostics.value("anchorsReady").toBool()
+        || !std::isfinite(scale) || scale <= 0 || visual.status != ShiftEstimate::Status::Found)
+        return QStringLiteral("anchor_evidence_missing");
+    if (before.processId != after.processId || before.bounds != after.bounds
+        || before.diagnostics.value("anchorKind") != after.diagnostics.value("anchorKind")
+        || before.diagnostics.value("anchorItemCount") != after.diagnostics.value("anchorItemCount"))
+        return QStringLiteral("anchor_target_changed");
+    constexpr double kHalfPixel = 0.5;
+    const double platform = (*after.position.offset - *before.position.offset) * scale;
+    if (!std::isfinite(platform) || std::abs(platform - visual.shift) > kHalfPixel)
+        return QStringLiteral("anchor_position_disagrees");
+    for (int i = 0; i < first.size(); ++i) {
+        if (first[i].x() != last[i].x() || first[i].size() != last[i].size())
+            return QStringLiteral("anchor_geometry_changed");
+        const double shift = (first[i].y() - last[i].y()) * scale;
+        if (std::abs(shift - visual.shift) > kHalfPixel || std::abs(shift - platform) > kHalfPixel)
+            return QStringLiteral("anchor_motion_disagrees");
+    }
+    return {};
+}
+
+QJsonObject textAnchorEvidence(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                               const ShiftEstimate& visual, double scale)
+{
+    const auto key = QStringLiteral("textAnchorFrame");
+    if (!before.diagnostics.contains(key) && !after.diagnostics.contains(key)) return {};
+    const auto first = before.diagnostics.value(key).toObject();
+    const auto last = after.diagnostics.value(key).toObject();
+    QJsonObject result{{"before", first}, {"after", last}, {"status", "unavailable"}};
+    const auto rect = [](const QJsonObject& value) {
+        return QRectF(value.value("x").toDouble(), value.value("y").toDouble(),
+                      value.value("width").toDouble(), value.value("height").toDouble());
+    };
+    const auto a = rect(first);
+    const auto b = rect(last);
+    if (!a.isValid() || !b.isValid() || before.bounds != after.bounds
+        || !(scale > 0) || !std::isfinite(scale)) return result;
+    // Chromium can clip the same AXStaticText node to the viewport. Its
+    // origin is meaningful only while both boxes remain fully interior.
+    const QRectF interior = QRectF(before.bounds).adjusted(1, 1, -1, -1);
+    if (!interior.contains(a) || !interior.contains(b) || a.size() != b.size() || a.x() != b.x()) {
+        result.insert("status", "clipped_or_changed");
+        return result;
+    }
+    const double shift = (a.y() - b.y()) * scale;
+    result.insert("shiftPx", shift);
+    if (visual.status == ShiftEstimate::Status::Found) {
+        result.insert("status", std::abs(shift - visual.shift) <= 0.5 ? "consistent" : "disagrees");
+    }
+    return result;
+}
+
+bool sameRestartDocument(const ScrollAreaSnapshot& changed, const ScrollAreaSnapshot& current)
+{
+    return changed.diagnostics.value("webDocumentVerified").toBool()
+        && current.diagnostics.value("webDocumentVerified").toBool()
+        && changed.processId == current.processId && changed.bounds == current.bounds
+        && changed.level == current.level && changed.role == current.role
+        && changed.position.contentHeight && changed.position.contentHeight == current.position.contentHeight
+        && current.position.sources.contains(kWebOrigin);
+}
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx)
 {
     if (!std::isfinite(offsetDeltaPx)) return false;
@@ -170,7 +310,8 @@ QString contentOutputPathError(const QString& path)
 }
 
 ContentSaveResult saveContentImage(const QImage& image, const QString& path,
-                                   const std::function<bool()>& cancelled)
+                                   const std::function<bool()>& cancelled,
+                                   const std::function<bool()>& beginCommit)
 {
     QSaveFile output(path);
     if (!output.open(QIODevice::WriteOnly)) return {QStringLiteral("open"), output.errorString()};
@@ -180,7 +321,7 @@ ContentSaveResult saveContentImage(const QImage& image, const QString& path,
         output.cancelWriting();
         return {QStringLiteral("encode"), detail};
     }
-    if (cancelled && cancelled()) {
+    if ((cancelled && cancelled()) || (beginCommit && !beginCommit())) {
         output.cancelWriting();
         return {QStringLiteral("interrupted"), {}};
     }
@@ -205,6 +346,8 @@ static void describeExport(QJsonObject& content, const ScrollContentResult& asse
 QString AutoScrollSession::checkTarget(const ScrollAreaSnapshot& area) const
 {
     const auto& pos = area.position;
+    if (area.diagnostics.contains("webDocumentVerified") && !area.diagnostics.value("webDocumentVerified").toBool())
+        return QStringLiteral("web_document_unverified");
     if (area.bounds.isEmpty() || area.bounds != m_start.bounds || area.processId != m_start.processId
         || area.level != m_start.level || area.role != m_start.role
         || area.diagnostics.value("contentsRole") != m_start.diagnostics.value("contentsRole"))
@@ -226,6 +369,13 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before, bool adaptiv
     m_error = checkTarget(before);
     if (!m_error.isEmpty()) return 0;
     const auto& pos = before.position;
+    if (!m_stream.count() && before.diagnostics.value("anchorsReady").toBool()) {
+        const auto rows = anchorBoxes(before);
+        if (rows.isEmpty() || !QRectF(before.bounds).contains(rows.first())) {
+            m_error = QStringLiteral("anchor_endpoint_unverified");
+            return 0;
+        }
+    }
     const auto bar = before.diagnostics.value("scrollBarFrame").toObject();
     const double topOffset = m_safari ? 0.0 : before.bounds.y() - bar.value("y").toDouble(before.bounds.y());
     constexpr double kTopTolerancePt = 2.0;
@@ -245,6 +395,21 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before, bool adaptiv
         ? kListStep : kDocumentStep;
     const int limit = before.bounds.height() / 3;
     int amount = std::min(step, limit);
+    if (adaptive && step == kListStep && before.diagnostics.value("anchorsReady").toBool()) {
+        // Prefer a longer whole-pixel step only on uniform lists. Avoid
+        // stepping by an exact row period, which aliases repeated icons.
+        const auto rows = anchorBoxes(before);
+        const auto count = before.diagnostics.value("anchorItemCount").toInteger();
+        if (!rows.isEmpty() && rows.first().height() == rows[1].height()
+            && rows.first().height() == rows.last().height()) {
+            const double pitch = rows.first().height();
+            const bool uniform = rows[1].y() - rows.first().y() == (count / 2) * pitch
+                && rows.last().y() - rows.first().y() == (count - 1) * pitch;
+            const int candidate = std::min(kDocumentStep, limit);
+            if (uniform && pitch * 3 <= candidate && std::fmod(double(candidate), pitch) != 0)
+                amount = candidate;
+        }
+    }
     if (adaptive && step == kDocumentStep) {
         // Use the measured 64 pt cadence for document rendering. Retain
         // at least two thirds of the viewport, even on the last input.
@@ -319,6 +484,13 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
         m_webMovingColumns |= columns;
     }
     const auto& pos = after.position;
+    if (m_start.diagnostics.value("anchorsReady").toBool()) {
+        const auto rows = anchorBoxes(after);
+        if (rows.isEmpty() || (*pos.atBottom && !QRectF(after.bounds).contains(rows.last()))) {
+            m_error = QStringLiteral("anchor_endpoint_unverified");
+            return;
+        }
+    }
     const double delta = (*pos.offset - *m_last.position.offset) * scale;
     const double total = (*pos.offset - *m_start.position.offset) * scale;
     constexpr double kHalfPixel = 0.5;
@@ -338,14 +510,19 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
     }
     m_error = m_stream.add(pair);
     if (!m_error.isEmpty()) return;
-    m_last = after;
     m_shift += pair.shift;
+    if (m_safari && !m_stream.mayCoverColumns(m_webMovingColumns.left(), m_webMovingColumns.right())) {
+        m_error = QStringLiteral("web_content_outside_crop");
+        return;
+    }
+    m_last = after;
     m_bottom = *pos.atBottom;
 }
 
 QJsonObject AutoScrollSession::finish(const QString& path, const std::function<bool()>& cancelled,
                                       const std::function<ScrollAreaSnapshot()>& snapshot,
-                                      const std::function<QImage(const QRect&)>& capture)
+                                      const std::function<QImage(const QRect&)>& capture,
+                                      const std::function<bool()>& beginCommit)
 {
     QJsonObject result{{"path", path}, {"status", "rejected"}, {"complete", false},
                        {"acceptedPairs", m_stream.count()}, {"retainedBytes", m_stream.retainedBytes()},
@@ -375,11 +552,15 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
         || actual.isNull() || expected.isNull() || actual != expected)
         return reject(QStringLiteral("endpoint_image_changed"));
     const auto end = snapshot();
+    if (m_start.diagnostics.value("anchorsReady").toBool()
+        && (!end.diagnostics.value("anchorsReady").toBool()
+            || end.diagnostics.value("anchorFrames") != m_last.diagnostics.value("anchorFrames")))
+        return reject(QStringLiteral("anchor_endpoint_changed"));
     if (!checkTarget(end).isEmpty() || end.position.offset != m_last.position.offset
         || end.position.fraction != m_last.position.fraction || !end.position.atBottom.value_or(false))
         return reject(QStringLiteral("endpoint_changed"));
     if (cancelled()) return reject(QStringLiteral("interrupted"));
-    const auto saved = saveContentImage(assembled.image, path, cancelled);
+    const auto saved = saveContentImage(assembled.image, path, cancelled, beginCommit);
     if (!saved.ok()) {
         result.insert("stage", saved.stage);
         result.insert("detail", saved.detail);
@@ -396,7 +577,7 @@ void ContentExportSession::add(int repeatIndex, const ContentRepeat& repeat)
     if (!repeat.error.isEmpty()) {
         m_error = repeat.error;
     } else if (repeat.noMotion) {
-        if (m_pairs.isEmpty()) m_error = QStringLiteral("no_scroll_motion");
+        if (m_stream || m_pairs.isEmpty()) m_error = QStringLiteral("no_scroll_motion");
         else if (!m_endedAtRepeat) m_endedAtRepeat = repeatIndex;
     } else if (m_endedAtRepeat) {
         m_error = QStringLiteral("motion_after_no_motion_repeat");
@@ -408,7 +589,16 @@ void ContentExportSession::add(int repeatIndex, const ContentRepeat& repeat)
             m_error = QStringLiteral("capture_budget_exceeded");
         } else {
             m_retainedPixels += pixels;
-            m_pairs.append(*repeat.pair);
+            if (m_stream) {
+                m_error = m_stream->add(*repeat.pair);
+                const auto span = movingWebColumns(*repeat.pair);
+                m_movingColumns |= span;
+                if (m_error.isEmpty() && (span.isEmpty()
+                    || !m_stream->mayCoverColumns(m_movingColumns.left(), m_movingColumns.right())))
+                    m_error = QStringLiteral("anchor_content_outside_crop");
+            } else {
+                m_pairs.append(*repeat.pair);
+            }
         }
     }
     if (!m_error.isEmpty()) {
@@ -417,17 +607,25 @@ void ContentExportSession::add(int repeatIndex, const ContentRepeat& repeat)
     }
 }
 
-QJsonObject ContentExportSession::finish(const QString& path, bool interrupted) const
+QJsonObject ContentExportSession::finish(const QString& path, bool interrupted,
+                                         const std::function<bool()>& beginCommit,
+                                         const std::function<bool(const ScrollContentResult&)>& verifyEnd,
+                                         const std::function<bool()>& cancelled) const
 {
     QJsonObject content{{QStringLiteral("status"), QStringLiteral("rejected")},
                         {QStringLiteral("path"), path}};
     QString error = interrupted ? QStringLiteral("interrupted") : m_error;
     if (error.isEmpty()) {
-        const auto assembled = assembleScrollContent(m_pairs, m_maxPixels);
+        const auto assembled = m_stream ? m_stream->finish(cancelled) : assembleScrollContent(m_pairs, m_maxPixels);
         if (!assembled.ok()) {
             error = assembled.error;
+        } else if (m_stream && (m_movingColumns.left() < assembled.contentRect.left()
+                                || m_movingColumns.right() > assembled.contentRect.right())) {
+            error = QStringLiteral("anchor_content_outside_crop");
+        } else if (m_stream && (!verifyEnd || !verifyEnd(assembled))) {
+            error = QStringLiteral("anchor_endpoint_changed");
         } else {
-            const auto saved = saveContentImage(assembled.image, path);
+            const auto saved = saveContentImage(assembled.image, path, cancelled, beginCommit);
             if (!saved.ok()) {
                 error = QStringLiteral("save_failed");
                 content.insert(QStringLiteral("stage"), saved.stage);

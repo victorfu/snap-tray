@@ -50,6 +50,7 @@ private slots:
     void rejectsCroppingScrollingTextAroundAnOcclusion();
     void widensOverlapWithoutMovingSeam();
     void raisedSeamRequiresExactEndpoints();
+    void mandatorySpanCanUseAnotherRectangle();
     void rejectsDroppedRepeatingIcons();
     void rejectsInvalidOrBlankInput();
     void rejectsRepeatingContentWithoutUniqueEvidence();
@@ -174,6 +175,25 @@ void tst_ScrollContentAssembler::widensOverlapWithoutMovingSeam()
     QVERIFY2(result.ok(), qPrintable(result.error));
     QCOMPARE(result.contentRect, QRect(0, 46, kWidth, kHeight - 46));
     QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 90));
+}
+
+void tst_ScrollContentAssembler::mandatorySpanCanUseAnotherRectangle()
+{
+    const auto doc = document();
+    ScrollContentStream stream;
+    auto before = doc.copy(0, 0, kWidth, kHeight);
+    auto after = doc.copy(0, 30, kWidth, kHeight);
+    // The area winner omits x=19, but a shorter full-width match exists.
+    after.setPixel(19, 48, qRgb(255, 255, 255));
+    QCOMPARE(stream.add({before, after, 30}), QString());
+    QVERIFY(stream.mayCoverColumns(0, kWidth - 1));
+    QVERIFY(!stream.mayCoverColumns(-1, kWidth - 1));
+    QVERIFY(!stream.mayCoverColumns(0, kWidth));
+    auto last = doc.copy(0, 60, kWidth, kHeight);
+    for (int y = 0; y < kHeight; ++y) last.setPixel(19, y, qRgb(255, 255, 255));
+    QCOMPARE(stream.add({after, last, 30}), QString());
+    QVERIFY(!stream.mayCoverColumns(1, kWidth - 2));
+    QVERIFY(stream.mayCoverColumns(20, kWidth - 1));
 }
 
 void tst_ScrollContentAssembler::raisedSeamRequiresExactEndpoints()

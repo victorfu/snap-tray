@@ -281,6 +281,7 @@ add_library(snaptray_core STATIC
     src/scrollcapture/FrameRowHashes.cpp
     src/scrollcapture/RowHashShiftEstimator.cpp
     src/scrollcapture/ScrollContentAssembler.cpp
+    src/scrollcapture/ScrollCaptureSession.cpp
     src/scrollcapture/FrameSettleDetector.cpp
     src/platform/MacCLIInstaller.cpp
     src/platform/CaptureExclusionPolicy.cpp
