@@ -54,7 +54,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 12;
+constexpr int kSchemaVersion = 13;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -85,6 +85,7 @@ struct ProbeOptions {
     QString framesDirectory;
     bool measure = false;
     bool automatic = false;
+    bool safariExperiment = false;
     int level = 0;
     int delaySeconds = kDefaultDelaySeconds;
     int attempts = kDefaultAttempts;
@@ -347,6 +348,11 @@ struct RepeatOutcome {
     std::optional<qint64> strictSettleMs;
 };
 
+ScrollAreaSnapshot probeSnapshot(const ScrollArea& area, const ProbeOptions& options)
+{
+    return options.safariExperiment ? safariCandidate(area.snapshot()) : area.snapshot();
+}
+
 RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injector,
                         const ProbeOptions& options, const ScrollAreaSnapshot& before,
                         const std::optional<QPoint>& parkingPoint)
@@ -450,7 +456,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     QImage settledFrame = detector.lastFrame();
     auto visual = estimateVerticalShiftByBands(start.image, settledFrame, {}, hashInset);
     auto contentShift = estimateContentShift(visual);
-    ScrollAreaSnapshot after = area.snapshot();
+    ScrollAreaSnapshot after = probeSnapshot(area, options);
     json.insert(QStringLiteral("afterAtVisualSettle"), toJson(after.position));
     // A provider can report a stale offset while the page is visually stable.
     // If a late repaint arrives, confirm a fresh strict settle without sending
@@ -496,7 +502,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
                 outcome.content.error = QStringLiteral("cancelled");
                 return outcome;
             }
-            after = area.snapshot();
+            after = probeSnapshot(area, options);
             positionSamples.append(QJsonObject{
                 {QStringLiteral("elapsedMs"), sinceDispatchMs() - syncStartedMs},
                 {QStringLiteral("position"), toJson(after.position)}});
@@ -575,7 +581,8 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         if (contentShift.status == ShiftEstimate::Status::Found) {
             json.insert(QStringLiteral("apiShiftErrorPx"), apiShift - contentShift.shift);
         }
-        json.insert(QStringLiteral("expectedShiftSource"), QStringLiteral("platform_offset"));
+        json.insert(QStringLiteral("expectedShiftSource"), options.safariExperiment
+            ? QStringLiteral("experimental_web_origin") : QStringLiteral("platform_offset"));
         shiftOptions.expectedShift = qRound(apiShift);
     } else {
         json.insert(QStringLiteral("expectedShiftSource"), QStringLiteral("none"));
@@ -701,7 +708,8 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
     };
     QJsonArray repeats;
     ContentExportSession contentSession;
-    AutoScrollSession automatic;
+    AutoScrollSession automatic(options.safariExperiment);
+    if (options.safariExperiment) phase.insert("safariExperiment", true);
     std::vector<int> contentShifts;
     if (options.automatic) {
         phase.remove("amount");
@@ -717,7 +725,7 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
         : QJsonValue());
     const bool towardBottom = options.method == ScrollMethod::PatternSetPercent || options.amount >= 0;
     for (int index = 0; index < options.repeats && !stopRequested(); ++index) {
-        const ScrollAreaSnapshot before = area.snapshot();
+        const ScrollAreaSnapshot before = probeSnapshot(area, options);
         ProbeOptions step = options;
         if (options.automatic) {
             step.amount = automatic.nextAmount(before);
@@ -755,7 +763,7 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
     phase.insert(QStringLiteral("stats"), statistics(shifts, settleTimes, static_cast<int>(repeats.size())));
     if (!options.contentOutput.isEmpty()) {
         QJsonObject content = options.automatic
-            ? automatic.finish(options.contentOutput, stopRequested, [&] { return area.snapshot(); },
+            ? automatic.finish(options.contentOutput, stopRequested, [&] { return probeSnapshot(area, options); },
                                [](const QRect& bounds) { return captureArea(bounds).image; })
             : contentSession.finish(options.contentOutput, stopRequested());
         if (content.value(QStringLiteral("status")).toString() == QLatin1String("exported")) {
@@ -1122,6 +1130,8 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption safariExperiment(QStringLiteral("safari-experiment"),
+        QStringLiteral("Require Safari web origin, scrollbar and visual corroboration with --auto-capture."));
     const QCommandLineOption automatic(QStringLiteral("auto-capture"),
         QStringLiteral("macOS experiment: require a verified top-to-bottom content export."));
     const QCommandLineOption amount(QStringLiteral("amount"),
@@ -1155,7 +1165,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1195,6 +1205,11 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
             err() << "unsupported --scroll method; available: " << methodNames.join(QStringLiteral(", ")) << '\n';
             return std::nullopt;
         }
+    }
+    options.safariExperiment = parser.isSet(safariExperiment);
+    if (options.safariExperiment && !parser.isSet(automatic)) {
+        err() << "--safari-experiment requires --auto-capture\n";
+        return std::nullopt;
     }
     if (parser.isSet(automatic)) {
         if (!options.measure || options.contentOutput.isEmpty() || options.method || parser.isSet(amount)

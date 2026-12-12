@@ -451,11 +451,14 @@ private:
 
     std::map<pid_t, BoostedApplication> m_boosted;
 
-    static void readApplicationInfo(pid_t processId, QString* name, QString* version)
+    static void readApplicationInfo(pid_t processId, QString* name, QString* version, QJsonObject& diagnostics)
     {
         @autoreleasepool {
             NSRunningApplication* application =
                 [NSRunningApplication runningApplicationWithProcessIdentifier:processId];
+            if (application.bundleIdentifier) {
+                diagnostics.insert(QStringLiteral("bundleIdentifier"), QString::fromNSString(application.bundleIdentifier));
+            }
             if (application.localizedName) {
                 *name = QString::fromNSString(application.localizedName);
             }
@@ -547,7 +550,7 @@ private:
 
         QString appName = window->ownerName;
         QString appVersion;
-        readApplicationInfo(window->processId, &appName, &appVersion);
+        readApplicationInfo(window->processId, &appName, &appVersion, hitDiagnostics);
         result.status = LocateStatus::Found;
         result.area = std::make_unique<MacScrollArea>(
             chosen, window->processId, level, available, appName, appVersion, hitDiagnostics);

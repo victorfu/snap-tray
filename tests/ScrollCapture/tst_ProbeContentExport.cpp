@@ -49,6 +49,7 @@ class tst_ProbeContentExport : public QObject
 private slots:
     void automaticRequiresBothEndpoints();
     void webProgressCanVetoButNeverAuthorizeExport();
+    void safariRequiresIndependentEvidence();
     void synchronizationRequiresIndependentPositionProgress();
     void syncCauseUsesUnconstrainedEstimateAndOffsetPresence();
     void activeSettleDeliversQueuedCancellation();
@@ -106,6 +107,85 @@ void tst_ProbeContentExport::webProgressCanVetoButNeverAuthorizeExport()
     QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_target_changed"));
     start.diagnostics = {};
     QVERIFY(webPositionConflict(start, end, visual).isEmpty());
+}
+
+void tst_ProbeContentExport::safariRequiresIndependentEvidence()
+{
+    const auto raw = [](int offset) {
+        ScrollAreaSnapshot area;
+        area.availableLevels = 1;
+        area.bounds = QRect(10, 100, 80, 180);
+        area.position.fraction = offset / 60.0;
+        area.position.atTop = offset == 0;
+        area.position.atBottom = offset == 60;
+        area.position.sources << "AXVerticalScrollBar.AXValue";
+        area.diagnostics.insert("bundleIdentifier", "com.apple.Safari");
+        area.diagnostics.insert("contentsRole", "AXWebArea");
+        area.diagnostics.insert("contentsFrame", QJsonObject{
+            {"x", 10}, {"y", 100 - offset}, {"width", 80}, {"height", 240}});
+        area.diagnostics.insert("scrollBarFrame", QJsonObject{{"y", 190}});
+        return area;
+    };
+    const auto top = safariCandidate(raw(0));
+    const auto mid = safariCandidate(raw(30));
+    const auto end = safariCandidate(raw(60));
+    QVERIFY(!raw(0).position.offset);
+    QCOMPARE(mid.position.offset.value(), 30.0);
+    AutoScrollSession normal;
+    QCOMPARE(normal.nextAmount(top), 0);
+    auto wrong = raw(0);
+    wrong.diagnostics.insert("bundleIdentifier", "com.google.Chrome");
+    QVERIFY(!safariCandidate(wrong).position.offset);
+    wrong = raw(0);
+    wrong.availableLevels = 2;
+    QVERIFY(!safariCandidate(wrong).position.offset);
+    wrong = raw(0);
+    wrong.diagnostics.insert("contentsFrame", QJsonObject{{"x",10},{"y",100},{"width",80},{"height",180}});
+    QVERIFY(!safariCandidate(wrong).position.offset);
+    wrong = raw(30);
+    wrong.position.fraction = 0;
+    QVERIFY(!safariCandidate(wrong).position.offset);
+
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath("web.png");
+    const auto finish = [&](AutoScrollSession& session) {
+        return session.finish(path, [] { return false; }, [&] { return end; },
+                              [](const QRect&) { return frame(60); });
+    };
+    AutoScrollSession biased(true);
+    QVERIFY(biased.nextAmount(top));
+    wrong = raw(30);
+    wrong.position.fraction = 0.7;
+    biased.accept(moving(), safariCandidate(wrong), 1);
+    QCOMPARE(finish(biased)["reason"].toString(), QStringLiteral("web_position_unverified"));
+    QVERIFY(!QFile::exists(path));
+
+    // A moving glyph next to a fixed border is invisible to the whole
+    // strip hash. The web export must not cut off even that single column.
+    const auto clipped = [](int offset) {
+        auto image = frame(offset);
+        for (int y = 0; y < image.height(); ++y) {
+            image.setPixel(0, y, qRgb(y, 0, 0));
+            image.setPixel(2, y, qRgb(0, y, 0));
+        }
+        return image;
+    };
+    AutoScrollSession cropped(true);
+    QVERIFY(cropped.nextAmount(top));
+    cropped.accept({ScrollContentPair{clipped(0), clipped(30), 30}, {}, false}, mid, 1);
+    QVERIFY(cropped.nextAmount(mid));
+    cropped.accept({ScrollContentPair{clipped(30), clipped(60), 30}, {}, false}, end, 1);
+    QCOMPARE(finish(cropped)["reason"].toString(), QStringLiteral("web_content_outside_crop"));
+    QVERIFY(!QFile::exists(path));
+
+    AutoScrollSession session(true);
+    QVERIFY(session.nextAmount(top));
+    session.accept(moving(), mid, 1);
+    QVERIFY(session.nextAmount(mid));
+    session.accept(moving(30), end, 1);
+    QVERIFY(finish(session)["complete"].toBool());
+    QCOMPARE(QImage(path).size(), QSize(80, 240));
 }
 
 void tst_ProbeContentExport::synchronizationRequiresIndependentPositionProgress()

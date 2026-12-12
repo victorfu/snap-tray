@@ -23,6 +23,9 @@ QString webPositionConflict(const ScrollAreaSnapshot& before, const ScrollAreaSn
 QJsonObject webPositionEvidence(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
                                 const ShiftEstimate& visual, double scale);
 
+// Explicit Safari experiment only. Do not change platform-reported offsets.
+ScrollAreaSnapshot safariCandidate(ScrollAreaSnapshot area);
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx);
 
 QString positionSyncUnavailableReason(bool settled, bool hasOffsetBefore, bool hasOffsetAfter,
@@ -53,6 +56,7 @@ ContentSaveResult saveContentImage(const QImage& image, const QString& path,
 class AutoScrollSession
 {
 public:
+    explicit AutoScrollSession(bool safariExperiment = false) : m_safari(safariExperiment) {}
     int nextAmount(const ScrollAreaSnapshot& before);
     void accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale);
     bool stopped() const { return !m_error.isEmpty() || m_bottom; }
@@ -62,6 +66,8 @@ public:
 
 private:
     QString checkTarget(const ScrollAreaSnapshot& area) const;
+    bool m_safari;
+    QRect m_webMovingColumns;
     ScrollContentStream m_stream;
     ScrollAreaSnapshot m_start;
     ScrollAreaSnapshot m_last;

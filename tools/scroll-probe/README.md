@@ -336,6 +336,34 @@ buffers also contribute to RSS. No disk spool is used. Explicit
 `--frames-dir` still saves raw captures. Fixed-repeat segment export keeps
 its original uncompressed frame cap.
 
+For latency measurements, build the probe with CMake Release and omit
+`--frames-dir`. Use `--interval 0` to remove the extra wait between repeats.
+This leaves the strict settle and position checks in place. The normal
+interval remains 300 ms.
+
+### Safari origin experiment (macOS only)
+
+```bash
+build/bin/SnapTrayScrollProbe measure --auto-capture --safari-experiment \
+  --content-output safari.png --output safari.jsonl
+```
+
+This option is limited to Safari with one AX scroll level. The document
+must be taller than the viewport and share its x and width. The probe
+uses the observed vertical displacement of the AXWebArea origin as an
+experimental absolute position. It never derives a pixel shift from the
+scrollbar fraction. The fraction must agree at both ends of each pair,
+and independently measured visual displacement must agree to half a
+physical pixel. Normal automatic capture and platform position reporting
+stay unchanged.
+
+The probe also tracks individual columns whose changing pixels follow
+the verified motion. If a crop drops such a column, it rejects the image
+with `web_content_outside_crop`, even when a window border interferes
+with strip matching. This extra veto cannot establish motion on its own.
+Tested only on controlled HTML fixtures. Preserve failure records and
+independently check the first and last lines before trusting new pages.
+
 ### Schema history
 
 | Schema | Change |
@@ -351,6 +379,7 @@ its original uncompressed frame cap.
 | 10 | AXWebArea frame diagnostics and early stop on conflicting target evidence. |
 | 11 | Optional macOS automatic session with per-step amounts, verified completion and retained payload size. |
 | 12 | Adds diagnostic web frame and scrollbar consistency checks via `webPositionEvidence`. |
+| 13 | Adds `bundleIdentifier` on macOS and the opt-in `scroll.safariExperiment` with source `experimental.AXWebArea.origin`. |
 
 ## Record fields
 
@@ -376,7 +405,7 @@ its original uncompressed frame cap.
   `hashHorizontalInsetPx` is the perimeter excluded from row matching, and `frames` holds the saved
   PNG paths when `--frames-dir` is set.
   Each shift result also has the searched range (`searchLowPx`..`searchHighPx`) and the runner-up shift
-  with its votes. `expectedShiftSource` is `platform_offset` or `none` (with `expectedShiftMissing`);
+  with its votes. `expectedShiftSource` is `platform_offset`, `experimental_web_origin` or `none` (with `expectedShiftMissing`);
   the prior never comes from earlier repeats. A timed-out settle has a `timeoutReason`:
   `no_scroll_motion_minor_changes_only`, `minor_changes_persisted_after_motion` or
   `content_kept_changing`. An unchanged area alone does not mean the end was reached; read it together
@@ -403,7 +432,7 @@ range at both ends, and the origin delta with the independent visual shift.
 Disagreement over half a physical pixel stops injection. `consistent` is
 diagnostic only and cannot supply the absolute offset required by export.
 
-On macOS, an `AXWebArea` frame is not treated as document geometry. Chrome can report the
+By default on macOS, an `AXWebArea` frame is not treated as document geometry. Chrome can report the
 viewport frame even for a long page. Without independent scroll-bar data, its position and
 endpoint fields stay unknown; `diagnostics.contentsGeometryIgnored` records why. Absent a target conflict, the probe
 still runs the requested repeats and measures image displacement without a platform prior.

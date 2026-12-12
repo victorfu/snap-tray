@@ -76,6 +76,39 @@ QJsonObject webPositionEvidence(const ScrollAreaSnapshot& before, const ScrollAr
     return report(QStringLiteral("consistent"));
 }
 
+namespace {
+const QString kWebOrigin = QStringLiteral("experimental.AXWebArea.origin");
+}
+
+// Work on a probe-local snapshot. The absolute candidate is the displacement
+// of the document origin, never the fraction multiplied by an assumed range.
+ScrollAreaSnapshot safariCandidate(ScrollAreaSnapshot area)
+{
+    auto& pos = area.position;
+    const auto frame = area.diagnostics.value("contentsFrame").toObject();
+    if (area.diagnostics.value("bundleIdentifier") != QStringLiteral("com.apple.Safari")
+        || area.diagnostics.value("contentsRole") != QStringLiteral("AXWebArea")
+        || area.level != 0 || area.availableLevels != 1 || area.bounds.isEmpty()
+        || !pos.sources.contains(QStringLiteral("AXVerticalScrollBar.AXValue"))
+        || !pos.fraction || !std::isfinite(*pos.fraction) || *pos.fraction < 0 || *pos.fraction > 1
+        || pos.offset || pos.contentHeight
+        || !frame.value("x").isDouble() || !frame.value("y").isDouble()
+        || frame.value("x").toDouble() != area.bounds.x()
+        || frame.value("width").toDouble() != area.bounds.width()
+        || frame.value("height").toDouble() <= area.bounds.height()) return area;
+
+    const double height = frame.value("height").toDouble();
+    const double offset = area.bounds.y() - frame.value("y").toDouble();
+    const double range = height - area.bounds.height();
+    if (!std::isfinite(offset) || !std::isfinite(range) || offset < 0 || offset > range
+        || ((*pos.fraction == 0) != (offset == 0)) || ((*pos.fraction == 1) != (offset == range)))
+        return area;
+    pos.offset = offset;
+    pos.contentHeight = height;
+    pos.sources << kWebOrigin;
+    return area;
+}
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx)
 {
     if (!std::isfinite(offsetDeltaPx)) return false;
@@ -176,7 +209,7 @@ QString AutoScrollSession::checkTarget(const ScrollAreaSnapshot& area) const
         || area.level != m_start.level || area.role != m_start.role
         || area.diagnostics.value("contentsRole") != m_start.diagnostics.value("contentsRole"))
         return QStringLiteral("target_changed");
-    if (!pos.sources.contains(QStringLiteral("AXContents"))
+    if (!pos.sources.contains(m_safari ? kWebOrigin : QStringLiteral("AXContents"))
         || !pos.sources.contains(QStringLiteral("AXVerticalScrollBar.AXValue"))
         || !pos.offset || !pos.fraction || !pos.contentHeight || !pos.atTop || !pos.atBottom
         || !std::isfinite(*pos.offset) || !std::isfinite(*pos.fraction) || !std::isfinite(*pos.contentHeight)
@@ -194,7 +227,7 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before)
     if (!m_error.isEmpty()) return 0;
     const auto& pos = before.position;
     const auto bar = before.diagnostics.value("scrollBarFrame").toObject();
-    const double topOffset = before.bounds.y() - bar.value("y").toDouble(before.bounds.y());
+    const double topOffset = m_safari ? 0.0 : before.bounds.y() - bar.value("y").toDouble(before.bounds.y());
     constexpr double kTopTolerancePt = 2.0;
     if (!m_stream.count() && (!*pos.atTop || *pos.fraction != 0 || *pos.atBottom
                               || std::abs(*pos.offset - topOffset) > kTopTolerancePt))
@@ -215,6 +248,34 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before)
     return amount;
 }
 
+// A border or rounded corner can spoil a strip hash while the next
+// column carries part of a glyph. Once the displacement is independently
+// verified, individual changing pixels can veto a crop, never prove motion.
+static QRect movingWebColumns(const ScrollContentPair& pair)
+{
+    const auto before = pair.before.convertToFormat(QImage::Format_ARGB32);
+    const auto after = pair.after.convertToFormat(QImage::Format_ARGB32);
+    if (before.isNull() || after.isNull() || before.size() != after.size()
+        || pair.shift <= 0 || pair.shift >= before.height()) return {};
+    const int width = before.width();
+    const int threshold = ShiftEstimatorOptions{}.minDistinctMatches;
+    QVector<int> matches(width, 0);
+    int left = width;
+    int right = -1;
+    for (int y = 0; y < before.height() - pair.shift; ++y) {
+        const auto* original = reinterpret_cast<const QRgb*>(before.constScanLine(y));
+        const auto* shifted = reinterpret_cast<const QRgb*>(before.constScanLine(y + pair.shift));
+        const auto* current = reinterpret_cast<const QRgb*>(after.constScanLine(y));
+        for (int x = 0; x < width; ++x) {
+            if (original[x] != current[x] && shifted[x] == current[x] && ++matches[x] == threshold) {
+                left = std::min(left, x);
+                right = std::max(right, x);
+            }
+        }
+    }
+    return left <= right ? QRect(left, 0, right - left + 1, 1) : QRect{};
+}
+
 void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale)
 {
     if (stopped()) return;
@@ -228,6 +289,22 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
         || pair.before.size() != QSize(qRound(after.bounds.width() * scale), qRound(after.bounds.height() * scale))) {
         m_error = QStringLiteral("geometry_changed");
         return;
+    }
+    if (m_safari) {
+        ShiftEstimate measured;
+        measured.status = ShiftEstimate::Status::Found;
+        measured.shift = pair.shift;
+        const auto evidence = webPositionEvidence(m_last, after, measured, scale);
+        if (evidence.value("status") != QStringLiteral("consistent")) {
+            m_error = QStringLiteral("web_position_unverified");
+            return;
+        }
+        const QRect columns = movingWebColumns(pair);
+        if (columns.isEmpty()) {
+            m_error = QStringLiteral("web_motion_unverified");
+            return;
+        }
+        m_webMovingColumns |= columns;
     }
     const auto& pos = after.position;
     const double delta = (*pos.offset - *m_last.position.offset) * scale;
@@ -271,6 +348,9 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     if (!m_bottom) return reject(QStringLiteral("repeat_limit_before_bottom"));
     const auto assembled = m_stream.finish(cancelled);
     if (!assembled.ok()) return reject(assembled.error);
+    if (m_safari && (m_webMovingColumns.left() < assembled.contentRect.left()
+                     || m_webMovingColumns.right() > assembled.contentRect.right()))
+        return reject(QStringLiteral("web_content_outside_crop"));
     if (cancelled()) return reject(QStringLiteral("interrupted"));
     // After replay, the same viewport must still show the last verified body.
     // The initial frame prefix and discarded chrome are outside this check.

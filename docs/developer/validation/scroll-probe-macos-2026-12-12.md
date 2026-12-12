@@ -108,3 +108,32 @@ Local evidence is in `build/mac265/phase4/`, including `original.results`, `repl
 The first updated run (`final`) timed out at pair 38 with two settle samples averaging 735 ms per capture. No partial PNG was written. The retry (`repeat`) used the same 960 × 716 pt viewport and unchanged timeout. All 39 steps were 128 physical pixels, SD 0, p95 144 ms. It exported 1920 × 6421 with 57,860,903 bytes retained, peak RSS 418,250,752 bytes and wall time 96.82 s including raw PNG saving. OCR matched all 200 source lines in order. Its body matched the different-height reference across 6,412 rows. Compared with `small-replay.png`, the output differed at 368 pixels outside the common columns and zero within them. This validates the fixture only. The source rendering at other widths, settle timeout and high end-to-end cost still block broad support.
 
 The nine phase 4 records total 209 inputs, 208 strict settles, and 418 lossless before/after captures. See `repeat.png`, `small-replay.png`, `measurements.jsonl`, `proof.log`, `SHA256SUMS` and `checktests.log`. Entries comparing different widths in `proof.log` count repeated observations, while the 235,596 count above uses unique output coordinates.
+
+## Follow-up to 66c9acec (schema 13)
+
+The local phase 5 directory under `build/mac265/` contains 27 runs across development iterations (406 wheel inputs, 406 strict settles). These include negative tests and an intentionally retained incorrect early export. The counts do not estimate support coverage. Timings use macOS `time -l` from process startup through PNG export and JSON emission, excluding fixture setup. Release used CMake Release with `-O3 -DNDEBUG`. The viewport sizes below are in points.
+
+### Preview performance and document variation
+
+| Document and viewport | Mode | Trial times, seconds | Outcome |
+|---|---|---|---|
+| Two pages, 890 × 585 | Debug, 300 ms interval, no raw frames | 14.51 | 16 steps |
+| Same | Release, 300 ms interval, save raw pairs | 13.46 | 16 steps |
+| Same | Release, 300 ms interval, no raw frames | 10.81, 10.85, 10.97 | median 10.85 |
+| Same | Release, zero interval, no raw frames | 5.53, 5.51, 5.61 | median 5.53 |
+| Four pages, 960 × 716 | Release, 300 ms / zero interval, no raw frames | 27.10 / 13.43 | 39 steps each |
+| Three-page 145-row ledger, 890 / 960 × 619 | Release, zero interval, no raw frames | 8.89 / 9.64 | 28 steps each |
+
+The zero interval removes the idle wait between steps. It does not alter any settle or acceptance test. The six two-page Release runs without raw PNGs used the interval order 300, 0, 0, 300, 300, 0. All common columns matched exactly, including the Debug and raw-saving controls. The two four-page runs also matched each other exactly within their common columns. The previous phase's four-page capture had a different background and page gaps, so it is not a controlled timing baseline. Peak RSS for the two-page zero-interval trials was 421,806,080–504,840,192 bytes. No memory improvement is claimed.
+
+Nearest-line OCR comparison recovered all 200 lines of the four-page document (`quick.png`) and all 145 ledger rows (`narrow.png`) in order. The two ledger widths differed at 199,509 central pixels, all at the outer edges or page gaps, with maximum channel difference 4. Two cases still rejected moving columns outside the crop. The ledger at 960 × 668 had a 30 px final step, and the two-page document at 960 × 642 had a 14 px final step. These observations do not establish the clipped step as the cause.
+
+### Safari experiment
+
+With the experiment off, the ordinary page stopped before injection (`base`). Only an explicitly selected Safari origin experiment can use the observed AXWebArea origin as an absolute position. The underlying platform position stays unchanged. The experimental path requires a single matching Safari scroll area, non-viewport web geometry, independent vertical scrollbar progress, per-step and cumulative image displacement, stable geometry, verified endpoints, exact overlaps and the live final body check.
+
+The initial edge-aligned fixture (`fixed2.png`) is a **known incorrect export**. The 17 px left crop lost part of the first digit. A border spoiled the strip hash even though individual glyph columns moved. The added column veto rejected the same HTML at both 300 ms and zero interval (`edge`, `flush`). No output was written for either. Both had consistent geometry on all 12 steps, demonstrating why position checks alone are insufficient. The nested case stopped after one input (inner DOM 64 pt, outer 0 pt), as did the growing page (height change).
+
+A 51-line local page with margins and a 48 pt sticky-header variant both exported. Three separate non-scrolling 17-line pages provided independent rendered references. After removing the header once, both outputs matched x=[40,1740) over all 2,448 reference rows, including all text columns. All raw body overlaps matched too. DOM offsets ended at 720 and 768 pt respectively. The final zero-interval ordinary run (`normal.png`) took 5.60 s with raw frames, 12 inputs, p95 127 ms. These checks cover the body rather than every edge of the browser chrome. No public website, zoom variation or non-Retina device was validated.
+
+Evidence files include `measurements.jsonl`, `results.log`, `verified.log`, `compare.log`, `text.log`, `SHA256SUMS`, `last-tests.log` and `debug-tests.log`. Earlier development records label the experimental prior as platform_offset. The final build uses experimental_web_origin. Retain the existing 300 ms default pending broader testing. Keep the product capability off.
