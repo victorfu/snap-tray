@@ -312,8 +312,18 @@ do not scroll manually. This mode requires both AXContents offset and native
 scrollbar fraction. A fraction-only web area is rejected before input.
 Do not combine it with explicit method, amount, percent, accessibility boost,
 or process posting. Optional `--repeats` is a safety limit (1–128, default 128).
-The step is 38 pt for AXOutline and 64 pt otherwise, capped at one third of
-viewport height. Each repeat records the selected amount.
+The default step is 38 pt for AXOutline and 64 pt otherwise, capped at one
+third of viewport height. Each repeat records the selected amount.
+
+Use `--adaptive-step` with `--auto-capture` to try 128 pt document steps
+when both remaining distance and viewport size allow. A final remainder
+below 32 pt can be folded into the preceding document step, still capped
+at one third of viewport height. Lists retain the 38 pt cadence. The
+remaining distance guides input only. Endpoint and exact image checks
+are unchanged. A larger step can make sparse overlap harder to verify.
+The probe now crops the native display image before conversion on macOS.
+Only a viewport wholly contained on one screen is eligible. A change of
+color profile across a pair or at a seam rejects the capture.
 
 The session requires exact endpoint fractions, stable bounds and height,
 continuous position between inputs, and visual agreement with both step
@@ -361,7 +371,7 @@ The probe also tracks individual columns whose changing pixels follow
 the verified motion. If a crop drops such a column, it rejects the image
 with `web_content_outside_crop`, even when a window border interferes
 with strip matching. This extra veto cannot establish motion on its own.
-Tested only on controlled HTML fixtures. Preserve failure records and
+Public-page validation remains limited. Preserve failure records and
 independently check the first and last lines before trusting new pages.
 
 ### Schema history
@@ -380,6 +390,7 @@ independently check the first and last lines before trusting new pages.
 | 11 | Optional macOS automatic session with per-step amounts, verified completion and retained payload size. |
 | 12 | Adds diagnostic web frame and scrollbar consistency checks via `webPositionEvidence`. |
 | 13 | Adds `bundleIdentifier` on macOS and the opt-in `scroll.safariExperiment` with source `experimental.AXWebArea.origin`. |
+| 14 | `scroll.adaptiveStep` records the automatic step policy. The stream preserves a single verified color profile. |
 
 ## Record fields
 

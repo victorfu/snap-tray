@@ -219,7 +219,7 @@ QString AutoScrollSession::checkTarget(const ScrollAreaSnapshot& area) const
     return {};
 }
 
-int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before)
+int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before, bool adaptive)
 {
     if (stopped()) return 0;
     if (!m_stream.count()) m_start = m_last = before;
@@ -243,7 +243,19 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before)
     constexpr int kDocumentStep = 64;
     const int step = before.diagnostics.value("contentsRole") == QStringLiteral("AXOutline")
         ? kListStep : kDocumentStep;
-    const int amount = std::min(step, before.bounds.height() / 3);
+    const int limit = before.bounds.height() / 3;
+    int amount = std::min(step, limit);
+    if (adaptive && step == kDocumentStep) {
+        // Use the measured 64 pt cadence for document rendering. Retain
+        // at least two thirds of the viewport, even on the last input.
+        const double remaining = *pos.contentHeight - *pos.offset - before.bounds.height();
+        constexpr int kLargeStep = 2 * kDocumentStep;
+        if (limit >= kLargeStep && remaining >= kLargeStep) amount = kLargeStep;
+        // Avoid a tiny extra scroll if the remaining distance fits in
+        // this step's overlap budget. Never infer completion from this.
+        if (remaining > amount && remaining <= limit && remaining < amount + kDocumentStep / 2)
+            amount = static_cast<int>(std::ceil(remaining));
+    }
     if (!amount) m_error = QStringLiteral("viewport_too_small");
     return amount;
 }

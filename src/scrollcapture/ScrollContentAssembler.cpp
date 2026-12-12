@@ -2,6 +2,8 @@
 #include "scrollcapture/FrameRowHashes.h"
 #include "scrollcapture/RowHashShiftEstimator.h"
 
+#include <QColorSpace>
+
 #include <algorithm>
 #include <cstring>
 #include <limits>
@@ -147,7 +149,8 @@ bool constrain(QVector<int>& requiredTop, const QImage& before, const QImage& af
 }
 
 ScrollContentResult render(const PairSource& pairs, const QVector<int>& requiredTop,
-                           const QSize& size, qint64 totalShift, qint64 maxOutputPixels)
+                           const QSize& size, qint64 totalShift, qint64 maxOutputPixels,
+                           const QColorSpace& colorSpace)
 {
     const int width = size.width();
     QRect region = largestCommonRegion(requiredTop, size);
@@ -209,6 +212,7 @@ ScrollContentResult render(const PairSource& pairs, const QVector<int>& required
     result.contentRect = region;
     result.image = QImage(width, int(outputHeight), QImage::Format_ARGB32);
     if (result.image.isNull()) return fail("allocation_failed");
+    result.image.setColorSpace(colorSpace);
     result.image.fill(Qt::transparent);
     int destinationY = 0;
     const auto append = [&](const QImage& source, int top, int rows, int left, int columns) {
@@ -286,6 +290,8 @@ ScrollContentResult assemble(const QVector<ScrollContentPair>& pairs, qint64 max
         if (pair.before.size() != size || pair.after.size() != size) {
             return fail("invalid_geometry");
         }
+        if (pair.before.colorSpace() != pairs.first().before.colorSpace()
+            || pair.after.colorSpace() != pair.before.colorSpace()) return fail("color_space_changed");
         if (pair.shift <= 0) return fail("non_positive_shift");
         if (pair.shift >= height / 2) return fail("shift_too_large");
         totalShift += pair.shift;
@@ -305,7 +311,7 @@ ScrollContentResult assemble(const QVector<ScrollContentPair>& pairs, qint64 max
         constrain(requiredTop, previous, next, 0);
     }
     return render({pairs.size(), [&](qsizetype i) { return pairs[i]; }},
-                  requiredTop, size, totalShift, maxOutputPixels);
+                  requiredTop, size, totalShift, maxOutputPixels, pairs.first().before.colorSpace());
 }
 
 } // namespace
@@ -332,6 +338,11 @@ QString ScrollContentStream::append(const ScrollContentPair& pair)
     const auto size = pair.before.size();
     if (pair.before.isNull() || pair.after.size() != size
         || (!m_previous.isNull() && m_previous.size() != size)) return QStringLiteral("invalid_geometry");
+    // The compressed payload stores pixels only. Keep a single verified
+    // profile for the session and restore it on replay and final output.
+    if (pair.before.colorSpace() != pair.after.colorSpace()
+        || (!m_previous.isNull() && pair.before.colorSpace() != m_previous.colorSpace()))
+        return QStringLiteral("color_space_changed");
     if (pair.shift <= 0) return QStringLiteral("non_positive_shift");
     if (pair.shift >= size.height() / 2) return QStringLiteral("shift_too_large");
     const qint64 pixels = qint64(size.width()) * size.height();
@@ -385,13 +396,15 @@ ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& can
     if (!m_error.isEmpty()) return {m_error, {}, {}};
     if (m_frames.isEmpty()) return fail("invalid_input");
     const auto size = m_previous.size();
-    const auto unpack = [](const QByteArray& bytes, QSize dimensions) {
+    const auto colorSpace = m_previous.colorSpace();
+    const auto unpack = [&](const QByteArray& bytes, QSize dimensions) {
         const auto raw = qUncompress(bytes);
         if (raw.size() != qint64(dimensions.width()) * dimensions.height() * kBytesPerPixel)
             throw ReplayFailure{"decompression_failed"};
         auto image = QImage(reinterpret_cast<const uchar*>(raw.constData()), dimensions.width(),
                             dimensions.height(), QImage::Format_ARGB32).copy();
         if (image.isNull()) throw ReplayFailure{"allocation_failed"};
+        image.setColorSpace(colorSpace);
         return image;
     };
     // Each after is independently decodable. Keep one for a sequential
@@ -421,7 +434,7 @@ ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& can
         return ScrollContentPair{before, previous, frame.shift};
     };
     try {
-        return render({count(), read}, m_requiredTop, size, m_shift, m_limit);
+        return render({count(), read}, m_requiredTop, size, m_shift, m_limit, colorSpace);
     } catch (const ReplayFailure& error) {
         return fail(error.reason);
     } catch (const std::bad_alloc&) {

@@ -67,7 +67,7 @@ private:
 // exceeding the allocation budget.
 // Each shift must be positive and less than half the viewport height, preserving
 // enough overlap for independent row evidence. Error codes: invalid_input,
-// invalid_geometry, non_positive_shift, shift_too_large, pixel_budget_exceeded,
+// invalid_geometry, color_space_changed, non_positive_shift, shift_too_large, pixel_budget_exceeded,
 // allocation_failed, no_common_content_region, discontinuous_capture,
 // moving_content_outside_crop, endpoint_overlap_changed, insufficient_content_evidence.
 // Failures return a null image.

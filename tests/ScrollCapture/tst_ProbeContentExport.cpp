@@ -48,6 +48,7 @@ class tst_ProbeContentExport : public QObject
     Q_OBJECT
 private slots:
     void automaticRequiresBothEndpoints();
+    void adaptiveStepsRespectViewportAndPosition();
     void webProgressCanVetoButNeverAuthorizeExport();
     void safariRequiresIndependentEvidence();
     void synchronizationRequiresIndependentPositionProgress();
@@ -505,6 +506,40 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
         QVERIFY2(process.readAllStandardError().contains("positive --amount"), qPrintable(process.errorString()));
         QVERIFY(!QFile::exists(directory.filePath("content.png")));
     }
+}
+
+void tst_ProbeContentExport::adaptiveStepsRespectViewportAndPosition()
+{
+    const auto start = [](int height, double distance, const QString& role = QStringLiteral("AXGroup")) {
+        ScrollAreaSnapshot area;
+        area.bounds = QRect(0, 0, 80, height);
+        area.diagnostics.insert("contentsRole", role);
+        area.position.sources << "AXContents" << "AXVerticalScrollBar.AXValue";
+        area.position.offset = 0;
+        area.position.contentHeight = height + distance;
+        area.position.fraction = 0;
+        area.position.atTop = true;
+        area.position.atBottom = false;
+        return area;
+    };
+    QCOMPARE(AutoScrollSession().nextAmount(start(600, 900)), 64);
+    QCOMPARE(AutoScrollSession().nextAmount(start(600, 900), true), 128);
+    QCOMPARE(AutoScrollSession().nextAmount(start(600, 900, "AXOutline"), true), 38);
+    QCOMPARE(AutoScrollSession().nextAmount(start(180, 900), true), 60);
+    QCOMPARE(AutoScrollSession().nextAmount(start(600, 143), true), 143);
+    QCOMPARE(AutoScrollSession().nextAmount(start(384, 143), true), 128);
+    QCOMPARE(AutoScrollSession().nextAmount(start(600, 70.5), true), 71);
+    AutoScrollSession session;
+    auto area = start(600, 198);
+    QCOMPARE(session.nextAmount(area, true), 128);
+    area.position.atTop = false;
+    area.position.offset = 128;
+    area.position.fraction = 128.0 / 198;
+    const auto doc = frame(0).scaled(80, 728);
+    const auto first = doc.copy(0, 0, 80, 600);
+    const auto second = doc.copy(0, 128, 80, 600);
+    session.accept({ScrollContentPair{first, second, 128}, {}, false}, area, 1);
+    QCOMPARE(session.nextAmount(area, true), 70);
 }
 
 void tst_ProbeContentExport::automaticRequiresBothEndpoints()

@@ -250,4 +250,44 @@ QPixmap captureScreenSnapshot(QScreen* screen)
     return screen->grabWindow(0);
 }
 
+QImage captureScreenRegionSnapshot(QScreen* screen, const QRect& bounds)
+{
+    if (!screen || bounds.isEmpty() || !screen->geometry().contains(bounds)) return {};
+    const auto geometry = screen->geometry();
+    const QRect local = bounds.translated(-geometry.topLeft());
+    const auto pixels = [&](double scale) {
+        return QRect(qRound(local.x() * scale), qRound(local.y() * scale),
+                     qRound(local.width() * scale), qRound(local.height() * scale));
+    };
+#ifdef Q_OS_MACOS
+    // Crop before allocating a full-size Qt bitmap and pixmap. Use the
+    // actual capture dimensions, including on scaled Retina displays.
+    if (const auto display = displayIdForScreen(screen)) {
+        if (auto full = CGDisplayCreateImage(*display)) {
+            const double scale = double(CGImageGetWidth(full)) / geometry.width();
+            const QRect rect = pixels(scale);
+            auto part = CGImageCreateWithImageInRect(full, CGRectMake(rect.x(), rect.y(),
+                                                                      rect.width(), rect.height()));
+            CGImageRelease(full);
+            if (part) {
+                auto image = createQImageFromCGImage(part, display);
+                CGImageRelease(part);
+                if (!image.isNull() && image.size() == rect.size()) {
+                    image.setDevicePixelRatio(scale);
+                    return image;
+                }
+            }
+        }
+    }
+#endif
+    const auto full = captureScreenSnapshot(screen);
+    if (full.isNull()) return {};
+    const double scale = double(full.width()) / geometry.width();
+    const QRect rect = pixels(scale);
+    if (!full.rect().contains(rect)) return {};
+    auto image = full.copy(rect).toImage();
+    image.setDevicePixelRatio(scale);
+    return image;
+}
+
 } // namespace snaptray::capture

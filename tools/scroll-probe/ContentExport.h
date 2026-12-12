@@ -57,7 +57,7 @@ class AutoScrollSession
 {
 public:
     explicit AutoScrollSession(bool safariExperiment = false) : m_safari(safariExperiment) {}
-    int nextAmount(const ScrollAreaSnapshot& before);
+    int nextAmount(const ScrollAreaSnapshot& before, bool adaptive = false);
     void accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale);
     bool stopped() const { return !m_error.isEmpty() || m_bottom; }
     QJsonObject finish(const QString& path, const std::function<bool()>& cancelled,

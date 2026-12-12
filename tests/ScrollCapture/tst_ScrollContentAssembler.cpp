@@ -1,5 +1,6 @@
 #include "scrollcapture/ScrollContentAssembler.h"
 #include <QtTest>
+#include <QColorSpace>
 
 using namespace snaptray::scrollcapture;
 
@@ -41,6 +42,7 @@ class tst_ScrollContentAssembler : public QObject
     Q_OBJECT
 private slots:
     void incrementalBoundedReplay();
+    void preservesAndChecksColorSpace();
     void exportsExactContentAcrossStickyTransition();
     void variableShiftsPreserveEveryRow();
     void rejectsDiscontinuousSession();
@@ -385,6 +387,24 @@ void tst_ScrollContentAssembler::incrementalBoundedReplay()
     QCOMPARE(broken.add(pairs.first()), QString());
     QCOMPARE(broken.add(pairs.last()), QStringLiteral("no_common_content_region"));
     QVERIFY(!broken.finish().ok());
+}
+
+void tst_ScrollContentAssembler::preservesAndChecksColorSpace()
+{
+    auto doc = document();
+    doc.setColorSpace(QColorSpace::DisplayP3);
+    auto first = doc.copy(0, 0, kWidth, kHeight);
+    auto next = doc.copy(0, 30, kWidth, kHeight);
+    const ScrollContentPair pair{first, next, 30};
+    ScrollContentStream stream;
+    QCOMPARE(stream.add(pair), QString());
+    const auto expected = doc.copy(0, 0, kWidth, kHeight + 30);
+    QCOMPARE(stream.finish().image, expected);
+    QCOMPARE(assembleScrollContent({pair}).image, expected);
+    next.setColorSpace(QColorSpace::SRgb);
+    QCOMPARE(stream.add({next, next, 30}), QStringLiteral("color_space_changed"));
+    QVERIFY(!stream.finish().ok());
+    QCOMPARE(assembleScrollContent({{first, next, 30}}).error, QStringLiteral("color_space_changed"));
 }
 
 QTEST_GUILESS_MAIN(tst_ScrollContentAssembler)

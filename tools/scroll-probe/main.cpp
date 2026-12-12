@@ -54,7 +54,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 13;
+constexpr int kSchemaVersion = 14;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -85,6 +85,7 @@ struct ProbeOptions {
     QString framesDirectory;
     bool measure = false;
     bool automatic = false;
+    bool adaptive = false;
     bool safariExperiment = false;
     int level = 0;
     int delaySeconds = kDefaultDelaySeconds;
@@ -235,16 +236,8 @@ Frame captureArea(const QRect& bounds)
     if (!screen) {
         return {};
     }
-    const QRect geometry = screen->geometry();
-    const QPixmap shot = snaptray::capture::captureScreenSnapshot(screen);
-    if (shot.isNull() || geometry.isEmpty()) {
-        return {};
-    }
-    const double scale = static_cast<double>(shot.width()) / geometry.width();
-    const QRect local = bounds.intersected(geometry).translated(-geometry.topLeft());
-    const QRect device(qRound(local.x() * scale), qRound(local.y() * scale),
-                       qRound(local.width() * scale), qRound(local.height() * scale));
-    return {shot.copy(device).toImage(), scale};
+    const auto image = snaptray::capture::captureScreenRegionSnapshot(screen, bounds);
+    return {image, image.devicePixelRatio()};
 }
 
 std::optional<QPoint> captureParkingPoint(const QRect& bounds)
@@ -714,6 +707,7 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
     if (options.automatic) {
         phase.remove("amount");
         phase.insert("automatic", true);
+        phase.insert("adaptiveStep", options.adaptive);
         phase.insert("stepLimit", options.repeats);
     }
     std::vector<int> shifts;
@@ -728,7 +722,7 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
         const ScrollAreaSnapshot before = probeSnapshot(area, options);
         ProbeOptions step = options;
         if (options.automatic) {
-            step.amount = automatic.nextAmount(before);
+            step.amount = automatic.nextAmount(before, options.adaptive);
             if (!step.amount) break;
         }
         const std::optional<bool> atEnd = towardBottom ? before.position.atBottom : before.position.atTop;
@@ -1130,6 +1124,8 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption adaptive(QStringLiteral("adaptive-step"),
+        QStringLiteral("Choose bounded step sizes from viewport and remaining travel in automatic mode."));
     const QCommandLineOption safariExperiment(QStringLiteral("safari-experiment"),
         QStringLiteral("Require Safari web origin, scrollbar and visual corroboration with --auto-capture."));
     const QCommandLineOption automatic(QStringLiteral("auto-capture"),
@@ -1165,7 +1161,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1205,6 +1201,11 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
             err() << "unsupported --scroll method; available: " << methodNames.join(QStringLiteral(", ")) << '\n';
             return std::nullopt;
         }
+    }
+    options.adaptive = parser.isSet(adaptive);
+    if (options.adaptive && !parser.isSet(automatic)) {
+        err() << "--adaptive-step requires --auto-capture\n";
+        return std::nullopt;
     }
     options.safariExperiment = parser.isSet(safariExperiment);
     if (options.safariExperiment && !parser.isSet(automatic)) {
