@@ -20,6 +20,9 @@ struct ContentRepeat {
 QString webPositionConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
                             const ShiftEstimate& visual);
 
+QJsonObject webPositionEvidence(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                                const ShiftEstimate& visual, double scale);
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx);
 
 QString positionSyncUnavailableReason(bool settled, bool hasOffsetBefore, bool hasOffsetAfter,

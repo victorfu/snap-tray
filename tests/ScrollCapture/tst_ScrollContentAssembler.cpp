@@ -47,6 +47,7 @@ private slots:
     void excludesScrollbarThatChangesBetweenPairs();
     void rejectsCroppingScrollingTextAroundAnOcclusion();
     void widensOverlapWithoutMovingSeam();
+    void raisedSeamRequiresExactEndpoints();
     void rejectsDroppedRepeatingIcons();
     void rejectsInvalidOrBlankInput();
     void rejectsRepeatingContentWithoutUniqueEvidence();
@@ -126,6 +127,13 @@ void tst_ScrollContentAssembler::excludesScrollbarThatChangesBetweenPairs()
     }
     const auto result = assembleScrollContent({{first, settled, 30}, {next, last, 30}});
     QVERIFY2(result.ok(), qPrintable(result.error));
+    ScrollContentStream stream;
+    QCOMPARE(stream.add({first, settled, 30}), QString());
+    QCOMPARE(stream.add({next, last, 30}), QString());
+    const auto replay = stream.finish();
+    QCOMPARE(replay.contentRect, result.contentRect);
+    QCOMPARE(replay.image, result.image);
+    QCOMPARE(stream.finish().image, result.image);
     QCOMPARE(result.contentRect, QRect(0, 0, scrollbar, kHeight));
     QCOMPARE(result.image.copy(0, 0, scrollbar, kHeight + 60), doc.copy(0, 0, scrollbar, kHeight + 60));
 }
@@ -164,6 +172,33 @@ void tst_ScrollContentAssembler::widensOverlapWithoutMovingSeam()
     QVERIFY2(result.ok(), qPrintable(result.error));
     QCOMPARE(result.contentRect, QRect(0, 46, kWidth, kHeight - 46));
     QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 90));
+}
+
+void tst_ScrollContentAssembler::raisedSeamRequiresExactEndpoints()
+{
+    const auto doc = document();
+    const auto run = [&](int changedIndex) {
+        ScrollContentStream stream;
+        auto before = doc.copy(0, 0, kWidth, kHeight);
+        for (int i = 1; i <= 10; ++i) {
+            auto after = doc.copy(0, i * 30, kWidth, kHeight);
+            if (i == changedIndex) after.setPixel(19, 140, qRgb(255, 255, 255));
+            const auto error = stream.add({before, after, 30});
+            if (!error.isEmpty()) return ScrollContentResult{error, {}, {}};
+            before = after;
+        }
+        return stream.finish();
+    };
+    // A transient edge change well outside the two endpoint views can
+    // be avoided by moving the seam up. Check every pixel including the tail.
+    const auto result = run(4);
+    QVERIFY2(result.ok(), qPrintable(result.error));
+    QCOMPARE(result.contentRect, QRect(0, 0, kWidth, 140));
+    QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 300));
+    const auto nearEnd = run(9);
+    QCOMPARE(nearEnd.error, QStringLiteral("endpoint_overlap_changed"));
+    QVERIFY(nearEnd.image.isNull());
+    QVERIFY(!run(1).ok());
 }
 
 void tst_ScrollContentAssembler::rejectsDroppedRepeatingIcons()

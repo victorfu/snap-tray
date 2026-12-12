@@ -54,7 +54,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 11;
+constexpr int kSchemaVersion = 12;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -524,7 +524,12 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         const auto frame = QStringLiteral("contentsFrame");
         json.insert(QStringLiteral("webFrameBefore"), before.diagnostics.value(frame));
         json.insert(QStringLiteral("webFrameAfter"), after.diagnostics.value(frame));
+        const auto evidence = webPositionEvidence(before, after, contentShift, start.scale);
+        json.insert(QStringLiteral("webPositionEvidence"), evidence);
         outcome.targetConflict = webPositionConflict(before, after, contentShift);
+        const auto status = evidence.value("status").toString();
+        if (status == "fraction_disagrees" || status == "image_disagrees")
+            outcome.targetConflict = QStringLiteral("web_") + status;
         if (!outcome.targetConflict.isEmpty())
             json.insert(QStringLiteral("targetConflict"), outcome.targetConflict);
     }

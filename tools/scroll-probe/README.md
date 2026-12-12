@@ -234,9 +234,13 @@ a crop when repeatedly measured motion in discarded columns follows the same
 displacement as the retained body. Repeated rows can veto a crop even when
 only the last step breaks their periodicity. They cannot establish a shift.
 If the largest rectangle would lose moving columns, a wider exact overlap
-may be used at the same bottom edge. It must retain the original columns,
-pass the original first-pair overlap check across the expanded width, and
-pass the discarded-column checks at both heights. `contentExport.viewportPx`
+is sought at the same bottom edge first. If none exists, the assembler
+can keep the top edge and raise the seam. Both searches must retain all
+original columns and pass the first-pair and discarded-column checks at
+both heights. A raised seam preserves the full initial prefix and takes
+the remaining tail once from the last frame. All observations overlapping
+either endpoint body must match that endpoint exactly. The final live
+image check includes the tail. A disagreement rejects the export. `contentExport.viewportPx`
 is the common content rectangle in physical pixels relative to the captured
 viewport; its x/width are the columns appended after the first frame.
 `contentExport.stats` uses the independently measured displacements of the exported pairs, so
@@ -322,8 +326,11 @@ these checks on the observed content, not certification of the source
 application's boundaries or support for arbitrary pages.
 
 The incremental assembler accumulates pixel constraints while capturing.
-It retains compressed ARGB pairs for final crop validation, the last frame
-and a constraint map. Their payload (`retainedBytes`) is capped at 256 MiB.
+It retains compressed ARGB after-frames and exact patches for each before-frame.
+The first before-frame is stored in full. Later patches cover every pixel
+that changed since the previous after-frame. Identical frames need no patch.
+The compressed data, last frame and constraint map together
+(`retainedBytes`) are capped at 256 MiB.
 Scratch images, the separately capped 64 Mi-pixel output, Qt and capture
 buffers also contribute to RSS. No disk spool is used. Explicit
 `--frames-dir` still saves raw captures. Fixed-repeat segment export keeps
@@ -343,6 +350,7 @@ its original uncompressed frame cap.
 | 9 | Adds `contentShift`, `apiShiftErrorPx`, cursor parking information and bounded late-frame settling. Whole-viewport and content displacement retain separate acceptance criteria. |
 | 10 | AXWebArea frame diagnostics and early stop on conflicting target evidence. |
 | 11 | Optional macOS automatic session with per-step amounts, verified completion and retained payload size. |
+| 12 | Adds diagnostic web frame and scrollbar consistency checks via `webPositionEvidence`. |
 
 ## Record fields
 
@@ -389,7 +397,11 @@ role or bounds, a change in reported web height, or fraction progress that
 contradicts visual motion sets `targetConflict`. The phase records the
 zero-based repeat in `stoppedOnTargetConflict` and sends no further wheel
 input. A delayed fraction may also trigger this conservative stop. Direction
-agreement never authorizes export.
+agreement never authorizes export. `webPositionEvidence` compares the
+observed web origin with the scrollbar fraction times the apparent scroll
+range at both ends, and the origin delta with the independent visual shift.
+Disagreement over half a physical pixel stops injection. `consistent` is
+diagnostic only and cannot supply the absolute offset required by export.
 
 On macOS, an `AXWebArea` frame is not treated as document geometry. Chrome can report the
 viewport frame even for a long page. Without independent scroll-bar data, its position and

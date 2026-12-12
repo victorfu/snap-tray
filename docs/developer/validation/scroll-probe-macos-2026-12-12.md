@@ -79,3 +79,32 @@ Local evidence is in `build/mac265/phase3/`. Timings below include the probe pro
 - **Finder, 80 files** (`files80`) exported 1330 × 3285 after 29 × 76 px and a clipped 42 px final step, p95 150 ms. Raw equivalent 331,968,000 bytes, retained 33,939,388 bytes, peak RSS 498,991,104 bytes, total 26.74 s. All 80 visible IDs were in order. All captured body pixels matched within the run. The original phase 1 export at a different stride still differs at 1,934 body pixels, maximum channel delta 2.
 
 The 10 records in `measurements.jsonl` cover 165 injections and 330 raw images, including rejected sequences and three preflight stops with zero inputs. See `proof.log`, `compare.log`, `SHA256SUMS`, the individual timing logs and `test-final.log`. The interrupted run is separate. The experiment confirms that the previous raw retention limit can be exceeded without relaxing overlap checks. Neither output success nor a low settle p95 guarantees low wall time or low process RSS. Further work should address sparse final pages, cross-run differences and replay cost before product integration.
+
+## Follow-up to 6807be72 (schema 12)
+
+### Four-page document
+
+All runs used the same 200-line PDF, 2×, continuous 64 pt steps, automatic scrollbars and Preview 11.0. Width and height below describe the AX viewport in points. The different window sizes were controlled test inputs. Automatic capture does not resize a user's window.
+
+- The previous 890 × 588 and 890 × 908 recordings remain rejected. In both, interior discrepancies were concentrated at device x=262, exactly at the left AX content edge. This observation does not identify the underlying rendering mechanism.
+- At 960 × 588 (`optimized`), replay still lacked unique row evidence. At 960 × 908 (`four`), the new endpoint check found a discrepancy and refused to export.
+- At 960 × 716 (`small`), the original area-maximizing crop started at x=341 and discarded moving columns. With the bottom fixed, no sufficiently tall exact wider candidate was available. The new search preserves the original top, checks the wider overlap (19,6,1882,1053), preserves the original full-width prefix and appends 370 trailing rows from the final frame. Every observation of the two endpoint bodies must agree exactly. A synthetic variant moving the same obstruction into an endpoint is rejected. All original match thresholds, side-strip checks and output limits remain in force.
+- The same `small` frames went from rejection to a 1920 × 6421 replay output. OCR nearest-text comparison found source lines 001–200 in order. A separate 960 × 908 capture (`four`) matched the replay at its own measured AX offsets throughout x=[348,1572), covering 6,412 rows. At 890 pt width, 235,596 aligned pixels differed by up to 8 channel values in the top, page gaps and bottom edge. No difference tolerance is applied in assembly.
+
+### Resource use
+
+For an isolated storage comparison, two optimized replay binaries processed eight saved sequences in alternating order three times each. Median wall time including input PNG decoding fell from 14.28 to 9.65 s. Median maximum RSS fell from 229,376,000 to 164,642,816 bytes. The comparison isolates exact patch storage before the subsequent raised-seam change. It does not estimate interactive latency. The final implementation kept all four successful output pixel SHA-256 values and all four rejection causes in that set. The new four-page fixture is separate.
+
+Each after-frame remains independently decodable. Only the changed bounding rectangle of a subsequent before-frame is compressed. Inter-pair mismatch constraints still use the original frames. The cached previous image is optional for replay and a restarted pass can read the preceding after-frame directly.
+
+### Safari
+
+Schema 12 checks the AX web frame origin against both fraction-derived positions and the independent visual displacement. It never promotes these observations to a platform offset. A discrepancy over half a physical pixel stops further input. Fixed-height HTML gave 10/10 consistent steps (DOM 720 pt, p95 159 ms), sticky-header HTML 4/4 (DOM 288 pt, p95 135 ms). Nested scrolling stopped after one input with the inner DOM at 72 pt and outer at zero. Changing height also stopped after one input. All four exports were rejected. The results are limited to local fixtures.
+
+Local evidence is in `build/mac265/phase4/`, including `original.results`, `replay.results`, `old.hash`, `final.hash`, raw PNG pairs, JSON records and page title logs. No product UI or capability change.
+
+### Live export and limitations
+
+The first updated run (`final`) timed out at pair 38 with two settle samples averaging 735 ms per capture. No partial PNG was written. The retry (`repeat`) used the same 960 × 716 pt viewport and unchanged timeout. All 39 steps were 128 physical pixels, SD 0, p95 144 ms. It exported 1920 × 6421 with 57,860,903 bytes retained, peak RSS 418,250,752 bytes and wall time 96.82 s including raw PNG saving. OCR matched all 200 source lines in order. Its body matched the different-height reference across 6,412 rows. Compared with `small-replay.png`, the output differed at 368 pixels outside the common columns and zero within them. This validates the fixture only. The source rendering at other widths, settle timeout and high end-to-end cost still block broad support.
+
+The nine phase 4 records total 209 inputs, 208 strict settles, and 418 lossless before/after captures. See `repeat.png`, `small-replay.png`, `measurements.jsonl`, `proof.log`, `SHA256SUMS` and `checktests.log`. Entries comparing different widths in `proof.log` count repeated observations, while the 235,596 count above uses unique output coordinates.

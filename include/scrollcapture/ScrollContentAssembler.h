@@ -39,7 +39,10 @@ public:
 
 private:
     struct PackedPair {
-        QByteArray before;
+        // Rebuild before from the preceding after and this exact patch.
+        // An empty rectangle denotes identical frames, not missing evidence.
+        QRect patchRect;
+        QByteArray patch;
         QByteArray after;
         int shift;
     };
@@ -66,7 +69,8 @@ private:
 // enough overlap for independent row evidence. Error codes: invalid_input,
 // invalid_geometry, non_positive_shift, shift_too_large, pixel_budget_exceeded,
 // allocation_failed, no_common_content_region, discontinuous_capture,
-// moving_content_outside_crop, insufficient_content_evidence. Failures return a null image.
+// moving_content_outside_crop, endpoint_overlap_changed, insufficient_content_evidence.
+// Failures return a null image.
 ScrollContentResult assembleScrollContent(const QVector<ScrollContentPair>& pairs,
                                          qint64 maxOutputPixels = kDefaultMaxScrollContentPixels);
 

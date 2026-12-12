@@ -32,6 +32,50 @@ QString webPositionConflict(const ScrollAreaSnapshot& before, const ScrollAreaSn
     return {};
 }
 
+// Diagnostic only: an AXWebArea may describe the viewport itself. Never
+// synthesize a platform offset or use this calculation as a shift prior.
+QJsonObject webPositionEvidence(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                                const ShiftEstimate& visual, double scale)
+{
+    QJsonObject result;
+    const auto report = [&](const QString& status) {
+        result.insert("status", status);
+        return result;
+    };
+    const auto conflict = webPositionConflict(before, after, visual);
+    if (!conflict.isEmpty()) return report(conflict);
+    if (before.diagnostics.value("contentsRole") != QStringLiteral("AXWebArea")
+        || !before.position.fraction || !after.position.fraction
+        || visual.status != ShiftEstimate::Status::Found || visual.shift == 0
+        || !std::isfinite(scale) || scale <= 0 || before.bounds.isEmpty())
+        return report(QStringLiteral("unavailable"));
+
+    const auto first = before.diagnostics.value("contentsFrame").toObject();
+    const auto last = after.diagnostics.value("contentsFrame").toObject();
+    if (!first.value("height").isDouble() || !first.value("y").isDouble() || !last.value("y").isDouble()
+        || first.value("width") != last.value("width") || first.value("x") != last.value("x"))
+        return report(QStringLiteral("geometry_unavailable"));
+    const double range = first.value("height").toDouble() - before.bounds.height();
+    if (range <= 0) return report(QStringLiteral("viewport_only"));
+    const double start = before.bounds.y() - first.value("y").toDouble();
+    const double end = after.bounds.y() - last.value("y").toDouble();
+    const double startError = (start - range * *before.position.fraction) * scale;
+    const double endError = (end - range * *after.position.fraction) * scale;
+    const double shiftError = (end - start) * scale - visual.shift;
+    result.insert("startPt", start);
+    result.insert("endPt", end);
+    result.insert("rangePt", range);
+    result.insert("fractionErrorBeforePx", startError);
+    result.insert("fractionErrorAfterPx", endError);
+    result.insert("visualErrorPx", shiftError);
+    constexpr double kHalfPixel = 0.5;
+    if (start < 0 || start > range || end < 0 || end > range
+        || std::abs(startError) > kHalfPixel || std::abs(endError) > kHalfPixel)
+        return report(QStringLiteral("fraction_disagrees"));
+    if (std::abs(shiftError) > kHalfPixel) return report(QStringLiteral("image_disagrees"));
+    return report(QStringLiteral("consistent"));
+}
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx)
 {
     if (!std::isfinite(offsetDeltaPx)) return false;
@@ -231,7 +275,8 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     // After replay, the same viewport must still show the last verified body.
     // The initial frame prefix and discarded chrome are outside this check.
     const auto last = capture(m_last.bounds);
-    const QRect body = assembled.contentRect;
+    QRect body = assembled.contentRect;
+    body.setBottom(assembled.image.height() - int(m_shift) - 1);
     const auto actual = last.copy(body).convertToFormat(QImage::Format_ARGB32);
     const auto expected = assembled.image.copy(body.translated(0, int(m_shift)));
     if (last.size() != QSize(qRound(m_last.bounds.width() * m_scale), qRound(m_last.bounds.height() * m_scale))

@@ -85,6 +85,21 @@ void tst_ProbeContentExport::webProgressCanVetoButNeverAuthorizeExport()
     QCOMPARE(positionSyncUnavailableReason(true, start.position.offset.has_value(),
                                             end.position.offset.has_value(), visual),
              QStringLiteral("position_missing_offset_before"));
+    start.bounds = end.bounds = QRect(10, 100, 890, 510);
+    start.diagnostics.insert("contentsFrame", QJsonObject{{"height", 1230}, {"y", -44}});
+    end.diagnostics.insert("contentsFrame", QJsonObject{{"height", 1230}, {"y", -116}});
+    const auto status = [&] { return webPositionEvidence(start, end, visual, 2)["status"].toString(); };
+    QCOMPARE(status(), QStringLiteral("consistent"));
+    QVERIFY(!end.position.offset);
+    ++visual.shift;
+    QCOMPARE(status(), QStringLiteral("image_disagrees"));
+    --visual.shift;
+    end.position.fraction = 0.21;
+    QCOMPARE(status(), QStringLiteral("fraction_disagrees"));
+    end.position.fraction = 0.3;
+    start.diagnostics.insert("contentsFrame", QJsonObject{{"height", 510}, {"y", 100}});
+    end.diagnostics = start.diagnostics;
+    QCOMPARE(status(), QStringLiteral("viewport_only"));
     end.diagnostics.insert("contentsFrame", QJsonObject{{"height", 1430}});
     QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_height_changed"));
     end.diagnostics.remove("contentsRole");
