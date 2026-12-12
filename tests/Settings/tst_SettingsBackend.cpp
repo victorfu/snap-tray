@@ -5,6 +5,7 @@
 #include "AutoLaunchManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "qml/SettingsBackend.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "platform/PlatformCapabilities.h"
 #include "settings/AutoLaunchSettingsManager.h"
 #include "settings/RecordingSettingsManager.h"
@@ -338,26 +339,25 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
 {
     auto settings = SnapTray::getSettings();
     SettingsBackend backend;
-    // Color Dot is the default companion.
-    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
 
     QSignalSpy styleChangedSpy(&backend, &SettingsBackend::cursorCompanionStyleChanged);
     QSignalSpy magnifierChangedSpy(&backend, &SettingsBackend::magnifierEnabledChanged);
 
-    backend.setCursorCompanionStyle(4);
+    backend.setCursorCompanionStyle(0);
 
-    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QCOMPARE(backend.magnifierEnabled(), false);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
     QCOMPARE(styleChangedSpy.count(), 0);
     QCOMPARE(magnifierChangedSpy.count(), 0);
 
-    backend.setCursorCompanionStyle(0);
+    backend.setCursorCompanionStyle(4);
 
-    QCOMPARE(backend.cursorCompanionStyle(), 0);
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
     QCOMPARE(backend.magnifierEnabled(), false);
-    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 0);
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
     QCOMPARE(styleChangedSpy.count(), 1);
     QCOMPARE(magnifierChangedSpy.count(), 0);
 
@@ -396,7 +396,15 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     // Values past the last style clamp to it.
     backend.setCursorCompanionStyle(5);
     QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
+             RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
     QCOMPARE(styleChangedSpy.count(), 5);
+
+    backend.resetSetting("cursorCompanionStyle");
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
+    QCOMPARE(RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
+             RegionCaptureSettingsManager::CursorCompanionStyle::None);
+    QCOMPARE(styleChangedSpy.count(), 6);
 }
 
 void tst_SettingsBackend::testFullScreenCaptureAction_RoundTripPersistsAndSignals()

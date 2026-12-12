@@ -14,8 +14,8 @@
 #include "region/RegionToolbarHandler.h"
 #include "region/RegionSettingsHelper.h"
 #include "region/RegionExportManager.h"
-#include "region/CursorColorDotPainter.h"
 #include "region/MagnifierOverlay.h"
+#include "region/SmartFocus.h"
 #include "region/CapturePerfRecorder.h"
 #include "region/StaticCaptureBackgroundWindow.h"
 #include "region/CaptureChromeWindow.h"
@@ -177,7 +177,6 @@ constexpr int kInitialCursorBootstrapIntervalMs = 16;
 constexpr int kInitialCursorBootstrapDurationMs = 160;
 constexpr int kAnnotationInteractionVisualMargin = 52;
 constexpr int kWindowHighlightRepaintPadding = 2;
-SelectionDirtyRegionPlanner g_cursorCompanionDirtyRegionPlanner;
 
 QRect paddedWindowHighlightVisualRect(RegionPainter* painter, const QRect& windowRect)
 {
@@ -259,8 +258,8 @@ RegionSelector::RegionSelector(QWidget* parent)
                 newState == SelectionStateManager::State::Complete &&
                 (m_lastSelectionState == SelectionStateManager::State::Selecting ||
                  (m_lastSelectionState == SelectionStateManager::State::None &&
-                  m_inputState.hasDetectedWindow &&
-                  m_inputState.highlightedWindowRect.isValid())) &&
+                  (m_inputHandler->hasPendingFocusClick() ||
+                   (m_inputState.hasDetectedWindow && m_inputState.highlightedWindowRect.isValid())))) &&
                 !m_quickPinMode &&
                 !m_exportInProgress &&
                 m_captureChromeWindow;
@@ -641,16 +640,21 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(qApp, &QGuiApplication::screenRemoved,
         this, &RegionSelector::onScreenRemoved);
 
+    m_focusTimer = new QTimer(this);
+    m_focusTimer->setSingleShot(true);
+    m_focusTimer->setInterval(SmartFocus::kDwellMs);
+    connect(m_focusTimer, &QTimer::timeout, this, [this] {
+        if (!m_focusAnchor || m_isClosing || !smartFocusEnabled() ||
+            m_selectionManager->hasActiveSelection() || !shouldShowCursorCompanion()) return;
+        resolveFocusLevels(m_inputState.currentPoint);
+        syncMagnifierOverlay();
+    });
+
     // Initialize magnifier panel component
     m_magnifierPanel = new MagnifierPanel(this);
     m_magnifierOverlay = std::make_unique<MagnifierOverlay>(m_magnifierPanel);
-    connect(m_magnifierOverlay.get(), &MagnifierOverlay::companionRepaintRequested, this,
-            [this]() {
-                // Only the host copy needs this; the overlay repaints itself.
-                if (m_hostFallbackCursorCompanionRect.isValid()) {
-                    requestCaptureSceneUpdate(hostFallbackCursorCompanionRegion());
-                }
-            });
+    connect(m_magnifierOverlay.get(), &MagnifierOverlay::companionRepaintRequested,
+            this, &RegionSelector::syncMagnifierOverlay);
 #ifdef Q_OS_WIN
     m_staticCaptureBackgroundWindow = std::make_unique<StaticCaptureBackgroundWindow>();
     m_captureChromeWindow = std::make_unique<CaptureChromeWindow>();
@@ -811,6 +815,7 @@ RegionSelector::RegionSelector(QWidget* parent)
         this, [this](int buttonId) { handleToolbarClick(static_cast<ToolId>(buttonId)); });
     connect(m_inputHandler, &RegionInputHandler::windowDetectionRequested,
         this, [this](const QPoint& localPos) {
+            if (smartFocusEnabled() && focusContains(localPos)) return;
             if (m_traceProbe) {
                 m_traceProbe->windowDetectionRequests.append(localPos);
             }
@@ -1279,6 +1284,7 @@ void RegionSelector::applyCaptureContext(const SelectorCaptureContext& context)
     }
     m_backgroundPixmap = context.backgroundPixmap;
     m_inputHandler->setBoundarySnapSource(m_backgroundPixmap.toImage(), normalizedDpr);
+    resetFocusLevels();
     m_inputHandler->setBoundarySnapAllowed(!m_historyReplayActive);
     m_devicePixelRatio = normalizedDpr;
     m_sharedSourcePixmap = context.sharedSourcePixmap
@@ -1319,11 +1325,7 @@ void RegionSelector::refreshMagnifierContext(const QPoint& cursorPos,
     const qreal normalizedDpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
     m_magnifierPanel->setDevicePixelRatio(normalizedDpr);
     m_magnifierPanel->invalidateCache();
-    // Color Dot samples the same cached background image as the magnifier.
-    const bool shouldPreWarmMagnifier =
-        preWarmCache &&
-        (m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier ||
-         m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+    const bool shouldPreWarmMagnifier = preWarmCache && m_magnifierEnabled;
     if (shouldPreWarmMagnifier && !backgroundPixmap.isNull()) {
         m_magnifierPanel->preWarmCache(cursorPos, backgroundPixmap);
     }
@@ -1894,18 +1896,11 @@ void RegionSelector::syncMagnifierEnabledFromSettings()
     m_cursorCompanionStyle =
         RegionCaptureSettingsManager::instance().cursorCompanionStyle();
     m_magnifierEnabled =
-        m_cursorCompanionStyle ==
-        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
+        m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
     if (m_shortcutHintsOverlay) {
-        // Both color companions support Shift (RGB/HEX) and C (copy color).
-        m_shortcutHintsOverlay->setMagnifierEnabled(m_magnifierEnabled || isColorDotCompanion());
+        m_shortcutHintsOverlay->setMagnifierEnabled(m_magnifierEnabled);
+        m_shortcutHintsOverlay->setSmartFocusEnabled(smartFocusEnabled());
     }
-}
-
-bool RegionSelector::isColorDotCompanion() const
-{
-    return m_cursorCompanionStyle ==
-        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot;
 }
 
 bool RegionSelector::isSelectionComplete() const
@@ -2580,7 +2575,7 @@ void RegionSelector::paintSelectorScene(QPainter& painter, const QRegion& dirtyR
     painter.setRenderHint(QPainter::Antialiasing);
 
     // Update painter state before painting
-    m_painter->setHighlightedWindowRect(m_inputState.highlightedWindowRect);
+    m_painter->setHighlightedWindowRect(smartFocusEnabled() ? QRect() : m_inputState.highlightedWindowRect);
     m_painter->setCornerRadius(m_cornerRadius);
     m_painter->setShowSubToolbar(m_inputState.showSubToolbar);
     m_painter->setCurrentTool(static_cast<int>(m_inputState.currentTool));
@@ -2885,7 +2880,7 @@ void RegionSelector::syncCaptureChromeWindow()
         this,
         selectionRect,
         m_selectionManager && m_selectionManager->hasActiveSelection(),
-        m_inputState.highlightedWindowRect,
+        smartFocusEnabled() ? QRect() : m_inputState.highlightedWindowRect,
         m_devicePixelRatio,
         m_cornerRadius,
         static_cast<int>(m_inputState.currentTool),
@@ -3083,19 +3078,51 @@ void RegionSelector::syncMagnifierOverlay()
     const bool shouldTrackHostFallback =
         shouldShow &&
         (!requiresOverlay || !m_magnifierOverlay->hasPaintedSinceShow());
+    const bool smartFocus = smartFocusEnabled();
+    if (!shouldShow || !smartFocus || m_selectionManager->hasActiveSelection()) {
+        resetFocusLevels();
+    } else if (!m_inputHandler->hasPendingFocusClick()) {
+        constexpr int kDrift = 4;
+        // Drift only restarts an unresolved dwell. Once focused, movement
+        // inside the visible target must not return to the circular spotlight.
+        const bool restart = currentFocusTarget().isValid()
+            ? !focusContains(companionCursorPos)
+            : !m_focusAnchor || (companionCursorPos - *m_focusAnchor).manhattanLength() > kDrift;
+        if (restart) {
+            resetFocusLevels();
+            m_focusAnchor = companionCursorPos;
+            m_focusTimer->start();
+        }
+    }
     const QRect companionSelectionRect =
-        m_selectionManager && m_selectionManager->hasSelection()
+        m_selectionManager && (smartFocus ? m_selectionManager->hasActiveSelection()
+                                          : m_selectionManager->hasSelection())
             ? m_selectionManager->selectionRect().normalized()
             : QRect();
+    if (m_initialRevealState != InitialRevealState::Revealed) {
+        m_magnifierOverlay->hideOverlay();
+        m_hostFallbackCursorCompanionRect = QRect();
+        m_hostFallbackCursorCompanionRegion = QRegion();
+        return;
+    }
+
+    m_magnifierOverlay->setHintExclusion(smartFocus && m_shortcutHintsVisible
+        ? m_shortcutHintsOverlay->repaintRectForViewport(size()) : QRect());
+    m_magnifierOverlay->syncToHost(
+        this,
+        companionCursorPos,
+        &m_backgroundPixmap,
+        m_cursorCompanionStyle,
+        requiresOverlay,
+        companionSelectionRect,
+        currentFocusTarget(), m_devicePixelRatio);
     const QRegion currentFallbackRegion = shouldTrackHostFallback
-        ? g_cursorCompanionDirtyRegionPlanner.cursorCompanionRegionForCursor(
-            m_cursorCompanionStyle, companionCursorPos, size())
-        : QRegion();
+        ? m_magnifierOverlay->companionRegion() : QRegion();
     const QRect currentFallbackRect = currentFallbackRegion.boundingRect();
     // Rulers keep one region while their marks follow the cursor and selection.
     const bool fallbackContentChanged =
         !currentFallbackRegion.isEmpty() &&
-        (companionCursorPos != m_hostFallbackCursorCompanionPos ||
+        ((!currentFocusTarget().isValid() && companionCursorPos != m_hostFallbackCursorCompanionPos) ||
          companionSelectionRect != m_hostFallbackCursorCompanionSelection);
     if (currentFallbackRect != m_hostFallbackCursorCompanionRect ||
         currentFallbackRegion != m_hostFallbackCursorCompanionRegion ||
@@ -3110,21 +3137,6 @@ void RegionSelector::syncMagnifierOverlay()
     }
     m_hostFallbackCursorCompanionPos = companionCursorPos;
     m_hostFallbackCursorCompanionSelection = companionSelectionRect;
-
-    if (m_initialRevealState != InitialRevealState::Revealed) {
-        m_magnifierOverlay->hideOverlay();
-        m_hostFallbackCursorCompanionRect = QRect();
-        m_hostFallbackCursorCompanionRegion = QRegion();
-        return;
-    }
-
-    m_magnifierOverlay->syncToHost(
-        this,
-        companionCursorPos,
-        &m_backgroundPixmap,
-        m_cursorCompanionStyle,
-        requiresOverlay,
-        companionSelectionRect);
 }
 
 void RegionSelector::positionRegionControlPanel()
@@ -3514,6 +3526,97 @@ void RegionSelector::trackBlockingDialog(SnapTray::QmlDialog* dialog)
     connect(dialog, &QObject::destroyed, this, release);
 }
 
+bool RegionSelector::smartFocusEnabled() const
+{
+    return m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+}
+
+void RegionSelector::resetFocusLevels()
+{
+    m_focusTimer->stop();
+    m_focusAnchor.reset();
+    m_focusLevels.clear();
+    m_focusWindowRegion = {};
+    m_focusLevel = 0;
+    m_focusScroll = 0;
+}
+
+void RegionSelector::resolveFocusLevels(QPoint cursor)
+{
+    m_focusTimer->stop();
+    m_focusAnchor = cursor;
+    m_focusWindowRegion = rect();
+    QRect window;
+    if (m_windowDetector && m_windowDetector->isEnabled() && m_currentScreen) {
+        const auto top = m_windowDetector->detectWindowAt(localToGlobal(cursor),
+                                                          WindowDetector::QueryMode::TopLevelOnly);
+        if (top) {
+            window = globalToLocal(top->bounds);
+            m_focusWindowRegion = m_windowDetector->visibleTopLevelRegion(*top)
+                                      .translated(-localToGlobal(QPoint()));
+        }
+    }
+    const QRect control = m_inputState.hasDetectedWindow ? m_inputState.highlightedWindowRect : QRect();
+    m_focusLevels = SmartFocus::levels(m_inputHandler->boundaryIndex(), m_devicePixelRatio,
+                                       cursor, rect(), control, window);
+    // Never auto-focus a bare desktop. An explicitly chosen screen, however,
+    // stays selected even when zooming in finds no smaller candidates.
+    if (m_focusLevels.size() == 1) m_focusLevels.clear();
+    m_focusLevel = 0;
+}
+
+QRect RegionSelector::currentFocusTarget() const
+{
+    return m_focusLevels.value(m_focusLevel);
+}
+
+bool RegionSelector::focusContains(QPoint cursor) const
+{
+    const QRect target = currentFocusTarget();
+    return target.contains(cursor) && (target == rect() || m_focusWindowRegion.contains(cursor));
+}
+
+bool RegionSelector::stepFocusLevel(QWheelEvent* event)
+{
+    if (!smartFocusEnabled() || m_selectionManager->hasActiveSelection() || m_inputHandler->hasPendingFocusClick() ||
+        event->buttons() != Qt::NoButton || event->modifiers() != Qt::NoModifier ||
+        !shouldShowCursorCompanion() || m_initialRevealState != InitialRevealState::Revealed)
+        return false;
+
+    const bool precise = event->pixelDelta().y() != 0;
+    const int delta = precise ? event->pixelDelta().y() : event->angleDelta().y();
+    if (!delta) return false;
+    const QPoint pos = event->position().toPoint();
+    m_inputState.currentPoint = pos;
+    if (!focusContains(pos)) {
+        m_focusScroll = 0;
+        resolveFocusLevels(pos);
+    }
+    if (m_focusLevels.isEmpty()) return false;
+    constexpr int kTrackpadStep = 40;
+    constexpr int kWheelStep = 120;
+    const int threshold = precise ? kTrackpadStep : kWheelStep;
+    if (event->phase() == Qt::ScrollBegin || (m_focusScroll < 0) != (delta < 0)) m_focusScroll = 0;
+    m_focusScroll += delta;
+    if (qAbs(m_focusScroll) >= threshold) {
+        // A smaller level under the old pointer may no longer contain the
+        // cursor. Rebuild only on explicit zoom-in, retaining the chosen parent.
+        if (m_focusScroll > 0 && m_focusAnchor != pos) {
+            const QRect parent = currentFocusTarget();
+            const auto outer = m_focusLevels.mid(m_focusLevel);
+            updateWindowDetection(pos);
+            resolveFocusLevels(pos);
+            m_focusLevels.removeIf([&](const QRect& r) { return r == parent || !parent.contains(r); });
+            m_focusLevel = m_focusLevels.size();
+            m_focusLevels += outer;
+        }
+        m_focusLevel = qBound(0, m_focusLevel - m_focusScroll / threshold, int(m_focusLevels.size()) - 1);
+        m_focusScroll %= threshold;
+    }
+    syncMagnifierOverlay();
+    return true;
+}
+
 bool RegionSelector::shouldShowCursorCompanion() const
 {
     if (m_cursorCompanionStyle ==
@@ -3537,6 +3640,10 @@ bool RegionSelector::shouldShowCursorCompanion() const
         return false;
     }
 
+    if (smartFocusEnabled() && (m_isClosing || m_ocrInProgress || m_qrCodeInProgress ||
+                                m_selectionManager->hasSelection())) {
+        return false;
+    }
     if (!m_selectionManager || !m_selectionManager->isComplete()) {
         return !m_cursorOverSelectionToolbar;
     }
@@ -4036,7 +4143,13 @@ void RegionSelector::mousePressEvent(QMouseEvent* event)
             m_selectionManager->isComplete();
     }
 
-    m_inputHandler->handleMousePress(event);
+    QRect focusTarget;
+    if (event->button() == Qt::LeftButton && smartFocusEnabled() &&
+        !m_selectionManager->hasActiveSelection() && shouldShowCursorCompanion()) {
+        if (!focusContains(event->pos())) resolveFocusLevels(event->pos());
+        focusTarget = currentFocusTarget();
+    }
+    m_inputHandler->handleMousePress(event, focusTarget);
     m_lastMagnifierRect = m_inputHandler->lastMagnifierRect();
 }
 
@@ -4132,6 +4245,11 @@ void RegionSelector::wheelEvent(QWheelEvent* event)
     }
 
     maybeDismissShortcutHintsAfterSelectionCompleted();
+
+    if (stepFocusLevel(event)) {
+        event->accept();
+        return;
+    }
 
     int delta = event->angleDelta().y();
     if (delta == 0) {
@@ -4319,8 +4437,6 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
             m_magnifierPanel->toggleColorFormat();
             syncMagnifierOverlay();
             update();
-        } else if (isColorDotCompanion() && shouldShowCursorCompanion() && m_magnifierOverlay) {
-            m_magnifierOverlay->toggleColorDotLabelFormat();
         }
     }
     else if (event->key() == Qt::Key_C && m_magnifierEnabled && !m_selectionManager->isComplete()) {
@@ -4336,16 +4452,6 @@ void RegionSelector::keyPressEvent(QKeyEvent* event)
                 .arg(c.blue());
         }
         QGuiApplication::clipboard()->setText(colorText);
-    }
-    else if (event->key() == Qt::Key_C && isColorDotCompanion() &&
-             !m_selectionManager->isComplete()) {
-        // Copy the value the Color Dot shows, in its current format.
-        const QColor color =
-            m_magnifierPanel->sampleColor(m_inputState.currentPoint, m_backgroundPixmap);
-        if (color.isValid() && m_magnifierOverlay) {
-            QGuiApplication::clipboard()->setText(CursorColorDotPainter::clipboardText(
-                color, m_magnifierOverlay->colorDotLabelFormat()));
-        }
     }
     // Drawing order of the selected annotation (#268).
     else if (m_selectionManager->isComplete()
@@ -4431,6 +4537,7 @@ void RegionSelector::closeEvent(QCloseEvent* event)
 
     m_isClosing = true;
     m_inputHandler->setBoundarySnapSource({}, 1.0);
+    resetFocusLevels();
     if (m_markerTextCache) m_markerTextCache->clear();
     if (auto* marker = m_toolManager->handler(ToolId::Marker)) marker->cancelDrawing();
     if (m_colorPickOverlay) {

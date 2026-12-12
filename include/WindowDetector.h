@@ -5,6 +5,7 @@
 
 #include <QObject>
 #include <QRect>
+#include <QRegion>
 #include <QPoint>
 #include <QString>
 #include <QFlags>
@@ -102,6 +103,32 @@ public:
             return {};
         }
         return m_windowCache;
+    }
+
+    // Cache the visible part of a resolved top-level window once per focus.
+    // Use the same front-to-back ordering as detectWindowAt(TopLevelOnly).
+    QRegion visibleTopLevelRegion(const DetectedElement& target) const
+    {
+        QMutexLocker locker(&m_cacheMutex);
+        QRegion visible(target.bounds);
+        bool found = false;
+        for (const auto& candidate : m_windowCache) {
+#ifndef Q_OS_MACOS
+            if (candidate.windowLayer == 1) continue; // child control
+#endif
+            if (candidate.windowId == target.windowId && candidate.bounds == target.bounds) {
+                found = true;
+                continue;
+            }
+#ifdef Q_OS_MACOS
+            if (candidate.windowLayer < target.windowLayer ||
+                (found && candidate.windowLayer == target.windowLayer)) continue;
+#else
+            if (found) break;
+#endif
+            if (candidate.bounds.intersects(target.bounds)) visible -= candidate.bounds;
+        }
+        return found ? visible : QRegion(target.bounds);
     }
 
     // Detection mode control

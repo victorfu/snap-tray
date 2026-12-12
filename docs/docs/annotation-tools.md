@@ -90,7 +90,7 @@ The color comes from the image itself, never from annotations you drew or from S
 
 With an annotation selected, the color applies to it and `Ctrl/Cmd + Z` undoes it. With nothing selected, the color becomes the current color and is remembered for next time, like any color you choose. Screen readers announce the result, for example "Color set to #1A73E8".
 
-`I` works whenever the color palette is shown, except while you type in a text box. Before you select a region, `C` still copies the color code shown by the Magnifier or Color Dot.
+`I` works whenever the color palette is shown, except while you type in a text box. With Magnifier selected, press `C` before selecting a region to copy the pixel color.
 
 ## Putting one annotation above another
 

@@ -148,10 +148,14 @@ private slots:
     void testInitializeForScreen_BeaverStyleDisablesMagnifierMode();
     void testInitializeForScreen_BeaverStyleSkipsMagnifierPrewarm();
     void testInitializeForScreen_MagnifierStylePrewarmsCache();
-    void testColorDotLabelFadesInWhenCursorRests();
+    void testSmartFocusDwellAndDrag();
+    void testSmartFocusGeometry();
+    void testSmartFocusRejectsUncertainEdges();
+    void testSmartFocusIgnoresColorShortcuts();
+    void testSmartFocusSelectionLifecycle();
+    void testSmartFocusKeepsWindowWhileMoving();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
-    void testColorDotStyleSupportsShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
     void testHostFallbackUsesOverlayRenderHints();
     void testInitialRevealTimeoutRevealsReadySelector();
@@ -1955,50 +1959,6 @@ void TestRegionSelectorStyleSync::testBeaverStyleIgnoresShiftAndCopyShortcuts()
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
 }
 
-void TestRegionSelectorStyleSync::testColorDotStyleSupportsShiftAndCopyShortcuts()
-{
-    REQUIRE_ISOLATED_QT_CLIPBOARD();
-    QScreen* screen = QGuiApplication::primaryScreen();
-    if (!screen) {
-        QSKIP("No screens available for RegionSelector Color Dot shortcut test.");
-    }
-
-    auto& settings = RegionCaptureSettingsManager::instance();
-    settings.setCursorCompanionStyle(
-        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
-
-    RegionSelector selector;
-    const QSize size = screen->geometry().size().boundedTo(QSize(320, 240));
-    QPixmap preCapture(size);
-    preCapture.fill(QColor(58, 123, 213));
-    selector.initializeForScreen(screen, preCapture);
-    selector.m_inputState.currentPoint = QPoint(10, 10);
-    // The hints list the Shift and C rows, as for the magnifier.
-    CaptureShortcutHintsOverlay withoutColorRows;
-    withoutColorRows.setMagnifierEnabled(false);
-    QCOMPARE(selector.m_shortcutHintsOverlay->rowCount(), withoutColorRows.rowCount() + 2);
-
-    QCOMPARE(selector.m_magnifierOverlay->colorDotLabelFormat(),
-             CursorColorDotPainter::LabelFormat::Hex);
-    QKeyEvent copyHexEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
-    selector.keyPressEvent(&copyHexEvent);
-    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("#3A7BD5"));
-
-    // Shift switches the label only while the companion is shown.
-    selector.m_magnifierOverlay->toggleColorDotLabelFormat();
-    QCOMPARE(selector.m_magnifierOverlay->colorDotLabelFormat(),
-             CursorColorDotPainter::LabelFormat::Rgb);
-    QKeyEvent copyRgbEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
-    selector.keyPressEvent(&copyRgbEvent);
-    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("rgb(58, 123, 213)"));
-
-    // The magnifier's own format is left alone.
-    QCOMPARE(selector.m_magnifierPanel->showHexColor(), false);
-
-    settings.setCursorCompanionStyle(
-        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
-}
-
 void TestRegionSelectorStyleSync::testInitialRevealTimeoutRevealsReadySelector()
 {
     QScreen* screen = QGuiApplication::primaryScreen();
@@ -2054,41 +2014,239 @@ int main(int argc, char** argv)
     }
     return result;
 }
-void TestRegionSelectorStyleSync::testColorDotLabelFadesInWhenCursorRests()
+namespace {
+const QRect kFocusScreen(0, 0, 640, 480);
+const QRect kFocusWindow(24, 12, 580, 440);
+const QRect kCard(56, 64, 432, 320);
+const QRect kButton(140, 156, 160, 64);
+const QPoint kFocusPoint(184, 180);
+
+QImage focusSource(qreal dpr)
 {
-    using Style = RegionCaptureSettingsManager::CursorCompanionStyle;
+    QImage source(kFocusScreen.size() * dpr, QImage::Format_RGB32);
+    source.fill(Qt::white);
+    QPainter p(&source);
+    p.scale(dpr, dpr);
+    p.fillRect(kCard, Qt::lightGray);
+    p.fillRect(kButton, Qt::darkBlue);
+    return source;
+}
+} // namespace
 
-    QWidget host;
-    host.resize(QSize(320, 240));
-    QPixmap background(host.size());
+void TestRegionSelectorStyleSync::testSmartFocusGeometry()
+{
+    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+        BoundarySnapIndex index;
+        index.setImage(focusSource(dpr));
+        const auto levels = SmartFocus::levels(index, dpr, kFocusPoint, kFocusScreen,
+                                                kButton, kFocusWindow);
+        QCOMPARE(levels, QVector<QRect>({kButton, kCard, kFocusWindow, kFocusScreen}));
+        QCOMPARE(SmartFocus::levels(index, dpr, kFocusPoint, kFocusScreen),
+                 QVector<QRect>({kButton, kCard, kFocusScreen}));
+        QCOMPARE(SmartFocus::levels(index, dpr, QPoint(80, 100), kFocusScreen),
+                 QVector<QRect>({kCard, kFocusScreen}));
+        QCOMPARE(SmartFocus::levels(index, dpr, QPoint(4, 4), kFocusScreen, kButton, kFocusWindow),
+                 QVector<QRect>({kFocusScreen}));
+    }
+}
+
+void TestRegionSelectorStyleSync::testSmartFocusRejectsUncertainEdges()
+{
+    BoundarySnapIndex index;
+    const QPoint cursor(100, 100);
+    QImage source(200, 200, QImage::Format_RGB32);
+    source.fill(Qt::white);
+    index.setImage(source);
+    const QVector<QRect> fallback{source.rect()};
+    QCOMPARE(SmartFocus::levels(index, 1, cursor, source.rect()), fallback);
+    QPainter p(&source);
+    p.fillRect(QRect(40, 90, 120, 20), Qt::black);
+    p.fillRect(QRect(90, 40, 20, 120), Qt::black);
+    p.end();
+    index.setImage(source);
+    QCOMPARE(SmartFocus::levels(index, 1, cursor, source.rect()), fallback);
+    for (int y = 0; y < source.height(); ++y)
+        for (int x = 0; x < source.width(); ++x)
+            source.setPixel(x, y, (x + y) % 2 ? qRgb(255, 255, 255) : qRgb(0, 0, 0));
+    index.setImage(source);
+    QCOMPARE(SmartFocus::levels(index, 1, cursor, source.rect()), fallback);
+}
+
+void TestRegionSelectorStyleSync::testSmartFocusDwellAndDrag()
+{
+    RegionSelector selector;
+    selector.resize(kFocusScreen.size());
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    // The offscreen plugin has no native handle for the Cocoa toolbar.
+    // Keep gesture handling intact and test the toolbar on native desktops.
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+        QObject::disconnect(selector.m_inputHandler, &RegionInputHandler::selectionFinished,
+                            &selector, nullptr);
+    }
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
+    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+    selector.m_inputState.currentPoint = kFocusPoint;
+    selector.syncMagnifierOverlay();
+    auto& overlay = *selector.m_magnifierOverlay;
+    auto paint = [&] {
+        QImage image(selector.size(), QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        overlay.paintFallback(painter, selector.size());
+        painter.end();
+        return image;
+    };
+    const auto spot = paint();
+    QCOMPARE(spot.pixelColor(kFocusPoint), QColor(Qt::darkBlue));
+    const int alpha = spot.pixelColor(kFocusPoint + QPoint(60, 0)).alpha();
+    QVERIFY(alpha > 0 && alpha < 255);
+    QCOMPARE(spot.pixelColor(QPoint(0, 0)).alpha(), 0);
+    QTRY_COMPARE_WITH_TIMEOUT(selector.currentFocusTarget(), kButton, 2000);
+    QTRY_COMPARE_WITH_TIMEOUT(overlay.spotlightRect(), QRectF(kButton), 1000);
+    QCOMPARE(paint().pixelColor(kFocusPoint + QPoint(60, 0)), QColor(Qt::darkBlue));
+    QVERIFY(!selector.m_magnifierPanel->currentColor().isValid());
+
+    QMouseEvent press(QEvent::MouseButtonPress, kFocusPoint, kFocusPoint,
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    selector.mousePressEvent(&press);
+    const QPoint end(390, 310);
+    QMouseEvent release(QEvent::MouseButtonRelease, end, end, Qt::LeftButton,
+                        Qt::NoButton, Qt::NoModifier);
+    selector.mouseReleaseEvent(&release);
+    QCOMPARE(selector.m_selectionManager->selectionRect(), QRect(kFocusPoint, end));
+    QVERIFY(selector.m_selectionManager->isComplete());
+    selector.syncMagnifierOverlay();
+    QVERIFY(!selector.shouldShowCursorCompanion());
+    QVERIFY(!selector.m_focusTimer->isActive());
+    QVERIFY(selector.currentFocusTarget().isEmpty());
+}
+
+void TestRegionSelectorStyleSync::testSmartFocusKeepsWindowWhileMoving()
+{
+    RegionSelectorTestAccess::TraceProbe probe;
+    RegionSelector selector;
+    RegionSelectorTestAccess::attachTraceProbe(selector, &probe);
+    selector.resize(kFocusScreen.size());
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
+    selector.m_inputState.hasDetectedWindow = true;
+    selector.m_inputState.highlightedWindowRect = kFocusWindow;
+    selector.m_inputState.currentPoint = QPoint(530, 260);
+    selector.syncMagnifierOverlay();
+    auto& overlay = *selector.m_magnifierOverlay;
+    QTRY_COMPARE_WITH_TIMEOUT(selector.currentFocusTarget(), kFocusWindow, 1000);
+    QTRY_COMPARE_WITH_TIMEOUT(overlay.spotlightRect(), QRectF(kFocusWindow), 1000);
+    QSignalSpy timeout(selector.m_focusTimer, &QTimer::timeout);
+    QSignalSpy transition(&overlay.m_transition, &QVariantAnimation::stateChanged);
+
+    // Cross the card and button without losing the already focused window.
+    for (QPoint pos : {QPoint(490, 250), QPoint(310, 210), kFocusPoint}) {
+        RegionSelectorTestAccess::dispatchMouseMove(selector, pos);
+        QCOMPARE(selector.currentFocusTarget(), kFocusWindow);
+        QCOMPARE(overlay.spotlightRect(), QRectF(kFocusWindow));
+        QVERIFY(!selector.m_focusTimer->isActive());
+    }
+    // Stop live cursor polling so the desktop pointer cannot replace the synthetic points.
+    selector.m_inputHandler->resetDirtyTracking();
+    QTest::qWait(SmartFocus::kDwellMs + 50);
+    QCOMPARE(timeout.count(), 0);
+    QCOMPARE(transition.count(), 0);
+    QVERIFY(probe.windowDetectionRequests.isEmpty());
+
+    // Explicit zoom-in should discover the card under the new cursor.
+    QWheelEvent wheel(kFocusPoint, kFocusPoint, {}, QPoint(0, 120),
+                      Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    selector.wheelEvent(&wheel);
+    QCOMPARE(selector.currentFocusTarget(), kCard);
+    RegionSelectorTestAccess::dispatchMouseMove(selector, QPoint(80, 90));
+    QCOMPARE(selector.currentFocusTarget(), kCard);
+    RegionSelectorTestAccess::dispatchMouseMove(selector, QPoint(10, 10));
+    QVERIFY(selector.currentFocusTarget().isEmpty());
+    QVERIFY(selector.m_focusTimer->isActive());
+    QVERIFY(!probe.windowDetectionRequests.isEmpty());
+}
+
+void TestRegionSelectorStyleSync::testSmartFocusSelectionLifecycle()
+{
+    RegionSelector selector;
+    selector.resize(kFocusScreen.size());
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    // The offscreen plugin has no native handle for the Cocoa toolbar.
+    // Keep gesture handling intact and test the toolbar on native desktops.
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+        QObject::disconnect(selector.m_inputHandler, &RegionInputHandler::selectionFinished,
+                            &selector, nullptr);
+    }
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+    selector.m_inputHandler->setBoundarySnapSource(focusSource(1), 1);
+    selector.m_backgroundPixmap = QPixmap::fromImage(focusSource(1));
+    selector.m_inputState.currentPoint = kFocusPoint;
+    selector.m_inputState.hasDetectedWindow = true;
+    selector.m_inputState.highlightedWindowRect = kFocusWindow;
+    selector.syncMagnifierOverlay();
+    const auto scroll = [&](int delta) {
+        QWheelEvent wheel(kFocusPoint, kFocusPoint, {}, QPoint(0, delta),
+                          Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        selector.wheelEvent(&wheel);
+        return wheel.isAccepted();
+    };
+    QVERIFY(scroll(-120));
+    QCOMPARE(selector.currentFocusTarget(), kCard);
+    QVERIFY(scroll(-120));
+    QCOMPARE(selector.currentFocusTarget(), kFocusWindow);
+    QVERIFY(scroll(-120));
+    QCOMPARE(selector.currentFocusTarget(), kFocusScreen);
+    QVERIFY(scroll(120));
+    QVERIFY(scroll(120));
+    QCOMPARE(selector.currentFocusTarget(), kCard);
+
+    QMouseEvent press(QEvent::MouseButtonPress, kFocusPoint, kFocusPoint,
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    selector.mousePressEvent(&press);
+    // A later window detection result must not replace the pressed target.
+    selector.m_inputState.highlightedWindowRect = kFocusScreen;
+    const QPoint end = kFocusPoint + QPoint(2, 0);
+    QMouseEvent release(QEvent::MouseButtonRelease, end, end, Qt::LeftButton,
+                        Qt::NoButton, Qt::NoModifier);
+    selector.mouseReleaseEvent(&release);
+    QCOMPARE(selector.m_selectionManager->selectionRect(), kCard);
+    QCOMPARE(selector.capturePlainSelectionImage().convertToFormat(QImage::Format_RGB32),
+             focusSource(1).copy(kCard));
+    QVERIFY(!scroll(-120));
+    QCOMPARE(selector.m_selectionManager->selectionRect(), kCard);
+}
+
+void TestRegionSelectorStyleSync::testSmartFocusIgnoresColorShortcuts()
+{
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
+    auto* screen = QGuiApplication::primaryScreen();
+    if (!screen) {
+        QSKIP("No screen available");
+    }
+    auto& settings = RegionCaptureSettingsManager::instance();
+    const auto previous = settings.cursorCompanionStyle();
+    settings.setCursorCompanionStyle(RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
+    RegionSelector selector;
+    QPixmap background(320, 240);
     background.fill(QColor(58, 123, 213));
-    MagnifierPanel panel;
-    MagnifierOverlay overlay(&panel);
-    QSignalSpy repaintSpy(&overlay, &MagnifierOverlay::companionRepaintRequested);
-
-    // The host paints the companion itself here, as on Linux: the overlay
-    // stays hidden but still drives the label.
-    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
-    QVERIFY(!overlay.isVisible());
-    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
-    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
-    QCOMPARE(panel.sampleColor(QPoint(100, 100), background), QColor(58, 123, 213));
-
-    QTRY_COMPARE_WITH_TIMEOUT(overlay.m_colorLabelProgress, 1.0, 3000);
-    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
-    QVERIFY(repaintSpy.count() > 0);
-
-    // Resting at the same spot keeps the label; moving hides it again.
-    overlay.syncToHost(&host, QPoint(100, 100), &background, Style::ColorDot, false);
-    QCOMPARE(overlay.m_colorLabelProgress, 1.0);
-    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::ColorDot, false);
-    QCOMPARE(overlay.m_colorLabelProgress, 0.0);
-    QVERIFY(overlay.m_colorLabelDwellTimer.isActive());
-
-    // Other styles stop the label timers.
-    overlay.syncToHost(&host, QPoint(101, 100), &background, Style::Beaver, false);
-    QVERIFY(!overlay.m_colorLabelDwellTimer.isActive());
-    QVERIFY(!overlay.m_colorLabelFadeTimer.isActive());
+    selector.initializeForScreen(screen, background);
+    settings.setCursorCompanionStyle(previous);
+    selector.m_inputState.currentPoint = QPoint(10, 10);
+    QVERIFY(!selector.m_magnifierEnabled);
+    QGuiApplication::clipboard()->setText(QStringLiteral("preserved"));
+    QKeyEvent copy(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+    QKeyEvent shift(QEvent::KeyPress, Qt::Key_Shift, Qt::ShiftModifier);
+    const bool initial = selector.m_magnifierPanel->showHexColor();
+    selector.keyPressEvent(&shift);
+    selector.keyPressEvent(&copy);
+    selector.m_selectionManager->setSelectionRect(QRect(0, 0, 100, 100));
+    selector.keyPressEvent(&shift);
+    selector.keyPressEvent(&copy);
+    QCOMPARE(selector.m_magnifierPanel->showHexColor(), initial);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("preserved"));
 }
 
 #include "tst_StyleSync.moc"

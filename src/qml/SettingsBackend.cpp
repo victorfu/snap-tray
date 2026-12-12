@@ -103,8 +103,8 @@ CursorCompanionStyle cursorCompanionStyleFromUiValue(int value)
         return CursorCompanionStyle::Beaver;
     case static_cast<int>(CursorCompanionStyle::Rulers):
         return CursorCompanionStyle::Rulers;
-    case static_cast<int>(CursorCompanionStyle::ColorDot):
-        return CursorCompanionStyle::ColorDot;
+    case static_cast<int>(CursorCompanionStyle::SmartFocus):
+        return CursorCompanionStyle::SmartFocus;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }
@@ -650,7 +650,7 @@ void SettingsBackend::setCursorCompanionStyle(int v)
     v = qBound(
         static_cast<int>(CursorCompanionStyle::None),
         v,
-        static_cast<int>(CursorCompanionStyle::ColorDot));
+        static_cast<int>(CursorCompanionStyle::SmartFocus));
 
     if (m_cursorCompanionStyle == v) {
         return;

@@ -315,9 +315,14 @@ private:
     // Annotation helpers
     bool isAnnotationTool(ToolId tool) const;
     bool shouldShowCursorCompanion() const;
+    bool smartFocusEnabled() const;
+    void resetFocusLevels();
+    void resolveFocusLevels(QPoint cursor);
+    QRect currentFocusTarget() const;
+    bool focusContains(QPoint cursor) const;
+    bool stepFocusLevel(QWheelEvent* event);
     bool cursorCompanionRequiresOverlay() const;
     bool shouldShowMagnifier() const;
-    bool isColorDotCompanion() const;
     bool hasActiveAnnotationInteraction() const;
     QRect selectedAnnotationInteractionVisualRect() const;
     bool requestLocalizedAnnotationInteractionUpdate();
@@ -473,6 +478,12 @@ private:
     QPoint m_initialRevealCursorPos;
     quint64 m_initialRevealToken = 0;
     QTimer* m_initialRevealTimer = nullptr;
+    QTimer* m_focusTimer = nullptr;
+    std::optional<QPoint> m_focusAnchor;
+    QVector<QRect> m_focusLevels;
+    QRegion m_focusWindowRegion;
+    int m_focusLevel = 0;
+    int m_focusScroll = 0;
     QMetaObject::Connection m_initialRevealWindowListReadyConnection;
 
     // Update throttling component

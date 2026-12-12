@@ -67,13 +67,15 @@ public:
     // Reset dirty tracking state (call when starting a new capture)
     void resetDirtyTracking();
     void setBoundarySnapSource(const QImage& image, qreal dpr);
+    const BoundarySnapIndex& boundaryIndex() const { return m_boundarySnap.index(); }
     void setBoundarySnapAllowed(bool allowed);
     bool handleBoundarySnapKey(int key, bool pressed, bool autoRepeat = false,
                                Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     bool cancelSelectionResize();
 
     // Event handlers (called from RegionSelector)
-    void handleMousePress(QMouseEvent* event);
+    void handleMousePress(QMouseEvent* event, const QRect& focusTarget = {});
+    bool hasPendingFocusClick() const { return m_pendingWindowClickActive && m_focusClick; }
     void handleMouseMove(QMouseEvent* event);
     void handleMouseRelease(QMouseEvent* event,
                             ReleaseTarget target = ReleaseTarget::Canvas);
@@ -115,7 +117,7 @@ private:
     bool handleArrowAnnotationPress(const QPoint& pos);
     bool handleAnnotationToolPress(const QPoint& pos);
     bool handleSelectionToolPress(const QPoint& pos);
-    void handleNewSelectionPress(const QPoint& pos);
+    void handleNewSelectionPress(const QPoint& pos, const QRect& focusTarget = {});
     void handleRightButtonPress();
 
     // Mouse move helpers
@@ -197,6 +199,7 @@ private:
     QRect m_lastMagnifierRect;
     QRect m_lastToolbarRect;
     bool m_pendingWindowClickActive = false;
+    bool m_focusClick = false;
     QPointF m_lastToolEventPos;
 
     // Emoji sticker transformation state

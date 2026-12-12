@@ -12,6 +12,7 @@ public:
     struct Result { QRect rect; Qt::Edges edges; };
     static constexpr qint64 kDefaultQueryBudgetNs = 4000000;
     void setSource(const QImage& image, qreal devicePixelRatio);
+    const BoundarySnapIndex& index() const { return m_index; }
     void reset();
     // A zero budget forces fallback; a large budget supports deterministic geometry tests.
     Result snap(const QRect& raw, Qt::Edges movingEdges,

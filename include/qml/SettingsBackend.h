@@ -457,7 +457,7 @@ private:
 #endif
 
     // Advanced
-    int m_cursorCompanionStyle = 4;  // CursorCompanionStyle::ColorDot
+    int m_cursorCompanionStyle = 0;  // CursorCompanionStyle::None
     bool m_shortcutHintsEnabled = true;
     int m_fullScreenCaptureAction = 0;
     int m_pinDefaultOpacity = 100;

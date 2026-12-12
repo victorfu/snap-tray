@@ -79,6 +79,7 @@ class tst_WindowDetectorQueryMode : public QObject
 
 private slots:
     void testTopLevelOnlySkipsChildQuery();
+    void testVisibleTopLevelRegionExcludesFrontWindows();
     void testTopLevelCacheDoesNotPretendChildControlsAreReady();
     void testTopLevelSnapshotOnlyAfterTopLevelRefresh();
     void testIncludeChildControlsUsesChildQuery();
@@ -92,6 +93,28 @@ private slots:
     void testWindowsModernUiDoesNotMaskStyleOrOwnerClassification();
     void testLinuxX11TopLevelWindowDetectionFindsVisibleWindow();
 };
+
+void tst_WindowDetectorQueryMode::testVisibleTopLevelRegionExcludesFrontWindows()
+{
+    TestWindowDetector detector;
+    const auto front = makeElement(QRect(0, 0, 100, 100));
+    const auto target = makeElement(QRect(50, 50, 200, 200));
+    const auto behind = makeElement(QRect(120, 120, 200, 200));
+    detector.m_windowCache = {front, target, behind};
+#ifdef Q_OS_MACOS
+    // A higher Core Graphics layer wins even if it occurs later in the cache.
+    detector.m_windowCache.push_back(makeElement(QRect(210, 210, 40, 40), 3));
+#else
+    detector.m_windowCache.insert(detector.m_windowCache.begin() + 1,
+                                  makeElement(QRect(120, 120, 40, 40), 1));
+#endif
+    const auto region = detector.visibleTopLevelRegion(target);
+    QVERIFY(!region.contains(QPoint(80, 80)));
+    QVERIFY(region.contains(QPoint(130, 130)));
+#ifdef Q_OS_MACOS
+    QVERIFY(!region.contains(QPoint(220, 220)));
+#endif
+}
 
 void tst_WindowDetectorQueryMode::testTopLevelOnlySkipsChildQuery()
 {

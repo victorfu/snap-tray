@@ -485,8 +485,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
-        <source>Color Dot</source>
-        <translation>Punto colore</translation>
+        <source>Smart Focus</source>
+        <translation>Messa a fuoco intelligente</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
@@ -525,6 +525,12 @@
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Scorri per cambiare area di messa a fuoco</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />

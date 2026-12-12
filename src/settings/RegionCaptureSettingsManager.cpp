@@ -7,6 +7,8 @@ namespace {
 
 using CursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle;
 
+constexpr int kPreviewSmartFocusValue = 5;
+
 CursorCompanionStyle cursorCompanionStyleFromInt(int value)
 {
     switch (value) {
@@ -18,8 +20,9 @@ CursorCompanionStyle cursorCompanionStyleFromInt(int value)
         return CursorCompanionStyle::Beaver;
     case static_cast<int>(CursorCompanionStyle::Rulers):
         return CursorCompanionStyle::Rulers;
-    case static_cast<int>(CursorCompanionStyle::ColorDot):
-        return CursorCompanionStyle::ColorDot;
+    case kPreviewSmartFocusValue:
+    case static_cast<int>(CursorCompanionStyle::SmartFocus):
+        return CursorCompanionStyle::SmartFocus;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }

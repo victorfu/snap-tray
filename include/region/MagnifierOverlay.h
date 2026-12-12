@@ -1,15 +1,15 @@
 #ifndef MAGNIFIEROVERLAY_H
 #define MAGNIFIEROVERLAY_H
 
-#include <QElapsedTimer>
+#include "region/SmartFocus.h"
 #include <QRegion>
 #include <QPoint>
-#include <QTimer>
+#include <QVariantAnimation>
+#include <QElapsedTimer>
 #include <QRect>
 #include <QSize>
 #include <QWidget>
 
-#include "region/CursorColorDotPainter.h"
 #include "region/SelectionDirtyRegionPlanner.h"
 #include "settings/RegionCaptureSettingsManager.h"
 
@@ -40,19 +40,17 @@ public:
                     const QPixmap* backgroundPixmap,
                     RegionCaptureSettingsManager::CursorCompanionStyle style,
                     bool shouldShow,
-                    const QRect& selectionRect = QRect());
+                    const QRect& selectionRect = QRect(),
+                    const QRect& focusTarget = {},
+                    qreal captureDpr = 1.0);
+    void setHintExclusion(const QRect& rect) { m_hintExclusion = rect; }
+    QRegion companionRegion() const;
     void hideOverlay();
     bool hasPaintedSinceShow() const { return m_hasPaintedSinceShow; }
     void paintFallback(QPainter& painter, const QSize& viewportSize);
 
-    // Color Dot label format, switched with Shift. Starts as hex.
-    CursorColorDotPainter::LabelFormat colorDotLabelFormat() const { return m_colorDotLabelFormat; }
-    void toggleColorDotLabelFormat();
-
 signals:
-    // The companion changed without the cursor moving (the Color Dot label
-    // fading in or switching format). A host painting the companion itself
-    // should repaint it.
+    // Recompute both host and detached dirty regions during a focus transition.
     void companionRepaintRequested();
 
 protected:
@@ -66,32 +64,31 @@ private:
     QPoint currentHostCursorPos() const;
     void drawBeaver(QPainter& painter, const QSize& viewportSize);
     void paintCurrentStyle(QPainter& painter, const QSize& viewportSize);
-    void drawColorDot(QPainter& painter, const QSize& viewportSize);
-    void updateColorLabelState();
-    void advanceColorLabelFade();
-    void requestCompanionRepaint();
+    void updateSpotlight(const QRect& target);
+    void paintSpotlight(QPainter& painter);
+    QRectF spotlightRect() const;
+    void drawFocusFrame(QPainter& painter);
 
     MagnifierPanel* m_panel = nullptr;
     QWidget* m_host = nullptr;
     const QPixmap* m_backgroundPixmap = nullptr;
     QPoint m_cursorPos;
     QRegion m_lastCompanionRegion;
-    QRect m_selectionRect;  // Shaded on the rulers
+    QRect m_selectionRect;
+    QRect m_hintExclusion;
+    QRect m_lastHintExclusion;
+    QRect m_focusTarget;
+    QRectF m_transitionStart;
+    QVariantAnimation m_transition;
+    QElapsedTimer m_motionClock;
+    QPoint m_motionOrigin;
+    int m_spotRadius = SmartFocus::kSpotRadius;
+    qreal m_captureDpr = 1.0;
     RegionCaptureSettingsManager::CursorCompanionStyle m_style =
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
     QPixmap m_beaverPixmap;
     SelectionDirtyRegionPlanner m_dirtyRegionPlanner;
     bool m_hasPaintedSinceShow = false;
-
-    // Color Dot label: hidden while the cursor moves, grows in at rest.
-    CursorColorDotPainter::LabelFormat m_colorDotLabelFormat =
-        CursorColorDotPainter::LabelFormat::Hex;
-    QTimer m_colorLabelDwellTimer;
-    QTimer m_colorLabelFadeTimer;
-    QElapsedTimer m_colorLabelFadeClock;
-    QPoint m_colorLabelCursorPos;
-    bool m_hasColorLabelCursorPos = false;
-    qreal m_colorLabelProgress = 0.0;
 };
 
 #endif // MAGNIFIEROVERLAY_H

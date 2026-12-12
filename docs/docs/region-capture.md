@@ -13,7 +13,11 @@ doc_order: 1
 
 ## Start capture
 
-Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. By default, a small Color Dot next to the cursor shows a swatch of the pixel color under it; rest the cursor briefly and it grows to show the hex value. Press `Shift` to switch the value to RGB, or `C` to copy it. To switch companions, choose Rulers, Magnifier, Beaver, or Off in Settings.
+Press `F2` (default) to enter Region Capture. The cursor switches to a short crosshair with an open center so you can see the pixel you are aiming at. The cursor companion is off by default.
+
+To enable Smart Focus, choose Settings → Capture → Cursor companion → Smart Focus. A soft spotlight follows the cursor. Pause over a button or card to preview the area at its original brightness. The highlight stays in place while the pointer moves within the visible target. Scroll up to focus a smaller item under the pointer, or down to include a larger area, up to the entire screen. Click to select the highlighted area, or drag from any point to draw a custom region.
+
+For pixel zoom and color sampling, choose Magnifier in Settings → Capture → Cursor companion. Rulers, Beaver and Off are also available.
 
 ## Full screen capture
 
@@ -41,7 +45,7 @@ When the countdown ends, SnapTray hides the pill, freezes the screen under the c
 ### Precision targeting
 
 - Magnifier mode provides pixel-level feedback
-- The Color Dot shows the color under the cursor, with its HEX or RGB value when the cursor rests
+- Smart Focus combines rectangular image boundaries with available system control and window bounds. Faint borders, text and photos may not yield a separate target. The spotlight and outline disappear after selection and are excluded from the screenshot.
 - Rulers along the top and left screen edges mark the cursor position and the selection range in pixels
 - Width and height are shown near the selection
 - Hold `Shift` to constrain aspect ratio
@@ -77,7 +81,8 @@ When OCR is set to show the editor, the result window also offers **Retry as Ver
 | Action | Shortcut |
 |---|---|
 | Start Region Capture | `F2` |
-| Copy the color code shown by the Magnifier or Color Dot (before selecting a region) | `C` |
+| Choose a smaller or larger Smart Focus target before selecting | Scroll up or down |
+| Copy the color under Magnifier before selecting | `C` |
 | Switch that color code between HEX and RGB | `Shift` |
 | Constrain ratio | Hold `Shift` |
 | Pick a color from the screenshot (after selecting a region) | `I` |

@@ -1,15 +1,16 @@
 #include "region/MagnifierOverlay.h"
 
 #include "platform/WindowLevel.h"
-#include "region/CursorColorDotPainter.h"
 #include "region/CursorRulerPainter.h"
 #include "region/MagnifierPanel.h"
-
+#include <QPainterPath>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPixmap>
 #include <QShowEvent>
 #include <QCursor>
+#include "ui/DesignSystem.h"
+#include <QRadialGradient>
 
 MagnifierOverlay::MagnifierOverlay(MagnifierPanel* panel, QWidget* parent)
     : QWidget(nullptr,
@@ -25,15 +26,13 @@ MagnifierOverlay::MagnifierOverlay(MagnifierPanel* panel, QWidget* parent)
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setFocusPolicy(Qt::NoFocus);
 
-    m_colorLabelDwellTimer.setSingleShot(true);
-    m_colorLabelDwellTimer.setInterval(CursorColorDotPainter::kLabelDwellMs);
-    connect(&m_colorLabelDwellTimer, &QTimer::timeout, this, [this]() {
-        m_colorLabelFadeClock.start();
-        m_colorLabelFadeTimer.start();
-    });
-    m_colorLabelFadeTimer.setInterval(16);
-    connect(&m_colorLabelFadeTimer, &QTimer::timeout, this,
-            &MagnifierOverlay::advanceColorLabelFade);
+    m_transition.setStartValue(0.0);
+    m_transition.setEndValue(1.0);
+    m_transition.setDuration(SmartFocus::kTransitionMs);
+    m_transition.setEasingCurve(QEasingCurve::OutCubic);
+    connect(&m_transition, &QVariantAnimation::valueChanged, this, [this] {
+        emit companionRepaintRequested();
+    }, Qt::QueuedConnection);
 
     hide();
 }
@@ -43,8 +42,13 @@ void MagnifierOverlay::syncToHost(QWidget* host,
                                   const QPixmap* backgroundPixmap,
                                   RegionCaptureSettingsManager::CursorCompanionStyle style,
                                   bool shouldShow,
-                                  const QRect& selectionRect)
+                                  const QRect& selectionRect,
+                                  const QRect& focusTarget,
+                                  qreal captureDpr)
 {
+    const bool stableFocus = focusTarget.isValid() && focusTarget == m_focusTarget &&
+        m_transition.state() == QAbstractAnimation::Stopped && m_cursorPos != cursorPos &&
+        m_host == host && m_backgroundPixmap == backgroundPixmap && m_captureDpr == captureDpr;
     m_selectionRect = selectionRect;
     m_host = host;
     m_backgroundPixmap = backgroundPixmap;
@@ -56,26 +60,34 @@ void MagnifierOverlay::syncToHost(QWidget* host,
 #else
     const QPoint liveCursorPos = currentHostCursorPos();
     const QPoint effectiveCursorPos = liveCursorPos.isNull() ? cursorPos : liveCursorPos;
-    m_cursorPos = effectiveCursorPos;
+    m_cursorPos = style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus
+        ? cursorPos : effectiveCursorPos;
 #endif
     m_style = style;
-    // Runs before the early return below: a host that paints the companion
-    // itself (Linux) never shows this overlay but still uses its label state.
-    updateColorLabelState();
-
     const bool canRenderMagnifier =
         m_panel && m_backgroundPixmap && !m_backgroundPixmap->isNull();
+    m_captureDpr = captureDpr;
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus &&
+        !selectionRect.isValid()) {
+        updateSpotlight(focusTarget);
+    } else {
+        m_transition.stop();
+        m_focusTarget = {};
+        m_motionClock.invalidate();
+    }
     const bool canRenderBeaver = !m_beaverPixmap.isNull();
     const bool canRenderCurrentStyle =
         m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers ||
-        ((m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier ||
-          m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) &&
-         canRenderMagnifier) ||
+        m_style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus ||
+        (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier && canRenderMagnifier) ||
         (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Beaver &&
          canRenderBeaver);
 
     if (!m_host || !m_host->isVisible() || !shouldShow || !canRenderCurrentStyle) {
-        hideOverlay();
+        // The host can paint the transition while the separate window is hidden.
+        m_lastCompanionRegion = {};
+        m_hasPaintedSinceShow = false;
+        hide();
         return;
     }
 
@@ -85,8 +97,12 @@ void MagnifierOverlay::syncToHost(QWidget* host,
         setGeometry(globalRect);
     }
 
-    const QRegion currentCompanionRegion =
-        m_dirtyRegionPlanner.cursorCompanionRegionForCursor(m_style, m_cursorPos, m_host->size());
+    const QRegion currentCompanionRegion = companionRegion();
+    if (stableFocus && isVisible() && !geometryChanged &&
+        currentCompanionRegion == m_lastCompanionRegion && m_hintExclusion == m_lastHintExclusion) {
+        return;
+    }
+    m_lastHintExclusion = m_hintExclusion;
     const QRegion dirtyRegion = currentCompanionRegion.united(m_lastCompanionRegion);
 
     if (!isVisible()) {
@@ -108,6 +124,9 @@ void MagnifierOverlay::syncToHost(QWidget* host,
 
 void MagnifierOverlay::hideOverlay()
 {
+    m_transition.stop();
+    m_focusTarget = {};
+    m_motionClock.invalidate();
     m_lastCompanionRegion = QRegion();
     m_hasPaintedSinceShow = false;
     hide();
@@ -115,7 +134,7 @@ void MagnifierOverlay::hideOverlay()
 
 void MagnifierOverlay::paintEvent(QPaintEvent* event)
 {
-    if (!m_hasPaintedSinceShow) {
+    if (!m_hasPaintedSinceShow && m_style != RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus) {
         const QPoint liveCursorPos = currentHostCursorPos();
         if (!liveCursorPos.isNull() && liveCursorPos != m_cursorPos) {
             m_cursorPos = liveCursorPos;
@@ -145,6 +164,11 @@ void MagnifierOverlay::paintFallback(QPainter& painter, const QSize& viewportSiz
 
 void MagnifierOverlay::paintCurrentStyle(QPainter& painter, const QSize& viewportSize)
 {
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus) {
+        if (!m_selectionRect.isValid()) paintSpotlight(painter);
+        if (!m_focusTarget.isValid()) drawFocusFrame(painter);
+        return;
+    }
     if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier) {
         if (!m_panel || !m_backgroundPixmap || m_backgroundPixmap->isNull()) {
             return;
@@ -160,83 +184,113 @@ void MagnifierOverlay::paintCurrentStyle(QPainter& painter, const QSize& viewpor
         return;
     }
 
-    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
-        drawColorDot(painter, viewportSize);
-        return;
-    }
-
     if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::Beaver &&
         !m_beaverPixmap.isNull()) {
         drawBeaver(painter, viewportSize);
     }
 }
 
-void MagnifierOverlay::drawColorDot(QPainter& painter, const QSize& viewportSize)
+QRegion MagnifierOverlay::companionRegion() const
 {
-    if (!m_panel || !m_backgroundPixmap || m_backgroundPixmap->isNull()) {
-        return;
+    if (!m_host) return {};
+    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus &&
+        !m_selectionRect.isValid()) {
+        return spotlightRect().toAlignedRect().adjusted(-3, -3, 3, 3).intersected(m_host->rect());
     }
-
-    const QColor color = m_panel->sampleColor(m_cursorPos, *m_backgroundPixmap);
-    if (!color.isValid()) {
-        return;
-    }
-
-    CursorColorDotPainter::paint(painter, viewportSize, m_cursorPos, color,
-                                 m_colorLabelProgress, m_colorDotLabelFormat);
+    return m_dirtyRegionPlanner.cursorCompanionRegionForCursor(
+        m_style, m_cursorPos, m_host->size(), m_selectionRect);
 }
 
-void MagnifierOverlay::toggleColorDotLabelFormat()
+QRectF MagnifierOverlay::spotlightRect() const
 {
-    m_colorDotLabelFormat = m_colorDotLabelFormat == CursorColorDotPainter::LabelFormat::Hex
-        ? CursorColorDotPainter::LabelFormat::Rgb
-        : CursorColorDotPainter::LabelFormat::Hex;
-    if (m_style == RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
-        requestCompanionRepaint();
+    if (!m_focusTarget.isValid()) {
+        const int radius = m_spotRadius;
+        return QRectF(m_cursorPos.x() - radius, m_cursorPos.y() - radius, 2 * radius, 2 * radius);
     }
+    if (m_transition.state() != QAbstractAnimation::Running) return m_focusTarget;
+    const qreal t = m_transition.currentValue().toReal();
+    const QRectF end(m_focusTarget);
+    return QRectF(m_transitionStart.topLeft() * (1 - t) + end.topLeft() * t,
+                  m_transitionStart.size() * (1 - t) + end.size() * t);
 }
 
-void MagnifierOverlay::updateColorLabelState()
+void MagnifierOverlay::updateSpotlight(const QRect& target)
 {
-    if (m_style != RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot) {
-        m_colorLabelDwellTimer.stop();
-        m_colorLabelFadeTimer.stop();
-        m_colorLabelProgress = 0.0;
-        m_hasColorLabelCursorPos = false;
-        return;
+    constexpr int kSampleMs = 32;
+    constexpr int kFastDistance = 18;
+    if (!m_motionClock.isValid() || m_motionClock.hasExpired(kSampleMs)) {
+        m_spotRadius = m_motionClock.isValid() && !m_motionClock.hasExpired(3 * kSampleMs)
+                && (m_cursorPos - m_motionOrigin).manhattanLength() > kFastDistance
+            ? SmartFocus::kMovingRadius : SmartFocus::kSpotRadius;
+        m_motionOrigin = m_cursorPos;
+        m_motionClock.start();
     }
-
-    if (m_hasColorLabelCursorPos && m_colorLabelCursorPos == m_cursorPos) {
-        return;
-    }
-
-    // The cursor moved: hide the label until it rests again. The move already
-    // repaints the companion, so no extra repaint is needed here.
-    m_colorLabelCursorPos = m_cursorPos;
-    m_hasColorLabelCursorPos = true;
-    m_colorLabelProgress = 0.0;
-    m_colorLabelFadeTimer.stop();
-    m_colorLabelDwellTimer.start();
+    if (target == m_focusTarget) return;
+    m_transitionStart = spotlightRect();
+    m_transition.stop();
+    m_focusTarget = target;
+    if (target.isValid()) m_transition.start();
 }
 
-void MagnifierOverlay::advanceColorLabelFade()
+void MagnifierOverlay::paintSpotlight(QPainter& painter)
 {
-    const qreal progress =
-        static_cast<qreal>(m_colorLabelFadeClock.elapsed()) / CursorColorDotPainter::kLabelFadeMs;
-    m_colorLabelProgress = qBound(0.0, progress, 1.0);
-    if (m_colorLabelProgress >= 1.0) {
-        m_colorLabelFadeTimer.stop();
+    if (!m_backgroundPixmap || m_backgroundPixmap->isNull()) return;
+    const QRectF area = spotlightRect();
+    const QRectF source(area.topLeft() * m_captureDpr, area.size() * m_captureDpr);
+    painter.save();
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
+    if (m_hintExclusion.isValid() && area.intersects(m_hintExclusion)) {
+        painter.setClipRegion(QRegion(area.toAlignedRect().adjusted(-3, -3, 3, 3))
+                                  .subtracted(m_hintExclusion), Qt::IntersectClip);
     }
-    requestCompanionRepaint();
+    if (m_focusTarget.isValid()) {
+        // Restore the undimmed pixels at their original scale, never zoom them.
+        painter.drawPixmap(area, *m_backgroundPixmap, source);
+        const QColor accent = DesignSystem::instance().captureSelectionAccent();
+        painter.setBrush(Qt::NoBrush);
+        painter.setPen(QPen(QColor(0, 0, 0, 130), 3));
+        painter.drawRect(area);
+        painter.setPen(QPen(accent, 1.5));
+        painter.drawRect(area);
+    } else {
+        // Limit alpha compositing to the small spotlight tile. DestinationIn
+        // must never run against the host's own backing store.
+        QPixmap tile((area.size() * m_captureDpr).toSize());
+        tile.setDevicePixelRatio(m_captureDpr);
+        tile.fill(Qt::transparent);
+        QPainter mask(&tile);
+        const QRectF local(QPointF(), area.size());
+        mask.drawPixmap(local, *m_backgroundPixmap, source);
+        QRadialGradient fade(local.center(), area.width() / 2);
+        fade.setColorAt(0, Qt::black);
+        fade.setColorAt(0.32, Qt::black);
+        fade.setColorAt(1, Qt::transparent);
+        mask.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+        mask.fillRect(local, fade);
+        mask.end();
+        painter.drawPixmap(area.topLeft(), tile);
+    }
+    painter.restore();
 }
 
-void MagnifierOverlay::requestCompanionRepaint()
+void MagnifierOverlay::drawFocusFrame(QPainter& painter)
 {
-    if (isVisible() && m_host) {
-        update(m_dirtyRegionPlanner.cursorCompanionRegionForCursor(
-            m_style, m_cursorPos, m_host->size()));
+    const QRect frame = SmartFocus::frame(m_cursorPos, m_selectionRect);
+    const qreal arm = qMin<qreal>(SmartFocus::kArm, qMin(frame.width(), frame.height()) / 2.0);
+    const qreal radius = qMin(3.0, arm);
+    QPainterPath path;
+    for (int x : {-1, 1}) {
+        for (int y : {-1, 1}) {
+            const QPointF corner(x > 0 ? frame.left() : frame.right(),
+                                 y > 0 ? frame.top() : frame.bottom());
+            path.moveTo(corner + QPointF(x * arm, 0));
+            path.lineTo(corner + QPointF(x * radius, 0));
+            path.quadTo(corner, corner + QPointF(0, y * radius));
+            path.lineTo(corner + QPointF(0, y * arm));
+        }
     }
-    emit companionRepaintRequested();
+    painter.strokePath(path, QPen(QColor(0, 0, 0, 170), 3, Qt::SolidLine, Qt::RoundCap));
+    painter.strokePath(path, QPen(Qt::white, 1.5, Qt::SolidLine, Qt::RoundCap));
 }
 
 void MagnifierOverlay::showEvent(QShowEvent* event)

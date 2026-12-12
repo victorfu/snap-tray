@@ -433,8 +433,8 @@
     </message>
     <message>
         <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
-        <source>Color Dot</source>
-        <translation>จุดสี</translation>
+        <source>Smart Focus</source>
+        <translation>โฟกัสอัจฉริยะ</translation>
     </message>
     <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
@@ -473,6 +473,12 @@
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>เลื่อนเพื่อเปลี่ยนพื้นที่โฟกัส</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />

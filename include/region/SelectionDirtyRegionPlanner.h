@@ -68,7 +68,8 @@ public:
     QRegion cursorCompanionRegionForCursor(
         RegionCaptureSettingsManager::CursorCompanionStyle style,
         const QPoint& cursorPos,
-        const QSize& viewportSize) const;
+        const QSize& viewportSize,
+        const QRect& selection = {}) const;
     QRect magnifierRectForCursor(const QPoint& cursorPos, const QSize& viewportSize) const;
     QRect beaverRectForCursor(const QPoint& cursorPos, const QSize& viewportSize) const;
     QRect dimensionInfoRectForSelection(const QRect& selectionRect,

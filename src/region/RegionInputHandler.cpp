@@ -219,7 +219,7 @@ void RegionInputHandler::resetDirtyTracking()
 // Main Event Handlers
 // ============================================================================
 
-void RegionInputHandler::handleMousePress(QMouseEvent* event)
+void RegionInputHandler::handleMousePress(QMouseEvent* event, const QRect& focusTarget)
 {
     if (!m_state) {
         qWarning() << "RegionInputHandler: Shared input state not set";
@@ -325,7 +325,7 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event)
         }
         else {
             // Start new selection
-            handleNewSelectionPress(event->pos());
+            handleNewSelectionPress(event->pos(), focusTarget);
         }
         emit updateRequested();
     }
@@ -726,15 +726,16 @@ bool RegionInputHandler::handleSelectionToolPress(const QPoint& pos)
     return true;
 }
 
-void RegionInputHandler::handleNewSelectionPress(const QPoint& pos)
+void RegionInputHandler::handleNewSelectionPress(const QPoint& pos, const QRect& focusTarget)
 {
     clearSelectionDrag();
 
     // Preserve the highlighted window at press time so minor pointer drift
     // still resolves as window-click instead of falling back to full screen.
-    if (state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
+    m_focusClick = focusTarget.isValid() && focusTarget.contains(pos);
+    if (m_focusClick || (state().hasDetectedWindow && state().highlightedWindowRect.isValid())) {
         m_pendingWindowClickActive = true;
-        m_pendingWindowClickRect = state().highlightedWindowRect;
+        m_pendingWindowClickRect = m_focusClick ? focusTarget : state().highlightedWindowRect;
         m_pendingWindowClickStartPos = pos;
         m_startPoint = pos;
         state().currentPoint = pos;
@@ -1363,7 +1364,7 @@ void RegionInputHandler::handleSelectionRelease()
         m_selectionManager->finishSelection();
         emit selectionFinished();
     }
-    else if (state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
+    else if (!hasPendingFocusClick() && state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
         m_selectionManager->setFromDetectedWindow(state().highlightedWindowRect);
         emit selectionFinished();
 

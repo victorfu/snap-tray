@@ -9,8 +9,8 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 ### Added
 
 - New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.
-- New `Color Dot` cursor companion, now the default for Region Capture: a small glass chip beside the cursor shows a swatch of the pixel color under it, and grows to show the hex value when the cursor rests. Choose Rulers, Magnifier, Beaver, or Off in Settings instead.
-- With the Color Dot, press `Shift` to switch its label between HEX and RGB, and press `C` before selecting a region to copy the value it shows, as with the Magnifier.
+- Cursor companions are off by default. Enable Smart Focus in Settings → Capture → Cursor companion. A spotlight follows the pointer. Scroll through nested targets such as buttons, cards and windows, then click to select or drag to draw a custom region.
+- Choose Magnifier in Capture settings for pixel zoom, HEX/RGB switching and color copying. The previous color swatch setting now uses Smart Focus.
 
 ### Changed
 

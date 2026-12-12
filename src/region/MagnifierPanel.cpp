@@ -111,20 +111,6 @@ void MagnifierPanel::ensureBackgroundImageCache(const QPixmap& backgroundPixmap,
         << " estimatedCopyMiB=" << QString::number(estimatedMiB, 'f', 1);
 }
 
-QColor MagnifierPanel::sampleColor(const QPoint& cursorPos, const QPixmap& backgroundPixmap)
-{
-    if (backgroundPixmap.isNull()) {
-        return QColor();
-    }
-
-    ensureBackgroundImageCache(backgroundPixmap, true, "sampleColor");
-    const QPoint devicePos = CoordinateHelper::toPhysical(cursorPos, m_devicePixelRatio);
-    if (!m_backgroundImageCache.valid(devicePos)) {
-        return QColor();
-    }
-    return m_backgroundImageCache.pixelColor(devicePos);
-}
-
 void MagnifierPanel::preWarmCache(const QPoint& cursorPos, const QPixmap& backgroundPixmap)
 {
     // Pre-convert the background pixmap to QImage.

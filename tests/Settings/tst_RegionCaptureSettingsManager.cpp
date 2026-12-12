@@ -21,7 +21,7 @@ private slots:
     void testSetMagnifierEnabledRoundtrip();
     void testSetCursorCompanionStyleBeaverRoundtrip();
     void testSetCursorCompanionStyleRulersRoundtrip();
-    void testSetCursorCompanionStyleColorDotRoundtrip();
+    void testSetCursorCompanionStyleSmartFocusRoundtrip();
     void testFullScreenCaptureActionDefaultValue();
     void testFullScreenCaptureActionRoundtrip();
     void testFullScreenCaptureActionInvalidStoredValueFallsBack();
@@ -75,7 +75,7 @@ void tst_RegionCaptureSettingsManager::testCursorCompanionStyleDefaultValue()
 {
     QCOMPARE(
         RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
-        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+        RegionCaptureSettingsManager::CursorCompanionStyle::None);
 }
 
 void tst_RegionCaptureSettingsManager::testSetDisabledRoundtrip()
@@ -245,20 +245,25 @@ void tst_RegionCaptureSettingsManager::testSetCursorCompanionStyleRulersRoundtri
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 3);
 }
 
-void tst_RegionCaptureSettingsManager::testSetCursorCompanionStyleColorDotRoundtrip()
+void tst_RegionCaptureSettingsManager::testSetCursorCompanionStyleSmartFocusRoundtrip()
 {
     auto settings = SnapTray::getSettings();
     auto& manager = RegionCaptureSettingsManager::instance();
     manager.setCursorCompanionStyle(
         RegionCaptureSettingsManager::CursorCompanionStyle::None);
     manager.setCursorCompanionStyle(
-        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+        RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
 
     QCOMPARE(
         manager.cursorCompanionStyle(),
-        RegionCaptureSettingsManager::CursorCompanionStyle::ColorDot);
+        RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
     QCOMPARE(manager.isMagnifierEnabled(), false);
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
+
+    // The previous preview build stored Smart Focus at index 5.
+    settings.setValue("regionCapture/cursorCompanionStyle", 5);
+    QCOMPARE(manager.cursorCompanionStyle(),
+             RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
 }
 
 #include "tst_RegionCaptureSettingsManager.moc"

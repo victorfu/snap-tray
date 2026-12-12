@@ -35,6 +35,8 @@ constexpr char kConfirmSelection[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Confirm selection (after selection)");
 constexpr char kReplayCaptureHistory[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Replay capture history");
+constexpr char kScrollFocus[] =
+    QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Scroll to change focus size");
 constexpr char kSwitchRgbHex[] =
     QT_TRANSLATE_NOOP("CaptureShortcutHintsOverlay", "Switch RGB/HEX (when magnifier visible)");
 constexpr char kCopyColorValue[] =
@@ -61,7 +63,9 @@ QVector<QPair<QStringList, QString>> CaptureShortcutHintsOverlay::hintRows() con
             trOverlay(kResizeSelection)}
     };
 
-    if (m_magnifierEnabled) {
+    if (m_smartFocusEnabled) {
+        rows.insert(3, {QStringList{QStringLiteral("↕")}, trOverlay(kScrollFocus)});
+    } else if (m_magnifierEnabled) {
         rows.insert(3, {QStringList{QStringLiteral("Shift")},
                         trOverlay(kSwitchRgbHex)});
         rows.insert(4, {QStringList{QStringLiteral("C")},
