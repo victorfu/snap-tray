@@ -18,7 +18,8 @@ ScrollContentResult fail(const char* reason)
     return result;
 }
 
-QRect largestCommonRegion(const QVector<int>& requiredTop, const QSize& size)
+QRect largestCommonRegion(const QVector<int>& requiredTop, const QSize& size,
+                          const QRect& widen = {})
 {
     const int width = size.width();
     const int height = size.height();
@@ -41,7 +42,15 @@ QRect largestCommonRegion(const QVector<int>& requiredTop, const QSize& size)
                 const int left = stack.isEmpty() ? 0 : stack.last() + 1;
                 const int w = x - left;
                 const qint64 area = qint64(w) * h;
-                if (w > width / 2 && h > height / 2 && area > bestArea) {
+                if (w <= width / 2 || h <= height / 2) continue;
+                if (!widen.isEmpty()) {
+                    // Keep the initial prefix and every previously covered column.
+                    // Only the top of the overlap may move down, never the seam.
+                    if (y != widen.bottom() || left > widen.left() || x <= widen.right()
+                        || w <= widen.width() || w < region.width()) continue;
+                }
+                const bool wider = !widen.isEmpty() && w > region.width();
+                if (wider || area > bestArea) {
                     region = QRect(left, y - h + 1, w, h);
                     bestArea = area;
                 }
@@ -52,29 +61,157 @@ QRect largestCommonRegion(const QVector<int>& requiredTop, const QSize& size)
     return region;
 }
 
-bool omitsMovingColumns(const QVector<ScrollContentPair>& pairs, const QRect& region, int width)
+struct ReplayFailure { const char* reason; };
+
+struct PairSource {
+    qsizetype count;
+    std::function<ScrollContentPair(qsizetype)> read;
+};
+
+bool omitsMovingColumns(const PairSource& pairs, const QRect& region, int width)
 {
     constexpr int kStripWidth = 32;
-    // Compare discarded columns in narrow strips. Blank margins and chrome
-    // that stays put (or initially moves with the page before becoming fixed)
-    // are expected. Repeated evidence of the same motion outside the crop
-    // means an exact crop would still discard part of the scrolling content.
+    struct Strip {
+        QRect rect;
+        qsizetype matching = 0;
+        bool exactThroughout = true;
+        bool observedChange = false;
+    };
+    QVector<Strip> strips;
     for (const QRect& side : {QRect(0, region.top(), region.left(), region.height()),
                               QRect(region.right() + 1, region.top(), width - region.right() - 1, region.height())}) {
         for (int x = side.left(); x <= side.right(); x += kStripWidth) {
-            const QRect strip(x, side.top(), std::min(kStripWidth, side.right() - x + 1), side.height());
-            qsizetype matchingPairs = 0;
-            for (const auto& pair : pairs) {
-                const auto before = computeRowHashes(pair.before.copy(strip));
-                const auto after = computeRowHashes(pair.after.copy(strip));
-                const auto motion = estimateVerticalShift(before, after);
-                if (motion.status == ShiftEstimate::Status::Found && motion.shift == pair.shift) {
-                    if (++matchingPairs > pairs.size() / 2) return true;
-                }
+            strips.append(Strip{QRect(x, side.top(), std::min(kStripWidth, side.right() - x + 1), side.height())});
+        }
+    }
+    if (strips.isEmpty()) return false;
+    // Decode each pair once per pass, regardless of the number of side strips.
+    for (qsizetype i = 0; i < pairs.count; ++i) {
+        const auto pair = pairs.read(i);
+        for (auto& strip : strips) {
+            const auto before = computeRowHashes(pair.before.copy(strip.rect));
+            const auto after = computeRowHashes(pair.after.copy(strip.rect));
+            if (before.size() != region.height() || after.size() != region.height())
+                throw ReplayFailure{"allocation_failed"};
+            const auto motion = estimateVerticalShift(before, after);
+            int changed = 0;
+            int aligned = 0;
+            for (int y = 0; y + pair.shift < before.size(); ++y) {
+                if (before[y + pair.shift] != after[y]) strip.exactThroughout = false;
+                if (before[y] == after[y]) continue;
+                ++changed;
+                if (before[y + pair.shift] == after[y]) ++aligned;
+            }
+            const bool enough = changed >= ShiftEstimatorOptions{}.minDistinctMatches;
+            strip.observedChange |= enough;
+            if ((motion.status == ShiftEstimate::Status::Found && motion.shift == pair.shift)
+                || (enough && aligned == changed)) {
+                if (++strip.matching > pairs.count / 2) return true;
             }
         }
     }
-    return false;
+    // A short final step can break the symmetry of periodic icons. Repeated
+    // rows may veto dropping a strip, never establish a displacement.
+    return std::any_of(strips.cbegin(), strips.cend(), [](const Strip& strip) {
+        return strip.exactThroughout && strip.observedChange;
+    });
+}
+
+// A mismatch at y forces the crop top below y only when its bottom
+// includes y + shift. Zero shift describes continuity between pairs.
+bool constrain(QVector<int>& requiredTop, const QImage& before, const QImage& after, int shift,
+               const QRect& candidate = {})
+{
+    bool invalidated = candidate.isEmpty();
+    const int width = before.width();
+    for (int y = 0; y < before.height() - shift; ++y) {
+        const auto* a = reinterpret_cast<const QRgb*>(before.constScanLine(y + shift));
+        const auto* b = reinterpret_cast<const QRgb*>(after.constScanLine(y));
+        if (std::memcmp(a, b, size_t(width) * kBytesPerPixel) == 0) continue;
+        for (int x = 0; x < width; ++x) {
+            if (a[x] != b[x]) {
+                if (!invalidated && y >= candidate.top() && y + shift <= candidate.bottom()
+                    && x >= candidate.left() && x <= candidate.right()) invalidated = true;
+                auto& top = requiredTop[(y + shift) * width + x];
+                top = std::max(top, y + 1);
+            }
+        }
+    }
+    return invalidated;
+}
+
+ScrollContentResult render(const PairSource& pairs, const QVector<int>& requiredTop,
+                           const QSize& size, qint64 totalShift, qint64 maxOutputPixels)
+{
+    const int width = size.width();
+    QRect region = largestCommonRegion(requiredTop, size);
+    if (region.isEmpty()) return fail("discontinuous_capture");
+    if (omitsMovingColumns(pairs, region, width)) {
+        const QRect wider = largestCommonRegion(requiredTop, size, region);
+        if (wider.isEmpty()) return fail("moving_content_outside_crop");
+        // The full-width prefix is already part of the output. A transient
+        // obstruction there cannot be repaired by shortening later overlaps.
+        const QRect prefix(wider.left(), region.top(), wider.width(), region.height());
+        const auto first = pairs.read(0);
+        const QRect overlap = prefix.adjusted(0, 0, 0, -first.shift);
+        const auto before = first.before.copy(overlap.translated(0, first.shift)).convertToFormat(QImage::Format_ARGB32);
+        const auto after = first.after.copy(overlap).convertToFormat(QImage::Format_ARGB32);
+        if (before.isNull() || after.isNull()) return fail("allocation_failed");
+        if (before != after || omitsMovingColumns(pairs, wider, width)
+            || omitsMovingColumns(pairs, prefix, width)) {
+            return fail("moving_content_outside_crop");
+        }
+        region = wider;
+    }
+    // Keep the initial page header/title at its full width. Cropping that to
+    // the later body column can cut text spanning above the sidebar. Only the
+    // newly revealed content is appended; excluded columns remain transparent.
+    const int prefixHeight = region.bottom() + 1;
+    const qint64 outputHeight = qint64(prefixHeight) + totalShift;
+    if (outputHeight > std::numeric_limits<int>::max()
+        || outputHeight * width > maxOutputPixels) {
+        return fail("pixel_budget_exceeded");
+    }
+    ScrollContentResult result;
+    result.contentRect = region;
+    result.image = QImage(width, int(outputHeight), QImage::Format_ARGB32);
+    if (result.image.isNull()) return fail("allocation_failed");
+    result.image.fill(Qt::transparent);
+    int destinationY = 0;
+    const auto append = [&](const QImage& source, int top, int rows, int left, int columns) {
+        const auto image = source.convertToFormat(QImage::Format_ARGB32);
+        if (image.isNull()) return false;
+        for (int y = top; y < top + rows; ++y) {
+            std::memcpy(result.image.scanLine(destinationY++) + qsizetype(left) * kBytesPerPixel,
+                        image.constScanLine(y) + qsizetype(left) * kBytesPerPixel,
+                        size_t(columns) * kBytesPerPixel);
+        }
+        return true;
+    };
+    QImage previous;
+    // Independently demand unique row evidence and exact cropped overlap.
+    // Also reject content changes between the last settled and next start frame.
+    for (qsizetype i = 0; i < pairs.count; ++i) {
+        const auto pair = pairs.read(i);
+        const auto before = pair.before.copy(region).convertToFormat(QImage::Format_ARGB32);
+        const auto after = pair.after.copy(region).convertToFormat(QImage::Format_ARGB32);
+        if (before.isNull() || after.isNull()) return fail("allocation_failed");
+        if (!previous.isNull() && previous != before) return fail("discontinuous_capture");
+        ShiftEstimatorOptions options;
+        options.expectedShift = pair.shift;
+        options.searchRadius = 0;
+        options.minMatchRatio = 1.0;
+        const auto estimate = estimateVerticalShift(computeRowHashes(before), computeRowHashes(after), options);
+        if (estimate.status != ShiftEstimate::Status::Found || estimate.shift != pair.shift) {
+            return fail("insufficient_content_evidence");
+        }
+        previous = after;
+        if (i == 0 && !append(pair.before, 0, prefixHeight, 0, width)) return fail("allocation_failed");
+        if (!append(pair.after, region.bottom() + 1 - pair.shift, pair.shift, region.x(), region.width())) {
+            return fail("allocation_failed");
+        }
+    }
+    return result;
 }
 
 ScrollContentResult assemble(const QVector<ScrollContentPair>& pairs, qint64 maxOutputPixels)
@@ -97,114 +234,121 @@ ScrollContentResult assemble(const QVector<ScrollContentPair>& pairs, qint64 max
         if (pair.shift >= height / 2) return fail("shift_too_large");
         totalShift += pair.shift;
     }
-    // For a rectangle ending at row b, pair s compares after[y] to before[y+s]
-    // only through y=b-s. A mismatch at y therefore forces its top below y
-    // starting at bottom y+s. Keep these constraints separately in bottom-row
-    // coordinates, so a short final scroll does not truncate every other pair.
     QVector<int> requiredTop(width * height, 0);
     for (const auto& pair : pairs) {
         const auto before = pair.before.convertToFormat(QImage::Format_ARGB32);
         const auto after = pair.after.convertToFormat(QImage::Format_ARGB32);
         if (before.isNull() || after.isNull()) return fail("allocation_failed");
-        for (int y = 0; y < height - pair.shift; ++y) {
-            const auto* a = reinterpret_cast<const QRgb*>(before.constScanLine(y + pair.shift));
-            const auto* b = reinterpret_cast<const QRgb*>(after.constScanLine(y));
-            for (int x = 0; x < width; ++x) {
-                if (a[x] != b[x]) {
-                    auto& top = requiredTop[(y + pair.shift) * width + x];
-                    top = std::max(top, y + 1);
-                }
-            }
-        }
+        constrain(requiredTop, before, after, pair.shift);
     }
-    QRect region = largestCommonRegion(requiredTop, size);
-    if (region.isEmpty()) return fail("no_common_content_region");
-
-    // Include inter-pair constraints when choosing the crop. A scrollbar or
-    // caret may change between captures while the exact body stays continuous.
-    bool seamChanged = false;
+    if (largestCommonRegion(requiredTop, size).isEmpty()) return fail("no_common_content_region");
     for (qsizetype i = 1; i < pairs.size(); ++i) {
         const auto previous = pairs[i - 1].after.convertToFormat(QImage::Format_ARGB32);
         const auto next = pairs[i].before.convertToFormat(QImage::Format_ARGB32);
         if (previous.isNull() || next.isNull()) return fail("allocation_failed");
-        for (int y = 0; y < height; ++y) {
-            const auto* a = reinterpret_cast<const QRgb*>(previous.constScanLine(y));
-            const auto* b = reinterpret_cast<const QRgb*>(next.constScanLine(y));
-            if (std::memcmp(a, b, size_t(width) * kBytesPerPixel) == 0) continue;
-            for (int x = 0; x < width; ++x) {
-                if (a[x] != b[x]) {
-                    auto& top = requiredTop[y * width + x];
-                    top = std::max(top, y + 1);
-                    seamChanged = seamChanged || region.contains(x, y);
-                }
-            }
-        }
+        constrain(requiredTop, previous, next, 0);
     }
-    if (seamChanged) {
-        region = largestCommonRegion(requiredTop, size);
-        if (region.isEmpty()) return fail("discontinuous_capture");
-    }
-    if (omitsMovingColumns(pairs, region, width)) {
-        return fail("moving_content_outside_crop");
-    }
-    // Keep the initial page header/title at its full width. Cropping that to
-    // the later body column can cut text spanning above the sidebar. Only the
-    // newly revealed content is appended; excluded columns remain transparent.
-    const int prefixHeight = region.bottom() + 1;
-    const qint64 outputHeight = qint64(prefixHeight) + totalShift;
-    if (outputHeight > std::numeric_limits<int>::max()
-        || outputHeight * width > maxOutputPixels) {
-        return fail("pixel_budget_exceeded");
-    }
-    QImage previous;
-    // Independently demand unique row evidence and exact cropped overlap.
-    // Also reject content changes between the last settled and next start frame.
-    for (const auto& pair : pairs) {
-        const auto before = pair.before.copy(region).convertToFormat(QImage::Format_ARGB32);
-        const auto after = pair.after.copy(region).convertToFormat(QImage::Format_ARGB32);
-        if (before.isNull() || after.isNull()) return fail("allocation_failed");
-        if (!previous.isNull() && previous != before) return fail("discontinuous_capture");
-        ShiftEstimatorOptions options;
-        options.expectedShift = pair.shift;
-        options.searchRadius = 0;
-        options.minMatchRatio = 1.0;
-        const auto estimate = estimateVerticalShift(computeRowHashes(before), computeRowHashes(after), options);
-        if (estimate.status != ShiftEstimate::Status::Found || estimate.shift != pair.shift) {
-            return fail("insufficient_content_evidence");
-        }
-        previous = after;
-    }
-    ScrollContentResult result;
-    result.contentRect = region;
-    result.image = QImage(width, int(outputHeight), QImage::Format_ARGB32);
-    if (result.image.isNull()) return fail("allocation_failed");
-    result.image.fill(Qt::transparent);
-    int destinationY = 0;
-    const auto append = [&](const QImage& source, int top, int rows, int left, int columns) {
-        const auto image = source.convertToFormat(QImage::Format_ARGB32);
-        if (image.isNull()) return false;
-        for (int y = top; y < top + rows; ++y) {
-            std::memcpy(result.image.scanLine(destinationY++) + qsizetype(left) * kBytesPerPixel,
-                        image.constScanLine(y) + qsizetype(left) * kBytesPerPixel,
-                        size_t(columns) * kBytesPerPixel);
-        }
-        return true;
-    };
-    if (!append(pairs.first().before, 0, prefixHeight, 0, width)) return fail("allocation_failed");
-    for (const auto& pair : pairs) {
-        if (!append(pair.after, region.bottom() + 1 - pair.shift, pair.shift, region.x(), region.width())) {
-            return fail("allocation_failed");
-        }
-    }
-    return result;
+    return render({pairs.size(), [&](qsizetype i) { return pairs[i]; }},
+                  requiredTop, size, totalShift, maxOutputPixels);
 }
 
 } // namespace
+
+ScrollContentStream::ScrollContentStream(qint64 maxPixels)
+    : m_limit(std::min(maxPixels, kDefaultMaxScrollContentPixels))
+{
+}
+
+QString ScrollContentStream::add(const ScrollContentPair& pair)
+{
+    if (m_error.isEmpty()) {
+        try {
+            m_error = append(pair);
+        } catch (const std::bad_alloc&) {
+            m_error = QStringLiteral("allocation_failed");
+        }
+    }
+    return m_error;
+}
+
+QString ScrollContentStream::append(const ScrollContentPair& pair)
+{
+    const auto size = pair.before.size();
+    if (pair.before.isNull() || pair.after.size() != size
+        || (!m_previous.isNull() && m_previous.size() != size)) return QStringLiteral("invalid_geometry");
+    if (pair.shift <= 0) return QStringLiteral("non_positive_shift");
+    if (pair.shift >= size.height() / 2) return QStringLiteral("shift_too_large");
+    const qint64 pixels = qint64(size.width()) * size.height();
+    // Reserve the previous ARGB frame and the per-pixel constraint map.
+    if (pixels > m_limit / 2) return QStringLiteral("capture_budget_exceeded");
+    if (size.height() / 2 + 1 + m_shift + pair.shift > m_limit / size.width())
+        return QStringLiteral("pixel_budget_exceeded");
+
+    const auto before = pair.before.convertToFormat(QImage::Format_ARGB32);
+    const auto after = pair.after.convertToFormat(QImage::Format_ARGB32);
+    if (before.isNull() || after.isNull()) return QStringLiteral("allocation_failed");
+    if (m_frames.isEmpty()) m_requiredTop.fill(0, pixels);
+    bool invalidated = constrain(m_requiredTop, before, after, pair.shift, m_candidate);
+    if (!m_previous.isNull()) invalidated |= constrain(m_requiredTop, m_previous, before, 0, m_candidate);
+    if (invalidated) m_candidate = largestCommonRegion(m_requiredTop, size);
+    // More constraints cannot restore an empty intersection.
+    if (m_candidate.isEmpty())
+        return QStringLiteral("no_common_content_region");
+
+    const auto pack = [](const QImage& image) {
+        // External QImages may have padding. Only store the visible pixels.
+        const auto tight = image.bytesPerLine() == image.width() * kBytesPerPixel ? image : image.copy();
+        return tight.isNull() ? QByteArray{} : qCompress(tight.constBits(), int(tight.sizeInBytes()), 1);
+    };
+    PackedPair packed{pack(before), pack(after), pair.shift};
+    if (packed.before.isEmpty() || packed.after.isEmpty()) return QStringLiteral("compression_failed");
+    packed.before.squeeze();
+    packed.after.squeeze();
+    const qint64 bytes = packed.before.size() + packed.after.size();
+    const qint64 retained = (m_frames.isEmpty() ? 2 * pixels * kBytesPerPixel : m_retained) + bytes;
+    if (retained > m_limit * kBytesPerPixel) return QStringLiteral("capture_budget_exceeded");
+    m_frames.append(std::move(packed));
+    m_previous = after.copy();
+    if (m_previous.isNull()) return QStringLiteral("allocation_failed");
+    m_shift += pair.shift;
+    m_retained = retained;
+    return {};
+}
+
+ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& cancelled) const
+{
+    if (!m_error.isEmpty()) return {m_error, {}, {}};
+    if (m_frames.isEmpty()) return fail("invalid_input");
+    const auto size = m_previous.size();
+    const auto unpack = [size](const QByteArray& bytes) {
+        const auto raw = qUncompress(bytes);
+        if (raw.size() != qint64(size.width()) * size.height() * kBytesPerPixel)
+            throw ReplayFailure{"decompression_failed"};
+        auto image = QImage(reinterpret_cast<const uchar*>(raw.constData()), size.width(), size.height(),
+                            QImage::Format_ARGB32).copy();
+        if (image.isNull()) throw ReplayFailure{"allocation_failed"};
+        return image;
+    };
+    const auto read = [&](qsizetype i) {
+        if (cancelled && cancelled()) throw ReplayFailure{"interrupted"};
+        const auto& frame = m_frames.at(i);
+        return ScrollContentPair{unpack(frame.before), unpack(frame.after), frame.shift};
+    };
+    try {
+        return render({count(), read}, m_requiredTop, size, m_shift, m_limit);
+    } catch (const ReplayFailure& error) {
+        return fail(error.reason);
+    } catch (const std::bad_alloc&) {
+        return fail("allocation_failed");
+    }
+}
 
 ScrollContentResult assembleScrollContent(const QVector<ScrollContentPair>& pairs, qint64 maxOutputPixels)
 {
     try {
         return assemble(pairs, maxOutputPixels);
+    } catch (const ReplayFailure& error) {
+        return fail(error.reason);
     } catch (const std::bad_alloc&) {
         return fail("allocation_failed");
     }

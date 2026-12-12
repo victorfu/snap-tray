@@ -47,6 +47,8 @@ class tst_ProbeContentExport : public QObject
 {
     Q_OBJECT
 private slots:
+    void automaticRequiresBothEndpoints();
+    void webProgressCanVetoButNeverAuthorizeExport();
     void synchronizationRequiresIndependentPositionProgress();
     void syncCauseUsesUnconstrainedEstimateAndOffsetPresence();
     void activeSettleDeliversQueuedCancellation();
@@ -63,6 +65,33 @@ private slots:
     void noMotionWithoutContentRejects();
     void rejectsInvalidCommandLine();
 };
+
+void tst_ProbeContentExport::webProgressCanVetoButNeverAuthorizeExport()
+{
+    ScrollAreaSnapshot start;
+    start.diagnostics.insert("contentsRole", "AXWebArea");
+    start.diagnostics.insert("contentsFrame", QJsonObject{{"height", 1230}});
+    start.position.fraction = 0.2;
+    auto end = start;
+    ShiftEstimate visual;
+    visual.status = ShiftEstimate::Status::Found;
+    visual.shift = 144;
+    // Wrong layer or delayed progress must stop before another wheel event.
+    QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_progress_conflict"));
+    end.position.fraction = 0.1;
+    QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_progress_conflict"));
+    end.position.fraction = 0.3;
+    QVERIFY(webPositionConflict(start, end, visual).isEmpty());
+    QCOMPARE(positionSyncUnavailableReason(true, start.position.offset.has_value(),
+                                            end.position.offset.has_value(), visual),
+             QStringLiteral("position_missing_offset_before"));
+    end.diagnostics.insert("contentsFrame", QJsonObject{{"height", 1430}});
+    QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_height_changed"));
+    end.diagnostics.remove("contentsRole");
+    QCOMPARE(webPositionConflict(start, end, visual), QStringLiteral("web_target_changed"));
+    start.diagnostics = {};
+    QVERIFY(webPositionConflict(start, end, visual).isEmpty());
+}
 
 void tst_ProbeContentExport::synchronizationRequiresIndependentPositionProgress()
 {
@@ -351,6 +380,22 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
 #endif
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
+#ifdef Q_OS_MACOS
+    const QString png = directory.filePath("capture.png");
+    for (const auto& extra : {QStringList{"--amount", "38"}, QStringList{"--repeats", "129"},
+                              QStringList{"--frames-dir", QStringLiteral(SCROLL_PROBE_EXECUTABLE)},
+                              QStringList{"--output", png}, QStringList{"--scroll", method}}) {
+        QProcess process;
+        auto environment = QProcessEnvironment::systemEnvironment();
+        environment.insert("QT_QPA_PLATFORM", "offscreen");
+        process.setProcessEnvironment(environment);
+        process.start(QStringLiteral(SCROLL_PROBE_EXECUTABLE),
+                      QStringList{"measure", "--auto-capture", "--content-output", png} + extra);
+        QVERIFY(process.waitForFinished(10000));
+        QCOMPARE(process.exitCode(), 2);
+        QVERIFY(!QFile::exists(png));
+    }
+#endif
     for (const QString& amount : {QStringLiteral("-30"), QStringLiteral("0")}) {
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
@@ -365,6 +410,76 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
         QVERIFY2(process.readAllStandardError().contains("positive --amount"), qPrintable(process.errorString()));
         QVERIFY(!QFile::exists(directory.filePath("content.png")));
     }
+}
+
+void tst_ProbeContentExport::automaticRequiresBothEndpoints()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    const auto path = directory.filePath("complete.png");
+    const auto area = [](int y) {
+        ScrollAreaSnapshot snapshot;
+        snapshot.bounds = QRect(0, 0, 80, 180);
+        snapshot.position.sources << "AXContents" << "AXVerticalScrollBar.AXValue";
+        snapshot.position.contentHeight = 240;
+        snapshot.position.offset = y;
+        snapshot.position.fraction = y / 60.0;
+        snapshot.position.atTop = y == 0;
+        snapshot.position.atBottom = y == 60;
+        return snapshot;
+    };
+    const auto end = [&] { return area(60); };
+    const auto capture = [](const QRect&) { return frame(60); };
+    const auto running = [] { return false; };
+    AutoScrollSession session;
+    QCOMPARE(session.nextAmount(area(0)), 60);
+    session.accept(moving(0), area(30), 1);
+    QCOMPARE(session.finish(path, running, end, capture)["reason"].toString(), QStringLiteral("repeat_limit_before_bottom"));
+    QVERIFY(!QFile::exists(path));
+    QCOMPARE(session.nextAmount(area(30)), 60);
+    session.accept(moving(30), area(60), 1);
+    QVERIFY(session.stopped());
+    QCOMPARE(session.finish(path, running, [&] { return area(30); }, capture)["reason"].toString(),
+             QStringLiteral("endpoint_changed"));
+    QVERIFY(!QFile::exists(path));
+    QCOMPARE(session.finish(path, running, end, [](const QRect&) { return frame(59); })["reason"].toString(),
+             QStringLiteral("endpoint_image_changed"));
+    QVERIFY(!QFile::exists(path));
+    QVERIFY(session.finish(path, running, end, capture)["complete"].toBool());
+    QCOMPARE(QImage(path).size(), QSize(80, 240));
+
+    AutoScrollSession missing;
+    auto web = area(0);
+    web.position.offset.reset();
+    QCOMPARE(missing.nextAmount(web), 0);
+    AutoScrollSession mid;
+    QCOMPARE(mid.nextAmount(area(30)), 0);
+    AutoScrollSession stale;
+    QVERIFY(stale.nextAmount(area(0)));
+    stale.accept(moving(), area(30), 1);
+    QCOMPARE(stale.nextAmount(area(31)), 0);
+    AutoScrollSession stalled;
+    QVERIFY(stalled.nextAmount(area(0)));
+    stalled.accept(still(), area(0), 1);
+    QVERIFY(stalled.stopped());
+    AutoScrollSession early;
+    QVERIFY(early.nextAmount(area(0)));
+    auto falseEnd = area(30);
+    falseEnd.position.fraction = 1;
+    falseEnd.position.atBottom = true;
+    early.accept(moving(), falseEnd, 1);
+    QCOMPARE(early.finish(path, running, end, capture)["reason"].toString(), QStringLiteral("ambiguous_endpoint"));
+    AutoScrollSession changed;
+    QVERIFY(changed.nextAmount(area(0)));
+    auto taller = area(30);
+    taller.position.contentHeight = 245;
+    changed.accept(moving(), taller, 1);
+    QCOMPARE(changed.finish(path, running, end, capture)["reason"].toString(), QStringLiteral("height_changed"));
+
+    // Cancellation between PNG encoding and commit preserves the old file.
+    const auto original = QImage(path);
+    QCOMPARE(saveContentImage(frame(10), path, [] { return true; }).stage, QStringLiteral("interrupted"));
+    QCOMPARE(QImage(path), original);
 }
 
 QTEST_GUILESS_MAIN(tst_ProbeContentExport)

@@ -1,0 +1,81 @@
+# macOS scroll probe, 2026-12-12
+
+[Issue #265](https://github.com/victorfu/snap-tray/issues/265) · baseline `1448b2d2` vs local assembler changes. **Keep the product disabled.** This run isolates three applications. It cannot establish macOS weighted coverage, a false-positive rate for the matrix, or the 2 pt boundary requirement. The original #428 PNGs were unavailable in this checkout. Findings below describe new native captures only.
+
+macOS 27.2.1 arm64, Qt 6.12.1, 1920 × 1080 logical, Retina 2×, automatic overlay scrollbars. Native Finder 27.2 list of 80 numbered text files, Preview 11.0 continuous four-page PDF from 200 numbered hash lines, Safari 27.2 local HTML. Each hit was level 0 on the first query. The probe used `measure --delay 0 --scroll wheel-pixels-continuous --amount N --repeats K --frames-dir DIR --content-output FILE`. Input is in points. No change to the offset gate, timing, pixel or geometry thresholds.
+
+## Measurements
+
+Values are baseline → patched fresh runs. Strict p95 is in milliseconds over all actual repeats, excluding injection preparation and export. All 134 attempts settled. Each constant ten-step content series had sample SD 0 px. The last clipped Finder input is separate from that statistic. Whole-area acceptance stayed at 0/10 except Preview at 128 pt (3/10).
+
+| App and input | Local run IDs | Content displacement in physical px | Strict p95 | Export |
+|---|---|---|---|---|
+| Finder 57 pt | finder → icons | 10 × 114 | 160 → 135 | clipped icons → full icon column on fresh frames |
+| Finder 112 pt | list → full | 10 × 224 then 6 | 134 → 138 | both 1330 × 3285 |
+| Preview 72 pt | preview → small | 10 × 144 | 83 → 72 | both rejected |
+| Preview 128 pt | stride → retest | 10 × 256 | 79 → 109 | rejected → 1780 × 3653 segment |
+| Safari 72 pt | safari → plain | 10 × 144 | 160 → 157 | both rejected |
+
+## Same-frame checks and independent evidence
+
+- **Finder.** On the original 57 pt run, the first pair differs at x=56–79 inside the icons after alignment. The maximum-area rectangle starts at x=80. Repeating rows lack unique votes, so the previous side-strip check missed this loss. The new veto uses exact alignment of changing rows at an independently established shift solely to reject a crop. Replaying the original sequence now rejects from pair 1. Fresh 57 pt frames did not reproduce the same icon differences. The two 112 pt exports match pixel for pixel. AX fraction ran from 0 to 1, including the last 6 px. An independent 128 pt sweep (verify, 8 × 256 + 198 px) has the same 80 OCR row IDs, 080 through 001, and identical OCR text. The two PNGs differ at 1,934 pixels in row 026, maximum channel delta 2. This remains an unresolved cross-run difference. The raw AX bounds include the column header, and initial offset is −27 pt.
+- **Preview.** All native offset deltas match visual shifts. At 72 pt, page-gap differences enter the central overlap on pair 4 and move up 144 px per pair. The first rejected prefix has 8 pairs. At 128 pt the broad gap differences disappear. In the interior excluding 60 top, 10 bottom, 10 left and 20 right pixels, pairs 4 and 5 have 23 and 3 mismatches respectively, all at x=262. The old maximum-area choice loses moving columns and first rejects at prefix 5. On these same frames the new search retains the original seam and columns, finds a wider exact rectangle (19,298,1742,795), rechecks the first overlap and discarded sides, then applies the normal continuity and evidence checks. The native retest matches the baseline raw frames pixel for pixel within this rectangle at their AX offsets. OCR of the 141 visible lines matched source rows 001–141 in order by nearest text similarity. Fraction 0.00394 → 0.48442. This is a segment. Neither the rendering mechanism nor a universally safe stride was established.
+- **Safari.** No absolute offset on any of seven runs. All rejected at pair 1. A known 1230 pt page with 510 pt viewport (end) reported fractions 0 through 1 in tenths and 10 × 144 px, p95 170 ms. A 50 pt sticky header (sticky) gave 3 × 144 px. A 400 pt inner scroller (nested) moved 3 × 144 px with a single AX level and outer fraction fixed at 0. Do not retarget the outer page. Adding 200 pt per scroll (growth) gave fractions 0.01603, 0.03068, 0.04412, 0.05649 at constant 144 px. The first exploratory dynamic fixture (dynamic) used an invalid DOM append expression and is excluded from height-change conclusions. Fraction alone cannot corroborate displacement. Delayed positions, the historical off-screen hit and real public pages still require separate checks.
+
+## Evidence and decision
+
+Local artifacts under `build/mac265/` are ignored by Git. See `measurements.jsonl` (16 records), each run ID directory (268 before/after PNGs total), `comparison.log` (baseline then patched prefix replays), `full.png`, `retest.png`, and `tests.log`. Replays isolate the assembler after checking the recorded content and position status. They do not repeat injection or settle detection. The raw captures and app metadata should be reviewed before sharing.
+
+Continue controlled native experiments only. Require independent bounds and full-page checks, stable cross-run content, more documents and display modes, and reliable rejection of ambiguous targets before planning UI. No Safari fraction fallback. Non-Retina, other applications, and platform-wide weighting remain open.
+
+## Follow-up with independent references
+
+The next 12 runs used the same machine and automatic scrollbars. There were 105 injections, 105 strict settles and 210 lossless frames. Schema 9 here includes the first-round assembler changes. Schema 10 adds a veto for periodic discarded strips and stops the probe on contradictory web evidence. The following artifacts are local to `build/mac265/phase2/`. The run labels below match the JSON filenames.
+
+### Finder
+
+A separate non-scrolling 900 pt viewport showed all 40 numbered files at once. A native single capture (`tall.png`) provided the reference, independent of the stitching code. Compare x=[0,1312), y=[57,1685) on the 1330 × 1685 exports, excluding header and scrollbar. The comparison is exact RGBA, with no scaling or search for a favorable alignment.
+
+- `short` (40 pt, 9 × 80 px then 66 px) exported with 62,880 missing pixels in the appended icon column. The shift coincided with the row pattern until the last input. A majority-of-pairs motion test alone missed it. The revised assembler rejects this exact recording with `moving_content_outside_crop`. An exact shifted overlap throughout a strip plus sufficient changing rows in at least one pair can veto discarding it. It never supplies the measured displacement.
+- `exact` and `fresh` (38 pt, viewport height 463 pt) both measured 10 × 76 px, SD 0, strict p95 121 ms and fraction 0 → 1. Both had zero differences across the 2,135,936 reference pixels. This confirms the tested body, including the icons and seams. The original AX area still contains a 27 pt column header. The 2 pt boundary test is unresolved.
+
+### Preview
+
+Used a two-page PDF from 100 numbered lines and explicitly scrolled up before measuring. Opening the PDF alone had started 10.5 pt below the top (`book`). A viewport 585 pt high gave a range of 1024 pt, exactly divisible by both test steps.
+
+| Run | Step | Measured shifts | Strict p95 | Result |
+|---|---:|---:|---:|---|
+| second | 128 pt | 8 × 256 px | 332 ms | top to bottom |
+| half | 64 pt | 16 × 128 px | 342 ms | top to bottom |
+| final | 64 pt | 16 × 128 px | 360 ms | top to bottom |
+| first, viewport 457 pt | 128 pt | 9 × 256 px | 321 ms | insufficient unique evidence at pair 9 |
+
+The three successful 1780 × 3215 exports have zero differences throughout x=[19,1761). Comparing the full final PNG against second and half gives 369 and 38 differing pixels respectively outside those columns. Source-line matching of OCR text from second found all 100 lines in order. As an independent capture check, every raw frame from first matches final in x=[278,1502) at its AX offset after excluding 6 top and 3 bottom pixels per frame, covering 3,209 output rows. This is a cross-viewport check, not an independent full PDF renderer. Eight steps alone cannot establish the ten-step criterion. A smaller step succeeded on this document, while the original 72 pt failure remains reproducible on replay. No universal stride has been established.
+
+### Safari
+
+The local fixtures independently exposed scroll positions in their window titles. All four runs remained ineligible for export. Raw web frames are logged for diagnosis only.
+
+- `inner` moved the inner element 72 pt and outer document 0 pt. The image moved 144 px, AX fraction and web frame origin stayed fixed. Schema 10 stopped on input 1 of 4 with `web_progress_conflict`.
+- `grow` changed AX height from 4800 to 5002 pt while the image moved 144 px. Stopped on input 1 of 4 with `web_height_changed`. The title's height was sampled before the DOM insertion and is not a post-layout reference.
+- `fixed` was a fixed-height ordinary document. DOM offset reached 720 pt at a 510 pt viewport, fraction 0 → 1. The ten image shifts and web frame deltas were all 144 px, strict p95 146 ms. `header` retained its sticky header and moved 4 × 144 px, DOM offset 288 pt, strict p95 160 ms. Neither case supplied an accepted absolute offset. Delayed progress was tested synthetically only.
+
+Local evidence includes `measurements.jsonl`, `SHA256SUMS`, `results.txt`, `cross-check.txt`, `evidence.txt`, DOM title logs, the fixtures and the raw pairs. Keep the feature disabled. The remaining decision needs varied content, independent four-edge measurements, non-Retina evidence, and the broader weighted matrix.
+
+## Automatic session experiment (schema 11)
+
+The developer-only `measure --auto-capture --content-output FILE` path starts on a native AX target already at the top. It chooses the step from the role and viewport height, stops at the first contradictory position or capture failure, and treats the repeat count as a ceiling. It rechecks the endpoint image and native position after replay. A successful export means the observed sequence passed the session checks. Independent ground truth is still necessary to validate each application.
+
+The stream accumulates exact pixel constraints as each pair arrives. A valid rectangle is cached until a new mismatch touches it. The final render checks the global crop, discarded moving columns, continuity and distinct row evidence using the same code as segment export. Compressed ARGB pair payloads, the previous ARGB frame and the constraint map have a combined 256 MiB limit. Output remains limited to 64 × 1024 × 1024 pixels. Retained payload excludes allocator overhead, capture buffers, compression and replay scratch space, PNG encoding and the final image. Budget exhaustion is a rejection. This is bounded replay, not constant-space rendering of arbitrary-length documents.
+
+Local evidence is in `build/mac265/phase3/`. Timings below include the probe process, per-step waits and explicit raw PNG saving, excluding fixture setup. These are Debug runs with automatic overlay scrollbars at 2×. Peak RSS is from macOS `/usr/bin/time -l`.
+
+- **Finder** initially restored fraction 0.85 (`list`), so the session refused before injection. After manually positioning the fixture at the top, SIGINT after the first pair exited 1 and preserved a sentinel destination (`cancel.log`). A fresh session (`finder`) exported 1330 × 1685 after 10 × 76 px, SD 0, p95 121 ms. The same 2,135,936 reference body pixels from phase 2 matched exactly. Total 8.89 s, retained 16,778,341 bytes, peak RSS 274,628,608 bytes.
+- **Preview, two pages** (`pdf`) exported 1780 × 3215 after 16 × 128 px, SD 0, p95 302 ms. All common columns matched the phase 2 reference and all captured bodies matched at their measured offsets. Total 19.72 s, retained 40,188,081 bytes, peak RSS 407,420,928 bytes. The earlier `duo` run predates the final body recheck.
+- **Preview, four pages, 588 pt viewport** (`long`) reached the bottom in 41 inputs. The 686,595,840 raw ARGB bytes would exceed the old segment budget at pair 17. The stream retained 76,125,858 bytes. Replay rejected pair 37 with zero distinct votes in the common region (19,512,1742,661). No PNG was written. This early build predates the rectangle cache and the final endpoint recheck. The 177.15 s wall time includes desktop slowdown and cannot isolate an algorithm speedup.
+- **Safari** (`web`) provided no absolute offset. Automatic capture refused before any wheel event. The diagnostic fixed-repeat mode remains available for the web measurements above.
+- **Preview, four pages, 908 pt viewport** (`complete`) reached the bottom after 36 inputs. The largest rectangle started at x=263, discarding moving columns. No valid wider candidate preserved the seam. The final build rejected the crop. Total 103.80 s, retained 108,110,442 bytes, peak RSS 417,382,400 bytes. See `diagnosis.log` for both four-page replays.
+- **Preview, wider two-page view** (`widerpdf`) exported 1920 × 3213 after 16 × 128 px, p95 307 ms. Raw ARGB equivalent 287,539,200 bytes, retained 41,770,965 bytes, peak RSS 363,626,496 bytes, total 19.27 s. Each common body matched its raw frames exactly at the AX offsets. OCR nearest-line matching found all 100 source lines in order. Compared with the narrower export at the same document x coordinates, there were 94,474 differing pixels (maximum channel delta 8), confined to y=[0,22), [1460,1625), [3209,3213). No comparison tolerances are used by the assembler. The initial wide run collided with a file at the diagnostic frames path. That run is excluded from the manifest and was repeated with a fresh path. Automatic mode now rejects an existing non-directory frames path before injection.
+- **Finder, 80 files** (`files80`) exported 1330 × 3285 after 29 × 76 px and a clipped 42 px final step, p95 150 ms. Raw equivalent 331,968,000 bytes, retained 33,939,388 bytes, peak RSS 498,991,104 bytes, total 26.74 s. All 80 visible IDs were in order. All captured body pixels matched within the run. The original phase 1 export at a different stride still differs at 1,934 body pixels, maximum channel delta 2.
+
+The 10 records in `measurements.jsonl` cover 165 injections and 330 raw images, including rejected sequences and three preflight stops with zero inputs. See `proof.log`, `compare.log`, `SHA256SUMS`, the individual timing logs and `test-final.log`. The interrupted run is separate. The experiment confirms that the previous raw retention limit can be exceeded without relaxing overlap checks. Neither output success nor a low settle p95 guarantees low wall time or low process RSS. Further work should address sparse final pages, cross-run differences and replay cost before product integration.

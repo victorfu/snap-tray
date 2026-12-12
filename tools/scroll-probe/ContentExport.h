@@ -3,6 +3,7 @@
 #include "scrollcapture/FrameSettleDetector.h"
 #include "scrollcapture/RowHashShiftEstimator.h"
 #include "scrollcapture/ScrollContentAssembler.h"
+#include "scrollcapture/ScrollAreaLocator.h"
 
 #include <QJsonObject>
 #include <optional>
@@ -14,6 +15,10 @@ struct ContentRepeat {
     QString error;
     bool noMotion = false;
 };
+
+// Negative evidence only. A matching fraction never supplies a pixel offset.
+QString webPositionConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                            const ShiftEstimate& visual);
 
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx);
 
@@ -37,7 +42,31 @@ struct ContentSaveResult {
     QString detail;
     bool ok() const { return stage.isEmpty(); }
 };
-ContentSaveResult saveContentImage(const QImage& image, const QString& path);
+ContentSaveResult saveContentImage(const QImage& image, const QString& path,
+                                   const std::function<bool()>& cancelled = {});
+
+// Probe-only downward session. A successful segment is never enough to
+// authorize a complete export. Check the live endpoint again before saving.
+class AutoScrollSession
+{
+public:
+    int nextAmount(const ScrollAreaSnapshot& before);
+    void accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale);
+    bool stopped() const { return !m_error.isEmpty() || m_bottom; }
+    QJsonObject finish(const QString& path, const std::function<bool()>& cancelled,
+                       const std::function<ScrollAreaSnapshot()>& snapshot,
+                       const std::function<QImage(const QRect&)>& capture);
+
+private:
+    QString checkTarget(const ScrollAreaSnapshot& area) const;
+    ScrollContentStream m_stream;
+    ScrollAreaSnapshot m_start;
+    ScrollAreaSnapshot m_last;
+    double m_scale = 0;
+    qint64 m_shift = 0;
+    bool m_bottom = false;
+    QString m_error;
+};
 
 class ContentExportSession
 {

@@ -11,6 +11,27 @@
 
 namespace snaptray::scrollcapture::probe {
 
+QString webPositionConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
+                            const ShiftEstimate& visual)
+{
+    const auto role = QStringLiteral("contentsRole");
+    if (before.diagnostics.value(role) != QStringLiteral("AXWebArea")) return {};
+    if (after.diagnostics.value(role) != before.diagnostics.value(role) || before.bounds != after.bounds)
+        return QStringLiteral("web_target_changed");
+    const auto frame = QStringLiteral("contentsFrame");
+    const auto height = QStringLiteral("height");
+    if (before.diagnostics.value(frame).toObject().value(height)
+        != after.diagnostics.value(frame).toObject().value(height))
+        return QStringLiteral("web_height_changed");
+    if (visual.status != ShiftEstimate::Status::Found || !before.position.fraction
+        || !after.position.fraction) return {};
+    const double delta = *after.position.fraction - *before.position.fraction;
+    if (!std::isfinite(delta) || (visual.shift > 0 && delta <= 0)
+        || (visual.shift < 0 && delta >= 0) || (visual.shift == 0 && delta != 0))
+        return QStringLiteral("web_progress_conflict");
+    return {};
+}
+
 bool positionSupportsShift(double offsetDeltaPx, int measuredShiftPx, int tolerancePx)
 {
     if (!std::isfinite(offsetDeltaPx)) return false;
@@ -71,7 +92,8 @@ QString contentOutputPathError(const QString& path)
     return {};
 }
 
-ContentSaveResult saveContentImage(const QImage& image, const QString& path)
+ContentSaveResult saveContentImage(const QImage& image, const QString& path,
+                                   const std::function<bool()>& cancelled)
 {
     QSaveFile output(path);
     if (!output.open(QIODevice::WriteOnly)) return {QStringLiteral("open"), output.errorString()};
@@ -81,8 +103,154 @@ ContentSaveResult saveContentImage(const QImage& image, const QString& path)
         output.cancelWriting();
         return {QStringLiteral("encode"), detail};
     }
+    if (cancelled && cancelled()) {
+        output.cancelWriting();
+        return {QStringLiteral("interrupted"), {}};
+    }
     if (!output.commit()) return {QStringLiteral("commit"), output.errorString()};
     return {};
+}
+
+static void describeExport(QJsonObject& content, const ScrollContentResult& assembled)
+{
+    const QRect& rect = assembled.contentRect;
+    content.insert(QStringLiteral("status"), QStringLiteral("exported"));
+    content.insert(QStringLiteral("viewportPx"), QJsonObject{{QStringLiteral("x"), rect.x()},
+        {QStringLiteral("y"), rect.y()}, {QStringLiteral("width"), rect.width()},
+        {QStringLiteral("height"), rect.height()}});
+    content.insert(QStringLiteral("outputWidth"), assembled.image.width());
+    content.insert(QStringLiteral("outputHeight"), assembled.image.height());
+    content.insert(QStringLiteral("initialFrameFullWidth"), true);
+    content.insert(QStringLiteral("excludedColumns"), QStringLiteral("transparent_after_initial_frame"));
+    content.insert(QStringLiteral("overlapValidation"), QStringLiteral("exact_pixels_all_pairs"));
+}
+
+QString AutoScrollSession::checkTarget(const ScrollAreaSnapshot& area) const
+{
+    const auto& pos = area.position;
+    if (area.bounds.isEmpty() || area.bounds != m_start.bounds || area.processId != m_start.processId
+        || area.level != m_start.level || area.role != m_start.role
+        || area.diagnostics.value("contentsRole") != m_start.diagnostics.value("contentsRole"))
+        return QStringLiteral("target_changed");
+    if (!pos.sources.contains(QStringLiteral("AXContents"))
+        || !pos.sources.contains(QStringLiteral("AXVerticalScrollBar.AXValue"))
+        || !pos.offset || !pos.fraction || !pos.contentHeight || !pos.atTop || !pos.atBottom
+        || !std::isfinite(*pos.offset) || !std::isfinite(*pos.fraction) || !std::isfinite(*pos.contentHeight)
+        || *pos.fraction < 0 || *pos.fraction > 1 || *pos.contentHeight <= 0)
+        return QStringLiteral("position_unavailable");
+    if (pos.contentHeight != m_start.position.contentHeight) return QStringLiteral("height_changed");
+    return {};
+}
+
+int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before)
+{
+    if (stopped()) return 0;
+    if (!m_stream.count()) m_start = m_last = before;
+    m_error = checkTarget(before);
+    if (!m_error.isEmpty()) return 0;
+    const auto& pos = before.position;
+    const auto bar = before.diagnostics.value("scrollBarFrame").toObject();
+    const double topOffset = before.bounds.y() - bar.value("y").toDouble(before.bounds.y());
+    constexpr double kTopTolerancePt = 2.0;
+    if (!m_stream.count() && (!*pos.atTop || *pos.fraction != 0 || *pos.atBottom
+                              || std::abs(*pos.offset - topOffset) > kTopTolerancePt))
+        m_error = QStringLiteral("start_not_at_top");
+    else if (pos.offset != m_last.position.offset || pos.fraction != m_last.position.fraction
+             || pos.atBottom != m_last.position.atBottom)
+        m_error = QStringLiteral("position_discontinuous");
+    if (!m_error.isEmpty()) return 0;
+
+    // Native measurements: avoid a two-row Finder period and use the
+    // 64-point Preview step. Leave at least two thirds of the viewport.
+    constexpr int kListStep = 38;
+    constexpr int kDocumentStep = 64;
+    const int step = before.diagnostics.value("contentsRole") == QStringLiteral("AXOutline")
+        ? kListStep : kDocumentStep;
+    const int amount = std::min(step, before.bounds.height() / 3);
+    if (!amount) m_error = QStringLiteral("viewport_too_small");
+    return amount;
+}
+
+void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale)
+{
+    if (stopped()) return;
+    if (!repeat.error.isEmpty()) { m_error = repeat.error; return; }
+    if (!repeat.pair || repeat.noMotion) { m_error = QStringLiteral("no_motion_before_bottom"); return; }
+    m_error = checkTarget(after);
+    if (!m_error.isEmpty()) return;
+    if (!m_stream.count()) m_scale = scale;
+    const auto& pair = *repeat.pair;
+    if (!std::isfinite(scale) || scale <= 0 || m_scale != scale
+        || pair.before.size() != QSize(qRound(after.bounds.width() * scale), qRound(after.bounds.height() * scale))) {
+        m_error = QStringLiteral("geometry_changed");
+        return;
+    }
+    const auto& pos = after.position;
+    const double delta = (*pos.offset - *m_last.position.offset) * scale;
+    const double total = (*pos.offset - *m_start.position.offset) * scale;
+    constexpr double kHalfPixel = 0.5;
+    if (*pos.fraction <= *m_last.position.fraction || *pos.atTop
+        || std::abs(delta - pair.shift) > kHalfPixel || std::abs(total - (m_shift + pair.shift)) > kHalfPixel) {
+        m_error = QStringLiteral("position_conflict");
+        return;
+    }
+    // Finder includes the fixed column header in its bounds. Its native
+    // content origin is negative at the top, but the lower edge still agrees.
+    constexpr double kEdgeTolerancePt = 2.0;
+    const double remaining = *pos.contentHeight - *pos.offset - after.bounds.height();
+    if (*pos.atBottom != (*pos.fraction == 1.0)
+        || (*pos.atBottom && std::abs(remaining) > kEdgeTolerancePt)) {
+        m_error = QStringLiteral("ambiguous_endpoint");
+        return;
+    }
+    m_error = m_stream.add(pair);
+    if (!m_error.isEmpty()) return;
+    m_last = after;
+    m_shift += pair.shift;
+    m_bottom = *pos.atBottom;
+}
+
+QJsonObject AutoScrollSession::finish(const QString& path, const std::function<bool()>& cancelled,
+                                      const std::function<ScrollAreaSnapshot()>& snapshot,
+                                      const std::function<QImage(const QRect&)>& capture)
+{
+    QJsonObject result{{"path", path}, {"status", "rejected"}, {"complete", false},
+                       {"acceptedPairs", m_stream.count()}, {"retainedBytes", m_stream.retainedBytes()},
+                       {"totalShiftPx", m_shift}};
+    const auto reject = [&](const QString& reason) {
+        result.insert("reason", reason);
+        result.insert("staleFileAtPath", QFile::exists(path));
+        return result;
+    };
+    if (cancelled()) return reject(QStringLiteral("interrupted"));
+    if (!m_error.isEmpty()) return reject(m_error);
+    if (!m_bottom) return reject(QStringLiteral("repeat_limit_before_bottom"));
+    const auto assembled = m_stream.finish(cancelled);
+    if (!assembled.ok()) return reject(assembled.error);
+    if (cancelled()) return reject(QStringLiteral("interrupted"));
+    // After replay, the same viewport must still show the last verified body.
+    // The initial frame prefix and discarded chrome are outside this check.
+    const auto last = capture(m_last.bounds);
+    const QRect body = assembled.contentRect;
+    const auto actual = last.copy(body).convertToFormat(QImage::Format_ARGB32);
+    const auto expected = assembled.image.copy(body.translated(0, int(m_shift)));
+    if (last.size() != QSize(qRound(m_last.bounds.width() * m_scale), qRound(m_last.bounds.height() * m_scale))
+        || actual.isNull() || expected.isNull() || actual != expected)
+        return reject(QStringLiteral("endpoint_image_changed"));
+    const auto end = snapshot();
+    if (!checkTarget(end).isEmpty() || end.position.offset != m_last.position.offset
+        || end.position.fraction != m_last.position.fraction || !end.position.atBottom.value_or(false))
+        return reject(QStringLiteral("endpoint_changed"));
+    if (cancelled()) return reject(QStringLiteral("interrupted"));
+    const auto saved = saveContentImage(assembled.image, path, cancelled);
+    if (!saved.ok()) {
+        result.insert("stage", saved.stage);
+        result.insert("detail", saved.detail);
+        return reject(saved.stage == "interrupted" ? QStringLiteral("interrupted") : QStringLiteral("save_failed"));
+    }
+    describeExport(result, assembled);
+    result.insert("complete", true);
+    return result;
 }
 
 void ContentExportSession::add(int repeatIndex, const ContentRepeat& repeat)
@@ -128,16 +296,7 @@ QJsonObject ContentExportSession::finish(const QString& path, bool interrupted) 
                 content.insert(QStringLiteral("stage"), saved.stage);
                 content.insert(QStringLiteral("detail"), saved.detail);
             } else {
-                const QRect& rect = assembled.contentRect;
-                content.insert(QStringLiteral("status"), QStringLiteral("exported"));
-                content.insert(QStringLiteral("viewportPx"), QJsonObject{{QStringLiteral("x"), rect.x()},
-                    {QStringLiteral("y"), rect.y()}, {QStringLiteral("width"), rect.width()},
-                    {QStringLiteral("height"), rect.height()}});
-                content.insert(QStringLiteral("outputWidth"), assembled.image.width());
-                content.insert(QStringLiteral("outputHeight"), assembled.image.height());
-                content.insert(QStringLiteral("initialFrameFullWidth"), true);
-                content.insert(QStringLiteral("excludedColumns"), QStringLiteral("transparent_after_initial_frame"));
-                content.insert(QStringLiteral("overlapValidation"), QStringLiteral("exact_pixels_all_pairs"));
+                describeExport(content, assembled);
             }
         }
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QImage>
+#include <functional>
 #include <QRect>
 #include <QString>
 #include <QVector>
@@ -25,18 +26,47 @@ struct ScrollContentResult {
     bool ok() const { return error.isEmpty() && !image.isNull(); }
 };
 
+// Incremental overlap constraints with a lossless, bounded in-memory replay
+// buffer. The final crop may change until the last pair. Discard on failure.
+class ScrollContentStream
+{
+public:
+    explicit ScrollContentStream(qint64 maxPixels = kDefaultMaxScrollContentPixels);
+    QString add(const ScrollContentPair& pair);
+    ScrollContentResult finish(const std::function<bool()>& cancelled = {}) const;
+    qint64 retainedBytes() const { return m_retained; }
+    qsizetype count() const { return m_frames.size(); }
+
+private:
+    struct PackedPair {
+        QByteArray before;
+        QByteArray after;
+        int shift;
+    };
+    QString append(const ScrollContentPair& pair);
+    qint64 m_limit;
+    qint64 m_retained = 0;
+    qint64 m_shift = 0;
+    QVector<PackedPair> m_frames;
+    QVector<int> m_requiredTop;
+    QImage m_previous;
+    QRect m_candidate;
+    QString m_error;
+};
+
 // Opt-in content-only export. Finds a common rectangle with EXACT overlap in
 // every pair, excluding fixed/independently moving content. It never changes
 // the supplied shifts, rescales, or promotes whole-frame success. The initial
 // frame prefix retains full width (including a title spanning above a sidebar);
 // subsequent strips contain only the content rectangle with transparent margins.
 // Downward motion only; rejects minority-width/height crops, weak detail,
-// discontinuities between pairs, and outputs exceeding the allocation budget.
+// moving columns outside the crop, discontinuities between pairs, and outputs
+// exceeding the allocation budget.
 // Each shift must be positive and less than half the viewport height, preserving
 // enough overlap for independent row evidence. Error codes: invalid_input,
 // invalid_geometry, non_positive_shift, shift_too_large, pixel_budget_exceeded,
 // allocation_failed, no_common_content_region, discontinuous_capture,
-// insufficient_content_evidence. Failures always return a null image.
+// moving_content_outside_crop, insufficient_content_evidence. Failures return a null image.
 ScrollContentResult assembleScrollContent(const QVector<ScrollContentPair>& pairs,
                                          qint64 maxOutputPixels = kDefaultMaxScrollContentPixels);
 

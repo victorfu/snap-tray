@@ -28,6 +28,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -53,7 +54,8 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 9;
+constexpr int kSchemaVersion = 11;
+constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
 constexpr int kInspectIntervalMs = 150;
@@ -82,6 +84,7 @@ struct ProbeOptions {
     QString contentOutput;
     QString framesDirectory;
     bool measure = false;
+    bool automatic = false;
     int level = 0;
     int delaySeconds = kDefaultDelaySeconds;
     int attempts = kDefaultAttempts;
@@ -336,6 +339,9 @@ QJsonValue timeoutReason(const FrameSettleDetector::Result& settle)
 
 struct RepeatOutcome {
     ContentRepeat content;
+    QString targetConflict;
+    ScrollAreaSnapshot after;
+    double scale = 0;
     QJsonObject json;
     std::optional<int> shiftPx;
     std::optional<qint64> strictSettleMs;
@@ -512,6 +518,16 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
             }
         }
     }
+    outcome.after = after;
+    outcome.scale = start.scale;
+    if (before.diagnostics.value(QStringLiteral("contentsRole")) == QStringLiteral("AXWebArea")) {
+        const auto frame = QStringLiteral("contentsFrame");
+        json.insert(QStringLiteral("webFrameBefore"), before.diagnostics.value(frame));
+        json.insert(QStringLiteral("webFrameAfter"), after.diagnostics.value(frame));
+        outcome.targetConflict = webPositionConflict(before, after, contentShift);
+        if (!outcome.targetConflict.isEmpty())
+            json.insert(QStringLiteral("targetConflict"), outcome.targetConflict);
+    }
     json.insert(QStringLiteral("contentShift"), shiftToJson(contentShift));
     json.insert(QStringLiteral("positionSync"), QJsonObject{
         {QStringLiteral("outcome"), syncOutcome},
@@ -588,7 +604,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     // Failed settling or an attempted synchronization rejects alignment.
     // An unavailable synchronization remains allowed for viewport diagnostics;
     // content export requires a successful check. Keep the measured status too.
-    QString rejectedBy;
+    QString rejectedBy = outcome.targetConflict;
     if (settle.outcome != FrameSettleDetector::Outcome::Settled) {
         rejectedBy = QStringLiteral("settle_") + QLatin1String(settleOutcomeName(settle.outcome));
     } else if (syncOutcome == QStringLiteral("timed_out") || syncOutcome == QStringLiteral("frame_changed")
@@ -619,6 +635,10 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         outcome.shiftPx = estimate.shift;
     }
     if (!options.contentOutput.isEmpty()) {
+        if (!outcome.targetConflict.isEmpty()) {
+            outcome.content.error = outcome.targetConflict;
+            return outcome;
+        }
         outcome.content = validateContentRepeat(start.image, settledFrame, settle.outcome,
             syncOutcome, before.bounds == after.bounds, contentShift, syncUnavailableReason);
     }
@@ -676,6 +696,13 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
     };
     QJsonArray repeats;
     ContentExportSession contentSession;
+    AutoScrollSession automatic;
+    std::vector<int> contentShifts;
+    if (options.automatic) {
+        phase.remove("amount");
+        phase.insert("automatic", true);
+        phase.insert("stepLimit", options.repeats);
+    }
     std::vector<int> shifts;
     std::vector<qint64> settleTimes;
     const auto parkingPoint = options.contentOutput.isEmpty() ? std::nullopt
@@ -686,15 +713,24 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
     const bool towardBottom = options.method == ScrollMethod::PatternSetPercent || options.amount >= 0;
     for (int index = 0; index < options.repeats && !stopRequested(); ++index) {
         const ScrollAreaSnapshot before = area.snapshot();
+        ProbeOptions step = options;
+        if (options.automatic) {
+            step.amount = automatic.nextAmount(before);
+            if (!step.amount) break;
+        }
         const std::optional<bool> atEnd = towardBottom ? before.position.atBottom : before.position.atTop;
         if (atEnd.value_or(false) && options.method != ScrollMethod::PatternSetPercent) {
             phase.insert(QStringLiteral("stoppedAtEnd"), index);
             break;
         }
-        const RepeatOutcome outcome = runRepeat(index, area, injector, options, before, parkingPoint);
+        RepeatOutcome outcome = runRepeat(index, area, injector, step, before, parkingPoint);
+        if (options.automatic) outcome.json.insert("amount", step.amount);
         if (processCancellation(stopRequested)) break;
         repeats.append(outcome.json);
-        if (!options.contentOutput.isEmpty()) {
+        if (options.automatic) {
+            automatic.accept(outcome.content, outcome.after, outcome.scale);
+            if (outcome.content.pair) contentShifts.push_back(outcome.content.pair->shift);
+        } else if (!options.contentOutput.isEmpty()) {
             contentSession.add(index, outcome.content);
         }
         if (outcome.shiftPx) {
@@ -703,14 +739,21 @@ QJsonObject runScrollPhase(const ScrollArea& area, ScrollInjector& injector, con
         if (outcome.strictSettleMs) {
             settleTimes.push_back(*outcome.strictSettleMs);
         }
+        if (!outcome.targetConflict.isEmpty()) {
+            phase.insert(QStringLiteral("stoppedOnTargetConflict"), index);
+            break;
+        }
+        if (options.automatic && automatic.stopped()) break;
         waitWithCancellation(options.repeatIntervalMs, stopRequested);
     }
     phase.insert(QStringLiteral("repeats"), repeats);
     phase.insert(QStringLiteral("stats"), statistics(shifts, settleTimes, static_cast<int>(repeats.size())));
     if (!options.contentOutput.isEmpty()) {
-        QJsonObject content = contentSession.finish(options.contentOutput, stopRequested());
+        QJsonObject content = options.automatic
+            ? automatic.finish(options.contentOutput, stopRequested, [&] { return area.snapshot(); },
+                               [](const QRect& bounds) { return captureArea(bounds).image; })
+            : contentSession.finish(options.contentOutput, stopRequested());
         if (content.value(QStringLiteral("status")).toString() == QLatin1String("exported")) {
-            std::vector<int> contentShifts;
             for (const auto& pair : contentSession.pairs()) contentShifts.push_back(pair.shift);
             content.insert(QStringLiteral("stats"), statistics(contentShifts, settleTimes, int(repeats.size())));
         }
@@ -1074,6 +1117,8 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption automatic(QStringLiteral("auto-capture"),
+        QStringLiteral("macOS experiment: require a verified top-to-bottom content export."));
     const QCommandLineOption amount(QStringLiteral("amount"),
                                     QStringLiteral("Pixels (macOS), wheel units (wheel-delta) or increments; positive scrolls down."),
                                     QStringLiteral("n"), QString::number(kDefaultAmount));
@@ -1105,7 +1150,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1143,6 +1188,31 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
         options.method = scrollMethodFromName(parser.value(scroll));
         if (!options.method || !methodNames.contains(parser.value(scroll))) {
             err() << "unsupported --scroll method; available: " << methodNames.join(QStringLiteral(", ")) << '\n';
+            return std::nullopt;
+        }
+    }
+    if (parser.isSet(automatic)) {
+        if (!options.measure || options.contentOutput.isEmpty() || options.method || parser.isSet(amount)
+            || parser.isSet(percent) || options.postToProcess || !options.axBoost.isEmpty()
+            || !methodNames.contains(QStringLiteral("wheel-pixels-continuous"))) {
+            err() << "--auto-capture requires macOS measure --content-output and selects its own input method and amount\n";
+            return std::nullopt;
+        }
+        if (!options.output.isEmpty()
+            && QFileInfo(options.output).absoluteFilePath() == QFileInfo(options.contentOutput).absoluteFilePath()) {
+            err() << "--auto-capture requires separate PNG and JSON destinations\n";
+            return std::nullopt;
+        }
+        if (!options.framesDirectory.isEmpty() && QFileInfo::exists(options.framesDirectory)
+            && !QFileInfo(options.framesDirectory).isDir()) {
+            err() << "--frames-dir must name a directory\n";
+            return std::nullopt;
+        }
+        options.automatic = true;
+        options.method = ScrollMethod::WheelPixelsContinuous;
+        options.repeats = parser.isSet(repeats) ? parser.value(repeats).toInt() : kMaxAutoSteps;
+        if (options.repeats < 1 || options.repeats > kMaxAutoSteps) {
+            err() << "--auto-capture requires --repeats between 1 and " << kMaxAutoSteps << '\n';
             return std::nullopt;
         }
     }

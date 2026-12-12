@@ -231,7 +231,12 @@ The first frame prefix retains full width, preserving titles spanning above a
 sidebar. Only newly revealed content strips are appended afterward; excluded
 columns are transparent, so the sidebar appears once. The assembler rejects
 a crop when repeatedly measured motion in discarded columns follows the same
-displacement as the retained body. `contentExport.viewportPx`
+displacement as the retained body. Repeated rows can veto a crop even when
+only the last step breaks their periodicity. They cannot establish a shift.
+If the largest rectangle would lose moving columns, a wider exact overlap
+may be used at the same bottom edge. It must retain the original columns,
+pass the original first-pair overlap check across the expanded width, and
+pass the discarded-column checks at both heights. `contentExport.viewportPx`
 is the common content rectangle in physical pixels relative to the captured
 viewport; its x/width are the columns appended after the first frame.
 `contentExport.stats` uses the independently measured displacements of the exported pairs, so
@@ -290,6 +295,40 @@ Repeat-level failures carry the zero-based `repeatIndex` of the first failing
 repeat. Assembly-wide and saving failures do not attribute a failure to an
 arbitrary repeat. Rejection still reports `path` and `staleFileAtPath`.
 
+### Experimental macOS automatic capture
+
+```bash
+build/bin/SnapTrayScrollProbe measure --auto-capture --content-output full.png \
+    --output auto.jsonl --delay 3
+```
+
+Start at the top and place the pointer over the intended native scroll area.
+The probe never rewinds or switches targets. Keep the window unobscured and
+do not scroll manually. This mode requires both AXContents offset and native
+scrollbar fraction. A fraction-only web area is rejected before input.
+Do not combine it with explicit method, amount, percent, accessibility boost,
+or process posting. Optional `--repeats` is a safety limit (1–128, default 128).
+The step is 38 pt for AXOutline and 64 pt otherwise, capped at one third of
+viewport height. Each repeat records the selected amount.
+
+The session requires exact endpoint fractions, stable bounds and height,
+continuous position between inputs, and visual agreement with both step
+and cumulative offsets to half a device pixel. It rechecks bottom geometry,
+position and the last visible body against the assembled image before saving.
+Running out of steps, a stall or missing evidence cannot produce a partial
+PNG. Ctrl+C stops the probe. A cancellation observed before atomic commit
+leaves the prior destination untouched. `contentExport.complete` denotes
+these checks on the observed content, not certification of the source
+application's boundaries or support for arbitrary pages.
+
+The incremental assembler accumulates pixel constraints while capturing.
+It retains compressed ARGB pairs for final crop validation, the last frame
+and a constraint map. Their payload (`retainedBytes`) is capped at 256 MiB.
+Scratch images, the separately capped 64 Mi-pixel output, Qt and capture
+buffers also contribute to RSS. No disk spool is used. Explicit
+`--frames-dir` still saves raw captures. Fixed-repeat segment export keeps
+its original uncompressed frame cap.
+
 ### Schema history
 
 | Schema | Change |
@@ -302,6 +341,8 @@ arbitrary repeat. Rejection still reports `path` and `staleFileAtPath`.
 | 7 | Specific rejection reasons and `repeatIndex`; save `stage`/`detail`; validated no-motion endpoints; full overlap validation for variable shifts. |
 | 8 | `positionSync.unavailableReason` records the actual gate's cause; export preserves missing-offset or unconstrained `visual_shift_<status>` reasons instead of inferring them from the constrained dominant estimate. Acceptance gates unchanged. |
 | 9 | Adds `contentShift`, `apiShiftErrorPx`, cursor parking information and bounded late-frame settling. Whole-viewport and content displacement retain separate acceptance criteria. |
+| 10 | AXWebArea frame diagnostics and early stop on conflicting target evidence. |
+| 11 | Optional macOS automatic session with per-step amounts, verified completion and retained payload size. |
 
 ## Record fields
 
@@ -342,9 +383,17 @@ textured band measurably moved differently, e.g. a sticky sidebar), `insufficien
 repeating content), `not_found` (no exact row match, e.g. fractional scaling re-rasterised the text;
 no band majority; or the repeat was rejected, see `shift.rejectedBy`), `invalid_input`.
 
+For macOS web areas, compare each repeat's `webFrameBefore` and
+`webFrameAfter` with the independently measured `contentShift`. A changed
+role or bounds, a change in reported web height, or fraction progress that
+contradicts visual motion sets `targetConflict`. The phase records the
+zero-based repeat in `stoppedOnTargetConflict` and sends no further wheel
+input. A delayed fraction may also trigger this conservative stop. Direction
+agreement never authorizes export.
+
 On macOS, an `AXWebArea` frame is not treated as document geometry. Chrome can report the
 viewport frame even for a long page. Without independent scroll-bar data, its position and
-endpoint fields stay unknown; `diagnostics.contentsGeometryIgnored` records why. The probe
+endpoint fields stay unknown; `diagnostics.contentsGeometryIgnored` records why. Absent a target conflict, the probe
 still runs the requested repeats and measures image displacement without a platform prior.
 This does not establish reliable system position or end detection for the application's
 acceptance criteria.

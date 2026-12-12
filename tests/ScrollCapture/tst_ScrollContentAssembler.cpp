@@ -40,11 +40,14 @@ class tst_ScrollContentAssembler : public QObject
 {
     Q_OBJECT
 private slots:
+    void incrementalBoundedReplay();
     void exportsExactContentAcrossStickyTransition();
     void variableShiftsPreserveEveryRow();
     void rejectsDiscontinuousSession();
     void excludesScrollbarThatChangesBetweenPairs();
     void rejectsCroppingScrollingTextAroundAnOcclusion();
+    void widensOverlapWithoutMovingSeam();
+    void rejectsDroppedRepeatingIcons();
     void rejectsInvalidOrBlankInput();
     void rejectsRepeatingContentWithoutUniqueEvidence();
     void rejectsMinorityContent();
@@ -144,6 +147,47 @@ void tst_ScrollContentAssembler::rejectsCroppingScrollingTextAroundAnOcclusion()
     const auto result = assembleScrollContent({{frame0, frame1, 30}, {frame1, frame2, 30}, {frame2, frame3, 30}});
     QCOMPARE(result.error, QStringLiteral("moving_content_outside_crop"));
     QVERIFY(result.image.isNull());
+}
+
+void tst_ScrollContentAssembler::widensOverlapWithoutMovingSeam()
+{
+    const auto doc = document();
+    auto first = doc.copy(0, 0, kWidth, kHeight);
+    // A one-column difference near the page edge. The largest rectangle
+    // would discard 20 moving columns. A shorter exact overlap preserves all.
+    auto fourth = doc.copy(0, 90, kWidth, kHeight);
+    fourth.setPixel(19, 45, qRgb(255, 255, 255));
+    const auto second = doc.copy(0, 30, kWidth, kHeight);
+    const auto third = doc.copy(0, 60, kWidth, kHeight);
+    const auto result = assembleScrollContent({{first, second, 30}, {second, third, 30},
+                                               {third, fourth, 30}});
+    QVERIFY2(result.ok(), qPrintable(result.error));
+    QCOMPARE(result.contentRect, QRect(0, 46, kWidth, kHeight - 46));
+    QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 90));
+}
+
+void tst_ScrollContentAssembler::rejectsDroppedRepeatingIcons()
+{
+    auto doc = document();
+    // The left strip has no unique rows. A narrow obstruction separates
+    // these scrolling icons from the rest of the list.
+    constexpr int strip = 32;
+    for (int y = 0; y < doc.height(); ++y) {
+        for (int x = 0; x < strip; ++x) doc.setPixel(x, y, doc.pixel(60, y % 20));
+    }
+    const auto frame = [&](int offset) {
+        auto image = doc.copy(0, offset, kWidth, kHeight);
+        for (int y = 0; y < kHeight; ++y) image.setPixel(strip, y, doc.pixel(70, y));
+        return image;
+    };
+    const auto result = assembleScrollContent({{frame(0), frame(30), 30}, {frame(30), frame(60), 30}});
+    QCOMPARE(result.error, QStringLiteral("moving_content_outside_crop"));
+    QVERIFY(result.image.isNull());
+    const auto periodic = assembleScrollContent({{frame(0), frame(40), 40},
+                                                 {frame(40), frame(80), 40},
+                                                 {frame(80), frame(90), 10}});
+    QCOMPARE(periodic.error, QStringLiteral("moving_content_outside_crop"));
+    QVERIFY(periodic.image.isNull());
 }
 
 void tst_ScrollContentAssembler::rejectsInvalidOrBlankInput()
@@ -272,6 +316,40 @@ void tst_ScrollContentAssembler::rejectsOffByOneShift()
 void tst_ScrollContentAssembler::defaultResultIsNotSuccess()
 {
     QVERIFY(!ScrollContentResult{}.ok());
+}
+
+void tst_ScrollContentAssembler::incrementalBoundedReplay()
+{
+    // Many more uncompressed pairs than fit in the retained-frame budget.
+    auto doc = document();
+    for (int y = 0; y < doc.height(); ++y) {
+        for (int x = 1; x < kWidth; ++x) doc.setPixel(x, y, doc.pixel(0, y));
+    }
+    constexpr qint64 budget = 8 * kWidth * kHeight;
+    ScrollContentStream stream(budget);
+    QVector<ScrollContentPair> pairs;
+    for (int offset = 0; offset < 600; offset += 30) {
+        pairs.append({doc.copy(0, offset, kWidth, kHeight), doc.copy(0, offset + 30, kWidth, kHeight), 30});
+        QCOMPARE(stream.add(pairs.last()), QString());
+        QVERIFY(stream.retainedBytes() <= 4 * budget);
+    }
+    QCOMPARE(stream.count(), 20);
+    const auto result = stream.finish();
+    QVERIFY2(result.ok(), qPrintable(result.error));
+    QCOMPARE(result.image, assembleScrollContent(pairs).image);
+    QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 600));
+    int reads = 0;
+    const auto cancelled = stream.finish([&] { return ++reads == 3; });
+    QCOMPARE(cancelled.error, QStringLiteral("interrupted"));
+    QVERIFY(cancelled.image.isNull());
+
+    ScrollContentStream limited(2 * kWidth * kHeight);
+    QCOMPARE(limited.add(pairs.first()), QStringLiteral("capture_budget_exceeded"));
+    QVERIFY(!limited.finish().ok());
+    ScrollContentStream broken;
+    QCOMPARE(broken.add(pairs.first()), QString());
+    QCOMPARE(broken.add(pairs.last()), QStringLiteral("no_common_content_region"));
+    QVERIFY(!broken.finish().ok());
 }
 
 QTEST_GUILESS_MAIN(tst_ScrollContentAssembler)
