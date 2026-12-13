@@ -122,7 +122,7 @@ Use `GlassRenderer` and the existing toolbar style configuration rather than loc
 | Video playback | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | Not supported |
 | Window detection | `WindowDetector_win.cpp` | `WindowDetector.mm` | Not supported |
 | Scroll area detection and input (#265) | `ScrollCapturePlatform_win.cpp` (UI Automation) | `ScrollCapturePlatform_mac.mm` (Accessibility) | `ScrollCapturePlatform_stub.cpp` (not supported) |
-| [Scrolling capture application](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) | Backend pending, probe available | `WindowScrollCapture.cpp` and `WindowScrollBackend_mac.mm` (Debug only) | Unsupported |
+| [Scrolling capture application](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) | `WindowScrollCapture.cpp` and `WindowScrollBackend_win.cpp` (Debug only) | `WindowScrollCapture.cpp` and `WindowScrollBackend_mac.mm` (Debug only) | Unsupported |
 | OCR | `OCRManager_win.cpp` | `OCRManager.mm` | Not supported |
 | Window level | `WindowLevel_win.cpp` | `WindowLevel_mac.mm` | `WindowLevel_linux.cpp` |
 | Platform features | `PlatformFeatures_win.cpp` | `PlatformFeatures_mac.mm` | `PlatformFeatures_linux.cpp` |

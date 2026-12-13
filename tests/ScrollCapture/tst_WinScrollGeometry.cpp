@@ -11,7 +11,26 @@ class tst_WinScrollGeometry : public QObject
 private slots:
     void logicalBounds_data();
     void logicalBounds();
+    void percentSteps();
 };
+
+void tst_WinScrollGeometry::percentSteps()
+{
+    // 125% display, 873 physical rows, 699 outward-rounded logical rows.
+    constexpr double ratio = 873.0 / 2400;
+    QCOMPARE(*nextScrollPercent(0, ratio, 873, false), 16000.0 / 1527);
+    QCOMPARE(*nextScrollPercent(1, ratio, 873, true), 100 - 16000.0 / 1527);
+    QCOMPARE(*nextScrollPercent(0.99, ratio, 873, false), 100.0);
+    QCOMPARE(*nextScrollPercent(0.01, ratio, 873, true), 0.0);
+    QCOMPARE(*nextScrollPercent(0, 0.5, 320, false), 25.0);
+    QVERIFY(!nextScrollPercent(1, ratio, 873, false));
+    QVERIFY(!nextScrollPercent(0, ratio, 873, true));
+    QVERIFY(!nextScrollPercent(-1, ratio, 873, true));
+    QVERIFY(!nextScrollPercent(0, 1, 873, false));
+    QVERIFY(!nextScrollPercent(0, 0, 873, false));
+    QVERIFY(!nextScrollPercent(0, ratio, 0, false));
+    QVERIFY(!nextScrollPercent(qQNaN(), ratio, 873, false));
+}
 
 void tst_WinScrollGeometry::logicalBounds_data()
 {

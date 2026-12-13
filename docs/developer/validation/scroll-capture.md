@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: allow [automatic window segments in the macOS Debug app](#macos-debug-application) only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
 Last evidence review **2026-12-13** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -23,10 +23,11 @@ Keep the historical browser probes separate from the automatic desktop path.
 
 ## Windows
 
-**Status at `cdcadbd6` — native probe available, Debug application backend
-pending.** Use the [implementation handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
-for the next steps. Report Windows coverage independently of macOS. The
-macOS weights, screenshots and desktop results do not enter this matrix.
+**Windows Debug integrated in the working tree based on `b885a467`.**
+Chrome and Edge passed a controlled article comparison at native 125%.
+The production capability remains off. Windows coverage and unknown
+weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
+and macOS evidence separate.
 
 ### Historical Windows evidence
 
@@ -75,7 +76,111 @@ Do not merge the historical samples into a new success rate.
 
 | Run / revision / schema | App, pane, scale | Method and input count | Bounds and endpoints | Shift SD / strict p95 / total | Output check or rejection | Local evidence key |
 |---|---|---|---|---|---|---|
-| Pending | Windows Debug integration | — | — | — | Untested on this revision | — |
+| W1 / b885a467 + changes / app | Chrome 125% | SetPercent down ×10 | top → bottom | 9 × 160 + 87 px / unmeasured / 20.861 s | 1293 × 2396 exact | chrome-down |
+| W2 / same | Chrome 125% | SetPercent up ×10 | bottom → top | 9 × 160 + 87 px / unmeasured / 20.596 s | 1293 × 2396 exact | chrome-up |
+| W3 / same | Edge 125% | SetPercent down ×10 | top → bottom | 9 × 160 + 83 px / unmeasured / 16.143 s | 1283 × 2396 exact | edge-down2 |
+| W4 / same | Edge 125% | SetPercent up ×10 | bottom → top | 9 × 160 + 83 px / unmeasured / 15.736 s | 1283 × 2396 exact | edge-up2 |
+| W5 / same | Chrome 125% | Early finish | top → 320 px | 2 × 160 / unmeasured / 13.531 s | 1293 × 1189 exact | chrome-finish |
+| W6 / same | Edge 125% | Cancel | first join accepted | ≥1 × 160 / unmeasured / 7.259 s | No preview or result | edge-cancel2 |
+
+### Windows application evidence
+
+Windows 11 26H2 build 26300, Qt 6.12.0 MSVC Debug, 1920 × 1200,
+125% display scale, default browser zoom, visible right scrollbar, medium
+integrity, routing 2 and three wheel lines. Chrome 158.0.8127.108 and
+Edge 159.0.4402.55 (Guest) used a disposable local 60-row HTML page.
+The [reproduction fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+generates the same rows as the static test pages.
+Each row has 32 CSS px line height, 18 px Consolas, 32 px side padding,
+a numbered sentence and a right-floated matching END number. Unique
+background colors encode row identity. Native window (80,40,1350,990)
+in physical pixels. One UIA lookup per attached trial. Chrome UIA bounds
+(89,149) to (1422,1022) exclusive, view 36.375%. Edge (94,140) to
+(1417,1017) exclusive, view 36.54167%. The 2400 px document and
+independent endpoint offsets agree with those heights. UIA percentages
+0 ↔ 100 describe these controls. No general endpoint claim.
+
+Run from the repository root with Qt bin first on PATH. Set the PID to
+the disposable root window owner and use a fresh evidence directory per
+run. Keep the fixture in front covering logical (180,240,850,400).
+Use `SNAPTRAY_SCROLL_TEST_UP=1` only for W2/W4 and
+`SNAPTRAY_SCROLL_TEST_STOP=finish` or `cancel` for W5/W6 respectively.
+
+```bat
+set "PATH=%QT_PATH%\bin;%PATH%"
+set "SNAPTRAY_SCROLL_TEST_PID=<fixture PID>"
+set "SNAPTRAY_SCROLL_TEST_EVIDENCE=<private run directory>"
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive
+```
+
+The test triggers the tray action, selects via QML, checks HUD separation,
+saves via the preview, compares the PNG to memory and pins it. Only the
+first pair, HUD, result and preview are retained for successful exports.
+Times include initialization and delivery. The controller polls at 80 ms
+and requires 150 ms stable pixels plus live endpoint checks. SetPercent
+targets the retained element directly. The last step is clipped, leaving
+nine equal inputs, insufficient for the ten-step gate. No app strict p95
+was measured. Never substitute probe latency.
+
+Independent Home, Page Down, Page Down and End screenshots gave Chrome
+offsets 0/763/1526/1527 and Edge 0/767/1523/1523 using the colored rows.
+Interior references overlap by more than 100 rows. Comparing their common
+interiors after excluding six frame-edge rows at internal joins gave
+zero differences. The initial Edge reference used a two-row inset and
+differed on two rows at the top shadow. Both rows matched the preceding
+reference exactly. No output pixels were excluded from comparison.
+Chrome output spans document y=[2,2398), Edge [3,2399), both starting
+10 px from the UIA left edge. Every RGB pixel in all five saved segments
+matched the corresponding reference, including both line labels and seams.
+All six first pairs matched at 160 px. Both frames of each of the five
+exported first pairs also matched their assembled positions, with the
+upward captures reversed for this comparison.
+The right gutter and frame are reserved **before** input. Edge-aligned
+content outside the crop remains a risk. The output is a segment.
+Observed wrong targets 0/6, wrong saved segments 0/5. These counts apply
+only to W1–W6. Earlier 8 logical px vertical insets left text close to
+the edges. The final inset is 2. An early finish test previously clicked
+before any join due to fractional rounding and now waits for canFinish.
+
+In the actual Debug executable the tray menu opened selection. Edge
+produced a 1283 × 2076 segment from an intermediate offset. The first
+preview required showing the native window after a hidden process launch.
+Selecting the address bar stopped without a result. Retry and Shift-click
+on the article produced a visible upward preview and an explicit pin.
+The native system clipboard was left untouched. Offscreen copy passed.
+
+### Windows build checks
+
+`scripts\build.bat` and `scripts\build-release.bat` succeeded. After
+prepending Qt bin to PATH, the [focused command](../scrolling-capture-handoff.md#4-verify-before-handing-off)
+passed eight ScrollCapture tests plus the tray and clipboard suites.
+Hotkey_HotkeyManager timed out during concurrent builds and passed alone
+in 22.96 s under the same 60 s timeout. The desktop live test is opt-in
+and was run separately above. Release passed both
+`App_MainApplicationTrayMenu.exe -platform offscreen initialize_addsDelayedCaptureMenuAfterFullScreenCapture`
+and `Hotkey_HotkeyManager.exe testGetConfigsByCategory_FilterCorrectly`.
+The Release executable contains translated strings but no scroll shortcut
+key, QML module or controller. Do not infer exposure from string matches.
+
+### Windows probe controls
+
+Pre-integration schema 21 under `build/w265/`. Run
+`build\bin\SnapTrayScrollProbe.exe measure --delay 1 --frames-dir <run>\frames --output <run>\results.jsonl --content-output <run>\content.png`
+with the following flags. Default timing, raw pairs enabled.
+
+- Chrome `wheel120` overhung the screen and failed before input.
+  `wheel2` with `--scroll wheel-delta --amount 120 --repeats 10` timed
+  out on seven steps including the clipped last one. `pct` with
+  `--scroll pattern-set-percent --percent 0 --repeats 1` returned to
+  the top. `small` with `--scroll pattern-small-increment --amount 1 --repeats 2`
+  moved approximately 50 px per step. Neither yielded a strict settle.
+- Edge `edge40` encountered a first-run dialog and found no target in
+  three lookups. Guest `guest40` with `--scroll wheel-delta --amount 40 --repeats 10`
+  found a target on query one. Whole-region matches 0/10, content
+  83–84 px, SD 0.483 px, strict p95 312 ms. The seventh UIA reading
+  implied 77.04 px against 83 px visually. The probe exported under its
+  search window. This discrepancy fails the app's half-pixel check.
+  The app uses no wheel fallback.
 
 ## Linux X11 beta
 
@@ -799,7 +904,11 @@ The compressed payload, previous frame and constraint map share a 256 MiB limit.
 
 The November records and phase 9 CSV linked above are tracked. December runs used macOS 27.2.1 arm64, Retina 2×, automatic overlay scrollbars and Qt 6.12.1 in the initial series. December baseline `1448b2d2` used new fixtures because the original #428 PNGs were unavailable. Do not treat these as replays of #428.
 
-The following paths are **local only** under Git-ignored `build/mac265/`. Each directory has a `measurements.jsonl` manifest. Counts include controls, preflight refusals and intermediate builds, so do not combine them into a success rate. For full historical prose, inspect the pre-consolidation tree with `git ls-tree -r --name-only 437d4b64 -- docs/developer/validation` and `git show 437d4b64:<path>`.
+Windows batch W1–W6 uses local-only `build/w265/` with the run keys above,
+`cref/`, `eref4/`, `trial.py`, `ref.py` and `compare.py`. Keep profiles and
+desktop captures private. See [Windows](#windows) for pre-integration controls.
+
+The following paths are **local only** under Git-ignored `build/mac265/`. Each directory has a `measurements.jsonl` manifest. Counts include controls, preflight refusals and intermediate builds, so do not combine them into a success rate. For full historical prose, inspect the pre-consolidation tree with `git ls-tree -r --name-only 437d4b64 -- docs/developer/validation` and `git show 437d4b64:<path>` in Git.
 
 | Phase | Directory | Schema | Records | Inputs | Strict settles | Raw PNGs | Evidence to inspect |
 |---|---|---|---:|---:|---:|---:|---|

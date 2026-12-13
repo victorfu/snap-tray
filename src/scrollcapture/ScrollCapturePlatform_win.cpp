@@ -4,6 +4,7 @@
 #include "scrollcapture/ScrollInjector.h"
 #include "scrollcapture/ScrollTargetPoints.h"
 #include "scrollcapture/WinScrollGeometry.h"
+#include "scrollcapture/WinScrollTarget.h"
 
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -317,7 +318,8 @@ public:
             return snapshot;
         }
         const QRectF physicalBounds(QPointF(rect.left, rect.top), QPointF(rect.right, rect.bottom));
-        if (const QScreen* screen = screenForLogicalPoint(m_logicalHitPoint)) {
+        const auto* screen = screenForLogicalPoint(m_logicalHitPoint);
+        if (screen) {
             // Keep the full UIA rectangle in the hit screen's coordinate space.
             // A corner can overhang the screen or land on a different-DPI monitor.
             snapshot.bounds = logicalScrollBounds(physicalBounds, screen->geometry().topLeft(),
@@ -326,12 +328,14 @@ public:
             snapshot.bounds = physicalBounds.toAlignedRect();
         }
         snapshot.diagnostics.insert(QStringLiteral("physicalBounds"), rectToJson(rect));
-        readPosition(snapshot);
+        // The aligned logical rectangle can span extra rows on fractional
+        // displays. UIA percentages refer to the original physical viewport.
+        readPosition(snapshot, physicalBounds.height() / (screen ? screen->devicePixelRatio() : 1));
         return snapshot;
     }
 
 private:
-    void readPosition(ScrollAreaSnapshot& snapshot) const
+    void readPosition(ScrollAreaSnapshot& snapshot, double viewport) const
     {
         ScrollPosition& position = snapshot.position;
         double percent = 0.0;
@@ -358,13 +362,13 @@ private:
             return;
         }
 
-        position.fraction = std::clamp(percent / kPercentScale, 0.0, 1.0);
+        if (!(percent >= 0 && percent <= kPercentScale)) return;
+        position.fraction = percent / kPercentScale;
         position.sources << QStringLiteral("ScrollPattern.VerticalScrollPercent");
         position.atTop = percent <= kEdgePercentEpsilon;
         position.atBottom = percent >= kPercentScale - kEdgePercentEpsilon;
-        if (SUCCEEDED(viewResult) && viewSize > 0.0) {
-            const double ratio = std::min(1.0, viewSize / kPercentScale);
-            const double viewport = snapshot.bounds.height();
+        if (SUCCEEDED(viewResult) && viewSize > 0.0 && viewSize <= kPercentScale) {
+            const double ratio = viewSize / kPercentScale;
             position.viewportRatio = ratio;
             position.contentHeight = viewport / ratio;
             position.offset = *position.fraction * (*position.contentHeight - viewport);
@@ -670,6 +674,21 @@ private:
 };
 
 } // namespace
+
+bool canControlScrollWindow(quint32 pid)
+{
+    const auto own = processIntegrityLevel(GetCurrentProcessId());
+    const auto target = processIntegrityLevel(pid);
+    return own && target && *target <= *own && *target < SECURITY_MANDATORY_HIGH_RID;
+}
+
+bool matchesScrollHit(const ScrollArea& area, quintptr window)
+{
+    const auto* native = dynamic_cast<const WinScrollArea*>(&area);
+    if (!native || native->rootWindow() != reinterpret_cast<HWND>(window)) return false;
+    const auto point = logicalToPhysical(native->hitPoint());
+    return native->isInnermostScrollAreaAt({point.x(), point.y()});
+}
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()
 {

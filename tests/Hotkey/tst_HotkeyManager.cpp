@@ -296,7 +296,7 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
     using namespace SnapTray;
 
     auto captureConfigs = manager().getConfigsByCategory(HotkeyCategory::Capture);
-#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+#if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     QCOMPARE(captureConfigs.size(), 4);
     QCOMPARE(captureConfigs.at(3).action, HotkeyAction::ScrollCapture);
     QVERIFY(captureConfigs.at(3).isOptional());

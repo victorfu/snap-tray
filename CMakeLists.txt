@@ -1458,7 +1458,7 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 # A separate library keeps the experimental desktop code and QML out of
 # distributed applications. The tray integration test uses the same gate.
-if(APPLE)
+if(APPLE OR WIN32)
     add_subdirectory(src/scrollcapture/debug)
     target_link_libraries(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_debug>)
 endif()

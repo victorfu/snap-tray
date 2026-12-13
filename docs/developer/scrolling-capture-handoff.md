@@ -1,7 +1,9 @@
 # Scrolling capture handoff
 
-**Next milestone — Windows Debug.** Implement automatic window capture in
-the SnapTray application, starting with Chrome and Edge. The shared
+**Next milestone — expand Windows Debug validation.** The Windows app
+now captures checked segments from Chrome and Edge. Start with the
+[125% results](validation/scroll-capture.md#windows), then test native
+100% and 150%, nested panes and additional providers. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
 already contains that work.
@@ -29,7 +31,7 @@ Check which milestones below are already present before implementing them.
 ### Prompt for Windows Codex
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
-> 核對目前分支後，從尚未完成的 Windows 里程碑接手，直接實作到 Debug 主程式可操作。
+> 核對目前分支後，先重現 Windows Debug 的 125% 結果，接續驗證 100%、150% 與巢狀窗格。
 > 優先驗證 Chrome、Edge 和記事本，使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
@@ -39,7 +41,7 @@ Check which milestones below are already present before implementing them.
 | Platform | Available now | Next work |
 |---|---|---|
 | macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Preserve behavior. Test other apps, display scales, focus changes and rendering differences. |
-| Windows | UI Automation (UIA) locator and scroll injector, physical/logical coordinate helpers, probe evidence | Implement the application backend, wire Debug gates and run the [Windows matrix](validation/scroll-capture.md#windows). |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge controlled article tested at 125%. | Expand the [Windows matrix](validation/scroll-capture.md#windows). Verify other scales, edge content and cold attachment. |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
@@ -109,41 +111,35 @@ and keep the original frames. The probe's
 `--auto-capture` flag is currently macOS-only. A successful probe export
 does not establish that the Windows tray command exists.
 
-### 2. Implement the Windows backend
+### 2. Review the Windows backend
 
-- Add a Windows implementation under `src/scrollcapture/debug/`, for
-  example `WindowScrollBackend_win.cpp`. Supply exactly one platform
-  definition of `WindowScrollBackend::create()` per build. Keep Win32
-  and COM dependencies local. Reuse the existing locator and injector.
-- Implement `permissionError()`, `openPermissions()`, `targetAt()`,
-  `activate()`, `attach()`, `position()` and `scroll(bool upward)`.
-  Handle unavailable UIA and UIPI failures explicitly. Never elevate
-  automatically or change the user's wheel routing preferences.
-- Track HWND, PID, root bounds and the original UIA element. Ignore only
-  the specified overlay in hit testing. Distinguish pending discovery
-  from invalid attachment. Check cold Chromium retries and bound waits.
-  Keep COM initialization, object lifetime and calls on compatible threads.
-- The interface uses **global Qt logical coordinates**. Preserve physical
-  UIA bounds for diagnostics. Convert relative to the correct monitor.
-  Do not reuse macOS toolbar margins, step lengths or pixel-wheel units.
-- Distinguish a lost target (`std::nullopt`) from a valid target with
-  unknown position. UIA percentages and view sizes can yield approximate
-  offsets. Treat `UIA_ScrollPatternNoScroll` explicitly. Investigate
-  discrepancies with independent frames. Do not discard contradictory
-  data to satisfy the shared half-pixel check.
-- Compare `WheelDelta`, `PatternSmallIncrement` and `PatternSetPercent`
-  where supported. Validate direction and routing with the actual target.
-  Release UIA references and restore any parked pointer safely on every exit.
+[WindowScrollBackend_win.cpp](../../src/scrollcapture/debug/WindowScrollBackend_win.cpp)
+retains the original innermost UIA element on the GUI thread. Each input
+uses `PatternSetPercent` on that element, capped at 160 physical pixels
+and a quarter of the viewport. It neither moves the pointer nor falls
+back to the wheel. See [WinScrollTarget.h](../../src/scrollcapture/WinScrollTarget.h)
+for the shared integrity and hit checks. Preserve the distinction between
+cold discovery, invalid attachment and lost identity. Release the area
+before the locator uninitializes COM.
 
-### 3. Wire the Debug application
+The viewport height for UIA math comes from the physical rectangle before
+outward rounding. Keep Qt coordinates relative to the hit screen's origin.
+Test fractional scaling and negative origins. Retain the half-pixel check
+and the UIA NoScroll refusal. Investigate discrepancies with raw frames.
+The fixed pre-capture insets need further evaluation on edge-aligned text.
 
-Extend the existing Apple-only CMake conditions for the app and tray
-tests to Windows Debug. Select platform sources and libraries in the
-backend CMake file. Keep AppKit and ARC confined to Apple. Check
-`SNAPTRAY_DEBUG_SCROLL_CAPTURE` propagation, the separate hotkey enum
-and metadata guards, and the category-count tests. Reuse the controller
-and QML rather than duplicating the capture workflow. Audit the macOS
-live smoke test and its fixture assumptions before running it on Windows.
+### 3. Exercise the Debug application
+
+Launch `build\bin\SnapTray-Debug.exe` normally. Right-click the tray icon,
+choose **Scrolling Capture (Debug)** and click the article. Try Shift-click
+from the bottom. Leave space for the HUD outside the viewport. Select an
+address bar to exercise refusal, then retry on the article. The optional
+shortcut starts unassigned. Check both Debug gates, hotkey metadata and
+category counts when changing the build. Keep AppKit and ARC on Apple.
+
+The live test uses a disposable window covering logical (180,240,850,400),
+with the cursor on the same screen. Use the [Windows commands](validation/scroll-capture.md#windows)
+and keep native clipboard opt-in unset on a shared desktop.
 
 ### 4. Verify before handing off
 

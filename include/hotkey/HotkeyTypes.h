@@ -32,7 +32,7 @@ enum class HotkeyAction {
     RegionCapture = 100,
     CaptureFullScreen = 101,
     DelayedRegionCapture = 102,
-#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+#if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     ScrollCapture = 103,
 #endif
 
@@ -135,7 +135,7 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         "delayedRegionCaptureHotkey",
         ""  // Optional, no default
     },
-#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+#if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     {
         HotkeyAction::ScrollCapture,
         HotkeyCategory::Capture,

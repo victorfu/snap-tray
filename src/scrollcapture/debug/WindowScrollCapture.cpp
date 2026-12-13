@@ -235,7 +235,8 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     panel->setFlag(Qt::NoDropShadowWindowHint);
     if (!showView(panel, "Controls", pending)) return;
     if (!m_backend->activate(m_target, hit, m_screen)) {
-        fail(tr("無法啟用來源視窗。"));
+        const auto error = m_backend->permissionError();
+        fail(error.isEmpty() ? tr("無法啟用來源視窗。") : error);
         return;
     }
     m_unsettled.start();

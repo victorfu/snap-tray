@@ -652,7 +652,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
             qInfo() << "SCROLL_TEST_ROWS" << last;
         }
     });
-    QTRY_VERIFY2_WITH_TIMEOUT(scroll->pixels() > attached.height() * controls->screen()->devicePixelRatio()
+    // A rounded first frame can already exceed the fractional device height.
+    // Wait for an accepted join before testing either interruption.
+    QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish()
         || scroll->status() == "failed", qPrintable(scroll->message()), 6500);
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     if (!logDir.isEmpty()) QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
