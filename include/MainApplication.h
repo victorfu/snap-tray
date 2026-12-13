@@ -108,7 +108,6 @@ private:
     void updatePinsVisibilityActionText();
     void updateRecordingActionText();
     void showRecoveryDialog();
-    void showRecordingLibrary();
     void openRecordingProject(const QString& projectDir);
     void updateRecoveryAction();
     bool acceptSinglePress(SnapTray::HotkeyAction action);
@@ -160,7 +159,6 @@ private:
     QAction *m_copyRecordingDiagnosticsAction = nullptr;
     QAction *m_recoverRecordingsAction = nullptr;
     QPointer<SnapTray::QmlDialog> m_recoveryDialog;
-    QAction *m_recordingLibraryAction = nullptr;
     QStringList m_recoverablePaths;  // left-behind recordings still offered
     QAction *m_checkForUpdatesAction;
     QPointer<SnapTray::QmlSettingsWindow> m_settingsWindow;

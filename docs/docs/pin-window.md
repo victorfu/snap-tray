@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Create a pin window
 
-You can pin from capture result (`Enter`) or from tray menu using "Pin from Image...".
+Press `Enter` after selecting a region, or choose **Pin Windows → Pin from Image...** from the tray menu. To pin the clipboard contents, choose **Pin Windows → Paste**.
 
 ## Core controls
 
@@ -73,7 +73,7 @@ Changing the frame rate while Live Update is running also updates the capture en
 
 ### Click-through
 
-With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.
+With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Pin Windows → Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.
 
 ### Arrange merged images
 

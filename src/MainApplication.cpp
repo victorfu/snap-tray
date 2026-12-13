@@ -16,7 +16,6 @@
 #include "qml/QmlHistoryWindow.h"
 #include "qml/ScreenPickerViewModel.h"
 #include "qml/RecordingRecoveryViewModel.h"
-#include "qml/LibraryModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "qml/QmlSettingsWindow.h"
@@ -625,26 +624,64 @@ void MainApplication::initialize()
             this, &MainApplication::onDelayedCaptureStateChanged);
     updateDelayedCaptureMenu();
 
+    if (PlatformFeatures::instance().capabilities().supportsRecording) {
+        m_fullScreenRecordingAction = m_trayMenu->addAction(tr("Record Screen"));
+        connect(m_fullScreenRecordingAction,
+                &QAction::triggered,
+                this,
+                &MainApplication::onFullScreenRecording);
+        m_pauseRecordingAction = m_trayMenu->addAction(QCoreApplication::translate("RecordingControlBar", "Pause Recording"));
+        m_pauseRecordingAction->setVisible(false);
+        connect(m_pauseRecordingAction, &QAction::triggered, this, [this] {
+            if (m_recordingManager) m_recordingManager->togglePause();
+        });
+        // Recordings an earlier run left behind (crash, power loss, quit with
+        // an unsaved preview). Shown only when there is something to offer.
+        m_recoverRecordingsAction = m_trayMenu->addAction(tr("Recover Recordings..."));
+        m_recoverRecordingsAction->setVisible(false);
+        connect(m_recoverRecordingsAction, &QAction::triggered, this, &MainApplication::showRecoveryDialog);
+        // Local diagnostics for the last recording; only copied when the user asks.
+        m_copyRecordingDiagnosticsAction = m_trayMenu->addAction(tr("Copy Recording Diagnostics"));
+        m_copyRecordingDiagnosticsAction->setVisible(false);
+        connect(m_copyRecordingDiagnosticsAction, &QAction::triggered, this, [this] {
+            if (!m_recordingManager || m_recordingManager->lastDiagnostics().isEmpty()) return;
+            QGuiApplication::clipboard()->setText(m_recordingManager->lastDiagnostics());
+            SnapTray::QmlToast::screenToast().showToast(
+                SnapTray::QmlToast::Level::Info,
+                tr("Diagnostics Copied"),
+                tr("The recording diagnostics are on the clipboard. They contain no images, audio or file names."));
+        });
+        // Platforms that keep active controls in the tray never show the bar while recording.
+        if (!PlatformFeatures::instance().capabilities().recordingControlsInTray) {
+            m_showRecordingControlsAction = m_trayMenu->addAction(tr("Show Recording Controls"));
+            m_showRecordingControlsAction->setVisible(false);
+            connect(m_showRecordingControlsAction, &QAction::triggered, this, [this] {
+                if (m_recordingManager) m_recordingManager->showRecordingControls();
+            });
+        }
+    }
+
+    m_trayMenu->addSeparator();
+
     m_screenCanvasAction = m_trayMenu->addAction(tr("Screen Canvas"));
     connect(m_screenCanvasAction, &QAction::triggered, this, &MainApplication::onScreenCanvas);
 
-    m_pasteAction = m_trayMenu->addAction(tr("Paste"));
+    auto* pinsMenu = m_trayMenu->addMenu(QCoreApplication::translate("SettingsSidebar", "Pin Windows"));
+    m_pasteAction = pinsMenu->addAction(tr("Paste"));
     connect(m_pasteAction, &QAction::triggered, this, &MainApplication::onPasteFromClipboard);
 
-    m_pinFromImageAction = m_trayMenu->addAction(tr("Pin from Image..."));
+    m_pinFromImageAction = pinsMenu->addAction(tr("Pin from Image..."));
     connect(m_pinFromImageAction, &QAction::triggered, this, &MainApplication::onPinFromImage);
 
-    m_historyAction = m_trayMenu->addAction(tr("Library"));
-    connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
-
-    m_togglePinsVisibilityAction = m_trayMenu->addAction(tr("Hide All Pins"));
+    pinsMenu->addSeparator();
+    m_togglePinsVisibilityAction = pinsMenu->addAction(tr("Hide All Pins"));
     connect(m_togglePinsVisibilityAction, &QAction::triggered, this, &MainApplication::onToggleAllPinsVisibility);
 
-    m_closeAllPinsAction = m_trayMenu->addAction(tr("Close All Pins"));
+    m_closeAllPinsAction = pinsMenu->addAction(tr("Close All Pins"));
     connect(m_closeAllPinsAction, &QAction::triggered, this, &MainApplication::onCloseAllPins);
 
     // A way out of click-through that never needs the pin itself (#225).
-    m_disableClickThroughAction = m_trayMenu->addAction(tr("Turn Off Click-through for All Pins"));
+    m_disableClickThroughAction = pinsMenu->addAction(tr("Turn Off Click-through for All Pins"));
     m_disableClickThroughAction->setVisible(false);
     connect(m_disableClickThroughAction, &QAction::triggered, this, [this] {
         m_pinWindowManager->disableClickThroughForAll();
@@ -667,46 +704,8 @@ void MainApplication::initialize()
     connect(m_pinWindowManager, &PinWindowManager::allPinsVisibilityChanged,
             this, [this](bool) { updatePinsVisibilityActionText(); });
 
-    if (PlatformFeatures::instance().capabilities().supportsRecording) {
-        m_fullScreenRecordingAction = m_trayMenu->addAction(tr("Record Screen"));
-        connect(m_fullScreenRecordingAction,
-                &QAction::triggered,
-                this,
-                &MainApplication::onFullScreenRecording);
-        m_pauseRecordingAction = m_trayMenu->addAction(QCoreApplication::translate("RecordingControlBar", "Pause Recording"));
-        m_pauseRecordingAction->setVisible(false);
-        connect(m_pauseRecordingAction, &QAction::triggered, this, [this] {
-            if (m_recordingManager) m_recordingManager->togglePause();
-        });
-        // Recordings an earlier run left behind (crash, power loss, quit with
-        // an unsaved preview). Shown only when there is something to offer.
-        m_recoverRecordingsAction = m_trayMenu->addAction(tr("Recover Recordings..."));
-        m_recoverRecordingsAction->setVisible(false);
-        connect(m_recoverRecordingsAction, &QAction::triggered, this, &MainApplication::showRecoveryDialog);
-        // Kept editable projects (#191); always there, so the library can
-        // explain how to turn keeping on.
-        m_recordingLibraryAction = m_trayMenu->addAction(tr("Recording Library..."));
-        connect(m_recordingLibraryAction, &QAction::triggered, this, &MainApplication::showRecordingLibrary);
-        // Local diagnostics for the last recording; only copied when the user asks.
-        m_copyRecordingDiagnosticsAction = m_trayMenu->addAction(tr("Copy Recording Diagnostics"));
-        m_copyRecordingDiagnosticsAction->setVisible(false);
-        connect(m_copyRecordingDiagnosticsAction, &QAction::triggered, this, [this] {
-            if (!m_recordingManager || m_recordingManager->lastDiagnostics().isEmpty()) return;
-            QGuiApplication::clipboard()->setText(m_recordingManager->lastDiagnostics());
-            SnapTray::QmlToast::screenToast().showToast(
-                SnapTray::QmlToast::Level::Info,
-                tr("Diagnostics Copied"),
-                tr("The recording diagnostics are on the clipboard. They contain no images, audio or file names."));
-        });
-        // Platforms that keep active controls in the tray never show the bar while recording.
-        if (!PlatformFeatures::instance().capabilities().recordingControlsInTray) {
-            m_showRecordingControlsAction = m_trayMenu->addAction(tr("Show Recording Controls"));
-            m_showRecordingControlsAction->setVisible(false);
-            connect(m_showRecordingControlsAction, &QAction::triggered, this, [this] {
-                if (m_recordingManager) m_recordingManager->showRecordingControls();
-            });
-        }
-    }
+    m_historyAction = m_trayMenu->addAction(tr("Library"));
+    connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
 
     m_trayMenu->addSeparator();
 
@@ -1641,13 +1640,6 @@ void MainApplication::showRecoveryDialog()
     });
     m_recordingManager->scanForRecoveries();
     dialog->showCenteredOnScreen(QGuiApplication::primaryScreen());
-}
-
-void MainApplication::showRecordingLibrary()
-{
-    // The Library's Recordings section (#226): one window for every capture.
-    onHistoryWindow();
-    m_historyWindow->showSection(SnapTray::LibraryModel::Recordings);
 }
 
 void MainApplication::openRecordingProject(const QString& projectDir)

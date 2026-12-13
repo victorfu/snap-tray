@@ -227,6 +227,7 @@ private slots:
     void cleanup();
     void cleanupTestCase();
 
+    void trayMenu_groupsPinActions();
     void updateTrayMenuHotkeyText_updatesPasteAction();
     void updateTrayMenuHotkeyText_updatesFullScreenCaptureAction();
     void fullScreenCapture_usesTranslatedHotkeyAndTrayLabels();
@@ -307,6 +308,31 @@ void tst_MainApplicationTrayMenu::cleanup()
 void tst_MainApplicationTrayMenu::cleanupTestCase()
 {
     manager().shutdown();
+}
+
+void tst_MainApplicationTrayMenu::trayMenu_groupsPinActions()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+
+    const auto actions = application.m_trayMenu->actions();
+    const int canvas = actions.indexOf(application.m_screenCanvasAction);
+    QVERIFY(canvas > 0 && canvas + 2 < actions.size());
+    QVERIFY(actions.at(canvas - 1)->isSeparator());
+    auto* pins = actions.at(canvas + 1)->menu();
+    QVERIFY(pins);
+    QCOMPARE(actions.at(canvas + 2), application.m_historyAction);
+    const auto pinActions = pins->actions();
+    QCOMPARE(pinActions.size(), 6);
+    QCOMPARE(pinActions.at(0), application.m_pasteAction);
+    QCOMPARE(pinActions.at(1), application.m_pinFromImageAction);
+    QVERIFY(pinActions.at(2)->isSeparator());
+    QCOMPARE(pinActions.at(3), application.m_togglePinsVisibilityAction);
+    QCOMPARE(pinActions.at(4), application.m_closeAllPinsAction);
+    QCOMPARE(pinActions.at(5), application.m_disableClickThroughAction);
+    for (auto* action : pinActions)
+        QVERIFY(!actions.contains(action));
 }
 
 void tst_MainApplicationTrayMenu::updateTrayMenuHotkeyText_updatesPasteAction()
