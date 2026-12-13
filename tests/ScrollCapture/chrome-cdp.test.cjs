@@ -115,3 +115,64 @@ test('tiles cover the last row with exact majority overlap and distinct evidence
     assert.throws(() => ctx.verifyOverlap(rows.fill(0), rows, 1), /weak_overlap/)
     assert.throws(() => ctx.verifyOverlap(rows, rows, 2), /short_overlap/)
 })
+
+function lazyPage(count = 1) {
+    const { ctx } = setup()
+    const root = { scrollWidth: 800, scrollHeight: 3000, scrollTop: 120 }
+    const images = Array.from({ length: count }, () => ({
+        complete: false, naturalWidth: 0, loading: 'lazy', currentSrc: 'fixture.png',
+        getAttribute(name) { return this[name] },
+        setAttribute(name, value) { this[name] = value },
+        async decode() {
+            assert.equal(this.loading, 'eager')
+            this.complete = true
+            this.naturalWidth = 100
+        }
+    }))
+    Object.assign(ctx, {
+        innerWidth: 800, innerHeight: 600, devicePixelRatio: 2,
+        visualViewport: { width: 800, height: 600, scale: 1, pageLeft: 0, pageTop: 120 },
+        document: { scrollingElement: root, images, hasFocus: () => true,
+            visibilityState: 'visible', readyState: 'complete', fonts: { status: 'loaded' },
+            body: { querySelectorAll: () => [] } }
+    })
+    return { ctx, images, root }
+}
+
+test('preloading is opt-in and restores the original loading attribute', async () => {
+    const { ctx, images } = lazyPage()
+    assert.equal((await ctx.inspectRoot()).error, 'image_pending')
+    assert.equal(images[0].complete, false)
+    const sample = await ctx.inspectRoot(true)
+    assert.equal(sample.preloaded, 1)
+    assert.equal(sample.top, 120)
+    assert.equal(images[0].loading, 'lazy')
+    assert.equal((await ctx.inspectRoot()).preloaded, 0)
+})
+
+test('image failure, layout drift and a superseding page edit fail safely', async () => {
+    for (const fault of ['broken', 'moved', 'replaced']) {
+        const { ctx, images, root } = lazyPage()
+        images[0].decode = async function () {
+            if (fault === 'broken') throw Error('failed')
+            if (fault === 'moved') root.scrollHeight++
+            if (fault === 'replaced') this.loading = 'auto'
+        }
+        assert.equal((await ctx.inspectRoot(true)).error,
+            fault === 'moved' ? 'preload_reflow' : 'image_pending')
+        assert.equal(images[0].loading, fault === 'replaced' ? 'auto' : 'lazy')
+    }
+    const { ctx, images } = lazyPage(33)
+    assert.equal((await ctx.inspectRoot(true)).error, 'image_pending')
+    assert.ok(images.every(image => !image.complete && image.loading === 'lazy'))
+})
+
+test('anchored layers and inner panes remain visible in the diagnostics', async () => {
+    const { ctx } = lazyPage(0)
+    ctx.document.body.querySelectorAll = () => ['fixed', 'sticky', 'static'].map(position =>
+        ({ position, visibility: 'visible', getClientRects: () => [{}],
+            overflowY: position === 'static' ? 'auto' : 'visible', scrollHeight: 100, clientHeight: 60 }))
+    ctx.getComputedStyle = node => node
+    const { fixed, sticky, panes } = await ctx.inspectRoot()
+    assert.deepEqual([fixed, sticky, panes], [1, 1, 1])
+})

@@ -7,8 +7,9 @@ const MAX_BASE64 = 64 * 1024 * 1024
 const CHUNK = 256 * 1024
 let current
 
-// Executed in the main frame's isolated world. Never load or scroll content.
-function inspectRoot() {
+// Main frame, isolated world. Only an explicitly armed first sample may
+// initiate lazy image loads. Never scroll or synthesize input.
+async function inspectRoot(preload = false) {
     const root = document.scrollingElement
     const view = visualViewport
     if (!root || !document.hasFocus() || document.visibilityState !== 'visible'
@@ -16,11 +17,51 @@ function inspectRoot() {
         || view.width !== innerWidth || view.height !== innerHeight) return { error: 'viewport' }
     if (document.readyState !== 'complete' || document.fonts.status !== 'loaded')
         return { error: 'loading' }
-    for (const image of document.images) {
-        if (!image.complete || (image.currentSrc && !image.naturalWidth)) return { error: 'image_pending' }
+    const size = () => ({ width: root.scrollWidth, height: root.scrollHeight, top: root.scrollTop,
+        view: innerHeight, viewportWidth: innerWidth, dpr: devicePixelRatio })
+    const original = size()
+    if (original.height <= innerHeight || original.width !== innerWidth) return { error: 'unsupported_root' }
+    if (![1, 2].includes(original.dpr) || original.width * original.height * original.dpr ** 2 > 64 * 1024 * 1024)
+        return { error: 'scale_or_budget' }
+    const pending = image => !image.complete || ((image.currentSrc || image.src || image.srcset) && !image.naturalWidth)
+    const targets = Array.from(document.images).filter(pending)
+    if (targets.length) {
+        if (!preload || targets.length > 32 || targets.some(img => img.loading !== 'lazy'))
+            return { error: 'image_pending' }
+        const saved = targets.map(img => img.getAttribute('loading'))
+        let timer
+        try {
+            for (const image of targets) image.loading = 'eager'
+            await Promise.race([
+                Promise.all(targets.map(image => image.decode())),
+                new Promise((_, reject) => { timer = setTimeout(reject, 5000) })
+            ])
+        } catch {
+            return { error: 'image_pending' }
+        } finally {
+            clearTimeout(timer)
+            targets.forEach((image, i) => {
+                if (image.getAttribute('loading') === 'eager') image.setAttribute('loading', saved[i])
+            })
+        }
+        if (!document.hasFocus() || document.visibilityState !== 'visible'
+            || JSON.stringify(size()) !== JSON.stringify(original)) return { error: 'preload_reflow' }
+        if (Array.from(document.images).some(pending)) return { error: 'image_pending' }
     }
-    return { width: root.scrollWidth, height: root.scrollHeight, top: root.scrollTop,
-        view: innerHeight, viewportWidth: innerWidth, dpr: devicePixelRatio }
+    // Classify anchored content for review, without removing it from the
+    // screenshot or excluding any of its pixels from comparisons.
+    const nodes = document.body?.querySelectorAll('*')
+    if (!nodes || nodes.length > 30000) return { error: 'layout_budget' }
+    let fixed = 0, sticky = 0, panes = 0
+    for (const node of nodes) {
+        const style = getComputedStyle(node)
+        if (style.visibility !== 'visible' || style.display === 'none') continue
+        if (style.position === 'fixed' && node.getClientRects().length) fixed++
+        if (style.position === 'sticky' && node.getClientRects().length) sticky++
+        if ((style.overflowY === 'auto' || style.overflowY === 'scroll')
+            && node.clientHeight > 0 && node.scrollHeight > node.clientHeight) panes++
+    }
+    return { ...original, fixed, sticky, panes, preloaded: targets.length }
 }
 
 function check(s) {
@@ -34,16 +75,17 @@ async function command(s, method, params = {}) {
     return result
 }
 
-async function inspect(s) {
+async function inspect(s, preload = false) {
     check(s)
     const tab = await chrome.tabs.get(s.id)
     if (!tab.active || tab.windowId !== s.windowId || tab.incognito || tab.discarded) throw Error('inactive')
     const target = s.document ? { tabId: s.id, documentIds: [s.document] } : { tabId: s.id, frameIds: [0] }
-    const [frame] = await chrome.scripting.executeScript({ target, world: 'ISOLATED', func: inspectRoot })
+    const [frame] = await chrome.scripting.executeScript({ target, world: 'ISOLATED', func: inspectRoot, args: [preload] })
     if (!frame?.documentId || frame.frameId !== 0 || (s.document && frame.documentId !== s.document))
         throw Error('document_changed')
     s.document = frame.documentId
-    const g = frame.result
+    const { preloaded, ...g } = frame.result
+    if (preload) s.preloaded = preloaded
     if (g.error) throw Error(g.error)
     if (g.width !== g.viewportWidth || g.height <= g.view) throw Error('unsupported_root')
     if (![1, 2].includes(g.dpr) || g.width * g.height * g.dpr ** 2 > MAX_PIXELS)
@@ -61,8 +103,8 @@ async function geometry(s) {
     return g
 }
 
-async function measure(s) {
-    const before = await inspect(s)
+async function measure(s, preload) {
+    const before = await inspect(s, preload)
     check(s)
     s.attachTask = chrome.debugger.attach(s.target, '1.3').then(() => { s.attached = true })
     await s.attachTask
@@ -93,7 +135,7 @@ async function measure(s) {
     if (!data || data.length > MAX_BASE64) throw Error('png_budget')
     s.data = data
     s.offset = 0
-    return { ...g, tiles, originalView: before.view, captureMs, chars: data.length }
+    return { ...g, preloaded: s.preloaded || 0, tiles, originalView: before.view, captureMs, chars: data.length }
 }
 
 async function close(s, badge) {
@@ -116,7 +158,7 @@ async function respond(s, message) {
         let reply
         if (request === 'measure' && !s.started) {
             s.started = true
-            reply = await measure(s)
+            reply = await measure(s, message.preload === true)
         } else if (request === 'chunk' && s.data && s.offset < s.data.length) {
             const chunk = s.data.slice(s.offset, s.offset + CHUNK)
             reply = { offset: s.offset, chunk }

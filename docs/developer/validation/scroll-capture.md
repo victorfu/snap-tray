@@ -69,6 +69,32 @@ Under #265, divide the weight of qualifying cases by the entire agreed scope, in
 
 ## Chrome
 
+### Chrome Stable and lazy images
+
+**Phase 15, 2026-12-13, working tree on `7943baac`.** Chrome Stable
+158.0.8127.109 on macOS 27.2.1 at 2×, 960 × 720 pt window, 960 × 577 pt
+viewport. The load-extension flag did not install the worker. Loading
+the unpacked extension in the isolated profile through the Extensions
+page worked. Native Messaging was registered only in the temporary
+profile. Playwright activated the action on existing HTTP tabs. The
+test did not use a personal profile or signed-in sites.
+
+| Stable control | Evidence |
+|---|---|
+| Article | 1920 × 4112, 922 ms listener time. Exact top, bottom and five independent body references. Starting at y=350 retained that offset and produced identical PNG bytes. |
+| Lazy image | Default probe rejected the pending image. Explicit preload decoded one image and restored its lazy attribute. 1920 × 9232, 1010 ms. Byte-identical to the eager control with both viewport comparisons exact. Broken image still rejected. |
+| Sticky header | One sticky block detected. The complete PNG matched the static in-flow header control byte-for-byte. The actual scrolled reference still differed by 29,956 pixels. |
+| Fixed header | One fixed block detected. Exact initial viewport and 4,768 different bottom pixels. |
+| Refusals | Inner-only scroller, excessive dimensions, reflow and second-click cancellation produced no PNG. |
+
+From local `build/mac265/phase15/` the harness ran `RELOAD=1 bash matrix article nopreload image eager sticky plain fixed lazy mid nested huge dynamic cancel`.
+See `controls.log` and `control-results.log`. Use the
+[probe instructions](../../../tools/scroll-probe/README.md#separate-cdp-root-document-experiment)
+for the explicit preload permission and its side effects. Untouched
+sticky/fixed layers may differ between full-document and scrolled
+renderings. Retain those differences in the acceptance record.
+
+
 ### Chrome CDP root document
 
 **Phase 14, 2026-12-13.** The [separate prototype](../../../tools/scroll-probe/README.md#separate-cdp-root-document-experiment)

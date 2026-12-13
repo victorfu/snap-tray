@@ -572,8 +572,8 @@ for observed outcomes and current limitations.
 
 ### Separate CDP root document experiment
 
-Use [chrome-cdp](chrome-cdp/manifest.json) in a **new disposable Chrome for
-Testing profile**. Unlike [the geometry observer](chrome/manifest.json)
+Use [chrome-cdp](chrome-cdp/manifest.json) in a **new disposable Chrome Stable
+or Chrome for Testing profile**. Unlike [the geometry observer](chrome/manifest.json)
 this extension has the powerful debugger permission and sends PNG bytes
 to the local listener. It is a developer experiment for non-sensitive
 HTTP(S) test pages. It does not ship with SnapTray. No debugging port,
@@ -591,6 +591,25 @@ C++ probe, physical scrolling or AX permissions are needed for this path.
    `PNG` means a local `candidate.png` was written. `complete` stays false.
    `ERR` or `STOP` indicates rejection or interruption. A disconnect after
    the final commit acknowledgement cannot undo a completed local write.
+
+On Stable 158 use the Extensions page in the disposable profile to
+enable developer mode and load the unpacked directory. The command-line
+extension flags used for Chrome for Testing did not load it on Stable.
+Reload the worker on the Extensions page after updating the checkout.
+
+For a trusted test page, `--listen-cdp --preload-images` explicitly allows
+the initial sample to request up to 32 pending native lazy images. This
+makes network requests and can trigger page scripts. It temporarily sets
+`loading=eager`, waits up to five seconds for decode and restores each
+unchanged attribute in a finally block. The requests cannot be undone.
+A layout change, failed decode, unresolved image or lost focus prevents
+publication. Leave this option off for passive measurements. The probe
+does not auto-scroll, unhide elements or load virtualized lists.
+
+Reports include the preloaded count and counts of rendered fixed, sticky
+and vertically scrollable descendants. These are review hints. No layer
+is removed and no pixels are masked. The scan covers at most 30,000
+light-DOM descendants and does not certify iframe or shadow content.
 
 The debugger attaches only after the native handshake. Its notification
 may resize the viewport. The probe checks main-document identity, focus,

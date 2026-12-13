@@ -150,8 +150,8 @@ def verify_png(reader, width, height):
             raise ValueError('unexpected_chunk')
 
 
-def ask(channel, request):
-    send(channel, {'request': request})
+def ask(channel, request, **options):
+    send(channel, {'request': request, **options})
     reply = receive(channel, CHUNK + 2048 if request == 'chunk' else 2048)
     if reply.get('request') != request:
         raise ValueError('unexpected_reply')
@@ -161,12 +161,18 @@ def ask(channel, request):
     return reply
 
 
-def transfer(channel, directory, report):
-    metrics = ask(channel, 'measure')
+def transfer(channel, directory, report, preload=False):
+    metrics = ask(channel, 'measure', preload=preload)
     for key in ('width', 'height', 'view', 'originalView', 'dpr', 'chars', 'tiles', 'captureMs'):
         if type(metrics.get(key)) is not int:
             raise ValueError('invalid_geometry')
         report[key] = metrics[key]
+    for key in ('fixed', 'sticky', 'panes', 'preloaded'):
+        if type(metrics.get(key)) is not int or not 0 <= metrics[key] <= 30000:
+            raise ValueError('invalid_layout')
+        report[key] = metrics[key]
+    if metrics['preloaded'] > (32 if preload else 0):
+        raise ValueError('invalid_preload')
     width, height, scale = metrics['width'], metrics['height'], metrics['dpr']
     if not (0 < metrics['view'] < height and 0 < metrics['originalView'] < height
             and width > 0 and scale in (1, 2) and metrics['captureMs'] >= 0
@@ -201,7 +207,7 @@ def transfer(channel, directory, report):
             partial.unlink()
 
 
-def capture_cdp(connection):
+def capture_cdp(connection, preload=False):
     connection.settimeout(30)
     with connection.makefile('rwb') as channel:
         if receive(channel).get('cdp') is not True:
@@ -211,7 +217,7 @@ def capture_cdp(connection):
         report = {'engine': 'cdp', 'scope': 'root_document', 'complete': False, 'status': 'rejected'}
         start = time.monotonic()
         try:
-            transfer(channel, directory, report)
+            transfer(channel, directory, report, preload)
             report['status'] = 'candidate'
         except (EOFError, OSError, ValueError, zlib.error) as error:
             report['reason'] = str(error) if isinstance(error, ValueError) else type(error).__name__
@@ -226,7 +232,7 @@ def capture_cdp(connection):
         return saved
 
 
-def listen(cdp=False):
+def listen(cdp=False, preload=False):
     os.umask(0o077)
     BRIDGE.mkdir(mode=0o700, exist_ok=True)
     info = BRIDGE.lstat()
@@ -240,15 +246,15 @@ def listen(cdp=False):
             print('Waiting for one Chrome action for up to 60 seconds', flush=True)
             connection, _ = listener.accept()
             with connection:
-                return capture_cdp(connection) if cdp else capture(connection)
+                return capture_cdp(connection, preload) if cdp else capture(connection)
         finally:
             os.unlink(ADDRESS)
 
 
 if __name__ == '__main__':
     try:
-        if sys.argv[1:] == ['--listen-cdp']:
-            sys.exit(0 if listen(cdp=True) else 3)
+        if sys.argv[1:] in (['--listen-cdp'], ['--listen-cdp', '--preload-images']):
+            sys.exit(0 if listen(cdp=True, preload='--preload-images' in sys.argv) else 3)
         elif sys.argv[1:] == ['--listen']:
             sys.exit(0 if listen() else 3)
         elif len(sys.argv) == 3 and sys.argv[1] == '--manifest' and re.fullmatch('[a-p]{32}', sys.argv[2]):

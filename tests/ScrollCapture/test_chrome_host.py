@@ -21,10 +21,10 @@ class TransferTests(unittest.TestCase):
         self.directory = Path(temp.name)
         self.payload = base64.b64encode(PNG).decode()
         self.metrics = dict(width=8, height=8, view=4, originalView=4, dpr=2,
-                            tiles=1, captureMs=10, chars=len(self.payload))
+                            fixed=0, sticky=0, panes=0, preloaded=0, tiles=1, captureMs=10, chars=len(self.payload))
         self.offset = 0
 
-    def exchange(self, channel, request):
+    def exchange(self, channel, request, **options):
         if request == 'measure':
             return self.metrics
         if request == 'chunk':
@@ -40,11 +40,19 @@ class TransferTests(unittest.TestCase):
             host.transfer(None, self.directory, {})
         self.assertEqual((self.directory / 'candidate.png').read_bytes(), PNG)
 
+    def test_preload_requires_matching_listener(self):
+        self.metrics['preloaded'] = 1
+        with patch.object(host, 'ask', self.exchange):
+            with self.assertRaisesRegex(ValueError, 'invalid_preload'):
+                host.transfer(None, self.directory, {})
+            host.transfer(None, self.directory, {}, preload=True)
+        self.assertEqual((self.directory / 'candidate.png').read_bytes(), PNG)
+
     def test_reject_corrupt_or_stale(self):
         for fault in ['scale', 'crc', 'offset', 'cancel', 'budget', 'stale']:
             self.offset = 0
 
-            def reply(channel, request):
+            def reply(channel, request, **options):
                 value = self.exchange(channel, request).copy()
                 if request == 'measure' and fault == 'scale':
                     value['dpr'] = 1
