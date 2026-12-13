@@ -2,11 +2,11 @@
 
 **Decision: allow [automatic window segments in the macOS Debug app](#macos-debug-application) only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
-Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-13** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
-## Current scope
+## Current macOS scope
 
 | Target | What the evidence supports | Release blocker |
 |---|---|---|
@@ -20,6 +20,69 @@ This is the single acceptance record for the native scrolling screenshot experim
 sticky and moving content, input speed and memory limits. Resolve the
 cross-source pixel differences before changing the product capability.
 Keep the historical browser probes separate from the automatic desktop path.
+
+## Windows
+
+**Status at `cdcadbd6` — native probe available, Debug application backend
+pending.** Use the [implementation handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
+for the next steps. Report Windows coverage independently of macOS. The
+macOS weights, screenshots and desktop results do not enter this matrix.
+
+### Historical Windows evidence
+
+This summary comes from [issue #265](https://github.com/victorfu/snap-tray/issues/265)
+through 2026-11-27, including [#427](https://github.com/victorfu/snap-tray/issues/427)
+and [#437](https://github.com/victorfu/snap-tray/pull/437). It has not been
+rerun for this handoff. The merged Windows baseline was `1be013ba`,
+probe schema 9, with 6/6 focused CTest suites passing. The probe at
+`cdcadbd6` declares schema 21. Record the schema emitted by each new run.
+
+| Evidence | Result | Remaining question |
+|---|---|---|
+| Native 100% exports | Eleven exports across Chrome, Edge, Notepad, File Explorer and Display Settings passed sampled pixel comparisons. | Verify every output row against independent whole-document references. |
+| Edge MDN outer pane, 100% | Whole-region alignment succeeded 0/10 times. Content moved 40 physical px on each of ten steps, SD 0 px, strict settle p95 153 ms. | Keep fixed UI and scrolling content distinct. Verify Chrome's outer target independently. |
+| Native boundaries and endpoints | RFC in Chrome and Edge had zero observed edge error at 100%. The MDN inner edge error was at most 0.5 px. The tested Edge PDF had endpoint evidence. | Complete missing edge and endpoint checks at both required scales. |
+| 150% | Earlier native captures exist. Replay rejected a Chrome line-ending crop and cursor-halo cases. | Obtain fresh native frames on the current revision. Replay cannot certify current desktop behavior. |
+| Negative controls | After #437 the tested VS Code cases stopped safely. Terminal and Qt Assistant reported unsupported for specific targets. UIPI refusal and overlay exclusion were exercised. | Check again in the integrated app, including focus loss and nested panes. |
+| Cold start | Three Chrome cold launches and three isolated Edge launches first returned position on query two. | Record all retries and failures. Do not assume a fixed retry count. |
+
+The original Windows machine may still have `build/issue427-merged-validation/`
+and `build/issue427-fix-final/`. Check provenance before replaying them.
+If missing, regenerate the data. A remote desktop locked to 100% cannot
+supply a native 150% result. Mark that gap and continue other cases.
+
+### Next Windows matrix
+
+| Priority | Targets | Required comparisons |
+|---|---|---|
+| P0 | Chrome and Edge article, Notepad | Cold and warm discovery, actual tray command, both directions, first/last lines and all seams |
+| P1 | Browser fixed sidebar, MDN inner and outer panes, controlled conversation, Edge PDF | Correct target or safe refusal, no wheel leakage, line endings and independent endpoint proof |
+| P2 | File Explorer, Display Settings, Windows Terminal, VS Code and a Qt app | Compare UIA and visual motion, verify unsupported cases, hover effects and elevated target handling |
+
+Measure each applicable case at 100% and 150% first. Add 125%, 200%,
+mixed-DPI and negative-origin displays when available. Record Windows
+build, Qt and app versions, window geometry, scaling, wheel routing,
+`SPI_GETWHEELSCROLLLINES`, UIA query count and integrity-level constraints.
+Test JetBrains or Flutter when accessible. Record unavailable Slack,
+Teams or Acrobat environments. Per #265, exclude Word and Excel from
+the Windows denominator and use Edge PDF for the document case.
+
+Apply the [acceptance rules](#acceptance-rules). Record UIA percentage,
+view size and the actual input unit separately from physical pixel travel.
+For each new run append a row below, using an explicit outcome such as
+verified segment, safe refusal, wrong target, incorrect output or untested.
+Do not merge the historical samples into a new success rate.
+
+| Run / revision / schema | App, pane, scale | Method and input count | Bounds and endpoints | Shift SD / strict p95 / total | Output check or rejection | Local evidence key |
+|---|---|---|---|---|---|---|
+| Pending | Windows Debug integration | — | — | — | Untested on this revision | — |
+
+## Linux X11 beta
+
+`ScrollCapturePlatform_stub.cpp` reports unavailable detection and injection.
+No native scrolling trial is recorded. Keep Linux separate from the
+Windows and macOS evidence. Record X11 and Wayland independently if
+either is implemented.
 
 ## macOS Debug application
 
@@ -259,7 +322,7 @@ This evidence does not change the application support matrix.
 
 ## Acceptance rules
 
-Evaluate each application, content type, scroll level and display configuration separately. Use logical points for geometry and wheel input, physical pixels for image displacement. Record the OS, application and Qt versions, build, probe schema, display scale, scrollbar style, permissions, AX query count, injection mode and starting position.
+Evaluate each application, content type, scroll level and display configuration separately. Use logical coordinates for geometry, platform-specific units for input and physical pixels for image displacement. Record the OS, application and Qt versions, build, probe schema, display scale, scrollbar style, permissions, AX or UIA query count, injection mode and starting position.
 
 1. **Bounds.** Compare all four edges with an independent reference. Maximum error is 2 pt. Exclude application chrome, fixed sidebars and list headings. Record a sticky web header separately from the outer viewport.
 2. **Position.** Confirm the actual scrolling target and independently check top and bottom against the displayed content. A stationary image cannot establish an endpoint. A changed target or contradictory position stops the run.
@@ -307,6 +370,8 @@ Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, l
 Under #265, divide the weight of qualifying cases by the entire agreed scope, including unknowns. Continue at ≥80% only with near-zero false positives and reliable unsupported detection. Conditional continuation covers 50% to below 80% or a concentrated gap with a testable remedy. Stop below 50%, for persistent false positives or for generally unpredictable motion. Never offset known wrong images with coverage.
 
 ## Chrome
+
+The following browser trials ran on macOS. See [Windows](#windows) for the separate UIA baseline.
 
 ### Visible viewport review
 
@@ -759,7 +824,7 @@ The automatic application trial is indexed separately in [automatic window evide
 
 ## Updating this document
 
-1. Update the decision and the relevant application section in place. Add one evidence-index row for a new batch. Keep contrary results, superseded defects and the revision that changed the conclusion. Do not create a new phase report.
+1. Update the decision and the relevant platform and application sections in place. Update the [handoff](../scrolling-capture-handoff.md) when the next milestone changes. Add one evidence-index row for a new batch. Keep contrary results, superseded defects and the revision that changed the conclusion. Do not create a new phase report.
 2. Record the revision or working-tree base, schema, fixture, OS, app version, scale, scrollbar mode, viewport, step policy, interval, raw-saving mode and exact command. Follow the [probe guide](../../../tools/scroll-probe/README.md) for build, permissions and options. Run `ctest --test-dir build -R ScrollCapture --output-on-failure` and record the result separately from native trials.
 3. Keep raw captures, window titles, browser profiles and machine-specific logs local. Track only reviewed summaries and sanitized fixture data. The validation directory is not excluded by the documentation site configuration.
 4. Use separate per-run rows for new formal trials. Keep the original phase 9 CSV immutable. Report zero-input stops, discarded attempts, incorrect targets, false endpoints, wrong images and verified exports with separate denominators. Recalculate coverage only with an agreed scope and complete accounting for unknowns.

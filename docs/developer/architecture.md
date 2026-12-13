@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-13
 layout: docs
 title: Architecture Overview
 seo_title: "SnapTray Architecture: Subsystems, Boundaries and Layers"
@@ -121,7 +121,8 @@ Use `GlassRenderer` and the existing toolbar style configuration rather than loc
 | Audio capture | `WASAPIAudioCaptureEngine_win.cpp` | `CoreAudioCaptureEngine_mac.mm` | Not supported |
 | Video playback | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | Not supported |
 | Window detection | `WindowDetector_win.cpp` | `WindowDetector.mm` | Not supported |
-| Scroll area detection (#265, developer probe only) | `ScrollCapturePlatform_win.cpp` (UI Automation) | `ScrollCapturePlatform_mac.mm` (Accessibility) | `ScrollCapturePlatform_stub.cpp` (not supported) |
+| Scroll area detection and input (#265) | `ScrollCapturePlatform_win.cpp` (UI Automation) | `ScrollCapturePlatform_mac.mm` (Accessibility) | `ScrollCapturePlatform_stub.cpp` (not supported) |
+| [Scrolling capture application](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) | Backend pending, probe available | `WindowScrollCapture.cpp` and `WindowScrollBackend_mac.mm` (Debug only) | Unsupported |
 | OCR | `OCRManager_win.cpp` | `OCRManager.mm` | Not supported |
 | Window level | `WindowLevel_win.cpp` | `WindowLevel_mac.mm` | `WindowLevel_linux.cpp` |
 | Platform features | `PlatformFeatures_win.cpp` | `PlatformFeatures_mac.mm` | `PlatformFeatures_linux.cpp` |

@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-13
 layout: docs
 title: Developer Docs
 seo_title: "SnapTray Developer Docs: Build, Package and Contribute"
@@ -19,6 +19,7 @@ This section is the canonical home for SnapTray's technical documentation. The r
 - [Release & Packaging](release-packaging.md): DMG / NSIS / MSIX packaging, signing, notarization, Store submission, and icon asset workflow
 - [Architecture Overview](architecture.md): repository structure, library boundaries, architecture patterns, platform-specific code, and development conventions
 - [UI Design Guidelines](ui-design-guidelines.md): shared visual direction, interaction rules, and the recording editor rollout
+- [Scrolling Capture Handoff](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md) covers platform ownership and the next Windows milestone. The [acceptance record](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/scroll-capture.md) tracks measured results and outstanding tests.
 - [Recording Sync Matrix](recording-sync-matrix.md): end-to-end recording verification with fault injection, reports and A/B comparison, and the real-device procedure
 - [Selection Boundary Snap](boundary-snap.md): pixel scoring, crop geometry, interaction limits and performance verification
 - [Website Analytics](site-analytics.md): opt-in GA4 on snaptray.cc, event contract, campaign attribution and read-only reporting
