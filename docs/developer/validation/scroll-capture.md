@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome CDP produced candidates for three of four public pages. Only RFC 1149 matched both viewport references exactly. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -10,7 +10,7 @@ This is the single acceptance record for the native scrolling screenshot experim
 
 | Target | What the evidence supports | Release blocker |
 |---|---|---|
-| Chrome | CDP root capture on fixtures and selected public pages. AX-only segments remain separate | Debugger permission, rendering differences, lazy content, inner panes and Stable Chrome validation |
+| Chrome | CDP root capture on fixtures and selected public pages. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
 | Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
@@ -94,6 +94,53 @@ for the explicit preload permission and its side effects. Untouched
 sticky/fixed layers may differ between full-document and scrolled
 renderings. Retain those differences in the acceptance record.
 
+
+#### Twenty-site CDP trial
+
+Same Chrome Stable setup as the controls, with explicit image preload.
+Each public page was opened in an isolated test profile and measured once.
+The references are full-width viewport PNGs at the top and after an
+independent scroll to the bottom. All pixel differences count. Listener
+time excludes page load and the external reference capture. A refusal is
+included even if no PNG was transferred. Numbers are per-run observations.
+
+| Site | PNG height at 1920 px width | Listener ms | Top / bottom differing pixels or refusal |
+|---|---:|---:|---|
+| [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) | 3338 | 717 | 0 / 0 |
+| [Wikipedia](https://en.wikipedia.org/wiki/Scroll_bar) | 16904 | 5085 | 165 / 26,961 |
+| [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY) | 6956 | 1040 | 1,102 / 199,542 |
+| [W3C](https://www.w3.org/Provider/Style/URI.html) | 11370 | 1340 | 1 / 2 |
+| [Python](https://docs.python.org/3/tutorial/introduction.html) | — | 1406 | raster_changed |
+| [Rust](https://doc.rust-lang.org/book/ch01-01-installation.html) | 6932 | 876 | 0 / 88,886 |
+| [Git](https://git-scm.com/docs/git-status) | — | 683 | geometry_changed |
+| [Go](https://go.dev/doc/install) | 3184 | 957 | 38 / 322,915 |
+| [SQLite](https://www.sqlite.org/whentouse.html) | 10030 | 1257 | 8 / 162,718 |
+| [GNU](https://www.gnu.org/philosophy/free-sw.html) | — | 3835 | raster_changed |
+| [Linux kernel](https://docs.kernel.org/process/howto.html) | 20606 | 4796 | 0 / 181,159 |
+| [Qt](https://doc.qt.io/qt-6/qpoint.html) | — | 2 | unsupported_root |
+| [Chrome](https://developer.chrome.com/docs/extensions/reference/api/debugger) | — | 486 | tile_budget |
+| [Playwright](https://playwright.dev/docs/screenshots) | 4034 | 709 | 0 / 239,222 |
+| [Mozilla](https://www.mozilla.org/en-US/about/manifesto/) | — | 72 | preload_reflow |
+| [Apple](https://support.apple.com/en-us/102646) | 10252 | 1764 | 26,652 / 36 |
+| [GitHub](https://docs.github.com/en/get-started/start-your-journey/hello-world) | — | 1439 | raster_changed |
+| [IETF](https://www.ietf.org/about/introduction/) | 10508 | 1163 | 96 / 31,425 |
+| [Debian](https://www.debian.org/intro/about) | 8720 | 1064 | 1 / 6 |
+| [NumPy](https://numpy.org/doc/stable/user/absolute_beginners.html) | — | 2 | scale_or_budget |
+
+Twelve candidates, eight refusals, one exact endpoint pair. This sample
+does not measure usage-weighted coverage. Wikipedia loaded four images
+but the document measured 8452 pt during capture and 8447 pt after the
+external scroll. MDN had two sticky nodes and one scrollable pane. SQLite
+reported a 4438.5 pt final offset for a 5015 pt document with a 577 pt
+viewport. A one-physical-pixel displacement explained interior differences
+in a diagnostic comparison. Neither shifted nor cropped comparisons count
+as passes. W3C missed by just three pixels across two references.
+
+The fixture tests and this matrix used the worker and host from
+`1eac6037`. In `build/mac265/phase15/`, `bash sites` invokes the
+isolated browser harness with the URLs in `urls.json`. `sites.log`,
+`public.jsonl`, `report.log` and `summary.py` preserve the comparisons.
+Earlier phases below describe the evidence at their respective revisions.
 
 ### Chrome CDP root document
 
@@ -413,6 +460,7 @@ The following paths are **local only** under Git-ignored `build/mac265/`. Each d
 | 12 | `phase12/` | 20 | 12 | 64 | 64 | 128 | Working tree. `full`, `full2`, `withdrawn`, `dynamic`, `mid2`, `pixels.log`, `SHA256SUMS` |
 | 13 | `phase13/` | 21 | 16 | 88 | 88 | 104 | Working tree. `summary.log`, `pixels.log`, `diff.log`, `SHA256SUMS`, `final.png`, `w3final.json`, `mdnfinal.json` |
 | 14 | `phase14/final/` | CDP | 13 | 0 | — | 0 | Separate candidate protocol. Seven candidates, twelve viewport references, six refusals or cancellations. No wheel pairs. |
+| 15 | `phase15/` | Stable CDP | 33 | 0 | — | 0 | 13 controls and 20 public sites, 19 candidates. Independent reference images are outside the wheel-pair counts. |
 
 Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
 
