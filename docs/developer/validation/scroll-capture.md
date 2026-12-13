@@ -23,7 +23,7 @@ Keep the historical browser probes separate from the automatic desktop path.
 
 ## Windows
 
-**Windows Debug integrated in the working tree based on `b885a467`.**
+**Windows Debug integrated in `877facd1` (base `b885a467`).**
 Chrome and Edge passed a controlled article comparison at native 125%.
 The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
@@ -82,6 +82,14 @@ Do not merge the historical samples into a new success rate.
 | W4 / same | Edge 125% | SetPercent up ×10 | bottom → top | 9 × 160 + 83 px / unmeasured / 15.736 s | 1283 × 2396 exact | edge-up2 |
 | W5 / same | Chrome 125% | Early finish | top → 320 px | 2 × 160 / unmeasured / 13.531 s | 1293 × 1189 exact | chrome-finish |
 | W6 / same | Edge 125% | Cancel | first join accepted | ≥1 × 160 / unmeasured / 7.259 s | No preview or result | edge-cancel2 |
+| W7 / 877facd1 + test changes | Chrome 125% | Down ×11 | top → bottom | SD 0 / — / 11.894 s | 1293 × 2396 identical to W1 | ten-chrome |
+| W8 / same | Edge 125% | Down ×11 | top → bottom | SD 0 / — / 12.483 s | 1283 × 2396 identical to W3 | ten-edge |
+| W9 / same | Edge 125% | Up, partial cover | first join | — / — / 4.305 s | Rejected, retry passed | cover2 |
+| W10 / same | Edge 125% | Up, foreground change | first join | — / — / 4.507 s | Rejected, retry passed | focus2 |
+| W11 / same | Edge 125% | Up, move 25 px right | first join | — / — / 4.135 s | Rejected, no preview | move2 |
+| W12 / same | Notepad 125% | Down ×3 | 001 → 070 | 160, 160, 58 / — / 7.862 s | 1294 × 1223, 399 differing pixels | note2 |
+| W13 / same | Notepad 125% | Up | changed frame | — / — / 2.490 s | Rejected | note-up |
+| W14 / same | Notepad 125% | Up | position mismatch | 158 px / — / 3.983 s | Rejected | note-up2 |
 
 ### Windows application evidence
 
@@ -147,7 +155,37 @@ produced a 1283 × 2076 segment from an intermediate offset. The first
 preview required showing the native window after a hidden process launch.
 Selecting the address bar stopped without a result. Retry and Shift-click
 on the article produced a visible upward preview and an explicit pin.
-The native system clipboard was left untouched. Offscreen copy passed.
+On a normal launch, Shift-click in Chrome from the real tray produced
+a visible 1293 × 2396 preview with row 001 first. The native system
+clipboard was left untouched. Offscreen copy passed.
+
+W7–W8 used the same SetPercent method in a shorter 1350 × 850 window.
+Chrome viewport height 733 px, Edge 737 px. The first ten image shifts
+were all 160 physical px, followed by 67 px and 63 px respectively.
+Each saved PNG was byte-identical to its taller window control. One UIA
+lookup per run. App strict p95 and full raw-pair retention remain open.
+
+W9–W11 used the upward test on Edge. W9 and W11 used the shorter window.
+Set `SNAPTRAY_SCROLL_TEST_STOP=cover` to cover a 32 × 32 logical square
+near the corner without taking focus. Use `focus` for an activating
+window outside the capture. Click that test window if Windows declines
+activation. The initial request alone did not establish focus loss and
+the test reached preview (`focus1`). W10 verified the actual foreground
+HWND before counting a refusal. Both tests require no image, a released
+backend and a successful retry to selection. W11 moved the disposable
+window externally after the first join. The positive smoke assertion
+failed as expected with a changed-source error. An earlier move trial
+started at the bottom and stopped before the planned movement.
+
+Notepad 11.2609.11.0 used a 70-line numbered text file with matching
+END labels. UIA rectangle (88,133) to (1422,982), one lookup each.
+All labels appeared in order in W12. The initial 845 rows matched an
+independent desktop capture. Comparing the bottom 845 rows at offset
+378 found 399 differing pixels within x=83–151 near spelling marks.
+This output is unverified. W13 and W14 produced no image. The W14 raw
+pair had an exact 158 px displacement and failed the position check.
+Investigate provider rounding, changing spellcheck rendering and caret
+timing before considering support. No position tolerance changed.
 
 ### Windows build checks
 
@@ -161,6 +199,18 @@ and was run separately above. Release passed both
 and `Hotkey_HotkeyManager.exe testGetConfigsByCategory_FilterCorrectly`.
 The Release executable contains translated strings but no scroll shortcut
 key, QML module or controller. Do not infer exposure from string matches.
+
+On this host `scripts\run-tests.bat` reported no tests at its registration
+check. With Qt bin first on PATH, `ctest --test-dir build -N` listed 285.
+`ctest --test-dir build --interactive-debug-mode 0 --output-on-failure`
+passed 284 in 1218.28 s, including the hotkey suite. Docs_SiteAnalytics
+could not start due to an obsolete cached Node path. Reconfiguring with
+`-DNODE_EXECUTABLE:FILEPATH=<installed node.exe>` and rerunning
+`ctest --test-dir build -R "^Docs_" --output-on-failure` passed both docs
+tests. All 285 suites passed across runs. The tray suite skips live capture
+and native clipboard by default. The separate clipboard suite uses Qt
+offscreen. W9 and W10 exercised the additional opt-in rejection checks
+after rebuilding the tray test.
 
 ### Windows probe controls
 
@@ -904,7 +954,7 @@ The compressed payload, previous frame and constraint map share a 256 MiB limit.
 
 The November records and phase 9 CSV linked above are tracked. December runs used macOS 27.2.1 arm64, Retina 2×, automatic overlay scrollbars and Qt 6.12.1 in the initial series. December baseline `1448b2d2` used new fixtures because the original #428 PNGs were unavailable. Do not treat these as replays of #428.
 
-Windows batch W1–W6 uses local-only `build/w265/` with the run keys above,
+Windows batches W1–W14 use local-only `build/w265/` with the run keys above,
 `cref/`, `eref4/`, `trial.py`, `ref.py` and `compare.py`. Keep profiles and
 desktop captures private. See [Windows](#windows) for pre-integration controls.
 

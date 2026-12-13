@@ -659,6 +659,41 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     if (!logDir.isEmpty()) QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
     const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
+    if (stop == "cover" || stop == "focus") {
+        // Separate a small interior occlusion from losing the foreground.
+        // Neither window covers the original click or the entire viewport.
+        const bool cover = stop == "cover";
+        QWindow blocker;
+        blocker.setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        blocker.setFlag(Qt::WindowDoesNotAcceptFocus, cover);
+        const QPoint origin = cover ? attached.topLeft() : controls->geometry().topLeft();
+        blocker.setGeometry(QRect(origin + QPoint(12, 12), QSize(32, 32)));
+        QVERIFY(!blocker.geometry().contains(region.center()));
+        QCOMPARE(blocker.geometry().intersects(attached), cover);
+        blocker.show();
+        if (!cover) blocker.requestActivate();
+        QVERIFY(QTest::qWaitForWindowExposed(&blocker));
+#ifdef Q_OS_WIN
+        // Windows may decline requestActivate(). Never count an active
+        // Qt tool group as evidence of an actual foreground change.
+        const auto foreground = [&] {
+            return GetForegroundWindow() == reinterpret_cast<HWND>(blocker.winId());
+        };
+        QTRY_COMPARE(foreground(), !cover);
+#else
+        QTRY_COMPARE(blocker.isActive(), !cover);
+#endif
+        QTRY_COMPARE(scroll->status(), QStringLiteral("failed"));
+        QVERIFY(!scroll->m_backend);
+        QVERIFY(scroll->image().isNull());
+        QVERIFY(!find("Preview"));
+        blocker.hide();
+        click(controls, "retry");
+        QTRY_VERIFY(find("Select"));
+        scroll->cancel();
+        QVERIFY(!scroll->active());
+        return;
+    }
     if (stop == "cancel") {
         click(controls, "cancel");
         QTest::qWait(500);

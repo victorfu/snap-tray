@@ -3,7 +3,8 @@
 **Next milestone — expand Windows Debug validation.** The Windows app
 now captures checked segments from Chrome and Edge. Start with the
 [125% results](validation/scroll-capture.md#windows), then test native
-100% and 150%, nested panes and additional providers. The shared
+100% and 150%, nested panes and additional providers. Investigate the
+Notepad pixel differences and upward refusals in W12–W14. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
 already contains that work.
@@ -140,6 +141,9 @@ category counts when changing the build. Keep AppKit and ARC on Apple.
 The live test uses a disposable window covering logical (180,240,850,400),
 with the cursor on the same screen. Use the [Windows commands](validation/scroll-capture.md#windows)
 and keep native clipboard opt-in unset on a shared desktop.
+Use `SNAPTRAY_SCROLL_TEST_STOP=cover` or `focus` to test loss of the
+binding after a verified join. Confirm that the foreground actually
+changes for the focus control. The test requires a clean retry.
 
 ### 4. Verify before handing off
 
