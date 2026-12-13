@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: start developer-only UI/UX review with verified fixtures. Keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -10,13 +10,13 @@ This is the single acceptance record for the native scrolling screenshot experim
 
 | Target | What the evidence supports | Release blocker |
 |---|---|---|
-| Chrome | CDP root capture on fixtures and selected public pages. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
+| Chrome | Separate CDP and visible viewport candidates on Stable. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
 | Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
 | Other applications | Partial detection and motion evidence only | No qualified support matrix |
 
-**Next decision.** Prioritize CDP root rendering fidelity and debugger permission review. Keep the low-permission path available for comparison. Test nested panes separately. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+**Next decision.** Evaluate progress, cancellation, preview and safe rejection in the [design prototype](../../superpowers/specs/2026-12-12-scrolling-capture-design.md) using only independently checked fixtures. Measure viewport latency and expand the second engine to the full matrix before deciding on production integration. Keep the low-permission path available for comparison. Test nested panes separately. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
 
 ## Acceptance rules
 
@@ -68,6 +68,59 @@ Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, l
 Under #265, divide the weight of qualifying cases by the entire agreed scope, including unknowns. Continue at ≥80% only with near-zero false positives and reliable unsupported detection. Conditional continuation covers 50% to below 80% or a concentrated gap with a testable remedy. Stop below 50%, for persistent false positives or for generally unpredictable motion. Never offset known wrong images with coverage.
 
 ## Chrome
+
+### Visible viewport review
+
+**Phase 16, 2026-12-13, working tree on `5f4c3d08`.** This is a narrow
+design milestone. No release gate or platform percentage changes. Use
+the four checked images below for a developer preview, with copy, save,
+history, pin and production entry points disabled. Never route an
+arbitrary candidate to a verified state based on its engine or URL.
+
+Chrome Stable 158.0.8127.109, isolated profile, 960 × 577 pt content at
+2× on macOS 27.2.1. The [viewport extension](../../../tools/scroll-probe/README.md#visible-viewport-experiment-without-debugger-permission)
+has activeTab, scripting and nativeMessaging permissions. It scrolls a
+finite document from the top in steps of 287 pt or less. Each viewport
+is captured twice and compared in full. The final live image is checked
+once more before commit. Strict majority overlap, exact pixels, distinct
+rows, unambiguous displacement, target identity, budget and geometry
+checks are mandatory. The output remains a local candidate.
+
+| Checked case | PNG pixels | Viewports | Listener time | Cross-run result |
+|---|---|---:|---:|---|
+| Controlled article | 1920 × 4112 | 7 | 14574 ms | Exact |
+| RFC 1149 | 1920 × 3338 | 5 | 10306 ms | Exact |
+| W3C Cool URIs | 1920 × 11370 | 19 | 37729 ms | Exact |
+| Debian introduction | 1920 × 8720 | 15 | 29792 ms | Exact |
+| SQLite | — | — | 32293 ms | Fractional bottom, refused |
+| Sticky header and MDN | — | — | — | Overlap changed, refused |
+| Second-click cancellation | — | — | — | Disconnected, no PNG |
+
+Verification uses a separate foreground session and two endpoints from
+the test harness. Compare every original RGBA pixel in each overlapping
+reference strip, covering all rows including the edges. No trimming or
+alignment search is allowed. The three public examples matched all 39
+independent viewports. W3C and Debian had previously failed by three
+and seven endpoint pixels respectively under CDP. This was a targeted
+follow-up, not a second 20-site survey.
+
+The original viewport prototype stopped at 4438 pt on SQLite. All
+17 matching-position samples agreed, but a separately clamped final
+viewport at 4438.5 pt differed by 162,718 pixels. That earlier export
+is invalid. The updated last jump requests the document height so
+Chrome clamps the position. It rejects an inexact readback. Never round
+away a remaining physical pixel. The fixed waits for scrollbar fade
+and repeat capture do not establish a strict settle p95. Total time,
+coverage, other display scales, repeated-row pages and interruption
+recovery remain open for product work.
+
+Evidence under local `build/mac265/phase15/` includes `visible2.log`
+and `low-*` for the independent sequence, `strict/` for the intermediate
+build and `checked/` for the final run. From that directory the original
+machine ran `RELOAD=1 bash checkrun rfc w3 debian sqlite article sticky mdn cancel`.
+Run `bash proof checked` to repeat the offline comparison. Only the
+checked hashes listed by the [offline checker](../../../tools/scroll-probe/README.md#independent-review-evidence)
+are suitable for the prototype. No PNG or browser profile belongs in Git.
 
 ### Chrome Stable and lazy images
 
@@ -461,6 +514,7 @@ The following paths are **local only** under Git-ignored `build/mac265/`. Each d
 | 13 | `phase13/` | 21 | 16 | 88 | 88 | 104 | Working tree. `summary.log`, `pixels.log`, `diff.log`, `SHA256SUMS`, `final.png`, `w3final.json`, `mdnfinal.json` |
 | 14 | `phase14/final/` | CDP | 13 | 0 | — | 0 | Separate candidate protocol. Seven candidates, twelve viewport references, six refusals or cancellations. No wheel pairs. |
 | 15 | `phase15/` | Stable CDP | 33 | 0 | — | 0 | 13 controls and 20 public sites, 19 candidates. Independent reference images are outside the wheel-pair counts. |
+| 16 | `phase15/checked/` | Stable viewport | 8 | 0 wheel | — | 0 | 4 candidates, 4 stops. Separate DOM jumps and 46 independent reference frames for the four candidates. See `proof.log`. |
 
 Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
 

@@ -83,3 +83,25 @@ its warning at 125% and at the bottom, then returned to 100%. All nine
 scenarios ran in Playwright. This HTML demo still uses simulated content.
 Native overlay exclusion, actual-image scaling, the overview rail and
 human usability testing remain open before production.
+
+## Developer review scope after the Stable trials
+
+Proceed with interaction design against the four [independently checked
+images](../../developer/validation/scroll-capture.md#visible-viewport-review).
+Keep the existing interactive prototype as the baseline. Start with an
+offline viewer and simulated session states. Production capture and
+delivery stay disabled. A PNG alone cannot establish completion.
+
+- Before Start, distinguish a visible scroll from a debugger-assisted capture.
+  The visible path requires the top, moves the page and leaves it at the
+  stopping position. Make the choice explicit. Do not silently request
+  debugger access or network preloading.
+- Use the 10–38 second measured cases to test button placement, progress
+  and second-click cancellation. Show verified progress only, with a
+  separate final check. Do not promise time remaining from one run.
+- Rehearse SQLite's fractional bottom, changed sticky content and an
+  interrupted session. Show the failure and recovery action without a
+  deliverable partial image. Preserve the distinction between a
+  deliberate segment and an unsuccessful whole-page attempt.
+- Compare fit-width and zoomed views at the first line, seams and last
+  line. Record keyboard navigation and focus recovery separately.

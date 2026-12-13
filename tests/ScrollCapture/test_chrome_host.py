@@ -40,6 +40,16 @@ class TransferTests(unittest.TestCase):
             host.transfer(None, self.directory, {})
         self.assertEqual((self.directory / 'candidate.png').read_bytes(), PNG)
 
+    def test_viewport_count_bound_to_geometry(self):
+        self.metrics.update(view=6, originalView=6)
+        report = {'engine': 'viewport'}
+        with patch.object(host, 'ask', self.exchange):
+            with self.assertRaisesRegex(ValueError, 'invalid_tiles'):
+                host.transfer(None, self.directory, report)
+            self.metrics['tiles'] = 2
+            host.transfer(None, self.directory, report)
+        self.assertEqual((self.directory / 'candidate.png').read_bytes(), PNG)
+
     def test_preload_requires_matching_listener(self):
         self.metrics['preloaded'] = 1
         with patch.object(host, 'ask', self.exchange):

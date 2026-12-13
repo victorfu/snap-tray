@@ -635,6 +635,57 @@ node --test tests/ScrollCapture/chrome*.test.cjs
 python3 -B tests/ScrollCapture/test_chrome_host.py
 ```
 
+### Visible viewport experiment without debugger permission
+
+For a **non-sensitive test page in a disposable profile**, follow the
+[Stable setup](#separate-cdp-root-document-experiment) with the unpacked
+[chrome-viewport](chrome-viewport/manifest.json) folder and its own
+extension ID. It requests activeTab, scripting and nativeMessaging. Do
+not reuse the CDP registration. This mode sends screen content to the
+local listener. It visibly scrolls down and leaves the tab where it stops.
+Do not use it for a page with side effects on scroll.
+
+1. Open a finite root document at the top. Keep the browser focused.
+2. Run `tools/scroll-probe/chrome-host.py --listen-viewport` and click the
+   action. The matching listener must be armed before any scroll.
+3. Click again to stop. A tab change, navigation, lost focus or unexpected
+   position interrupts capture. The 100-second session budget covers up
+   to 32 downward steps. The native side checks the corresponding count.
+4. Inspect `result.json` in the printed private `build/viewport-*` folder.
+   Only a successful transfer publishes a `candidate.png`. The badge
+   `PNG` and `status=candidate` do not imply acceptance.
+
+The worker waits 1.25 seconds for overlay scrollbars to fade, then requires
+two identical visible-tab PNGs at least 550 ms apart. A wait is never a
+settle measurement. Each shift must be independently unambiguous, smaller
+than half a viewport, and exact across the full overlapping width with at
+least eight distinct rows. Chrome clamps the terminal jump and the probe
+checks its actual offset against the plan. It checks the last live PNG
+again before publication. An unresolved fractional endpoint, fixed layer
+conflict or weak overlap fails closed. Existing CDP and AX strategies
+are separate. No failed attempt automatically invokes another strategy.
+
+#### Independent review evidence
+
+The offline [checker](check-viewport.py) needs Pillow. It compares the
+candidate to first and last viewport screenshots and a separate set of
+lossless overlapping screenshots covering every row. It never edits the
+images or changes the report. Given `name.png`, place `name.json`,
+`name-first.png` and `name-last.png` beside it. The second argument
+is a separate reference run. For example, `ref.json` contains an ordered
+`frames` array. Each entry records a constant nonempty document `id`,
+`width`, `view`, `h` (document height), `y` in CSS pixels, `dpr`, and
+`missing` (unloaded image count). Name its images `ref-0.png`,
+`ref-1.png` and so on. Compare only controlled matching layouts.
+Capture the last reference at the browser's true clamped bottom.
+
+```bash
+python3 tools/scroll-probe/check-viewport.py name.png ref.json
+```
+
+A zero exit code supplies a fixture hash for [design review](../../docs/developer/validation/scroll-capture.md#visible-viewport-review).
+It says nothing about other URLs or release eligibility.
+
 ### Capture lifecycle
 
 `ScrollCaptureSession` is the reusable coordinator in `snaptray_core`.

@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""One-shot development bridge for macOS. Chrome relays geometry or a CDP candidate in separate modes."""
+"""One-shot development bridge for macOS. Chrome relays geometry, CDP or visible viewport evidence."""
 import base64
 import json
 import os
@@ -49,20 +49,25 @@ def relay():
     # Native Messaging runs under Chrome. Never launch the probe here.
     reader, writer = sys.stdin.buffer, sys.stdout.buffer
     start = receive(reader)
-    cdp = start == {'start': 'cdp'}
-    if not cdp and start != {'start': True}:
+    if start == {'start': 'cdp'}:
+        mode = 'cdp'
+    elif start == {'start': 'viewport'}:
+        mode = 'viewport'
+    elif start == {'start': True}:
+        mode = 'geometry'
+    else:
         return
     with socket.socket(socket.AF_UNIX) as connection:
         connection.settimeout(60)
         connection.connect(ADDRESS)
         with connection.makefile('rwb') as channel:
-            send(channel, {'pid': os.getppid(), 'cdp': cdp})
+            send(channel, {'pid': os.getppid(), 'mode': mode})
             while True:
                 message = receive(channel)
                 send(writer, message)
                 if 'request' not in message:
                     return
-                limit = CHUNK + 2048 if cdp and message['request'] == 'chunk' else 2048
+                limit = CHUNK + 2048 if mode != 'geometry' and message['request'] == 'chunk' else 2048
                 send(channel, receive(reader, limit))
 
 
@@ -71,7 +76,7 @@ def capture(connection):
     with connection.makefile('rwb') as channel:
         hello = receive(channel)
         pid = hello.get('pid')
-        if hello.get('cdp') is not False:
+        if hello.get('mode') != 'geometry':
             raise ValueError('wrong capture mode')
         if type(pid) is not int or pid <= 0:
             raise ValueError('missing browser identity')
@@ -162,16 +167,17 @@ def ask(channel, request, **options):
 
 
 def transfer(channel, directory, report, preload=False):
+    viewport = report.get('engine') == 'viewport'
     metrics = ask(channel, 'measure', preload=preload)
     for key in ('width', 'height', 'view', 'originalView', 'dpr', 'chars', 'tiles', 'captureMs'):
         if type(metrics.get(key)) is not int:
             raise ValueError('invalid_geometry')
         report[key] = metrics[key]
-    for key in ('fixed', 'sticky', 'panes', 'preloaded'):
+    for key in (() if viewport else ('fixed', 'sticky', 'panes', 'preloaded')):
         if type(metrics.get(key)) is not int or not 0 <= metrics[key] <= 30000:
             raise ValueError('invalid_layout')
         report[key] = metrics[key]
-    if metrics['preloaded'] > (32 if preload else 0):
+    if not viewport and metrics['preloaded'] > (32 if preload else 0):
         raise ValueError('invalid_preload')
     width, height, scale = metrics['width'], metrics['height'], metrics['dpr']
     if not (0 < metrics['view'] < height and 0 < metrics['originalView'] < height
@@ -183,7 +189,14 @@ def transfer(channel, directory, report, preload=False):
     # extension supplied a PNG with a valid header and matching dimensions.
     tiled = height * scale > 16384
     expected = 1 + (height * scale - 3072 + 1471) // 1472 if tiled else 1
-    if metrics['tiles'] != expected or (tiled and width * height * scale * scale > 48 * 1024 * 1024):
+    if viewport:
+        step = metrics['view'] // 2 - 1
+        if step <= 0 or metrics['view'] != metrics['originalView']:
+            raise ValueError('invalid_view')
+        expected = 1 + (height - metrics['view'] + step - 1) // step
+        if expected > 33:
+            raise ValueError('step_budget')
+    if metrics['tiles'] != expected or ((viewport or tiled) and width * height * scale * scale > 48 * 1024 * 1024):
         raise ValueError('invalid_tiles')
     partial = directory / 'pending.png'
     try:
@@ -207,14 +220,14 @@ def transfer(channel, directory, report, preload=False):
             partial.unlink()
 
 
-def capture_cdp(connection, preload=False):
-    connection.settimeout(30)
+def capture_browser(connection, mode, preload=False):
+    connection.settimeout(105 if mode == 'viewport' else 30)
     with connection.makefile('rwb') as channel:
-        if receive(channel).get('cdp') is not True:
+        if receive(channel).get('mode') != mode:
             raise ValueError('wrong capture mode')
-        directory = Path(tempfile.mkdtemp(prefix='cdp-', dir=ROOT / 'build'))
+        directory = Path(tempfile.mkdtemp(prefix=mode + '-', dir=ROOT / 'build'))
         print('Output directory', directory, flush=True)
-        report = {'engine': 'cdp', 'scope': 'root_document', 'complete': False, 'status': 'rejected'}
+        report = {'engine': mode, 'scope': 'root_document', 'complete': False, 'status': 'rejected'}
         start = time.monotonic()
         try:
             transfer(channel, directory, report, preload)
@@ -232,7 +245,7 @@ def capture_cdp(connection, preload=False):
         return saved
 
 
-def listen(cdp=False, preload=False):
+def listen(mode='geometry', preload=False):
     os.umask(0o077)
     BRIDGE.mkdir(mode=0o700, exist_ok=True)
     info = BRIDGE.lstat()
@@ -246,7 +259,9 @@ def listen(cdp=False, preload=False):
             print('Waiting for one Chrome action for up to 60 seconds', flush=True)
             connection, _ = listener.accept()
             with connection:
-                return capture_cdp(connection, preload) if cdp else capture(connection)
+                if mode == 'geometry':
+                    return capture(connection)
+                return capture_browser(connection, mode, preload)
         finally:
             os.unlink(ADDRESS)
 
@@ -254,7 +269,9 @@ def listen(cdp=False, preload=False):
 if __name__ == '__main__':
     try:
         if sys.argv[1:] in (['--listen-cdp'], ['--listen-cdp', '--preload-images']):
-            sys.exit(0 if listen(cdp=True, preload='--preload-images' in sys.argv) else 3)
+            sys.exit(0 if listen(mode='cdp', preload='--preload-images' in sys.argv) else 3)
+        elif sys.argv[1:] == ['--listen-viewport']:
+            sys.exit(0 if listen(mode='viewport') else 3)
         elif sys.argv[1:] == ['--listen']:
             sys.exit(0 if listen() else 3)
         elif len(sys.argv) == 3 and sys.argv[1] == '--manifest' and re.fullmatch('[a-p]{32}', sys.argv[2]):
@@ -264,6 +281,6 @@ if __name__ == '__main__':
         elif len(sys.argv) >= 2 and re.fullmatch('chrome-extension://[a-p]{32}/', sys.argv[1]):
             relay()
         else:
-            sys.exit('Expected --listen-cdp, --listen, --manifest EXTENSION_ID or a Chrome native host launch')
+            sys.exit('Expected --listen-viewport, --listen-cdp, --listen, --manifest EXTENSION_ID or a Chrome native host launch')
     except (OSError, ValueError, EOFError) as error:
         sys.exit('Scroll probe disconnected or unavailable: ' + repr(error))

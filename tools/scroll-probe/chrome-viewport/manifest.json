@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "SnapTray Visible Page Probe (development)",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "action": { "default_title": "Scroll this test page down and save a local candidate. Click again to stop." },
+  "background": { "service_worker": "worker.js" }
+}
