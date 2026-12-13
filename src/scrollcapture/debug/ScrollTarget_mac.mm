@@ -1,9 +1,22 @@
-#include "ManualScrollCapture.h"
+#include "WindowScrollCapture.h"
 
 #include <QQuickView>
 #import <AppKit/AppKit.h>
 
 namespace SnapTray {
+bool activateScrollTarget(qint64 pid)
+{
+    @autoreleasepool {
+        auto* app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
+        return app && (app.active || [app activateWithOptions:0]);
+    }
+}
+
+bool scrollTargetActive(qint64 pid)
+{
+    return NSWorkspace.sharedWorkspace.frontmostApplication.processIdentifier == pid;
+}
+
 ScrollTarget scrollTarget(const QRect& area, QQuickView* selector)
 {
     if (!CGPreflightScreenCaptureAccess()) return {};

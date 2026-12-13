@@ -3,7 +3,7 @@
 
 #include "CaptureManager.h"
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
-#include "ManualScrollCapture.h"
+#include "WindowScrollCapture.h"
 #endif
 #include "PinWindow.h"
 #include "PinWindowManager.h"
@@ -595,10 +595,10 @@ void MainApplication::initialize()
             this, &MainApplication::onFullScreenCapture);
 
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
-    m_scrollCapture = new SnapTray::ManualScrollCapture(m_pinWindowManager, this);
+    m_scrollCapture = new SnapTray::WindowScrollCapture(m_pinWindowManager, this);
     m_scrollCaptureAction = m_trayMenu->addAction(tr("Scrolling Capture (Debug)"));
     connect(m_scrollCaptureAction, &QAction::triggered, this, &MainApplication::onScrollCapture);
-    connect(m_scrollCapture, &SnapTray::ManualScrollCapture::activeChanged,
+    connect(m_scrollCapture, &SnapTray::WindowScrollCapture::activeChanged,
             this, &MainApplication::updateTrayMenuHotkeyText);
 #endif
 

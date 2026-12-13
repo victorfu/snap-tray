@@ -1,6 +1,8 @@
 #pragma once
 
 #include "scrollcapture/ScrollCaptureSession.h"
+#include "scrollcapture/ScrollAreaLocator.h"
+#include "scrollcapture/ScrollInjector.h"
 #include "scrollcapture/ScrollContentAssembler.h"
 
 #include <QElapsedTimer>
@@ -23,6 +25,8 @@ struct ScrollTarget {
         return window && pid && pid == other.pid && window == other.window && bounds == other.bounds;
     }
 };
+bool activateScrollTarget(qint64 pid);
+bool scrollTargetActive(qint64 pid);
 ScrollTarget scrollTarget(const QRect& area, QQuickView* selector = nullptr);
 
 // Only the visible pixels of a zoomed preview are painted. Very tall
@@ -43,35 +47,40 @@ private:
     QRectF m_region;
 };
 
-class ManualScrollCapture final : public QObject
+class WindowScrollCapture final : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QRect highlight READ highlight NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(bool canFinish READ canFinish NOTIFY changed)
     Q_PROPERTY(bool delivering READ delivering NOTIFY changed)
     Q_PROPERTY(QSize dimensions READ dimensions NOTIFY changed)
-    Q_PROPERTY(bool busy READ busy NOTIFY changed)
+    Q_PROPERTY(bool upward READ upward NOTIFY changed)
     Q_PROPERTY(int pixels READ pixels NOTIFY changed)
     Q_PROPERTY(QImage image READ image NOTIFY changed)
     Q_PROPERTY(QImage thumbnail READ thumbnail NOTIFY changed)
 public:
-    explicit ManualScrollCapture(PinWindowManager* pins, QObject* parent = nullptr);
-    ~ManualScrollCapture() override;
+    explicit WindowScrollCapture(PinWindowManager* pins, QObject* parent = nullptr);
+    ~WindowScrollCapture() override;
     void start(QScreen* screen);
     bool active() const { return m_phase != Idle; }
     QString status() const;
+    QRect highlight() const;
+    static QRect captureBounds(const QRect& viewport, const QRect& window);
+    static int stepSize(int height);
     QString message() const { return m_message; }
     bool canFinish() const;
     bool delivering() const { return m_delivering; }
     QSize dimensions() const { return m_result.size(); }
-    bool busy() const { return m_busy || m_unsettled.isValid(); }
+    bool upward() const { return m_upward; }
     int pixels() const { return m_rows; }
     QImage image() const { return m_result; }
-    QImage thumbnail() const { return m_thumb; }
+    QImage thumbnail() const { return m_upward ? m_thumb.flipped(Qt::Vertical) : m_thumb; }
 
-    Q_INVOKABLE void select(const QRect& local);
-    Q_INVOKABLE void begin();
+    Q_INVOKABLE void hover(QPoint local);
+    Q_INVOKABLE void select(QPoint local, bool upward);
+    Q_INVOKABLE void openPermissions();
     Q_INVOKABLE void finish();
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void retry();
@@ -86,7 +95,7 @@ signals:
     void activeChanged();
     void changed();
 private:
-    enum Phase { Idle, Selecting, Ready, Arming, Capturing, Checking, Preview, Failed };
+    enum Phase { Idle, Selecting, Permission, Attaching, Arming, Capturing, Checking, Preview, Failed };
     friend class ::tst_MainApplicationTrayMenu;
     using Session = snaptray::scrollcapture::ScrollCaptureSession;
     using Stream = snaptray::scrollcapture::ScrollContentStream;
@@ -97,6 +106,12 @@ private:
     void resetFrames();
     QImage grab() const;
     void poll();
+    void attach();
+    void restorePointer();
+    bool validArea() const;
+    void dispatch();
+    void finalize();
+    void stopAtBoundary();
     void acceptFrame(QImage frame);
     void deliverResult(const QString& text);
 
@@ -107,6 +122,17 @@ private:
     qreal m_scale = 1;
     QRect m_region;
     ScrollTarget m_target;
+    QPoint m_hit;
+    std::optional<QPoint> m_parked;
+    QRect m_viewport;
+    std::unique_ptr<snaptray::scrollcapture::ScrollAreaLocator> m_locator;
+    std::unique_ptr<snaptray::scrollcapture::ScrollInjector> m_injector;
+    std::unique_ptr<snaptray::scrollcapture::ScrollArea> m_area;
+    snaptray::scrollcapture::ScrollPosition m_before;
+    bool m_upward = false;
+    bool m_requestedTree = false;
+    bool m_finishRequested = false;
+    bool m_sent = false;
     QTimer m_timer;
     QElapsedTimer m_unsettled;
     QElapsedTimer m_stable;

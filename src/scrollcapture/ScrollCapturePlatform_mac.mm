@@ -187,9 +187,22 @@ std::optional<WindowHit> windowUnderPoint(const QPoint& point)
     return std::nullopt;
 }
 
-bool isScrollAreaCandidate(AXUIElementRef element, const QString& role, const QPoint& point)
+// Chrome can expose the visible bounds of an ARIA log without exposing
+// its scrollbar. Retain the log itself for pinned input only. Never
+// redirect to the surrounding AXScrollArea if the log disappears.
+bool isMessageLog(AXUIElementRef element)
 {
-    if (role != kScrollAreaRole) {
+    CFTypeRef subrole = nullptr;
+    if (AXUIElementCopyAttributeValue(element, kAXSubroleAttribute, &subrole) != kAXErrorSuccess)
+        return false;
+    ScopedCF<CFTypeRef> value(subrole);
+    return value && CFEqual(value.get(), CFSTR("AXApplicationLog"));
+}
+
+bool isScrollAreaCandidate(AXUIElementRef element, const QString& role, const QPoint& point,
+                           bool includeLog = false)
+{
+    if (role != kScrollAreaRole && !(includeLog && role == "AXGroup" && isMessageLog(element))) {
         ScopedCF<AXUIElementRef> scrollBar(copyAXElementAttribute(element, kAXVerticalScrollBarAttribute));
         if (!scrollBar) {
             return false;
@@ -200,7 +213,7 @@ bool isScrollAreaCandidate(AXUIElementRef element, const QString& role, const QP
 }
 
 // Innermost scroll area of an application at a point, retained, or null.
-AXUIElementRef copyInnermostScrollAreaAt(pid_t processId, const QPoint& point)
+AXUIElementRef copyInnermostScrollAreaAt(pid_t processId, const QPoint& point, bool includeLog = false)
 {
     ScopedCF<AXUIElementRef> application(AXUIElementCreateApplication(processId));
     AXUIElementSetMessagingTimeout(application.get(), kAXMessagingTimeoutSeconds);
@@ -216,7 +229,7 @@ AXUIElementRef copyInnermostScrollAreaAt(pid_t processId, const QPoint& point)
         if (kWalkStopRoles.contains(role)) {
             break;
         }
-        if (isScrollAreaCandidate(current.get(), role, point)) {
+        if (isScrollAreaCandidate(current.get(), role, point, includeLog)) {
             return current.release();
         }
         current.reset(copyAXElementAttribute(current.get(), kAXParentAttribute));
@@ -418,7 +431,7 @@ public:
             m_anchors.emplace();
             m_anchors->start(m_element.get(), bundle, options.trackVisibleChromeRows);
         }
-        if (m_verifyWebDocument) {
+        if (m_verifyWebDocument || options.retainDocument) {
             m_document.reset(copyFirstElementOfArray(m_element.get(), kAXContentsAttribute, QStringLiteral("AXWebArea")));
             m_documentURL.reset(copyDocumentURL(m_document.get()));
         }
@@ -510,6 +523,11 @@ private:
                 diagnostics.insert(QStringLiteral("contentsGeometryIgnored"),
                                    QStringLiteral("web_area_frame_is_not_document_geometry"));
             }
+        }
+        if (m_document && !m_verifyWebDocument) {
+            ScopedCF<CFTypeRef> url(copyDocumentURL(contents.get()));
+            diagnostics.insert("documentChanged", !contents || !CFEqual(m_document.get(), contents.get())
+                || (m_documentURL && (!url || !CFEqual(m_documentURL.get(), url.get()))));
         }
         if (m_verifyWebDocument) {
             ScopedCF<CFTypeRef> url(copyDocumentURL(contents.get()));
@@ -731,6 +749,16 @@ private:
 
         ScopedCF<AXUIElementRef> application(AXUIElementCreateApplication(window->processId));
         AXUIElementSetMessagingTimeout(application.get(), kAXMessagingTimeoutSeconds);
+        if (options.retainDocument) {
+            // Reading the focused window starts Chromium's lazy AX provider.
+            ScopedCF<AXUIElementRef> focused(copyAXElementAttribute(application.get(), kAXFocusedWindowAttribute));
+            CGRect focusedBounds{};
+            if (!focused || !getAXElementFrame(focused.get(), focusedBounds)
+                || frameToRect(focusedBounds) != window->bounds) {
+                result.status = LocateStatus::NoWindow;
+                return result;
+            }
+        }
         AXUIElementRef hitElement = nullptr;
         const AXError hitError = AXUIElementCopyElementAtPosition(
             application.get(), static_cast<float>(globalPos.x()), static_cast<float>(globalPos.y()), &hitElement);
@@ -763,7 +791,7 @@ private:
             if (kWalkStopRoles.contains(role)) {
                 break;
             }
-            if (isScrollAreaCandidate(current.get(), role, globalPos)) {
+            if (isScrollAreaCandidate(current.get(), role, globalPos, options.retainDocument)) {
                 CFRetain(current.get());
                 candidates.push_back(current.get());
             }
@@ -841,12 +869,17 @@ public:
         // Wheel input goes to the innermost scroll view under the point, so
         // use a point where that is the selected area itself.
         std::optional<QPoint> chosen;
-        for (const QPoint& point : scrollTargetPoints(snapshot.bounds)) {
+        if (snapshot.diagnostics.value("documentChanged").toBool())
+            return InjectResult::failed(QStringLiteral("document changed"));
+        const auto points = request.targetPoint ? QList<QPoint>{*request.targetPoint}
+                                                : scrollTargetPoints(snapshot.bounds);
+        for (const QPoint& point : points) {
+            if (!snapshot.bounds.contains(point)) continue;
             const std::optional<WindowHit> window = windowUnderPoint(point);
             if (!window || window->processId != macArea->processId()) {
                 continue;
             }
-            ScopedCF<AXUIElementRef> innermost(copyInnermostScrollAreaAt(macArea->processId(), point));
+            ScopedCF<AXUIElementRef> innermost(copyInnermostScrollAreaAt(macArea->processId(), point, request.targetPoint.has_value()));
             if (innermost && CFEqual(innermost.get(), macArea->element())) {
                 chosen = point;
                 break;
@@ -868,6 +901,9 @@ public:
             return InjectResult::failed(QStringLiteral("CGEventCreateScrollWheelEvent2 failed"));
         }
         CGEventSetLocation(event.get(), target);
+        // Shift selects upward travel in the picker. It must not turn
+        // the injected vertical wheel into horizontal scrolling.
+        if (request.targetPoint) CGEventSetFlags(event.get(), 0);
         if (request.method == ScrollMethod::WheelPixelsContinuous) {
             CGEventSetIntegerValueField(event.get(), kCGScrollWheelEventIsContinuous, 1);
         }
@@ -877,8 +913,10 @@ public:
             CGEventPostToPid(static_cast<pid_t>(snapshot.processId), event.get());
             return {true, QStringLiteral("posted to pid %1").arg(snapshot.processId), dispatchedAt};
         }
-        CGWarpMouseCursorPosition(target);
-        CGAssociateMouseAndMouseCursorPosition(true);
+        if (!request.targetPoint) {
+            CGWarpMouseCursorPosition(target);
+            CGAssociateMouseAndMouseCursorPosition(true);
+        }
         const auto dispatchedAt = std::chrono::steady_clock::now();
         CGEventPost(kCGHIDEventTap, event.get());
         return {true, QStringLiteral("posted at (%1, %2)").arg(centre.x()).arg(centre.y()), dispatchedAt};

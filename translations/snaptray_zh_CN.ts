@@ -7560,8 +7560,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
-        <source>Select an area and scroll down manually</source>
-        <translation>框选区域后手动向下滚动</translation>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>选择窗口并自动滚动内容</translation>
     </message>
     <message>
         <source>Scrolling Capture (Debug)</source>

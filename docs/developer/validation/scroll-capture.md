@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: allow [manual segments in the macOS Debug app](#macos-debug-application) only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: allow [automatic window segments in the macOS Debug app](#macos-debug-application) only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -19,52 +19,119 @@ This is the single acceptance record for the native scrolling screenshot experim
 **Next decision.** Test more applications, display scales, focus transitions,
 sticky and moving content, input speed and memory limits. Resolve the
 cross-source pixel differences before changing the product capability.
-Keep the historical browser probes separate from the manual desktop path.
+Keep the historical browser probes separate from the automatic desktop path.
 
 ## macOS Debug application
 
-**2026-12-13, working tree on `12e6f6c3`.** The Debug build of SnapTray
-now includes manual scrolling capture without a browser extension. This
-is a segment experiment. It never claims a document boundary or sends
-scroll events. The visible-window requirement and exact overlap checks
-apply to the entire selection.
+**2026-12-13, working tree on `4c531c4e`.** Window attachment and
+automatic scrolling replace manual rectangle capture in the Debug tray.
+Neither browser extension nor debugger is used.
 
 ```bash
 ./scripts/build.sh
 open build/bin/SnapTray-Debug.app
 ```
 
-Quit any older Debug instance before reopening it. In the tray, select
-**Scrolling Capture (Debug)** or **長截圖（Debug）**. The optional action in
-Settings → Hotkeys → Capture is unassigned by default. macOS screen
-recording permission is required. Start over the screen with the target.
+Quit an older Debug instance first. Allow Screen Recording and Accessibility
+for SnapTray-Debug in macOS settings. Choose **Scrolling Capture (Debug)**
+or **長截圖（Debug）** in the tray. The optional hotkey is unassigned.
 
-1. Drag inside one visible application window, at least 96 × 96 logical
-   points. Exclude fixed headers, scrollbars, moving controls and sidebars.
-   Leave room for the 490 × 100 pt toolbar or its 490 × 64 pt compact
-   variant. If no position is safe, reselect a smaller area.
-2. Click **開始** and wait for the stable first frame. Scroll downward by
-   less than half the selection height each time, pausing for the height
-   to update. Keep the pointer on blank space within the scrollable
-   document if possible. Use Cancel, the tray action or the session
-   Escape shortcut if available to discard the session.
-3. After at least one accepted step, click **完成**. On failure, reselect
-   or cancel. On success, inspect the preview, overview and zoom, then
-   explicitly copy, save or pin the segment. Save uses existing screenshot
-   settings. The source stays where the user stopped.
+- Hover over the target window and click inside the article or message
+  list. Shift-click to capture upward. Start at the desired position.
+  Keep the window visible on a single screen. Do not scroll or switch
+  windows during capture.
+- A click locks the PID, window ID and bounds. After activating that
+  window, resolve the innermost AX scroll area under the click, including
+  an explicitly identified AXApplicationLog. Poll up to 4.5 s on cold
+  launch. If Chrome initially exposes only a placeholder, temporarily
+  request its enhanced accessibility tree. Release that request on
+  completion, cancellation or failure. Track AX document identity and
+  URL when available without recording the URL.
+- Keep the toolbar outside the viewport. The pointer can be parked at
+  the source margin to avoid hover popups and is restored only if still
+  parked. Wheel events target the original AX hit point. Each event
+  requires a new hit identifying the retained element. The step is at
+  most 128 pt or a quarter of the measured crop. A different window,
+  changed position evidence or a broken seam stops the attempt.
+- Wait for the automatic stop, choose **提前完成** after the first verified
+  join, or cancel with the toolbar, tray action or Escape if registered.
+  A pending step must settle before early completion. The attempt limit
+  is 128 accepted pairs. After 1.4 s without motion, only an existing
+  verified segment may enter final checks. No movement alone is never
+  endpoint proof. A result retains the partial-range label.
+- Preview in reading order and explicitly copy, save or pin. The source
+  remains at the last position. Native input never auto-reverses.
 
-The picker is removed before sampling. The non-activating toolbar is
-outside the crop. The reader checks screen bounds, scale, permission,
-front-to-back coverage, PID, window ID and window bounds around each
-desktop read. It cannot establish tab or document identity inside a
-window. Sampling uses an 80 ms timer, 150 ms strict stability and an
-1800 ms changing-frame timeout. These settings do not establish a
-measured strict p95. The worker requires a unique downward shift, exact
-full-width overlap and bounded lossless replay, at most 128 pairs.
-The last viewport is rechecked before and after assembly. A successful
-result commits in memory. The offline viewer remains separate.
+### Automatic window evidence
 
-### Live evidence
+macOS 27.2.1 arm64, Chrome Stable 158, Qt 6.12.1, 2×, isolated 960 × 720 pt
+window. The native tray integration test clicks once at a verified point.
+Playwright opens the controlled tab and reads the final position. Only
+SnapTray sends scroll events. The opt-in live test checks PNG reload
+against the preview and creates a real pin.
+
+Direct process delivery left Chrome at y=0. A continuous pixel wheel
+routed to the original point moved it by 128 pt. Two raw first-pair
+comparisons each failed at 25,877 pixels concentrated in the first
+14 and last two physical rows. The fixed capture policy now excludes
+7 pt at the top of a full-width view, reserves 8 pt at window edges
+and 16 pt on the right for scrollbars. This intentionally captures an
+inset segment. Text at those edges may be omitted. It does not meet
+the four-edge full-page criterion. All pixels inside the crop still
+have to agree. Normalizing upward frames vertically before assembly and
+flipping the final result back preserves reading order.
+
+Cold AX lookups while the picker owned focus failed on both the article
+and chat fixture. Retaining the outer scroll area alone caused one inner
+chat movement followed by a rejected join. Activation, bounded AX warm-up
+and retaining the log itself are required for the successful chat runs.
+An unmarked or virtualized web chat is not qualified by that fixture.
+The initial Debian trial was blocked before dispatch. Rechecking
+occlusion and moving the pointer away from hover targets allowed a retry.
+
+Evidence is local under `build/mac265/auto/`. Run the opt-in
+`App_MainApplicationTrayMenu scrollCaptureLive` only with a disposable
+window identified by `SNAPTRAY_SCROLL_TEST_PID` over the test coordinates.
+`SNAPTRAY_SCROLL_TEST_UP=1` selects upward input.
+`SNAPTRAY_SCROLL_TEST_STOP=finish` or `cancel` exercises interruption.
+Set `SNAPTRAY_SCROLL_TEST_EVIDENCE` only to a private test directory.
+The test driver and images are not distributed.
+
+The final six controlled runs all saved and pinned an image. They did
+not demonstrate whole-page pixel acceptance. Times are Qt test totals,
+including activation, capture, save and pin. Steps count accepted pairs,
+excluding a stationary terminal probe.
+
+| Case | Steps | Output px | Test time | Observations |
+|---|---:|---|---:|---|
+| Article | 12 | 1872 × 4082 | 13.46 s | y=0 → 1479 pt, 546460 differing pixels |
+| Conversation down | 14 | 1468 × 4080 | 12.29 s | Log y=0 → 1583, outer y=0 |
+| Conversation up | 14 | 1468 × 4080 | 14.15 s | Log y=1583 → 0, outer y=0, same PNG hash as down |
+| RFC 1149 | 9 | 1872 × 3308 | 11.69 s | y=1092, 166150 differing pixels |
+| W3C | 40 | 1872 × 11340 | 26.83 s | y=5108, 1054008 differing pixels |
+| Debian | 30 | 1872 × 8690 | 22.33 s | y=3783, 3185293 differing pixels |
+
+The comparison uses matching crops of historical phase 15 browser PNGs,
+excluding only the margins outside the captured area. Maximum channel
+differences were 11, 22, 32 and 36 respectively. The source of those
+differences is unresolved. No tolerance was applied to seams. There is
+no independent full reference for the simulated conversation. In separate
+runs early completion delivered a 1872 × 1380 segment after the first
+128 pt input and cancellation delivered nothing. No strict p95, signed-in
+conversation, virtualized feed or cross-application coverage is claimed.
+
+In the local evidence directory, `bash test debian-park verified-park chat-park`,
+`SNAPTRAY_SCROLL_TEST_UP=1 bash test chat-parkup` and
+`bash test w3-park rfc-park` exercised fresh Chrome profiles. See
+`measurements.jsonl`, `final-report.log` and per-case logs. The focused
+Debug and Release runs passed 11/11 and 10/10 suites, respectively. The
+Release executable has no WindowScrollCapture symbols.
+
+### Historical manual evidence at `4c531c4e`
+
+The prior manual implementation required screen recording access, a
+dragged rectangle and small downward wheel inputs. The following results
+and reproduction steps apply to that revision only.
 
 macOS 27.2.1, Qt 6.12.1, Chrome Stable 158 in a disposable profile, 2×.
 Qt Test initialized the real MainApplication and triggered its tray
@@ -665,7 +732,7 @@ The following paths are **local only** under Git-ignored `build/mac265/`. Each d
 | 15 | `phase15/` | Stable CDP | 33 | 0 | — | 0 | 13 controls and 20 public sites, 19 candidates. Independent reference images are outside the wheel-pair counts. |
 | 16 | `phase15/checked/` | Stable viewport | 8 | 0 wheel | — | 0 | 4 candidates, 4 stops. Separate DOM jumps and 46 independent reference frames for the four candidates. See `proof.log`. |
 
-Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
+The automatic application trial is indexed separately in [automatic window evidence](#automatic-window-evidence). Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
 
 ## Updating this document
 

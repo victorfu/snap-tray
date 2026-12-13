@@ -8,7 +8,6 @@ GlassSurface {
     required property var controller
     readonly property string phase: controller.status
     readonly property bool compact: height < 90
-    readonly property bool ready: phase === "ready"
     readonly property bool failed: phase === "failed"
     glassBg: ComponentTokens.panelGlassBackground
     glassBgTop: ComponentTokens.panelGlassBackgroundTop
@@ -34,11 +33,12 @@ GlassSurface {
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
                 color: hud.failed ? SemanticTokens.statusError : SemanticTokens.textPrimary
-                text: hud.failed ? qsTr("擷取中止") : hud.ready ? qsTr("手動長截圖")
+                text: hud.failed ? qsTr("擷取中止")
+                    : hud.phase === "attaching" ? qsTr("正在辨識捲動區域")
                     : hud.phase === "arming" ? qsTr("準備中，請稍候")
                     : hud.phase === "checking" ? qsTr("正在核對末幀")
-                    : hud.controller.busy ? qsTr("正在核對接縫")
-                    : qsTr("片段 · %1 px").arg(hud.controller.pixels)
+                    : !hud.controller.canFinish ? qsTr("正在核對畫面")
+                    : (hud.controller.upward ? qsTr("向上擷取 · %1 px") : qsTr("向下擷取 · %1 px")).arg(hud.controller.pixels)
             }
             Text {
                 Layout.fillWidth: true
@@ -47,9 +47,7 @@ GlassSurface {
                 elide: Text.ElideRight
                 font.pixelSize: 13
                 color: SemanticTokens.textSecondary
-                text: hud.controller.message || (hud.ready ? qsTr("從目前位置開始，點選開始後再往下捲。")
-                    : hud.controller.busy || hud.phase === "checking" ? qsTr("請保持畫面不動。")
-                    : qsTr("小幅向下捲動，停一下再繼續。"))
+                text: hud.controller.message || qsTr("請勿手動捲動或切換視窗。")
             }
         }
         DialogButton {
@@ -60,22 +58,15 @@ GlassSurface {
         }
         DialogButton {
             objectName: "retry"
-            visible: hud.ready || hud.failed
-            text: qsTr("重新框選")
+            visible: hud.failed
+            text: qsTr("重新選取")
             onClicked: hud.controller.retry()
         }
         DialogButton {
-            objectName: "begin"
-            visible: hud.ready
-            text: qsTr("開始")
-            style: "primary"
-            onClicked: hud.controller.begin()
-        }
-        DialogButton {
             objectName: "finish"
-            visible: !hud.ready && !hud.failed
+            visible: !hud.failed
             enabled: hud.controller.canFinish
-            text: qsTr("完成")
+            text: qsTr("提前完成")
             style: "primary"
             onClicked: hud.controller.finish()
         }

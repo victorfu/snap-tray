@@ -1,11 +1,12 @@
 import QtQuick
+import QtQuick.Layouts
 import SnapTrayQml
 
 Item {
     id: picker
     required property var controller
-    property point origin
-    property rect box
+    readonly property bool permission: controller.status === "permission"
+    readonly property rect box: controller.highlight
     focus: true
     Keys.onEscapePressed: controller.cancel()
 
@@ -35,46 +36,53 @@ Item {
             border.color: "white"
         }
     }
-    Rectangle {
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: 44
-        color: SemanticTokens.backgroundPrimary
-        radius: SemanticTokens.radiusMedium
-        width: instructions.width + 36
-        height: instructions.height + 22
-        Text {
-            id: instructions
-            anchors.centerIn: parent
-            font.pixelSize: 15
-            color: SemanticTokens.textPrimary
-            text: (picker.controller.message || qsTr("長截圖 · 框選正文，避開固定工具列與捲軸"))
-                + (area.pressed ? "　" + picker.box.width + " × " + picker.box.height : "　Esc " + qsTr("取消"))
-        }
-    }
     MouseArea {
         id: area
         anchors.fill: parent
-        cursorShape: Qt.CrossCursor
+        hoverEnabled: true
+        cursorShape: picker.box.width > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        function updateBox(mouse) {
-            const x = Math.max(0, Math.min(width, Math.round(mouse.x)))
-            const y = Math.max(0, Math.min(height, Math.round(mouse.y)))
-            picker.box = Qt.rect(Math.min(x, picker.origin.x), Math.min(y, picker.origin.y),
-                                 Math.abs(picker.origin.x - x), Math.abs(picker.origin.y - y))
+        property int retries: 0
+        onPositionChanged: {
+            retries = 0
+            if (!picker.permission && !locate.running) locate.start()
         }
-        onPressed: mouse => {
-            if (mouse.button === Qt.RightButton) {
-                picker.controller.cancel()
-                return
+        onClicked: mouse => {
+            locate.stop()
+            if (mouse.button === Qt.RightButton) picker.controller.cancel()
+            else if (!picker.permission) picker.controller.select(Qt.point(mouse.x, mouse.y), Boolean(mouse.modifiers & Qt.ShiftModifier))
+        }
+        Timer {
+            id: locate
+            interval: 110
+            onTriggered: {
+                picker.controller.hover(Qt.point(area.mouseX, area.mouseY))
+                if (picker.box.width === 0 && ++area.retries < 8) restart()
             }
-            picker.origin = Qt.point(Math.round(mouse.x), Math.round(mouse.y))
-            updateBox(mouse)
         }
-        onPositionChanged: mouse => { if (pressed) updateBox(mouse) }
-        onReleased: mouse => {
-            if (mouse.button !== Qt.LeftButton) return
-            updateBox(mouse)
-            picker.controller.select(picker.box)
+    }
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: picker.permission ? (parent.height - height) / 2 : 44
+        color: SemanticTokens.backgroundPrimary
+        radius: SemanticTokens.radiusMedium
+        width: instructions.implicitWidth + 36
+        height: instructions.implicitHeight + 22
+        ColumnLayout {
+            id: instructions
+            anchors.centerIn: parent
+            Text {
+                font.pixelSize: 15
+                color: SemanticTokens.textPrimary
+                text: (picker.controller.message || qsTr("自動長截圖 · 點選網頁或對話區，從目前位置往下捲動"))
+                    + "　Esc " + qsTr("取消")
+            }
+            RowLayout {
+                visible: picker.permission
+                Layout.alignment: Qt.AlignRight
+                DialogButton { text: qsTr("取消"); onClicked: picker.controller.cancel() }
+                DialogButton { text: qsTr("開啟系統設定"); style: "primary"; onClicked: picker.controller.openPermissions() }
+            }
         }
     }
 }

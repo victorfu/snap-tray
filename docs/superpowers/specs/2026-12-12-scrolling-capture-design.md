@@ -1,101 +1,55 @@
 # Scrolling Capture · first release interaction design
 
 Updated 2026-12-13 for [#265](https://github.com/victorfu/snap-tray/issues/265).
-[Open the interactive prototype](2026-12-12-scrolling-capture.html) locally.
+The [earlier interactive prototype](2026-12-12-scrolling-capture.html) remains a reference for theme and preview design.
 This design follows the [SnapTray UI guidelines](../../developer/ui-design-guidelines.md).
 It supersedes the earlier browser-first proposal for the first release.
 
 ## Scope and decisions
 
-Start with **手動捲動** in a selected region of a desktop application.
-The user chooses the starting position, scrolls down and decides where
-to finish. The intended output is the verified range. This flow requires
-no browser extension, browser settings changes, browser account, tab
-connection or debugger permission. Browser research stays separate.
-
-The [technical acceptance record](../../developer/validation/scroll-capture.md)
-documents how the four reference images were obtained. These images are
-useful for design review. They do not establish that a native manual
-capture engine works in the corresponding applications. Keep
-`supportsScrollCapture=false`. The [standalone QML review tool](../../developer/validation/scroll-capture.md#offline-qml-review)
-implements offline selection, manual replay, cancellation, original-image
-and segment preview, overview navigation, zoom and appearance changes.
-Its toolbar is docked inside the developer window. The HTML scenarios
-below still cover proposed states beyond the native review tool.
 The [macOS Debug application](../../developer/validation/scroll-capture.md#macos-debug-application)
-has a separate live manual picker, toolbar, segment preview, copy, save
-and pin actions. It does not enable automatic capture or whole-page
-status. The product Release build remains disabled.
-
-| Available evidence | Presentation | Completion |
-|---|---|---|
-| User-selected rectangle, independent downward motion and exact joins | 手動捲動 · 開始擷取 | 完成 checks the range. Preview says 片段 · 未確認首尾 |
-| Reliable native target, verified top and supported automatic input | Offer 自動捲動 as an explicit choice | Only corroborated bottom, all seams and a fresh endpoint can unlock a whole-page result |
-| No reliable automatic bounds | 手動框選 or 區域截圖 | No automatic input |
-| Lost target, wrong direction, inconsistent pixels or limits reached | Stop and explain the cause | No delivery, history entry or silent conversion to a segment |
-
-An exhausted viewport, identical frames or elapsed time never prove a
-page boundary. Manual capture keeps its scope even when the user scrolls
-all the way down. Never infer support from the application name.
+uses automatic window attachment. The user never needs to frame a
+rectangle, choose a wheel increment or time individual steps. The source
+is a native desktop window. No extension, debugger, browser account,
+browser settings change or scripting permission is needed. The offline
+viewer and HTML demo retain the older manual interaction for reference.
+Release remains disabled with `supportsScrollCapture=false`.
 
 ## Entry and selection
 
-1. Place **長截圖** after Full Screen Capture in the tray menu. Propose an
-   unassigned action through `HotkeyManager`. Settings handles duplicate,
-   reserved or unavailable shortcuts. Restore the previous foreground
-   application. Reuse existing mutual exclusion with capture, delayed
-   capture, recording and Screen Canvas. Do not add recording controls.
-2. Outline the detected scrollable content under the pointer. Use a
-   high-contrast double edge, violet accent, layer name and dimensions.
-   Dim only the outside. One click locks the region without activating
-   a link. If detection fails, allow a drag from any corner. Exclude
-   static navigation and sidebars where practicable. Show a precise
-   reason if the rectangle is too small.
-3. Offer **切換層級** only for independently identified candidates.
-   Keep the selected inner area locked. Never redirect input to its
-   parent. Re-selection clears the previous outline and measurements.
-   A custom rectangle always starts in manual mode.
-4. Explain missing OS permissions before capture. Screen recording is
-   needed to read screen pixels on macOS. Request Accessibility only for
-   operations that need it. If native auto input is unavailable, offer
-   manual selection without requiring that additional grant. Return from
-   settings to a fresh preflight. Never assume authorization succeeded.
-5. Show where capture will start and whether the source will move.
-   Manual starts at the current position. Auto requires a verified top.
-   Offer a manual alternative or wait for a confirmed return to the top.
-   No automatic reverse scroll or forced restoration.
+1. Choose **長截圖（Debug）** in the tray or assign a shortcut through
+   Settings → Hotkeys → Capture. If macOS screen recording or
+   Accessibility access is missing, explain it and offer System Settings.
+2. Hover to highlight a window. Click inside the intended article or
+   conversation to start downward from the current position. Shift-click
+   to capture upward from a conversation's bottom. The browser remains
+   at the final position. Never automatically reverse direction.
+3. Resolve the innermost accessible scrolling element at the click point.
+   Stay attached to this window and element. If the target cannot be
+   confirmed, offer re-selection or cancellation. Never silently redirect
+   input to a different pane. The output is the scrolling body with
+   reserved frame and scrollbar margins, not a screenshot of the entire
+   window frame.
 
 ## Capture toolbar
 
-Place the floating toolbar below the selected area on the same display.
-Try above and then the sides if necessary. Keep the preview strip outside
-the crop. If neither fits, require tested capture exclusion or use tray
-status with a session-only cancel action. A control visible in an output
-frame blocks acceptance. Never move focus away from the application to
-announce progress.
+Use the shared glass controls and inherited app appearance. Keep the
+toolbar outside the measured viewport while frames are captured. If
+there is insufficient space, ask the user to shrink the source window.
+Keep Cancel available while resolving, capturing and verifying.
 
-| State | Information | Actions |
+| State | What the user sees | Behavior |
 |---|---|---|
-| Ready | Mode, target, initial selected size | 取消 · 重新選取 · 開始擷取 |
-| Waiting | 請在選取範圍內向下捲動 | Cancel. Finish disabled until one accepted pair |
-| Manual | Verified height in physical px and growing thumbnail, no percentage | Cancel or Finish |
-| Automatic | Corroborated scroll position, warning that focus must stay put | Cancel |
-| Checking | 正在核對接縫與末幀, no completion actions | Cancel through verification |
-| Rejected | Reason, discarded attempt, next safe action | Re-select, ordinary capture or exit |
+| Attaching | 正在辨識捲動區域 | Wait for a confirmed target before any scroll |
+| Arming | 準備中，請稍候 | Establish a stable first frame |
+| Capturing | Direction, accepted height and thumbnail | One input per verified step. Enable 提前完成 after the first successful join |
+| Finishing | 正在核對畫面 or 正在核對末幀 | Drain the pending step and recheck before preview |
+| Rejected | Cause and 重新選取 | No delivery or fallback to unverified pixels |
 
-Keep the running height monotonic. Repeated stationary frames add no
-height. When a new frame is uncertain, hold the last confirmed thumbnail.
-Check position, scale, direction, uniqueness, overlap, budget and final
-pixels before offering a result. Use `ScrollCaptureSession` attempt
-identity to suppress stale callbacks. Cancel discards pending frames
-and must not publish an image. Once a writer owns an atomic commit,
-report its actual outcome.
-
-The prototype's **向下捲動** is a keyboard and mouse demonstration aid.
-It advances only the sample article. The displayed dimensions simulate
-a 2× viewport. Simulated motion is not an estimator or a new acceptance
-threshold. The product must derive preview pixels and height exclusively
-from the capture engine.
+When native position is unknown, a stationary response can stop input
+but cannot prove the boundary. Always label the result a **片段**.
+Use attempt identity to ignore stale callbacks. The upward result must
+read top to bottom. Crop and annotation below are still design goals.
 
 ## Preview, editing and delivery
 
@@ -159,7 +113,7 @@ Home/End in review. Use text as well as color for scope, errors and
 progress. In production, announce state transitions without repeatedly
 reading every pixel update or stealing source focus.
 
-## Interactive review checklist
+## Historical HTML review checklist
 
 The offline HTML opens directly without a server or package install.
 The twelve scenarios and theme controls reset no system preferences.
