@@ -2,6 +2,9 @@
 #include "MainApplication.h"
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
 #include "WindowScrollCapture.h"
+#ifdef Q_OS_MACOS
+#include "WindowScrollBackend_mac.h"
+#endif
 #include "settings/FileSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
 #include <QQuickItem>
@@ -231,6 +234,7 @@ private slots:
     void initialize_addsDelayedCaptureMenuAfterFullScreenCapture();
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     void scrollCaptureGuards();
+    void scrollBackendLifecycle();
     void scrollCaptureClipboard();
     void scrollCaptureLive();
 #endif
@@ -420,17 +424,94 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
 }
 
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
+{
+    using SnapTray::WindowScrollCapture;
+    struct Calls {
+        int released = 0;
+        int inputs = 0;
+        int settings = 0;
+        int positions = 0;
+    } calls;
+    struct Backend final : SnapTray::WindowScrollBackend {
+        explicit Backend(Calls& calls) : calls(calls) {}
+        ~Backend() override { ++calls.released; }
+        QString permissionError() const override { return {}; }
+        void openPermissions() const override { ++calls.settings; }
+        SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
+        bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
+        Attachment attach(QWindow*) override { return next; }
+        std::optional<snaptray::scrollcapture::ScrollPosition> position() const override {
+            ++calls.positions;
+            return std::nullopt; // Target vanished before the first input.
+        }
+        bool scroll(bool) override { ++calls.inputs; return true; }
+        Attachment next;
+        Calls& calls;
+    };
+
+    WindowScrollCapture controller(nullptr);
+    controller.m_backend = std::make_unique<Backend>(calls);
+    controller.setPhase(WindowScrollCapture::Permission);
+    controller.openPermissions();
+    QCOMPARE(calls.settings, 1);
+    QCOMPARE(calls.released, 1);
+    QVERIFY(!controller.active());
+
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const auto prepare = [&]() {
+        auto backend = std::make_unique<Backend>(calls);
+        auto* instance = backend.get();
+        controller.m_backend = std::move(backend);
+        controller.m_screen = screen;
+        controller.m_screenRect = screen->geometry();
+        controller.m_scale = screen->devicePixelRatio();
+        controller.m_view = new QQuickView;
+        controller.m_view->setFlag(Qt::WindowDoesNotAcceptFocus);
+        controller.m_unsettled.start();
+        controller.setPhase(WindowScrollCapture::Attaching);
+        return instance;
+    };
+    prepare();
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("attaching"));
+    controller.cancel();
+    QCOMPARE(calls.released, 2);
+
+    const QRect viewport(screen->availableGeometry().topLeft(), QSize(240, 150));
+    prepare()->next = {Backend::Attachment::Attached, viewport, viewport.adjusted(-1, 0, 0, 0)};
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(calls.released, 3);
+    controller.cancel();
+
+    prepare()->next = {Backend::Attachment::Attached, viewport, viewport};
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("arming"));
+    controller.m_view->show();
+    controller.setPhase(WindowScrollCapture::Capturing);
+    controller.m_previous = QImage(240, 150, QImage::Format_ARGB32);
+    controller.dispatch();
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(calls.released, 4);
+    QCOMPARE(calls.positions, 1);
+    QCOMPARE(calls.inputs, 0);
+}
+
 void tst_MainApplicationTrayMenu::scrollCaptureGuards()
 {
     using namespace snaptray::scrollcapture;
     using SnapTray::WindowScrollCapture;
-    QCOMPARE(WindowScrollCapture::stepSize(577), 128);
-    QCOMPARE(WindowScrollCapture::stepSize(400), 100);
+#ifdef Q_OS_MACOS
+    QCOMPARE(SnapTray::mac::stepSize(577), 128);
+    QCOMPARE(SnapTray::mac::stepSize(400), 100);
     const QRect chrome(150, 60, 960, 720);
-    QCOMPARE(WindowScrollCapture::captureBounds({150, 203, 960, 577}, chrome), QRect(158, 210, 936, 562));
-    QCOMPARE(WindowScrollCapture::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 248, 734, 457));
-    QVERIFY(WindowScrollCapture::captureBounds({110, 60, 960, 720}, chrome).isEmpty());
-    QVERIFY(WindowScrollCapture::captureBounds({350, 270, 70, 64}, chrome).isEmpty());
+    QCOMPARE(SnapTray::mac::captureBounds({150, 203, 960, 577}, chrome), QRect(158, 210, 936, 562));
+    QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 248, 734, 457));
+    QVERIFY(SnapTray::mac::captureBounds({110, 60, 960, 720}, chrome).isEmpty());
+    QVERIFY(SnapTray::mac::captureBounds({350, 270, 70, 64}, chrome).isEmpty());
+#endif
     WindowScrollCapture cancelled(nullptr);
     cancelled.m_attempt = cancelled.m_session.start(128, 1, false);
     cancelled.setPhase(WindowScrollCapture::Capturing);
@@ -514,7 +595,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto pid = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_PID").toLongLong();
     if (pid <= 0) QSKIP("Requires an explicitly supplied disposable test window");
     const QRect region(180, 240, 850, 400);
-    QCOMPARE(SnapTray::scrollTarget(region).pid, pid);
+    const auto platform = SnapTray::WindowScrollBackend::create();
+    QVERIFY(platform);
+    QCOMPARE(platform->targetAt(region).pid, pid);
     QTemporaryDir output;
     QVERIFY(output.isValid());
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -542,7 +625,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QCursor::setPos(region.center());
     QTest::mouseMove(picker, point);
     QTRY_VERIFY2_WITH_TIMEOUT(!scroll->highlight().isEmpty(), qPrintable(scroll->message()), 3500);
-    QCOMPARE(SnapTray::scrollTarget(region, picker).pid, pid);
+    QCOMPARE(platform->targetAt(region, picker).pid, pid);
     const bool upward = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_UP");
     QTest::mouseClick(picker, Qt::LeftButton, upward ? Qt::ShiftModifier : Qt::NoModifier, point);
     QCOMPARE(scroll->upward(), upward);

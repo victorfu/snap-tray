@@ -127,6 +127,29 @@ In the local evidence directory, `bash test debian-park verified-park chat-park`
 Debug and Release runs passed 11/11 and 10/10 suites, respectively. The
 Release executable has no WindowScrollCapture symbols.
 
+### Window capture backend boundary
+
+The [controller](../../../src/scrollcapture/debug/WindowScrollCapture.cpp)
+owns selection and toolbar state, frame timing, screen and scale checks,
+pixel validation, assembly, preview and delivery. Each attempt obtains
+a [WindowScrollBackend](../../../src/scrollcapture/debug/WindowScrollBackend.h).
+The [macOS implementation](../../../src/scrollcapture/debug/WindowScrollBackend_mac.mm)
+owns permission handling, window identity and focus, AX lookup, Chromium
+warm-up, cursor parking, viewport margins and wheel dispatch. Discarding
+the backend releases the selected element and temporary accessibility
+and cursor state. A lost target is distinct from a valid target without
+an absolute offset. Both cases still require the existing pixel gates.
+
+Regression against `c417ad4e` used the same isolated Chrome fixtures
+under `build/mac265/auto/`. Article down, conversation down and up, and
+early completion produced byte-identical PNGs to their pre-refactor
+counterparts. Cancellation produced no segment. See `verified-refactor`,
+`chat-refactor`, `chat-refactorup`, `verified-refactorearly` and
+`verified-refactorcancel`. A test backend also exercises pending and
+invalid attachments, cancellation, permission handoff and loss of the
+target before input. These checks confirm parity only. The application
+entry remains limited to macOS Debug.
+
 ### Historical manual evidence at `4c531c4e`
 
 The prior manual implementation required screen recording access, a

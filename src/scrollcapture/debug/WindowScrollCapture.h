@@ -1,8 +1,7 @@
 #pragma once
 
+#include "WindowScrollBackend.h"
 #include "scrollcapture/ScrollCaptureSession.h"
-#include "scrollcapture/ScrollAreaLocator.h"
-#include "scrollcapture/ScrollInjector.h"
 #include "scrollcapture/ScrollContentAssembler.h"
 
 #include <QElapsedTimer>
@@ -16,18 +15,6 @@ class QQuickView;
 class QScreen;
 
 namespace SnapTray {
-
-struct ScrollTarget {
-    qint64 pid = 0;
-    quint32 window = 0;
-    QRectF bounds;
-    bool matches(const ScrollTarget& other) const {
-        return window && pid && pid == other.pid && window == other.window && bounds == other.bounds;
-    }
-};
-bool activateScrollTarget(qint64 pid);
-bool scrollTargetActive(qint64 pid);
-ScrollTarget scrollTarget(const QRect& area, QQuickView* selector = nullptr);
 
 // Only the visible pixels of a zoomed preview are painted. Very tall
 // screenshots can exceed the GPU's maximum texture dimension.
@@ -67,8 +54,6 @@ public:
     bool active() const { return m_phase != Idle; }
     QString status() const;
     QRect highlight() const;
-    static QRect captureBounds(const QRect& viewport, const QRect& window);
-    static int stepSize(int height);
     QString message() const { return m_message; }
     bool canFinish() const;
     bool delivering() const { return m_delivering; }
@@ -107,8 +92,6 @@ private:
     QImage grab() const;
     void poll();
     void attach();
-    void restorePointer();
-    bool validArea() const;
     void dispatch();
     void finalize();
     void stopAtBoundary();
@@ -122,15 +105,9 @@ private:
     qreal m_scale = 1;
     QRect m_region;
     ScrollTarget m_target;
-    QPoint m_hit;
-    std::optional<QPoint> m_parked;
-    QRect m_viewport;
-    std::unique_ptr<snaptray::scrollcapture::ScrollAreaLocator> m_locator;
-    std::unique_ptr<snaptray::scrollcapture::ScrollInjector> m_injector;
-    std::unique_ptr<snaptray::scrollcapture::ScrollArea> m_area;
+    std::unique_ptr<WindowScrollBackend> m_backend;
     snaptray::scrollcapture::ScrollPosition m_before;
     bool m_upward = false;
-    bool m_requestedTree = false;
     bool m_finishRequested = false;
     bool m_sent = false;
     QTimer m_timer;

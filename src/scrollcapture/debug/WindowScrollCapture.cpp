@@ -6,16 +6,12 @@
 #include "hotkey/HotkeyManager.h"
 #include "pinwindow/PinWindowPlacement.h"
 #include "qml/QmlOverlayManager.h"
-#include "qml/QmlToast.h"
 #include "region/RegionExportManager.h"
 #include "scrollcapture/FrameRowHashes.h"
 #include "scrollcapture/RowHashShiftEstimator.h"
 
 #include <QCoreApplication>
-#include <QCursor>
 #include <QFutureWatcher>
-#include <QGuiApplication>
-#include <QJsonArray>
 #include <QPainter>
 #include <QQuickView>
 #include <QScreen>
@@ -34,9 +30,7 @@ constexpr int kTimeoutMs = 2400;
 constexpr int kAttachTimeoutMs = 4500;
 constexpr int kNoMotionMs = 1400;
 constexpr int kActivateMs = 350;
-constexpr int kMaxStepPt = 128;
 constexpr int kMaxSteps = 128;
-constexpr int kMinSide = 96;
 constexpr int kMargin = 14;
 
 void registerScrollRaster()
@@ -185,27 +179,23 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
 
 void WindowScrollCapture::start(QScreen* screen)
 {
-    if (active() || !screen || QGuiApplication::platformName() != "cocoa") return;
+    if (active() || !screen) return;
+    m_backend = WindowScrollBackend::create();
+    if (!m_backend) return;
     m_screen = screen;
     m_screenRect = screen->geometry();
     m_scale = screen->devicePixelRatio();
-    if (!PlatformFeatures::hasScreenRecordingPermission() || !PlatformFeatures::hasAccessibilityPermission()) {
-        setPhase(Permission, !PlatformFeatures::hasAccessibilityPermission()
-            ? tr("請允許輔助使用以辨識視窗並自動捲動。") : tr("請允許螢幕錄製以讀取畫面。"));
-    } else {
-        m_locator = ScrollAreaLocator::create();
-        m_injector = ScrollInjector::create();
-        setPhase(Selecting);
-    }
+    const auto permissionError = m_backend->permissionError();
+    setPhase(permissionError.isEmpty() ? Selecting : Permission, permissionError);
     showView(QmlOverlayManager::instance().createScreenOverlay(), "Select", m_screenRect);
 }
 
 void WindowScrollCapture::openPermissions()
 {
     if (m_phase != Permission) return;
+    auto backend = std::move(m_backend);
     cancel();
-    if (!PlatformFeatures::hasAccessibilityPermission()) PlatformFeatures::openAccessibilitySettings();
-    else PlatformFeatures::openScreenRecordingSettings();
+    backend->openPermissions();
 }
 
 QRect WindowScrollCapture::highlight() const
@@ -214,31 +204,10 @@ QRect WindowScrollCapture::highlight() const
     return m_region.translated(-m_view->position());
 }
 
-QRect WindowScrollCapture::captureBounds(const QRect& viewport, const QRect& window)
-{
-    if (!window.contains(viewport)) return {};
-    // Keep the system scrollbar gutter and rounded window corners
-    // outside the advertised crop. Never discard pixels after matching.
-    constexpr int edge = 8;
-    const int left = qMax(0, window.left() + edge - viewport.left());
-    const int right = qMax(16, viewport.right() - window.right() + edge);
-    // On macOS the Chrome toolbar shadow covers the first 7 pt,
-    // and the frame/rounded corners interfere at the bottom edge.
-    const int bottom = qMax(0, viewport.bottom() - window.bottom() + edge);
-    const int top = viewport.width() == window.width() ? 7 : 0;
-    const QRect inner = viewport.adjusted(left, top, -right, -bottom);
-    return inner.width() >= kMinSide && inner.height() >= kMinSide ? inner : QRect();
-}
-
-int WindowScrollCapture::stepSize(int height)
-{
-    return qBound(1, height / 4, kMaxStepPt);
-}
-
 void WindowScrollCapture::hover(QPoint local)
 {
     if (m_phase != Selecting || !m_view) return;
-    m_target = scrollTarget(QRect(m_view->position() + local, QSize(1, 1)), m_view);
+    m_target = m_backend->targetAt(QRect(m_view->position() + local, QSize(1, 1)), m_view);
     m_region = m_target.bounds.toAlignedRect().intersected(m_screenRect);
     setPhase(Selecting, m_target.window ? tr("點一下往下擷取 · Shift + 點一下往上擷取")
                                          : tr("請移到未被遮擋的應用程式視窗"));
@@ -254,18 +223,18 @@ void WindowScrollCapture::select(QPoint local, bool upward)
         return;
     }
     m_upward = upward;
-    m_hit = m_view->position() + local;
+    const QPoint hit = m_view->position() + local;
     setPhase(Attaching);
-    // Keep Cancel and Escape available during Chromium's AX warm-up.
+    // Keep Cancel and Escape available while attaching to the source.
     const auto available = m_screen->availableGeometry();
     QRect pending(0, 0, 490, 64);
     pending.moveCenter(available.center());
-    if (m_hit.y() > available.center().y()) pending.moveTop(available.top() + kMargin);
+    if (hit.y() > available.center().y()) pending.moveTop(available.top() + kMargin);
     else pending.moveBottom(available.bottom() - kMargin);
     auto* panel = QmlOverlayManager::instance().createToolPanelWindow();
     panel->setFlag(Qt::NoDropShadowWindowHint);
     if (!showView(panel, "Controls", pending)) return;
-    if (!activateScrollTarget(m_target.pid)) {
+    if (!m_backend->activate(m_target, hit, m_screen)) {
         fail(tr("無法啟用來源視窗。"));
         return;
     }
@@ -275,56 +244,24 @@ void WindowScrollCapture::select(QPoint local, bool upward)
 
 void WindowScrollCapture::attach()
 {
-    if (!m_screen || m_screen->geometry() != m_screenRect || !m_locator || !m_injector) {
+    if (!m_screen || m_screen->geometry() != m_screenRect || !m_backend || !m_view) {
         cancel();
         return;
     }
-    // Chrome can return an empty outer scroll area while the selector
-    // has focus. Warm its AX tree only after the user chooses this window.
     if (m_unsettled.elapsed() > kAttachTimeoutMs) {
         fail(tr("無法辨識捲動區域，請點選正文或對話內容。"));
         return;
     }
-    if (!scrollTargetActive(m_target.pid) || !m_target.matches(scrollTarget(QRect(m_hit, QSize(1, 1)))))
-        return;
-    LocateOptions options;
-    options.retainDocument = true;
-    auto hit = m_locator->locateAt(m_hit, options);
-    if (!hit.area || hit.processId != m_target.pid) return;
-    const auto snapshot = hit.area->snapshot();
-    if (snapshot.diagnostics.value("bundleIdentifier") == "com.google.Chrome"
-        && !snapshot.diagnostics.value("rolePath").toArray().contains("AXWebArea")
-        && snapshot.diagnostics.value("contentsRole") != "AXWebArea") {
-        if (!m_requestedTree) {
-            m_requestedTree = true;
-            m_locator->requestFullAccessibilityTree(m_target.pid, AccessibilityBoost::EnhancedUserInterface);
-        }
-        return;
-    }
-    // Keep Chrome link previews away from the measured content. Do not
-    // take the pointer back if the user moved it during attachment.
-    if (!m_parked && (QCursor::pos() - m_hit).manhattanLength() <= 2) {
-        const QPoint margin(snapshot.bounds.left() + 5, m_hit.y());
-        if (snapshot.bounds.contains(margin) && m_target.matches(scrollTarget(QRect(margin, QSize(1, 1)), m_view))) {
-            QCursor::setPos(margin);
-            m_parked = margin;
-            return;
-        }
-    }
-    const auto crop = captureBounds(snapshot.bounds, m_target.bounds.toAlignedRect());
-    if (crop.isEmpty() || !m_screenRect.contains(snapshot.bounds)
-        || !snapshot.bounds.contains(m_hit) || snapshot.processId != m_target.pid) {
-        qDebug() << "Scroll capture: unavailable viewport" << snapshot.bounds << m_target.bounds
-                 << m_hit << snapshot.role;
+    const auto attachment = m_backend->attach(m_view);
+    if (attachment.status == WindowScrollBackend::Attachment::Pending) return;
+    if (attachment.status != WindowScrollBackend::Attachment::Attached
+        || attachment.crop.isEmpty() || !attachment.viewport.contains(attachment.crop)
+        || !m_screenRect.contains(attachment.viewport)) {
         fail(tr("捲動區域太小、跨螢幕或被遮擋。"));
         return;
     }
-    // A transient pop-up must actually disappear before we can start.
-    if (!m_target.matches(scrollTarget(snapshot.bounds, m_view))) return;
-    m_viewport = snapshot.bounds;
-    m_region = crop;
-    m_area = std::move(hit.area);
-    const auto dock = placeControls(m_screen->availableGeometry(), m_viewport);
+    m_region = attachment.crop;
+    const auto dock = placeControls(m_screen->availableGeometry(), attachment.viewport);
     if (dock.isEmpty()) {
         fail(tr("工具列空間不足，請縮小來源視窗再選取。"));
         return;
@@ -336,25 +273,15 @@ void WindowScrollCapture::attach()
     m_unsettled.start();
 }
 
-void WindowScrollCapture::restorePointer()
-{
-    if (m_parked && QCursor::pos() == *m_parked && m_screen && m_screen->geometry() == m_screenRect)
-        QCursor::setPos(m_hit);
-    m_parked.reset();
-}
-
 void WindowScrollCapture::resetFrames()
 {
-    restorePointer();
     m_timer.stop();
     m_attempt.cancel();
     m_stream.reset();
-    m_area.reset();
-    m_locator.reset();
-    m_injector.reset();
+    m_backend.reset();
     m_target = {};
-    m_region = m_viewport = {};
-    m_requestedTree = m_finishRequested = m_sent = false;
+    m_region = {};
+    m_finishRequested = m_sent = false;
     m_busy = false;
     m_unsettled.invalidate();
     m_stable.invalidate();
@@ -384,43 +311,28 @@ void WindowScrollCapture::fail(const QString& reason)
     setPhase(Failed, reason);
 }
 
-bool WindowScrollCapture::validArea() const
-{
-    if (!m_area || !scrollTargetActive(m_target.pid)) {
-        qDebug() << "Scroll capture: inactive source";
-        return false;
-    }
-    const auto area = m_area->snapshot();
-    if (area.bounds != m_viewport || area.processId != m_target.pid
-        || area.diagnostics.value("documentChanged").toBool()) {
-        qDebug() << "Scroll capture: stale document or AX frame" << area.bounds << m_viewport;
-        return false;
-    }
-    return true;
-}
-
 void WindowScrollCapture::dispatch()
 {
     if (m_finishRequested) {
         stopAtBoundary();
         return;
     }
-    if (!validArea() || grab() != m_previous) {
+    if (grab() != m_previous) {
         fail(tr("來源視窗或內容已改變。"));
         return;
     }
-    m_before = m_area->snapshot().position;
+    const auto position = m_backend->position();
+    if (!position) {
+        fail(tr("來源視窗或內容已改變。"));
+        return;
+    }
+    m_before = *position;
     if ((m_upward ? m_before.atTop : m_before.atBottom).value_or(false) || !m_session.remaining()) {
         stopAtBoundary();
         return;
     }
-    ScrollRequest request;
-    request.method = ScrollMethod::WheelPixelsContinuous;
-    request.amount = (m_upward ? -1 : 1) * stepSize(m_region.height());
-    request.targetPoint = m_hit;
-    const auto result = m_injector->scroll(*m_area, request);
-    if (!result.ok) {
-        fail(tr("無法向選定區域送出捲動，請確認輔助使用權限。"));
+    if (!m_backend->scroll(m_upward)) {
+        fail(tr("無法向選定區域送出捲動，請確認系統權限。"));
         return;
     }
     m_sent = true;
@@ -440,13 +352,14 @@ void WindowScrollCapture::stopAtBoundary()
 
 QImage WindowScrollCapture::grab() const
 {
-    if (!validArea() || !m_screen || !m_view || !m_view->isVisible() || m_screen->geometry() != m_screenRect
-        || m_screen->devicePixelRatio() != m_scale
+    if (!m_backend || !m_screen || !m_view || !m_view->isVisible()
+        || m_screen->geometry() != m_screenRect || m_screen->devicePixelRatio() != m_scale
+        || !m_backend->position()
         || m_view->frameGeometry().adjusted(-8, -8, 8, 8).intersects(m_region)
-        || !m_target.matches(scrollTarget(m_region))) return {};
+        || !m_target.matches(m_backend->targetAt(m_region))) return {};
     auto image = snaptray::capture::captureScreenRegionSnapshot(m_screen, m_region);
     if (image.isNull() || image.devicePixelRatio() != m_scale
-        || !m_target.matches(scrollTarget(m_region))) return {};
+        || !m_target.matches(m_backend->targetAt(m_region))) return {};
     image.setDevicePixelRatio(1);
     // Normalise the direction for the downward-only exact assembler.
     // Flip back only after checking the last live frame.
@@ -490,9 +403,9 @@ void WindowScrollCapture::poll()
         m_thumb = extendThumbnail({}, frame, m_rows, m_rows);
         setPhase(Capturing);
     } else if (frame == m_previous) {
-        const auto atRest = m_area->snapshot().position;
-        if (atRest.offset != m_before.offset || atRest.fraction != m_before.fraction
-            || atRest.contentHeight != m_before.contentHeight) {
+        const auto atRest = m_backend->position();
+        if (!atRest || atRest->offset != m_before.offset || atRest->fraction != m_before.fraction
+            || atRest->contentHeight != m_before.contentHeight) {
             fail(tr("捲動位置與畫面不符。"));
             return;
         }
@@ -549,16 +462,16 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             fail(error);
             return;
         }
-        if (!validArea()) {
+        const auto after = m_backend->position();
+        if (!after) {
             fail(tr("來源已改變，已停止捲動。"));
             return;
         }
-        const auto after = m_area->snapshot().position;
         const int direction = m_upward ? -1 : 1;
-        if ((m_before.offset && (!after.offset
-                || std::abs((*after.offset - *m_before.offset) * m_scale - direction * shift) > 0.5))
-            || (m_before.fraction && (!after.fraction || direction * (*after.fraction - *m_before.fraction) < 0))
-            || (m_before.contentHeight && after.contentHeight != m_before.contentHeight)) {
+        if ((m_before.offset && (!after->offset
+                || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > 0.5))
+            || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) < 0))
+            || (m_before.contentHeight && after->contentHeight != m_before.contentHeight)) {
             fail(tr("捲動位置與畫面不符。"));
             return;
         }
@@ -605,10 +518,7 @@ void WindowScrollCapture::finalize()
         }
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = m_upward ? result.image.flipped(Qt::Vertical) : result.image;
-        restorePointer();
-        m_area.reset();
-        m_locator.reset();
-        m_injector.reset();
+        m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
         m_previous = {};
