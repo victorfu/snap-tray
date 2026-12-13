@@ -1,107 +1,187 @@
-# Scrolling Capture · browser-first design proposal
+# Scrolling Capture · first release interaction design
 
-Draft for [#265](https://github.com/victorfu/snap-tray/issues/265). Review alongside the [interactive Traditional Chinese prototype](2026-12-12-scrolling-capture.html) and [UI guidelines](../../developer/ui-design-guidelines.md). Open the prototype locally in a browser. It simulates interaction only. No product command, permission, clipboard operation, file write or capability is enabled by this draft.
+Updated 2026-12-13 for [#265](https://github.com/victorfu/snap-tray/issues/265).
+[Open the interactive prototype](2026-12-12-scrolling-capture.html) locally.
+This design follows the [SnapTray UI guidelines](../../developer/ui-design-guidelines.md).
+It supersedes the earlier browser-first proposal for the first release.
 
-## Decision
+## Scope and decisions
 
-Start with reading and sharing a browser article, help page or documentation pane. Prioritize Chrome and Safari. Keep Preview as a regression control. Defer Finder and other desktop apps. Never advertise support based on the browser name alone. Determine the available operation from evidence for this window and scroll level.
+Start with **手動捲動** in a selected region of a desktop application.
+The user chooses the starting position, scrolls down and decides where
+to finish. The intended output is the verified range. This flow requires
+no browser extension, browser settings changes, browser account, tab
+connection or debugger permission. Browser research stays separate.
 
-| Capability at the pointer | What the user sees | Allowed outcome |
+The [technical acceptance record](../../developer/validation/scroll-capture.md)
+documents how the four reference images were obtained. These images are
+useful for design review. They do not establish that a native manual
+capture engine works in the corresponding applications. Keep
+`supportsScrollCapture=false`. This revision changes the design and its
+offline simulation only. There is no new QML entry point or file writer.
+
+| Available evidence | Presentation | Completion |
 |---|---|---|
-| Single stable area, absolute position and verified top | 整頁擷取 · 從頂端開始 | Full preview only after bottom, continuity and final frame checks |
-| Same evidence, away from the top | 請先回到網頁頂端 | Wait for the user to return, then check again |
-| Independently measurable movement, no trustworthy endpoints | 只擷取片段 · 未確認頁尾 | Explicit segment only. Never silently downgrade a whole-page request |
-| Missing tree, ambiguous target, denied permission | Reason and next safe action | No wheel input, export, history entry or clipboard change |
+| User-selected rectangle, independent downward motion and exact joins | 手動捲動 · 開始擷取 | 完成 checks the range. Preview says 片段 · 未確認首尾 |
+| Reliable native target, verified top and supported automatic input | Offer 自動捲動 as an explicit choice | Only corroborated bottom, all seams and a fresh endpoint can unlock a whole-page result |
+| No reliable automatic bounds | 手動框選 or 區域截圖 | No automatic input |
+| Lost target, wrong direction, inconsistent pixels or limits reached | Stop and explain the cause | No delivery, history entry or silent conversion to a segment |
 
-The current macOS Safari experiment is a candidate for the first two rows. Chrome's character ranges and visible blocks are segment experiments. A segment may contain every line of a test fixture and still lack endpoint proof. The controlled Chrome observer demonstrates the first two rows only in a disposable test browser. Keep that capability out of ordinary Chrome until independent evidence exists for the active tab.
+An exhausted viewport, identical frames or elapsed time never prove a
+page boundary. Manual capture keeps its scope even when the user scrolls
+all the way down. Never infer support from the application name.
 
-## Entry and target selection
+## Entry and selection
 
-1. Proposed menu item **Scrolling Capture / 長截圖**, below Full Screen Capture in `MainApplication`. Offer an unassigned shortcut through `HotkeyManager`. Reuse the existing capture, delayed-capture, recording and Screen Canvas exclusion checks. No default shortcut collision.
-2. Restore the previously active browser. Hit-test the live page under the pointer. Outline the chosen scroll area in violet with a textual label such as “Safari · 網頁正文” or “Chrome · 內層清單”. Dim only the area outside. No arbitrary rectangle or forced browser relaunch.
-3. Pointer movement updates the candidate. Click locks the target without following a page link. When the OS actually exposes multiple levels, show a labeled level picker and ↑/↓ controls. Never switch to an outer page because the inner candidate failed. Tab traverses actions. Enter confirms the focused action. Escape backs out before input.
-4. Show the operation and expected effect before Start. Explain that the page will move and stay at the final position. Give explicit permission guidance only for a genuinely missing permission. If Chrome's tree is pending, use a bounded check and offer **重新偵測** or **區域截圖**. Do not instruct users to install an extension or change launch flags by default.
+1. Place **長截圖** after Full Screen Capture in the tray menu. Propose an
+   unassigned action through `HotkeyManager`. Settings handles duplicate,
+   reserved or unavailable shortcuts. Restore the previous foreground
+   application. Reuse existing mutual exclusion with capture, delayed
+   capture, recording and Screen Canvas. Do not add recording controls.
+2. Outline the detected scrollable content under the pointer. Use a
+   high-contrast double edge, violet accent, layer name and dimensions.
+   Dim only the outside. One click locks the region without activating
+   a link. If detection fails, allow a drag from any corner. Exclude
+   static navigation and sidebars where practicable. Show a precise
+   reason if the rectangle is too small.
+3. Offer **切換層級** only for independently identified candidates.
+   Keep the selected inner area locked. Never redirect input to its
+   parent. Re-selection clears the previous outline and measurements.
+   A custom rectangle always starts in manual mode.
+4. Explain missing OS permissions before capture. Screen recording is
+   needed to read screen pixels on macOS. Request Accessibility only for
+   operations that need it. If native auto input is unavailable, offer
+   manual selection without requiring that additional grant. Return from
+   settings to a fresh preflight. Never assume authorization succeeded.
+5. Show where capture will start and whether the source will move.
+   Manual starts at the current position. Auto requires a verified top.
+   Offer a manual alternative or wait for a confirmed return to the top.
+   No automatic reverse scroll or forced restoration.
 
-## During capture
+## Capture toolbar
 
-Use the existing toolbar surface, `SemanticTokens`, `ComponentTokens` and glass helpers. Keep a labeled Cancel action visible, with a minimum 36 pt hit area and visible keyboard focus. Dock outside the target on the same screen. If there is no space, require tested capture exclusion or fall back to tray status and a session-only escape shortcut. Do not render a floating control over content that could capture it. Never steal browser focus to refresh progress.
+Place the floating toolbar below the selected area on the same display.
+Try above and then the sides if necessary. Keep the preview strip outside
+the crop. If neither fits, require tested capture exclusion or use tray
+status with a session-only cancel action. A control visible in an output
+frame blocks acceptance. Never move focus away from the application to
+announce progress.
 
-- **整頁** shows scroll position only when independently corroborated. Label 100% as “正在核對接縫與末幀” until validation finishes.
-- **片段** shows captured steps or verified height without a percentage. Offer “結束並檢查片段” only after one valid pair. This is a future UI contract. The current CLI uses a fixed repeat budget. Cancel always discards pending output.
-- **頁面高度改變** ends the current attempt. When identity and progress qualify, discard its frames, show a ten-second return-to-top prompt and allow one restart sharing the remaining budget. No reverse wheel injection. Reversion, second change, timeout or a different document ends the session without an image.
-- **中斷** on target change, moving content outside the crop, uncertain overlap, budget exhaustion or missing position. Name the reason. Offer a new selection or an ordinary screenshot. Never present partial pixels from a rejected attempt as a successful segment.
-- **取消** remains available through verification and encoding. A commit already claimed by the writer must finish consistently. Ignore stale callbacks. Restore focus and cursor where the system permits.
-
-## Review and delivery
-
-Open a solid, resizable preview with a fit-width view, zoom, vertical scrollbar and jump-to-top/bottom actions. Keep a small overview rail for long documents. Keep the scope label visible even when zoomed. A segment uses “未確認頁尾” in the title and “複製片段 / 儲存片段” in the primary actions. Use the existing Copy, Save, Pin order and history policy. Do not automatically publish, save raw pairs or copy on entering preview. Cancel before delivery leaves the previous clipboard and file untouched. Explain save errors and keep the verified result available for retry.
-
-## Implementation sequence
-
-1. Introduce a browser target view model and a result type carrying scope, progress availability, endpoint evidence and a localized failure code. Adapt `ScrollCaptureSession` with attempt tickets. Separate verification from PNG publication so preview can precede delivery.
-2. Build a developer-only chooser and capture HUD. Verify pointer routing, correct level, session-only shortcuts, exclusion from captured frames, screen edges and cancellation. No production menu while `supportsScrollCapture=false`.
-3. Add review and delivery adapters to the existing clipboard, file, pin and library boundaries. Ensure the long image can be inspected without allocating another full-resolution copy for a thumbnail.
-4. Require independent browser acceptance for ordinary pages, sticky headers, nested panes, slow content and zoom. Include both cold and warm Chrome, keyboard-only use, 1×/2×, light/dark and long translations. Keep unsupported cases and unknown weights visible under #265.
-
-## Prototype review script
-
-Use the scenario picker to test whole page, segment, cold Chrome, mid-page entry, changed height, wrong layer and permissions. Try Escape during capture, switch scenarios mid-run, wait out the restart prompt, and compare the two result labels. The scenario picker and simulated authorization/return controls belong only to the review harness. Native target picking, overlay exclusion, actual page movement, the overview rail and delivery are outside this prototype.
-
-## Prototype review · 2026-12-12
-
-Use the [interactive prototype](2026-12-12-scrolling-capture.html) as the
-review baseline. Compare its simulated outcomes with the [measured cases](../../developer/validation/scroll-capture.md#controlled-chrome-observer).
-
-| Priority | Reproduction and risk | Review decision |
+| State | Information | Actions |
 |---|---|---|
-| P0 | Choose Chrome · 末端驗證失敗. Reaching the bottom can look like success even when the last read disappears. | Switch directly to checking, then block delivery. Offer another selection or a region capture. Never downgrade automatically. |
-| P0 | Choose Chrome · 已驗證片段 and start partway down. The earlier demo jumped to the title and rebuilt an arbitrary number of paragraphs. | Preserve the starting position and clip the simulated preview to the observed range. Label copy, save and pin as segment actions. |
-| P1 | Scroll the preview article before starting a full attempt. A silent jump to the top hides the effect of Start. | Require an explicit return to the top. Only the experimental scenario describes browser-provided geometry. |
-| P1 | Compare the two successful previews. Reviewers still need to see how much of a real page was cropped. | Before product UI, test a retained-area preview with actual images, zoom and top/bottom navigation. Withhold full-page claims when margins fail acceptance. |
+| Ready | Mode, target, initial selected size | 取消 · 重新選取 · 開始擷取 |
+| Waiting | 請在選取範圍內向下捲動 | Cancel. Finish disabled until one accepted pair |
+| Manual | Verified height in physical px and growing thumbnail, no percentage | Cancel or Finish |
+| Automatic | Corroborated scroll position, warning that focus must stay put | Cancel |
+| Checking | 正在核對接縫與末幀, no completion actions | Cancel through verification |
+| Rejected | Reason, discarded attempt, next safe action | Re-select, ordinary capture or exit |
 
-Playwright exercised all nine scenarios, including the assisted result and
-lost endpoint at 390 × 750, the single restart, re-detection and Escape.
-The failure screen exposed no copy, save or pin action. This is a flow review.
-Native focus, overlay exclusion, assistive technology and human recognition
-of the two scopes still require separate evaluation.
+Keep the running height monotonic. Repeated stationary frames add no
+height. When a new frame is uncertain, hold the last confirmed thumbnail.
+Check position, scale, direction, uniqueness, overlap, budget and final
+pixels before offering a result. Use `ScrollCaptureSession` attempt
+identity to suppress stale callbacks. Cancel discards pending frames
+and must not publish an image. Once a writer owns an atomic commit,
+report its actual outcome.
 
-## Review decisions · 2026-12-13
+The prototype's **向下捲動** is a keyboard and mouse demonstration aid.
+It advances only the sample article. The displayed dimensions simulate
+a 2× viewport. Simulated motion is not an estimator or a new acceptance
+threshold. The product must derive preview pixels and height exclusively
+from the capture engine.
 
-The prototype is the baseline for the capture toolbar and review controls.
-Keep the toolbar below the selected area with status on the left, actions
-on the right and a wrapped action row on narrow screens. During checks,
-show **驗證中** and Cancel. Remove progress before offering delivery.
-For an assisted page, disclose the final scroll position before Start
-and call out transparent margins in the preview. Do not imply that every
-Chrome tab can provide the independent position evidence.
+## Preview, editing and delivery
 
-The preview keeps the scope badge visible while scrolling. Use **頂端** and
-**底端** for quick inspection. **符合寬度** resets horizontal displacement.
-Zoom runs from 100% of fitted width to 300% in 25% steps and preserves the
-vertical scroll fraction. In the 390 × 750 walkthrough, a segment retained
-its warning at 125% and at the bottom, then returned to 100%. All nine
-scenarios ran in Playwright. This HTML demo still uses simulated content.
-Native overlay exclusion, actual-image scaling, the overview rail and
-human usability testing remain open before production.
+Use a solid resizable window. Keep a persistent scope badge, a central
+scrollable image and a narrow right-hand overview. Drag or click the
+overview to move the viewport. Its outline reflects both axes. Use
+**頂端**, **底端**, **符合寬度** and ±25% zoom steps from 100% of fit to
+300%. Preserve vertical position on zoom and reset horizontal displacement
+on fit. Keep original image colors and aspect ratio. Use a bounded
+thumbnail in the native viewer, without a second full-size allocation.
 
-## Developer review scope after the Stable trials
+- Show exactly the captured crop, including a start partway down.
+  Top and bottom trimming is non-destructive until Apply. Cancel
+  restores the original range. A shortened full result becomes a segment.
+- Reuse the existing annotation editor for the current image and crop.
+  Preserve the review session on cancellation or handoff failure.
+- Keep Close separate from Crop and Annotate. Group Pin, Save and Copy
+  at the trailing edge with Copy as the single primary action. Keep
+  **複製片段**, **儲存片段** and **釘選片段** explicit for partial images.
+  Confirm discarding an unsaved result. A failed save preserves the
+  preview and offers another destination.
+- Do not write, pin, copy or add history on entry to preview. Reuse
+  existing delivery and history policy only after explicit user intent.
+  Real sample files in the prototype are strictly read-only.
 
-Proceed with interaction design against the four [independently checked
-images](../../developer/validation/scroll-capture.md#visible-viewport-review).
-Keep the existing interactive prototype as the baseline. Start with an
-offline viewer and simulated session states. Production capture and
-delivery stay disabled. A PNG alone cannot establish completion.
+## Appearance and layout
 
-- Before Start, distinguish a visible scroll from a debugger-assisted capture.
-  The visible path requires the top, moves the page and leaves it at the
-  stopping position. Make the choice explicit. Do not silently request
-  debugger access or network preloading.
-- Use the 10–38 second measured cases to test button placement, progress
-  and second-click cancellation. Show verified progress only, with a
-  separate final check. Do not promise time remaining from one run.
-- Rehearse SQLite's fractional bottom, changed sticky content and an
-  interrupted session. Show the failure and recovery action without a
-  deliverable partial image. Preserve the distinction between a
-  deliberate segment and an unsuccessful whole-page attempt.
-- Compare fit-width and zoomed views at the first line, seams and last
-  line. Record keyboard navigation and focus recovery separately.
+| Role | Light | Dark |
+|---|---|---|
+| Workspace | Near-white gray | Charcoal |
+| Main preview | White with a pale neutral image well | Elevated charcoal with a darker well |
+| Capture controls | Frosted light surface | Frosted dark surface |
+| Text and separators | Dark ink and subtle gray rules | Off-white text and light gray hierarchy |
+| Accent | Violet primary, darker active text | Violet primary, lavender active text |
+| Error | Dark red heading and written reason | Light red heading and written reason |
+
+**系統** follows the live OS preference. **淺色** and **深色** override it
+for the design session. Switching appearances changes only the controls,
+chrome, background, dialogs, focus and overview frame. Never invert or
+retint the source, preview, thumbnail or export. Do not restart an
+attempt or change its crop, progress, zoom, focus target or scroll
+position. The appearance and scenario selectors are review controls.
+Native surfaces inherit SnapTray's existing theme settings.
+
+Use `SemanticTokens`, `ComponentTokens`, `GlassRenderer` and shared toolbar
+helpers in QML. Follow the existing #6C5CE7 violet accent. Preserve the
+theme-independent dimming treatment for desktop selection. Use solid
+fallbacks for reduced transparency. The offline CSS approximates these
+tokens and embeds existing repository icons unchanged.
+
+Keep a minimum 36 pt target and 42 pt primary controls. At narrow widths
+put the status before actions and wrap action groups. Keep the overview
+and scope label visible. Never shrink or stretch source pixels to force
+a layout. A source area resize during capture invalidates the attempt.
+A resize in review only refits the viewer.
+
+Tab follows visual order, Enter activates focused controls, Escape
+dismisses the innermost dialog first, then cancels or requests close.
+Keep keyboard focus visible, support ordinary keyboard scrolling and
+Home/End in review. Use text as well as color for scope, errors and
+progress. In production, announce state transitions without repeatedly
+reading every pixel update or stealing source focus.
+
+## Interactive review checklist
+
+The offline HTML opens directly without a server or package install.
+The twelve scenarios and theme controls reset no system preferences.
+
+| Scenario | Try | Expected |
+|---|---|---|
+| 手動捲動 | Start, wheel down, Finish | Progress by height, checked segment |
+| 選單與快捷鍵 | Set a test chord, activate it, drag a box | Lock selection without opening the content |
+| 可自動捲動 | Start auto, then repeat manually | Only auto can reach the simulated whole-page state |
+| 從中段開始 | Finish after a short scroll | No jump to the article title |
+| 內外層選取 | Switch layers | Name and selection change together |
+| 缺少螢幕錄製權限 | Open the permission explanation and recheck | Selection only after simulated grant |
+| 缺少輔助使用權限 | Choose manual | No automatic scroll permission needed |
+| 無法辨識區域 | Draw a rectangle or choose region capture | Revert to a known user-selected scope |
+| 捲動過快 | Scroll once | No output. Re-select and retry slowly |
+| 內容改變 | Scroll once | Stop and discard the old attempt |
+| 末幀不符 | Finish, then wait for checking | No copy, save or pin |
+| 儲存失敗 | Save a segment and retry | Same preview survives the error |
+
+Use **開啟驗證長圖** with the original `article.png`, `rfc.png`,
+`w3.png` or `debian.png` from local `build/mac265/phase15/checked/`.
+The file chooser matches SHA-256 against the four independently checked
+outputs. A renamed valid file works. An unknown, altered or oversized
+file does not replace the view. The prototype reads selected files only
+in memory. No screenshots or user paths are bundled.
+
+The scenario picker, sample article, test shortcut, automatic steps,
+permission changes, annotation handoff and output confirmations are
+simulated. Real desktop picking, capture exclusion, global shortcuts,
+screen-reader behavior, high-DPI multi-monitor placement and human
+usability remain native validation work. This design review does not
+change the technical acceptance decision.
