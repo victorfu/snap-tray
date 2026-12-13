@@ -48,6 +48,7 @@ class tst_ProbeContentExport : public QObject
 {
     Q_OBJECT
 private slots:
+    void visibleChromeBlocksRotateWithoutGuessing();
     void chromeRangesRequireThreeIndependentMotions();
     void finderRowPlanKeepsNativeEndpoints();
     void anchoredSegmentRequiresLiveEnd();
@@ -528,7 +529,7 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
 #ifdef Q_OS_MACOS
     const QString png = directory.filePath("capture.png");
     for (const auto& extra : {QStringList{"--amount", "38"}, QStringList{"--repeats", "129"},
-                              QStringList{"--restart-at-top"},
+                              QStringList{"--restart-at-top"}, QStringList{"--chrome-visible"},
                               QStringList{"--frames-dir", QStringLiteral(SCROLL_PROBE_EXECUTABLE)},
                               QStringList{"--output", png}, QStringList{"--scroll", method}}) {
         QProcess process;
@@ -542,6 +543,15 @@ void tst_ProbeContentExport::rejectsInvalidCommandLine()
         QVERIFY(!QFile::exists(png));
     }
 #endif
+    QProcess badFrames;
+    auto badEnvironment = QProcessEnvironment::systemEnvironment();
+    badEnvironment.insert("QT_QPA_PLATFORM", "offscreen");
+    badFrames.setProcessEnvironment(badEnvironment);
+    badFrames.start(QStringLiteral(SCROLL_PROBE_EXECUTABLE),
+                    {"measure", "--scroll", method, "--frames-dir", QStringLiteral(SCROLL_PROBE_EXECUTABLE)});
+    QVERIFY(badFrames.waitForFinished(10000));
+    QCOMPARE(badFrames.exitCode(), 2);
+    QVERIFY(badFrames.readAllStandardError().contains("--frames-dir must name a directory"));
     for (const QString& amount : {QStringLiteral("-30"), QStringLiteral("0")}) {
         QProcess process;
         auto environment = QProcessEnvironment::systemEnvironment();
@@ -815,6 +825,91 @@ void tst_ProbeContentExport::anchoredSegmentRequiresLiveEnd()
     ContentExportSession tooSmall(80 * 180 * 2 - 1, true);
     tooSmall.add(0, moving());
     QCOMPARE(tooSmall.finish(path)["reason"].toString(), QStringLiteral("capture_budget_exceeded"));
+}
+
+void tst_ProbeContentExport::visibleChromeBlocksRotateWithoutGuessing()
+{
+    // Six full blocks in a 600 pt viewport. Rotate by two each time,
+    // until no initial block is visible. All shared blocks must agree.
+    const auto snapshot = [](int first, int drift = 0) {
+        ScrollAreaSnapshot area;
+        area.bounds = QRect(0, 0, 800, 600);
+        area.availableLevels = 1;
+        QJsonArray frames;
+        for (int n = 0; n < 6; ++n) {
+            frames.append(QJsonObject{{"index", first + n}, {"x", 10},
+                {"y", 10 + n * 100 + (n == 2 ? drift : 0)}, {"width", 780}, {"height", 80}});
+        }
+        area.diagnostics = QJsonObject{{"bundleIdentifier", "com.google.Chrome"}, {"contentsRole", "AXWebArea"},
+            {"anchorKind", "chrome_visible"}, {"anchorItemCount", 30}, {"anchorFrames", frames}};
+        return area;
+    };
+    const auto chrome = [&](int first) {
+        auto area = snapshot(first);
+        area.processId = 42;
+        area.diagnostics.insert("windowBounds", QJsonObject{{"width", 800}, {"height", 700}});
+        return area;
+    };
+    QJsonObject sample{{"active", true}, {"pid", 42}, {"document", "fixture"}, {"scale", 2},
+                       {"window", chrome(0).diagnostics.value("windowBounds")},
+                       {"width", 800}, {"view", 600}, {"height", 3000}, {"top", 0}};
+    auto page = chromeDocumentCandidate(chrome(0), nullptr, sample);
+    QVERIFY(page.position.atTop.value_or(false));
+    QCOMPARE(AutoScrollSession().nextAmount(page), 0);
+    QVERIFY(AutoScrollSession(false, true).nextAmount(page) > 0);
+    for (const auto& key : sample.keys()) {
+        auto missing = sample;
+        missing.remove(key);
+        QVERIFY(!chromeDocumentCandidate(chrome(0), nullptr, missing).position.atTop);
+    }
+    sample["top"] = 200;
+    QVERIFY(!chromeDocumentCandidate(chrome(0), &page, sample).diagnostics.value("anchorsReady").toBool());
+    auto changed = sample;
+    changed["document"] = "replacement";
+    QVERIFY(!chromeDocumentCandidate(chrome(2), &page, changed).position.offset);
+    changed = sample;
+    changed["height"] = 3200;
+    QVERIFY(!chromeDocumentCandidate(chrome(2), &page, changed).position.offset);
+    for (int i = 2; i <= 24; i += 2) {
+        sample["top"] = i * 100;
+        page = chromeDocumentCandidate(chrome(i), &page, sample);
+        QCOMPARE(page.position.atBottom.value(), i == 24);
+    }
+    QVERIFY(!chromeDocumentCandidate(chrome(24), &page, {}).position.atBottom);
+    sample["top"] = 2300;
+    QVERIFY(!chromeDocumentCandidate(chrome(23), &page, sample).position.atBottom.value_or(true));
+    const auto start = visibleChromeCandidate(snapshot(0), nullptr);
+    QCOMPARE(start.position.offset.value(), -10.);
+    QVERIFY(!start.position.atTop && !start.position.atBottom);
+    QCOMPARE(AutoScrollSession().nextAmount(start), 0);
+    ShiftEstimate visual;
+    visual.status = ShiftEstimate::Status::Found;
+    visual.shift = 400;
+    auto previous = start;
+    for (int i = 2; i <= 8; i += 2) {
+        const auto next = visibleChromeCandidate(snapshot(i), &previous);
+        QVERIFY(anchorConflict(previous, next, visual, 2).isEmpty());
+        QCOMPARE(next.position.offset.value(), i * 100. - 10.);
+        previous = next;
+    }
+    const auto good = visibleChromeCandidate(snapshot(2), &start);
+    ++visual.shift;
+    QCOMPARE(anchorConflict(start, good, visual, 2), QStringLiteral("anchor_motion_disagrees"));
+    QVERIFY(!visibleChromeCandidate(snapshot(2, 1), &start).position.offset);
+    QVERIFY(!visibleChromeCandidate(snapshot(3), &start).position.offset); // shared span too short
+    QVERIFY(!visibleChromeCandidate(snapshot(6), &start).position.offset);
+    auto invalid = snapshot(2);
+    invalid.diagnostics.insert("anchorItemCount", 31);
+    QVERIFY(!visibleChromeCandidate(invalid, &start).position.offset);
+    invalid = snapshot(2);
+    invalid.bounds.translate(1, 0);
+    QVERIFY(!visibleChromeCandidate(invalid, &start).position.offset);
+    invalid = snapshot(0);
+    invalid.availableLevels = 2;
+    QVERIFY(!visibleChromeCandidate(invalid, nullptr).position.offset);
+    invalid = snapshot(0);
+    invalid.diagnostics.insert("bundleIdentifier", "other.app");
+    QVERIFY(!visibleChromeCandidate(invalid, nullptr).position.offset);
 }
 
 QTEST_GUILESS_MAIN(tst_ProbeContentExport)

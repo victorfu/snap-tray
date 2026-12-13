@@ -79,6 +79,7 @@ struct LocateOptions {
     // No document URL is returned in diagnostics.
     bool verifyWebDocument = false;
     bool trackStructureAnchors = false;
+    bool trackVisibleChromeRows = false;
 };
 
 // Ways to ask a Chromium/Electron application to build the accessibility

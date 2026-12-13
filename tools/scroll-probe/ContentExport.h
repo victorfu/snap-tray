@@ -29,6 +29,9 @@ ScrollAreaSnapshot safariCandidate(ScrollAreaSnapshot area);
 // Input planning only. No inferred geometry is used to approve an export.
 std::optional<int> safariOverlayStepLimit(const ScrollAreaSnapshot& first, int maxSteps);
 
+ScrollAreaSnapshot chromeDocumentCandidate(ScrollAreaSnapshot area, const ScrollAreaSnapshot* previous,
+                                           const QJsonObject& sample);
+ScrollAreaSnapshot visibleChromeCandidate(ScrollAreaSnapshot area, const ScrollAreaSnapshot* previous);
 ScrollAreaSnapshot structuralCandidate(ScrollAreaSnapshot area);
 QString anchorConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
                        const ShiftEstimate& visual, double scale);
@@ -68,7 +71,8 @@ ContentSaveResult saveContentImage(const QImage& image, const QString& path,
 class AutoScrollSession
 {
 public:
-    explicit AutoScrollSession(bool safariExperiment = false) : m_safari(safariExperiment) {}
+    explicit AutoScrollSession(bool safariExperiment = false, bool chromeDocument = false)
+        : m_safari(safariExperiment), m_chrome(chromeDocument) {}
     int nextAmount(const ScrollAreaSnapshot& before, bool adaptive = false);
     void accept(const ContentRepeat& repeat, const ScrollAreaSnapshot& after, double scale);
     bool stopped() const { return !m_error.isEmpty() || m_bottom; }
@@ -80,6 +84,7 @@ public:
 private:
     QString checkTarget(const ScrollAreaSnapshot& area) const;
     bool m_safari;
+    bool m_chrome;
     QRect m_webMovingColumns;
     ScrollContentStream m_stream;
     ScrollAreaSnapshot m_start;

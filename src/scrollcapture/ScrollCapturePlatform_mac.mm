@@ -252,9 +252,10 @@ bool firstCharacterFrame(AXUIElementRef node, CGRect& frame)
 class StructureAnchors
 {
 public:
-    void start(AXUIElementRef area, const QString& bundle)
+    void start(AXUIElementRef area, const QString& bundle, bool visibleChromeRows)
     {
         m_chrome = bundle == QStringLiteral("com.google.Chrome");
+        m_visibleChromeRows = m_chrome && visibleChromeRows;
         if (!m_chrome && bundle != QStringLiteral("com.apple.finder")) return;
         const auto role = m_chrome ? QStringLiteral("AXWebArea") : QStringLiteral("AXOutline");
         m_document.reset(copyFirstElementOfArray(area, kAXContentsAttribute, role));
@@ -262,6 +263,13 @@ public:
         const auto attr = m_chrome ? kAXChildrenAttribute : kAXRowsAttribute;
         if (AXUIElementGetAttributeValueCount(m_document.get(), attr, &m_count) != kAXErrorSuccess
             || m_count < 3) return;
+        if (m_visibleChromeRows) {
+            // Retain the original sequence. Never identify a replacement
+            // by its index alone, even if the child count stays constant.
+            constexpr CFIndex kMaxBlocks = 256;
+            if (m_count <= kMaxBlocks) m_blocks = copyBlocks();
+            return;
+        }
         if (m_chrome) {
             // Leading ranges can change rounding as they cross the top of
             // the viewport. Use three fixed trailing paragraphs, separated
@@ -292,14 +300,36 @@ public:
 
     void sample(AXUIElementRef document, QJsonObject& diagnostics) const
     {
-        diagnostics.insert("anchorKind", m_chrome ? "chrome_range" : "finder_row");
+        diagnostics.insert("anchorKind", m_visibleChromeRows ? "chrome_visible" : (m_chrome ? "chrome_range" : "finder_row"));
         diagnostics.insert("anchorItemCount", qint64(m_count));
-        if (!document || !m_document || m_nodes.size() != 3 || !CFEqual(document, m_document.get())) return;
+        if (!document || !m_document || (!m_blocks && m_nodes.size() != 3) || !CFEqual(document, m_document.get())) return;
         CFIndex count = 0;
         const auto attr = m_chrome ? kAXChildrenAttribute : kAXRowsAttribute;
         if (AXUIElementGetAttributeValueCount(document, attr, &count) != kAXErrorSuccess || count != m_count)
             return;
         QJsonArray boxes;
+        if (m_blocks) {
+            const auto blocks = copyBlocks();
+            if (!blocks || !CFEqual(m_blocks.get(), blocks.get())) return;
+            const auto viewport = diagnostics.value("contentsFrame").toObject();
+            const double top = viewport.value("y").toDouble();
+            const double bottom = top + viewport.value("height").toDouble();
+            for (CFIndex i = 0; i < count; ++i) {
+                const auto item = CFArrayGetValueAtIndex(blocks.get(), i);
+                if (!item || CFGetTypeID(item) != AXUIElementGetTypeID()) return;
+                const auto node = static_cast<AXUIElementRef>(item);
+                CGRect box = CGRectZero;
+                if (!getAXElementFrame(node, box)) return;
+                if (CGRectIsEmpty(box) || CGRectGetMinY(box) <= top || CGRectGetMaxY(box) >= bottom) continue;
+                const auto role = getAXElementRole(node);
+                if (role != QStringLiteral("AXGroup") && role != QStringLiteral("AXStaticText")) return;
+                auto observation = frameToJson(box);
+                observation.insert("index", qint64(i));
+                boxes.append(observation);
+            }
+            if (boxes.size() >= 3) diagnostics.insert("anchorFrames", boxes);
+            return;
+        }
         for (const auto index : m_indices) {
             auto current = at(index);
             if (!current || !CFEqual(current.get(), m_nodes[boxes.size()].get())) return;
@@ -312,6 +342,16 @@ public:
     }
 
 private:
+    ScopedCF<CFArrayRef> copyBlocks() const
+    {
+        CFArrayRef items = nullptr;
+        const auto error = AXUIElementCopyAttributeValues(m_document.get(), kAXChildrenAttribute, 0, m_count, &items);
+        ScopedCF<CFArrayRef> result(items);
+        if (error != kAXErrorSuccess || !items || CFArrayGetCount(items) != m_count)
+            return ScopedCF<CFArrayRef>();
+        return result;
+    }
+
     ScopedCF<AXUIElementRef> at(CFIndex index) const
     {
         CFArrayRef items = nullptr;
@@ -336,8 +376,10 @@ private:
     }
 
     bool m_chrome = false;
+    bool m_visibleChromeRows = false;
     CFIndex m_count = 0;
     ScopedCF<AXUIElementRef> m_document;
+    ScopedCF<CFArrayRef> m_blocks;
     std::vector<CFIndex> m_indices;
     std::vector<ScopedCF<AXUIElementRef>> m_nodes;
 };
@@ -361,7 +403,7 @@ public:
         const auto bundle = m_hitDiagnostics.value("bundleIdentifier").toString();
         if (options.trackStructureAnchors && (bundle == "com.google.Chrome" || bundle == "com.apple.finder")) {
             m_anchors.emplace();
-            m_anchors->start(m_element.get(), bundle);
+            m_anchors->start(m_element.get(), bundle, options.trackVisibleChromeRows);
         }
         if (m_verifyWebDocument) {
             m_document.reset(copyFirstElementOfArray(m_element.get(), kAXContentsAttribute, QStringLiteral("AXWebArea")));
@@ -504,10 +546,24 @@ public:
 
         const int maxAttempts = std::max(1, options.maxAttempts);
         LocateResult result;
+        qint64 pendingPid = 0;
         for (int attempt = 1; attempt <= maxAttempts; ++attempt) {
             result = locateOnce(globalPos, options);
             result.attempts = attempt;
-            if (result.status != LocateStatus::NoScrollArea || attempt == maxAttempts) {
+            if (pendingPid && result.processId != pendingPid) {
+                result.area.reset();
+                result.status = LocateStatus::NoScrollArea;
+                result.detail = QStringLiteral("target changed during Chrome tree lookup");
+                break;
+            }
+            bool pendingChromeTree = false;
+            if (options.trackVisibleChromeRows && result.area) {
+                const auto d = result.area->snapshot().diagnostics;
+                pendingChromeTree = d.value("bundleIdentifier") == "com.google.Chrome"
+                    && d.value("anchorItemCount").toInteger() == 0;
+                if (pendingChromeTree) pendingPid = result.processId;
+            }
+            if ((result.status != LocateStatus::NoScrollArea && !pendingChromeTree) || attempt == maxAttempts) {
                 break;
             }
             QThread::msleep(static_cast<unsigned long>(std::max(0, options.retryDelayMs)));

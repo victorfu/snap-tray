@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,"><title>SnapTray · 長截圖互動原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#222431;background:#f6f5fa;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}
+main{max-width:1180px;margin:auto;padding:26px 32px}header,.row,footer,.tools,.address,.actions{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between}header{margin-bottom:24px}h1,h2,h3,p{margin:0}h1{font-size:21px;letter-spacing:-.5px}.brand{color:#7146d3;font-weight:750}small,.note,label{font-size:13px;color:#5e6375}
+button,select{font:inherit;color:inherit;border:1px solid #d6d6e2;border-radius:9px;background:#fff;padding:9px 14px;min-height:42px;cursor:pointer;font-weight:550}select{margin-left:10px}button:hover,select:hover{border-color:#7952de;background:#f4efff}button:focus-visible,select:focus-visible,.page:focus-visible{outline:3px solid #875de5;outline-offset:3px}
+.primary{background:#7044ce;color:white;border-color:transparent}.primary:hover{background:#5931ac}button:disabled{opacity:.45;cursor:default}
+.stage{padding:34px;background:linear-gradient(125deg,#dddcef,#d5e1ef 52%,#ebe2f4);border:1px solid #d9d9e9;border-radius:20px}
+.window{box-shadow:0 14px 36px #2c2d5326;border-radius:12px;background:white;overflow:hidden}
+.address{background:#f4f4f7;padding:12px 16px;border-bottom:1px solid #e3e3e9}
+.dots{letter-spacing:3px;color:#9ba1b0}.url{background:#fff;border:1px solid #dedee8;border-radius:7px;color:#65687b;text-align:center;padding:3px 10px;flex:1;font-size:13px}
+.page{height:clamp(320px,48vh,560px);position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;color:#26333d;background:#fff}
+.selected{outline:3px solid #7644db;outline-offset:-3px}
+article{max-width:675px;padding:38px 30px 80px;margin:auto}
+.topic{color:#336759;font:700 12px/1.3 ui-monospace,monospace;letter-spacing:2px}
+article h2{font:600 clamp(26px,3.2vw,39px)/1.35 Georgia,"Songti TC",serif;margin:15px 0}
+article p{font-size:16px;line-height:1.9;color:#455463}article section{padding:28px 0;border-top:1px solid #dde3e8}
+article h3{font-size:20px;margin-bottom:9px}article b{color:#47775e;font:600 15px ui-monospace,monospace;margin-right:14px}
+.chart{padding:20px 24px;background:#eff5f1;border-radius:8px;margin:25px 0;color:#355b4b;font-size:13px}
+.bar{height:8px;border-radius:5px;background:#dbe8e0;margin:6px 0 13px}.bar div{height:100%;background:#588572;border-radius:inherit}
+.tools{margin:22px auto 0;max-width:900px;border-radius:16px;background:#ffffffed;padding:16px 18px;box-shadow:0 6px 24px #42426918;justify-content:space-between;flex-wrap:wrap}
+.copy{flex:1;min-width:245px}.copy h2{font-size:17px}.actions{gap:8px;flex-wrap:wrap}.note{display:block;margin-top:4px}
+progress{height:7px;width:100%;accent-color:#7044ce}footer{margin-top:18px;flex-wrap:wrap}kbd{padding:3px 7px;border:1px solid #d2d3df;border-radius:5px;background:white;font-size:12px}
+.result .address{background:white}.result .url{border:none;font-weight:650;color:#333}
+.status{font-size:12px;padding:3px 9px;border-radius:6px;color:#6035bb;background:#eee8fc;white-space:nowrap}
+#msg{min-height:24px;color:#5530a1;margin:8px 0}
+@media(max-width:780px){main{padding:16px}header{align-items:flex-start;flex-direction:column;margin-bottom:12px}.stage{padding:12px}article{padding:19px}.tools{padding:13px;margin-top:12px}.actions{width:100%}.actions button{flex:auto}select{font-size:14px;max-width:66vw}.address{gap:4px;padding:8px}.dots{display:none}.page{height:43vh}.copy{min-width:0;flex-basis:100%}}
+#range{overflow:clip;display:flow-root}
+</style>
+<main>
+<header><div><h1><span class="brand">SnapTray</span>　長截圖</h1><small>互動原型 · 情境與內容皆為模擬</small></div>
+<label>測試情境<select id="scenario"><option value="full">Safari · 整頁文章</option><option value="assisted">Chrome · 實驗整頁（有位置資料）</option><option value="lost">Chrome · 末端驗證失敗</option><option value="segment">Chrome · 已驗證片段</option><option value="cold">Chrome · 無法取得位置</option><option value="mid">頁面停在中段</option><option value="change">載入後高度改變</option><option value="nested">內外層捲動衝突</option><option value="denied">尚未授予權限</option></select></label></header>
+<div class="stage" id="stage">
+<div class="window"><div class="address"><span class="dots" aria-hidden="true">●●●</span><span class="url" id="url"></span><span class="status" id="mode"></span></div>
+<div class="page" id="page" tabindex="0" aria-label="測試文章"><div id="range"><article id="article"></article></div></div></div>
+<div class="tools"><div class="copy" role="status"><h2 id="heading"></h2><p id="desc" class="note"></p><div id="progress"></div></div><div class="actions" id="buttons"></div></div>
+</div>
+<footer><span class="note"><kbd>Tab</kbd> 切換焦點　<kbd>Enter</kbd> 確認　<kbd>Esc</kbd> 取消</span><button id="again">重設情境</button></footer>
+<p id="msg" role="status"></p><small>僅供流程評審。原型不會擷取螢幕、變更權限、存取剪貼簿或寫入檔案。</small>
+</main>
+<script type="module">
+const $=id=>document.getElementById(id)
+const page=$('page'),scenario=$('scenario')
+const paragraphs=[
+['留一小段路給步行','從住家附近的車站出發，挑一條平常會經過，卻很少停下來看的巷子。先走十分鐘，再決定下一個轉角。'],
+['從樹蔭找方向','在城市裡，光線會在不同時段改變街道的表情。記錄哪一側的人行道有樹蔭，回程就有另一條路可以選。'],
+['停在能看見水的地方','沿著河流走，試著找到一張可以坐下的椅子。觀察水面和橋下的影子，留一點空白給途中遇見的風景。'],
+['跟著市場的聲音','早晨的市場是很好的地標。買一份當季水果，問問攤主附近有沒有適合慢慢散步的地方。'],
+['找一個可以折返的點','如果下一站太遠，就從最近的公園折返。走熟悉的路，也可以從不同的方向重新認識街道。'],
+['把路線記下來','結束前標出喜歡的三個地方，寫下今天的步行時間。下次帶一位朋友，讓對方選第一個轉角。']]
+let state,timer,step,changed,mode,origin,limit
+const segment=()=>mode==='segment'
+function content(n=6){
+ $('article').innerHTML='<div class="topic">FIELD NOTES　/　VOL. 06</div><h2>週末，沿著城市的綠意散步</h2><p>一張地圖、一雙好走的鞋，從日常的街角出發。</p><div class="chart">路線時間分配<div class="row">街區漫步<span>45 分鐘</span></div><div class="bar"><div style="width:75%"></div></div><div class="row">河岸步道<span>30 分鐘</span></div><div class="bar"><div style="width:50%"></div></div></div>'+paragraphs.slice(0,n).map(([h,p],i)=>'<section><h3><b>0'+(i+1)+'</b>'+h+'</h3><p>'+p+'</p></section>').join('')
+}
+function panel(key,title,desc,items,focus=true){
+ clearTimeout(timer);state=key;$('heading').textContent=title;$('desc').textContent=desc;$('progress').replaceChildren();$('buttons').replaceChildren();$('msg').textContent=''
+ $('stage').classList.toggle('result',key==='result')
+ page.classList.toggle('selected',key==='ready'||key==='mid')
+ $('url').textContent=key==='result'?'擷取預覽　·　模擬結果':'fieldnotes.example / city-walk'
+ $('mode').textContent=key==='result'?(segment()?'片段 · 未確認頁尾':'已確認首尾'):key==='capture'?'正在擷取':key==='blocked'?'無法擷取':segment()?'Chrome · 片段':'網頁內容'
+ for(const [label,fn,primary] of items){const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(primary)b.className='primary';$('buttons').append(b)}
+ if(focus)($('buttons').querySelector('.primary')||$('buttons').firstChild)?.focus({preventScroll:true})
+}
+const cancel=()=>{panel('cancelled','已取消','未保留影格或輸出檔案。',[['重新選取',reset,true]]);page.scrollTop=0}
+const stop=['取消',cancel]
+function reset(){
+ mode=scenario.value;changed=false
+ $('range').style.height='';$('article').style.marginTop=''
+ content();ready(false);page.scrollTop=mode==='mid'||segment()?300:0
+}
+function top(){page.scrollTop=0;mode='full';ready()}
+function ready(focus=true){
+ if(mode==='denied')return panel('blocked','需要螢幕錄製與輔助使用權限','用於讀取網頁畫面、辨識位置和送出捲動。',[stop,['模擬授權後重查',top,true]],focus)
+ if(mode==='cold')return panel('blocked','無法確認 Chrome 網頁位置','尚未捲動。可重新偵測，或改用區域截圖。',[stop,['改用區域截圖',fallback],['重新偵測',()=>{mode='segment';ready()},true]],focus)
+ if(mode==='mid')return panel('mid','請先回到網頁頂端','整頁擷取會從第一行開始，並停在頁尾。',[stop,['模擬回到頂端',top,true]],focus)
+ if(mode==='assisted'||mode==='lost')return panel('ready','Chrome · 實驗整頁擷取','測試頁提供位置資料。到達頁尾後，仍須核對首尾與接縫。',[stop,['開始整頁擷取',start,true]],focus)
+ panel('ready',segment()?'Chrome · 只擷取片段':'已選取網頁正文',segment()?'從目前位置開始。無法確認頁尾，預覽會標示為片段。':'將自動捲到頁尾。請勿切換視窗或手動捲動。',[stop,[segment()?'開始擷取片段':'開始整頁擷取',start,true]],focus)
+}
+function fallback(){panel('cancelled','已切換至區域截圖','此處交回一般截圖流程。',[['返回長截圖',reset,true]])}
+function start(){
+ if(state==='wait')page.scrollTop=0
+ if(!segment()&&page.scrollTop>0)return panel('mid','請先回到網頁頂端','回頂後請重新確認擷取範圍。',[stop,['模擬回到頂端',()=>{page.scrollTop=0;ready()},true]])
+ step=0;origin=page.scrollTop;limit=page.scrollHeight-page.clientHeight
+ if(limit<=origin)return panel('blocked','已無可捲動的範圍','請重新選取或使用區域截圖。',[stop,['重新選取',reset,true]])
+ panel('capture','正在擷取','正在檢查頁面位置…',[stop,...(segment()?[['結束並檢查片段',check]]:[])])
+ if(segment())$('buttons').lastChild.disabled=true
+ if(!segment())$('progress').innerHTML='<progress max="10" value="0" aria-label="捲動位置"></progress>'
+ timer=setTimeout(tick,350)
+}
+function tick(){
+ if(state!=='capture')return
+ step++
+ if(segment())$('buttons').lastChild.disabled=false
+ if(mode==='nested'&&step===1)return panel('blocked','捲動位置與選取範圍不符','已停止，沒有改捲外頁。請重新選取。',[stop,['重新選取',reset,true]])
+ if(mode==='change'&&!changed&&step===4){
+  changed=true
+  panel('wait','網頁高度改變，已捨棄舊影格','請在 10 秒內回到頂端。位置穩定後只會重試一次。',[stop,['模擬回頂並重試',start,true]])
+  timer=setTimeout(()=>panel('blocked','等待回頂逾時','沒有產生長圖。',[stop,['重新選取',reset,true]]),10000);return
+ }
+ $('heading').textContent=segment()?'正在擷取片段':'正在擷取整頁'
+ $('desc').textContent=segment()?'已擷取 '+step+' 段 · 頁尾未知':'捲動位置 '+step*10+'% · 完成後檢查接縫'
+ if(!segment())$('progress').firstChild.value=step
+ page.scrollTop=origin+(limit-origin)*step/10
+ if(step===10)return check()
+ timer=setTimeout(step===(segment()?6:10)?check:tick,390)
+}
+function check(){
+ if(step===0)return cancel()
+ panel('checking','正在核對接縫與末幀','請保持網頁開啟。',[stop])
+ timer=setTimeout(result,650)
+}
+function result(){
+ if(mode==='lost')return panel('blocked','無法確認頁尾','末次核對時失去頁面位置。沒有產生長圖或片段。',[stop,['改用區域截圖',fallback],['重新選取',reset,true]])
+ const end=page.scrollTop+page.clientHeight
+ panel('result',segment()?'已擷取片段 · 未確認頁尾':'整頁已擷取',segment()?'只包含已核對的範圍，後面可能還有內容。':'首尾和接縫已核對。捲動預覽以檢查內容。',[
+ ['關閉',reset],[segment()?'釘選片段':'釘選',()=>demo('釘選')],[segment()?'儲存片段':'儲存',()=>demo('儲存')],[segment()?'複製片段':'複製',()=>demo('複製'),true]])
+ if(segment()){
+  $('range').style.height=(end-origin)+'px'
+  $('article').style.marginTop=-origin+'px'
+ }
+ page.scrollTop=0
+}
+function demo(action){$('msg').textContent='模擬操作完成 · '+action+(segment()?'片段':'整頁')}
+scenario.onchange=reset;$('again').onclick=reset
+document.addEventListener('keydown',e=>{
+ if(e.repeat&&e.key==='Enter'){e.preventDefault();return}
+ if(e.key==='Escape'){e.preventDefault();if(state==='result'||state==='cancelled')reset();else cancel()}
+ if(e.key==='Enter'&&e.target===document.body&&state==='ready'){e.preventDefault();start()}
+})
+reset()
+</script>
+</html>

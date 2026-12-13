@@ -41,6 +41,11 @@
 #include <QSet>
 #include <QTimer>
 #include <QWidget>
+#ifdef Q_OS_MACOS
+#include <QUuid>
+#include <poll.h>
+#include <unistd.h>
+#endif
 
 #include <algorithm>
 #include <atomic>
@@ -55,7 +60,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 18;
+constexpr int kSchemaVersion = 20;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -88,6 +93,7 @@ struct ProbeOptions {
     bool automatic = false;
     bool adaptive = false;
     bool anchors = false;
+    bool chromeVisible = false;
     bool safariExperiment = false;
     bool restartAtTop = false;
     int level = 0;
@@ -344,8 +350,55 @@ struct RepeatOutcome {
     std::optional<qint64> strictSettleMs;
 };
 
-ScrollAreaSnapshot probeSnapshot(const ScrollArea& area, const ProbeOptions& options)
+// Private pipe to the test controller. Never read a page title, URL or
+// arbitrary file as endpoint evidence. Bound both the wait and reply size.
+QJsonObject readChromeGeometry()
 {
+#ifdef Q_OS_MACOS
+    const auto request = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    err() << "chrome-geometry " << request << Qt::endl;
+    QElapsedTimer elapsed;
+    elapsed.start();
+    constexpr int timeoutMs = 500;
+    QByteArray line;
+    while (line.size() < 2048) {
+        const auto remaining = timeoutMs - elapsed.elapsed();
+        pollfd input{STDIN_FILENO, POLLIN, 0};
+        if (remaining <= 0 || poll(&input, 1, int(remaining)) != 1 || !(input.revents & POLLIN)) break;
+        char byte;
+        if (read(STDIN_FILENO, &byte, 1) != 1) break;
+        if (byte == '\n') {
+            const auto reply = QJsonDocument::fromJson(line).object();
+            if (reply.value("request") == request) return reply;
+            break;
+        }
+        line.append(byte);
+    }
+#endif
+    return {};
+}
+
+ScrollAreaSnapshot probeSnapshot(const ScrollArea& area, const ProbeOptions& options,
+                                 const ScrollAreaSnapshot* previous = nullptr)
+{
+    if (options.chromeVisible && options.automatic) {
+        const auto sample = readChromeGeometry();
+        auto snapshot = area.snapshot();
+        // A single AX enumeration can straddle a compositor update. Retry
+        // once only for a torn row sequence on the same advancing document.
+        if (previous && sample.value("document") == previous->diagnostics.value("chromeDocument")
+            && sample.value("top").toDouble() > previous->position.offset.value_or(0)
+            && snapshot.bounds == previous->bounds
+            && snapshot.diagnostics.value("anchorItemCount") == previous->diagnostics.value("anchorItemCount")
+            && !snapshot.diagnostics.value("anchorFrames").toArray().isEmpty()
+            && !visibleChromeCandidate(snapshot, previous).diagnostics.value("anchorsReady").toBool()) {
+            QThread::msleep(50);
+            if (readChromeGeometry() != sample) return {};
+            snapshot = area.snapshot();
+        }
+        return chromeDocumentCandidate(snapshot, previous, sample);
+    }
+    if (options.chromeVisible) return visibleChromeCandidate(area.snapshot(), previous);
     if (options.anchors) return structuralCandidate(area.snapshot());
     return options.safariExperiment ? safariCandidate(area.snapshot()) : area.snapshot();
 }
@@ -460,7 +513,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     QImage settledFrame = detector.lastFrame();
     auto visual = estimateVerticalShiftByBands(start.image, settledFrame, {}, hashInset);
     auto contentShift = estimateContentShift(visual);
-    ScrollAreaSnapshot after = probeSnapshot(area, options);
+    ScrollAreaSnapshot after = probeSnapshot(area, options, &before);
     json.insert(QStringLiteral("afterAtVisualSettle"), toJson(after.position));
     // A provider can report a stale offset while the page is visually stable.
     // If a late repaint arrives, confirm a fresh strict settle without sending
@@ -507,7 +560,7 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
                 outcome.content.error = QStringLiteral("cancelled");
                 return outcome;
             }
-            after = probeSnapshot(area, options);
+            after = probeSnapshot(area, options, &before);
             positionSamples.append(QJsonObject{
                 {QStringLiteral("elapsedMs"), sinceDispatchMs() - syncStartedMs},
                 {QStringLiteral("position"), toJson(after.position)}});
@@ -547,7 +600,9 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
     if (options.anchors) {
         json.insert("anchorFramesBefore", before.diagnostics.value("anchorFrames"));
         json.insert("anchorFramesAfter", after.diagnostics.value("anchorFrames"));
-        const auto conflict = anchorConflict(before, after, contentShift, start.scale);
+        const auto conflict = after.diagnostics.value("chromeGeometryRejected").toBool()
+            ? QStringLiteral("chrome_geometry_unverified")
+            : anchorConflict(before, after, contentShift, start.scale);
         if (outcome.targetConflict.isEmpty()) outcome.targetConflict = conflict;
         if (outcome.targetConflict.isEmpty() && syncOutcome != "within_search_window")
             outcome.targetConflict = QStringLiteral("anchor_sync_failed");
@@ -595,7 +650,8 @@ RepeatOutcome runRepeat(int index, const ScrollArea& area, ScrollInjector& injec
         if (contentShift.status == ShiftEstimate::Status::Found) {
             json.insert(QStringLiteral("apiShiftErrorPx"), apiShift - contentShift.shift);
         }
-        json.insert(QStringLiteral("expectedShiftSource"), options.safariExperiment
+        json.insert(QStringLiteral("expectedShiftSource"), options.chromeVisible
+            ? QStringLiteral("experimental_visible_blocks") : options.safariExperiment
             ? QStringLiteral("experimental_web_origin")
             : before.position.sources.contains("experimental.AXBoundsForRange")
                 ? QStringLiteral("experimental_character_origin") : QStringLiteral("platform_offset"));
@@ -759,7 +815,10 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
     double anchorScale = 0;
     int anchorTravel = 0;
     if (options.anchors) phase.insert("structuralAnchors", true);
-    AutoScrollSession automatic(options.safariExperiment);
+    if (options.chromeVisible) phase.insert("chromeVisible", true);
+    const bool chromeDocument = options.chromeVisible && options.automatic;
+    if (chromeDocument) phase.insert("chromeGeometry", "test_controller");
+    AutoScrollSession automatic(options.safariExperiment, chromeDocument);
     std::optional<int> overlayLimit;
     if (options.safariExperiment) phase.insert("safariExperiment", true);
     std::vector<int> contentShifts;
@@ -778,7 +837,7 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
         : QJsonValue());
     const bool towardBottom = options.method == ScrollMethod::PatternSetPercent || options.amount >= 0;
     for (int index = 0; index < options.repeats && !cancelled(); ++index) {
-        const ScrollAreaSnapshot before = probeSnapshot(area, options);
+        const ScrollAreaSnapshot before = probeSnapshot(area, options, lastAnchor ? &*lastAnchor : nullptr);
         if (restartFrom && index == 0 && !sameRestartDocument(*restartFrom, before)) {
             session.finish(attempt, false);
             phase.insert("contentExport", QJsonObject{{"status", "rejected"}, {"complete", false},
@@ -790,7 +849,12 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
             || (lastAnchor && (lastAnchor->bounds != before.bounds
                 || lastAnchor->diagnostics.value("anchorFrames") != before.diagnostics.value("anchorFrames")
                 || lastAnchor->position.offset != before.position.offset)))) {
-            const auto reason = lastAnchor ? QStringLiteral("anchor_discontinuity") : QStringLiteral("anchors_unavailable");
+            QString reason = lastAnchor ? QStringLiteral("anchor_discontinuity") : QStringLiteral("anchors_unavailable");
+            if (before.diagnostics.value("chromeGeometryRejected").toBool())
+                reason = QStringLiteral("chrome_geometry_unverified");
+            if (!lastAnchor && options.chromeVisible && before.diagnostics.value("bundleIdentifier") == "com.google.Chrome"
+                && before.diagnostics.value("anchorItemCount").toInteger() == 0)
+                reason = QStringLiteral("chrome_tree_unavailable");
             phase.insert("stoppedOnTargetConflict", index);
             phase.insert("reason", reason);
             if (!options.contentOutput.isEmpty()) {
@@ -834,7 +898,15 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
             ShiftEstimate total;
             total.status = ShiftEstimate::Status::Found;
             total.shift = anchorTravel;
-            if (anchorScale != outcome.scale || !anchorConflict(*firstAnchor, outcome.after, total, anchorScale).isEmpty()) {
+            // Visible sets rotate. Each link already proved the same AX
+            // displacement for every shared block. Check accumulated travel
+            // independently, even after the initial blocks left the viewport.
+            const bool drift = options.chromeVisible
+                ? !firstAnchor->position.offset || !outcome.after.position.offset
+                    || std::abs((*outcome.after.position.offset - *firstAnchor->position.offset)
+                                * anchorScale - anchorTravel) > 0.5
+                : !anchorConflict(*firstAnchor, outcome.after, total, anchorScale).isEmpty();
+            if (anchorScale != outcome.scale || drift) {
                 outcome.targetConflict = QStringLiteral("anchor_accumulated_drift");
                 outcome.json.insert("targetConflict", outcome.targetConflict);
                 outcome.content = {std::nullopt, outcome.targetConflict, false};
@@ -877,7 +949,7 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
         const auto verifySegmentEnd = [&](const ScrollContentResult& assembled) {
             if (!lastAnchor || cancelled()) return false;
             const auto last = captureArea(lastAnchor->bounds);
-            const auto end = probeSnapshot(area, options);
+            const auto end = probeSnapshot(area, options, &*lastAnchor);
             if (last.image.isNull() || last.scale != anchorScale || end.bounds != lastAnchor->bounds
                 || !end.diagnostics.value("anchorsReady").toBool()
                 || end.diagnostics.value("anchorFrames") != lastAnchor->diagnostics.value("anchorFrames"))
@@ -889,7 +961,7 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
             return !actual.isNull() && actual == assembled.image.copy(body.translated(0, anchorTravel));
         };
         QJsonObject content = options.automatic
-            ? automatic.finish(options.contentOutput, cancelled, [&] { return probeSnapshot(area, options); },
+            ? automatic.finish(options.contentOutput, cancelled, [&] { return probeSnapshot(area, options, lastAnchor ? &*lastAnchor : nullptr); },
                                [](const QRect& bounds) { return captureArea(bounds).image; }, commit)
             : contentSession.finish(options.contentOutput, cancelled(), commit, verifySegmentEnd, cancelled);
         if (content.value(QStringLiteral("status")).toString() == QLatin1String("exported")) {
@@ -1067,6 +1139,7 @@ int runMeasure(const ProbeOptions& options)
     locateOptions.maxAttempts = options.attempts;
     locateOptions.verifyWebDocument = options.restartAtTop;
     locateOptions.trackStructureAnchors = options.anchors;
+    locateOptions.trackVisibleChromeRows = options.chromeVisible;
     LocateResult located = locator->locateAt(cursor, locateOptions);
     record.insert(QStringLiteral("locate"), locateToJson(located));
 
@@ -1330,6 +1403,10 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption chromeGeometry(QStringLiteral("chrome-geometry"),
+        QStringLiteral("Controlled Chrome test only. Require live root geometry on stdin with --auto-capture."));
+    const QCommandLineOption chromeVisible(QStringLiteral("chrome-visible"),
+        QStringLiteral("Chrome experiment: track overlapping visible blocks for fixed-repeat segments."));
     const QCommandLineOption anchors(QStringLiteral("ax-anchors"),
         QStringLiteral("Require three stable Finder rows or Chrome character ranges."));
     const QCommandLineOption adaptive(QStringLiteral("adaptive-step"),
@@ -1371,7 +1448,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({anchors, restartAtTop, adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({chromeGeometry, chromeVisible, anchors, restartAtTop, adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1412,7 +1489,22 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
             return std::nullopt;
         }
     }
-    options.anchors = parser.isSet(anchors);
+    options.chromeVisible = parser.isSet(chromeVisible);
+    if (options.chromeVisible && (parser.isSet(automatic) || parser.isSet(anchors)
+        || parser.isSet(safariExperiment) || !options.measure || options.level != 0
+        || !methodNames.contains(QStringLiteral("wheel-pixels-continuous")))) {
+        err() << "--chrome-visible requires macOS measure at level 0 without other capture strategies\n";
+        return std::nullopt;
+    }
+    if (parser.isSet(chromeGeometry)) {
+        if (!parser.isSet(automatic) || parser.isSet(anchors) || parser.isSet(safariExperiment)
+            || options.level != 0) {
+            err() << "--chrome-geometry requires standalone level 0 --auto-capture\n";
+            return std::nullopt;
+        }
+        options.chromeVisible = true;
+    }
+    options.anchors = parser.isSet(anchors) || options.chromeVisible;
     if (options.anchors && (!options.measure || parser.isSet(safariExperiment)
         || !methodNames.contains(QStringLiteral("wheel-pixels-continuous")))) {
         err() << "--ax-anchors requires macOS measure without --safari-experiment\n";
@@ -1433,21 +1525,21 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
         err() << "--safari-experiment requires --auto-capture\n";
         return std::nullopt;
     }
+    if (!options.output.isEmpty() && !options.contentOutput.isEmpty()
+        && QFileInfo(options.output).absoluteFilePath() == QFileInfo(options.contentOutput).absoluteFilePath()) {
+        err() << "PNG and JSON destinations must be separate\n";
+        return std::nullopt;
+    }
+    if (!options.framesDirectory.isEmpty() && QFileInfo::exists(options.framesDirectory)
+        && !QFileInfo(options.framesDirectory).isDir()) {
+        err() << "--frames-dir must name a directory\n";
+        return std::nullopt;
+    }
     if (parser.isSet(automatic)) {
         if (!options.measure || options.contentOutput.isEmpty() || options.method || parser.isSet(amount)
             || parser.isSet(percent) || options.postToProcess || !options.axBoost.isEmpty()
             || !methodNames.contains(QStringLiteral("wheel-pixels-continuous"))) {
             err() << "--auto-capture requires macOS measure --content-output and selects its own input method and amount\n";
-            return std::nullopt;
-        }
-        if (!options.output.isEmpty()
-            && QFileInfo(options.output).absoluteFilePath() == QFileInfo(options.contentOutput).absoluteFilePath()) {
-            err() << "--auto-capture requires separate PNG and JSON destinations\n";
-            return std::nullopt;
-        }
-        if (!options.framesDirectory.isEmpty() && QFileInfo::exists(options.framesDirectory)
-            && !QFileInfo(options.framesDirectory).isDir()) {
-            err() << "--frames-dir must name a directory\n";
             return std::nullopt;
         }
         options.automatic = true;

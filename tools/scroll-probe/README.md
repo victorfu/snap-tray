@@ -7,6 +7,8 @@ programmatic scrolling against lossless captures. It is not part of the product:
 `RowHashShiftEstimator`, `ScrollContentAssembler`) that a future long-screenshot feature would use. The product feature stays
 off (`PlatformCapabilities::supportsScrollCapture`).
 
+Keep results and release decisions in the [scrolling capture acceptance record](../../docs/developer/validation/scroll-capture.md).
+
 ## Build
 
 The probe is a separate target, defined when `BUILD_TESTING` is on (the default). The build scripts
@@ -455,7 +457,74 @@ body and anchor positions are rechecked before the atomic write.
 
 The Chrome experiment was verified on an isolated renderer-accessible
 test profile, not an ordinary browser session. See the
-[phase 10 measurements](../../docs/developer/validation/scroll-probe-macos-phase10.md).
+[Chrome measurements](../../docs/developer/validation/scroll-capture.md#character-anchors-and-accessibility).
+
+### Chrome visible-block experiment (macOS, segments only)
+
+```bash
+build/bin/SnapTrayScrollProbe measure --chrome-visible --delay 3 \
+    --scroll wheel-pixels-continuous --amount 128 --repeats 5 \
+    --content-output visible.png --output visible.jsonl
+```
+
+Use this alternative when Chrome exposes paragraph boxes but returns empty
+character ranges. Do not combine it with `--ax-anchors`, `--auto-capture`
+or the Safari experiment. It does not change browser settings. Only a
+single level is eligible. If a new tab exposes an empty tree, the probe
+retries lookup within the requested attempt budget and returns
+`chrome_tree_unavailable` before sending input if the tree stays empty.
+A later explicit measurement may work once Chrome exposes the tree.
+
+The native reader retains the ordered identities of up to 256 direct
+AXWebArea children. Every sample must have the same sequence. The probe
+tracks fully visible, non-overlapping groups or static text. At least three
+shared blocks spanning half the viewport must retain their widths, heights
+and horizontal positions and agree exactly on vertical travel. The next
+measurement uses the last confirmed frame as its reference. Image motion
+is checked both per pair and cumulatively to half a physical pixel.
+A change of target, missing overlap, disagreement or unsafe crop prevents
+output. No paragraph text is recorded by the AX reader.
+
+The resulting coordinate is local to this segment. The browser supplies
+neither a verified page height nor endpoints. The output always reports
+`scope=segment` and `complete=false`. In particular, a page title used as
+an external test reference is never an input to the probe. The initial
+macOS tests used a local 85-paragraph fixture in isolated Chrome profiles
+without forced renderer accessibility. Fresh launches still failed initial
+tree lookup. Successful retries followed an external focus and hit check.
+There is no general website compatibility claim.
+
+### Controlled Chrome document geometry (macOS, research only)
+
+With Node and Playwright available to the script, use a **trusted local HTML
+fixture** and a fresh output stem. The controller launches the installed
+Chrome in a disposable profile and closes it afterwards. Keep the fixture
+foreground and put the pointer over its text during the five-second delay.
+Use a test desktop with screen capture and Accessibility permission.
+The controller writes raw frames and a PNG in the working directory.
+
+```bash
+node tools/scroll-probe/chrome-fixture.cjs build/scroll-release/SnapTrayScrollProbe \
+    /path/to/verified.html full > full.json
+```
+
+The controller invokes `measure --delay 5 --attempts 6 --chrome-geometry
+--auto-capture --adaptive-step --interval 0 --frames-dir full --content-output full.png`.
+The probe sends a fresh request ID on stderr and expects a matching,
+newline-delimited JSON reply on stdin within 500 ms. The controller is
+trusted test instrumentation. The ID correlates replies and provides no
+authentication. Never pipe arbitrary web content into this mode.
+
+The root scroller supplies an absolute coordinate. Its fraction is derived
+from that same measurement. Independent evidence comes from native AX block
+identities, first and last visible blocks, and lossless before/after images.
+The controller checks focus, visibility, horizontal overflow and viewport
+scale, and invalidates navigation. Missing or contradictory evidence blocks
+publication. The probe requires the same document, PID, window, viewport,
+height and scale through the final read. A successful `complete` describes
+verified travel and content within the retained crop. Inspect the margins
+separately under the [acceptance rules](../../docs/developer/validation/scroll-capture.md#acceptance-rules).
+This test supplies no endpoint data for an ordinary existing Chrome tab.
 
 ### Capture lifecycle
 
@@ -471,7 +540,7 @@ withdraw a committed file or suppress the success record.
 Finder list detection checks a full-width fixed column header against the
 scrollbar track and excludes it from the selected viewport. A hit inside
 the header or conflicting header geometry is rejected. See the
-[controlled acceptance matrix](../../docs/developer/validation/scroll-probe-macos-phase9.md).
+[controlled acceptance matrix](../../docs/developer/validation/scroll-capture.md#controlled-matrix).
 
 ### Schema history
 
@@ -494,6 +563,8 @@ the header or conflicting header geometry is rejected. See the
 | 16 | Adds opt-in Safari restart records and geometry-only text anchor observations. |
 | 17 | Finder list diagnostics retain `outerScrollFrame` and `fixedHeaderFrame` when a header is available. |
 | 18 | Opt-in `structuralAnchors`, `anchorFramesBefore` and `anchorFramesAfter`, with partial output explicitly marked for fixed-repeat anchored segments. |
+| 19 | Adds `--chrome-visible`, indexed AX block geometry and the `experimental_visible_blocks` segment prior. |
+| 20 | Adds controlled `--chrome-geometry`, `scroll.chromeGeometry=test_controller` and `experimental.chromeRootScroller`. |
 
 ## Record fields
 
@@ -519,7 +590,7 @@ the header or conflicting header geometry is rejected. See the
   `hashHorizontalInsetPx` is the perimeter excluded from row matching, and `frames` holds the saved
   PNG paths when `--frames-dir` is set.
   Each shift result also has the searched range (`searchLowPx`..`searchHighPx`) and the runner-up shift
-  with its votes. `expectedShiftSource` is `platform_offset`, `experimental_web_origin`, `experimental_character_origin` or `none` (with `expectedShiftMissing`);
+  with its votes. `expectedShiftSource` is `platform_offset`, `experimental_web_origin`, `experimental_character_origin`, `experimental_visible_blocks` or `none` (with `expectedShiftMissing`);
   the prior never comes from earlier repeats. A timed-out settle has a `timeoutReason`:
   `no_scroll_motion_minor_changes_only`, `minor_changes_persisted_after_motion` or
   `content_kept_changing`. An unchanged area alone does not mean the end was reached; read it together

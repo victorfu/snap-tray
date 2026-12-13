@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QJsonArray>
+#include <QMap>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageWriter>
@@ -163,6 +164,124 @@ static QVector<QRectF> anchorBoxes(const ScrollAreaSnapshot& area)
     return boxes;
 }
 
+// A visible paragraph is useful only while it is completely inside the
+// same viewport. Native sampling verifies the retained AX object sequence.
+static QMap<int, QRectF> visibleBlocks(const ScrollAreaSnapshot& area)
+{
+    const auto& d = area.diagnostics;
+    const auto count = d.value("anchorItemCount").toInteger();
+    if (d.value("anchorKind") != "chrome_visible" || d.value("bundleIdentifier") != "com.google.Chrome"
+        || d.value("contentsRole") != "AXWebArea" || area.level != 0 || area.availableLevels != 1
+        || area.bounds.isEmpty() || count < 3) return {};
+    const QRectF viewport(area.bounds);
+    QMap<int, QRectF> result;
+    for (const auto& entry : d.value("anchorFrames").toArray()) {
+        const auto box = entry.toObject();
+        const int index = box.value("index").toInt(-1);
+        const QRectF rect(box.value("x").toDouble(), box.value("y").toDouble(),
+                          box.value("width").toDouble(), box.value("height").toDouble());
+        if (index < 0 || index >= count || !box.value("x").isDouble() || !box.value("y").isDouble()
+            || !rect.isValid() || !viewport.contains(rect) || rect.top() <= viewport.top()
+            || rect.bottom() >= viewport.bottom()
+            || (!result.isEmpty() && (index <= result.lastKey() || rect.top() < result.last().bottom())))
+            return {};
+        result.insert(index, rect);
+    }
+    if (result.size() < 3 || result.last().top() - result.first().top() < viewport.height() / 2) return {};
+    return result;
+}
+
+static std::optional<double> visibleBlockShift(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after)
+{
+    if (before.processId != after.processId || before.bounds != after.bounds
+        || before.diagnostics.value("anchorItemCount") != after.diagnostics.value("anchorItemCount")) return {};
+    const auto first = visibleBlocks(before);
+    const auto last = visibleBlocks(after);
+    int matches = 0;
+    double shift = 0;
+    double firstY = 0;
+    double lastY = 0;
+    for (auto it = first.cbegin(); it != first.cend(); ++it) {
+        const auto next = last.constFind(it.key());
+        if (next == last.cend()) continue;
+        const double delta = it->top() - next->top();
+        if (it->size() != next->size() || it->x() != next->x() || (matches && delta != shift)) return {};
+        if (!matches) firstY = it->top();
+        lastY = it->top();
+        shift = delta;
+        ++matches;
+    }
+    if (matches < 3 || lastY - firstY < before.bounds.height() / 2.0) return {};
+    return shift;
+}
+
+ScrollAreaSnapshot visibleChromeCandidate(ScrollAreaSnapshot area, const ScrollAreaSnapshot* previous)
+{
+    const auto blocks = visibleBlocks(area);
+    if (blocks.isEmpty() || area.position.offset || area.position.contentHeight || area.position.fraction)
+        return area;
+    // Only AX geometry contributes to this segment-local coordinate.
+    // Never use a requested wheel amount or an image estimate to fill gaps.
+    if (previous) {
+        const auto delta = visibleBlockShift(*previous, area);
+        if (!delta || !previous->position.offset || !previous->diagnostics.value("anchorsReady").toBool())
+            return area;
+        area.position.offset = *previous->position.offset + *delta;
+    } else {
+        area.position.offset = area.bounds.top() - blocks.first().top();
+    }
+    area.position.sources << QStringLiteral("experimental.visibleChromeBlocks");
+    area.diagnostics.insert("anchorsReady", true);
+    return area;
+}
+
+// A trusted test controller observes the root scroller independently of AX.
+// Only the first sample can establish an origin. Later samples must agree
+// exactly with the displacement of the retained AX blocks.
+ScrollAreaSnapshot chromeDocumentCandidate(ScrollAreaSnapshot area, const ScrollAreaSnapshot* previous,
+                                           const QJsonObject& sample)
+{
+    auto candidate = visibleChromeCandidate(area, previous);
+    const auto blocks = visibleBlocks(candidate);
+    const int height = sample.value("height").toInt(-1);
+    const int range = height - area.bounds.height();
+    const double y = sample.value("top").toDouble(-1);
+    const auto document = sample.value("document").toString();
+    const auto window = area.diagnostics.value("windowBounds").toObject();
+    if (!candidate.diagnostics.value("anchorsReady").toBool() || blocks.isEmpty()
+        || !sample.value("active").toBool() || document.isEmpty()
+        || sample.value("pid").toInteger(-1) != area.processId
+        || window.isEmpty() || sample.value("window").toObject() != window
+        || sample.value("width").toInt() != area.bounds.width()
+        || sample.value("view").toInt() != area.bounds.height()
+        || sample.value("scale").toDouble() <= 0 || range <= 0 || !std::isfinite(y) || y < 0 || y > range
+        || (y == 0 && blocks.firstKey() != 0)
+        || (previous && (previous->diagnostics.value("chromeDocument") != document
+            || previous->diagnostics.value("chromeScale") != sample.value("scale")
+            || previous->position.contentHeight != height))) {
+        area.diagnostics.insert("chromeGeometryRejected", true);
+        return area;
+    }
+    if (previous && candidate.position.offset != y) {
+        // AX may lag the compositor. Keep only the AX coordinate so the
+        // existing bounded sync loop can re-read both providers and pixels.
+        candidate.diagnostics.insert("anchorsReady", false);
+        return candidate;
+    }
+    if (y == range && blocks.lastKey() != area.diagnostics.value("anchorItemCount").toInt() - 1)
+        return area;
+    candidate.diagnostics.insert("chromeDocument", document);
+    candidate.diagnostics.insert("chromeScale", sample.value("scale"));
+    auto& pos = candidate.position;
+    pos.sources << QStringLiteral("experimental.chromeRootScroller");
+    pos.offset = y;
+    pos.contentHeight = height;
+    pos.fraction = y / range;
+    pos.atTop = y == 0;
+    pos.atBottom = y == range;
+    return candidate;
+}
+
 ScrollAreaSnapshot structuralCandidate(ScrollAreaSnapshot area)
 {
     const auto boxes = anchorBoxes(area);
@@ -184,6 +303,17 @@ ScrollAreaSnapshot structuralCandidate(ScrollAreaSnapshot area)
 QString anchorConflict(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after,
                        const ShiftEstimate& visual, double scale)
 {
+    if (before.diagnostics.value("anchorKind") == "chrome_visible") {
+        const auto delta = visibleBlockShift(before, after);
+        if (!delta || !before.position.offset || !after.position.offset
+            || !before.diagnostics.value("anchorsReady").toBool() || !after.diagnostics.value("anchorsReady").toBool()
+            || !std::isfinite(scale) || scale <= 0 || visual.status != ShiftEstimate::Status::Found)
+            return QStringLiteral("anchor_evidence_missing");
+        if (*before.position.offset + *delta != *after.position.offset
+            || std::abs(*delta * scale - visual.shift) > 0.5)
+            return QStringLiteral("anchor_motion_disagrees");
+        return {};
+    }
     const auto first = anchorBoxes(before);
     const auto last = anchorBoxes(after);
     if (first.isEmpty() || last.isEmpty() || !before.position.offset || !after.position.offset
@@ -352,6 +482,17 @@ QString AutoScrollSession::checkTarget(const ScrollAreaSnapshot& area) const
         || area.level != m_start.level || area.role != m_start.role
         || area.diagnostics.value("contentsRole") != m_start.diagnostics.value("contentsRole"))
         return QStringLiteral("target_changed");
+    if (m_chrome) {
+        if (!area.diagnostics.value("anchorsReady").toBool()
+            || area.diagnostics.value("chromeDocument").toString().isEmpty()
+            || area.diagnostics.value("chromeDocument") != m_start.diagnostics.value("chromeDocument")
+            || !pos.sources.contains("experimental.visibleChromeBlocks")
+            || !pos.sources.contains("experimental.chromeRootScroller")
+            || pos.contentHeight != m_start.position.contentHeight
+            || !pos.offset || !pos.contentHeight || !pos.fraction || !pos.atTop || !pos.atBottom)
+            return QStringLiteral("chrome_geometry_unverified");
+        return {};
+    }
     if (!pos.sources.contains(m_safari ? kWebOrigin : QStringLiteral("AXContents"))
         || !pos.sources.contains(QStringLiteral("AXVerticalScrollBar.AXValue"))
         || !pos.offset || !pos.fraction || !pos.contentHeight || !pos.atTop || !pos.atBottom
@@ -369,7 +510,7 @@ int AutoScrollSession::nextAmount(const ScrollAreaSnapshot& before, bool adaptiv
     m_error = checkTarget(before);
     if (!m_error.isEmpty()) return 0;
     const auto& pos = before.position;
-    if (!m_stream.count() && before.diagnostics.value("anchorsReady").toBool()) {
+    if (!m_chrome && !m_stream.count() && before.diagnostics.value("anchorsReady").toBool()) {
         const auto rows = anchorBoxes(before);
         if (rows.isEmpty() || !QRectF(before.bounds).contains(rows.first())) {
             m_error = QStringLiteral("anchor_endpoint_unverified");
@@ -467,6 +608,10 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
         m_error = QStringLiteral("geometry_changed");
         return;
     }
+    if (m_chrome && after.diagnostics.value("chromeScale").toDouble() != scale) {
+        m_error = QStringLiteral("chrome_scale_changed");
+        return;
+    }
     if (m_safari) {
         ShiftEstimate measured;
         measured.status = ShiftEstimate::Status::Found;
@@ -476,6 +621,8 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
             m_error = QStringLiteral("web_position_unverified");
             return;
         }
+    }
+    if (m_safari || m_chrome) {
         const QRect columns = movingWebColumns(pair);
         if (columns.isEmpty()) {
             m_error = QStringLiteral("web_motion_unverified");
@@ -484,7 +631,7 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
         m_webMovingColumns |= columns;
     }
     const auto& pos = after.position;
-    if (m_start.diagnostics.value("anchorsReady").toBool()) {
+    if (!m_chrome && m_start.diagnostics.value("anchorsReady").toBool()) {
         const auto rows = anchorBoxes(after);
         if (rows.isEmpty() || (*pos.atBottom && !QRectF(after.bounds).contains(rows.last()))) {
             m_error = QStringLiteral("anchor_endpoint_unverified");
@@ -511,7 +658,7 @@ void AutoScrollSession::accept(const ContentRepeat& repeat, const ScrollAreaSnap
     m_error = m_stream.add(pair);
     if (!m_error.isEmpty()) return;
     m_shift += pair.shift;
-    if (m_safari && !m_stream.mayCoverColumns(m_webMovingColumns.left(), m_webMovingColumns.right())) {
+    if ((m_safari || m_chrome) && !m_stream.mayCoverColumns(m_webMovingColumns.left(), m_webMovingColumns.right())) {
         m_error = QStringLiteral("web_content_outside_crop");
         return;
     }
@@ -537,7 +684,7 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     if (!m_bottom) return reject(QStringLiteral("repeat_limit_before_bottom"));
     const auto assembled = m_stream.finish(cancelled);
     if (!assembled.ok()) return reject(assembled.error);
-    if (m_safari && (m_webMovingColumns.left() < assembled.contentRect.left()
+    if ((m_safari || m_chrome) && (m_webMovingColumns.left() < assembled.contentRect.left()
                      || m_webMovingColumns.right() > assembled.contentRect.right()))
         return reject(QStringLiteral("web_content_outside_crop"));
     if (cancelled()) return reject(QStringLiteral("interrupted"));
@@ -546,6 +693,11 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     const auto last = capture(m_last.bounds);
     QRect body = assembled.contentRect;
     body.setBottom(assembled.image.height() - int(m_shift) - 1);
+    if (m_chrome) {
+        const auto blocks = visibleBlocks(m_last);
+        if (blocks.isEmpty() || (blocks.last().bottom() - m_last.bounds.y()) * m_scale > body.bottom() + 1)
+            return reject(QStringLiteral("chrome_endpoint_cropped"));
+    }
     const auto actual = last.copy(body).convertToFormat(QImage::Format_ARGB32);
     const auto expected = assembled.image.copy(body.translated(0, int(m_shift)));
     if (last.size() != QSize(qRound(m_last.bounds.width() * m_scale), qRound(m_last.bounds.height() * m_scale))
