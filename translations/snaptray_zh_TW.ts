@@ -1280,6 +1280,14 @@ File size: %3</source>
 <context>
     <name>MainApplication</name>
     <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>取消長截圖</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>長截圖（Debug）</translation>
+    </message>
+    <message>
         <location filename="../src/MainApplication.cpp" line="1345" />
         <location filename="../src/MainApplication.cpp" line="1383" />
         <source>Finish or close the current recording first.</source>
@@ -7551,6 +7559,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::HotkeyManager</name>
+    <message>
+        <source>Select an area and scroll down manually</source>
+        <translation>框選區域後手動向下捲動</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>長截圖（Debug）</translation>
+    </message>
     <message>
         <source>Bring the recording control bar back into view</source>
         <translation>讓錄影控制列重新出現在畫面上</translation>

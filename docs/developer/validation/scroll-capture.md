@@ -1,10 +1,10 @@
 # Scrolling capture acceptance
 
-**Decision: use the [offline QML viewer](#offline-qml-review) for interaction review. Keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: allow [manual segments in the macOS Debug app](#macos-debug-application) only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
-This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The product has no enabled scrolling capture entry point. Earlier recording-based Longshot plans are separate.
+This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
 ## Current scope
 
@@ -16,7 +16,95 @@ This is the single acceptance record for the native scrolling screenshot experim
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
 | Other applications | Partial detection and motion evidence only | No qualified support matrix |
 
-**Next decision.** Validate the [manual-first design](../../superpowers/specs/2026-12-12-scrolling-capture-design.md) without browser integration. The next native experiment needs real selection geometry, focus, overlay exclusion, timing, cancellation and independent frames. Keep browser probes separate. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+**Next decision.** Test more applications, display scales, focus transitions,
+sticky and moving content, input speed and memory limits. Resolve the
+cross-source pixel differences before changing the product capability.
+Keep the historical browser probes separate from the manual desktop path.
+
+## macOS Debug application
+
+**2026-12-13, working tree on `12e6f6c3`.** The Debug build of SnapTray
+now includes manual scrolling capture without a browser extension. This
+is a segment experiment. It never claims a document boundary or sends
+scroll events. The visible-window requirement and exact overlap checks
+apply to the entire selection.
+
+```bash
+./scripts/build.sh
+open build/bin/SnapTray-Debug.app
+```
+
+Quit any older Debug instance before reopening it. In the tray, select
+**Scrolling Capture (Debug)** or **長截圖（Debug）**. The optional action in
+Settings → Hotkeys → Capture is unassigned by default. macOS screen
+recording permission is required. Start over the screen with the target.
+
+1. Drag inside one visible application window, at least 96 × 96 logical
+   points. Exclude fixed headers, scrollbars, moving controls and sidebars.
+   Leave room for the 490 × 100 pt toolbar or its 490 × 64 pt compact
+   variant. If no position is safe, reselect a smaller area.
+2. Click **開始** and wait for the stable first frame. Scroll downward by
+   less than half the selection height each time, pausing for the height
+   to update. Keep the pointer on blank space within the scrollable
+   document if possible. Use Cancel, the tray action or the session
+   Escape shortcut if available to discard the session.
+3. After at least one accepted step, click **完成**. On failure, reselect
+   or cancel. On success, inspect the preview, overview and zoom, then
+   explicitly copy, save or pin the segment. Save uses existing screenshot
+   settings. The source stays where the user stopped.
+
+The picker is removed before sampling. The non-activating toolbar is
+outside the crop. The reader checks screen bounds, scale, permission,
+front-to-back coverage, PID, window ID and window bounds around each
+desktop read. It cannot establish tab or document identity inside a
+window. Sampling uses an 80 ms timer, 150 ms strict stability and an
+1800 ms changing-frame timeout. These settings do not establish a
+measured strict p95. The worker requires a unique downward shift, exact
+full-width overlap and bounded lossless replay, at most 128 pairs.
+The last viewport is rechecked before and after assembly. A successful
+result commits in memory. The offline viewer remains separate.
+
+### Live evidence
+
+macOS 27.2.1, Qt 6.12.1, Chrome Stable 158 in a disposable profile, 2×.
+Qt Test initialized the real MainApplication and triggered its tray
+QAction, dragged the native picker and clicked the QML controls. A
+Playwright driver waited for each ready marker before one 128 pt wheel
+event in the browser. The chosen desktop rectangle was (180, 240),
+850 × 400 pt. Ten measured shifts of 256 physical pixels each (SD 0)
+produced a 1700 × 3360 segment. No extension, browser screenshot or
+DOM coordinate was used by the application. Success required a PNG
+save/reload matching the memory image and a pin window. Copy was tested
+separately on the isolated offscreen Qt clipboard.
+
+| Target | Observed result |
+|---|---|
+| Controlled article | Both final runs matched every pixel of the corresponding area of five independent phase 10 references. Identical PNG SHA-256. |
+| W3C Cool URIs | Two exports had identical bytes. 2,802 pixels differed from the browser reference, confined to its colored header artwork. |
+| Debian introduction | Pointer over content stopped at step four. Moving the pointer to a blank edge allowed both retries to finish. 68,512 pixels differed from the browser reference. |
+
+Desktop PNGs carry the display profile. Color conversion did not eliminate
+the public-page differences. Neither public page counts as a full pixel
+acceptance pass. An earlier run read the target too soon after hiding the
+picker. Two runs with a narrower toolbar margin and native shadow failed
+the first step. Disabling that shadow at the same margin restored the
+two exact fixture runs. No overlap pixels were exempted.
+
+Local-only evidence lives under `build/mac265/live/`. `solid1/`, `solid2/`,
+`w3/`, `w3-margin/` and `debian-margin/` hold segment and UI snapshots.
+The comparison uses the independent reference crop at x=60, y=58 for
+the article and x=60, y=74 for the browser samples. See `pixels.log`
+in each solid directory and `public-pixels.log`. The opt-in
+`App_MainApplicationTrayMenu scrollCaptureLive` test requires
+`SNAPTRAY_SCROLL_TEST_PID` for a controlled external source covering that
+rectangle. Set `SNAPTRAY_SCROLL_TEST_EVIDENCE` only to a private test
+directory. On the original machine `bash batch solid1 solid2` in that
+directory drives the fixture. Keep raw images out of Git.
+
+Focused Debug tests passed 11/11, including the isolated clipboard
+test. Release passed 10/10. The Release executable contained no
+ManualScrollCapture symbols. No automatic or whole-page acceptance,
+Windows/Linux support or native system clipboard verification is implied.
 
 ## Offline QML review
 

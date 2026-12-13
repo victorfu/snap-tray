@@ -296,7 +296,13 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
     using namespace SnapTray;
 
     auto captureConfigs = manager().getConfigsByCategory(HotkeyCategory::Capture);
-    QCOMPARE(captureConfigs.size(), 3);  // RegionCapture, CaptureFullScreen, DelayedRegionCapture
+#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+    QCOMPARE(captureConfigs.size(), 4);
+    QCOMPARE(captureConfigs.at(3).action, HotkeyAction::ScrollCapture);
+    QVERIFY(captureConfigs.at(3).isOptional());
+#else
+    QCOMPARE(captureConfigs.size(), 3);
+#endif
     QCOMPARE(captureConfigs.first().action, HotkeyAction::RegionCapture);
     QCOMPARE(captureConfigs.at(1).action, HotkeyAction::CaptureFullScreen);
     QVERIFY(captureConfigs.at(1).defaultKeySequence.isEmpty());

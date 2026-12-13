@@ -767,10 +767,16 @@ target_link_libraries(App_MainApplicationTrayMenu PRIVATE
     Qt6::Test
 )
 if(APPLE)
+    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_debug>)
     target_sources(App_MainApplicationTrayMenu PRIVATE App/FinderClipboard_mac.mm)
     set_source_files_properties(App/FinderClipboard_mac.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_link_libraries(App_MainApplicationTrayMenu PRIVATE "-framework AppKit" "-framework ImageIO"
         "-framework UniformTypeIdentifiers")
+endif()
+if(APPLE AND CMAKE_BUILD_TYPE STREQUAL "Debug")
+    add_test(NAME App_ScrollCaptureClipboard
+        COMMAND App_MainApplicationTrayMenu -platform offscreen scrollCaptureClipboard)
+    set_tests_properties(App_ScrollCaptureClipboard PROPERTIES TIMEOUT 30 LABELS "unit")
 endif()
 add_dependencies(App_MainApplicationTrayMenu SnapTray_lrelease)
 add_test(NAME App_MainApplicationTrayMenu COMMAND App_MainApplicationTrayMenu)

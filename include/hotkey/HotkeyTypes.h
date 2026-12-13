@@ -32,6 +32,9 @@ enum class HotkeyAction {
     RegionCapture = 100,
     CaptureFullScreen = 101,
     DelayedRegionCapture = 102,
+#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+    ScrollCapture = 103,
+#endif
 
     // Canvas actions (200-299)
     ScreenCanvas = 200,
@@ -132,6 +135,16 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         "delayedRegionCaptureHotkey",
         ""  // Optional, no default
     },
+#if defined(Q_OS_MACOS) && defined(QT_DEBUG)
+    {
+        HotkeyAction::ScrollCapture,
+        HotkeyCategory::Capture,
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Scrolling Capture (Debug)"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Select an area and scroll down manually"),
+        "scrollCaptureHotkey",
+        ""
+    },
+#endif
     {
         HotkeyAction::ScreenCanvas,
         HotkeyCategory::Canvas,

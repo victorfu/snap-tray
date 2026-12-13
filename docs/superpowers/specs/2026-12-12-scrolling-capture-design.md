@@ -21,8 +21,11 @@ capture engine works in the corresponding applications. Keep
 implements offline selection, manual replay, cancellation, original-image
 and segment preview, overview navigation, zoom and appearance changes.
 Its toolbar is docked inside the developer window. The HTML scenarios
-below still cover proposed states beyond the native review tool. No
-product command or delivery action is enabled.
+below still cover proposed states beyond the native review tool.
+The [macOS Debug application](../../developer/validation/scroll-capture.md#macos-debug-application)
+has a separate live manual picker, toolbar, segment preview, copy, save
+and pin actions. It does not enable automatic capture or whole-page
+status. The product Release build remains disabled.
 
 | Available evidence | Presentation | Completion |
 |---|---|---|

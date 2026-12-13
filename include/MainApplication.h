@@ -38,6 +38,7 @@ class QmlHistoryWindow;
 class QmlDialog;
 class ScreenPickerViewModel;
 class QmlRecordingAreaSelector;
+class ManualScrollCapture;
 }
 
 class MainApplication : public QObject
@@ -58,6 +59,9 @@ public slots:
 private slots:
     void onRegionCapture();
     void onFullScreenCapture();
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    void onScrollCapture();
+#endif
     void onDelayedCaptureHotkey();
     void onCancelDelayedCapture();
     void onDelayedCaptureStateChanged(bool pending);
@@ -107,7 +111,7 @@ private:
     void showRecordingLibrary();
     void openRecordingProject(const QString& projectDir);
     void updateRecoveryAction();
-    bool acceptRecordingHotkey(SnapTray::HotkeyAction action);
+    bool acceptSinglePress(SnapTray::HotkeyAction action);
     SnapTray::QmlSettingsWindow* ensureSettingsWindow();
     void startScreenRecordingFlow(QScreen* preferredScreen = nullptr);
     void attachScreenPicker(SnapTray::QmlDialog* dialog,
@@ -136,6 +140,10 @@ private:
     RecordingManager *m_recordingManager;
     QAction *m_regionCaptureAction;
     QAction *m_fullScreenCaptureAction = nullptr;
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    QAction* m_scrollCaptureAction = nullptr;
+    SnapTray::ManualScrollCapture* m_scrollCapture = nullptr;
+#endif
     QMenu *m_delayedCaptureMenu = nullptr;
     QList<QAction*> m_delayedCapturePresetActions;
     QAction *m_cancelDelayedCaptureAction = nullptr;
@@ -175,9 +183,9 @@ private:
     void flushHeldRecordingWarnings();
     QStringList m_heldRecordingWarnings;
     std::function<void(const QString& title, const QString& text)> m_recordingWarningToast;
-    // A held recording hotkey counts once (#147 review): on m_recordingHotkeyClock.
-    QElapsedTimer m_recordingHotkeyClock;
-    SnapTray::HotkeyHoldFilter m_recordingHotkeyHolds;
+    // A held toggle hotkey counts once (#147 review): on m_hotkeyClock.
+    QElapsedTimer m_hotkeyClock;
+    SnapTray::HotkeyHoldFilter m_hotkeyHolds;
     // CLI commands received while a full screen capture was still exporting.
     struct DeferredCLICommand {
         QByteArray data;

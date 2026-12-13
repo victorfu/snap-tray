@@ -1456,6 +1456,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Network
 )
 
+# A separate library keeps the experimental desktop code and QML out of
+# distributed applications. The tray integration test uses the same gate.
+if(APPLE)
+    add_subdirectory(src/scrollcapture/debug)
+    target_link_libraries(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_debug>)
+endif()
+
 # Disable qDebug() output in Release builds
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
