@@ -23,6 +23,7 @@ struct ScrollContentResult {
     // Physical pixels relative to the original viewport, unchanged for ALL pairs.
     QRect contentRect;
     QImage image;
+    QRect endpointRows{}; // Final viewport coordinates, outside the common overlap.
     bool ok() const { return error.isEmpty() && !image.isNull(); }
 };
 
@@ -33,7 +34,10 @@ class ScrollContentStream
 public:
     explicit ScrollContentStream(qint64 maxPixels = kDefaultMaxScrollContentPixels);
     QString add(const ScrollContentPair& pair);
-    ScrollContentResult finish(const std::function<bool()>& cancelled = {}) const;
+    // Optional columns for a verified bottom margin. The caller must
+    // recheck the returned endpointRows against a live endpoint before use.
+    ScrollContentResult finish(const std::function<bool()>& cancelled = {},
+                               const QRect& endpointColumns = {}) const;
     // Negative evidence only. False means no majority-height exact
     // rectangle can contain this inclusive span, even with more frames.
     bool mayCoverColumns(int left, int right) const;

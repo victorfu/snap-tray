@@ -64,3 +64,22 @@ lost endpoint at 390 × 750, the single restart, re-detection and Escape.
 The failure screen exposed no copy, save or pin action. This is a flow review.
 Native focus, overlay exclusion, assistive technology and human recognition
 of the two scopes still require separate evaluation.
+
+## Review decisions · 2026-12-13
+
+The prototype is the baseline for the capture toolbar and review controls.
+Keep the toolbar below the selected area with status on the left, actions
+on the right and a wrapped action row on narrow screens. During checks,
+show **驗證中** and Cancel. Remove progress before offering delivery.
+For an assisted page, disclose the final scroll position before Start
+and call out transparent margins in the preview. Do not imply that every
+Chrome tab can provide the independent position evidence.
+
+The preview keeps the scope badge visible while scrolling. Use **頂端** and
+**底端** for quick inspection. **符合寬度** resets horizontal displacement.
+Zoom runs from 100% of fitted width to 300% in 25% steps and preserves the
+vertical scroll fraction. In the 390 × 750 walkthrough, a segment retained
+its warning at 125% and at the bottom, then returned to 100%. All nine
+scenarios ran in Playwright. This HTML demo still uses simulated content.
+Native overlay exclusion, actual-image scaling, the overview rail and
+human usability testing remain open before production.

@@ -51,6 +51,7 @@ private slots:
     void widensOverlapWithoutMovingSeam();
     void raisedSeamRequiresExactEndpoints();
     void mandatorySpanCanUseAnotherRectangle();
+    void bottomMarginRequiresExclusiveRows();
     void rejectsDroppedRepeatingIcons();
     void rejectsInvalidOrBlankInput();
     void rejectsRepeatingContentWithoutUniqueEvidence();
@@ -175,6 +176,25 @@ void tst_ScrollContentAssembler::widensOverlapWithoutMovingSeam()
     QVERIFY2(result.ok(), qPrintable(result.error));
     QCOMPARE(result.contentRect, QRect(0, 46, kWidth, kHeight - 46));
     QCOMPARE(result.image, doc.copy(0, 0, kWidth, kHeight + 90));
+}
+
+void tst_ScrollContentAssembler::bottomMarginRequiresExclusiveRows()
+{
+    auto doc = document();
+    auto before = doc.copy(0, 0, kWidth, kHeight);
+    auto after = doc.copy(0, 30, kWidth, kHeight);
+    for (int x = 0; x < kWidth; ++x) before.setPixel(x, kHeight - 1, qRgb(255, 255, 255));
+    ScrollContentStream stream;
+    QVERIFY(stream.add({before, after, 30}).isEmpty());
+    QCOMPARE(stream.finish().image.height(), kHeight + 29);
+    const auto extended = stream.finish({}, QRect(10, 0, 100, 1));
+    QVERIFY(extended.ok());
+    QCOMPARE(extended.endpointRows, QRect(10, kHeight - 1, 100, 1));
+    QCOMPARE(extended.image.height(), kHeight + 30);
+    QCOMPARE(extended.image.pixel(10, kHeight + 29), after.pixel(10, kHeight - 1));
+    QCOMPARE(extended.image.pixel(9, kHeight + 29), QRgb(0));
+    QVERIFY(!stream.finish({}, QRect(0, 0, 60, 1)).ok());
+    QVERIFY(!stream.finish({}, QRect(-1, 0, 100, 1)).ok());
 }
 
 void tst_ScrollContentAssembler::mandatorySpanCanUseAnotherRectangle()

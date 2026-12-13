@@ -150,7 +150,7 @@ bool constrain(QVector<int>& requiredTop, const QImage& before, const QImage& af
 
 ScrollContentResult render(const PairSource& pairs, const QVector<int>& requiredTop,
                            const QSize& size, qint64 totalShift, qint64 maxOutputPixels,
-                           const QColorSpace& colorSpace)
+                           const QColorSpace& colorSpace, const QRect& endpointColumns = {})
 {
     const int width = size.width();
     QRect region = largestCommonRegion(requiredTop, size);
@@ -203,13 +203,23 @@ ScrollContentResult render(const PairSource& pairs, const QVector<int>& required
     // newly revealed content is appended; excluded columns remain transparent.
     const int tail = prefixHeight - region.bottom() - 1;
     if (tail > totalShift) return fail("moving_content_outside_crop");
-    const qint64 outputHeight = qint64(prefixHeight) + totalShift;
+    QRect endpoint;
+    if (!endpointColumns.isEmpty() && prefixHeight < size.height()) {
+        endpoint = QRect(endpointColumns.x(), prefixHeight, endpointColumns.width(), size.height() - prefixHeight);
+        // Only rows unique to the final observation can be added. Never
+        // bypass overlap checks or widen into an unverified side strip.
+        if (endpoint.width() <= width / 2 || endpoint.left() < region.left()
+            || endpoint.right() > region.right() || endpoint.height() > pairs.read(pairs.count - 1).shift)
+            return fail("unverified_endpoint_rows");
+    }
+    const qint64 outputHeight = qint64(prefixHeight) + totalShift + endpoint.height();
     if (outputHeight > std::numeric_limits<int>::max()
         || outputHeight * width > maxOutputPixels) {
         return fail("pixel_budget_exceeded");
     }
     ScrollContentResult result;
     result.contentRect = region;
+    result.endpointRows = endpoint;
     result.image = QImage(width, int(outputHeight), QImage::Format_ARGB32);
     if (result.image.isNull()) return fail("allocation_failed");
     result.image.setColorSpace(colorSpace);
@@ -270,6 +280,9 @@ ScrollContentResult render(const PairSource& pairs, const QVector<int>& required
             return fail("allocation_failed");
     }
     if (tail && !append(last, region.bottom() + 1, tail, region.x(), region.width()))
+        return fail("allocation_failed");
+    if (!endpoint.isEmpty() && !append(pairs.read(pairs.count - 1).after, endpoint.y(),
+                                       endpoint.height(), endpoint.x(), endpoint.width()))
         return fail("allocation_failed");
     return result;
 }
@@ -411,7 +424,8 @@ bool ScrollContentStream::mayCoverColumns(int left, int right) const
     return false;
 }
 
-ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& cancelled) const
+ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& cancelled,
+                                                  const QRect& endpointColumns) const
 {
     if (!m_error.isEmpty()) return {m_error, {}, {}};
     if (m_frames.isEmpty()) return fail("invalid_input");
@@ -454,7 +468,7 @@ ScrollContentResult ScrollContentStream::finish(const std::function<bool()>& can
         return ScrollContentPair{before, previous, frame.shift};
     };
     try {
-        return render({count(), read}, m_requiredTop, size, m_shift, m_limit, colorSpace);
+        return render({count(), read}, m_requiredTop, size, m_shift, m_limit, colorSpace, endpointColumns);
     } catch (const ReplayFailure& error) {
         return fail(error.reason);
     } catch (const std::bad_alloc&) {

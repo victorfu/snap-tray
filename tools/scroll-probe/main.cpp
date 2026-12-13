@@ -60,7 +60,7 @@ using namespace snaptray::scrollcapture::probe;
 
 namespace {
 
-constexpr int kSchemaVersion = 20;
+constexpr int kSchemaVersion = 21;
 constexpr int kMaxAutoSteps = 128;
 // `measure --content-output` ran and wrote its record, but exported no image.
 constexpr int kContentExportRejectedExitCode = 3;
@@ -94,6 +94,7 @@ struct ProbeOptions {
     bool adaptive = false;
     bool anchors = false;
     bool chromeVisible = false;
+    bool chromeNative = false;
     bool safariExperiment = false;
     bool restartAtTop = false;
     int level = 0;
@@ -817,7 +818,7 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
     if (options.anchors) phase.insert("structuralAnchors", true);
     if (options.chromeVisible) phase.insert("chromeVisible", true);
     const bool chromeDocument = options.chromeVisible && options.automatic;
-    if (chromeDocument) phase.insert("chromeGeometry", "test_controller");
+    if (chromeDocument) phase.insert("chromeGeometry", options.chromeNative ? "native_messaging" : "test_controller");
     AutoScrollSession automatic(options.safariExperiment, chromeDocument);
     std::optional<int> overlayLimit;
     if (options.safariExperiment) phase.insert("safariExperiment", true);
@@ -850,9 +851,16 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
                 || lastAnchor->diagnostics.value("anchorFrames") != before.diagnostics.value("anchorFrames")
                 || lastAnchor->position.offset != before.position.offset)))) {
             QString reason = lastAnchor ? QStringLiteral("anchor_discontinuity") : QStringLiteral("anchors_unavailable");
+            if (before.diagnostics.contains("chromeBlockFailure")) {
+                phase.insert("chromeBlockFailure", before.diagnostics.value("chromeBlockFailure"));
+                if (before.diagnostics.contains("chromeBlockRole"))
+                    phase.insert("chromeBlockRole", before.diagnostics.value("chromeBlockRole"));
+            }
             if (before.diagnostics.value("chromeGeometryRejected").toBool())
                 reason = QStringLiteral("chrome_geometry_unverified");
-            if (!lastAnchor && options.chromeVisible && before.diagnostics.value("bundleIdentifier") == "com.google.Chrome"
+            if (!lastAnchor && options.chromeVisible
+                && (before.diagnostics.value("bundleIdentifier") == "com.google.Chrome"
+                    || before.diagnostics.value("bundleIdentifier") == "com.google.chrome.for.testing")
                 && before.diagnostics.value("anchorItemCount").toInteger() == 0)
                 reason = QStringLiteral("chrome_tree_unavailable");
             phase.insert("stoppedOnTargetConflict", index);
@@ -875,7 +883,29 @@ QJsonObject runScrollAttempt(const ScrollArea& area, ScrollInjector& injector, c
                 overlayLimit = safariOverlayStepLimit(before, options.repeats);
                 if (overlayLimit) phase.insert("overlayStepLimitPt", *overlayLimit);
             }
-            if (overlayLimit) step.amount = std::min(step.amount, *overlayLimit);
+            if (index == 0 && chromeDocument && options.adaptive && overlayScrollbars) {
+                // Plan against the opposite travel of the overlay thumb.
+                // This estimate never participates in endpoint validation.
+                constexpr double kRoundedEndAllowancePt = 10;
+                const double view = before.bounds.height();
+                const double ratio = view / *before.position.contentHeight;
+                const int cap = qFloor((view * ratio - kRoundedEndAllowancePt) / (1 + ratio));
+                if (cap > 0 && cap * options.repeats >= *before.position.contentHeight - view) {
+                    overlayLimit = cap;
+                    phase.insert("overlayStepLimitPt", cap);
+                }
+            }
+            if (overlayLimit) {
+                step.amount = std::min(step.amount, *overlayLimit);
+                if (chromeDocument) {
+                    // Split a clipped terminal input instead of leaving a
+                    // tiny final shift shorter than the rounded window edge.
+                    const double remaining = *before.position.contentHeight
+                        - *before.position.offset - before.bounds.height();
+                    if (remaining > step.amount && remaining < step.amount * 1.25)
+                        step.amount = qCeil(remaining / 2);
+                }
+            }
         }
         const std::optional<bool> atEnd = towardBottom ? before.position.atBottom : before.position.atTop;
         if (atEnd.value_or(false) && options.method != ScrollMethod::PatternSetPercent) {
@@ -1403,6 +1433,8 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     const QCommandLineOption scroll(QStringLiteral("scroll"),
                                     QStringLiteral("Also measure scrolling with this method: %1.").arg(methodNames.join(QStringLiteral(", "))),
                                     QStringLiteral("method"));
+    const QCommandLineOption chromeNative(QStringLiteral("chrome-native"),
+        QStringLiteral("Label --chrome-geometry samples from the development Native Messaging host."));
     const QCommandLineOption chromeGeometry(QStringLiteral("chrome-geometry"),
         QStringLiteral("Controlled Chrome test only. Require live root geometry on stdin with --auto-capture."));
     const QCommandLineOption chromeVisible(QStringLiteral("chrome-visible"),
@@ -1448,7 +1480,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
     parser.setApplicationDescription(QStringLiteral("Probe system-reported scroll areas and programmatic scrolling (#265)."));
     parser.addHelpOption();
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("inspect (default) or measure"));
-    parser.addOptions({chromeGeometry, chromeVisible, anchors, restartAtTop, adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
+    parser.addOptions({chromeNative, chromeGeometry, chromeVisible, anchors, restartAtTop, adaptive, safariExperiment, automatic, level, delay, attempts, axBoost, enableAx, axWait, scroll, amount, percent, repeats, postToProcess, timeout,
                        strictPairs, searchRadius, interval, output, framesDirectory, contentOutput, appLabel, note});
     parser.process(app);
 
@@ -1494,6 +1526,11 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
         || parser.isSet(safariExperiment) || !options.measure || options.level != 0
         || !methodNames.contains(QStringLiteral("wheel-pixels-continuous")))) {
         err() << "--chrome-visible requires macOS measure at level 0 without other capture strategies\n";
+        return std::nullopt;
+    }
+    options.chromeNative = parser.isSet(chromeNative);
+    if (options.chromeNative && !parser.isSet(chromeGeometry)) {
+        err() << "--chrome-native requires --chrome-geometry\n";
         return std::nullopt;
     }
     if (parser.isSet(chromeGeometry)) {

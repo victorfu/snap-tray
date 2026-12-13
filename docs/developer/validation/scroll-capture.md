@@ -1,22 +1,22 @@
 # Scrolling capture acceptance
 
-**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome verified both endpoints on a controlled page with a live browser observer. Ordinary Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome verified a controlled article with an opt-in extension in Chrome for Testing. All four public pages stopped before input. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
-Last evidence review **2026-12-12** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
-This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. The product has no enabled scrolling capture entry point. Earlier recording-based Longshot plans are separate.
+This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The product has no enabled scrolling capture entry point. Earlier recording-based Longshot plans are separate.
 
 ## Current scope
 
 | Target | What the evidence supports | Release blocker |
 |---|---|---|
-| Chrome | Text segments via AX. Verified top-to-bottom travel with a test controller | Ordinary tabs lack absolute geometry. Cold trees, crop and page structures remain open |
+| Chrome | Text segments via AX. Verified fixture travel with the controller and extension | Public pages lack qualified blocks. Stable Chrome extension integration and side margins remain open |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
 | Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
 | Other applications | Partial detection and motion evidence only | No qualified support matrix |
 
-**Next decision.** Establish cold and warm Chrome behavior on representative sites, evaluate an opt-in source of document geometry for existing tabs, and repeat the browser matrix with other zoom levels, display scales, scrollbar settings and nested targets. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+**Next decision.** Test independent DOM block geometry for mixed roles and nested containers against native AX identities and pixels. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
 
 ## Acceptance rules
 
@@ -68,6 +68,73 @@ Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, l
 Under #265, divide the weight of qualifying cases by the entire agreed scope, including unknowns. Continue at ≥80% only with near-zero false positives and reliable unsupported detection. Conditional continuation covers 50% to below 80% or a concentrated gap with a testable remedy. Stop below 50%, for persistent false positives or for generally unpredictable motion. Never offset known wrong images with coverage.
 
 ## Chrome
+
+### Chrome Native Messaging
+
+**Phase 13, schema 21, 2026-12-13.** An extension action on an already open
+test tab supplied live document coordinates without a page title or an
+automation controller in the evidence path. A direct Chrome-launched
+probe had no macOS capture or AX permission and stopped before input.
+In the [one-shot configuration](../../../tools/scroll-probe/README.md#optional-chrome-native-messaging-experiment-macos)
+a separately started, permission-checked probe captures the screen. Chrome
+only relays measurements. No personal Chrome profile was registered.
+
+| Run | View height (pt) | Inputs | Strict p95 (ms) | Result |
+|---|---:|---:|---:|---|
+| Schema 20 controller | 633 | 11 | 107 / 94 | 1920 × 4107, missing five bottom rows |
+| Schema 21 controller `tall` | 633 | 12 | 92 | 1920 × 4112 |
+| Schema 20 controller `third` | 577 | 4 | — | Overlay hit moving-column veto |
+| Schema 21 controller `compact2` | 577 | 13 | 91 | 1920 × 4112 after a rejected attempt |
+| Extension `assisted`, `second`, `final` | 633 | 12 each | 100 / 98 / 115 | Three 1920 × 4112 exports on the same local article |
+| Extension `cancelTest` | 633 | Interrupted | — | Second action at observed y=256 pt. STOP, no PNG |
+| Controller `dynamic` | 633 | 1 | 89 | Rejected changed geometry |
+
+The first ten equal inputs measured 256 px each at 633 pt and 236 px at
+577 pt (SD 0 px). Maximum extension confirmation time was 240 ms. All
+five listed positive schema 21 images matched the five phase 10 references
+at x=40–1879, y=16–4095 with zero differing pixels. Controller exports
+also matched all recorded body pairs. The extension saved no raw pairs.
+The first two extension PNG hashes matched. The final build differed at
+35 pixels inside x=1917–1919, y=1222–1246 in the full-width first frame.
+The reason for this edge variation is unverified. Do not claim four-edge
+acceptance, full-width fidelity or general Chrome support.
+
+**Bottom and overlay.** The area-maximizing overlap rectangle excluded
+five rows near rounded corners. Recover only rows unique to the final
+shift below the last visible block. Require a majority-width blank strip
+covering that block and all measured moving columns, inside the common
+horizontal span, identical to a fresh capture. The recovered strip was
+1760 × 5 px at x=80. Sides remain transparent. A conservative thumb travel
+estimate limits input size without changing validation. The first attempt
+(`full`) left just 4 px of travel and correctly rejected the 5 px extension.
+Splitting the last two inputs avoided that case. The intermediate `short`
+succeeded, while `compact` failed with `web_target_changed` after one input.
+Do not remove either result from the record.
+
+**Public pages.** Zero of four pages qualified. All seven measurements
+stopped before the first wheel event. Reported child counts describe the
+AX observation and do not establish the actual DOM structure.
+
+| Target | Attempts | Observed blocker |
+|---|---:|---|
+| [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) | 2 controller | Zero AX items, including an HTTP 200 retry |
+| [Wikipedia Scrollbar](https://en.wikipedia.org/wiki/Scroll_bar) | 1 controller | Zero AX items |
+| [MDN scrollY](https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY) | 1 controller, 1 extension | Six direct items, fewer than three eligible visible blocks on extension recheck |
+| [W3C Cool URIs](https://www.w3.org/Provider/Style/URI.html) | 2 extension | 88 direct items, visible AXSplitter rejected on diagnostic recheck |
+
+**Reproduction.** macOS 27.2.1, 2× overlay, Release, 960 pt wide.
+Stable 158.0.8127.109 used the phase 12 fixture command with 776 or
+720 pt window height. Chrome for Testing 159.0.8154.6 used a 960 × 720 pt
+window and an isolated temporary profile. From `build/mac265/phase13`,
+`bash bridge final` starts `../../../tools/scroll-probe/chrome-host.py --listen`
+and the local harness. Playwright opens the loopback copy of `verified.html`,
+checks the target PID and title, warms AX at the pointer and triggers
+the extension action. The browser observer uses the isolated main document.
+The probe uses continuous adaptive wheel input from the top, zero interval
+and six allowed locate attempts. Cold launch and wall time remain unqualified.
+The evidence index counts completed scroll records, excluding the
+permission preflight and interrupted session. Debug and Release passed
+7/7 focused suites each. Worker lifecycle tests passed 3/3.
 
 ### Controlled Chrome observer
 
@@ -238,6 +305,7 @@ The following paths are **local only** under Git-ignored `build/mac265/`. Each d
 | 10 | `phase10/` | 17–18 | 30 | 232 | 232 | 400 | `summary.log`, `replay.log`, `verified`, `ref0.png` through `ref4.png` |
 | 11 | `phase11/` | 19 | 16 | 87 | 87 | 146 | Working tree. `report.log`, `pixels.log`, `recorded`, `unready`, `changed`, `edge` |
 | 12 | `phase12/` | 20 | 12 | 64 | 64 | 128 | Working tree. `full`, `full2`, `withdrawn`, `dynamic`, `mid2`, `pixels.log`, `SHA256SUMS` |
+| 13 | `phase13/` | 21 | 16 | 88 | 88 | 104 | Working tree. `summary.log`, `pixels.log`, `diff.log`, `SHA256SUMS`, `final.png`, `w3final.json`, `mdnfinal.json` |
 
 Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
 

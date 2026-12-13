@@ -855,6 +855,12 @@ void tst_ProbeContentExport::visibleChromeBlocksRotateWithoutGuessing()
                        {"width", 800}, {"view", 600}, {"height", 3000}, {"top", 0}};
     auto page = chromeDocumentCandidate(chrome(0), nullptr, sample);
     QVERIFY(page.position.atTop.value_or(false));
+    auto testing = chrome(0);
+    testing.diagnostics.insert("bundleIdentifier", "com.google.chrome.for.testing");
+    QVERIFY(chromeDocumentCandidate(testing, nullptr, sample).position.atTop.value_or(false));
+    QVERIFY(!chromeDocumentCandidate(testing, &page, sample).position.atTop);
+    testing.diagnostics.insert("bundleIdentifier", "com.google.Chrome.other");
+    QVERIFY(!chromeDocumentCandidate(testing, nullptr, sample).position.atTop);
     QCOMPARE(AutoScrollSession().nextAmount(page), 0);
     QVERIFY(AutoScrollSession(false, true).nextAmount(page) > 0);
     for (const auto& key : sample.keys()) {

@@ -526,6 +526,50 @@ verified travel and content within the retained crop. Inspect the margins
 separately under the [acceptance rules](../../docs/developer/validation/scroll-capture.md#acceptance-rules).
 This test supplies no endpoint data for an ordinary existing Chrome tab.
 
+### Optional Chrome Native Messaging experiment (macOS)
+
+Use a **disposable developer profile**. This prototype works with a
+user-initiated action in an existing HTTP(S) tab. The verified setup uses
+Chrome for Testing 159 with the extension loaded from
+[`chrome/`](chrome/manifest.json). Stable Chrome 158 was tested with the
+fixture controller only. No installation or permission changes occur when
+building SnapTray.
+
+1. Build `build/scroll-release/SnapTrayScrollProbe` and load the unpacked
+   extension in the test profile. Copy its ID from the extensions page.
+2. Generate a host manifest with `tools/scroll-probe/chrome-host.py --manifest EXTENSION_ID`.
+   It binds one extension origin to the absolute path of the executable
+   Python 3 script. For the tested Chrome for Testing setup place the JSON
+   at `<temporary-user-data-dir>/NativeMessagingHosts/org.snaptray.scroll_probe.json`.
+   Keep registration confined to that disposable profile.
+3. Run `tools/scroll-probe/chrome-host.py --listen` in the checkout from a
+   terminal with screen recording and Accessibility permissions. It arms
+   one local capture for 60 seconds. A private Unix socket under
+   `build/scroll-bridge/` connects the two processes. Use a trusted local
+   account and checkout. Socket permissions do not authenticate other
+   processes running as the same user.
+4. At the top of a test article, click the extension action and move the
+   pointer into the page within five seconds. Click again to cancel.
+   `RUN` indicates a pending measurement, `TOP` a failed scroll preflight,
+   `STOP` a cancelled or invalidated session, `ERR` a rejected measurement
+   or disconnected host, and `OK` a saved local PNG. Check the printed
+   private output directory for `result.json` and, on success, `page.png`.
+   A cancelled run may leave an empty report. No raw pairs are requested.
+
+The extension requests activeTab, scripting and nativeMessaging only.
+It uses the isolated world of the granted main document. Navigation,
+replacement, switching tabs or loss of focus invalidates the sample.
+No tab text, URL or screenshot is sent over the bridge. The local probe
+captures actual screen pixels, including any visible private content.
+The host derives the browser PID from its parent, never a page field.
+Chrome only relays messages. The developer-started process owns input,
+screen capture, permission checks and file output. Neither component
+accepts a destination path or command from the page.
+
+Run `node --test tests/ScrollCapture/chrome-worker.test.cjs` for worker
+lifecycle checks. Use the [evidence record](../../docs/developer/validation/scroll-capture.md#chrome-native-messaging)
+for observed outcomes and current limitations.
+
 ### Capture lifecycle
 
 `ScrollCaptureSession` is the reusable coordinator in `snaptray_core`.
@@ -565,6 +609,7 @@ the header or conflicting header geometry is rejected. See the
 | 18 | Opt-in `structuralAnchors`, `anchorFramesBefore` and `anchorFramesAfter`, with partial output explicitly marked for fixed-repeat anchored segments. |
 | 19 | Adds `--chrome-visible`, indexed AX block geometry and the `experimental_visible_blocks` segment prior. |
 | 20 | Adds controlled `--chrome-geometry`, `scroll.chromeGeometry=test_controller` and `experimental.chromeRootScroller`. |
+| 21 | Adds `--chrome-native` source labeling, Chrome block failure diagnostics, an overlay input cap and optional `endpointMarginPx` in final viewport coordinates. |
 
 ## Record fields
 

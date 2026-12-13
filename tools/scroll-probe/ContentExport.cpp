@@ -170,7 +170,9 @@ static QMap<int, QRectF> visibleBlocks(const ScrollAreaSnapshot& area)
 {
     const auto& d = area.diagnostics;
     const auto count = d.value("anchorItemCount").toInteger();
-    if (d.value("anchorKind") != "chrome_visible" || d.value("bundleIdentifier") != "com.google.Chrome"
+    const auto bundle = d.value("bundleIdentifier");
+    if (d.value("anchorKind") != "chrome_visible"
+        || (bundle != "com.google.Chrome" && bundle != "com.google.chrome.for.testing")
         || d.value("contentsRole") != "AXWebArea" || area.level != 0 || area.availableLevels != 1
         || area.bounds.isEmpty() || count < 3) return {};
     const QRectF viewport(area.bounds);
@@ -194,6 +196,7 @@ static QMap<int, QRectF> visibleBlocks(const ScrollAreaSnapshot& area)
 static std::optional<double> visibleBlockShift(const ScrollAreaSnapshot& before, const ScrollAreaSnapshot& after)
 {
     if (before.processId != after.processId || before.bounds != after.bounds
+        || before.diagnostics.value("bundleIdentifier") != after.diagnostics.value("bundleIdentifier")
         || before.diagnostics.value("anchorItemCount") != after.diagnostics.value("anchorItemCount")) return {};
     const auto first = visibleBlocks(before);
     const auto last = visibleBlocks(after);
@@ -244,7 +247,7 @@ ScrollAreaSnapshot chromeDocumentCandidate(ScrollAreaSnapshot area, const Scroll
     auto candidate = visibleChromeCandidate(area, previous);
     const auto blocks = visibleBlocks(candidate);
     const int height = sample.value("height").toInt(-1);
-    const int range = height - area.bounds.height();
+    const qint64 range = qint64(height) - area.bounds.height();
     const double y = sample.value("top").toDouble(-1);
     const auto document = sample.value("document").toString();
     const auto window = area.diagnostics.value("windowBounds").toObject();
@@ -682,7 +685,16 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     if (cancelled()) return reject(QStringLiteral("interrupted"));
     if (!m_error.isEmpty()) return reject(m_error);
     if (!m_bottom) return reject(QStringLiteral("repeat_limit_before_bottom"));
-    const auto assembled = m_stream.finish(cancelled);
+    QRect columns;
+    if (m_chrome) {
+        const auto blocks = visibleBlocks(m_last);
+        if (blocks.isEmpty()) return reject(QStringLiteral("chrome_endpoint_unverified"));
+        const auto& block = blocks.last();
+        const int left = qFloor((block.left() - m_last.bounds.x()) * m_scale);
+        const int right = qCeil((block.right() - m_last.bounds.x()) * m_scale);
+        columns = QRect(left, 0, right - left, 1) | m_webMovingColumns;
+    }
+    const auto assembled = m_stream.finish(cancelled, columns);
     if (!assembled.ok()) return reject(assembled.error);
     if ((m_safari || m_chrome) && (m_webMovingColumns.left() < assembled.contentRect.left()
                      || m_webMovingColumns.right() > assembled.contentRect.right()))
@@ -692,11 +704,25 @@ QJsonObject AutoScrollSession::finish(const QString& path, const std::function<b
     // The initial frame prefix and discarded chrome are outside this check.
     const auto last = capture(m_last.bounds);
     QRect body = assembled.contentRect;
-    body.setBottom(assembled.image.height() - int(m_shift) - 1);
+    const auto margin = assembled.endpointRows;
+    body.setBottom(assembled.image.height() - int(m_shift) - margin.height() - 1);
     if (m_chrome) {
         const auto blocks = visibleBlocks(m_last);
         if (blocks.isEmpty() || (blocks.last().bottom() - m_last.bounds.y()) * m_scale > body.bottom() + 1)
             return reject(QStringLiteral("chrome_endpoint_cropped"));
+        if (!margin.isEmpty()) {
+            // Only a blank continuation below the last AX block is eligible.
+            const auto strip = assembled.image.copy(margin.translated(0, int(m_shift)));
+            if (strip.isNull() || !last.rect().contains(margin)
+                || strip != last.copy(margin).convertToFormat(QImage::Format_ARGB32))
+                return reject(QStringLiteral("endpoint_margin_changed"));
+            const auto color = strip.pixel(0, 0);
+            for (int y = 0; y < strip.height(); ++y)
+                for (int x = 0; x < strip.width(); ++x)
+                    if (strip.pixel(x, y) != color) return reject(QStringLiteral("endpoint_margin_nonuniform"));
+            result.insert("endpointMarginPx", QJsonObject{{"x", margin.x()}, {"y", margin.y()},
+                {"width", margin.width()}, {"height", margin.height()}});
+        }
     }
     const auto actual = last.copy(body).convertToFormat(QImage::Format_ARGB32);
     const auto expected = assembled.image.copy(body.translated(0, int(m_shift)));

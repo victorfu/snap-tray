@@ -254,7 +254,8 @@ class StructureAnchors
 public:
     void start(AXUIElementRef area, const QString& bundle, bool visibleChromeRows)
     {
-        m_chrome = bundle == QStringLiteral("com.google.Chrome");
+        m_chrome = bundle == QStringLiteral("com.google.Chrome")
+            || (visibleChromeRows && bundle == QStringLiteral("com.google.chrome.for.testing"));
         m_visibleChromeRows = m_chrome && visibleChromeRows;
         if (!m_chrome && bundle != QStringLiteral("com.apple.finder")) return;
         const auto role = m_chrome ? QStringLiteral("AXWebArea") : QStringLiteral("AXOutline");
@@ -310,7 +311,10 @@ public:
         QJsonArray boxes;
         if (m_blocks) {
             const auto blocks = copyBlocks();
-            if (!blocks || !CFEqual(m_blocks.get(), blocks.get())) return;
+            if (!blocks || !CFEqual(m_blocks.get(), blocks.get())) {
+                diagnostics.insert("chromeBlockFailure", "identity_changed");
+                return;
+            }
             const auto viewport = diagnostics.value("contentsFrame").toObject();
             const double top = viewport.value("y").toDouble();
             const double bottom = top + viewport.value("height").toDouble();
@@ -319,15 +323,23 @@ public:
                 if (!item || CFGetTypeID(item) != AXUIElementGetTypeID()) return;
                 const auto node = static_cast<AXUIElementRef>(item);
                 CGRect box = CGRectZero;
-                if (!getAXElementFrame(node, box)) return;
+                if (!getAXElementFrame(node, box)) {
+                    diagnostics.insert("chromeBlockFailure", "unreadable_frame");
+                    return;
+                }
                 if (CGRectIsEmpty(box) || CGRectGetMinY(box) <= top || CGRectGetMaxY(box) >= bottom) continue;
                 const auto role = getAXElementRole(node);
-                if (role != QStringLiteral("AXGroup") && role != QStringLiteral("AXStaticText")) return;
+                if (role != QStringLiteral("AXGroup") && role != QStringLiteral("AXStaticText")) {
+                    diagnostics.insert("chromeBlockFailure", "unsupported_role");
+                    diagnostics.insert("chromeBlockRole", role);
+                    return;
+                }
                 auto observation = frameToJson(box);
                 observation.insert("index", qint64(i));
                 boxes.append(observation);
             }
             if (boxes.size() >= 3) diagnostics.insert("anchorFrames", boxes);
+            else diagnostics.insert("chromeBlockFailure", "too_few_visible_blocks");
             return;
         }
         for (const auto index : m_indices) {
@@ -401,7 +413,8 @@ public:
         , m_textAnchor(std::move(textAnchor))
     {
         const auto bundle = m_hitDiagnostics.value("bundleIdentifier").toString();
-        if (options.trackStructureAnchors && (bundle == "com.google.Chrome" || bundle == "com.apple.finder")) {
+        if (options.trackStructureAnchors && (bundle == "com.google.Chrome" || bundle == "com.apple.finder"
+            || (options.trackVisibleChromeRows && bundle == "com.google.chrome.for.testing"))) {
             m_anchors.emplace();
             m_anchors->start(m_element.get(), bundle, options.trackVisibleChromeRows);
         }
@@ -559,7 +572,8 @@ public:
             bool pendingChromeTree = false;
             if (options.trackVisibleChromeRows && result.area) {
                 const auto d = result.area->snapshot().diagnostics;
-                pendingChromeTree = d.value("bundleIdentifier") == "com.google.Chrome"
+                pendingChromeTree = (d.value("bundleIdentifier") == "com.google.Chrome"
+                    || d.value("bundleIdentifier") == "com.google.chrome.for.testing")
                     && d.value("anchorItemCount").toInteger() == 0;
                 if (pendingChromeTree) pendingPid = result.processId;
             }

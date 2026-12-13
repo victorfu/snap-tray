@@ -28,13 +28,23 @@ progress{height:7px;width:100%;accent-color:#7044ce}footer{margin-top:18px;flex-
 #msg{min-height:24px;color:#5530a1;margin:8px 0}
 @media(max-width:780px){main{padding:16px}header{align-items:flex-start;flex-direction:column;margin-bottom:12px}.stage{padding:12px}article{padding:19px}.tools{padding:13px;margin-top:12px}.actions{width:100%}.actions button{flex:auto}select{font-size:14px;max-width:66vw}.address{gap:4px;padding:8px}.dots{display:none}.page{height:43vh}.copy{min-width:0;flex-basis:100%}}
 #range{overflow:clip;display:flow-root}
+.review{display:none}.result .review{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:9px;background:#f4f4f7;border-top:1px solid #dedee8}
+.review button{padding:5px 10px;min-height:36px;font-size:14px}
+.review output{font:600 13px ui-monospace,monospace;min-width:54px;text-align:center}
+.result .page{background:#e7e8ee}.result #range{background:white}
+.result .address{flex-wrap:wrap}
+@media(max-width:520px){.review button{padding:4px 7px}.result .url{flex-basis:100%}.result .address{justify-content:center}.result .page{height:35vh}}
 </style>
 <main>
 <header><div><h1><span class="brand">SnapTray</span>　長截圖</h1><small>互動原型 · 情境與內容皆為模擬</small></div>
 <label>測試情境<select id="scenario"><option value="full">Safari · 整頁文章</option><option value="assisted">Chrome · 實驗整頁（有位置資料）</option><option value="lost">Chrome · 末端驗證失敗</option><option value="segment">Chrome · 已驗證片段</option><option value="cold">Chrome · 無法取得位置</option><option value="mid">頁面停在中段</option><option value="change">載入後高度改變</option><option value="nested">內外層捲動衝突</option><option value="denied">尚未授予權限</option></select></label></header>
 <div class="stage" id="stage">
 <div class="window"><div class="address"><span class="dots" aria-hidden="true">●●●</span><span class="url" id="url"></span><span class="status" id="mode"></span></div>
-<div class="page" id="page" tabindex="0" aria-label="測試文章"><div id="range"><article id="article"></article></div></div></div>
+<div class="page" id="page" tabindex="0" aria-label="測試文章"><div id="range"><article id="article"></article></div></div>
+<nav class="review" aria-label="檢查長圖">
+<button id="first">頂端</button><button id="last">底端</button>
+<button id="fit">符合寬度</button><button id="less" aria-label="縮小">−</button><output id="ratio">100%</output><button id="more" aria-label="放大">＋</button>
+</nav></div>
 <div class="tools"><div class="copy" role="status"><h2 id="heading"></h2><p id="desc" class="note"></p><div id="progress"></div></div><div class="actions" id="buttons"></div></div>
 </div>
 <footer><span class="note"><kbd>Tab</kbd> 切換焦點　<kbd>Enter</kbd> 確認　<kbd>Esc</kbd> 取消</span><button id="again">重設情境</button></footer>
@@ -60,13 +70,31 @@ function panel(key,title,desc,items,focus=true){
  $('stage').classList.toggle('result',key==='result')
  page.classList.toggle('selected',key==='ready'||key==='mid')
  $('url').textContent=key==='result'?'擷取預覽　·　模擬結果':'fieldnotes.example / city-walk'
- $('mode').textContent=key==='result'?(segment()?'片段 · 未確認頁尾':'已確認首尾'):key==='capture'?'正在擷取':key==='blocked'?'無法擷取':segment()?'Chrome · 片段':'網頁內容'
+ $('mode').textContent=key==='result'?(segment()?'片段 · 未確認頁尾':'已確認首尾'):key==='capture'?'正在擷取':key==='checking'?'驗證中':key==='blocked'?'無法擷取':segment()?'Chrome · 片段':'網頁內容'
  for(const [label,fn,primary] of items){const b=document.createElement('button');b.textContent=label;b.onclick=fn;if(primary)b.className='primary';$('buttons').append(b)}
  if(focus)($('buttons').querySelector('.primary')||$('buttons').firstChild)?.focus({preventScroll:true})
 }
 const cancel=()=>{panel('cancelled','已取消','未保留影格或輸出檔案。',[['重新選取',reset,true]]);page.scrollTop=0}
 const stop=['取消',cancel]
+let zoom=1
+function magnify(next){
+ const range=$('range'),fraction=page.scrollTop/Math.max(1,page.scrollHeight-page.clientHeight)
+ zoom=Math.max(1,Math.min(3,next))
+ range.style.width=page.clientWidth+'px'
+ range.style.zoom=zoom
+ page.scrollTop=fraction*(page.scrollHeight-page.clientHeight)
+ if(zoom===1)page.scrollLeft=0
+ $('ratio').value=Math.round(zoom*100)+'%'
+ $('less').disabled=zoom===1;$('more').disabled=zoom===3
+}
+$('more').onclick=()=>magnify(zoom+.25)
+$('less').onclick=()=>magnify(zoom-.25)
+$('fit').onclick=()=>magnify(1)
+$('first').onclick=()=>{page.scrollTop=0}
+$('last').onclick=()=>{page.scrollTop=page.scrollHeight}
 function reset(){
+ $('range').style.zoom='';$('range').style.width=''
+ page.scrollLeft=0;page.setAttribute('aria-label','測試文章')
  mode=scenario.value;changed=false
  $('range').style.height='';$('article').style.marginTop=''
  content();ready(false);page.scrollTop=mode==='mid'||segment()?300:0
@@ -76,7 +104,7 @@ function ready(focus=true){
  if(mode==='denied')return panel('blocked','需要螢幕錄製與輔助使用權限','用於讀取網頁畫面、辨識位置和送出捲動。',[stop,['模擬授權後重查',top,true]],focus)
  if(mode==='cold')return panel('blocked','無法確認 Chrome 網頁位置','尚未捲動。可重新偵測，或改用區域截圖。',[stop,['改用區域截圖',fallback],['重新偵測',()=>{mode='segment';ready()},true]],focus)
  if(mode==='mid')return panel('mid','請先回到網頁頂端','整頁擷取會從第一行開始，並停在頁尾。',[stop,['模擬回到頂端',top,true]],focus)
- if(mode==='assisted'||mode==='lost')return panel('ready','Chrome · 實驗整頁擷取','測試頁提供位置資料。到達頁尾後，仍須核對首尾與接縫。',[stop,['開始整頁擷取',start,true]],focus)
+ if(mode==='assisted'||mode==='lost')return panel('ready','Chrome · 實驗整頁擷取','已取得分頁位置。擷取後會停在頁尾，核對完成才可儲存。',[stop,['開始整頁擷取',start,true]],focus)
  panel('ready',segment()?'Chrome · 只擷取片段':'已選取網頁正文',segment()?'從目前位置開始。無法確認頁尾，預覽會標示為片段。':'將自動捲到頁尾。請勿切換視窗或手動捲動。',[stop,[segment()?'開始擷取片段':'開始整頁擷取',start,true]],focus)
 }
 function fallback(){panel('cancelled','已切換至區域截圖','此處交回一般截圖流程。',[['返回長截圖',reset,true]])}
@@ -115,13 +143,15 @@ function check(){
 function result(){
  if(mode==='lost')return panel('blocked','無法確認頁尾','末次核對時失去頁面位置。沒有產生長圖或片段。',[stop,['改用區域截圖',fallback],['重新選取',reset,true]])
  const end=page.scrollTop+page.clientHeight
- panel('result',segment()?'已擷取片段 · 未確認頁尾':'整頁已擷取',segment()?'只包含已核對的範圍，後面可能還有內容。':'首尾和接縫已核對。捲動預覽以檢查內容。',[
+ panel('result',segment()?'已擷取片段 · 未確認頁尾':'整頁已擷取',segment()?'只包含已核對的範圍，後面可能還有內容。':mode==='assisted'?'已核對首尾與接縫。兩側有透明區域，請放大檢查邊緣。':'首尾和接縫已核對。捲動預覽以檢查內容。',[
  ['關閉',reset],[segment()?'釘選片段':'釘選',()=>demo('釘選')],[segment()?'儲存片段':'儲存',()=>demo('儲存')],[segment()?'複製片段':'複製',()=>demo('複製'),true]])
  if(segment()){
   $('range').style.height=(end-origin)+'px'
   $('article').style.marginTop=-origin+'px'
  }
  page.scrollTop=0
+ page.setAttribute('aria-label',segment()?'片段預覽，頁尾未知':'整頁預覽')
+ magnify(1)
 }
 function demo(action){$('msg').textContent='模擬操作完成 · '+action+(segment()?'片段':'整頁')}
 scenario.onchange=reset;$('again').onclick=reset
