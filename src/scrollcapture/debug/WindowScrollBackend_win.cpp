@@ -41,6 +41,7 @@ public:
     std::optional<ScrollPosition> position() const override;
     bool scroll(bool upward) override;
     bool supportsFixedHeader() const override { return true; }
+    QRect nativePixelCrop() const override { return m_pixels; }
 
 private:
     bool active() const;
@@ -50,6 +51,7 @@ private:
     QRect m_screenRect;
     qreal m_scale = 1;
     QRect m_viewport;
+    QRect m_pixels;
     QJsonObject m_physical;
     int m_queries = 0;
     QElapsedTimer m_discovery;
@@ -147,11 +149,25 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto hwnd = reinterpret_cast<HWND>(m_target.window);
     const int gutter = qCeil(GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd)) / m_scale);
     if (gutter <= 0) return {Attachment::Invalid};
-    const QRect crop = viewport.adjusted(kCornerInset, kBorderInset, -gutter - kCornerInset, -kBorderInset);
+    QRect crop = viewport.adjusted(kCornerInset, kBorderInset, -gutter - kCornerInset, -kBorderInset);
+    const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
+    const bool browser = snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0
+        || snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    // Rectangular overflow panes do not share the outer window's rounded
+    // corners. Never apply this to an unrecognised provider.
+    if (browser && snapshot.availableLevels > 1 && snapshot.role == "Group") {
+        const QPoint origin = m_screenRect.topLeft();
+        const QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
+                             QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
+        m_pixels = chromiumContentPixels(physical, origin, m_scale);
+        if (m_pixels.isEmpty()) return {Attachment::Invalid};
+        crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
+        if (!viewport.contains(crop)) return {Attachment::Invalid};
+    }
     if (!crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
         return {Attachment::Invalid};
     m_viewport = viewport;
-    m_physical = snapshot.diagnostics.value("physicalBounds").toObject();
+    m_physical = edges;
     m_area = std::move(hit.area);
     qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
              << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)

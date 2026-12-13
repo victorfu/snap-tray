@@ -677,6 +677,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     const auto attached = scroll->m_region;
     qInfo() << "SCROLL_TEST_TARGET" << attached;
+    const auto nativeCrop = scroll->m_backend->nativePixelCrop();
+    qInfo() << "SCROLL_TEST_NATIVE" << nativeCrop;
     const auto expected = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_REGION");
     if (!expected.isEmpty()) {
         const auto actual = QString("%1,%2,%3,%4").arg(attached.x()).arg(attached.y())
@@ -700,6 +702,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
             scroll->grab().save(QDir(logDir).filePath("after.png"));
         }
         if (scroll->pixels() > last) {
+            if (last > 0) {
+                QVERIFY(scroll->m_confirmedMs >= scroll->m_firstStableMs + 150);
+                qInfo() << "SCROLL_TEST_SETTLE" << scroll->m_firstStableMs << scroll->m_confirmedMs;
+            }
             last = scroll->pixels();
             qInfo() << "SCROLL_TEST_ROWS" << last;
             if (!logDir.isEmpty())
@@ -764,7 +770,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QTest::qWait(200);
     const auto image = scroll->image();
     const auto scale = image.devicePixelRatio();
-    QCOMPARE(image.width(), qRound(attached.width() * scale));
+    QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
     QCOMPARE(image.height(), last);
     if (stop == "finish") QVERIFY(image.height() < attached.height() * scale * 2);
     QVERIFY(image.height() > qRound(attached.height() * scale));

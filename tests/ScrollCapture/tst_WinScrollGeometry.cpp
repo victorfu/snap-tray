@@ -12,6 +12,13 @@ private slots:
     void logicalBounds_data();
     void logicalBounds();
     void percentSteps();
+    void contentPixels()
+    {
+        QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));
+        QCOMPARE(chromiumContentPixels({281,245,1140,630}, {}, 1.5), QRect(281,245,1117,630));
+        QCOMPARE(chromiumContentPixels({-1801,85,960,525}, {-1920,0}, 1.25), QRect(119,85,941,525));
+        QVERIFY(chromiumContentPixels({0,0,15,420}, {}, 1).isEmpty());
+    }
 };
 
 void tst_WinScrollGeometry::percentSteps()

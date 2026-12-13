@@ -6,6 +6,17 @@
 
 namespace snaptray::scrollcapture {
 
+// Chromium's standard classic scrollbar occupies 15 CSS px (23 device
+// pixels at 150%). Keep the UIA edges in device pixels until the grab.
+inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale)
+{
+    constexpr int kClassicScrollbar = 15;
+    if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
+    physical.translate(-origin);
+    physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
+    return physical.isEmpty() ? QRect{} : physical;
+}
+
 // Use UIA's original physical height, never the outward-rounded Qt rectangle.
 // A percent step is relative to scrollable travel, not total document height.
 inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,

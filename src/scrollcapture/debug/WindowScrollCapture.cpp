@@ -380,6 +380,7 @@ void WindowScrollCapture::dispatch()
         stopAtBoundary();
         return;
     }
+    m_inputClock.start();
     if (!m_backend->scroll(m_upward)) {
         fail(tr("無法向選定區域送出捲動，請確認系統權限。"));
         return;
@@ -406,7 +407,18 @@ QImage WindowScrollCapture::grab() const
         || !m_backend->position()
         || m_view->frameGeometry().adjusted(-8, -8, 8, 8).intersects(m_region)
         || !m_target.matches(m_backend->targetAt(m_region))) return {};
-    auto image = snaptray::capture::captureScreenRegionSnapshot(m_screen, m_region);
+    QImage image;
+    const QRect pixels = m_backend->nativePixelCrop();
+    if (pixels.isEmpty()) {
+        image = snaptray::capture::captureScreenRegionSnapshot(m_screen, m_region);
+    } else {
+        const auto local = m_region.translated(-m_screenRect.topLeft());
+        if (!QRectF(local).contains(QRectF(pixels.x() / m_scale, pixels.y() / m_scale,
+                                          pixels.width() / m_scale, pixels.height() / m_scale))) return {};
+        const auto full = snaptray::capture::captureScreenSnapshot(m_screen);
+        if (!full.rect().contains(pixels) || full.devicePixelRatio() != m_scale) return {};
+        image = full.copy(pixels).toImage();
+    }
     if (image.isNull() || image.devicePixelRatio() != m_scale
         || !m_target.matches(m_backend->targetAt(m_region))) return {};
     image.setDevicePixelRatio(1);
@@ -439,6 +451,7 @@ void WindowScrollCapture::poll()
     }
     if (frame != m_candidate) {
         m_candidate = frame;
+        if (m_sent) m_firstStableMs = m_inputClock.elapsed();
         m_stable.start();
         return;
     }
@@ -462,6 +475,7 @@ void WindowScrollCapture::poll()
         // declaration that the entire document has been captured.
         stopAtBoundary();
     } else {
+        m_confirmedMs = m_inputClock.elapsed();
         acceptFrame(std::move(frame));
     }
 }

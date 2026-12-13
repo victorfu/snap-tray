@@ -114,6 +114,9 @@ private:
     QTimer m_timer;
     QElapsedTimer m_unsettled;
     QElapsedTimer m_stable;
+    QElapsedTimer m_inputClock;
+    qint64 m_firstStableMs = 0;
+    qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_thumb, m_result;
     int m_rows = 0;
     int m_headerRows = 0;

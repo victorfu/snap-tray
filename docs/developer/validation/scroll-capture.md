@@ -319,6 +319,45 @@ scrollbar reservation and outward-rounded bounds still require independent
 four-edge verification within 2 pt. Neither matched crops nor 60 ordered
 row colors certify an uncropped document. Keep the release gate closed.
 
+### Windows physical pane proof
+
+Working tree on `ce0c17e7`, same desktop, versions, guest launch, UIA
+SetPercent, polling and live harness as above. Windows only. The old
+8 pt frame reserve discarded real content inside rectangular panes.
+For a nested Chromium Group, reserve the classic 15 CSS px scrollbar
+before capture, preserving physical edges inside an enclosing logical
+occlusion check. Custom, overlay and left scrollbars are unverified.
+Keep the previous conservative margins for rounded browser documents.
+
+Use `?mode=inner` and the same command above, replacing the expected
+logical crop with the value below. After preview delivery, capture the
+same guest window at rest as `end.png`. With the pointer still inside the
+pane, take 11 independent desktop captures `ref0.png` through `ref10.png`
+at 650 ms intervals after upward wheel inputs of 240 units each. No UIA
+position or app pixels are used to construct this reference. With Pillow
+installed, run `python tests/ScrollCapture/verify_windows_inner.py <run-directory>`.
+The [checker](../../../tests/ScrollCapture/verify_windows_inner.py)
+uses both colored edges and row transitions to locate the pane, proves
+continuous reference coverage, checks every accepted frame, and compares
+the full PNG including the first and last rows and END markers.
+
+| Run | Logical crop | Queries | Output | First ten shift SD px | Strict / confirmed p95 ms | Total ms |
+|---|---|---|---|---|---|---|
+| proof-100-chrome-inner | 188,163,745,420 | 4 | 745 × 1920 | 0 | 160 / 355 | 12609 |
+| proof-100-edge-inner | 192,156,745,420 | 5 | 745 × 1920 | 0 | 156 / 355 | 11337 |
+| proof-150-chrome-inner | 187,163,745,421 | 5 | 1117 × 2880 | 0.422 | 130 / 310 | 13312 |
+| proof-150-edge-inner | 191,156,745,420 | 5 | 1117 × 2880 | 0.422 | 178 / 377 | 13453 |
+
+All four runs matched all four edges and every reference pixel. All
+started at 0%, view ratio 0.21875. At 100% the shifts were 14 × 105
+then 30. At 150% steps 5 and 10 were 157, the other twelve were 158
+and the last was 40. Nearest-rank p95 includes all 15 accepted moves
+per run, with no timeouts. The clock starts before the backend call,
+including its preflight. Strict measures the first frame in the final
+identical run, confirmed includes the 150 ms stability check. Count only
+accepted joins and report refusals separately. These results certify
+this fixture only. The app still labels output as a segment.
+
 ### Windows build checks
 
 For the 2026-12-14 working tree, both Windows build scripts succeeded.
@@ -1107,6 +1146,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` |
 |---|---|
+| [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
 | [Chromium 100% and 150%](#chromium-at-100-and-150) | `raw-*`, `live-*`, `sidebar-*`, `inset-*`, `matrix.py`, `report.py`, `sidecheck.py`, accepted frames, desktop endpoints, HUD, preview and PNG. Superseded runs in `base-*`, `fix1-*` and `fix2-*`. |
 
 The following paths are **local only** under Git-ignored `build/mac265/`. Each directory has a `measurements.jsonl` manifest. Counts include controls, preflight refusals and intermediate builds, so do not combine them into a success rate. For full historical prose, inspect the pre-consolidation tree with `git ls-tree -r --name-only 437d4b64 -- docs/developer/validation` and `git show 437d4b64:<path>` in Git.

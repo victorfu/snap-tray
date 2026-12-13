@@ -140,8 +140,11 @@ up/down pairs produced identical PNGs within each browser and scale.
 Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
 test the left pane at the top and after Page Down separately. The latter
 found the inner Group in both browsers at both scales but refused the
-changing hover and filter region. Preserve the negative cases. Strict
-settle p95 and independent four-edge checks are still open.
+changing hover and filter region. Preserve the negative cases. The
+[physical pane proof](validation/scroll-capture.md#windows-physical-pane-proof)
+now covers four edges, the complete 60-row reference and strict p95 on
+the two controlled browser panes at both scales. Use the updated logical
+crops there. Repeat those checks separately for ordinary and complex sites.
 
 The viewport height for UIA math comes from the physical rectangle before
 outward rounding. Keep Qt coordinates relative to the hit screen's origin.

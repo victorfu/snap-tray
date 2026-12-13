@@ -52,6 +52,9 @@ public:
     virtual bool scroll(bool upward) = 0;
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedHeader() const { return false; }
+    // Optional exact crop in screen-local physical pixels. The logical
+    // attachment must enclose every pixel for occlusion and HUD checks.
+    virtual QRect nativePixelCrop() const { return {}; }
 };
 
 } // namespace SnapTray
