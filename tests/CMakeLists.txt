@@ -603,6 +603,12 @@ add_executable(ScrollCapture_FrameSettleDetector ScrollCapture/tst_FrameSettleDe
 target_link_libraries(ScrollCapture_FrameSettleDetector PRIVATE snaptray_core Qt6::Test)
 add_test(NAME ScrollCapture_FrameSettleDetector COMMAND ScrollCapture_FrameSettleDetector)
 set_tests_properties(ScrollCapture_FrameSettleDetector PROPERTIES TIMEOUT 30 LABELS "unit")
+add_executable(ScrollCapture_Review ScrollCapture/tst_Review.cpp)
+target_link_libraries(ScrollCapture_Review PRIVATE scroll_review_ui Qt6::Test)
+add_test(NAME ScrollCapture_Review COMMAND ScrollCapture_Review)
+set_tests_properties(ScrollCapture_Review PROPERTIES TIMEOUT 60 LABELS "unit;integration"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
 add_executable(ScrollCapture_ProbeContentExport ScrollCapture/tst_ProbeContentExport.cpp
     ${CMAKE_SOURCE_DIR}/tools/scroll-probe/ContentExport.cpp)
 target_include_directories(ScrollCapture_ProbeContentExport PRIVATE ${CMAKE_SOURCE_DIR}/tools/scroll-probe)

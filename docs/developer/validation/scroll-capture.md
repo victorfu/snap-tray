@@ -1,6 +1,6 @@
 # Scrolling capture acceptance
 
-**Decision: start developer-only UI/UX review with verified fixtures. Keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: use the [offline QML viewer](#offline-qml-review) for interaction review. Keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -16,7 +16,68 @@ This is the single acceptance record for the native scrolling screenshot experim
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
 | Other applications | Partial detection and motion evidence only | No qualified support matrix |
 
-**Next decision.** Evaluate progress, cancellation, preview and safe rejection in the [design prototype](../../superpowers/specs/2026-12-12-scrolling-capture-design.md) using only independently checked fixtures. Measure viewport latency and expand the second engine to the full matrix before deciding on production integration. Keep the low-permission path available for comparison. Test nested panes separately. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+**Next decision.** Validate the [manual-first design](../../superpowers/specs/2026-12-12-scrolling-capture-design.md) without browser integration. The next native experiment needs real selection geometry, focus, overlay exclusion, timing, cancellation and independent frames. Keep browser probes separate. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+
+## Offline QML review
+
+The standalone `SnapTrayScrollReview` target is built only with
+`BUILD_TESTING=ON`. It has no tray entry, global hotkey, browser dependency,
+desktop capture, clipboard or export action. Its theme uses
+the shared design system and a private temporary settings store. The
+development window renders only the current viewport and compact overview.
+
+From a configured Debug checkout on macOS:
+
+```bash
+cmake --build build --parallel 6 --target SnapTrayScrollReview ScrollCapture_Review
+build/bin/SnapTrayScrollReview build/mac265/phase15/checked/w3.png
+```
+
+Only the original four [checked fixtures](#visible-viewport-review) are
+accepted, by SHA-256 before decoding. Without an argument the tool tries
+the local W3C image relative to the Debug executable. On a clean checkout
+the images are absent. The viewer offers a file chooser. No test
+screenshot or user-specific directory is packaged.
+
+1. Scroll to the desired start, then drag a box with **框選** or keep the
+   entire viewport. **檢視原圖** opens the complete sample for inspection.
+2. Click **開始擷取**. Scroll down in short movements with a pause between
+   them or use **向下捲動**. Finish becomes available after a confirmed
+   pair. Escape cancels the attempt. Resize during capture also cancels.
+3. The model samples physical-pixel crops of the immutable local image.
+   It compares unconstrained row-hash motion with the known displacement
+   and requires exact assembly. It checks the entire output against the
+   corresponding source rectangle on a worker before in-memory review.
+   Manual results always carry the partial-range label.
+4. Drag the overview, try Home/End, zoom between fit and 300%, and switch
+   System/Light/Dark without retinting the image. Re-select to start over.
+
+This is deterministic replay. The 120 ms input debounce is not a desktop
+settle measurement. The toolbar is inside the review window and outside
+the sampled image. Delivery, independent live endpoints and exclusion of
+a separate native HUD have not been qualified.
+
+### Verification on macOS
+
+```bash
+SNAPTRAY_SCROLL_REVIEW_FIXTURES="$PWD/build/mac265/phase15/checked" \
+  ctest --test-dir build -R '^ScrollCapture_' --output-on-failure
+```
+
+Without the fixture variable, the file-based integration case skips.
+The input rejection, session, cancellation, layout and interaction tests
+still run with deterministic test pixels. Set
+`SNAPTRAY_SCROLL_REVIEW_EVIDENCE` to an existing local directory to
+opt in to test-window snapshots. This writes fixed filenames.
+
+On macOS 27.2.1 arm64 with Qt 6.12.1, the Debug application built and
+both Debug and Release passed 8/8 focused suites with the fixtures.
+The Cocoa run of `ScrollCapture_Review` passed 9 Qt Test entries including
+setup and cleanup, with zero skips. One-step segments on all four samples
+matched the source exactly. The selected W3C preview interior was
+identical between themes at 1× offscreen and 2× on Cocoa. Local logs
+and UI captures are in `build/mac265/qml/`, including `native/`.
+This evidence does not change the application support matrix.
 
 ## Acceptance rules
 

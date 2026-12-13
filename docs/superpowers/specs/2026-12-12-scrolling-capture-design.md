@@ -17,8 +17,12 @@ The [technical acceptance record](../../developer/validation/scroll-capture.md)
 documents how the four reference images were obtained. These images are
 useful for design review. They do not establish that a native manual
 capture engine works in the corresponding applications. Keep
-`supportsScrollCapture=false`. This revision changes the design and its
-offline simulation only. There is no new QML entry point or file writer.
+`supportsScrollCapture=false`. The [standalone QML review tool](../../developer/validation/scroll-capture.md#offline-qml-review)
+implements offline selection, manual replay, cancellation, original-image
+and segment preview, overview navigation, zoom and appearance changes.
+Its toolbar is docked inside the developer window. The HTML scenarios
+below still cover proposed states beyond the native review tool. No
+product command or delivery action is enabled.
 
 | Available evidence | Presentation | Completion |
 |---|---|---|
