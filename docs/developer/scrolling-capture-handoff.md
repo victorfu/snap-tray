@@ -1,10 +1,12 @@
 # Scrolling capture handoff
 
-**Next milestone — expand Windows Debug validation.** The Windows app
-now captures checked segments from Chrome and Edge. Read the
+**Windows browser handoff.** Chrome and Edge have independent full-pane
+proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
+for the article and filter list. Keep Windows and macOS acceptance and
+release decisions separate. Read the
 [100% and 150% matrix](validation/scroll-capture.md#chromium-at-100-and-150)
-before repeating the 125% runs. Prioritize nested target identity,
-independent pixel references and MDN's fixed sidebar. Investigate the
+before repeating the 125% runs. Prioritize round-corner outer windows,
+responsive layouts and independent whole-document references. Investigate the
 Notepad pixel differences and upward refusals in W12–W14. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
@@ -132,19 +134,26 @@ which pane moves. Test both sides of the pane boundary.
 Windows opts into a stationary header check on the first pair with
 position data. The header must repeat exactly, and the remaining body
 must pass the same unique shift, overlap, UIA and endpoint checks.
-Reassemble once in reading order. A changing header or fixed sidebar
-is still a refusal case. Do not mask mismatching pixels.
+Reassemble once in reading order. A changing header or unidentified
+fixed sidebar can still cause refusal. Do not mask mismatching pixels.
 
 All four controlled inner crops now match. The four stationary header
 up/down pairs produced identical PNGs within each browser and scale.
 Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
-test the left pane at the top and after Page Down separately. The latter
-found the inner Group in both browsers at both scales but refused the
-changing hover and filter region. Preserve the negative cases. The
+test the left pane at the top and after Page Down separately. At the
+top it can extend outside the browser. After Page Down, move the
+pointer to the HUD when prompted. The application retains the original
+hit and checks the filter header and list geometry. For the article,
+click inside the right margin of the main text column. A click above
+an embedded editor can lose the original hit when the editor scrolls
+under it. Never redirect to the editor. The
 [physical pane proof](validation/scroll-capture.md#windows-physical-pane-proof)
 now covers four edges, the complete 60-row reference and strict p95 on
 the two controlled browser panes at both scales. Use the updated logical
-crops there. Repeat those checks separately for ordinary and complex sites.
+crops there. All eight MDN article/list segment reruns matched independent
+wheel references at both scales. Run the two Python verifiers separately
+with Pillow. Keep the initial failures, early finish and full-pane
+results separate. Neither verifier authorizes a whole-site claim.
 
 The viewport height for UIA math comes from the physical rectangle before
 outward rounding. Keep Qt coordinates relative to the hit screen's origin.

@@ -660,6 +660,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY(QTest::qWaitForWindowExposed(picker));
     QVERIFY(!app.canStartRegionCapture());
     auto hit = region.center();
+    if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_X")) {
+        hit.setX(qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_X"));
+        QVERIFY(region.contains(hit));
+    }
     const bool leftPane = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_LEFT_PANE");
     if (leftPane) hit.setX(region.left());
     const auto point = hit - picker->position();
@@ -690,9 +694,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(attached.right() < region.center().x());
     }
     QVERIFY(!controls->frameGeometry().intersects(attached));
+    if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_PARK"))
+        QCursor::setPos(controls->frameGeometry().center());
     QVERIFY(controls->flags().testFlag(Qt::NoDropShadowWindowHint));
     const auto logDir = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_EVIDENCE");
     int last = 0;
+    int joins = 0;
     bool savedPair = false;
     QObject evidenceLifetime;
     connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
@@ -703,6 +710,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         }
         if (scroll->pixels() > last) {
             if (last > 0) {
+                ++joins;
                 QVERIFY(scroll->m_confirmedMs >= scroll->m_firstStableMs + 150);
                 qInfo() << "SCROLL_TEST_SETTLE" << scroll->m_firstStableMs << scroll->m_confirmedMs;
             }
@@ -761,6 +769,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(scroll->image().isNull());
         QVERIFY(!find("Preview"));
         return;
+    }
+    if (stop == "sequence") {
+        const int minimum = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_JOINS");
+        QVERIFY(minimum >= 10);
+        QTRY_VERIFY_WITH_TIMEOUT(joins >= minimum || scroll->status() == "failed", 30000);
+        QVERIFY2(scroll->canFinish(), qPrintable(scroll->message()));
+        click(controls, "finish");
     }
     if (stop == "finish") click(controls, "finish");
     QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed", 45000);

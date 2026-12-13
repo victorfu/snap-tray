@@ -358,7 +358,117 @@ identical run, confirmed includes the 150 ms stability check. Count only
 accepted joins and report refusals separately. These results certify
 this fixture only. The app still labels output as a segment.
 
+### Windows article and list segments
+
+Windows-only working tree on `7ec0c1e3`. Use the same desktop, Qt,
+browser versions, visible classic scrollbars, guest window geometry,
+SetPercent and application harness as the physical pane proof. No probe
+schema. Scope is checked segments. macOS has a separate release decision.
+
+The Windows backend inspects the document and main landmark's direct
+children before input. A main region flanked by two aligned navigation
+or complementary regions can supply a fixed body column. Recheck the
+retained elements before capture and input. The first crop must stay
+inside the unobstructed column even when the site header collapses.
+Reserve one logical pixel at the document bottom before sampling. The
+125% development trial `col1` exposed a browser border across one entire
+physical row. No overlap mismatch is removed after input.
+
+In a nested navigation pane with a separate filter header, bind both
+the stationary header and its scrolling parent. Use the list bounds,
+preserving the anchor and full pane checks. Move the pointer out of the
+list when prompted. SnapTray never moves it. The earlier `col3` side
+trials excluded the filter and parked the pointer but still included
+the window corner. At Chrome 100% eleven pixels disagreed. All four
+were refused. The later list rectangle is fixed by UIA before sampling.
+
+#### Structural controls
+
+Use the command above with `?mode=rails` for a sticky header and side
+regions, or `?mode=drift` to move the right rail inward on the first
+scroll. Clear the previous expected inner crop. Start at the top.
+All four rails reruns matched every accepted frame and both independent
+desktop endpoints. The output excludes the site header and rails.
+At 100% there are fewer than ten equal steps before the clipped step.
+At 150% the first ten were all 160 px. These exports exclude the
+reserved bottom strip. They do not certify every document pixel.
+The independently observed colored body began at the exact left, top
+and right crop edges. Bottom errors in the order below were 1, 1, ⅔
+and 1⅓ logical points. All 60 background runs retained their order.
+
+| Run | Inputs and measured px | Strict / confirmed p95 ms | Total ms | Result |
+|---|---|---|---|---|
+| col3-100-chrome-rails | 9 × 151 + 4 | 141 / 341 | 9099 | 769 × 1919 |
+| col3-100-edge-rails | 8 × 152 + 144 | 174 / 343 | 9229 | 761 × 1919 |
+| col3-150-chrome-rails | 12 × 160 + 123 | 153 / 334 | 12929 | 1156 × 2878 |
+| col3-150-edge-rails | 12 × 160 + 118 | 109 / 292 | 12425 | 1144 × 2878 |
+| col2-100-chrome-drift | 1 attempted | — | 2910 | Lost binding, no output |
+| col2-100-edge-drift | 1 attempted | — | 2858 | Lost binding, no output |
+| col2-150-chrome-drift | 1 attempted | — | 3129 | Lost binding, no output |
+| col2-150-edge-drift | 1 attempted | — | 3633 | Lost binding, no output |
+
+An earlier Chrome 150% rails trial had a desktop notification across
+the raw overlap and stopped. Two Edge 150% launches had ambiguous guest
+PIDs and made no app input. Reruns used the new guest window's owner.
+Keep these separate from capture attempts.
+
+#### MDN public page
+
+Open [MDN overflow](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow).
+Use `SNAPTRAY_SCROLL_TEST_STOP=sequence` and
+`SNAPTRAY_SCROLL_TEST_JOINS=11` for an explicit early finish after at
+least eleven joins. For the main article set `SNAPTRAY_SCROLL_TEST_X=860`
+at the top. For the side list, clear X, press Page Down once in the main
+article first and set `SNAPTRAY_SCROLL_TEST_LEFT_PANE=1` and
+`SNAPTRAY_SCROLL_TEST_PARK=1` to simulate the user moving to the HUD.
+Keep the original click as the hit-test point. The page-top sidebar
+extending outside the visible viewport remains unsupported.
+
+The initial centre click (604,439) in `col2` at 100% reached a nested
+editor on the second step in both browsers. Both stopped without an
+image. At 150% both delivered one-step segments. The right margin click
+stays within the measured main column on this layout. No automatic
+retargeting. Recheck on responsive layouts or after site changes.
+
+Record independent start/end desktop screenshots and step back with
+240-unit wheel inputs over the same target, moving off the list after
+each input to remove hover. Save nine settled window captures as
+`ref0.png` through `ref8.png`. Run
+`python tests/ScrollCapture/verify_windows_segment.py <run-directory>`
+with Pillow. The [checker](../../../tests/ScrollCapture/verify_windows_segment.py)
+requires unique exact matches for full-width app frames, both desktop
+endpoints and overlapping independent wheel views spanning every row.
+Measure shift from the resulting frame positions. Log confirmation
+separately from strict settle. An independent crop comparison cannot
+certify an entire website or establish universal layout support.
+
+| Local run | Queries / view ratio | Window-local physical x,y,w,h | Shift px × count | SD px | Strict / confirmed p95 ms | Total ms | PNG px |
+|---|---|---|---|---|---|---|---|
+| cert-100-chrome-mdn | 5 / 0.0334994 | 296,276,545,415 | 151 × 12 | 0 | 317 / 636 | 16010 | 545 × 2227 |
+| cert-100-edge-mdn | 4 / 0.0335726 | 300,269,537,418 | 152 × 12 | 0 | 323 / 513 | 17015 | 537 × 2242 |
+| cert-150-chrome-mdn | 4 / 0.0337579 | 443,414,820,624 | 160 × 12 | 0 | 290 / 635 | 17846 | 820 × 2544 |
+| cert-150-edge-mdn | 5 / 0.0339021 | 449,403,808,629 | 160 × 12 | 0 | 269 / 478 | 13733 | 808 × 2549 |
+| cert-100-chrome-left | 5 / 0.0499212 | 24,261,209,430 | 127 × 12 | 0 | 166 / 366 | 9549 | 209 × 1954 |
+| cert-100-edge-left | 5 / 0.0502166 | 28,254,209,433 | 127–128 × 12 | 0.483 | 215 / 466 | 12639 | 209 × 1965 |
+| cert-150-chrome-left | 5 / 0.0500263 | 35,391,313,647 | 160 × 12 | 0 | 204 / 466 | 13581 | 313 × 2567 |
+| cert-150-edge-left | 5 / 0.0503545 | 41,380,313,652 | 160 × 12 | 0 | 227 / 486 | 13810 | 313 × 2572 |
+
+All eight started at 0% in the selected pane. Finish drained a pending
+step. Every exported pixel matched the independent wheel sequence and
+all 96 joins were checked. No timeouts. Strict p95 and first-ten SD
+passed separately per run. Confirmation exceeded 500 ms on three runs.
+This is segment evidence only. The full articles, other responsive
+layouts and arbitrary dynamic lists are unverified. Builds ran alongside
+part of this batch. All desktop samples and profiles stay local.
+
 ### Windows build checks
+
+The working tree on `7ec0c1e3` passed both Windows build scripts and
+the two Release offscreen checks below. With Qt bin first on PATH,
+`ctest --test-dir build -R "^(ScrollCapture_.*|App_MainApplicationTrayMenu|App_ScrollCaptureClipboard|Docs_.*)$" --output-on-failure`
+passed 12/12 in 29.43 s. The preceding physical pane milestone passed
+the same selection in 27.23 s. This subset does not include the separate
+hotkey suite timeout below.
 
 For the 2026-12-14 working tree, both Windows build scripts succeeded.
 With Qt bin first on PATH, `ctest --test-dir build -R ScrollCapture --output-on-failure`
@@ -1146,6 +1256,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` |
 |---|---|
+| [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
 | [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
 | [Chromium 100% and 150%](#chromium-at-100-and-150) | `raw-*`, `live-*`, `sidebar-*`, `inset-*`, `matrix.py`, `report.py`, `sidecheck.py`, accepted frames, desktop endpoints, HUD, preview and PNG. Superseded runs in `base-*`, `fix1-*` and `fix2-*`. |
 

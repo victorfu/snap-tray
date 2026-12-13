@@ -279,6 +279,114 @@ public:
     QPoint hitPoint() const { return m_logicalHitPoint; }
     int level() const { return m_level; }
 
+    struct Column {
+        ComPtr<IUIAutomationElement> main, left, right;
+        QRect pixels;
+    };
+
+    static QRect elementBounds(IUIAutomationElement* element)
+    {
+        RECT r{};
+        if (!element || FAILED(element->get_CurrentBoundingRectangle(&r))) return {};
+        return QRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
+    }
+
+    // A filter in a separate header above a navigation list may cast a
+    // translucent shadow. Only the accessible header's own bounds can be
+    // reserved. Never infer an exclusion from differences between frames.
+    QRect bindFilter()
+    {
+        BSTR role = nullptr;
+        if (FAILED(m_element->get_CurrentAriaRole(&role))) return {};
+        const QString aria = takeBstr(role);
+        if (aria != "complementary" && aria != "navigation") return {};
+        VARIANT type{};
+        type.vt = VT_I4;
+        type.lVal = UIA_EditControlTypeId;
+        ComPtr<IUIAutomationCondition> condition;
+        ComPtr<IUIAutomationElement> edit, header, list;
+        auto request = rawViewRequest(m_automation.Get());
+        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_ControlTypePropertyId,
+                                                                    type, &condition))
+            || FAILED(m_element->FindFirstBuildCache(TreeScope_Descendants, condition.Get(),
+                                                     request.Get(), &edit)) || !edit
+            || FAILED(m_walker->GetParentElement(edit.Get(), &header)) || !header
+            || FAILED(m_walker->GetParentElement(header.Get(), &list)) || !list) return {};
+        const QRect pane = elementBounds(m_element.Get());
+        const QRect band = elementBounds(header.Get());
+        const QRect field = elementBounds(edit.Get());
+        const QRect content = elementBounds(list.Get());
+        if (band.isEmpty() || field.isEmpty() || !pane.contains(band) || !band.contains(field)
+            || band.top() != pane.top() || band.height() > pane.height() / 4
+            || field.width() < pane.width() / 2 || !content.contains(band)
+            || content.left() < pane.left() || content.right() > pane.right()
+            || content.height() <= pane.height() || content.bottom() < pane.bottom()) return {};
+        m_filter = header;
+        m_filterBounds = band;
+        m_list = list;
+        m_listBounds = content;
+        return QRect(content.left(), band.bottom() + 1, content.width(), pane.bottom() - band.bottom());
+    }
+
+    QRect measureColumn(const Column& column) const
+    {
+        return articleColumn(elementBounds(m_element.Get()), elementBounds(column.main.Get()),
+                             elementBounds(column.left.Get()), elementBounds(column.right.Get()),
+                             logicalToPhysical(m_logicalHitPoint));
+    }
+
+    bool columnStillVisible() const
+    {
+        if (m_filter) {
+            const QRect list = elementBounds(m_list.Get());
+            if (elementBounds(m_filter.Get()) != m_filterBounds || list.left() != m_listBounds.left()
+                || list.size() != m_listBounds.size()) return false;
+        }
+        if (!m_column) return true;
+        const QRect current = measureColumn(*m_column);
+        // A sticky header can move up. Never grow or move the original crop.
+        return current.contains(m_column->pixels) && current.width() == m_column->pixels.width();
+    }
+
+    QRect bindColumn()
+    {
+        // Inspect only the document and main landmark's immediate children.
+        // No page text, CSS selectors or site-specific dimensions.
+        Column column;
+        const QPoint hit = logicalToPhysical(m_logicalHitPoint);
+        const auto inspect = [&](IUIAutomationElement* parent, bool document) {
+            constexpr int kMaxChildren = 64;
+            ComPtr<IUIAutomationElement> node;
+            if (FAILED(m_walker->GetFirstChildElement(parent, &node))) return false;
+            for (int i = 0; node && i < kMaxChildren; ++i) {
+                RECT r{};
+                BSTR value = nullptr;
+                if (FAILED(node->get_CurrentBoundingRectangle(&r))) return false;
+                if (r.top <= hit.y() && r.bottom > hit.y() && r.right > r.left) {
+                    if (FAILED(node->get_CurrentAriaRole(&value))) return false;
+                    const QString role = takeBstr(value);
+                    if (document && role == "main") {
+                        if (column.main) return false;
+                        column.main = node;
+                    } else if (role == "complementary" || role == "navigation") {
+                        auto& side = r.right <= hit.x() ? column.left : column.right;
+                        if (side || (r.left <= hit.x() && r.right > hit.x())) return false;
+                        side = node;
+                    }
+                }
+                ComPtr<IUIAutomationElement> next;
+                if (FAILED(m_walker->GetNextSiblingElement(node.Get(), &next))) return false;
+                node = next;
+            }
+            return !node;
+        };
+        if (!inspect(m_element.Get(), true) || !column.main
+            || !inspect(column.main.Get(), false)) return {};
+        column.pixels = measureColumn(column);
+        if (!column.pixels.isEmpty()) m_column = column;
+        return column.pixels;
+    }
+
     // Chromium can return the document itself from ElementFromPoint over a
     // scrollable child. Veto that hit independently, never retarget input.
     bool clearOfNestedPanes(const POINT& point) const
@@ -440,6 +548,11 @@ private:
     ProcessInfo m_process;
     QPoint m_logicalHitPoint;
     QJsonObject m_hitDiagnostics;
+    std::optional<Column> m_column;
+    ComPtr<IUIAutomationElement> m_filter;
+    QRect m_filterBounds;
+    ComPtr<IUIAutomationElement> m_list;
+    QRect m_listBounds;
 };
 
 class WinScrollAreaLocator final : public ScrollAreaLocator
@@ -741,7 +854,20 @@ bool matchesScrollHit(const ScrollArea& area, quintptr window)
     if (!native || native->rootWindow() != reinterpret_cast<HWND>(window)) return false;
     const auto point = logicalToPhysical(native->hitPoint());
     const POINT physical{point.x(), point.y()};
-    return native->clearOfNestedPanes(physical) && native->isInnermostScrollAreaAt(physical);
+    return native->columnStillVisible() && native->clearOfNestedPanes(physical)
+        && native->isInnermostScrollAreaAt(physical);
+}
+
+QRect bindArticleColumn(ScrollArea& area)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->bindColumn() : QRect{};
+}
+
+QRect bindPaneFilter(ScrollArea& area)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->bindFilter() : QRect{};
 }
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()

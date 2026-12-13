@@ -10,7 +10,23 @@
 <script>
   const mode = new URLSearchParams(location.search).get("mode");
   let pane;
-  if (mode === "sticky" || mode === "change") {
+  let article = document.body;
+  if (mode === "rails" || mode === "drift") {
+    document.body.style.cssText = "display:grid;grid-template-columns:160px 1fr 160px";
+    const header = document.createElement("header");
+    header.style.cssText = "position:sticky;top:0;grid-column:1/-1;background:white;height:48px";
+    header.textContent = "Sticky site navigation";
+    const side = document.createElement("aside");
+    side.style.cssText = "position:sticky;top:48px;height:calc(100vh - 48px);background:#eee";
+    side.textContent = "Left sidebar";
+    const right = side.cloneNode();
+    right.textContent = "Right sidebar";
+    article = document.createElement("main");
+    document.body.append(header, side, article, right);
+    if (mode === "drift") {
+      addEventListener("scroll", () => { right.style.transform = "translateX(-24px)"; }, { once: true });
+    }
+  } else if (mode === "sticky" || mode === "change") {
     const header = document.createElement("header");
     header.style.cssText = "position:sticky;top:0;background:#263855;color:white;font:bold 18px/48px Consolas;text-align:center";
     header.textContent = "Fixed article header";
@@ -37,7 +53,7 @@
     end.textContent = `END ${id}`;
     row.append(end, `Row ${id} | SnapTray test article ${String(n ** 3).padStart(7, '0')} | Windows`);
     if (pane) pane.append(row.cloneNode(true));
-    document.body.append(row);
+    article.append(row);
   }
 </script>
 </body>

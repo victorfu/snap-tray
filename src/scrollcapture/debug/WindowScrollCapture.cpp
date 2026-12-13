@@ -11,6 +11,7 @@
 #include "scrollcapture/RowHashShiftEstimator.h"
 
 #include <QCoreApplication>
+#include <QCursor>
 #include <QColorSpace>
 #include <QFutureWatcher>
 #include <QPainter>
@@ -315,7 +316,8 @@ void WindowScrollCapture::attach()
         return;
     }
     m_view->setGeometry(dock);
-    setPhase(Arming);
+    setPhase(Arming, m_backend->hasHoverSensitiveList()
+        ? tr("請將游標移出清單，避免反白影響接縫。") : QString{});
     m_attempt = m_session.start(kMaxSteps, 1, false);
     m_stream = std::make_shared<Stream>();
     m_unsettled.start();
@@ -436,6 +438,13 @@ void WindowScrollCapture::poll()
     }
     if (m_busy || (m_phase != Arming && m_phase != Capturing)) return;
     if (m_phase == Arming && m_unsettled.elapsed() < kActivateMs) return;
+    if (m_phase == Arming && m_backend && m_backend->hasHoverSensitiveList()
+        && m_region.contains(QCursor::pos())) {
+        // Keep the original hit for every UIA check. Never warp the cursor.
+        if (m_unsettled.elapsed() > kTimeoutMs)
+            fail(tr("游標停在清單內。請重新選取後將游標移至工具列。"));
+        return;
+    }
     if (m_phase == Capturing && !m_sent) {
         dispatch();
         return;

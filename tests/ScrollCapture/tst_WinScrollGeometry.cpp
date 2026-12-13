@@ -12,6 +12,24 @@ private slots:
     void logicalBounds_data();
     void logicalBounds();
     void percentSteps();
+    void articleBounds()
+    {
+        const QRect doc(59,139,1383,758);
+        const QRect main(419,375,1004,21583);
+        const QRect left(59,375,320,636);
+        const QRect right(1103,375,320,636);
+        const QPoint hit(755,549);
+        const auto column = articleColumn(doc, main, left, right, hit);
+        QCOMPARE(column, QRect(419,375,684,522));
+        QVERIFY(articleColumn(doc, main.translated(0,-663), left.translated(0,-114),
+                              right.translated(0,-114), hit).contains(column));
+        QVERIFY(articleColumn(doc, main, left, right, left.center()).isEmpty());
+        QVERIFY(articleColumn(doc, main, left, right, right.center()).isEmpty());
+        QVERIFY(articleColumn(doc, main, left, right.translated(0,1), hit).isEmpty());
+        QVERIFY(articleColumn(doc, main, left, right.adjusted(0,0,0,-200), hit).isEmpty());
+        QVERIFY(articleColumn(doc, main, {}, right, hit).isEmpty());
+        QVERIFY(articleColumn(doc, main, left, {}, hit).isEmpty());
+    }
     void contentPixels()
     {
         QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));

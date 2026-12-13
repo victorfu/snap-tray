@@ -42,6 +42,7 @@ public:
     bool scroll(bool upward) override;
     bool supportsFixedHeader() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
+    bool hasHoverSensitiveList() const override { return m_hasFilter; }
 
 private:
     bool active() const;
@@ -56,6 +57,7 @@ private:
     int m_queries = 0;
     QElapsedTimer m_discovery;
     bool m_blocked = false;
+    bool m_hasFilter = false;
     // Release retained UIA interfaces before the locator uninitializes COM.
     std::unique_ptr<ScrollAreaLocator> m_locator = ScrollAreaLocator::create();
     std::unique_ptr<ScrollInjector> m_injector = ScrollInjector::create();
@@ -153,13 +155,26 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
     const bool browser = snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0
         || snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const QRect column = browser && snapshot.role == "Document" ? bindArticleColumn(*hit.area) : QRect{};
     // Rectangular overflow panes do not share the outer window's rounded
     // corners. Never apply this to an unrecognised provider.
-    if (browser && snapshot.availableLevels > 1 && snapshot.role == "Group") {
+    if (!column.isEmpty() || (browser && snapshot.availableLevels > 1 && snapshot.role == "Group")) {
         const QPoint origin = m_screenRect.topLeft();
         const QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
                              QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
-        m_pixels = chromiumContentPixels(physical, origin, m_scale);
+        // The document's UIA rectangle includes a fractional browser
+        // border. Reserve one logical pixel at its bottom before sampling.
+        m_pixels = column.isEmpty() ? chromiumContentPixels(physical, origin, m_scale)
+                                    : column.translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        if (column.isEmpty()) {
+            const QRect list = bindPaneFilter(*hit.area);
+            if (!list.isEmpty()) {
+                if (!m_pixels.contains(list.translated(-origin))) return {Attachment::Invalid};
+                m_pixels = list.translated(-origin);
+                m_pixels.adjust(0, 0, 0, -qCeil(m_scale));
+                m_hasFilter = true;
+            }
+        }
         if (m_pixels.isEmpty()) return {Attachment::Invalid};
         crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
         if (!viewport.contains(crop)) return {Attachment::Invalid};

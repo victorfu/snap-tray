@@ -55,6 +55,7 @@ public:
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }
+    virtual bool hasHoverSensitiveList() const { return false; }
 };
 
 } // namespace SnapTray
