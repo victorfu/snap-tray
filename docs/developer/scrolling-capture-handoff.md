@@ -1,9 +1,10 @@
 # Scrolling capture handoff
 
 **Next milestone — expand Windows Debug validation.** The Windows app
-now captures checked segments from Chrome and Edge. Start with the
-[125% results](validation/scroll-capture.md#windows), then test native
-100% and 150%, nested panes and additional providers. Investigate the
+now captures checked segments from Chrome and Edge. Read the
+[100% and 150% matrix](validation/scroll-capture.md#chromium-at-100-and-150)
+before repeating the 125% runs. Prioritize nested target identity,
+independent pixel references and MDN's fixed sidebar. Investigate the
 Notepad pixel differences and upward refusals in W12–W14. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
@@ -32,7 +33,7 @@ Check which milestones below are already present before implementing them.
 ### Prompt for Windows Codex
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
-> 核對目前分支後，先重現 Windows Debug 的 125% 結果，接續驗證 100%、150% 與巢狀窗格。
+> 核對目前分支及 100%、150% 實測紀錄，優先重測巢狀窗格、固定側欄和雙向像素一致性。
 > 優先驗證 Chrome、Edge 和記事本，使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
@@ -42,7 +43,7 @@ Check which milestones below are already present before implementing them.
 | Platform | Available now | Next work |
 |---|---|---|
 | macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Preserve behavior. Test other apps, display scales, focus changes and rendering differences. |
-| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge controlled article tested at 125%. | Expand the [Windows matrix](validation/scroll-capture.md#windows). Verify other scales, edge content and cold attachment. |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge tested at 100%, 125% and 150%. | Expand the [Windows matrix](validation/scroll-capture.md#windows). Verify edge content, nested identity and cold attachment. |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
@@ -122,6 +123,25 @@ back to the wheel. See [WinScrollTarget.h](../../src/scrollcapture/WinScrollTarg
 for the shared integrity and hit checks. Preserve the distinction between
 cold discovery, invalid attachment and lost identity. Release the area
 before the locator uninitializes COM.
+
+Use raw UIA view for hit testing and the descendant veto. Edge can expose
+a scrollable Group with IsControlElement=false. Ordinary control queries
+missed it even after repeated lookups. Never send a trial scroll to learn
+which pane moves. Test both sides of the pane boundary.
+
+Windows opts into a stationary header check on the first pair with
+position data. The header must repeat exactly, and the remaining body
+must pass the same unique shift, overlap, UIA and endpoint checks.
+Reassemble once in reading order. A changing header or fixed sidebar
+is still a refusal case. Do not mask mismatching pixels.
+
+All four controlled inner crops now match. The four stationary header
+up/down pairs produced identical PNGs within each browser and scale.
+Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
+test the left pane at the top and after Page Down separately. The latter
+found the inner Group in both browsers at both scales but refused the
+changing hover and filter region. Preserve the negative cases. Strict
+settle p95 and independent four-edge checks are still open.
 
 The viewport height for UIA math comes from the physical rectangle before
 outward rounding. Keep Qt coordinates relative to the hit screen's origin.

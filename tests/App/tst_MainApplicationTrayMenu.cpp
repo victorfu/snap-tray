@@ -558,6 +558,44 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     ScrollContentStream reverse;
     QVERIFY(!WindowScrollCapture::append(reverse, b, a, shift).isEmpty());
 
+    // A sticky header is allowed only on the opt-in position-checked path.
+    constexpr int headerHeight = 48;
+    const auto withHeader = [&](int offset) {
+        QImage frame(400, 480, QImage::Format_ARGB32);
+        QPainter painter(&frame);
+        painter.drawImage(0, 0, doc, 0, 700, 400, headerHeight);
+        painter.drawImage(0, headerHeight, doc, 0, offset, 400, 480 - headerHeight);
+        painter.end();
+        return frame;
+    };
+    const auto top = withHeader(0);
+    const auto mid = withHeader(125);
+    const auto bottom = withHeader(250);
+    ScrollContentStream ordinary;
+    QVERIFY(!WindowScrollCapture::append(ordinary, top, mid, shift).isEmpty());
+    for (bool up : {false, true}) {
+        const auto orient = [up](const QImage& image) {
+            return up ? image.flipped(Qt::Vertical) : image;
+        };
+        ScrollContentStream body;
+        int fixed = 0;
+        const auto first = orient(up ? bottom : top);
+        const auto second = orient(mid);
+        const auto third = orient(up ? top : bottom);
+        QCOMPARE(WindowScrollCapture::append(body, first, second, shift, &fixed, up), QString());
+        QCOMPARE(fixed, headerHeight);
+        QCOMPARE(shift, 125);
+        auto changed = third;
+        changed.setPixel(0, up ? 479 : 0, qRgb(12, 23, 34));
+        QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed, up).isEmpty());
+        changed = third;
+        changed.setPixel(399, 200, qRgb(12, 23, 34));
+        QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed, up).isEmpty());
+        QCOMPARE(body.count(), 1);
+        QCOMPARE(WindowScrollCapture::append(body, second, third, shift, &fixed, up), QString());
+        QCOMPARE(orient(body.finish().image), doc.copy(0, 0, 400, 480 - headerHeight + 250));
+    }
+
     installFakeUpdateService(InstallSource::DirectDownload, false);
     MainApplication app;
     app.initialize();
@@ -621,8 +659,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     auto* picker = find("Select");
     QVERIFY(QTest::qWaitForWindowExposed(picker));
     QVERIFY(!app.canStartRegionCapture());
-    const auto point = region.center() - picker->position();
-    QCursor::setPos(region.center());
+    auto hit = region.center();
+    const bool leftPane = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_LEFT_PANE");
+    if (leftPane) hit.setX(region.left());
+    const auto point = hit - picker->position();
+    QCursor::setPos(hit);
     QTest::mouseMove(picker, point);
     QTRY_VERIFY2_WITH_TIMEOUT(!scroll->highlight().isEmpty(), qPrintable(scroll->message()), 3500);
     QCOMPARE(platform->targetAt(region, picker).pid, pid);
@@ -636,12 +677,23 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     const auto attached = scroll->m_region;
     qInfo() << "SCROLL_TEST_TARGET" << attached;
+    const auto expected = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_REGION");
+    if (!expected.isEmpty()) {
+        const auto actual = QString("%1,%2,%3,%4").arg(attached.x()).arg(attached.y())
+                                .arg(attached.width()).arg(attached.height());
+        QCOMPARE(actual, expected);
+    }
+    if (leftPane) {
+        QVERIFY(attached.contains(hit));
+        QVERIFY(attached.right() < region.center().x());
+    }
     QVERIFY(!controls->frameGeometry().intersects(attached));
     QVERIFY(controls->flags().testFlag(Qt::NoDropShadowWindowHint));
     const auto logDir = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_EVIDENCE");
     int last = 0;
     bool savedPair = false;
-    connect(scroll, &SnapTray::WindowScrollCapture::changed, this, [&] {
+    QObject evidenceLifetime;
+    connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
         if (scroll->m_busy && !savedPair && !logDir.isEmpty()) {
             savedPair = true;
             scroll->m_previous.save(QDir(logDir).filePath("before.png"));
@@ -650,6 +702,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         if (scroll->pixels() > last) {
             last = scroll->pixels();
             qInfo() << "SCROLL_TEST_ROWS" << last;
+            if (!logDir.isEmpty())
+                QVERIFY(scroll->m_previous.save(QDir(logDir).filePath(QString("accepted-%1.png").arg(last))));
         }
     });
     // A rounded first frame can already exceed the fractional device height.

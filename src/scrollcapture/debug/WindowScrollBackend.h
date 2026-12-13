@@ -50,6 +50,8 @@ public:
     // no position data, in which case all ScrollPosition fields are unset.
     virtual std::optional<snaptray::scrollcapture::ScrollPosition> position() const = 0;
     virtual bool scroll(bool upward) = 0;
+    // Requires a pixel-calibrated position to corroborate every body shift.
+    virtual bool supportsFixedHeader() const { return false; }
 };
 
 } // namespace SnapTray

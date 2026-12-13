@@ -75,7 +75,8 @@ public:
 
     static QRect placeControls(const QRect& available, const QRect& region);
     static QString append(snaptray::scrollcapture::ScrollContentStream& stream,
-                          const QImage& previous, const QImage& frame, int& shift);
+                          const QImage& previous, const QImage& frame, int& shift,
+                          int* headerRows = nullptr, bool upward = false);
 signals:
     void activeChanged();
     void changed();
@@ -115,6 +116,7 @@ private:
     QElapsedTimer m_stable;
     QImage m_candidate, m_previous, m_thumb, m_result;
     int m_rows = 0;
+    int m_headerRows = 0;
     bool m_busy = false;
     bool m_delivering = false;
     QString m_message;

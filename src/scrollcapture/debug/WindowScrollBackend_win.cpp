@@ -5,6 +5,7 @@
 
 #include <QGuiApplication>
 #include <QDesktopServices>
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QScreen>
 #include <QWindow>
@@ -19,6 +20,7 @@ constexpr int kMinSide = 96;
 constexpr int kCornerInset = 8;
 constexpr int kBorderInset = 2;
 constexpr int kMaxWindows = 4096;
+constexpr int kDiscoveryMs = 300;
 
 class WinWindowScrollBackend final : public WindowScrollBackend
 {
@@ -38,6 +40,7 @@ public:
     Attachment attach(QWindow* overlay) override;
     std::optional<ScrollPosition> position() const override;
     bool scroll(bool upward) override;
+    bool supportsFixedHeader() const override { return true; }
 
 private:
     bool active() const;
@@ -49,6 +52,7 @@ private:
     QRect m_viewport;
     QJsonObject m_physical;
     int m_queries = 0;
+    QElapsedTimer m_discovery;
     bool m_blocked = false;
     // Release retained UIA interfaces before the locator uninitializes COM.
     std::unique_ptr<ScrollAreaLocator> m_locator = ScrollAreaLocator::create();
@@ -123,9 +127,13 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
 {
     if (!active()) return {Attachment::Invalid};
     ++m_queries;
+    if (!m_discovery.isValid()) m_discovery.start();
     auto hit = m_locator->locateAt(m_hit, {});
     if (hit.status == LocateStatus::NoScrollArea && hit.processId == m_target.pid) return {};
     if (!hit.area || hit.processId != m_target.pid) return {Attachment::Invalid};
+    // A cold Chromium tree may initially offer just the outer document.
+    // Repeat discovery at the original point before committing to any pane.
+    if (m_discovery.elapsed() < kDiscoveryMs || m_queries == 1) return {};
     const auto snapshot = hit.area->snapshot();
     const auto viewport = snapshot.bounds;
     if (!viewport.contains(m_hit) || !m_screenRect.contains(viewport)
@@ -145,18 +153,30 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_viewport = viewport;
     m_physical = snapshot.diagnostics.value("physicalBounds").toObject();
     m_area = std::move(hit.area);
-    qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop;
+    qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
+             << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)
+             << snapshot.position.viewportRatio.value_or(-1);
     return {Attachment::Attached, viewport, crop};
 }
 
 std::optional<ScrollPosition> WinWindowScrollBackend::position() const
 {
-    if (!m_area || !active() || !matchesScrollHit(*m_area, m_target.window)) return std::nullopt;
+    if (!m_area || !active()) {
+        qDebug() << "Scroll capture lost foreground or window geometry";
+        return std::nullopt;
+    }
+    if (!matchesScrollHit(*m_area, m_target.window)) {
+        qDebug() << "Scroll capture lost innermost UIA hit";
+        return std::nullopt;
+    }
     const auto snapshot = m_area->snapshot();
     if (snapshot.processId != m_target.pid || snapshot.bounds != m_viewport
         || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
         || !snapshot.diagnostics.value("verticallyScrollable").toBool()
-        || snapshot.diagnostics.value("noScroll").toBool() || !active()) return std::nullopt;
+        || snapshot.diagnostics.value("noScroll").toBool() || !active()) {
+        qDebug() << "Scroll capture lost UIA bounds or scroll pattern" << snapshot.bounds;
+        return std::nullopt;
+    }
     return snapshot.position;
 }
 

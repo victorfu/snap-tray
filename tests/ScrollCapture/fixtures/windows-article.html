@@ -8,6 +8,25 @@
 </style>
 <body>
 <script>
+  const mode = new URLSearchParams(location.search).get("mode");
+  let pane;
+  if (mode === "sticky" || mode === "change") {
+    const header = document.createElement("header");
+    header.style.cssText = "position:sticky;top:0;background:#263855;color:white;font:bold 18px/48px Consolas;text-align:center";
+    header.textContent = "Fixed article header";
+    document.body.append(header);
+    if (mode === "change") {
+      addEventListener("scroll", () => { header.textContent = "Updated"; }, { once: true });
+    }
+  } else if (mode === "inner" || mode === "outer") {
+    const header = document.createElement("header");
+    header.style.height = "52px";
+    header.textContent = "Outer article start";
+    pane = document.createElement("section");
+    pane.style.cssText = "height:420px;overflow:auto;" + (mode === "inner"
+      ? "width:760px;margin-left:140px" : "width:350px;margin-left:670px");
+    document.body.append(header, pane);
+  }
   // 1920 CSS pixels at normal width. Distinct row colors make the reference
   // offsets observable without asking the browser for its scroll position.
   for (let n = 1; n <= 60; ++n) {
@@ -17,6 +36,7 @@
     const end = document.createElement('b');
     end.textContent = `END ${id}`;
     row.append(end, `Row ${id} | SnapTray test article ${String(n ** 3).padStart(7, '0')} | Windows`);
+    if (pane) pane.append(row.cloneNode(true));
     document.body.append(row);
   }
 </script>

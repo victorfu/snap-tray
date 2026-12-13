@@ -11,14 +11,17 @@
 #include "scrollcapture/RowHashShiftEstimator.h"
 
 #include <QCoreApplication>
+#include <QColorSpace>
 #include <QFutureWatcher>
 #include <QPainter>
 #include <QQuickView>
 #include <QScreen>
+#include <QSet>
 #include <QtConcurrentRun>
 #include <QtQml/qqml.h>
 
 #include <algorithm>
+#include <cstring>
 
 namespace SnapTray {
 using namespace snaptray::scrollcapture;
@@ -32,6 +35,50 @@ constexpr int kNoMotionMs = 1400;
 constexpr int kActivateMs = 350;
 constexpr int kMaxSteps = 128;
 constexpr int kMargin = 14;
+
+// Look only for a stationary, detailed top band. The moving body must
+// independently pass the original exact, unambiguous join checks.
+int fixedHeaderRows(const QImage& previous, const QImage& frame, bool upward)
+{
+    const auto a = computeRowHashes(upward ? frame.flipped(Qt::Vertical) : previous);
+    const auto b = computeRowHashes(upward ? previous.flipped(Qt::Vertical) : frame);
+    ShiftEstimatorOptions options;
+    options.minMatchRatio = 1.0;
+    const auto motion = estimateVerticalShift(a, b, options);
+    if (motion.status != ShiftEstimate::Status::Found || motion.shift <= 0
+        || motion.shift >= frame.height() / 2) return 0;
+
+    // Choose the smallest prefix that accounts for all shifted mismatches.
+    // Identical white space at the start of an article stays in the body.
+    int rows = frame.height() - motion.shift;
+    while (rows && a[rows - 1 + motion.shift] == b[rows - 1]) --rows;
+    if (!rows || rows >= frame.height() / 2) return 0;
+    QSet<quint64> detail;
+    for (int i = 0; i < rows; ++i) {
+        if (a[i] != b[i]) return 0;
+        detail.insert(a[i]);
+    }
+    return detail.size() >= options.minDistinctMatches ? rows : 0;
+}
+
+// Both the assembler and grab() use physical ARGB32 pixels. Copy in
+// reading order once, including the invariant header from the last frame.
+QImage assembleInReadingOrder(const QImage& body, const QImage& last, int header, bool upward)
+{
+    if (!header) return upward ? body.flipped(Qt::Vertical) : body;
+    if (body.format() != QImage::Format_ARGB32 || last.format() != body.format()
+        || body.width() != last.width() || header < 0 || header >= last.height()) return {};
+    QImage image(body.width(), header + body.height(), body.format());
+    if (image.isNull()) return {};
+    image.setColorSpace(body.colorSpace());
+    for (int y = 0; y < image.height(); ++y) {
+        const auto& source = y < header ? last : body;
+        const int row = y < header ? y : y - header;
+        std::memcpy(image.scanLine(y), source.constScanLine(upward ? source.height() - 1 - row : row),
+                    image.width() * sizeof(QRgb));
+    }
+    return image;
+}
 
 void registerScrollRaster()
 {
@@ -288,6 +335,7 @@ void WindowScrollCapture::resetFrames()
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_thumb = {};
     m_rows = 0;
+    m_headerRows = 0;
 }
 
 void WindowScrollCapture::cancel()
@@ -419,9 +467,19 @@ void WindowScrollCapture::poll()
 }
 
 QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& previous,
-                                    const QImage& frame, int& shift)
+                                    const QImage& frame, int& shift, int* headerRows, bool upward)
 {
     if (previous.isNull() || previous.size() != frame.size()) return tr("畫面尺寸改變。");
+    if (headerRows && !stream.count()) *headerRows = fixedHeaderRows(previous, frame, upward);
+    if (headerRows && *headerRows) {
+        const int rows = *headerRows;
+        const int height = frame.height() - rows;
+        const QRect header(0, upward ? height : 0, frame.width(), rows);
+        const QRect body(0, upward ? 0 : rows, frame.width(), height);
+        const auto fixed = previous.copy(header);
+        if (fixed.isNull() || fixed != frame.copy(header)) return tr("固定標題已變動。");
+        return append(stream, previous.copy(body), frame.copy(body), shift);
+    }
     ShiftEstimatorOptions options;
     options.minMatchRatio = 1.0;
     const auto oldRows = computeRowHashes(previous);
@@ -432,7 +490,8 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         return tr("無法核對捲動位移，已停止捲動。");
     shift = estimate.shift;
     const auto rows = frame.height() - shift;
-    if (previous.copy(0, shift, frame.width(), rows) != frame.copy(0, 0, frame.width(), rows))
+    const auto overlap = previous.copy(0, shift, frame.width(), rows);
+    if (overlap.isNull() || overlap != frame.copy(0, 0, frame.width(), rows))
         return tr("接縫不符，請檢查固定標題或動態內容。");
     // A second displacement with identical overlap is not evidence of
     // a unique scroll, even when the dominant vote was strong.
@@ -453,12 +512,12 @@ void WindowScrollCapture::acceptFrame(QImage frame)
     }
     m_busy = true;
     emit changed();
-    using Outcome = QPair<QString, int>;
+    struct Outcome { QString error; int shift; int headerRows; };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
         if (!m_session.completeStep(*step)) return;
-        const auto [error, shift] = watcher->result();
+        const auto [error, shift, headerRows] = watcher->result();
         if (!error.isEmpty()) {
             fail(error);
             return;
@@ -469,7 +528,8 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             return;
         }
         const int direction = m_upward ? -1 : 1;
-        if ((m_before.offset && (!after->offset
+        if ((headerRows && !m_before.offset)
+            || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > 0.5))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) < 0))
             || (m_before.contentHeight && after->contentHeight != m_before.contentHeight)) {
@@ -478,15 +538,21 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         }
         m_busy = false;
         m_sent = false;
+        m_headerRows = headerRows;
         m_rows += shift;
         m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
         m_previous = frame;
         emit changed();
     });
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, previous=m_previous, frame] {
+    const bool checkHeader = m_backend->supportsFixedHeader() && m_before.offset.has_value();
+    watcher->setFuture(QtConcurrent::run([stream=m_stream, previous=m_previous, frame, checkHeader,
+                                         header=m_headerRows, upward=m_upward, rows=m_rows] {
         int shift = 0;
-        const auto error = append(*stream, previous, frame, shift);
-        return Outcome(error, shift);
+        int fixed = header;
+        auto error = append(*stream, previous, frame, shift, checkHeader ? &fixed : nullptr, upward);
+        if (error.isEmpty() && qint64(rows + shift) * frame.width() > kDefaultMaxScrollContentPixels)
+            error = tr("無法安全拼接 (%1)").arg("pixel_budget_exceeded");
+        return Outcome{error, shift, fixed};
     }));
 }
 
@@ -506,19 +572,17 @@ void WindowScrollCapture::finalize()
     }
     m_timer.stop();
     setPhase(Checking);
-    auto* watcher = new QFutureWatcher<ScrollContentResult>(this);
-    connect(watcher, &QFutureWatcher<ScrollContentResult>::finished, this, [this, watcher, attempt=m_attempt] {
+    auto* watcher = new QFutureWatcher<QImage>(this);
+    connect(watcher, &QFutureWatcher<QImage>::finished, this, [this, watcher, attempt=m_attempt] {
         watcher->deleteLater();
         if (attempt.cancelled()) return;
-        const auto result = watcher->result();
-        if (!result.ok() || result.image.size() != QSize(m_previous.width(), m_rows)
-            || result.image.copy(0, m_rows - m_previous.height(), m_previous.width(), m_previous.height()) != m_previous
-            || grab() != m_previous) {
+        auto image = watcher->result();
+        if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || grab() != m_previous) {
             fail(tr("末幀或拼接核對失敗，未產生長圖。"));
             return;
         }
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
-        m_result = m_upward ? result.image.flipped(Qt::Vertical) : result.image;
+        m_result = std::move(image);
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
@@ -532,8 +596,16 @@ void WindowScrollCapture::finalize()
         bounds.moveCenter(available.center());
         showView(view, "Preview", bounds);
     });
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt] {
-        return stream->finish([&] { return attempt.cancelled(); });
+    watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt, last=m_previous,
+                                         header=m_headerRows, rows=m_rows, upward=m_upward] {
+        const auto result = stream->finish([&] { return attempt.cancelled(); });
+        const auto endpoint = header ? last.copy(0, upward ? 0 : header, last.width(), last.height() - header)
+                                     : last;
+        if (!result.ok() || result.image.size() != QSize(last.width(), rows - header)
+            || endpoint.isNull() || attempt.cancelled()
+            || result.image.copy(0, rows - last.height(), endpoint.width(), endpoint.height()) != endpoint)
+            return QImage{};
+        return assembleInReadingOrder(result.image, last, header, upward);
     }));
 }
 

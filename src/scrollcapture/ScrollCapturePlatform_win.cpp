@@ -235,6 +235,24 @@ ProcessInfo readProcessInfo(DWORD processId)
     return info;
 }
 
+// Chromium overflow containers can be raw-view Groups with
+// IsControlElement=false. A control-view hit can skip the scroller entirely.
+ComPtr<IUIAutomationCacheRequest> rawViewRequest(IUIAutomation* automation)
+{
+    ComPtr<IUIAutomationCacheRequest> request;
+    ComPtr<IUIAutomationCondition> raw;
+    if (FAILED(automation->CreateCacheRequest(&request))
+        || FAILED(automation->get_RawViewCondition(&raw))
+        || FAILED(request->put_TreeFilter(raw.Get()))) return {};
+    return request;
+}
+
+HRESULT rawHit(IUIAutomation* automation, POINT point, IUIAutomationElement** element)
+{
+    auto request = rawViewRequest(automation);
+    return request ? automation->ElementFromPointBuildCache(point, request.Get(), element) : E_FAIL;
+}
+
 class WinScrollArea final : public ScrollArea
 {
 public:
@@ -261,6 +279,41 @@ public:
     QPoint hitPoint() const { return m_logicalHitPoint; }
     int level() const { return m_level; }
 
+    // Chromium can return the document itself from ElementFromPoint over a
+    // scrollable child. Veto that hit independently, never retarget input.
+    bool clearOfNestedPanes(const POINT& point) const
+    {
+        VARIANT available{};
+        available.vt = VT_BOOL;
+        available.boolVal = VARIANT_TRUE;
+        ComPtr<IUIAutomationCondition> condition;
+        ComPtr<IUIAutomationElementArray> panes;
+        int count = 0;
+        constexpr int kMaxPanes = 64;
+        auto request = rawViewRequest(m_automation.Get());
+        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_IsScrollPatternAvailablePropertyId,
+                                                        available, &condition))
+            || FAILED(m_element->FindAllBuildCache(TreeScope_Descendants, condition.Get(),
+                                                   request.Get(), &panes))
+            || !panes || FAILED(panes->get_Length(&count)) || count > kMaxPanes) return false;
+        for (int i = 0; i < count; ++i) {
+            ComPtr<IUIAutomationElement> pane;
+            RECT bounds{};
+            if (FAILED(panes->GetElement(i, &pane)) || !pane
+                || FAILED(pane->get_CurrentBoundingRectangle(&bounds))) return false;
+            if (!containsPhysicalPoint(bounds, point)) continue;
+            ComPtr<IUIAutomationScrollPattern> pattern;
+            BOOL vertical = FALSE;
+            if (FAILED(pane->GetCurrentPatternAs(UIA_ScrollPatternId, IID_PPV_ARGS(&pattern)))
+                || !pattern || FAILED(pattern->get_CurrentVerticallyScrollable(&vertical))
+                || vertical) {
+                qDebug() << "Scroll capture conflicting nested pane" << rectToJson(bounds);
+                return false;
+            }
+        }
+        return true;
+    }
+
     // Whether this area is the innermost vertically scrollable element at a
     // physical point, i.e. the one wheel input there would scroll.
     bool isInnermostScrollAreaAt(const POINT& point) const
@@ -268,7 +321,7 @@ public:
         ComPtr<IUIAutomationElement> current;
         const HWND hitWindow = WindowFromPoint(point);
         if (!hitWindow || GetAncestor(hitWindow, GA_ROOT) != m_rootWindow
-            || FAILED(m_automation->ElementFromPoint(point, &current))) {
+            || FAILED(rawHit(m_automation.Get(), point, &current))) {
             return false;
         }
         for (int depth = 0; depth < kMaxAncestorWalk && current; ++depth) {
@@ -503,7 +556,7 @@ private:
         }
 
         ComPtr<IUIAutomationElement> current;
-        const HRESULT hitResult = m_automation->ElementFromPoint(point, &current);
+        const HRESULT hitResult = rawHit(m_automation.Get(), point, &current);
         if (FAILED(hitResult) || !current) {
             result.status = LocateStatus::NoScrollArea;
             result.detail = QStringLiteral("ElementFromPoint failed (%1)").arg(hresultText(hitResult));
@@ -687,7 +740,8 @@ bool matchesScrollHit(const ScrollArea& area, quintptr window)
     const auto* native = dynamic_cast<const WinScrollArea*>(&area);
     if (!native || native->rootWindow() != reinterpret_cast<HWND>(window)) return false;
     const auto point = logicalToPhysical(native->hitPoint());
-    return native->isInnermostScrollAreaAt({point.x(), point.y()});
+    const POINT physical{point.x(), point.y()};
+    return native->clearOfNestedPanes(physical) && native->isInnermostScrollAreaAt(physical);
 }
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()
