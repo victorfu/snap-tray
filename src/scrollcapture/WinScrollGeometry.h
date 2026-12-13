@@ -6,6 +6,17 @@
 
 namespace snaptray::scrollcapture {
 
+// At fractional DPI Chromium may round the UIA document down the
+// screen by one pixel. Never include the taskbar or the browser toolbar.
+inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
+{
+    if (renderer.isEmpty() || !workArea.contains(renderer)
+        || renderer.left() != workArea.left() || renderer.right() != workArea.right()
+        || renderer.bottom() != workArea.bottom()) return {};
+    if (uia != renderer && uia != renderer.translated(0, 1)) return {};
+    return uia.intersected(renderer);
+}
+
 // Only a full-height pair of flanking panes with a common top can
 // delimit an article. Select the rectangle once, before the first input.
 inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, QPoint hit)

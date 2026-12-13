@@ -12,6 +12,17 @@ private slots:
     void logicalBounds_data();
     void logicalBounds();
     void percentSteps();
+    void documentPixels()
+    {
+        const QRect work(0,0,1920,1128);
+        const QRect render(0,130,1920,998);
+        QCOMPARE(verifiedDocumentPixels(render, render, work), render);
+        QCOMPARE(verifiedDocumentPixels(render.translated(0,1), render, work), QRect(0,131,1920,997));
+        QVERIFY(verifiedDocumentPixels(render.translated(0,2), render, work).isEmpty());
+        QVERIFY(verifiedDocumentPixels(render.translated(1,0), render, work).isEmpty());
+        QVERIFY(verifiedDocumentPixels(render, render, work.adjusted(0,0,0,-1)).isEmpty());
+        QVERIFY(verifiedDocumentPixels(render, render.adjusted(4,0,-4,0), work).isEmpty());
+    }
     void articleBounds()
     {
         const QRect doc(59,139,1383,758);

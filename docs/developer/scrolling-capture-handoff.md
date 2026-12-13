@@ -161,6 +161,20 @@ Test fractional scaling and negative origins. Retain the half-pixel check
 and the UIA NoScroll refusal. Investigate discrepancies with raw frames.
 The fixed pre-capture insets need further evaluation on edge-aligned text.
 
+#### Windows browser milestones
+
+Decide Windows browser delivery independently of macOS. M3 has full
+inner-pane proof at both scales in both browsers (`7ec0c1e3`). M4 has
+eight verified MDN segments (`5ac6b25e`) and eight post-input refusals.
+Keep both milestones open for general use. The
+[maximized browser checks](validation/scroll-capture.md#windows-maximized-browser-edges)
+explain why full documents still need work. At 150% maximized Chrome
+can hide the last physical row. Preserve the preview warning and segment
+label. Never invent pixels or include the taskbar. Measure rounded Edge
+and restored window edges against independent references before changing
+insets. Repeat on longer pages for ten equal steps. Validate dynamic
+layouts beyond MDN and retain the original hit throughout capture.
+
 ### 3. Exercise the Debug application
 
 Launch `build\bin\SnapTray-Debug.exe` normally. Right-click the tray icon,

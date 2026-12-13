@@ -606,11 +606,12 @@ void WindowScrollCapture::finalize()
         }
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = std::move(image);
+        const bool clipped = m_backend->hasClippedDocument();
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
         m_previous = {};
-        setPhase(Preview);
+        setPhase(Preview, clipped ? tr("瀏覽器底部有一列像素不可見，請檢查片段邊界。") : QString{});
         auto* view = QmlOverlayManager::instance().createUtilityWindow();
         view->setTitle(tr("長截圖片段 · SnapTray"));
         view->setMinimumSize({620, 420});

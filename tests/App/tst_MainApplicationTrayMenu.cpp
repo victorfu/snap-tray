@@ -682,6 +682,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto attached = scroll->m_region;
     qInfo() << "SCROLL_TEST_TARGET" << attached;
     const auto nativeCrop = scroll->m_backend->nativePixelCrop();
+    const bool clipped = scroll->m_backend->hasClippedDocument();
     qInfo() << "SCROLL_TEST_NATIVE" << nativeCrop;
     const auto expected = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_REGION");
     if (!expected.isEmpty()) {
@@ -700,9 +701,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto logDir = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_EVIDENCE");
     int last = 0;
     int joins = 0;
+    bool sentInput = false;
     bool savedPair = false;
     QObject evidenceLifetime;
     connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
+        sentInput |= scroll->m_sent;
         if (scroll->m_busy && !savedPair && !logDir.isEmpty()) {
             savedPair = true;
             scroll->m_previous.save(QDir(logDir).filePath("before.png"));
@@ -720,13 +723,25 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
                 QVERIFY(scroll->m_previous.save(QDir(logDir).filePath(QString("accepted-%1.png").arg(last))));
         }
     });
+    const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
+    if (stop == "reject") {
+        // A preflight error is not proof of a post-input guard.
+        QTRY_COMPARE_WITH_TIMEOUT(scroll->status(), QStringLiteral("failed"), 6500);
+        QVERIFY(sentInput);
+        QCOMPARE(joins, 0);
+        QVERIFY(!scroll->m_backend);
+        QVERIFY(scroll->image().isNull());
+        QVERIFY(!find("Preview"));
+        qInfo() << "SCROLL_TEST_REJECTED" << scroll->message();
+        scroll->cancel();
+        return;
+    }
     // A rounded first frame can already exceed the fractional device height.
     // Wait for an accepted join before testing either interruption.
     QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish()
         || scroll->status() == "failed", qPrintable(scroll->message()), 6500);
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     if (!logDir.isEmpty()) QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
-    const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
     if (stop == "cover" || stop == "focus") {
         // Separate a small interior occlusion from losing the foreground.
         // Neither window covers the original click or the entire viewport.
@@ -784,6 +799,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY(QTest::qWaitForWindowExposed(preview));
     QTest::qWait(200);
     const auto image = scroll->image();
+    if (clipped) QVERIFY(!scroll->message().isEmpty());
     const auto scale = image.devicePixelRatio();
     QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
     QCOMPARE(image.height(), last);

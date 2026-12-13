@@ -461,7 +461,51 @@ This is segment evidence only. The full articles, other responsive
 layouts and arbitrary dynamic lists are unverified. Builds ran alongside
 part of this batch. All desktop samples and profiles stay local.
 
+### Windows maximized browser edges
+
+2026-12-14, working tree on `5ac6b25e`, same live Debug setup as above,
+default page zoom. Windows display scale varies. Require a visible direct
+renderer child of the maximized root, same process, spanning the monitor
+work area horizontally and reaching its bottom. Recheck it throughout.
+Only identical UIA geometry or a one-pixel downward translation qualifies.
+Use the intersection. Both initial Chrome 150% trials refused before input.
+After the change the renderer starts at y=130 and ends at 1128 exclusive,
+while UIA reports 131 to 1129. The visible crop starts at (0,131) and
+measures 1897 × 997. At 100% it starts at (0,87) and measures 1905 × 1065.
+
+Run `tests/ScrollCapture/verify_windows_segment.py --maximized` on each
+`maxproof2` directory, adding `--sticky` for the fixed 48 CSS px header.
+All four visible outputs matched overlapping independent desktop frames
+from the bottom back to the start (240 wheel units per step). No timeout.
+**None passed all whole-page gates.** Times are milliseconds.
+
+| Chrome | UIA queries | Output px | Shifts px | Strict / confirmed p95 | Qt run | Failed gate |
+|---|---:|---|---|---|---:|---|
+| 100% sticky | 5 | 1905 × 1968 | 5 × 160 + 103 | 180 / 389 | 17329 | Short sample |
+| 100% RFC 1149 | 4 | 1905 × 1669 | 3 × 160 + 124 | 173 / 399 | 14583 | Short sample |
+| 150% sticky | 4 | 1897 × 2951 | 12 × 160 + 34 | 174 / 375 | 21495 | Incomplete last row |
+| 150% RFC 1149 | 5 | 1897 × 2556 | 9 × 160 + 119 | 189 / 380 | 20241 | Short sample |
+
+Only 150% sticky had ten equal nonterminal steps (SD 0). The 72 px
+header appeared once, then 59 rows of 48 px and one of 47 px. Expected
+height was 2952. The warning rerun checked the preview message and
+produced an identical PNG SHA-256. Keep this a segment. Maximized Edge
+still showed inset rounded bounds (4,80)–(1901,1148) and
+(7,120)–(1891,1122). Its conservative 8 pt side margins and those of
+restored Chrome remain outside the 2 pt gate.
+
+With `SNAPTRAY_SCROLL_TEST_STOP=reject`, run both `drift` (moving side
+column) and `change` (changing header) in both browsers at both scales.
+All eight checks observed input, zero accepted joins, backend teardown,
+no image and no preview. A file lock prevented the initial Chrome 100%
+change launch. Its separate retry passed. A preflight refusal cannot
+satisfy this test.
+
 ### Windows build checks
+
+On `5ac6b25e` plus the maximized renderer changes, both build scripts
+succeeded. The final Debug warning build and focused 12/12 (29.28 s)
+passed, as did both Release offscreen checks. No full-suite rerun.
 
 The working tree on `7ec0c1e3` passed both Windows build scripts and
 the two Release offscreen checks below. With Qt bin first on PATH,
@@ -1256,6 +1300,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` |
 |---|---|
+| [Maximized edges and refusals](#windows-maximized-browser-edges) | `maxcheck-*`, `maxinfo-*`, `maxproof-*`, `maxproof2-*`, `maxwarn-*`, `reject-*`, `reject2-*`, `outer-*.log`, `warn.log`, `last-tests.log`, `finaltray.log`, `finalkey.log` |
 | [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
 | [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
 | [Chromium 100% and 150%](#chromium-at-100-and-150) | `raw-*`, `live-*`, `sidebar-*`, `inset-*`, `matrix.py`, `report.py`, `sidecheck.py`, accepted frames, desktop endpoints, HUD, preview and PNG. Superseded runs in `base-*`, `fix1-*` and `fix2-*`. |
