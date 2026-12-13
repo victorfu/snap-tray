@@ -570,6 +570,52 @@ Run `node --test tests/ScrollCapture/chrome-worker.test.cjs` for worker
 lifecycle checks. Use the [evidence record](../../docs/developer/validation/scroll-capture.md#chrome-native-messaging)
 for observed outcomes and current limitations.
 
+### Separate CDP root document experiment
+
+Use [chrome-cdp](chrome-cdp/manifest.json) in a **new disposable Chrome for
+Testing profile**. Unlike [the geometry observer](chrome/manifest.json)
+this extension has the powerful debugger permission and sends PNG bytes
+to the local listener. It is a developer experiment for non-sensitive
+HTTP(S) test pages. It does not ship with SnapTray. No debugging port,
+C++ probe, physical scrolling or AX permissions are needed for this path.
+
+1. Load only the unpacked `tools/scroll-probe/chrome-cdp` directory. Use
+   its own extension ID with `tools/scroll-probe/chrome-host.py --manifest EXTENSION_ID`.
+   Place that JSON at `<temporary-user-data-dir>/NativeMessagingHosts/org.snaptray.scroll_probe.json`
+   as in the observer experiment. Do not replace a personal registration.
+2. Run `tools/scroll-probe/chrome-host.py --listen-cdp` and click the action
+   on an already loaded tab within 60 seconds. A second click cancels
+   pending work. The listener serves one request. Only one listener can
+   be armed in a checkout. Keep the test account and checkout trusted.
+3. Check `result.json` in the printed private `build/cdp-*` directory.
+   `PNG` means a local `candidate.png` was written. `complete` stays false.
+   `ERR` or `STOP` indicates rejection or interruption. A disconnect after
+   the final commit acknowledgement cannot undo a completed local write.
+
+The debugger attaches only after the native handshake. Its notification
+may resize the viewport. The probe checks main-document identity, focus,
+root geometry, position, pending images and fonts before capture, then
+compares DOM and CDP bounds and requires identical successive PNGs.
+Only 1× or 2× root documents without horizontal overflow are eligible.
+Each clip uses `Page.captureScreenshot` with `captureBeyondViewport`.
+Above 16,384 physical rows, the worker captures overlapping 3,072-row
+clips, advancing by at most 1,472 rows. Each overlap needs exact pixels
+and at least eight distinct row hashes. The tiled path is bounded to
+48 Mi pixels and 32,767 rows. The general budget is 64 Mi pixels and
+64 MiB of base64. No fallback silently promotes an inner pane to a page.
+
+The host pulls ordered 256 KiB base64 chunks, checks PNG dimensions,
+chunk CRCs and decompressed length, then rechecks live geometry before
+renaming the temporary file. The geometry-only protocol retains its
+2 KiB limit. No browser message supplies a file path or executable.
+A stable PNG can still have incorrect sticky layers, missing lazy content
+or rendering defects. See [measured outcomes](../../docs/developer/validation/scroll-capture.md#chrome-cdp-root-document).
+
+```bash
+node --test tests/ScrollCapture/chrome*.test.cjs
+python3 -B tests/ScrollCapture/test_chrome_host.py
+```
+
 ### Capture lifecycle
 
 `ScrollCaptureSession` is the reusable coordinator in `snaptray_core`.

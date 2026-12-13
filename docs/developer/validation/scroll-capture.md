@@ -1,22 +1,22 @@
 # Scrolling capture acceptance
 
-**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome verified a controlled article with an opt-in extension in Chrome for Testing. All four public pages stopped before input. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
+**Decision: keep `supportsScrollCapture=false`.** Browser capture is the priority. Safari can export selected stable pages. Chrome CDP produced candidates for three of four public pages. Only RFC 1149 matched both viewport references exactly. Unassisted Chrome remains segment-only. The macOS release criteria remain unmet.
 
 Last evidence review **2026-12-13** · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
-This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The product has no enabled scrolling capture entry point. Earlier recording-based Longshot plans are separate.
+This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The product has no enabled scrolling capture entry point. Earlier recording-based Longshot plans are separate.
 
 ## Current scope
 
 | Target | What the evidence supports | Release blocker |
 |---|---|---|
-| Chrome | Text segments via AX. Verified fixture travel with the controller and extension | Public pages lack qualified blocks. Stable Chrome extension integration and side margins remain open |
+| Chrome | CDP root capture on fixtures and selected public pages. AX-only segments remain separate | Debugger permission, rendering differences, lazy content, inner panes and Stable Chrome validation |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
 | Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
 | Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
 | Other applications | Partial detection and motion evidence only | No qualified support matrix |
 
-**Next decision.** Test independent DOM block geometry for mixed roles and nested containers against native AX identities and pixels. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
+**Next decision.** Prioritize CDP root rendering fidelity and debugger permission review. Keep the low-permission path available for comparison. Test nested panes separately. Repeat on Stable Chrome, including cold starts, zoom, display scales and scrollbar settings. Keep unsupported targets, unknowns and incorrect exports in the denominator. No Windows or Linux decision follows from these macOS trials.
 
 ## Acceptance rules
 
@@ -68,6 +68,86 @@ Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, l
 Under #265, divide the weight of qualifying cases by the entire agreed scope, including unknowns. Continue at ≥80% only with near-zero false positives and reliable unsupported detection. Conditional continuation covers 50% to below 80% or a concentrated gap with a testable remedy. Stop below 50%, for persistent false positives or for generally unpredictable motion. Never offset known wrong images with coverage.
 
 ## Chrome
+
+### Chrome CDP root document
+
+**Phase 14, 2026-12-13.** The [separate prototype](../../../tools/scroll-probe/README.md#separate-cdp-root-document-experiment)
+attaches to an existing test tab through Native Messaging and the extension
+debugger API. Chrome for Testing 159.0.8154.6, headed, macOS 27.2.1,
+960 × 720 pt window, 2×. No personal profile or persistent debugging port.
+Playwright opened the pages and triggered the extension action. The
+extension issued the screenshot commands. During capture no wheel or page
+scroll was requested. The harness independently scrolled to the bottom
+**after** capture to obtain the second viewport reference.
+
+The debugger notice reduced the initial 633 pt viewport to 577 pt.
+An early capture failed during that transition. Wait for stable geometry,
+require the original document width, height and scroll offset and verify
+the viewport again before commit. Scroll positions 0 and 350 pt on the
+controlled page produced byte-identical PNGs, preserving the original
+position in each case. All CDP results retain `complete=false`.
+Wheel SD and settle p95 are inapplicable to this path. The figures below
+are single-run observations, not substitutions for those gates.
+
+| Case | Candidate px | First raster ms | Listener ms | Different pixels at top / bottom |
+|---|---|---:|---:|---|
+| 85 paragraphs | 1920 × 4112 | 207 | 904 | 0 / 0, also zero across five independent body references |
+| RFC 1149 | 1920 × 3338 | 107 | 680 | 0 / 0 |
+| W3C Cool URIs | 1920 × 11370 | 436 | 1356 | 1 / 2 |
+| MDN scrollY | 1920 × 6956 | 260 | 986 | 1102 / 199542 |
+| Wikipedia Scrollbar | Rejected | — | 3 | Pending image |
+| Sticky header | 1920 × 4184 | 215 | 908 | 0 / 29956 |
+| Six copies of the article | 1920 × 24512 | 2315 | 5959 | 0 / 0, zero across the repeated body |
+
+First raster sums the first screenshot command for each clip. Listener
+time includes attachment, stabilization, repeat capture, local transfer
+and validation, excluding page load and external references. Each reference
+is 1920 × 1154 px. The earlier headless size-only check was insufficient.
+MDN also failed an earlier repeat-raster comparison. The sticky fixture
+shows why a scrolled viewport can differ from a root rendering. No pixels
+are exempted from comparison. The public-page differences remain open.
+
+**Long documents.** Two identical 24,512-row single captures still
+duplicated content around row 16,394, displacing later rows by 64 px.
+The first single-raster result is invalid. A conservative local switch
+above 16,384 rows now selects overlapping clips. This is an empirical
+guard, not a universal Chrome limit. The 16-clip run matched all six
+repetitions and both endpoint references. The non-scrolling root with a
+scrollable inner pane, pending lazy image, excessive height and changing
+height were rejected. A second click cancelled the active session
+without publishing a PNG.
+
+**Lower permission comparison.** A separate temporary activeTab and
+scripting harness used actual DOM scrolling and `captureVisibleTab`.
+A 633 pt viewport advanced by at most 315 pt. No output was certified.
+Times cover the sampling loop, excluding assembly. The middle-column
+comparison below is diagnostic only. All full-width overlap checks still
+apply.
+
+| Case | Frames | Sampling ms | Observation |
+|---|---:|---:|---|
+| Article | 6 | 3503 | Every pair had differences in the outer 40 px strips only |
+| RFC 1149 | 5 | 2715 | Same edge issue |
+| W3C | 18 | 10910 | Same edge issue |
+| MDN | 11 | 6585 | All ten pairs also differed in the interior |
+| Wikipedia | 1 retained | 893 | Geometry changed, stopped |
+
+**Decision.** Continue CDP as an opt-in research path. Keep the existing
+observer free of debugger permission. Do not ship a default extension or
+enable a menu. Require four-edge, complete body and sticky/lazy validation
+on representative Stable Chrome tabs and an explicit permissions decision
+first. The current prototype does not capture the hidden contents of
+nested scrollers or automatically force lazy resources to load.
+
+**Local evidence.** Under `build/mac265/phase14`, `final/test` ran the 13
+final cases, including the mid-page control and cancellation. From
+`final/` run `bash test` on the original machine with a fresh output
+directory. `run.log`, `measurements.jsonl`, `verify.log` and `SHA256SUMS`
+describe that run. `single/` retains the failed long capture, `initial/`
+the first developer run. A cached earlier worker also failed against
+newer host metadata. Subsequent runs used fresh profiles. The low-permission
+control lives in `lowrun`, `low.log`, `low-results.log` and `inner.log`.
+No captures or browser profiles are tracked in Git.
 
 ### Chrome Native Messaging
 
@@ -306,6 +386,7 @@ The following paths are **local only** under Git-ignored `build/mac265/`. Each d
 | 11 | `phase11/` | 19 | 16 | 87 | 87 | 146 | Working tree. `report.log`, `pixels.log`, `recorded`, `unready`, `changed`, `edge` |
 | 12 | `phase12/` | 20 | 12 | 64 | 64 | 128 | Working tree. `full`, `full2`, `withdrawn`, `dynamic`, `mid2`, `pixels.log`, `SHA256SUMS` |
 | 13 | `phase13/` | 21 | 16 | 88 | 88 | 104 | Working tree. `summary.log`, `pixels.log`, `diff.log`, `SHA256SUMS`, `final.png`, `w3final.json`, `mdnfinal.json` |
+| 14 | `phase14/final/` | CDP | 13 | 0 | — | 0 | Separate candidate protocol. Seven candidates, twelve viewport references, six refusals or cancellations. No wheel pairs. |
 
 Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
 

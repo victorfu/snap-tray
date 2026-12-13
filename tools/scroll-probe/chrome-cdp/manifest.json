@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "SnapTray CDP Page Probe (development)",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "scripting", "nativeMessaging", "debugger"],
+  "action": { "default_title": "Capture a root document candidate locally. Click again to cancel." },
+  "background": { "service_worker": "worker.js" }
+}
