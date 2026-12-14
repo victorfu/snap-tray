@@ -100,9 +100,9 @@ QString MacWindowScrollBackend::permissionError() const
 {
     const bool recording = PlatformFeatures::hasScreenRecordingPermission();
     if (!PlatformFeatures::hasAccessibilityPermission())
-        return QCoreApplication::translate("SnapTray::WindowScrollCapture", "請允許輔助使用以辨識視窗並自動捲動。");
+        return QCoreApplication::translate("SnapTray::WindowScrollCapture", "Allow Accessibility access to identify windows and scroll automatically.");
     if (!recording)
-        return QCoreApplication::translate("SnapTray::WindowScrollCapture", "請允許螢幕錄製以讀取畫面。");
+        return QCoreApplication::translate("SnapTray::WindowScrollCapture", "Allow Screen Recording to capture the screen.");
     return {};
 }
 

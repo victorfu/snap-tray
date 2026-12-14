@@ -45,10 +45,10 @@ public:
     {
         if (m_blocked)
             return QCoreApplication::translate("SnapTray::WindowScrollCapture",
-                                               "無法確認來源權限或來源已提升權限，請選擇一般視窗。");
+                                               "Cannot verify window permissions or the window is elevated. Select a regular window.");
         if (m_locator && m_locator->isAvailable() && m_injector) return {};
         return QCoreApplication::translate("SnapTray::WindowScrollCapture",
-                                           "Windows UI 自動化無法使用，請檢查輔助功能設定。");
+                                           "Windows UI Automation is unavailable. Check your accessibility settings.");
     }
     void openPermissions() const override;
     ScrollTarget targetAt(const QRect& area, QWindow* overlay = nullptr) const override;

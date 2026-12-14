@@ -9020,4 +9020,260 @@ It may be in use by another application.</source>
         <translation>如果不保留可编辑项目，保存时会删除临时录制文件及其按键数据。</translation>
     </message>
 </context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>截图已停止</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>正在识别滚动区域</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>正在准备…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>正在检查最后一帧</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>正在检查画面</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>向上截图 · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>向下截图 · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>请勿手动滚动或切换窗口。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>重新选择</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>提前完成</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>长截图分段</translation>
+    </message>
+    <message>
+        <source>Start and end unverified · %1 × %2 px</source>
+        <translation>首尾未经确认 · %1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>缩小</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>适应宽度</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>顶部</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>底部</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>处理中…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>贴图</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>保存片段</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>复制片段</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>自动长截图 · 点击网页或聊天区域，从当前位置向下滚动</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>打开系统设置</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>请允许辅助功能访问，以识别窗口并自动滚动。</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>请允许屏幕录制以读取画面。</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>无法确认窗口权限或该窗口已提权，请选择普通窗口。</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI 自动化不可用，请检查辅助功能设置。</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>点击向下截图 · Shift + 点击向上截图</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>请将鼠标移到未被遮挡的应用窗口上</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>窗口已变化，请重新点击。</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>无法激活源窗口。</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>无法识别滚动区域，请点击正文或聊天内容。</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>滚动区域太小、跨屏或被遮挡。</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>工具栏空间不足，请缩小源窗口后重新选择。</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>请将鼠标移出列表，以免高亮影响拼接。</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>源窗口或内容已变化。</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>无法滚动所选区域，请检查系统权限。</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>画面没有滚动，请确认上方仍有内容。</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>画面没有滚动。如已到底部，请按住 Shift 点击向上截图。</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>鼠标停在列表内。请重新选择后将鼠标移到工具栏。</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>窗口被遮挡、已移动或无法读取。</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>画面持续变化，无法确认拼接位置。</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>滚动位置与画面不符。</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>画面尺寸已变化。</translation>
+    </message>
+    <message>
+        <source>The fixed header changed.</source>
+        <translation>固定标题已变化。</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>无法确认滚动距离，已停止滚动。</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>拼接不匹配，请检查固定标题或动态内容。</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>内容重复，无法确认滚动距离。</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>无法可靠拼接 (%1)</translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>已达到截图次数上限。</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>来源已变化，已停止滚动。</translation>
+    </message>
+    <message>
+        <source>The final frame changed. No image was created.</source>
+        <translation>最后一帧已变化，未生成长截图。</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>最后一帧或拼接检查失败，未生成长截图。</translation>
+    </message>
+    <message>
+        <source>One pixel row is hidden at the bottom of the browser. Check the segment edges.</source>
+        <translation>浏览器底部有一行像素不可见，请检查片段边界。</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>长截图分段 · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>已复制片段</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>已保存至 %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>贴图失败</translation>
+    </message>
+</context>
 </TS>

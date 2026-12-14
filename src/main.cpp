@@ -22,6 +22,7 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFontDatabase>
 #include <QOperatingSystemVersion>
 #include <QStringList>
 #include <QTextStream>
@@ -188,6 +189,21 @@ int main(int argc, char* argv[])
         qWarning() << "Failed to load translation for language:" << savedLanguage
                    << "- falling back to English";
     }
+
+#ifdef Q_OS_WIN
+    // Use the selected UI language even when Windows uses a different CJK locale.
+    QString family;
+    if (savedLanguage == QStringLiteral("zh_TW") || savedLanguage == QStringLiteral("zh_HK")) {
+        family = QStringLiteral("Microsoft JhengHei UI");
+    } else if (savedLanguage == QStringLiteral("zh_CN")) {
+        family = QStringLiteral("Microsoft YaHei UI");
+    }
+    if (!family.isEmpty() && QFontDatabase::hasFamily(family)) {
+        auto font = app.font();
+        font.setFamily(family);
+        app.setFont(font);
+    }
+#endif
 
     // Single instance check
     SingleInstanceGuard guard(SNAPTRAY_APP_BUNDLE_ID);

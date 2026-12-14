@@ -31,7 +31,7 @@ Rectangle {
         spacing: 12
         RowLayout {
             Text {
-                text: qsTr("長截圖片段")
+                text: qsTr("Scrolling capture segment")
                 font.pixelSize: 18
                 font.weight: Font.DemiBold
                 color: SemanticTokens.textPrimary
@@ -39,13 +39,13 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: qsTr("未確認首尾 · %1 × %2 px").arg(root.pixels.width).arg(root.pixels.height)
+                text: qsTr("Start and end unverified · %1 × %2 px").arg(root.pixels.width).arg(root.pixels.height)
                 color: SemanticTokens.textSecondary
             }
-            DialogButton { text: "−"; Accessible.name: qsTr("縮小"); Layout.preferredWidth: 40; enabled: root.zoom > 1; onClicked: root.magnify(root.zoom - 0.25) }
+            DialogButton { text: "−"; Accessible.name: qsTr("Zoom out"); Layout.preferredWidth: 40; enabled: root.zoom > 1; onClicked: root.magnify(root.zoom - 0.25) }
             Text { text: Math.round(root.zoom * 100) + "%"; color: SemanticTokens.textPrimary }
-            DialogButton { text: "+"; Accessible.name: qsTr("放大"); Layout.preferredWidth: 40; enabled: root.zoom < 3; onClicked: root.magnify(root.zoom + 0.25) }
-            DialogButton { text: qsTr("符合寬度"); onClicked: root.magnify(1) }
+            DialogButton { text: "+"; Accessible.name: qsTr("Zoom in"); Layout.preferredWidth: 40; enabled: root.zoom < 3; onClicked: root.magnify(root.zoom + 0.25) }
+            DialogButton { text: qsTr("Fit width"); onClicked: root.magnify(1) }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -115,22 +115,22 @@ Rectangle {
                         }
                     }
                 }
-                DialogButton { Layout.fillWidth: true; text: qsTr("頂端"); onClicked: viewport.contentY = 0 }
-                DialogButton { Layout.fillWidth: true; text: qsTr("底端"); onClicked: root.jumpToBottom() }
+                DialogButton { Layout.fillWidth: true; text: qsTr("Top"); onClicked: viewport.contentY = 0 }
+                DialogButton { Layout.fillWidth: true; text: qsTr("Bottom"); onClicked: root.jumpToBottom() }
             }
         }
         RowLayout {
             enabled: !root.controller.delivering
-            DialogButton { text: qsTr("關閉"); onClicked: root.controller.cancel() }
+            DialogButton { text: qsTr("Close"); onClicked: root.controller.cancel() }
             Text {
                 Layout.fillWidth: true
-                text: root.controller.delivering ? qsTr("處理中…") : root.controller.message
+                text: root.controller.delivering ? qsTr("Processing…") : root.controller.message
                 color: SemanticTokens.textSecondary
                 elide: Text.ElideMiddle
             }
-            DialogButton { objectName: "pin"; text: qsTr("釘選片段"); onClicked: root.controller.pin() }
-            DialogButton { objectName: "save"; text: qsTr("儲存片段"); onClicked: root.controller.save() }
-            DialogButton { objectName: "copy"; style: "primary"; text: qsTr("複製片段"); onClicked: root.controller.copy() }
+            DialogButton { objectName: "pin"; text: qsTr("Pin segment"); onClicked: root.controller.pin() }
+            DialogButton { objectName: "save"; text: qsTr("Save segment"); onClicked: root.controller.save() }
+            DialogButton { objectName: "copy"; style: "primary"; text: qsTr("Copy segment"); onClicked: root.controller.copy() }
         }
     }
 }

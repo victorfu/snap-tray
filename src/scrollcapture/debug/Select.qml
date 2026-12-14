@@ -74,14 +74,14 @@ Item {
             Text {
                 font.pixelSize: 15
                 color: SemanticTokens.textPrimary
-                text: (picker.controller.message || qsTr("自動長截圖 · 點選網頁或對話區，從目前位置往下捲動"))
-                    + "　Esc " + qsTr("取消")
+                text: (picker.controller.message || qsTr("Scrolling capture · Click a page or chat to scroll down from here"))
+                    + "   Esc " + qsTr("Cancel")
             }
             RowLayout {
                 visible: picker.permission
                 Layout.alignment: Qt.AlignRight
-                DialogButton { text: qsTr("取消"); onClicked: picker.controller.cancel() }
-                DialogButton { text: qsTr("開啟系統設定"); style: "primary"; onClicked: picker.controller.openPermissions() }
+                DialogButton { text: qsTr("Cancel"); onClicked: picker.controller.cancel() }
+                DialogButton { text: qsTr("Open System Settings"); style: "primary"; onClicked: picker.controller.openPermissions() }
             }
         }
     }

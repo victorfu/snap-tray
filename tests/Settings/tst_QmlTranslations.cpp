@@ -25,6 +25,7 @@ private slots:
     void testRecordingControlBarContext();
     void testPhase4PanelContexts();
     void testMainApplicationTrayContext();
+    void testScrollingCaptureInChinese();
     void testHotkeyConflictGuidanceTranslatedForAllLocales();
     void testRememberLastFolderTranslatedForAllLocales();
     void testTaskSettingsAndBeautifyTranslatedForAllLocales();
@@ -48,6 +49,26 @@ void tst_QmlTranslations::initTestCase()
              qPrintable(QStringLiteral("Failed to load translation file: %1")
                             .arg(translationFilePath())));
     QVERIFY(QCoreApplication::installTranslator(&m_translator));
+}
+
+void tst_QmlTranslations::testScrollingCaptureInChinese()
+{
+    const QDir dir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    for (const auto* locale : {"zh_TW", "zh_HK", "zh_CN"}) {
+        QTranslator translator;
+        QVERIFY(translator.load(dir.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
+        const bool simplified = QString::fromLatin1(locale) == QStringLiteral("zh_CN");
+        QCOMPARE(translator.translate("MainApplication", "Scrolling Capture (Debug)"),
+                 simplified ? QStringLiteral("长截图（Debug）") : QStringLiteral("長截圖（Debug）"));
+        QCOMPARE(translator.translate("Select", "Open System Settings"),
+                 simplified ? QStringLiteral("打开系统设置") : QStringLiteral("開啟系統設定"));
+        QCOMPARE(translator.translate("Controls", "Scrolling down · %1 px"),
+                 simplified ? QStringLiteral("向下截图 · %1 px") : QStringLiteral("向下擷取 · %1 px"));
+        QCOMPARE(translator.translate("Preview", "Copy segment"),
+                 simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
+        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),
+                 simplified ? QStringLiteral("已保存至 %1") : QStringLiteral("已儲存至 %1"));
+    }
 }
 
 void tst_QmlTranslations::testQmlSettingsContexts()

@@ -257,8 +257,8 @@ void WindowScrollCapture::hover(QPoint local)
     if (m_phase != Selecting || !m_view) return;
     m_target = m_backend->targetAt(QRect(m_view->position() + local, QSize(1, 1)), m_view);
     m_region = m_target.bounds.toAlignedRect().intersected(m_screenRect);
-    setPhase(Selecting, m_target.window ? tr("點一下往下擷取 · Shift + 點一下往上擷取")
-                                         : tr("請移到未被遮擋的應用程式視窗"));
+    setPhase(Selecting, m_target.window ? tr("Click to capture down · Shift+click to capture up")
+                                         : tr("Move the pointer over an unobstructed window"));
 }
 
 void WindowScrollCapture::select(QPoint local, bool upward)
@@ -267,7 +267,7 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     const auto shown = m_target;
     hover(local);
     if (!m_target.window || (shown.window && !shown.matches(m_target))) {
-        setPhase(Selecting, tr("視窗已變動，請重新點選。"));
+        setPhase(Selecting, tr("The window changed. Click again."));
         return;
     }
     m_upward = upward;
@@ -284,7 +284,7 @@ void WindowScrollCapture::select(QPoint local, bool upward)
     if (!showView(panel, "Controls", pending)) return;
     if (!m_backend->activate(m_target, hit, m_screen)) {
         const auto error = m_backend->permissionError();
-        fail(error.isEmpty() ? tr("無法啟用來源視窗。") : error);
+        fail(error.isEmpty() ? tr("Cannot activate the source window.") : error);
         return;
     }
     m_unsettled.start();
@@ -298,7 +298,7 @@ void WindowScrollCapture::attach()
         return;
     }
     if (m_unsettled.elapsed() > kAttachTimeoutMs) {
-        fail(tr("無法辨識捲動區域，請點選正文或對話內容。"));
+        fail(tr("No scrollable area found. Click the main text or chat."));
         return;
     }
     const auto attachment = m_backend->attach(m_view);
@@ -306,18 +306,18 @@ void WindowScrollCapture::attach()
     if (attachment.status != WindowScrollBackend::Attachment::Attached
         || attachment.crop.isEmpty() || !attachment.viewport.contains(attachment.crop)
         || !m_screenRect.contains(attachment.viewport)) {
-        fail(tr("捲動區域太小、跨螢幕或被遮擋。"));
+        fail(tr("The area is too small, spans screens, or is obstructed."));
         return;
     }
     m_region = attachment.crop;
     const auto dock = placeControls(m_screen->availableGeometry(), attachment.viewport);
     if (dock.isEmpty()) {
-        fail(tr("工具列空間不足，請縮小來源視窗再選取。"));
+        fail(tr("No room for the toolbar. Shrink the window and try again."));
         return;
     }
     m_view->setGeometry(dock);
     setPhase(Arming, m_backend->hasHoverSensitiveList()
-        ? tr("請將游標移出清單，避免反白影響接縫。") : QString{});
+        ? tr("Move the pointer off the list to avoid highlighting rows.") : QString{});
     m_attempt = m_session.start(kMaxSteps, 1, false);
     m_stream = std::make_shared<Stream>();
     m_unsettled.start();
@@ -369,12 +369,12 @@ void WindowScrollCapture::dispatch()
         return;
     }
     if (grab() != m_previous) {
-        fail(tr("來源視窗或內容已改變。"));
+        fail(tr("The source window or its contents changed."));
         return;
     }
     const auto position = m_backend->position();
     if (!position) {
-        fail(tr("來源視窗或內容已改變。"));
+        fail(tr("The source window or its contents changed."));
         return;
     }
     m_before = *position;
@@ -384,7 +384,7 @@ void WindowScrollCapture::dispatch()
     }
     m_inputClock.start();
     if (!m_backend->scroll(m_upward)) {
-        fail(tr("無法向選定區域送出捲動，請確認系統權限。"));
+        fail(tr("Cannot scroll this area. Check system permissions."));
         return;
     }
     m_sent = true;
@@ -395,8 +395,8 @@ void WindowScrollCapture::dispatch()
 void WindowScrollCapture::stopAtBoundary()
 {
     if (m_rows <= m_previous.height()) {
-        fail(m_upward ? tr("畫面沒有捲動，請確認上方仍有內容。")
-                      : tr("畫面沒有捲動。如已在底端，請用 Shift + 點選往上擷取。"));
+        fail(m_upward ? tr("No scrolling detected. Check for content above.")
+                      : tr("No scrolling detected. At the bottom? Shift+click to capture up."));
         return;
     }
     finalize();
@@ -442,7 +442,7 @@ void WindowScrollCapture::poll()
         && m_region.contains(QCursor::pos())) {
         // Keep the original hit for every UIA check. Never warp the cursor.
         if (m_unsettled.elapsed() > kTimeoutMs)
-            fail(tr("游標停在清單內。請重新選取後將游標移至工具列。"));
+            fail(tr("Pointer over list. Reselect and move it to the toolbar."));
         return;
     }
     if (m_phase == Capturing && !m_sent) {
@@ -451,11 +451,11 @@ void WindowScrollCapture::poll()
     }
     auto frame = grab();
     if (frame.isNull()) {
-        fail(tr("視窗被遮擋、移動或無法讀取。"));
+        fail(tr("The window is obstructed, moved, or unreadable."));
         return;
     }
     if (m_unsettled.elapsed() > kTimeoutMs) {
-        fail(tr("畫面持續變動，無法確認接縫。"));
+        fail(tr("Content keeps changing. Cannot verify the overlap."));
         return;
     }
     if (frame != m_candidate) {
@@ -477,7 +477,7 @@ void WindowScrollCapture::poll()
         const auto atRest = m_backend->position();
         if (!atRest || atRest->offset != m_before.offset || atRest->fraction != m_before.fraction
             || atRest->contentHeight != m_before.contentHeight) {
-            fail(tr("捲動位置與畫面不符。"));
+            fail(tr("Scroll position does not match the capture."));
             return;
         }
         // A stationary frame is a stopping condition only, never a
@@ -492,7 +492,7 @@ void WindowScrollCapture::poll()
 QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& previous,
                                     const QImage& frame, int& shift, int* headerRows, bool upward)
 {
-    if (previous.isNull() || previous.size() != frame.size()) return tr("畫面尺寸改變。");
+    if (previous.isNull() || previous.size() != frame.size()) return tr("The capture size changed.");
     if (headerRows && !stream.count()) *headerRows = fixedHeaderRows(previous, frame, upward);
     if (headerRows && *headerRows) {
         const int rows = *headerRows;
@@ -500,7 +500,7 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         const QRect header(0, upward ? height : 0, frame.width(), rows);
         const QRect body(0, upward ? 0 : rows, frame.width(), height);
         const auto fixed = previous.copy(header);
-        if (fixed.isNull() || fixed != frame.copy(header)) return tr("固定標題已變動。");
+        if (fixed.isNull() || fixed != frame.copy(header)) return tr("The fixed header changed.");
         return append(stream, previous.copy(body), frame.copy(body), shift);
     }
     ShiftEstimatorOptions options;
@@ -510,27 +510,27 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
     const auto estimate = estimateVerticalShift(oldRows, newRows, options);
     if (estimate.status != ShiftEstimate::Status::Found || estimate.shift <= 0
         || estimate.shift >= frame.height() / 2)
-        return tr("無法核對捲動位移，已停止捲動。");
+        return tr("Scrolling stopped. Cannot verify the scroll distance.");
     shift = estimate.shift;
     const auto rows = frame.height() - shift;
     const auto overlap = previous.copy(0, shift, frame.width(), rows);
     if (overlap.isNull() || overlap != frame.copy(0, 0, frame.width(), rows))
-        return tr("接縫不符，請檢查固定標題或動態內容。");
+        return tr("Overlap mismatch. Check for fixed headers or moving content.");
     // A second displacement with identical overlap is not evidence of
     // a unique scroll, even when the dominant vote was strong.
     for (int other = 1; other < frame.height() / 2; ++other) {
         if (other != shift && std::equal(oldRows.cbegin() + other, oldRows.cend(), newRows.cbegin()))
-            return tr("重複內容無法確認位移。");
+            return tr("Repeated content prevents verifying the scroll distance.");
     }
     const auto error = stream.add({previous, frame, shift});
-    return error.isEmpty() ? QString() : tr("無法安全拼接 (%1)").arg(error);
+    return error.isEmpty() ? QString() : tr("Cannot stitch images reliably (%1)").arg(error);
 }
 
 void WindowScrollCapture::acceptFrame(QImage frame)
 {
     const auto step = m_session.beginStep(m_attempt);
     if (!step) {
-        fail(tr("已達擷取次數上限。"));
+        fail(tr("Capture limit reached."));
         return;
     }
     m_busy = true;
@@ -547,7 +547,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         }
         const auto after = m_backend->position();
         if (!after) {
-            fail(tr("來源已改變，已停止捲動。"));
+            fail(tr("Scrolling stopped because the source changed."));
             return;
         }
         const int direction = m_upward ? -1 : 1;
@@ -556,7 +556,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > 0.5))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) < 0))
             || (m_before.contentHeight && after->contentHeight != m_before.contentHeight)) {
-            fail(tr("捲動位置與畫面不符。"));
+            fail(tr("Scroll position does not match the capture."));
             return;
         }
         m_busy = false;
@@ -574,7 +574,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         int fixed = header;
         auto error = append(*stream, previous, frame, shift, checkHeader ? &fixed : nullptr, upward);
         if (error.isEmpty() && qint64(rows + shift) * frame.width() > kDefaultMaxScrollContentPixels)
-            error = tr("無法安全拼接 (%1)").arg("pixel_budget_exceeded");
+            error = tr("Cannot stitch images reliably (%1)").arg("pixel_budget_exceeded");
         return Outcome{error, shift, fixed};
     }));
 }
@@ -590,7 +590,7 @@ void WindowScrollCapture::finish()
 void WindowScrollCapture::finalize()
 {
     if (grab() != m_previous || !m_session.beginFinalization(m_attempt)) {
-        fail(tr("最後畫面已變動，未產生長圖。"));
+        fail(tr("The final frame changed. No image was created."));
         return;
     }
     m_timer.stop();
@@ -601,7 +601,7 @@ void WindowScrollCapture::finalize()
         if (attempt.cancelled()) return;
         auto image = watcher->result();
         if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || grab() != m_previous) {
-            fail(tr("末幀或拼接核對失敗，未產生長圖。"));
+            fail(tr("Final frame or overlap check failed. No image was created."));
             return;
         }
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
@@ -611,9 +611,9 @@ void WindowScrollCapture::finalize()
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
         m_previous = {};
-        setPhase(Preview, clipped ? tr("瀏覽器底部有一列像素不可見，請檢查片段邊界。") : QString{});
+        setPhase(Preview, clipped ? tr("One pixel row is hidden at the bottom of the browser. Check the segment edges.") : QString{});
         auto* view = QmlOverlayManager::instance().createUtilityWindow();
-        view->setTitle(tr("長截圖片段 · SnapTray"));
+        view->setTitle(tr("Scrolling capture segment · SnapTray"));
         view->setMinimumSize({620, 420});
         const auto available = m_screen->availableGeometry();
         QRect bounds(QPoint(), QSize(950, 760).boundedTo(available.size()));
@@ -649,7 +649,7 @@ void WindowScrollCapture::copy()
     const auto request = PlatformFeatures::reserveClipboardRequest();
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(m_result, this, [this](auto result) {
         deliverResult(result == PlatformFeatures::ClipboardCopyResult::Success
-            ? tr("已複製片段") : PlatformFeatures::clipboardErrorMessage(result));
+            ? tr("Segment copied") : PlatformFeatures::clipboardErrorMessage(result));
     }, request);
 }
 
@@ -670,7 +670,7 @@ void WindowScrollCapture::save()
     connect(exporter, &RegionExportManager::saveCompleted, this,
             [this, exporter](const QPixmap&, const QImage&, const QString& path) {
         exporter->deleteLater();
-        deliverResult(tr("已儲存至 %1").arg(path));
+        deliverResult(tr("Saved to %1").arg(path));
     });
     connect(exporter, &RegionExportManager::saveFailed, this,
             [this, exporter](const QString&, const QString& detail) {
@@ -686,6 +686,6 @@ void WindowScrollCapture::pin()
     const auto pixmap = QPixmap::fromImage(m_result);
     const auto placement = computeInitialPinWindowPlacement(pixmap, m_view->screen()->availableGeometry());
     if (m_pins->createPinWindow(pixmap, placement.position, true, placement.zoomLevel)) cancel();
-    else deliverResult(tr("釘選失敗"));
+    else deliverResult(tr("Failed to pin segment"));
 }
 } // namespace SnapTray

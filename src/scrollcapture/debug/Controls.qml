@@ -33,12 +33,12 @@ GlassSurface {
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
                 color: hud.failed ? SemanticTokens.statusError : SemanticTokens.textPrimary
-                text: hud.failed ? qsTr("擷取中止")
-                    : hud.phase === "attaching" ? qsTr("正在辨識捲動區域")
-                    : hud.phase === "arming" ? qsTr("準備中，請稍候")
-                    : hud.phase === "checking" ? qsTr("正在核對末幀")
-                    : !hud.controller.canFinish ? qsTr("正在核對畫面")
-                    : (hud.controller.upward ? qsTr("向上擷取 · %1 px") : qsTr("向下擷取 · %1 px")).arg(hud.controller.pixels)
+                text: hud.failed ? qsTr("Capture stopped")
+                    : hud.phase === "attaching" ? qsTr("Finding scrollable area")
+                    : hud.phase === "arming" ? qsTr("Getting ready…")
+                    : hud.phase === "checking" ? qsTr("Checking final frame")
+                    : !hud.controller.canFinish ? qsTr("Checking capture")
+                    : (hud.controller.upward ? qsTr("Scrolling up · %1 px") : qsTr("Scrolling down · %1 px")).arg(hud.controller.pixels)
             }
             Text {
                 Layout.fillWidth: true
@@ -47,26 +47,26 @@ GlassSurface {
                 elide: Text.ElideRight
                 font.pixelSize: 13
                 color: SemanticTokens.textSecondary
-                text: hud.controller.message || qsTr("請勿手動捲動或切換視窗。")
+                text: hud.controller.message || qsTr("Do not scroll manually or switch windows.")
             }
         }
         DialogButton {
             objectName: "cancel"
-            text: qsTr("取消")
+            text: qsTr("Cancel")
             style: "ghost"
             onClicked: hud.controller.cancel()
         }
         DialogButton {
             objectName: "retry"
             visible: hud.failed
-            text: qsTr("重新選取")
+            text: qsTr("Reselect")
             onClicked: hud.controller.retry()
         }
         DialogButton {
             objectName: "finish"
             visible: !hud.failed
             enabled: hud.controller.canFinish
-            text: qsTr("提前完成")
+            text: qsTr("Finish now")
             style: "primary"
             onClicked: hud.controller.finish()
         }

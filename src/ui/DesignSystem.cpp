@@ -3,6 +3,7 @@
 #include "settings/Settings.h"
 
 #include <QFont>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QOperatingSystemVersion>
 #include <QSettings>
@@ -233,6 +234,8 @@ QString DesignSystem::fontFamily() const
 {
 #ifdef Q_OS_MACOS
     return QStringLiteral(".AppleSystemUIFont");
+#elif defined(Q_OS_WIN)
+    return QGuiApplication::font().family();
 #else
     return QStringLiteral("Segoe UI");
 #endif
