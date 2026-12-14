@@ -1428,6 +1428,9 @@ endif()
 
 # Create executable linking to library targets
 add_executable(${PROJECT_NAME} ${APP_SOURCES} ${APP_HEADERS} ${RESOURCES} ${WIN32_RESOURCES})
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
 
 # Only use Windows subsystem (no console) for non-Debug builds
 # Debug builds will show a console window for easier debugging
