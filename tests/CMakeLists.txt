@@ -833,6 +833,7 @@ endif()
 
 add_executable(App_DelayedCapture
     App/tst_DelayedCapture.cpp
+    ${CMAKE_SOURCE_DIR}/resources/resources.qrc
     ${CMAKE_SOURCE_DIR}/src/CaptureManager.cpp
     ${CMAKE_SOURCE_DIR}/include/CaptureManager.h
 )

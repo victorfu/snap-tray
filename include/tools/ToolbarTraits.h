@@ -27,6 +27,7 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {g, p}; };
     // Assist group
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
+    set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);
     set(ToolId::Measure, ToolbarGroup::Assist, 35);
     set(ToolId::Crop, ToolbarGroup::Assist, 36);

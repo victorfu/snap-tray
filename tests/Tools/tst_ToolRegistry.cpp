@@ -227,7 +227,8 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
     QVERIFY(tools.contains(ToolId::Copy));
 
     const int pinIndex = tools.indexOf(ToolId::Pin);
-    QCOMPARE(pinIndex, tools.indexOf(ToolId::QRCode) + 1);
+    QCOMPARE(tools.indexOf(ToolId::DelayedCapture), tools.indexOf(ToolId::QRCode) + 1);
+    QCOMPARE(pinIndex, tools.indexOf(ToolId::DelayedCapture) + 1);
     QCOMPARE(tools.at(pinIndex + 1), ToolId::Save);
     QCOMPARE(tools.at(pinIndex + 2), ToolId::Copy);
 }

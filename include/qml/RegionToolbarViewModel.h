@@ -12,13 +12,19 @@
 class RegionToolbarViewModel : public ToolbarViewModelBase
 {
     Q_OBJECT
+    Q_PROPERTY(bool canDelayCapture READ canDelayCapture NOTIFY canDelayCaptureChanged)
 
 public:
     explicit RegionToolbarViewModel(QObject* parent = nullptr);
 
     RegionToolbarViewModel(QObject* parent, bool ocrAvailable);
 
+    bool canDelayCapture() const { return m_canDelayCapture; }
+    void setCanDelayCapture(bool enabled);
+
 signals:
+    void canDelayCaptureChanged();
+    void delayedCaptureClicked();
     // Action signals (QML → C++)
     void toolSelected(int toolId);
     void undoClicked();
@@ -34,5 +40,6 @@ public slots:
     void handleButtonClicked(int buttonId);
 
 private:
+    bool m_canDelayCapture = true;
     void buildButtonList();
 };

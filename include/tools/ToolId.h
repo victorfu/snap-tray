@@ -47,6 +47,8 @@ enum class ToolId {
     // Appended, so the values above keep their numbers.
     CutOut,             // Remove a band across the pinned image, or insert a blank one
 
+    DelayedCapture,
+
     Count
 };
 

@@ -62,7 +62,10 @@ public:
     // Show line style dropdown
     void showLineStyleDropdown(const QPoint& pos, LineStyle currentStyle);
 
+    void showCaptureDelayDropdown(const QPoint& pos);
+
 signals:
+    void captureDelaySelected(int seconds);
     void dropdownShown();
     void dropdownHidden();
     void fontSizeSelected(int size);

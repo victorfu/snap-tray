@@ -2,14 +2,21 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QMenu>
 #include <QPixmap>
 #include <QPointer>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QScreen>
 #include <QSignalSpy>
+#include <QTimer>
 #include <QtMath>
 
+#include "../RegionSelector/RegionSelectorTestAccess.h"
+#include "qml/RegionToolbarViewModel.h"
+#include "region/RegionSettingsHelper.h"
+#include "tools/ToolId.h"
 #include "CaptureManager.h"
 #include "RegionSelector.h"
 #include "capture/OwnWindowCaptureHider.h"
@@ -49,6 +56,7 @@ class tst_DelayedCapture : public QObject
 
 private slots:
     void cleanup();
+    void toolbar_recapturesOriginalSelection();
 
     void countdown_ticksHidesIndicatorThenOpensRegionSelector();
     void cancel_stopsCountdownWithoutGrabbing();
@@ -132,6 +140,67 @@ void tst_DelayedCapture::countdown_ticksHidesIndicatorThenOpensRegionSelector()
     QVERIFY(!manager.isDelayedCapturePending());
 
     closeSelector(manager);
+}
+
+void tst_DelayedCapture::toolbar_recapturesOriginalSelection()
+{
+    QVERIFY(QFile::exists(QStringLiteral(":/icons/icons/timer.svg")));
+    CaptureManager manager(nullptr);
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const QRect localRegion(16, 20, 140, 90);
+    const QRect globalRegion = localRegion.translated(screen->geometry().topLeft());
+    auto original = solidSnapshot(screen);
+    original.fill(Qt::red);
+    manager.startPresetRegionCapture(screen, globalRegion, original);
+    QPointer<RegionSelector> first = manager.m_regionSelector;
+    auto* toolbar = first->findChild<RegionToolbarViewModel*>();
+    auto* helper = first->findChild<RegionSettingsHelper*>();
+    QVERIFY(toolbar && helper);
+    QTRY_VERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(*first));
+    QTRY_VERIFY(toolbar->canDelayCapture());
+
+    int grabs = 0;
+    QScreen* grabbedScreen = nullptr;
+    manager.m_snapshotOverride = [&](QScreen* target) {
+        ++grabs;
+        grabbedScreen = target;
+        return solidSnapshot(target);
+    };
+    QList<int> presets;
+    connect(helper, &RegionSettingsHelper::dropdownShown, helper, [&, helper]() {
+        QTimer::singleShot(0, helper, [&]() {
+            auto* menu = first->findChild<QMenu*>();
+            if (!menu) return;
+            for (auto* action : menu->actions())
+                presets << action->data().toInt();
+            menu->close();
+            if (!menu->actions().isEmpty()) menu->actions().first()->trigger();
+        });
+    });
+    toolbar->handleButtonClicked(int(ToolId::DelayedCapture));
+    QCOMPARE(presets, QList<int>({3, 5, 10}));
+    QTRY_VERIFY(manager.isDelayedCapturePending());
+    QVERIFY(!first || !first->isVisible());
+    QCOMPARE(grabs, 0);
+    QCOMPARE(manager.delayedCaptureRemainingSeconds(), 3);
+    for (int i = 0; i < 3; ++i)
+        manager.tickDelayedCapture();
+    QTRY_COMPARE(grabs, 1);
+    QCOMPARE(grabbedScreen, screen);
+    QVERIFY(manager.hasCompleteSelection());
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(*manager.m_regionSelector), localRegion);
+    QCOMPARE(manager.m_regionSelector->backgroundPixmap().toImage().pixelColor(0, 0),
+             QColor(Qt::darkCyan));
+    // Repeating from the restored toolbar can be cancelled without another grab.
+    auto* restored = manager.m_regionSelector.data();
+    emit restored->delayedCaptureRequested(5, screen, localRegion);
+    QVERIFY(manager.isDelayedCapturePending());
+    manager.cancelDelayedCapture();
+    QVERIFY(!manager.isActive());
+    QVERIFY(manager.m_delayedLocalRegion.isEmpty());
+    QVERIFY(!manager.m_delayedRegionScreen);
+    QCOMPARE(grabs, 1);
 }
 
 void tst_DelayedCapture::cancel_stopsCountdownWithoutGrabbing()

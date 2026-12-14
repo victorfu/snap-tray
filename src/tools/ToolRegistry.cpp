@@ -288,6 +288,17 @@ void ToolRegistry::registerTools() {
     });
 
     registerTool({
+        ToolId::DelayedCapture,
+        "timer",
+        QCoreApplication::translate("MainApplication", "Delayed Capture"),
+        "",
+        ToolCategory::Action,
+        false, false, false, false, false, false,
+        false, false, false,
+        false, QColor()
+    });
+
+    registerTool({
         ToolId::Pin,
         "pin",
         QCoreApplication::translate("ToolRegistry", "Pin to Desktop"),
@@ -400,6 +411,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Redo,
             ToolId::OCR,
             ToolId::QRCode,
+            ToolId::DelayedCapture,
             ToolId::Pin,
             ToolId::Save,
             ToolId::Copy

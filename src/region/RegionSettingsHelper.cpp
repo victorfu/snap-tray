@@ -5,9 +5,11 @@
 #include "annotations/ShapeAnnotation.h"
 #include "platform/WindowLevel.h"
 #include "settings/AnnotationSettingsManager.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "settings/Settings.h"
 #include "TextFormattingState.h"
 
+#include <QCoreApplication>
 #include <QSettings>
 #include <QMenu>
 #include <QAction>
@@ -271,6 +273,20 @@ void RegionSettingsHelper::showLineStyleDropdown(const QPoint& pos, LineStyle cu
 {
     QMenu* menu = createMenu();
     populateLineStyleMenu(menu, currentStyle);
+    showMenu(menu, pos);
+}
+
+void RegionSettingsHelper::showCaptureDelayDropdown(const QPoint& pos)
+{
+    auto* menu = createMenu();
+    for (int seconds : RegionCaptureSettingsManager::kDelayedCapturePresetSeconds) {
+        auto* action = menu->addAction(QCoreApplication::translate(
+            "MainApplication", "%n seconds", nullptr, seconds));
+        action->setData(seconds);
+        connect(action, &QAction::triggered, this, [this, seconds]() {
+            emit captureDelaySelected(seconds);
+        });
+    }
     showMenu(menu, pos);
 }
 

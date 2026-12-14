@@ -138,6 +138,7 @@ private:
     quint64 m_activeCaptureGeneration = 0;
     void finishFullScreenExport();
     QPixmap captureSnapshot(QScreen *screen) const;
+    void beginCountdown(QScreen* screen, int seconds, bool showHints, const QRect& localRegion = {});
     void tickDelayedCapture();
     void finishDelayedCaptureCountdown();
     void clearDelayedCaptureState();
@@ -149,6 +150,8 @@ private:
     quint64 m_fullScreenCaptureGeneration = 0;
     std::unique_ptr<SnapTray::QmlDelayedCaptureIndicator> m_delayedCaptureIndicator;
     QTimer* m_delayedCaptureTimer = nullptr;
+    QPointer<QScreen> m_delayedRegionScreen;
+    QRect m_delayedLocalRegion;
     bool m_delayedCapturePending = false;
     bool m_delayedCaptureShowShortcutHints = true;
     int m_delayedCaptureRemainingSeconds = 0;

@@ -41,6 +41,7 @@ private slots:
     void testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability();
     void testExportActionsRemainAvailable_data();
     void testExportActionsRemainAvailable();
+    void delayedCaptureRespectsAvailability();
     void buttonsCarryGroups();
     void collapsePriorityOrder();
 };
@@ -100,6 +101,22 @@ void tst_RegionToolbarViewModel::testExportActionsRemainAvailable()
     QCOMPARE(drawingSpy.count(), 0);
 }
 
+
+void tst_RegionToolbarViewModel::delayedCaptureRespectsAvailability()
+{
+    RegionToolbarViewModel model(nullptr, false);
+    const int id = int(ToolId::DelayedCapture);
+    const auto button = findButtonById(model.buttons(), id);
+    QVERIFY(button.value("isDelayedCapture").toBool());
+    QCOMPARE(button.value("iconKey").toString(), QStringLiteral("timer"));
+    QSignalSpy clicked(&model, &RegionToolbarViewModel::delayedCaptureClicked);
+    model.setCanDelayCapture(false);
+    model.handleButtonClicked(id);
+    QCOMPARE(clicked.count(), 0);
+    model.setCanDelayCapture(true);
+    model.handleButtonClicked(id);
+    QCOMPARE(clicked.count(), 1);
+}
 
 void tst_RegionToolbarViewModel::buttonsCarryGroups()
 {

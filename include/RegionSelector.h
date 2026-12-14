@@ -118,6 +118,7 @@ public:
 
     // Switch capture context to another screen while selector is active.
     void switchToScreen(QScreen *screen, bool preserveCompletedSelection = true);
+    void deferScreenSwitchUntilCursorReturns() { m_waitForCursorOnCaptureScreen = true; }
     bool beginHistoryReplay(const QString& entryId);
     // For the pin made from this selection (#344): the history entry holding
     // its document, and the Beautify settings of the replayed entry it
@@ -139,6 +140,7 @@ public:
 signals:
     void regionSelected(const QPixmap &screenshot, const QPoint &globalPosition, const QRect &globalRect);
     void selectionCancelled();
+    void delayedCaptureRequested(int seconds, QScreen* screen, const QRect& localRegion);
     void saveRequested(const QPixmap &screenshot);
     void saveCompleted(const QPixmap &screenshot, const QString &filePath);
     void saveFailed(const QString &filePath, const QString &error);
@@ -207,6 +209,7 @@ private:
     void onLineWidthChanged(int width);
 
     // Lazy component creation
+    bool canDelayCapture() const;
     void showEmojiPickerPopup();
     OCRManager* ensureOCRManager();
     void syncMarkerTextSnap();
@@ -505,6 +508,7 @@ private:
     quint64 m_detachedWindowDeactivateGuardToken = 0;
 
     // Screen switch monitoring
+    bool m_waitForCursorOnCaptureScreen = false;
     QTimer* m_screenSwitchTimer = nullptr;
     QTimer* m_initialCursorBootstrapTimer = nullptr;
     int m_initialCursorBootstrapTicksRemaining = 0;

@@ -444,6 +444,12 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_toolbarViewModel, &RegionToolbarViewModel::qrCodeClicked,
         this, [this]() { handleToolbarClick(ToolId::QRCode); });
 
+    connect(m_toolbarViewModel, &RegionToolbarViewModel::delayedCaptureClicked,
+        this, [this]() {
+            if (canDelayCapture())
+                m_settingsHelper->showCaptureDelayDropdown(QCursor::pos());
+        });
+
     // Initialize inline text editor
     m_textEditor = new InlineTextEditor(this);
 
@@ -599,6 +605,7 @@ RegionSelector::RegionSelector(QWidget* parent)
             if (m_toolbarViewModel) {
                 m_toolbarViewModel->setCanUndo(m_annotationLayer && m_annotationLayer->canUndo());
                 m_toolbarViewModel->setCanRedo(m_annotationLayer && m_annotationLayer->canRedo());
+                m_toolbarViewModel->setCanDelayCapture(canDelayCapture());
             }
             if (m_selectionManager && m_selectionManager->hasSelection()) {
                 requestCaptureSceneUpdate(m_selectionManager->selectionRect().adjusted(
@@ -933,6 +940,12 @@ RegionSelector::RegionSelector(QWidget* parent)
             m_dropdownOpen = false;
             QTimer::singleShot(0, this, &RegionSelector::syncFloatingUiCursor);
         });
+    // Let the popup finish closing before tearing down its parent selector.
+    connect(m_settingsHelper, &RegionSettingsHelper::captureDelaySelected,
+        this, [this](int seconds) {
+            if (canDelayCapture())
+                emit delayedCaptureRequested(seconds, m_currentScreen, m_selectionManager->selectionRect());
+        }, Qt::QueuedConnection);
     connect(m_settingsHelper, &RegionSettingsHelper::fontSizeSelected,
         this, &RegionSelector::onFontSizeSelected);
     connect(m_settingsHelper, &RegionSettingsHelper::fontFamilySelected,
@@ -1903,6 +1916,16 @@ void RegionSelector::syncMagnifierEnabledFromSettings()
     }
 }
 
+bool RegionSelector::canDelayCapture() const
+{
+    // Replacing the frame must never discard edits or a scripted result.
+    return isVisible() && !m_isClosing && isSelectionComplete() && m_currentScreen
+        && m_postCaptureActionsEnabled && !m_historyReplayActive && !m_quickPinMode
+        && !m_exportInProgress && !m_ocrInProgress && !m_qrCodeInProgress
+        && !m_textEditor->isEditing() && m_annotationLayer->isEmpty()
+        && !m_annotationLayer->canUndo() && !m_annotationLayer->canRedo();
+}
+
 bool RegionSelector::isSelectionComplete() const
 {
     return m_selectionManager && m_selectionManager->isComplete();
@@ -2022,6 +2045,10 @@ void RegionSelector::handleCursorScreenSwitch()
     QScreen* cursorScreen = QGuiApplication::screenAt(QCursor::pos());
     if (!cursorScreen) {
         cursorScreen = QGuiApplication::primaryScreen();
+    }
+    if (m_waitForCursorOnCaptureScreen) {
+        if (cursorScreen != m_currentScreen) return;
+        m_waitForCursorOnCaptureScreen = false;
     }
     if (!cursorScreen || m_currentScreen == cursorScreen) {
         return;
@@ -2650,6 +2677,7 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
             }
             m_toolbarViewModel->setCanUndo(m_annotationLayer && m_annotationLayer->canUndo());
             m_toolbarViewModel->setCanRedo(m_annotationLayer && m_annotationLayer->canRedo());
+            m_toolbarViewModel->setCanDelayCapture(canDelayCapture());
             // Map the native window only after its final position and button
             // state are ready, so the first frame appears in the right place.
             if (!m_qmlToolbar->isVisible()) {

@@ -341,6 +341,14 @@ void CaptureManager::startDelayedRegionCapture(int delaySeconds, bool showShortc
         m_regionSelector->close();
     }
 
+    beginCountdown(indicatorScreen, delaySeconds, showShortcutHintsOnEntry);
+}
+
+void CaptureManager::beginCountdown(QScreen* indicatorScreen, int delaySeconds,
+                                    bool showShortcutHintsOnEntry, const QRect& localRegion)
+{
+    m_delayedRegionScreen = indicatorScreen;
+    m_delayedLocalRegion = localRegion;
     if (!m_delayedCaptureTimer) {
         m_delayedCaptureTimer = new QTimer(this);
         connect(m_delayedCaptureTimer, &QTimer::timeout,
@@ -355,8 +363,7 @@ void CaptureManager::startDelayedRegionCapture(int delaySeconds, bool showShortc
     m_delayedCaptureShowShortcutHints = showShortcutHintsOnEntry;
     m_delayedCaptureRemainingSeconds = delaySeconds;
 
-    // The indicator stays on the screen where the countdown started; the capture
-    // itself targets the screen under the cursor when the countdown ends.
+    // Only a toolbar countdown locks the target to the original display.
     m_delayedCaptureIndicator->show(indicatorScreen, m_delayedCaptureRemainingSeconds);
     m_delayedCaptureTimer->start(m_delayedCaptureTickIntervalMs);
 
@@ -395,11 +402,31 @@ void CaptureManager::tickDelayedCapture()
 
 void CaptureManager::finishDelayedCaptureCountdown()
 {
+    const auto screen = m_delayedRegionScreen;
+    const QRect localRegion = m_delayedLocalRegion;
     const bool showShortcutHints = m_delayedCaptureShowShortcutHints;
     clearDelayedCaptureState();
     emit delayedCaptureStateChanged(false);
 
-    // From here on this is an ordinary region capture of the screen under the cursor.
+    if (localRegion.isValid()) {
+        // A disconnected or resized display must not redirect a preset to another monitor.
+        if (!screen || !QRect(QPoint(), screen->size()).contains(localRegion)) {
+            emit captureCancelled();
+            return;
+        }
+        const auto snapshot = captureSnapshot(screen);
+        if (snapshot.isNull() || !screen) {
+            emit captureCancelled();
+            return;
+        }
+        startPresetRegionCapture(screen, localRegion.translated(screen->geometry().topLeft()), snapshot);
+        // The cursor may have moved to another display during the countdown.
+        if (m_regionSelector)
+            m_regionSelector->deferScreenSwitchUntilCursorReturns();
+        return;
+    }
+
+    // Tray and hotkey captures still follow the cursor.
     startCaptureInternal(CaptureEntryMode::Region, showShortcutHints);
 }
 
@@ -417,6 +444,8 @@ void CaptureManager::cancelDelayedCapture()
 void CaptureManager::clearDelayedCaptureState()
 {
     ++m_delayedCaptureGeneration;
+    m_delayedRegionScreen.clear();
+    m_delayedLocalRegion = {};
     m_delayedCapturePending = false;
     m_delayedCaptureRemainingSeconds = 0;
     if (m_delayedCaptureTimer) {
@@ -900,6 +929,16 @@ void CaptureManager::refreshWindowDetectorAsync(QScreen *screen)
 RegionSelector *CaptureManager::createRegionSelector(bool showShortcutHintsOnEntry)
 {
     auto *selector = new RegionSelector();
+    connect(selector, &RegionSelector::delayedCaptureRequested, this,
+            [this, selector](int seconds, QScreen* screen, const QRect& localRegion) {
+        if (selector != m_regionSelector || !selector->isVisible() || !screen
+            || !localRegion.isValid() || m_scriptedCapturePending || m_delayedCapturePending
+            || !RegionCaptureSettingsManager::isValidDelayedCaptureSeconds(seconds)) {
+            return;
+        }
+        if (selector->close())
+            beginCountdown(screen, seconds, false, localRegion);
+    });
     const quint64 generation = m_activeCaptureGeneration;
     connect(selector, &RegionSelector::copyRequested, this, [this, selector, generation](const QPixmap& pixmap) {
         if (selector->postCaptureActionsEnabled())

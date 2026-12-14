@@ -37,6 +37,8 @@ Use `Delayed Capture` from the tray menu and pick `3 seconds`, `5 seconds`, or `
 
 When the countdown ends, SnapTray hides the pill, freezes the screen under the cursor, and opens Region Capture on that frozen frame. From there the flow is the same as a normal region capture, and the countdown pill never appears in the result.
 
+If you know the area in advance, select it in Region Capture and click the **Delayed Capture** timer on the toolbar before annotating. Choose 3, 5, or 10 seconds. The selector disappears during the countdown, then reopens with a fresh image and the same selection on the original display. You can adjust the selection, annotate, or export as usual. The timer is unavailable while editing annotations or reviewing a saved screenshot.
+
 - The tray remembers the last delay you picked. Bind `Delayed Capture` in Settings > Hotkeys to start a countdown with that delay from the keyboard.
 - To cancel, choose `Cancel Delayed Capture` from the tray menu or press the `Delayed Capture` hotkey again. Starting another capture during the countdown is ignored.
 

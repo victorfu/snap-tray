@@ -16,6 +16,13 @@ RegionToolbarViewModel::RegionToolbarViewModel(QObject* parent, bool ocrAvailabl
     buildButtonList();
 }
 
+void RegionToolbarViewModel::setCanDelayCapture(bool enabled)
+{
+    if (m_canDelayCapture == enabled) return;
+    m_canDelayCapture = enabled;
+    emit canDelayCaptureChanged();
+}
+
 void RegionToolbarViewModel::buildButtonList()
 {
     QVariantList buttons;
@@ -35,7 +42,10 @@ void RegionToolbarViewModel::buildButtonList()
                             || toolId == ToolId::Save
                             || toolId == ToolId::Copy);
         options.isCancel = (toolId == ToolId::Cancel);
-        buttons.append(buildToolButtonEntry(toolId, options));
+        auto button = buildToolButtonEntry(toolId, options);
+        if (toolId == ToolId::DelayedCapture)
+            button[QStringLiteral("isDelayedCapture")] = true;
+        buttons.append(button);
     }
 
     setButtons(std::move(buttons));
@@ -59,6 +69,9 @@ void RegionToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::Cancel):           emit cancelClicked(); break;
     case static_cast<int>(ToolId::OCR):              emit ocrClicked(); break;
     case static_cast<int>(ToolId::QRCode):           emit qrCodeClicked(); break;
+    case static_cast<int>(ToolId::DelayedCapture):
+        if (canDelayCapture()) emit delayedCaptureClicked();
+        break;
     case static_cast<int>(ToolId::Pin):              emit pinClicked(); break;
     case static_cast<int>(ToolId::Save):             emit saveClicked(); break;
     case static_cast<int>(ToolId::Copy):             emit copyClicked(); break;
