@@ -2,9 +2,11 @@
 
 #include <QGuiApplication>
 #include <QScreen>
+#include <QQuickView>
 #include <QtQml/qqmlextensionplugin.h>
 
 #include "RegionSelector.h"
+#include "platform/PlatformCapabilities.h"
 #include "RegionSelectorTestAccess.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -59,6 +61,8 @@ class tst_RegionSelectorAttachmentLayout : public QObject
 private slots:
     void initTestCase();
     void testRegionControlPanelMovesInsideSelectionWhenTopToolbarOverlaps();
+    void testRegionControlAtTopEdge_data();
+    void testRegionControlAtTopEdge();
     void testWideShortSelectionKeepsRegionControlPanelVisible();
     void testTallNarrowSelectionHidesRegionControlPanelButKeepsStandardSizeWidgetPlacement();
 };
@@ -113,6 +117,50 @@ void tst_RegionSelectorAttachmentLayout::testRegionControlPanelMovesInsideSelect
     }
     QVERIFY(selectionGlobalRect.contains(regionControlMainGeometry));
     QVERIFY(!regionControlMainGeometry.intersects(toolbarGeometry));
+}
+
+void tst_RegionSelectorAttachmentLayout::testRegionControlAtTopEdge_data()
+{
+    QTest::addColumn<int>("selectionTop");
+    QTest::addColumn<bool>("labelInside");
+    QTest::addColumn<bool>("popupBelow");
+
+    QTest::newRow("inside") << 0 << true << true;
+    QTest::newRow("only-label-fits-above") << 42 << false << true;
+    QTest::newRow("both-fit-above") << 100 << false << false;
+}
+
+void tst_RegionSelectorAttachmentLayout::testRegionControlAtTopEdge()
+{
+    QFETCH(int, selectionTop);
+    QFETCH(bool, labelInside);
+    QFETCH(bool, popupBelow);
+
+    const QRect host = QGuiApplication::primaryScreen()->geometry();
+    const QRect selection(40, selectionTop, 640, 200);
+    RegionSelector selector;
+    prepareCompletedSelection(selector, host, selection);
+    QGuiApplication::sync();
+
+    auto* view = RegionSelectorTestAccess::regionControlView(selector);
+    QVERIFY(view && view->isVisible());
+    if (SnapTray::currentDisplayServerKind() == SnapTray::DisplayServerKind::X11) {
+        QVERIFY(view->flags().testFlag(Qt::X11BypassWindowManagerHint));
+    }
+
+    const QRect label = toGlobalRect(selector, RegionSelectorTestAccess::dimensionInfoRect(selector));
+    const QRect window = RegionSelectorTestAccess::regionControlGeometry(selector);
+    const QRect buttons = rectInWindowGlobalCoords(
+        window, RegionSelectorTestAccess::regionControlAnchorRect(selector));
+    QVERIFY(label.isValid());
+    QVERIFY(buttons.isValid());
+    QCOMPARE(toGlobalRect(selector, selection).contains(label), labelInside);
+    QCOMPARE(view->mapToGlobal(RegionSelectorTestAccess::regionControlAnchorRect(selector).topLeft()),
+             QPoint(label.right() + kAttachmentGap, label.top()));
+    QCOMPARE(buttons.top(), label.top());
+    QCOMPARE(buttons.left(), label.right() + kAttachmentGap);
+    QVERIFY(window.top() >= host.top());
+    QCOMPARE(buttons.top() == window.top(), popupBelow);
 }
 
 void tst_RegionSelectorAttachmentLayout::testWideShortSelectionKeepsRegionControlPanelVisible()

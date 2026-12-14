@@ -6,6 +6,7 @@
 class RegionControlViewModel : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(bool popupBelow READ popupBelow NOTIFY popupBelowChanged)
     Q_PROPERTY(bool radiusEnabled READ isRadiusEnabled WRITE setRadiusEnabled NOTIFY radiusEnabledChanged)
     Q_PROPERTY(int currentRadius READ currentRadius WRITE setCurrentRadius NOTIFY currentRadiusChanged)
     Q_PROPERTY(int maxRadius READ maxRadius CONSTANT)
@@ -16,6 +17,9 @@ class RegionControlViewModel : public QObject
 
 public:
     explicit RegionControlViewModel(QObject* parent = nullptr);
+
+    bool popupBelow() const { return m_popupBelow; }
+    void setPopupBelow(bool below);
 
     bool isRadiusEnabled() const { return m_radiusEnabled; }
     void setRadiusEnabled(bool enabled);
@@ -38,6 +42,7 @@ public:
     Q_INVOKABLE void decrementRadius();
 
 signals:
+    void popupBelowChanged();
     void radiusChanged(int radius);
     void radiusEnabledChanged(bool enabled);
     void lockChanged(bool locked);
@@ -45,6 +50,7 @@ signals:
     void ratioLockChanged();
 
 private:
+    bool m_popupBelow = false;
     int m_currentRadius = 0;
     bool m_radiusEnabled = false;
     bool m_ratioLocked = false;

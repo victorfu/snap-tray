@@ -3189,7 +3189,6 @@ void RegionSelector::positionRegionControlPanel()
 
     const QRect panelAnchorRect = regionControlPanelAnchorRect(m_regionControlPanel.get());
     const QSize panelAnchorSize = panelAnchorRect.size();
-    const QPoint panelAnchorOffset = panelAnchorRect.topLeft();
     int gap = kFloatingAttachmentGap;
     const QPoint preferredAnchorLocalPos(
         dimRect.right() + gap,
@@ -3203,7 +3202,7 @@ void RegionSelector::positionRegionControlPanel()
     const bool controlWouldOverlapToolbar =
         toolbarOnTopRow && preferredAnchorLocalRect.intersects(toolbarLocalRect);
 
-    QPoint pos = mapToGlobal(preferredAnchorLocalPos - panelAnchorOffset);
+    QPoint anchorPos = preferredAnchorLocalPos;
 
     if (controlWouldOverlapToolbar && selectionRect.isValid() && !selectionRect.isEmpty()) {
         const QRect insideBounds = selectionRect.adjusted(
@@ -3217,20 +3216,24 @@ void RegionSelector::positionRegionControlPanel()
         const QPoint insideAnchorTopRight(
             selectionRect.right() + 1 - kFloatingAttachmentInset - panelAnchorSize.width(),
             selectionRect.top() + kFloatingAttachmentInset);
-        const QPoint insideAnchorLocalPos = clampTopLeftToRect(
+        anchorPos = clampTopLeftToRect(
             insideAnchorTopRight,
             panelAnchorSize,
             clampBounds);
-        pos = mapToGlobal(insideAnchorLocalPos - panelAnchorOffset);
     }
 
     // Fallback if off-screen right
     if (!controlWouldOverlapToolbar &&
         preferredAnchorLocalRect.right() >= width()) {
-        const QPoint belowAnchorLocalPos(dimRect.left(), dimRect.bottom() + 4);
-        pos = mapToGlobal(belowAnchorLocalPos - panelAnchorOffset);
+        anchorPos = QPoint(dimRect.left(), dimRect.bottom() + 4);
     }
-    m_regionControlPanel->setPosition(pos);
+
+    // Use the same local viewport as the dimension label. The host window
+    // may have been moved by the desktop after the selection was drawn.
+    const int popupSpace = m_regionControlPanel->geometry().height() - panelAnchorSize.height();
+    m_regionControlViewModel->setPopupBelow(anchorPos.y() < popupSpace);
+    m_regionControlPanel->setPosition(
+        mapToGlobal(anchorPos) - regionControlPanelAnchorRect(m_regionControlPanel.get()).topLeft());
 }
 
 void RegionSelector::hideSelectionFloatingUi(bool preserveToolState)

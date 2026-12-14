@@ -405,6 +405,11 @@ public:
         return selector.m_regionControlPanel && selector.m_regionControlPanel->isVisible();
     }
 
+    static QQuickView* regionControlView(const RegionSelector& selector)
+    {
+        return selector.m_regionControlPanel ? selector.m_regionControlPanel->view() : nullptr;
+    }
+
     static QRect regionControlGeometry(const RegionSelector& selector)
     {
         return selector.m_regionControlPanel ? selector.m_regionControlPanel->geometry() : QRect();

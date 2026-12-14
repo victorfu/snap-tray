@@ -5,6 +5,15 @@ RegionControlViewModel::RegionControlViewModel(QObject* parent)
 {
 }
 
+void RegionControlViewModel::setPopupBelow(bool below)
+{
+    if (m_popupBelow == below)
+        return;
+
+    m_popupBelow = below;
+    emit popupBelowChanged();
+}
+
 void RegionControlViewModel::setRadiusEnabled(bool enabled)
 {
     if (m_radiusEnabled == enabled)
