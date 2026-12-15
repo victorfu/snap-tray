@@ -6,7 +6,7 @@
 # ============================================================================
 
 # Find Qt6 Test component for unit tests
-find_package(Qt6 REQUIRED COMPONENTS Test)
+find_package(Qt6 REQUIRED COMPONENTS Test QuickTest)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
 add_test(NAME Docs_DeveloperRoutes
@@ -604,7 +604,7 @@ target_link_libraries(ScrollCapture_FrameSettleDetector PRIVATE snaptray_core Qt
 add_test(NAME ScrollCapture_FrameSettleDetector COMMAND ScrollCapture_FrameSettleDetector)
 set_tests_properties(ScrollCapture_FrameSettleDetector PROPERTIES TIMEOUT 30 LABELS "unit")
 add_executable(ScrollCapture_Review ScrollCapture/tst_Review.cpp)
-target_link_libraries(ScrollCapture_Review PRIVATE scroll_review_ui Qt6::Test)
+target_link_libraries(ScrollCapture_Review PRIVATE scroll_review_ui Qt6::Test Qt6::QuickTest)
 add_test(NAME ScrollCapture_Review COMMAND ScrollCapture_Review)
 set_tests_properties(ScrollCapture_Review PROPERTIES TIMEOUT 60 LABELS "unit;integration"
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")

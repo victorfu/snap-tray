@@ -5,6 +5,7 @@
 #include <QQuickStyle>
 #include <QQuickView>
 #include <QQmlEngine>
+#include <QtQuickTest/quicktest.h>
 #include <QtQml/qqmlextensionplugin.h>
 #include <QtTest>
 
@@ -34,6 +35,9 @@ QQuickItem* item(QQuickItem* root, const QString& name)
 void click(QQuickView& view, const QString& name)
 {
     QTest::qWait(50);
+    // Visibility changes move buttons only after the next polish; on a busy
+    // runner a fixed wait can leave stale geometry and the click misses.
+    QVERIFY(QQuickTest::qWaitForPolish(&view));
     auto* button = item(view.rootObject(), name);
     QVERIFY2(button && button->isEnabled() && button->isVisible(), qPrintable(name));
     const auto center = button->mapToScene(button->boundingRect().center()).toPoint();
@@ -193,10 +197,12 @@ private slots:
         click(view, "back");
         QCOMPARE(model.phase(), ReviewModel::Selecting);
         click(view, "start");
+        QCOMPARE(model.phase(), ReviewModel::Capturing);
         QTest::keyClick(&view, Qt::Key_Escape);
         QTRY_COMPARE(model.phase(), ReviewModel::Cancelled);
         click(view, "back");
         click(view, "start");
+        QCOMPARE(model.phase(), ReviewModel::Capturing);
         view.resize(760, 550);
         QTRY_COMPARE(model.phase(), ReviewModel::Cancelled);
     }
