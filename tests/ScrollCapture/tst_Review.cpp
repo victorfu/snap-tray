@@ -50,6 +50,9 @@ void open(QQuickView& view, ReviewModel& model)
     QCOMPARE(view.status(), QQuickView::Ready);
     view.show();
     QVERIFY(QTest::qWaitForWindowExposed(&view));
+    // Window-context Shortcuts (Escape, Home, End) only fire for the focus window.
+    view.requestActivate();
+    QVERIFY(QTest::qWaitForWindowActive(&view));
     QTest::qWait(40);
 }
 
