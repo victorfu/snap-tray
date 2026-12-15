@@ -7,6 +7,7 @@
 
 #include "RegionSelector.h"
 #include "platform/PlatformCapabilities.h"
+#include "platform/WindowLevel.h"
 #include "RegionSelectorTestAccess.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -42,6 +43,9 @@ void prepareCompletedSelection(RegionSelector& selector,
     selector.setGeometry(hostGeometry);
     selector.show();
     QCoreApplication::processEvents();
+    // Production reveal raises the host above the menu bar; floating panels
+    // derive their level from it. Without this, macOS pushes them below it.
+    raiseWindowAboveMenuBar(&selector);
     RegionSelectorTestAccess::markInitialRevealRevealed(selector);
     RegionSelectorTestAccess::setSelectionRect(selector, selectionRect);
     RegionSelectorTestAccess::setCurrentTool(selector, ToolId::Arrow);

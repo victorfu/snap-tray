@@ -1118,6 +1118,7 @@ set_tests_properties(RegionSelector_OCRBusyRepaint PROPERTIES TIMEOUT 60 LABELS 
 
 add_executable(RegionSelector_AttachmentLayout RegionSelector/tst_AttachmentLayout.cpp)
 target_link_libraries(RegionSelector_AttachmentLayout PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
+target_include_directories(RegionSelector_AttachmentLayout PRIVATE ${CMAKE_SOURCE_DIR}/src)
 add_test(NAME RegionSelector_AttachmentLayout COMMAND RegionSelector_AttachmentLayout)
 set_tests_properties(RegionSelector_AttachmentLayout PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 
