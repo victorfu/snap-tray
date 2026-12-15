@@ -662,6 +662,12 @@ RegionSelector::RegionSelector(QWidget* parent)
     m_magnifierOverlay = std::make_unique<MagnifierOverlay>(m_magnifierPanel);
     connect(m_magnifierOverlay.get(), &MagnifierOverlay::companionRepaintRequested,
             this, &RegionSelector::syncMagnifierOverlay);
+    connect(m_magnifierOverlay.get(), &MagnifierOverlay::firstFramePainted, this, [this] {
+        // Retire the host copy even if the cursor stops after crossing screens.
+        if (m_magnifierOverlay->hasPaintedSinceShow() && m_hostFallbackCursorCompanionRect.isValid()) {
+            update(hostFallbackCursorCompanionRegion());
+        }
+    }, Qt::QueuedConnection);
 #ifdef Q_OS_WIN
     m_staticCaptureBackgroundWindow = std::make_unique<StaticCaptureBackgroundWindow>();
     m_captureChromeWindow = std::make_unique<CaptureChromeWindow>();
@@ -3079,7 +3085,7 @@ void RegionSelector::paintHostForegroundOverlays(QPainter& painter,
         const QRegion fallbackRegion = hostFallbackCursorCompanionRegion();
         m_hostFallbackCursorCompanionRect = QRect();
         m_hostFallbackCursorCompanionRegion = QRegion();
-        requestCaptureSceneUpdate(fallbackRegion);
+        update(fallbackRegion);
     }
 }
 
@@ -3158,7 +3164,8 @@ void RegionSelector::syncMagnifierOverlay()
         const QRegion dirtyRegion =
             currentFallbackRegion.united(hostFallbackCursorCompanionRegion());
         if (!dirtyRegion.isEmpty()) {
-            requestCaptureSceneUpdate(dirtyRegion);
+            // The fallback lives on this widget, even with detached Windows chrome.
+            update(dirtyRegion);
         }
         m_hostFallbackCursorCompanionRect = currentFallbackRect;
         m_hostFallbackCursorCompanionRegion = currentFallbackRegion;

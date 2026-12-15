@@ -50,6 +50,7 @@ public:
     void paintFallback(QPainter& painter, const QSize& viewportSize);
 
 signals:
+    void firstFramePainted();
     // Recompute both host and detached dirty regions during a focus transition.
     void companionRepaintRequested();
 

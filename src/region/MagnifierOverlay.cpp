@@ -106,10 +106,10 @@ void MagnifierOverlay::syncToHost(QWidget* host,
     const QRegion dirtyRegion = currentCompanionRegion.united(m_lastCompanionRegion);
 
     if (!isVisible()) {
-        show();
-        raise();
         m_hasPaintedSinceShow = false;
         m_lastCompanionRegion = currentCompanionRegion;
+        show();
+        raise();
         repaint();
         return;
     }
@@ -138,6 +138,9 @@ void MagnifierOverlay::paintEvent(QPaintEvent* event)
         const QPoint liveCursorPos = currentHostCursorPos();
         if (!liveCursorPos.isNull() && liveCursorPos != m_cursorPos) {
             m_cursorPos = liveCursorPos;
+            // The cursor can move between a screen switch and native exposure.
+            // The next repaint must erase the position we actually draw.
+            m_lastCompanionRegion = companionRegion();
         }
     }
 
@@ -148,9 +151,12 @@ void MagnifierOverlay::paintEvent(QPaintEvent* event)
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    const bool firstPaint = !m_hasPaintedSinceShow;
     m_hasPaintedSinceShow = true;
-
     paintCurrentStyle(painter, size());
+    if (firstPaint) {
+        emit firstFramePainted();
+    }
 }
 
 void MagnifierOverlay::paintFallback(QPainter& painter, const QSize& viewportSize)

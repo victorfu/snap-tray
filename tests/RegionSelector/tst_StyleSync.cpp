@@ -1,6 +1,7 @@
 #include "../ClipboardTestIsolation.h"
 #include <QtTest/QtTest>
 
+#include <algorithm>
 #include <memory>
 
 #include <QClipboard>
@@ -158,6 +159,10 @@ private slots:
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
     void testHostFallbackUsesOverlayRenderHints();
+    void testMagnifierTracksFirstPaintAfterScreenChange();
+#ifdef Q_OS_WIN
+    void testDetachedChromeClearsMagnifierOnHost();
+#endif
     void testInitialRevealTimeoutRevealsReadySelector();
 #ifdef Q_OS_MACOS
     void testMacInitialCursorCompanionUsesHostUntilDetachedUiAppears();
@@ -191,6 +196,68 @@ void TestRegionSelectorStyleSync::initTestCase()
     }
     SnapTray::applyQtQuickGraphicsBackendPolicy(policy);
 }
+
+void TestRegionSelectorStyleSync::testMagnifierTracksFirstPaintAfterScreenChange()
+{
+    QWidget host;
+    host.setAttribute(Qt::WA_ShowWithoutActivating);
+    host.resize(900, 600);
+    host.move(QCursor::pos() - host.rect().center());
+    host.show();
+    MagnifierPanel panel;
+    QPixmap background(host.size());
+    background.fill(Qt::white);
+    MagnifierOverlay overlay(&panel);
+    overlay.resize(host.size());
+    overlay.syncToHost(&host, {}, &background,
+                       RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier, false);
+
+    // Simulate movement between scheduling the first frame and its exposure
+    // without moving the system cursor.
+    const QPoint live = overlay.currentHostCursorPos();
+    QVERIFY(!live.isNull());
+    overlay.m_cursorPos = QPoint(live.x() < host.width() / 2 ? 850 : 50, 50);
+    overlay.m_lastCompanionRegion = overlay.companionRegion();
+    const QRegion scheduled = overlay.m_lastCompanionRegion;
+    QSignalSpy firstFrame(&overlay, &MagnifierOverlay::firstFramePainted);
+    QImage frame(host.size(), QImage::Format_ARGB32_Premultiplied);
+    overlay.render(&frame);
+    QVERIFY(overlay.companionRegion() != scheduled);
+    QCOMPARE(overlay.m_lastCompanionRegion, overlay.companionRegion());
+    overlay.render(&frame);
+    QCOMPARE(firstFrame.count(), 1);
+}
+
+#ifdef Q_OS_WIN
+void TestRegionSelectorStyleSync::testDetachedChromeClearsMagnifierOnHost()
+{
+    RegionSelectorTestAccess::TraceProbe probe;
+    RegionSelector selector;
+    QScreen* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QPixmap background(screen->size());
+    background.fill(Qt::darkBlue);
+    selector.initializeForScreen(screen, background);
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::None;
+    selector.show();
+    QTRY_VERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(selector));
+    QVERIFY(selector.usesDetachedCaptureWindows());
+    QCoreApplication::processEvents();
+
+    // Simulate the host copy left behind when the overlay takes over.
+    const QRect oldPanel(30, 40, 200, 240);
+    selector.m_hostFallbackCursorCompanionRect = oldPanel;
+    selector.m_hostFallbackCursorCompanionRegion = oldPanel;
+    RegionSelectorTestAccess::attachTraceProbe(selector, &probe);
+    selector.syncMagnifierOverlay();
+    QVERIFY(selector.hostFallbackCursorCompanionRegion().isEmpty());
+    QTRY_VERIFY(std::any_of(probe.paintEvents.cbegin(), probe.paintEvents.cend(),
+                            [oldPanel](const auto& event) {
+                                return QRegion(oldPanel).subtracted(event.dirtyRegion).isEmpty();
+                            }));
+    selector.close();
+}
+#endif
 
 void TestRegionSelectorStyleSync::testHostFallbackPaintsAboveShortcutHints()
 {
