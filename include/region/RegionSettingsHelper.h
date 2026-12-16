@@ -75,6 +75,7 @@ signals:
 
 private:
     friend class tst_RegionSettingsHelper;
+    friend class tst_DelayedCapture;
 
     QMenu* createMenu();
     void showMenu(QMenu* menu, const QPoint& globalPos);

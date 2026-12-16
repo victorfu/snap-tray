@@ -10,7 +10,6 @@
 #include <QQuickView>
 #include <QScreen>
 #include <QSignalSpy>
-#include <QTimer>
 #include <QtMath>
 
 #include "../RegionSelector/RegionSelectorTestAccess.h"
@@ -168,17 +167,19 @@ void tst_DelayedCapture::toolbar_recapturesOriginalSelection()
         return solidSnapshot(target);
     };
     QList<int> presets;
-    connect(helper, &RegionSettingsHelper::dropdownShown, helper, [&, helper]() {
-        QTimer::singleShot(0, helper, [&]() {
-            auto* menu = first->findChild<QMenu*>();
-            if (!menu) return;
-            for (auto* action : menu->actions())
-                presets << action->data().toInt();
-            menu->close();
-            if (!menu->actions().isEmpty()) menu->actions().first()->trigger();
-        });
-    });
+    // Present the menu without a native popup: macOS closes popups when the app's
+    // activation changes, which on CI can end QMenu::exec() before the test acts.
+    bool menuPresented = false;
+    helper->m_menuPresenter = [&](QMenu* menu, const QPoint&) {
+        menuPresented = true;
+        const auto actions = menu->actions();
+        for (auto* action : actions)
+            presets << action->data().toInt();
+        if (!actions.isEmpty()) actions.first()->trigger();
+        return true;
+    };
     toolbar->handleButtonClicked(int(ToolId::DelayedCapture));
+    QVERIFY(menuPresented);
     QCOMPARE(presets, QList<int>({3, 5, 10}));
     QTRY_VERIFY(manager.isDelayedCapturePending());
     QVERIFY(!first || !first->isVisible());
