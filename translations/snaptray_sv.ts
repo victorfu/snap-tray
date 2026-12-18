@@ -2906,6 +2906,11 @@ Storlek: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Bilden har ändrats, så bakgrunden togs inte bort</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="1584" />
+        <source>Send to</source>
+        <translation>Skicka till</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -7549,6 +7554,11 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <source>No settings match “%1”</source>
         <translation>Inga inställningar matchar ”%1”</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Enhetssynk</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -7595,6 +7605,22 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Starta en nedräkning och fånga sedan en region</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Skicka till Mina enheter</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Skicka bilden i urklipp till dina andra enheter</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Kopiera från Mina enheter</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Lägg den senaste bilden från dina andra enheter i urklipp</translation>
     </message>
 </context>
 <context>
@@ -8353,6 +8379,11 @@ Den kan användas av ett annat program.</translation>
         <source>Cut Out</source>
         <translation>Klipp ut remsa</translation>
     </message>
+    <message>
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send to Device</source>
+        <translation>Skicka till enhet</translation>
+    </message>
 </context>
 <context>
     <name>UpdateChecker</name>
@@ -9006,6 +9037,550 @@ Den kan användas av ett annat program.</translation>
     <message>
         <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
         <translation>Utan ett redigerbart projekt tas den tillfälliga inspelningen och dess tangentdata bort när du sparar.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Aktivera enhetssynk</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Mottagningsläge</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Ta emot från andra</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Enhetssynk</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Skicka skärmbilder till dina andra datorer, eller till någon i närheten, via ditt lokala nätverk.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray lyssnar bara på ditt lokala nätverk medan detta är på. Bilder skickas krypterade och lämnar aldrig ditt nätverk.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Den här enhetens namn</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Andra ser den här enheten som ”%1 · %2”. Kontrollera att de fyra tecknen stämmer innan du tar emot en bild.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Dina egna datorer. Bilder som skickas mellan dem kommer fram utan att fråga.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Den här enheten</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Lämna</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Ta bort</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Inga andra enheter ännu. Välj Gå med i Mina enheter på en dator för att visa en kod, välj sedan Lägg till enhet på en annan och skriv in den.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Välj Lägg till enhet på din andra enhet och skriv:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Upphör om %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Kod från den andra enheten</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Parkopplar…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Parkoppla</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Avbryt</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Lägg till enhet…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Stoppa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Gå med i Mina enheter…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Lägg bilder från mina enheter i urklipp</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Av: ett kort visar bilden och du väljer vad du vill göra. Oavsett läggs den till i Biblioteket.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Låt personer i närheten skicka en bild till dig under en stund. Du godkänner varje bild; den sparas i mappen nedan och kopieras aldrig automatiskt.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Av</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minut</numerusform>
+            <numerusform>%n minuter</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Tar emot i %1 till. Andra ser dig som ”%2 · %3”.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Spara mottagna bilder i</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Avancerat</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Om enheterna inte hittar varandra, till exempel i nätverk som blockerar identifiering, anslut till den andra enhetens IP-adress. Du hittar den i den andra enhetens nätverksinställningar.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Anslut till adress</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Anslut</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Ansluter… Enheten visas när den svarar.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Ange en IPv4-adress, till exempel 192.168.1.20.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Förhandsgranska</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Avböj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Godkänn</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Visa i mapp</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Öppna</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Fäst</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopiera</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Borttagen från Mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>En av dina andra enheter tog bort den här. Parkoppla igen för att synka.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Enhetssynk kunde inte starta</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray kunde inte öppna en nätverksport. Kontrollera brandväggsinställningarna.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Den här enheten är redan parkopplad med andra. Lägg till den nya enheten härifrån i stället: välj Lägg till enhet och skriv koden som den visar.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Parkopplingen kunde inte starta.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Ange den sexsiffriga koden som visas på den andra enheten.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Letar efter enheten…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Välj mapp för mottagna bilder</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Enhetssynk är av</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>My Devices</source>
+        <translation>Mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Inga enheter online</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Inga parkopplade enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>All My Devices</source>
+        <translation>Alla mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby</source>
+        <translation>I närheten</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No one nearby is receiving</source>
+        <translation>Ingen i närheten tar emot</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 är offline</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 tar inte längre emot</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Väntar på att %1 ska godkänna…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Aktivera det i Inställningar &gt; Enhetssynk.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Ingen bild i urklipp</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Se till att dina andra enheter är på samma nätverk och kör SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Inget mottaget ännu</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Kopierad till urklipp</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Skickad till %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 avböjde bilden.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 är upptagen. Försök igen om en stund.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 tar inte längre emot.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Bilden är för stor för att skickas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 svarade inte i tid.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Kunde inte nå %1. Kontrollera att båda enheterna är på samma nätverk.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Överföringen till %1 misslyckades.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Inte skickad</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Parkopplad med %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Parkopplad med %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Koden stämde inte. Kontrollera den och försök igen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Ingen enhet väntar på parkoppling. Välj Gå med i Mina enheter på den andra enheten och försök igen. Båda enheterna måste vara på samma nätverk.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Koden har gått ut. Visa en ny för att försöka igen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>För många felaktiga koder. Visa en ny kod för att försöka igen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Parkopplingen misslyckades. Försök igen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Från %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Bilden finns i urklipp.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Kunde inte spara bilden</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Kontrollera mappen i Inställningar &gt; Enhetssynk.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 från din enhet</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Sparad i %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 vill skicka en bild till dig</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Enhetssynk</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1229" />
+        <source>Turn On Device Sync...</source>
+        <translation>Aktivera enhetssynk...</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive from Others</source>
+        <translation>Ta emot från andra</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Av</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minut</numerusform>
+            <numerusform>%n minuter</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Tar emot, %n minut kvar</numerusform>
+            <numerusform>Tar emot, %n minuter kvar</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard to My Devices</source>
+        <translation>Skicka urklipp till Mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Picture from My Devices</source>
+        <translation>Kopiera senaste bilden från Mina enheter</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Devices...</source>
+        <translation>Enheter...</translation>
     </message>
 </context>
 </TS>

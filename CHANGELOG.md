@@ -10,6 +10,8 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ### Added
 
+- Device Sync: take a screenshot on one computer and paste it on another over your local network. Pair your own computers once with a six-digit code; pictures between them arrive without asking, are added to the Library, and can go straight to the clipboard. Send from the new **Send to Device** button in Region Capture and Pin Windows, the pin's **Send to** menu, or the **Send to My Devices** hotkey. Device Sync is off by default and opens no network ports until you turn it on in Settings → Device Sync.
+- Receive from Others: turn on receive mode for 10, 20 or 30 minutes so someone nearby can send you a picture, like AirDrop. You accept each one; it is saved to a folder and never copied to the clipboard automatically. Transfers are end-to-end encrypted and never leave your network.
 - New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.
 - Cursor companions are off by default. Enable Smart Focus in Settings → Capture → Cursor companion. A spotlight follows the pointer. Scroll through nested targets such as buttons, cards and windows, then click to select or drag to draw a custom region.
 - Choose Magnifier in Capture settings for pixel zoom, HEX/RGB switching and color copying. The previous color swatch setting now uses Smart Focus.

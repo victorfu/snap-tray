@@ -44,6 +44,7 @@ doc_order: 1
 - [ピン留めウィンドウ](/ja/docs/pin-window/)
 - [録画](/ja/docs/recording/)
 - [ホットキー](/ja/docs/hotkeys/)
+- [デバイス同期](/ja/docs/device-sync/)
 
 ### 高度な設定とサポート
 

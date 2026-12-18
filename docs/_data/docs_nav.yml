@@ -124,6 +124,13 @@
         ja: 設定
         ko: 설정
         th: การตั้งค่า
+    - route_key: docs_device_sync
+      title:
+        en: Device Sync
+        zh-tw: 裝置同步
+        ja: デバイス同期
+        ko: 기기 동기화
+        th: ซิงค์อุปกรณ์
 
 - id: advanced
   title:

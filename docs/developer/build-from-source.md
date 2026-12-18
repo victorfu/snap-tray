@@ -48,6 +48,7 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey) for global hotkeys
 - [libspng 0.7.4](https://github.com/randy408/libspng) for streaming PNG thumbnails
+- [Monocypher 4.0.2](https://monocypher.org/) for Device Sync encryption (X25519, ChaCha20-Poly1305, BLAKE2b)
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp) for WebP animation encoding
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp) for QR and barcode processing
 

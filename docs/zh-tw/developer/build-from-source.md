@@ -46,6 +46,7 @@ SnapTray 目前支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey)：全域熱鍵
 - [libspng 0.7.4](https://github.com/randy408/libspng)：串流解碼 PNG 縮圖
+- [Monocypher 4.0.2](https://monocypher.org/)：裝置同步加密（X25519、ChaCha20-Poly1305、BLAKE2b）
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp)：WebP 動畫編碼
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp)：QR / 條碼處理
 
