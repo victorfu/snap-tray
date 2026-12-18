@@ -856,6 +856,7 @@ void SyncService::leaveGroup()
     persistGroup();
     m_addresses.clear();
     m_store.saveAddresses(m_addresses);
+    emit identityChanged();
     emit devicesChanged();
 }
 

@@ -178,6 +178,9 @@ signals:
     void storageReset();
     // A change to the group could not be saved and will be lost on restart.
     void storageFailed();
+    // This device has a new identity (and so a new fingerprint): after
+    // leaving the group, or being removed from it.
+    void identityChanged();
     // isDiscoveryAvailable() changed while running.
     void discoveryAvailableChanged(bool available);
 

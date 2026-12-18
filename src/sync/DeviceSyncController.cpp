@@ -132,7 +132,9 @@ void DeviceSyncController::startService()
             emit runningChanged();
             emit devicesChanged();
             emit discoveryAvailableChanged();
+            emit fingerprintChanged();
         });
+        connect(m_service, &Sync::SyncService::identityChanged, this, &DeviceSyncController::fingerprintChanged);
         connect(m_service, &Sync::SyncService::discoveryAvailableChanged, this,
                 &DeviceSyncController::discoveryAvailableChanged);
         connect(m_service, &Sync::SyncService::devicesChanged, this, &DeviceSyncController::devicesChanged);

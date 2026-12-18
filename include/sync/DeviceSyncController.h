@@ -27,7 +27,7 @@ class DeviceSyncController : public QObject
     Q_PROPERTY(bool enabled READ isEnabled WRITE setEnabled NOTIFY enabledChanged)
     Q_PROPERTY(bool running READ isRunning NOTIFY runningChanged)
     Q_PROPERTY(QString deviceName READ deviceName WRITE setDeviceName NOTIFY deviceNameChanged)
-    Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY runningChanged)
+    Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY fingerprintChanged)
     Q_PROPERTY(bool autoCopyToClipboard READ autoCopyToClipboard WRITE setAutoCopyToClipboard NOTIFY autoCopyToClipboardChanged)
     Q_PROPERTY(QString receivedFolder READ receivedFolder WRITE setReceivedFolder NOTIFY receivedFolderChanged)
     Q_PROPERTY(QVariantList devices READ devices NOTIFY devicesChanged)
@@ -112,6 +112,7 @@ signals:
     void runningChanged();
     void startErrorChanged();
     void discoveryAvailableChanged();
+    void fingerprintChanged();
     void deviceNameChanged();
     void autoCopyToClipboardChanged();
     void receivedFolderChanged();

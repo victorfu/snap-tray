@@ -402,10 +402,15 @@ void tst_SyncService::removedDeviceLeavesGroup()
     pair();
     QVERIFY(waitOnline(*m_a, 1));
     QSignalSpy removed(m_b.get(), &SyncService::removedFromGroup);
+    QSignalSpy identity(m_b.get(), &SyncService::identityChanged);
+    const QByteArray oldId = m_b->deviceId();
     QVERIFY(m_a->removeDevice(m_b->deviceId()));
     QCOMPARE(m_a->devices().size(), 1);
     QTRY_COMPARE_WITH_TIMEOUT(removed.size(), 1, kTimeoutMs);
     QCOMPARE(m_b->devices().size(), 1);
+    // A new identity, announced so the shown fingerprint follows it.
+    QCOMPARE(identity.size(), 1);
+    QVERIFY(m_b->deviceId() != oldId);
     QVERIFY(!m_b->hasOtherDevices());
 }
 
