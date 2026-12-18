@@ -125,7 +125,11 @@ void SyncDiscovery::broadcast(const QByteArray& datagram)
     if (!anySent && !m_lastBroadcastFailed) {
         qWarning() << "DeviceSync: the system refused discovery announcements" << m_socket->errorString();
     }
+    const bool wasHealthy = isHealthy();
     m_lastBroadcastFailed = !anySent;
+    if (isHealthy() != wasHealthy) {
+        emit healthChanged(isHealthy());
+    }
 }
 
 void SyncDiscovery::sendTo(const QByteArray& datagram, const QHostAddress& address, quint16 port)

@@ -88,6 +88,7 @@ private slots:
     void undecryptableIdentityIsSetAsideNotOverwritten();
     void unparsableIdentityIsSetAside();
     void unreadableIdentityIsLeftAlone();
+    void earlierSetAsideCopyIsKept();
     void groupReadStatus();
     void filesArePrivate();
     void serviceRefusesToStartOverUnreadableGroup();
@@ -149,6 +150,32 @@ void tst_SyncStore::unparsableIdentityIsSetAside()
     SyncStore store(dir.path());
     QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Recreated);
     QCOMPARE(readAll(path + QStringLiteral(".unreadable")), QByteArrayLiteral("not cbor at all"));
+}
+
+void tst_SyncStore::earlierSetAsideCopyIsKept()
+{
+    // A profile restored on machine B and then back on A: each side sets the
+    // other's identity aside. A's original must survive both moves.
+    QTemporaryDir dir;
+    {
+        SyncStore store(dir.path());
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    }
+    const QString path = QDir(dir.path()).filePath(kIdentity);
+    const QByteArray original = readAll(path);
+    {
+        SyncStore machineB(dir.path(), failingUnprotect());
+        QCOMPARE(machineB.loadOrCreateIdentity(), SyncStore::IdentityLoad::Recreated);
+    }
+    const QByteArray fromB = readAll(path);
+    {
+        SyncStore backOnA(dir.path(), failingUnprotect());
+        QCOMPARE(backOnA.loadOrCreateIdentity(), SyncStore::IdentityLoad::Recreated);
+    }
+    QCOMPARE(readAll(path + QStringLiteral(".unreadable")), original);
+    const QStringList copies = QDir(dir.path()).entryList({kIdentity + QStringLiteral(".unreadable-*")}, QDir::Files);
+    QCOMPARE(copies.size(), 1);
+    QCOMPARE(readAll(QDir(dir.path()).filePath(copies.first())), fromB);
 }
 
 void tst_SyncStore::unreadableIdentityIsLeftAlone()

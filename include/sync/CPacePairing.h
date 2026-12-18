@@ -20,7 +20,8 @@ enum class PairingRole {
 //
 // The six-digit code is the password. An eavesdropper learns nothing that
 // allows an offline guess, and an active attacker gets exactly one guess per
-// run, which is why the responder aborts after a few failed attempts.
+// run. SyncService caps the runs: each shown code answers at most 5 attempts
+// (kMaxPairingAttempts) before it is spent.
 //
 // Wire-level this is not interoperable with the draft's test vectors (the
 // generator hashing differs), which is fine: both ends are SnapTray.

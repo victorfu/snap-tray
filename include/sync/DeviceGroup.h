@@ -40,7 +40,11 @@ public:
     QByteArray groupId() const { return m_groupId; }
 
     const Key32& discoveryKey() const { return m_discoveryKey; }
-    std::optional<Key32> previousDiscoveryKey() const { return m_previousDiscoveryKey; }
+    // Earlier discovery keys, newest first, still accepted when reading
+    // beacons, so a member that missed several rotations can still be found
+    // and brought up to date. At most kMaxPreviousDiscoveryKeys are kept.
+    const QList<Key32>& previousDiscoveryKeys() const { return m_previousDiscoveryKeys; }
+    static constexpr int kMaxPreviousDiscoveryKeys = 8;
     qint64 discoveryKeyVersion() const { return m_discoveryKeyVersion; }
 
     std::optional<DeviceRecord> device(const QByteArray& deviceId) const;
@@ -80,7 +84,9 @@ private:
 
     QByteArray m_groupId;
     Key32 m_discoveryKey{};
-    std::optional<Key32> m_previousDiscoveryKey;
+    void rememberPreviousKey(const Key32& key);
+
+    QList<Key32> m_previousDiscoveryKeys;
     qint64 m_discoveryKeyVersion = 0;
     QHash<QByteArray, DeviceRecord> m_devices;
     qint64 (*m_clock)() = nullptr;

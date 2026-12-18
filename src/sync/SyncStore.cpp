@@ -3,6 +3,7 @@
 #include <QCborArray>
 #include <QCborMap>
 #include <QCborValue>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QSaveFile>
@@ -203,9 +204,15 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
 
 bool SyncStore::setAside(const QString& name) const
 {
+    // Never replace an earlier copy: it may be the one that can still be
+    // read somewhere else (a profile moved between machines and back).
     const QDir dir(m_directory);
-    const QString target = dir.filePath(name + QStringLiteral(".unreadable"));
-    QFile::remove(target);  // keep only the most recent unreadable copy
+    QString target = dir.filePath(name + QStringLiteral(".unreadable"));
+    const QString stamp = QDateTime::currentDateTimeUtc().toString(QStringLiteral("yyyyMMdd-HHmmss"));
+    for (int n = 1; QFile::exists(target); ++n) {
+        target = dir.filePath(QStringLiteral("%1.unreadable-%2%3")
+                                  .arg(name, stamp, n == 1 ? QString() : QStringLiteral("-%1").arg(n)));
+    }
     if (!QFile::rename(dir.filePath(name), target)) {
         qCritical() << "DeviceSync: cannot set aside" << dir.filePath(name);
         return false;

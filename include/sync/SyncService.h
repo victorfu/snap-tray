@@ -131,6 +131,9 @@ public:
     QString joiningCode() const;
     int joiningSecondsRemaining() const;
     bool addDevice(const QString& code);
+    // Stop adding and close the pairing connection, so a joiner that already
+    // proved the code cannot still complete the pairing.
+    void cancelAdding();
     bool isAdding() const { return m_adding.has_value(); }
 
     // Receive mode for nearby people
@@ -152,6 +155,8 @@ public:
 
     // Tests
     void setReceiveModeSecondsForTesting(int seconds);
+    // How long a nearby sender's session may sit without progress (default 15 s).
+    static void setStrangerIdleMsForTesting(int ms);
 
 signals:
     void runningChanged(bool running);
@@ -173,6 +178,8 @@ signals:
     void storageReset();
     // A change to the group could not be saved and will be lost on restart.
     void storageFailed();
+    // isDiscoveryAvailable() changed while running.
+    void discoveryAvailableChanged(bool available);
 
 private:
     struct Outgoing {
@@ -206,6 +213,8 @@ private:
         QPointer<QTimer> acceptTimer;
         QPointer<QTimer> strangerTimer;  // nearby responder sessions: closes idle ones
         qint64 strangerProgress = -1;    // incoming bytes when strangerTimer last fired
+        bool ackPending = false;         // the picture arrived and is decoding; the Ack follows
+        bool closedLocally = false;      // we cut the session off on purpose (no failure toast)
     };
     struct JoiningState {
         QByteArray code;

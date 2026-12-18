@@ -106,6 +106,10 @@ public:
         return std::nullopt;
     }
 
+    // A frame that is not valid ciphertext, as from a tampering middlebox.
+    void sendGarbageFrame() { m_socket.write(frame(Crypto::randomBytes(48))); }
+    bool isConnected() const { return m_socket.state() == QAbstractSocket::ConnectedState; }
+
     bool waitClosed(int timeoutMs = kTimeoutMs)
     {
         return QTest::qWaitFor(
@@ -172,6 +176,12 @@ private slots:
     void oversizedOfferIsRejected();
     void damagedPictureIsReported();
     void tooManyChunksCloseAndReport();
+    void strangerSessionsAreCapped();
+    void idleStrangerIsClosedUnlessWaitingForTheUser();
+    void fourthOfferFromOneHostIsBusy();
+    void tamperedFrameClosesTheSession();
+    void removedDeviceIsLockedOut();
+    void cancelledAddDoesNotPair();
 
 private:
     std::unique_ptr<SyncService> makeService(QTemporaryDir& dir);
@@ -219,6 +229,7 @@ void tst_SyncService::init()
 
 void tst_SyncService::cleanup()
 {
+    SyncService::setStrangerIdleMsForTesting(0);
     m_a.reset();
     m_b.reset();
 }
@@ -381,6 +392,8 @@ void tst_SyncService::nearbySendRefusedWhenNotReceiving()
     QVERIFY(m_a->sendToNearby(id, testImage(Qt::yellow)));
     QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
     QVERIFY(!sent.first().at(1).toBool());
+    // The sender learns why, rather than "could not connect".
+    QCOMPARE(sent.first().at(2).value<SendError>(), SendError::NotReceiving);
     QCOMPARE(requests.size(), 0);
 }
 
@@ -571,6 +584,121 @@ void tst_SyncService::tooManyChunksCloseAndReport()
     sender.send(MessageType::Chunk, QByteArrayView("one byte too many"));
     QVERIFY(sender.waitClosed());
     QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, kTimeoutMs);
+}
+
+void tst_SyncService::strangerSessionsAreCapped()
+{
+    m_b->setReceiveMode(10);
+    std::vector<std::unique_ptr<RawSender>> senders;
+    for (int i = 0; i < 8; ++i) {
+        senders.push_back(std::make_unique<RawSender>());
+        QVERIFY(senders.back()->connect(m_b->tcpPort()));
+    }
+    RawSender extra;
+    QVERIFY(extra.connect(m_b->tcpPort()));  // the handshake completes, then the session is dropped
+    QVERIFY(extra.waitClosed());
+    for (const auto& sender : senders) {
+        QVERIFY(sender->isConnected());
+    }
+}
+
+void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
+{
+    SyncService::setStrangerIdleMsForTesting(300);
+    m_b->setReceiveMode(10);
+    RawSender idle;
+    QVERIFY(idle.connect(m_b->tcpPort()));
+    QVERIFY(idle.waitClosed(3000));
+
+    // An offer the user has not answered yet is not idle.
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    RawSender asking;
+    QVERIFY(asking.connect(m_b->tcpPort()));
+    const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
+    asking.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+    QTest::qWait(1200);  // several idle intervals
+    QVERIFY(asking.isConnected());
+}
+
+void tst_SyncService::fourthOfferFromOneHostIsBusy()
+{
+    m_b->setReceiveMode(10);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
+    for (int i = 0; i < 3; ++i) {
+        RawSender sender;
+        QVERIFY(sender.connect(m_b->tcpPort()));
+        sender.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
+        QTRY_COMPARE_WITH_TIMEOUT(requests.size(), i + 1, kTimeoutMs);
+        m_b->respondToIncoming(requests.last().first().value<IncomingRequest>().id, false);
+        const auto reply = sender.receive();
+        QVERIFY(reply.has_value());
+        QCOMPARE(reply->type, MessageType::Reject);
+    }
+    RawSender fourth;
+    QVERIFY(fourth.connect(m_b->tcpPort()));
+    fourth.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
+    const auto reply = fourth.receive();
+    QVERIFY(reply.has_value());
+    QCOMPARE(reply->type, MessageType::Reject);
+    const auto body = QCborValue::fromCbor(reply->body).toMap();
+    QCOMPARE(RejectReason(body.value(1).toInteger()), RejectReason::Busy);
+    QCOMPARE(requests.size(), 3);  // the user is not asked again
+}
+
+void tst_SyncService::tamperedFrameClosesTheSession()
+{
+    m_b->setReceiveMode(10);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    sender.sendGarbageFrame();
+    QVERIFY(sender.waitClosed());
+}
+
+void tst_SyncService::removedDeviceIsLockedOut()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    // A copy of the laptop's files, as a removed device that refuses to leave would keep.
+    QTemporaryDir copy;
+    QVERIFY(copy.isValid());
+    for (const QString& name : QDir(m_dirB.path()).entryList(QDir::Files)) {
+        QVERIFY(QFile::copy(QDir(m_dirB.path()).filePath(name), QDir(copy.path()).filePath(name)));
+    }
+    QVERIFY(m_a->removeDevice(m_b->deviceId()));
+    m_b.reset();
+
+    const quint16 discoveryPort = twoFreeUdpPorts().first;
+    SyncServiceConfig config;
+    config.storeDirectory = copy.path();
+    config.tcpPort = 0;
+    config.discoveryPort = discoveryPort;
+    config.announcePorts = {m_portA, discoveryPort};
+    config.subnetScan = false;
+    SyncService stale(config);
+    QVERIFY(stale.start(QStringLiteral("Laptop")));
+    QCOMPARE(stale.devices().size(), 2);  // it still believes it is paired
+    stale.connectToAddress(kLoopback, m_a->tcpPort());
+    QTest::qWait(2000);
+    QCOMPARE(stale.onlineDeviceCount(), 0);  // its old key no longer opens a session
+    QCOMPARE(m_a->onlineDeviceCount(), 0);
+    QCOMPARE(m_a->devices().size(), 1);
+}
+
+void tst_SyncService::cancelledAddDoesNotPair()
+{
+    QSignalSpy joinFinished(m_b.get(), &SyncService::pairingFinished);
+    const auto code = m_b->startJoining();
+    QVERIFY(code.has_value());
+    QVERIFY(m_a->addDevice(*code));
+    m_a->cancelAdding();
+    QVERIFY(!m_a->isAdding());
+    m_a->connectToAddress(kLoopback);
+    QTest::qWait(2000);
+    QCOMPARE(joinFinished.size(), 0);
+    QCOMPARE(m_a->devices().size(), 1);
+    QCOMPARE(m_b->devices().size(), 1);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncService)

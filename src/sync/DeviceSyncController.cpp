@@ -131,7 +131,10 @@ void DeviceSyncController::startService()
         connect(m_service, &Sync::SyncService::runningChanged, this, [this] {
             emit runningChanged();
             emit devicesChanged();
+            emit discoveryAvailableChanged();
         });
+        connect(m_service, &Sync::SyncService::discoveryAvailableChanged, this,
+                &DeviceSyncController::discoveryAvailableChanged);
         connect(m_service, &Sync::SyncService::devicesChanged, this, &DeviceSyncController::devicesChanged);
         connect(m_service, &Sync::SyncService::pairingStateChanged, this, [this] {
             updateCountdownTimer();
@@ -385,6 +388,14 @@ void DeviceSyncController::addDevice(const QString& code)
     setPairingMessage(tr("Looking for the device…"), false);
 }
 
+void DeviceSyncController::cancelAdding()
+{
+    if (isRunning()) {
+        m_service->cancelAdding();
+    }
+    setPairingMessage({}, false);
+}
+
 void DeviceSyncController::removeDevice(const QString& deviceIdHex)
 {
     if (isRunning()) {
@@ -511,7 +522,11 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
 
 void DeviceSyncController::send(const SendTarget& target, const QImage& image)
 {
-    if (!isRunning() || image.isNull()) {
+    if (!isRunning()) {
+        return;
+    }
+    if (image.isNull()) {
+        showToast(false, tr("The picture could not be prepared for sending."));
         return;
     }
     switch (target.kind) {

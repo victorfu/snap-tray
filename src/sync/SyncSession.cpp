@@ -8,6 +8,14 @@ namespace {
 int g_handshakeTimeoutMs = SyncSession::kHandshakeTimeoutMs;
 int g_keepAliveIntervalMs = SyncSession::kKeepAliveIntervalMs;
 int g_idleTimeoutMs = SyncSession::kIdleTimeoutMs;
+
+// Sent in place of the first handshake reply when a nearby send is refused.
+// One byte can never be a valid Noise XX message.
+const QByteArray& refusalFrame()
+{
+    static const QByteArray kFrame(1, '\xff');
+    return kFrame;
+}
 } // namespace
 
 QString describeFailure(SessionFailure failure)
@@ -195,6 +203,12 @@ bool SyncSession::processPreamble()
         break;
     }
     if (!allowed) {
+        if (*mode == SessionMode::Send) {
+            // Tell the sender why, so it can say "not receiving" instead of
+            // "could not connect". Unauthenticated, so it only picks a message.
+            writeFrame(refusalFrame());
+            m_socket->flush();
+        }
         fail(SessionFailure::NotAllowed);
         return false;
     }
@@ -283,6 +297,10 @@ void SyncSession::handleResponderFirstFrame(const QByteArray& frame)
 
 void SyncSession::handleHandshakeFrame(const QByteArray& frame)
 {
+    if (m_initiator && *m_mode == SessionMode::Send && frame == refusalFrame()) {
+        fail(SessionFailure::NotAllowed);  // the other side is not receiving
+        return;
+    }
     if (m_pairing) {
         // Initiator: share -> (responder share) -> our tag -> (responder tag).
         if (m_initiator && !m_pairingAwaitingTag) {
@@ -491,7 +509,8 @@ void SyncSession::fail(SessionFailure failure)
     m_pairing.reset();
     if (m_socket) {
         m_socket->disconnect(this);
-        if (failure == SessionFailure::Closed) {
+        if (failure == SessionFailure::Closed || failure == SessionFailure::NotAllowed) {
+            // Graceful: lets a refusal frame reach the peer.
             m_socket->disconnectFromHost();
         } else {
             m_socket->abort();

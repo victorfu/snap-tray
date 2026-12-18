@@ -47,6 +47,7 @@ constexpr int kMaxUnauthenticatedSessions = 32;
 // and close any that do not keep a transfer moving.
 constexpr int kMaxStrangerSessions = 8;
 constexpr int kStrangerIdleMs = 15000;
+int g_strangerIdleMs = kStrangerIdleMs;
 // Pairing announcements are unauthenticated: take at most one per host.
 constexpr int kMaxPairingCandidates = 16;
 // Receiver announcements are unauthenticated too: bound the list.
@@ -171,13 +172,21 @@ bool SyncService::start(const QString& deviceName)
         m_deviceName = QStringLiteral("SnapTray");
     }
     m_startError = StartError::None;
-    bool storageWasReset = false;
+    // A reset is announced as soon as it happens: if a later step fails, the
+    // next attempt loads the new files normally and would never mention it.
+    bool resetAnnounced = false;
+    const auto announceReset = [this, &resetAnnounced] {
+        if (!resetAnnounced) {
+            resetAnnounced = true;
+            emit storageReset();
+        }
+    };
     switch (m_store.loadOrCreateIdentity()) {
     case SyncStore::IdentityLoad::Loaded:
     case SyncStore::IdentityLoad::Created:
         break;
     case SyncStore::IdentityLoad::Recreated:
-        storageWasReset = true;
+        announceReset();
         break;
     case SyncStore::IdentityLoad::Failed:
         m_startError = m_store.keyUnavailable() ? StartError::KeyUnavailable : StartError::Storage;
@@ -196,7 +205,7 @@ bool SyncService::start(const QString& deviceName)
             m_startError = StartError::Storage;
             return false;
         }
-        storageWasReset = true;
+        announceReset();
     }
     const bool usable = loaded && loaded->isValid() && loaded->isActiveMember(self.deviceId)
         && loaded->device(self.deviceId)->publicKey == self.publicKey;
@@ -231,6 +240,7 @@ bool SyncService::start(const QString& deviceName)
         qWarning() << "DeviceSync: discovery unavailable";
     }
     connect(m_discovery, &SyncDiscovery::datagramReceived, this, &SyncService::onDatagram);
+    connect(m_discovery, &SyncDiscovery::healthChanged, this, &SyncService::discoveryAvailableChanged);
 
     m_groupBeaconTimer.start(kGroupBeaconIntervalMs);
     m_nearbyExpiryTimer.start(kNearbyExpiryCheckMs);
@@ -238,11 +248,13 @@ bool SyncService::start(const QString& deviceName)
     m_running = true;
     emit runningChanged(true);
     emit devicesChanged();
-    if (storageWasReset) {
-        emit storageReset();
-    }
     refresh();
     return true;
+}
+
+void SyncService::setStrangerIdleMsForTesting(int ms)
+{
+    g_strangerIdleMs = ms > 0 ? ms : kStrangerIdleMs;
 }
 
 bool SyncService::isDiscoveryAvailable() const
@@ -486,13 +498,17 @@ void SyncService::onStrangerEstablished(SyncSession* session, SessionState& stat
         return;
     }
     auto* timer = new QTimer(session);
-    timer->setInterval(kStrangerIdleMs);
+    timer->setInterval(g_strangerIdleMs);
     connect(timer, &QTimer::timeout, this, [this, session] {
         SessionState* current = stateFor(session);
         if (!current) {
             return;
         }
-        // Waiting for the user to answer is progress the sender cannot make.
+        // Waiting for the user to answer, or for our own decoder before the
+        // Ack, is progress the sender cannot make.
+        if (current->ackPending) {
+            return;
+        }
         const bool awaitingUser = current->incoming && !current->incoming->accepted;
         const qint64 progress = current->incoming ? current->incoming->data.size() : -1;
         if (!awaitingUser && (!current->incoming || progress == current->strangerProgress)) {
@@ -513,9 +529,10 @@ void SyncService::closeStrangerSessions(bool keepAccepted)
         if (session->mode() != SessionMode::Send || session->isInitiator() || session->isFinished()) {
             continue;
         }
-        if (keepAccepted && (*it)->incoming && (*it)->incoming->accepted) {
+        if (keepAccepted && ((*it)->ackPending || ((*it)->incoming && (*it)->incoming->accepted))) {
             continue;  // the user already said yes; let it finish
         }
+        (*it)->closedLocally = true;
         toClose.append(session);
     }
     for (SyncSession* session : toClose) {
@@ -588,7 +605,7 @@ void SyncService::onSessionFinished(SyncSession* session, SessionFailure failure
     if (!state->outgoing.isEmpty()) {
         failOutgoing(*state, sessionFailureToSendError(failure, wasEstablished));
     }
-    if (state->incoming && state->incoming->accepted) {
+    if (state->incoming && state->incoming->accepted && !state->closedLocally) {
         // The sender went away part way through a picture we agreed to take.
         emit receiveFailed(state->incoming->senderName);
     }
@@ -975,8 +992,11 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
     switch (datagram.type) {
     case DatagramType::GroupBeacon: {
         auto beacon = Discovery::decodeGroupBeacon(datagram, m_group.discoveryKey());
-        if (!beacon && m_group.previousDiscoveryKey()) {
-            beacon = Discovery::decodeGroupBeacon(datagram, *m_group.previousDiscoveryKey());
+        for (const Key32& key : m_group.previousDiscoveryKeys()) {
+            if (beacon) {
+                break;
+            }
+            beacon = Discovery::decodeGroupBeacon(datagram, key);
         }
         if (!beacon || beacon->deviceId == m_store.deviceId() || !m_group.isActiveMember(beacon->deviceId)) {
             return;
@@ -1154,6 +1174,19 @@ void SyncService::cancelJoining()
     emit pairingStateChanged();
 }
 
+void SyncService::cancelAdding()
+{
+    if (!m_adding) {
+        return;
+    }
+    const QPointer<SyncSession> active = m_adding->active;
+    m_adding.reset();
+    if (active) {
+        active->close();
+    }
+    emit pairingStateChanged();
+}
+
 QString SyncService::joiningCode() const
 {
     return m_joining ? QString::fromLatin1(m_joining->code) : QString();
@@ -1257,14 +1290,20 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             reply[kPairPort] = tcpPort();
             session->send(MessageType::PairGroup, reply);
         } else if (message.type == MessageType::PairDone && state.pairingJoiner) {
+            if (!m_adding || m_adding->active != session) {
+                session->close();  // the user cancelled adding
+                return;
+            }
             const DeviceRecord joiner = *state.pairingJoiner;
             m_group.upsert(joiner);
-            persistGroup();
+            // The joiner has already saved the group, so keep it as a member
+            // for now; but say the pairing will not survive a restart.
+            const bool saved = persistGroup();
             const QHostAddress address = session->peerAddress();
             const quint16 port = session->peerPort();
             rememberAddress(joiner.deviceId, address, port);
             session->close();
-            finishAdding(true, joiner.name, PairingError::None);
+            finishAdding(saved, joiner.name, saved ? PairingError::None : PairingError::StorageFailed);
             broadcastRoster();
             emit devicesChanged();
             connectMember(joiner.deviceId, address, port);
@@ -1744,10 +1783,14 @@ void SyncService::handleDone(SyncSession* session, SessionState& state)
     const bool fromOwnDevice = *session->mode() == SessionMode::Member;
     const QByteArray senderDeviceId = state.deviceId;
     QPointer<SyncSession> guard = session;
+    state.ackPending = true;
 
     auto ack = [this, guard, id = incoming.id, fromOwnDevice](bool ok) {
         if (!guard) {
             return;
+        }
+        if (SessionState* current = stateFor(guard)) {
+            current->ackPending = false;
         }
         QCborMap map = idBody(id);
         map[1] = ok;

@@ -266,6 +266,8 @@ Flickable {
                 text: root.enteringCode ? qsTr("Cancel") : qsTr("Add Device…")
                 enabled: root.sync && root.sync.joiningCode.length === 0
                 onClicked: {
+                    if (root.enteringCode && root.sync.adding)
+                        root.sync.cancelAdding()
                     root.enteringCode = !root.enteringCode
                     if (root.enteringCode) {
                         codeField.text = ""
@@ -383,5 +385,8 @@ Flickable {
             if (!root.sync.adding && root.sync.pairingMessage.length > 0 && !root.sync.pairingMessageIsError)
                 root.enteringCode = false
         }
+        // "Connecting…" is only true until a device answers or the feature stops.
+        function onDevicesChanged() { addressResult.text = "" }
+        function onRunningChanged() { addressResult.text = "" }
     }
 }

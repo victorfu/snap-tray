@@ -46,6 +46,9 @@ public:
 signals:
     void datagramReceived(const SnapTray::Sync::Datagram& datagram, const QHostAddress& from,
                           quint16 fromPort);
+    // isHealthy() changed after an announcement (e.g. the user allowed or
+    // denied Local Network access).
+    void healthChanged(bool healthy);
 
 private:
     void onReadyRead();

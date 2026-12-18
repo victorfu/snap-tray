@@ -43,7 +43,7 @@ class DeviceSyncController : public QObject
     Q_PROPERTY(QVariantList receiveMinuteChoices READ receiveMinuteChoices CONSTANT)
     // Why the service is not running although it is turned on; empty otherwise.
     Q_PROPERTY(QString startErrorMessage READ startErrorMessage NOTIFY startErrorChanged)
-    Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY runningChanged)
+    Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY discoveryAvailableChanged)
 
 public:
     struct SendTarget {
@@ -87,6 +87,7 @@ public:
     Q_INVOKABLE void startJoining();
     Q_INVOKABLE void cancelJoining();
     Q_INVOKABLE void addDevice(const QString& code);
+    Q_INVOKABLE void cancelAdding();
     Q_INVOKABLE void removeDevice(const QString& deviceIdHex);
     Q_INVOKABLE bool connectToAddress(const QString& address);
     Q_INVOKABLE void setReceiveMinutes(int minutes);
@@ -110,6 +111,7 @@ signals:
     void enabledChanged();
     void runningChanged();
     void startErrorChanged();
+    void discoveryAvailableChanged();
     void deviceNameChanged();
     void autoCopyToClipboardChanged();
     void receivedFolderChanged();

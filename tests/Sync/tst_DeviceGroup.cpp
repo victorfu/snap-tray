@@ -39,6 +39,8 @@ private slots:
     void removedKeyCannotReturnUnderNewId();
     void removalNoticeKeepsOldDiscoveryKey();
     void cborRoundTrip();
+    void memberAwayForSeveralRotationsCanBeFound();
+    void previousKeysAreBounded();
     void rejectsMalformedCbor();
     void sanitizesNames();
 };
@@ -76,7 +78,7 @@ void tst_DeviceGroup::removalRotatesDiscoveryKey()
     group.remove(laptop.deviceId);
     QVERIFY(group.discoveryKey() != before);
     QCOMPARE(group.discoveryKeyVersion(), version + 1);
-    QCOMPARE(*group.previousDiscoveryKey(), before);
+    QCOMPARE(group.previousDiscoveryKeys().value(0), before);
 }
 
 void tst_DeviceGroup::mergeTakesNewerRecords()
@@ -209,7 +211,7 @@ void tst_DeviceGroup::cborRoundTrip()
     QVERIFY(b.has_value());
     QCOMPARE(b->groupId(), a.groupId());
     QCOMPARE(b->discoveryKey(), a.discoveryKey());
-    QCOMPARE(b->previousDiscoveryKey(), a.previousDiscoveryKey());
+    QCOMPARE(b->previousDiscoveryKeys(), a.previousDiscoveryKeys());
     QCOMPARE(b->discoveryKeyVersion(), a.discoveryKeyVersion());
     QVERIFY(b->device(laptop.deviceId)->removed);
 }
@@ -263,14 +265,65 @@ void tst_DeviceGroup::removalNoticeKeepsOldDiscoveryKey()
 
     const DeviceGroup notice = group.removalNotice();
     QCOMPARE(notice.discoveryKey(), oldKey);
-    QVERIFY(!notice.previousDiscoveryKey().has_value());
+    QVERIFY(notice.previousDiscoveryKeys().isEmpty());
     QVERIFY(!notice.isActiveMember(laptop.deviceId));
 
     // The removed device learns it was removed, but not the new key.
     QVERIFY(removedCopy.merge(notice));
     QVERIFY(!removedCopy.isActiveMember(laptop.deviceId));
     QCOMPARE(removedCopy.discoveryKey(), oldKey);
-    QVERIFY(!removedCopy.previousDiscoveryKey() || *removedCopy.previousDiscoveryKey() != group.discoveryKey());
+    QVERIFY(!removedCopy.previousDiscoveryKeys().contains(group.discoveryKey()));
+}
+
+void tst_DeviceGroup::memberAwayForSeveralRotationsCanBeFound()
+{
+    // Desk and Laptop are paired; Tablet is away while Desk removes two
+    // devices, so Tablet still holds the key from before both rotations.
+    const DeviceRecord desk = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(desk);
+    group.setClockForTesting(fakeClock);
+    const DeviceRecord tablet = makeDevice("Tablet");
+    const DeviceRecord phone = makeDevice("Phone");
+    const DeviceRecord old = makeDevice("Old");
+    group.upsert(tablet);
+    group.upsert(phone);
+    group.upsert(old);
+    DeviceGroup tabletCopy = group;
+    const Key32 tabletKey = tabletCopy.discoveryKey();
+    QVERIFY(group.remove(phone.deviceId));
+    QVERIFY(group.remove(old.deviceId));
+    QVERIFY(group.discoveryKey() != tabletKey);
+    QVERIFY(group.previousDiscoveryKeys().contains(tabletKey));  // Desk can still read Tablet's beacons
+
+    // A third member that learns the roster from Desk keeps that history too.
+    DeviceGroup laptopCopy = tabletCopy;
+    QVERIFY(laptopCopy.merge(group));
+    QCOMPARE(laptopCopy.discoveryKey(), group.discoveryKey());
+    QVERIFY(laptopCopy.previousDiscoveryKeys().contains(tabletKey));
+
+    const auto restored = DeviceGroup::fromCbor(group.toCbor());
+    QVERIFY(restored.has_value());
+    QVERIFY(restored->previousDiscoveryKeys().contains(tabletKey));
+
+    // Once found, Tablet catches up through the roster.
+    QVERIFY(tabletCopy.merge(group));
+    QCOMPARE(tabletCopy.discoveryKey(), group.discoveryKey());
+}
+
+void tst_DeviceGroup::previousKeysAreBounded()
+{
+    const DeviceRecord desk = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(desk);
+    group.setClockForTesting(fakeClock);
+    for (int i = 0; i < DeviceGroup::kMaxPreviousDiscoveryKeys + 4; ++i) {
+        const DeviceRecord other = makeDevice("Other");
+        group.upsert(other);
+        group.remove(other.deviceId);
+    }
+    QCOMPARE(group.previousDiscoveryKeys().size(), DeviceGroup::kMaxPreviousDiscoveryKeys);
+    const auto restored = DeviceGroup::fromCbor(group.toCbor());
+    QVERIFY(restored.has_value());
+    QCOMPARE(restored->previousDiscoveryKeys(), group.previousDiscoveryKeys());
 }
 
 QTEST_GUILESS_MAIN(tst_DeviceGroup)

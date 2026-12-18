@@ -17,7 +17,7 @@ enum GroupField : int {
     kFieldGroupId = 0,
     kFieldDiscoveryKey = 1,
     kFieldDiscoveryKeyVersion = 2,
-    kFieldPreviousDiscoveryKey = 3,
+    kFieldPreviousDiscoveryKeys = 3,
     kFieldDevices = 4,
 };
 
@@ -163,11 +163,11 @@ bool DeviceGroup::remove(const QByteArray& deviceId)
 DeviceGroup DeviceGroup::removalNotice() const
 {
     DeviceGroup notice = *this;
-    if (m_previousDiscoveryKey) {
-        notice.m_discoveryKey = *m_previousDiscoveryKey;
+    if (!m_previousDiscoveryKeys.isEmpty()) {
+        notice.m_discoveryKey = m_previousDiscoveryKeys.first();
         notice.m_discoveryKeyVersion = m_discoveryKeyVersion - 1;
     }
-    notice.m_previousDiscoveryKey.reset();
+    notice.m_previousDiscoveryKeys.clear();
     return notice;
 }
 
@@ -178,13 +178,28 @@ bool DeviceGroup::keyBelongsToOtherDevice(const Key32& key, const QByteArray& de
     });
 }
 
+void DeviceGroup::rememberPreviousKey(const Key32& key)
+{
+    if (key == m_discoveryKey || m_previousDiscoveryKeys.contains(key)) {
+        return;
+    }
+    m_previousDiscoveryKeys.prepend(key);
+    while (m_previousDiscoveryKeys.size() > kMaxPreviousDiscoveryKeys) {
+        m_previousDiscoveryKeys.removeLast();
+    }
+}
+
 void DeviceGroup::rotateDiscoveryKey()
 {
-    // Keep the old key for reading beacons until every member has caught up;
-    // otherwise members that missed the rotation could never be found again.
-    m_previousDiscoveryKey = m_discoveryKey;
+    // Keep old keys for reading beacons: a member that was away during one or
+    // more rotations still announces itself with the key it last saw, and
+    // once found it catches up through the roster. Beacons from removed
+    // devices are ignored whatever key they use, and we only ever send with
+    // the current key.
+    const Key32 previous = m_discoveryKey;
     m_discoveryKey = Crypto::randomKey();
     ++m_discoveryKeyVersion;
+    rememberPreviousKey(previous);
 }
 
 bool DeviceGroup::merge(const DeviceGroup& other)
@@ -232,9 +247,19 @@ bool DeviceGroup::merge(const DeviceGroup& other)
         || (other.m_discoveryKeyVersion == m_discoveryKeyVersion
             && keyLess(m_discoveryKey, other.m_discoveryKey));
     if (takeKey) {
-        m_previousDiscoveryKey = m_discoveryKey;
+        const Key32 previous = m_discoveryKey;
         m_discoveryKey = other.m_discoveryKey;
         m_discoveryKeyVersion = other.m_discoveryKeyVersion;
+        // The sender's older keys first: they come from rotations we missed.
+        const QList<Key32> ours = m_previousDiscoveryKeys;
+        m_previousDiscoveryKeys.clear();
+        for (auto it = other.m_previousDiscoveryKeys.crbegin(); it != other.m_previousDiscoveryKeys.crend(); ++it) {
+            rememberPreviousKey(*it);
+        }
+        for (auto it = ours.crbegin(); it != ours.crend(); ++it) {
+            rememberPreviousKey(*it);
+        }
+        rememberPreviousKey(previous);
         changed = true;
     }
     return changed;
@@ -246,8 +271,12 @@ QCborMap DeviceGroup::toCbor() const
     map[kFieldGroupId] = m_groupId;
     map[kFieldDiscoveryKey] = Crypto::fromKey(m_discoveryKey);
     map[kFieldDiscoveryKeyVersion] = m_discoveryKeyVersion;
-    if (m_previousDiscoveryKey) {
-        map[kFieldPreviousDiscoveryKey] = Crypto::fromKey(*m_previousDiscoveryKey);
+    if (!m_previousDiscoveryKeys.isEmpty()) {
+        QCborArray previous;
+        for (const Key32& key : m_previousDiscoveryKeys) {
+            previous.append(Crypto::fromKey(key));
+        }
+        map[kFieldPreviousDiscoveryKeys] = previous;
     }
     QCborArray devices;
     for (const DeviceRecord& record : m_devices) {
@@ -267,9 +296,20 @@ std::optional<DeviceGroup> DeviceGroup::fromCbor(const QCborMap& map)
     }
     group.m_discoveryKey = Crypto::toKey(key);
     group.m_discoveryKeyVersion = map.value(kFieldDiscoveryKeyVersion).toInteger();
-    const QByteArray previous = map.value(kFieldPreviousDiscoveryKey).toByteArray();
-    if (previous.size() == kKeySize) {
-        group.m_previousDiscoveryKey = Crypto::toKey(previous);
+    // Newest first. An early build stored a single key here instead of a list.
+    const QCborValue previous = map.value(kFieldPreviousDiscoveryKeys);
+    QList<QByteArray> previousKeys;
+    if (previous.isByteArray()) {
+        previousKeys.append(previous.toByteArray());
+    } else {
+        for (const QCborValue& value : previous.toArray()) {
+            previousKeys.append(value.toByteArray());
+        }
+    }
+    for (auto it = previousKeys.crbegin(); it != previousKeys.crend(); ++it) {
+        if (it->size() == kKeySize) {
+            group.rememberPreviousKey(Crypto::toKey(*it));
+        }
     }
     const QCborArray devices = map.value(kFieldDevices).toArray();
     for (const QCborValue& value : devices) {
