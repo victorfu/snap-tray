@@ -25,6 +25,9 @@ public:
     bool start();
     void stop();
     bool isRunning() const { return m_socket != nullptr; }
+    // Bound, joined the multicast group, and the last announcement was not
+    // refused by the OS (as when macOS Local Network access is denied).
+    bool isHealthy() const { return m_socket && m_multicastJoined && !m_lastBroadcastFailed; }
     quint16 boundPort() const;
     QList<quint16> announcePorts() const { return m_announcePorts; }
 
@@ -52,6 +55,8 @@ private:
     quint16 m_bindPort;
     QList<quint16> m_announcePorts;
     QUdpSocket* m_socket = nullptr;
+    bool m_multicastJoined = false;
+    bool m_lastBroadcastFailed = false;
 };
 
 } // namespace SnapTray::Sync

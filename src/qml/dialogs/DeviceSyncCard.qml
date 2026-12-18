@@ -11,7 +11,7 @@ DialogBase {
     title: viewModel.title
     subtitle: viewModel.message
     iconText: "⇅"
-    dialogWidth: 420
+    dialogWidth: viewModel.cardWidth
     Accessible.role: isRequest ? Accessible.AlertMessage : Accessible.Dialog
     Accessible.name: title
     onCloseRequested: viewModel.trigger(isRequest ? "decline" : "dismiss")
@@ -57,6 +57,9 @@ DialogBase {
                     objectName: "deviceSyncDecline"
                     visible: root.isRequest
                     text: qsTranslate("SnapTray::DeviceSyncController", "Decline")
+                    // The request window does not take focus; if it ever has
+                    // focus, the safe choice holds it, never Accept.
+                    Component.onCompleted: if (root.isRequest) forceActiveFocus()
                     onClicked: root.viewModel.trigger("decline")
                 }
                 DialogButton {
@@ -64,7 +67,6 @@ DialogBase {
                     visible: root.isRequest
                     style: "primary"
                     text: qsTranslate("SnapTray::DeviceSyncController", "Accept")
-                    Component.onCompleted: if (root.isRequest) forceActiveFocus()
                     onClicked: root.viewModel.trigger("accept")
                 }
 

@@ -12,6 +12,7 @@
 #include "qml/QmlToast.h"
 #include "settings/DeviceSyncSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
+#include "sync/SyncFileNames.h"
 
 #include <QAction>
 #include <QClipboard>
@@ -33,22 +34,10 @@
 namespace SnapTray {
 
 namespace {
-constexpr int kCardWidth = 420;
 constexpr int kCardEstimatedHeight = 330;
 constexpr int kCardMargin = 24;
 constexpr int kReceivedCardLifetimeMs = 15000;
-
-QString fileSafe(const QString& name)
-{
-    QString safe;
-    for (const QChar c : name) {
-        safe.append(c.isLetterOrNumber() || c == QLatin1Char(' ') || c == QLatin1Char('-') || c == QLatin1Char('_')
-                        ? c
-                        : QLatin1Char('_'));
-    }
-    safe = safe.simplified();
-    return safe.isEmpty() ? QStringLiteral("device") : safe.left(40);
-}
+constexpr int kCountdownIntervalMs = 1000;
 
 QImage clipboardImage()
 {
@@ -93,7 +82,7 @@ DeviceSyncController& DeviceSyncController::instance()
 DeviceSyncController::DeviceSyncController()
     : QObject(qApp)
 {
-    m_countdownTimer.setInterval(1000);
+    m_countdownTimer.setInterval(kCountdownIntervalMs);
     connect(&m_countdownTimer, &QTimer::timeout, this, [this] {
         emit pairingStateChanged();
         emit receiveModeChanged();
@@ -161,11 +150,57 @@ void DeviceSyncController::startService()
             showToast(false, tr("Removed from My Devices"),
                       tr("Another of your devices removed this one. Pair again to sync."));
         });
+        connect(m_service, &Sync::SyncService::receiveFailed, this, [this](const QString& sender) {
+            showToast(false, tr("Picture not received"),
+                      tr("The picture from %1 did not arrive intact. Ask them to send it again.").arg(sender));
+        });
+        connect(m_service, &Sync::SyncService::storageReset, this, [this] {
+            showToast(false, tr("Device Sync started over"),
+                      tr("SnapTray could not read its saved pairing, so this device is no longer paired. Pair "
+                         "your devices again."));
+        });
+        connect(m_service, &Sync::SyncService::storageFailed, this, [this] {
+            showToast(false, tr("Device Sync could not save"),
+                      tr("Changes to your devices will be lost when SnapTray restarts. Check that SnapTray "
+                         "can write to its settings folder."));
+        });
     }
-    if (!m_service->start(DeviceSyncSettingsManager::instance().deviceName())) {
-        showToast(false, tr("Device Sync could not start"),
-                  tr("SnapTray could not open a network port. Check your firewall settings."));
+    if (m_service->start(DeviceSyncSettingsManager::instance().deviceName())) {
+        m_startErrorMessage.clear();
+        emit startErrorChanged();
+        if (!m_service->isDiscoveryAvailable()) {
+            showToast(false, tr("Device Sync cannot look for devices"),
+                      networkHelp());
+        }
+        return;
     }
+    m_startErrorMessage = m_service->lastStartError() == Sync::StartError::Storage
+        ? tr("SnapTray could not read or save its device keys. Check that SnapTray can write to its "
+             "settings folder, then try again.")
+        : tr("SnapTray could not open a network port. Check your firewall settings.");
+    showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
+    emit startErrorChanged();
+}
+
+void DeviceSyncController::retryStart()
+{
+    if (isEnabled()) {
+        startService();
+    }
+}
+
+bool DeviceSyncController::isDiscoveryAvailable() const
+{
+    return !isRunning() || m_service->isDiscoveryAvailable();
+}
+
+QVariantList DeviceSyncController::receiveMinuteChoices()
+{
+    QVariantList choices;
+    for (int minutes : DeviceSyncSettingsManager::kReceiveMinuteChoices) {
+        choices.append(minutes);
+    }
+    return choices;
 }
 
 void DeviceSyncController::stopService()
@@ -196,6 +231,7 @@ void DeviceSyncController::setEnabled(bool enabled)
     DeviceSyncSettingsManager::instance().setEnabled(enabled);
     enabled ? startService() : stopService();
     emit enabledChanged();
+    emit startErrorChanged();  // shown only while turned on
 }
 
 bool DeviceSyncController::isRunning() const
@@ -414,7 +450,8 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
     auto fill = [this, menu, onChosen]() {
         menu->clear();
         if (!isRunning()) {
-            menu->addAction(tr("Device Sync is off"))->setEnabled(false);
+            menu->addAction(isEnabled() ? tr("Device Sync could not start") : tr("Device Sync is off"))
+                ->setEnabled(false);
             return;
         }
         QList<SendTarget> own;
@@ -490,7 +527,11 @@ void DeviceSyncController::send(const SendTarget& target, const QImage& image)
 void DeviceSyncController::sendClipboardToOwnDevices()
 {
     if (!isRunning()) {
-        showToast(false, tr("Device Sync is off"), tr("Turn it on in Settings > Device Sync."));
+        if (isEnabled()) {
+            showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
+        } else {
+            showToast(false, tr("Device Sync is off"), tr("Turn it on in Settings > Device Sync."));
+        }
         return;
     }
     const QImage image = clipboardImage();
@@ -526,9 +567,13 @@ void DeviceSyncController::onSendFinished(const QString& target, bool success, S
     case Sync::SendError::Busy: message = tr("%1 is busy. Try again in a moment.").arg(target); break;
     case Sync::SendError::NotReceiving: message = tr("%1 is no longer receiving.").arg(target); break;
     case Sync::SendError::TooLarge: message = tr("The picture is too large to send."); break;
+    case Sync::SendError::EncodingFailed: message = tr("The picture could not be prepared for sending."); break;
     case Sync::SendError::Timeout: message = tr("%1 did not answer in time.").arg(target); break;
     case Sync::SendError::ConnectionFailed:
         message = tr("Could not reach %1. Check that both devices are on the same network.").arg(target);
+        break;
+    case Sync::SendError::VerificationFailed:
+        message = tr("Could not verify %1. If it was reset or reinstalled, pair it again.").arg(target);
         break;
     case Sync::SendError::None:
     case Sync::SendError::Failed: message = tr("The transfer to %1 failed.").arg(target); break;
@@ -557,6 +602,11 @@ void DeviceSyncController::onPairingFinished(bool success, const QString& name, 
     case Sync::PairingError::Expired: message = tr("The code expired. Show a new one to try again."); break;
     case Sync::PairingError::TooManyAttempts:
         message = tr("Too many wrong codes. Show a new code to try again.");
+        break;
+    case Sync::PairingError::NetworkUnavailable: message = networkHelp(); break;
+    case Sync::PairingError::StorageFailed:
+        message = tr("SnapTray could not save the pairing. Check that SnapTray can write to its settings "
+                     "folder, then try again.");
         break;
     case Sync::PairingError::AlreadyGrouped:
     case Sync::PairingError::Failed:
@@ -597,11 +647,11 @@ QString DeviceSyncController::saveReceivedImage(const Sync::ReceivedImage& recei
         return {};
     }
     const QString base = QStringLiteral("SnapTray %1 %2")
-                             .arg(fileSafe(received.senderName),
+                             .arg(Sync::fileSafeName(received.senderName),
                                   QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
-    QString path = QDir(folder).filePath(base + QStringLiteral(".png"));
-    for (int n = 2; QFileInfo::exists(path) && n < 1000; ++n) {
-        path = QDir(folder).filePath(QStringLiteral("%1 (%2).png").arg(base).arg(n));
+    const QString path = Sync::uniqueFilePath(folder, base, QStringLiteral("png"));
+    if (path.isEmpty()) {
+        return {};
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(received.png) != received.png.size() || !file.commit()) {
@@ -652,13 +702,11 @@ void DeviceSyncController::pinImage(const QImage& image)
     m_pinWindowManager->createPinWindow(pixmap, position);
 }
 
-QPointer<QmlDialog> DeviceSyncController::showCard(DeviceSyncCardViewModel* viewModel, bool centered)
+QPointer<QmlDialog> DeviceSyncController::showCard(DeviceSyncCardViewModel* viewModel, bool centered, bool activate)
 {
     auto* dialog = new QmlDialog(QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/DeviceSyncCard.qml")), viewModel,
                                  QStringLiteral("viewModel"), this);
-    // A request needs an answer and takes focus; a received picture is a
-    // notice that must not interrupt typing.
-    dialog->setActivatesOnShow(centered);
+    dialog->setActivatesOnShow(activate);
     viewModel->setParent(dialog);
     const QString imageId = viewModel->imageSource().section(QLatin1Char('/'), -1);
     connect(dialog, &QmlDialog::closed, dialog, [dialog, imageId] {
@@ -670,7 +718,7 @@ QPointer<QmlDialog> DeviceSyncController::showCard(DeviceSyncCardViewModel* view
         dialog->showCenteredOnScreen(screen);
     } else {
         const QRect area = screen->availableGeometry();
-        dialog->showAt(area.bottomRight() - QPoint(kCardWidth + kCardMargin, kCardEstimatedHeight + kCardMargin));
+        dialog->showAt(area.bottomRight() - QPoint(DeviceSyncCardViewModel::kCardWidth + kCardMargin, kCardEstimatedHeight + kCardMargin));
     }
     return dialog;
 }
@@ -690,7 +738,8 @@ void DeviceSyncController::showReceivedCard(const QImage& image, const QString& 
     auto* viewModel = new DeviceSyncCardViewModel(QStringLiteral("received"), tr("From %1").arg(sender), message,
                                                   QStringLiteral("image://dialog/") + imageId,
                                                   !savedPath.isEmpty());
-    QPointer<QmlDialog> dialog = showCard(viewModel, false);
+    // A received picture is a notice that must not interrupt typing.
+    QPointer<QmlDialog> dialog = showCard(viewModel, false, false);
     m_receivedCard = dialog;
     connect(viewModel, &DeviceSyncCardViewModel::actionRequested, this,
             [this, dialog, image, savedPath](const QString& action) {
@@ -736,7 +785,10 @@ void DeviceSyncController::showRequestCard(const Sync::IncomingRequest& request)
                                                   request.thumbnail.isNull() ? QString()
                                                                              : QStringLiteral("image://dialog/") + imageId,
                                                   false);
-    QPointer<QmlDialog> dialog = showCard(viewModel, true);
+    // A request is centred so it is seen, but never takes keyboard focus: it
+    // can come from a stranger while you are typing, and a key press must not
+    // answer it. It is answered with the mouse (or times out and declines).
+    QPointer<QmlDialog> dialog = showCard(viewModel, true, false);
     m_requestCard = dialog;
     m_requestCardId = request.id;
     const QString requestId = request.id;
@@ -765,6 +817,12 @@ void DeviceSyncController::closeRequestCard(const QString& requestId)
         m_requestCardId.clear();
         m_requestCard->close();
     }
+}
+
+QString DeviceSyncController::networkHelp()
+{
+    return tr("SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray "
+              "under System Settings > Privacy & Security > Local Network.");
 }
 
 void DeviceSyncController::showToast(bool success, const QString& title, const QString& message)

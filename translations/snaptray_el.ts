@@ -9243,6 +9243,10 @@ It may be in use by another application.</source>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Εισαγάγετε μια διεύθυνση IPv4, π.χ. 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Δοκιμάστε ξανά</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9581,6 +9585,54 @@ It may be in use by another application.</source>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Συσκευές...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Η εικόνα δεν παραλήφθηκε</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Η εικόνα από %1 δεν έφτασε ακέραιη. Ζητήστε να σταλεί ξανά.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Ο συγχρονισμός συσκευών ξεκίνησε από την αρχή</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει την αποθηκευμένη σύζευξη, οπότε αυτή η συσκευή δεν είναι πλέον συζευγμένη. Κάντε ξανά σύζευξη των συσκευών σας.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπόρεσε να αποθηκεύσει</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Οι αλλαγές στις συσκευές σας θα χαθούν όταν γίνει επανεκκίνηση του SnapTray. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπορεί να αναζητήσει συσκευές</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει ή να αποθηκεύσει τα κλειδιά της συσκευής. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Δεν ήταν δυνατή η προετοιμασία της εικόνας για αποστολή.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Δεν ήταν δυνατή η επαλήθευση του %1. Αν έγινε επαναφορά ή επανεγκατάσταση, κάντε ξανά σύζευξη.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να αποθηκεύσει τη σύζευξη. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>Το SnapTray δεν μπόρεσε να χρησιμοποιήσει το τοπικό σας δίκτυο. Ελέγξτε το τείχος προστασίας και στο macOS επιτρέψτε το SnapTray στις Ρυθμίσεις συστήματος &gt; Απόρρητο και ασφάλεια &gt; Τοπικό δίκτυο.</translation>
     </message>
 </context>
 </TS>

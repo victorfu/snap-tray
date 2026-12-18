@@ -271,8 +271,9 @@ void SyncSession::handleResponderFirstFrame(const QByteArray& frame)
             fail(SessionFailure::Handshake);
             return;
         }
-        // Only our share: the initiator must prove the code first, so a
-        // connection teaches a guesser nothing it could check offline.
+        // Only our share: the initiator confirms first. CPace already limits a
+        // guesser to one online guess per connection; this order also means we
+        // never confirm anything to a peer that has not proven the code.
         writeFrame(m_pairing->share());
         m_pairingAwaitingTag = true;
         return;
@@ -298,8 +299,8 @@ void SyncSession::handleHandshakeFrame(const QByteArray& frame)
             }
             becomeEstablished(m_pairing->ciphers());
         } else if (m_pairingAwaitingTag) {
-            // A wrong code ends the session without our tag, which would let
-            // the guesser confirm the next guess offline.
+            // A wrong code ends the session without our tag: a peer that has
+            // not proven the code gets no confirmation from us.
             if (!m_pairing->verifyPeerConfirmation(frame)) {
                 fail(SessionFailure::WrongCode);
                 return;

@@ -18,8 +18,8 @@ namespace SnapTray {
 class QmlDialog;
 class DeviceSyncCardViewModel;
 
-// Bridges SyncService to the rest of SnapTray: settings UI (as the
-// "deviceSync" QML context property), send menus, hotkeys, the clipboard,
+// Bridges SyncService to the rest of SnapTray: the settings page (through
+// SettingsBackend's deviceSync property), send menus, hotkeys, the clipboard,
 // history, pins, saved files and the accept prompt.
 class DeviceSyncController : public QObject
 {
@@ -40,6 +40,10 @@ class DeviceSyncController : public QObject
     Q_PROPERTY(int receiveSecondsRemaining READ receiveSecondsRemaining NOTIFY receiveModeChanged)
     // The duration receive mode was turned on for; 0 while it is off.
     Q_PROPERTY(int receiveMinutes READ receiveMinutes NOTIFY receiveModeChanged)
+    Q_PROPERTY(QVariantList receiveMinuteChoices READ receiveMinuteChoices CONSTANT)
+    // Why the service is not running although it is turned on; empty otherwise.
+    Q_PROPERTY(QString startErrorMessage READ startErrorMessage NOTIFY startErrorChanged)
+    Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY runningChanged)
 
 public:
     struct SendTarget {
@@ -75,7 +79,11 @@ public:
     bool pairingMessageIsError() const { return m_pairingMessageIsError; }
     int receiveSecondsRemaining() const;
     int receiveMinutes() const { return receiveSecondsRemaining() > 0 ? m_receiveMinutes : 0; }
+    static QVariantList receiveMinuteChoices();
+    QString startErrorMessage() const { return isEnabled() && !isRunning() ? m_startErrorMessage : QString(); }
+    bool isDiscoveryAvailable() const;
 
+    Q_INVOKABLE void retryStart();
     Q_INVOKABLE void startJoining();
     Q_INVOKABLE void cancelJoining();
     Q_INVOKABLE void addDevice(const QString& code);
@@ -101,6 +109,7 @@ public:
 signals:
     void enabledChanged();
     void runningChanged();
+    void startErrorChanged();
     void deviceNameChanged();
     void autoCopyToClipboardChanged();
     void receivedFolderChanged();
@@ -128,13 +137,15 @@ private:
     void showReceivedCard(const QImage& image, const QString& sender, const QString& savedPath, bool fromOwnDevice);
     void showRequestCard(const Sync::IncomingRequest& request);
     void closeRequestCard(const QString& requestId);
-    QPointer<QmlDialog> showCard(DeviceSyncCardViewModel* viewModel, bool centered);
+    QPointer<QmlDialog> showCard(DeviceSyncCardViewModel* viewModel, bool centered, bool activate);
     void showToast(bool success, const QString& title, const QString& message = {});
+    static QString networkHelp();
 
     QPointer<Sync::SyncService> m_service;
     QPointer<PinWindowManager> m_pinWindowManager;
     QImage m_latestFromOwnDevice;
     QString m_pairingMessage;
+    QString m_startErrorMessage;
     bool m_pairingMessageIsError = false;
     QPointer<QmlDialog> m_requestCard;
     QString m_requestCardId;
@@ -154,8 +165,11 @@ class DeviceSyncCardViewModel : public QObject
     Q_PROPERTY(QString message READ message CONSTANT)
     Q_PROPERTY(QString imageSource READ imageSource CONSTANT)
     Q_PROPERTY(bool fileActions READ fileActions CONSTANT)
+    Q_PROPERTY(int cardWidth READ cardWidth CONSTANT)
 
 public:
+    static constexpr int kCardWidth = 420;
+
     DeviceSyncCardViewModel(QString kind, QString title, QString message, QString imageSource, bool fileActions,
                             QObject* parent = nullptr);
 
@@ -164,6 +178,7 @@ public:
     QString message() const { return m_message; }
     QString imageSource() const { return m_imageSource; }
     bool fileActions() const { return m_fileActions; }
+    int cardWidth() const { return kCardWidth; }
 
     Q_INVOKABLE void trigger(const QString& action) { emit actionRequested(action); }
 

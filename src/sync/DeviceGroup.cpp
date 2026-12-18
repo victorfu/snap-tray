@@ -160,6 +160,24 @@ bool DeviceGroup::remove(const QByteArray& deviceId)
     return true;
 }
 
+DeviceGroup DeviceGroup::removalNotice() const
+{
+    DeviceGroup notice = *this;
+    if (m_previousDiscoveryKey) {
+        notice.m_discoveryKey = *m_previousDiscoveryKey;
+        notice.m_discoveryKeyVersion = m_discoveryKeyVersion - 1;
+    }
+    notice.m_previousDiscoveryKey.reset();
+    return notice;
+}
+
+bool DeviceGroup::keyBelongsToOtherDevice(const Key32& key, const QByteArray& deviceId) const
+{
+    return std::any_of(m_devices.cbegin(), m_devices.cend(), [&](const DeviceRecord& record) {
+        return record.publicKey == key && record.deviceId != deviceId;
+    });
+}
+
 void DeviceGroup::rotateDiscoveryKey()
 {
     // Keep the old key for reading beacons until every member has caught up;
@@ -185,6 +203,10 @@ bool DeviceGroup::merge(const DeviceGroup& other)
         }
         auto it = m_devices.find(incoming.deviceId);
         if (it == m_devices.end()) {
+            // A removed (or current) device must not return under a new id.
+            if (keyBelongsToOtherDevice(incoming.publicKey, incoming.deviceId)) {
+                continue;
+            }
             m_devices.insert(incoming.deviceId, incoming);
             changed = true;
             continue;

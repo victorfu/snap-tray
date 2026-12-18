@@ -1226,8 +1226,11 @@ void MainApplication::populateDeviceSyncMenu()
     m_deviceSyncMenu->clear();
 
     if (!sync.isRunning()) {
-        QAction* turnOn = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Turn On Device Sync..."));
-        connect(turnOn, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
+        // Turned on but failed to start: say so rather than offer to turn it on.
+        QAction* open = m_deviceSyncMenu->addAction(sync.isEnabled()
+                                                        ? DeviceSyncController::tr("Device Sync could not start")
+                                                        : DeviceSyncController::tr("Turn On Device Sync..."));
+        connect(open, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
         return;
     }
 

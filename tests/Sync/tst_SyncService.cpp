@@ -1,6 +1,9 @@
 #include "sync/CPacePairing.h"
+#include "sync/NoiseHandshake.h"
+#include "sync/SyncImageCodec.h"
 #include "sync/SyncService.h"
 
+#include <QNetworkDatagram>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTemporaryDir>
@@ -8,6 +11,7 @@
 #include <QtTest>
 
 #include <memory>
+#include <tuple>
 
 using namespace SnapTray::Sync;
 
@@ -19,12 +23,117 @@ Q_DECLARE_METATYPE(SnapTray::Sync::ReceivedImage)
 namespace {
 constexpr int kTimeoutMs = 15000;
 
-quint16 freeUdpPort()
+// Two distinct free UDP ports. Both sockets stay bound until both numbers are
+// known, so the two services can never be handed the same port (their bind
+// shares the address, so a clash would not fail and would mix their traffic).
+QPair<quint16, quint16> twoFreeUdpPorts()
 {
-    QUdpSocket socket;
-    socket.bind(QHostAddress::AnyIPv4, 0);
-    return socket.localPort();
+    QUdpSocket first;
+    QUdpSocket second;
+    first.bind(QHostAddress::AnyIPv4, 0);
+    second.bind(QHostAddress::AnyIPv4, 0);
+    return {first.localPort(), second.localPort()};
 }
+
+// Keep the event loop turning (the services run on this thread) until a
+// frame arrives or the socket closes.
+std::optional<QByteArray> readFrame(QTcpSocket& socket, FrameReader& reader, int timeoutMs)
+{
+    QDeadlineTimer deadline(timeoutMs);
+    while (!deadline.hasExpired()) {
+        reader.append(socket.readAll());
+        if (auto frame = reader.next()) {
+            return frame;
+        }
+        if (socket.state() == QAbstractSocket::UnconnectedState) {
+            return std::nullopt;
+        }
+        QTest::qWait(10);
+    }
+    return std::nullopt;
+}
+
+// A hand-driven nearby sender (Noise_XX), so tests can do what a modified
+// client could: send chunks before Accept, too many chunks, a wrong SHA.
+class RawSender
+{
+public:
+    bool connect(quint16 port)
+    {
+        m_socket.connectToHost(QHostAddress(QHostAddress::LocalHost), port);
+        if (!QTest::qWaitFor([&] { return m_socket.state() == QAbstractSocket::ConnectedState; }, kTimeoutMs)) {
+            return false;
+        }
+        m_noise = std::make_unique<NoiseHandshake>(NoisePattern::XX, NoiseRole::Initiator, KeyPair::generate(),
+                                                   std::nullopt, noisePrologue(SessionMode::Send));
+        const auto first = m_noise->writeMessage();
+        m_socket.write(encodePreamble(SessionMode::Send) + frame(*first));
+        const auto reply = readFrame(m_socket, m_reader, kTimeoutMs);
+        if (!reply || !m_noise->readMessage(*reply)) {
+            return false;
+        }
+        const auto last = m_noise->writeMessage();
+        if (!last) {
+            return false;
+        }
+        m_socket.write(frame(*last));
+        m_ciphers = m_noise->split();
+        return true;
+    }
+
+    void send(MessageType type, QByteArrayView body)
+    {
+        const auto ciphertext = m_ciphers->send.encryptWithAd({}, encodeRawMessage(type, body));
+        m_socket.write(frame(*ciphertext));
+    }
+    void send(MessageType type, const QCborMap& body) { send(type, QByteArrayView(body.toCborValue().toCbor())); }
+
+    // The next message other than keep-alives.
+    std::optional<Message> receive(int timeoutMs = kTimeoutMs)
+    {
+        QDeadlineTimer deadline(timeoutMs);
+        while (!deadline.hasExpired()) {
+            const auto bytes = readFrame(m_socket, m_reader, int(deadline.remainingTime()));
+            if (!bytes) {
+                return std::nullopt;
+            }
+            const auto plain = m_ciphers->receive.decryptWithAd({}, *bytes);
+            const auto message = plain ? decodeMessage(*plain) : std::nullopt;
+            if (message && message->type != MessageType::Ping && message->type != MessageType::Pong) {
+                return message;
+            }
+        }
+        return std::nullopt;
+    }
+
+    bool waitClosed(int timeoutMs = kTimeoutMs)
+    {
+        return QTest::qWaitFor(
+            [&] {
+                m_socket.readAll();
+                return m_socket.state() == QAbstractSocket::UnconnectedState;
+            },
+            timeoutMs);
+    }
+
+    static QCborMap offer(const QByteArray& id, const QByteArray& png, const QByteArray& sha)
+    {
+        QCborMap map;
+        map[0] = id;
+        map[1] = qint64(png.size());
+        map[2] = sha;
+        map[3] = 16;
+        map[4] = 16;
+        map[6] = QStringLiteral("Mallory");
+        return map;
+    }
+
+private:
+    QTcpSocket m_socket;
+    FrameReader m_reader;
+    std::unique_ptr<NoiseHandshake> m_noise;
+    std::optional<NoiseHandshake::TransportCiphers> m_ciphers;
+};
 
 QImage testImage(const QColor& color, const QSize& size = QSize(320, 200))
 {
@@ -56,6 +165,13 @@ private slots:
     void nearbySendRefusedWhenNotReceiving();
     void removedDeviceLeavesGroup();
     void groupSurvivesRestart();
+    void pairingResponderClosedWhenJoiningRestarts();
+    void receiverAnnouncementsAreBounded();
+    void pendingRequestClosedWhenReceiveModeEnds();
+    void chunksBeforeAcceptCloseTheSession();
+    void oversizedOfferIsRejected();
+    void damagedPictureIsReported();
+    void tooManyChunksCloseAndReport();
 
 private:
     std::unique_ptr<SyncService> makeService(QTemporaryDir& dir);
@@ -94,8 +210,7 @@ void tst_SyncService::init()
     QVERIFY(m_dirA.isValid() && m_dirB.isValid());
     QDir(m_dirA.path()).removeRecursively();
     QDir(m_dirB.path()).removeRecursively();
-    m_portA = freeUdpPort();
-    m_portB = freeUdpPort();
+    std::tie(m_portA, m_portB) = twoFreeUdpPorts();
     m_a = makeService(m_dirA);
     m_b = makeService(m_dirB);
     QVERIFY(m_a->start(QStringLiteral("Desk")));
@@ -293,6 +408,169 @@ void tst_SyncService::groupSurvivesRestart()
     // The last-known address lets the devices reconnect without discovery.
     m_a->refresh();
     QVERIFY(waitOnline(*m_a, 1));
+}
+
+void tst_SyncService::pairingResponderClosedWhenJoiningRestarts()
+{
+    // A peer that proved the old code and holds back PairGroup must not be
+    // able to use that session after a new code is shown.
+    const auto code = m_b->startJoining();
+    QVERIFY(code.has_value());
+    QTcpSocket socket;
+    socket.connectToHost(kLoopback, m_b->tcpPort());
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+
+    // Learn the session id the way an adder does: from B's pairing beacon.
+    QUdpSocket probe;
+    QVERIFY(probe.bind(QHostAddress::LocalHost, 0));
+    probe.writeDatagram(Discovery::encodeProbe(kProbePairing), kLoopback, m_portB);
+    QByteArray sessionId;
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            while (probe.hasPendingDatagrams()) {
+                const QNetworkDatagram datagram = probe.receiveDatagram();
+                const auto parsed = Discovery::parse(datagram.data());
+                const auto beacon = parsed ? Discovery::decodePairingBeacon(*parsed) : std::nullopt;
+                if (beacon) {
+                    sessionId = beacon->sessionId;
+                }
+            }
+            return !sessionId.isEmpty();
+        },
+        kTimeoutMs));
+
+    CPacePairing pairing(PairingRole::Initiator, code->toLatin1(), sessionId);
+    socket.write(encodePreamble(SessionMode::Pairing) + frame(pairing.share()));
+    FrameReader reader;
+    const auto share = readFrame(socket, reader, kTimeoutMs);
+    QVERIFY(share.has_value());
+    QVERIFY(pairing.receivePeerShare(*share));
+    socket.write(frame(pairing.confirmationTag()));
+    const auto tag = readFrame(socket, reader, kTimeoutMs);
+    QVERIFY(tag.has_value());
+    QVERIFY(pairing.verifyPeerConfirmation(*tag));  // established with the old code
+
+    m_b->cancelJoining();
+    QVERIFY(m_b->startJoining().has_value());
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::UnconnectedState, kTimeoutMs);
+    QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::receiverAnnouncementsAreBounded()
+{
+    // Anyone can announce receiver keys; one host floods A with many.
+    QUdpSocket flood;
+    QVERIFY(flood.bind(QHostAddress::LocalHost, 0));
+    for (int i = 0; i < 200; ++i) {
+        ReceiverBeacon beacon{QStringLiteral("Fake %1").arg(i), KeyPair::generate().publicKey, 4242};
+        flood.writeDatagram(Discovery::encodeReceiverBeacon(beacon), kLoopback, m_portA);
+    }
+    QSignalSpy changed(m_a.get(), &SyncService::nearbyReceiversChanged);
+    QTRY_VERIFY_WITH_TIMEOUT(!m_a->nearbyReceivers().isEmpty(), kTimeoutMs);
+    QTest::qWait(500);
+    QVERIFY(m_a->nearbyReceivers().size() <= 2);  // a per-host cap
+    QVERIFY(changed.size() <= 2);                  // updates are coalesced, not one per datagram
+}
+
+void tst_SyncService::pendingRequestClosedWhenReceiveModeEnds()
+{
+    m_b->setReceiveMode(10);
+    m_a->connectToAddress(kLoopback);
+    QTRY_COMPARE_WITH_TIMEOUT(m_a->nearbyReceivers().size(), 1, kTimeoutMs);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    QSignalSpy closed(m_b.get(), &SyncService::incomingRequestClosed);
+    QSignalSpy sent(m_a.get(), &SyncService::sendFinished);
+    QVERIFY(m_a->sendToNearby(m_a->nearbyReceivers().first().id, testImage(Qt::cyan)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+
+    m_b->setReceiveMode(0);
+    QTRY_COMPARE_WITH_TIMEOUT(closed.size(), 1, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+    QVERIFY(!sent.first().at(1).toBool());
+}
+
+void tst_SyncService::chunksBeforeAcceptCloseTheSession()
+{
+    m_b->setReceiveMode(10);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    sender.send(MessageType::Chunk, QByteArrayView("unasked-for bytes"));
+    QVERIFY(sender.waitClosed());
+
+    // Same after an offer the user has not answered yet.
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    RawSender second;
+    QVERIFY(second.connect(m_b->tcpPort()));
+    const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
+    second.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+    second.send(MessageType::Chunk, QByteArrayView(png));
+    QVERIFY(second.waitClosed());
+}
+
+void tst_SyncService::oversizedOfferIsRejected()
+{
+    m_b->setReceiveMode(10);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    QCborMap offer = RawSender::offer(Crypto::randomBytes(16), QByteArray(1, 'x'), QByteArray(32, 'x'));
+    offer[1] = qint64(kMaxImageBytes) + 1;
+    sender.send(MessageType::Offer, offer);
+    const auto reply = sender.receive();
+    QVERIFY(reply.has_value());
+    QCOMPARE(reply->type, MessageType::Reject);
+    QCOMPARE(reply->cbor().value(1).toInteger(), qint64(RejectReason::TooLarge));
+    QCOMPARE(requests.size(), 0);  // the user is never asked
+}
+
+void tst_SyncService::damagedPictureIsReported()
+{
+    m_b->setReceiveMode(10);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    QSignalSpy received(m_b.get(), &SyncService::imageReceived);
+    QSignalSpy failed(m_b.get(), &SyncService::receiveFailed);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    const QByteArray id = Crypto::randomBytes(16);
+    QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
+    sender.send(MessageType::Offer, RawSender::offer(id, png, ImageCodec::sha256(png)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+    m_b->respondToIncoming(requests.first().at(0).value<IncomingRequest>().id, true);
+    const auto accept = sender.receive();
+    QVERIFY(accept.has_value());
+    QCOMPARE(accept->type, MessageType::Accept);
+
+    png[png.size() / 2] = char(png[png.size() / 2] ^ 0x01);  // one flipped bit
+    sender.send(MessageType::Chunk, QByteArrayView(png));
+    QCborMap done;
+    done[0] = id;
+    sender.send(MessageType::Done, done);
+    const auto ack = sender.receive();
+    QVERIFY(ack.has_value());
+    QCOMPARE(ack->type, MessageType::Ack);
+    QVERIFY(!ack->cbor().value(1).toBool());
+    QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, kTimeoutMs);
+    QCOMPARE(failed.first().at(0).toString(), QStringLiteral("Mallory"));
+    QCOMPARE(received.size(), 0);
+}
+
+void tst_SyncService::tooManyChunksCloseAndReport()
+{
+    m_b->setReceiveMode(10);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    QSignalSpy failed(m_b.get(), &SyncService::receiveFailed);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
+    sender.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+    m_b->respondToIncoming(requests.first().at(0).value<IncomingRequest>().id, true);
+    QVERIFY(sender.receive().has_value());  // Accept
+    sender.send(MessageType::Chunk, QByteArrayView(png));
+    sender.send(MessageType::Chunk, QByteArrayView("one byte too many"));
+    QVERIFY(sender.waitClosed());
+    QTRY_COMPARE_WITH_TIMEOUT(failed.size(), 1, kTimeoutMs);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncService)

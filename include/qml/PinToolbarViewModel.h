@@ -39,6 +39,12 @@ public slots:
      */
     void handleButtonClicked(int buttonId);
 
+    /**
+     * @brief Rebuild the buttons, e.g. after Device Sync was turned on or off
+     * (the Send button is shown only while it is on).
+     */
+    void refreshButtons() { buildButtonList(); }
+
 private:
     void buildButtonList();
 };

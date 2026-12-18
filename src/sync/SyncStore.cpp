@@ -44,50 +44,125 @@ QString SyncStore::defaultDirectory()
         .filePath(QStringLiteral("device-sync"));
 }
 
-bool SyncStore::writeFile(const QString& name, const QByteArray& data, bool secret) const
+bool SyncStore::ensureDirectory() const
 {
     if (!QDir().mkpath(m_directory)) {
-        qWarning() << "DeviceSync: cannot create" << m_directory;
+        qCritical() << "DeviceSync: cannot create" << m_directory;
+        return false;
+    }
+#ifndef Q_OS_WIN
+    // Keys are stored unencrypted outside Windows: only the owner may list or
+    // open the folder. (Windows ignores these bits; DPAPI protects the data.)
+    const auto ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
+    if (!QFile::setPermissions(m_directory, ownerOnly)) {
+        qWarning() << "DeviceSync: cannot make" << m_directory << "private to this user";
+    }
+#endif
+    return true;
+}
+
+bool SyncStore::writeFile(const QString& name, const QByteArray& data, bool secret) const
+{
+    if (!ensureDirectory()) {
         return false;
     }
     QByteArray payload = secret ? m_codec.protect(data) : data;
     if (payload.isEmpty() && !data.isEmpty()) {
-        qWarning() << "DeviceSync: cannot protect" << name;
+        qCritical() << "DeviceSync: cannot protect" << name;
         return false;
     }
     QSaveFile file(QDir(m_directory).filePath(name));
     if (!file.open(QIODevice::WriteOnly)) {
-        qWarning() << "DeviceSync: cannot write" << file.fileName() << file.errorString();
+        qCritical() << "DeviceSync: cannot write" << file.fileName() << file.errorString();
+        Crypto::wipe(payload);
         return false;
     }
-    file.write(payload);
+#ifndef Q_OS_WIN
+    // Restrict the temporary file before any secret is written to it, so the
+    // file is never readable by others, not even right after it is created.
+    if (!file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)) {
+        qCritical() << "DeviceSync: cannot make" << file.fileName() << "private to this user";
+        file.cancelWriting();
+        Crypto::wipe(payload);
+        return false;
+    }
+#endif
+    const qint64 written = file.write(payload);
+    const qint64 expected = payload.size();
     Crypto::wipe(payload);
-    if (!file.commit()) {
-        qWarning() << "DeviceSync: cannot commit" << file.fileName() << file.errorString();
+    if (written != expected) {
+        qCritical() << "DeviceSync: cannot write" << file.fileName() << file.errorString();
+        file.cancelWriting();
         return false;
     }
-    QFile::setPermissions(file.fileName(), QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+    if (!file.commit()) {
+        qCritical() << "DeviceSync: cannot commit" << file.fileName() << file.errorString();
+        return false;
+    }
     return true;
 }
 
-std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret) const
+std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, StoreRead* status) const
 {
+    auto setStatus = [status](StoreRead value) {
+        if (status) {
+            *status = value;
+        }
+    };
     QFile file(QDir(m_directory).filePath(name));
+    if (!file.exists()) {
+        setStatus(StoreRead::Missing);
+        return std::nullopt;
+    }
     if (!file.open(QIODevice::ReadOnly)) {
+        qCritical() << "DeviceSync: cannot open" << file.fileName() << file.errorString();
+        setStatus(StoreRead::Unreadable);
         return std::nullopt;
     }
     QByteArray data = file.readAll();
+    if (file.error() != QFileDevice::NoError) {
+        qCritical() << "DeviceSync: cannot read" << file.fileName() << file.errorString();
+        Crypto::wipe(data);
+        setStatus(StoreRead::Unreadable);
+        return std::nullopt;
+    }
     if (!secret) {
+        setStatus(StoreRead::Ok);
         return data;
     }
     auto plain = m_codec.unprotect(data);
     Crypto::wipe(data);
+    if (!plain) {
+        qCritical() << "DeviceSync: cannot decrypt" << file.fileName();
+        setStatus(StoreRead::Corrupt);
+        return std::nullopt;
+    }
+    setStatus(StoreRead::Ok);
     return plain;
 }
 
-bool SyncStore::loadOrCreateIdentity()
+bool SyncStore::setAside(const QString& name) const
 {
-    if (auto bytes = readFile(kIdentityFile, true)) {
+    const QDir dir(m_directory);
+    const QString target = dir.filePath(name + QStringLiteral(".unreadable"));
+    QFile::remove(target);  // keep only the most recent unreadable copy
+    if (!QFile::rename(dir.filePath(name), target)) {
+        qCritical() << "DeviceSync: cannot set aside" << dir.filePath(name);
+        return false;
+    }
+    qCritical() << "DeviceSync: kept the unreadable file as" << target;
+    return true;
+}
+
+bool SyncStore::setAsideGroup() const
+{
+    return setAside(kGroupFile);
+}
+
+SyncStore::IdentityLoad SyncStore::loadOrCreateIdentity()
+{
+    StoreRead status = StoreRead::Missing;
+    if (auto bytes = readFile(kIdentityFile, true, &status)) {
         auto map = parseMap(*bytes);
         Crypto::wipe(*bytes);
         if (map) {
@@ -97,13 +172,28 @@ bool SyncStore::loadOrCreateIdentity()
                 m_deviceId = deviceId;
                 m_keyPair = KeyPair::fromSecret(Crypto::toKey(secret));
                 Crypto::wipe(secret);
-                return true;
+                return IdentityLoad::Loaded;
             }
             Crypto::wipe(secret);
         }
-        qWarning() << "DeviceSync: identity file is unreadable; creating a new identity";
+        qCritical() << "DeviceSync: the identity file cannot be parsed";
+        status = StoreRead::Corrupt;
     }
-    return renewIdentity();
+    switch (status) {
+    case StoreRead::Missing:
+        return renewIdentity() ? IdentityLoad::Created : IdentityLoad::Failed;
+    case StoreRead::Corrupt:
+        // Never overwrite it: keep the bytes in case the profile comes back
+        // to the machine that can decrypt them.
+        if (!setAside(kIdentityFile)) {
+            return IdentityLoad::Failed;
+        }
+        return renewIdentity() ? IdentityLoad::Recreated : IdentityLoad::Failed;
+    case StoreRead::Unreadable:
+    case StoreRead::Ok:
+        break;
+    }
+    return IdentityLoad::Failed;
 }
 
 bool SyncStore::renewIdentity()
@@ -120,18 +210,24 @@ bool SyncStore::renewIdentity()
     return saved;
 }
 
-std::optional<DeviceGroup> SyncStore::loadGroup() const
+std::optional<DeviceGroup> SyncStore::loadGroup(StoreRead* status) const
 {
-    auto bytes = readFile(kGroupFile, true);
-    if (!bytes) {
-        return std::nullopt;
+    StoreRead read = StoreRead::Missing;
+    auto bytes = readFile(kGroupFile, true, &read);
+    std::optional<DeviceGroup> group;
+    if (bytes) {
+        const auto map = parseMap(*bytes);
+        Crypto::wipe(*bytes);
+        group = map ? DeviceGroup::fromCbor(*map) : std::nullopt;
+        if (!group) {
+            qCritical() << "DeviceSync: the group file cannot be parsed";
+            read = StoreRead::Corrupt;
+        }
     }
-    auto map = parseMap(*bytes);
-    Crypto::wipe(*bytes);
-    if (!map) {
-        return std::nullopt;
+    if (status) {
+        *status = read;
     }
-    return DeviceGroup::fromCbor(*map);
+    return group;
 }
 
 bool SyncStore::saveGroup(const DeviceGroup& group) const
@@ -145,7 +241,7 @@ bool SyncStore::saveGroup(const DeviceGroup& group) const
 QHash<QByteArray, LastAddress> SyncStore::loadAddresses() const
 {
     QHash<QByteArray, LastAddress> addresses;
-    const auto bytes = readFile(kAddressesFile, false);
+    const auto bytes = readFile(kAddressesFile, false, nullptr);
     if (!bytes) {
         return addresses;
     }

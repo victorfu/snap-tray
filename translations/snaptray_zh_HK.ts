@@ -9506,6 +9506,10 @@ It may be in use by another application.</source>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>請輸入 IPv4 位址，例如 192.168.1.20。</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重試</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9842,6 +9846,54 @@ It may be in use by another application.</source>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>裝置...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>未收到圖片</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>來自 %1 的圖片未能完整送達。請對方再傳送一次。</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>裝置同步已重新開始</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray 無法讀取已儲存的配對資料，因此此裝置已不再配對。請重新配對你的裝置。</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>裝置同步無法儲存</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray 重新啟動後，對裝置的變更將會遺失。請檢查 SnapTray 能否寫入其設定資料夾。</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>裝置同步無法搜尋裝置</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法讀取或儲存裝置金鑰。請檢查 SnapTray 能否寫入其設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>無法準備要傳送的圖片。</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>無法驗證 %1。如果它已重設或重新安裝，請重新配對。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法儲存配對資料。請檢查 SnapTray 能否寫入其設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray 無法使用你的本地網絡。請檢查防火牆；在 macOS 上，請在「系統設定」&gt;「私隱與安全性」&gt;「本地網絡」中允許 SnapTray。</translation>
     </message>
 </context>
 </TS>

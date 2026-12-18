@@ -9243,6 +9243,10 @@ Den kan användas av ett annat program.</translation>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Ange en IPv4-adress, till exempel 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Försök igen</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9581,6 +9585,54 @@ Den kan användas av ett annat program.</translation>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Enheter...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Bilden togs inte emot</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Bilden från %1 kom inte fram hel. Be om att få den skickad igen.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Enhetssynk har börjat om</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray kunde inte läsa den sparade parkopplingen, så den här enheten är inte längre parkopplad. Parkoppla dina enheter igen.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Enhetssynk kunde inte spara</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Ändringar av dina enheter går förlorade när SnapTray startas om. Kontrollera att SnapTray kan skriva till sin inställningsmapp.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Enhetssynk kan inte söka efter enheter</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray kunde inte läsa eller spara enhetens nycklar. Kontrollera att SnapTray kan skriva till sin inställningsmapp och försök igen.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Bilden kunde inte förberedas för att skickas.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1 kunde inte verifieras. Om enheten har återställts eller installerats om, parkoppla den igen.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray kunde inte spara parkopplingen. Kontrollera att SnapTray kan skriva till sin inställningsmapp och försök igen.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray kan inte använda ditt lokala nätverk. Kontrollera brandväggen och tillåt SnapTray i macOS under Systeminställningar &gt; Integritet och säkerhet &gt; Lokalt nätverk.</translation>
     </message>
 </context>
 </TS>

@@ -78,11 +78,13 @@ void SyncDiscovery::joinGroups()
     if (!joined) {
         // No usable interface (or the OS refused per interface): fall back to
         // the default route so loopback-only setups still work.
-        if (!m_socket->joinMulticastGroup(m_group)) {
+        joined = m_socket->joinMulticastGroup(m_group);
+        if (!joined) {
             qWarning() << "DeviceSync: cannot join multicast group" << m_group.toString()
                        << m_socket->errorString();
         }
     }
+    m_multicastJoined = joined;
 }
 
 void SyncDiscovery::stop()
@@ -94,6 +96,8 @@ void SyncDiscovery::stop()
     m_socket->close();
     delete m_socket;
     m_socket = nullptr;
+    m_multicastJoined = false;
+    m_lastBroadcastFailed = false;
 }
 
 quint16 SyncDiscovery::boundPort() const
@@ -107,16 +111,21 @@ void SyncDiscovery::broadcast(const QByteArray& datagram)
         return;
     }
     const QList<QNetworkInterface> interfaces = multicastInterfaces();
+    bool anySent = false;
     for (quint16 port : m_announcePorts) {
         if (interfaces.isEmpty()) {
-            m_socket->writeDatagram(datagram, m_group, port);
+            anySent = m_socket->writeDatagram(datagram, m_group, port) >= 0 || anySent;
             continue;
         }
         for (const QNetworkInterface& iface : interfaces) {
             m_socket->setMulticastInterface(iface);
-            m_socket->writeDatagram(datagram, m_group, port);
+            anySent = m_socket->writeDatagram(datagram, m_group, port) >= 0 || anySent;
         }
     }
+    if (!anySent && !m_lastBroadcastFailed) {
+        qWarning() << "DeviceSync: the system refused discovery announcements" << m_socket->errorString();
+    }
+    m_lastBroadcastFailed = !anySent;
 }
 
 void SyncDiscovery::sendTo(const QByteArray& datagram, const QHostAddress& address, quint16 port)

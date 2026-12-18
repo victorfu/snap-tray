@@ -9248,6 +9248,10 @@ It may be in use by another application.</source>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Унесите IPv4 адресу, на пример 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Покушај поново</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9588,6 +9592,54 @@ It may be in use by another application.</source>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Уређаји...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Слика није примљена</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Слика од %1 није стигла исправна. Замолите да је пошаље поново.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Синхронизација уређаја је почела изнова</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray није могао да прочита сачувано упаривање, па овај уређај више није упарен. Поново упарите своје уређаје.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Синхронизација уређаја није могла да сачува</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Промене на вашим уређајима биће изгубљене када се SnapTray поново покрене. Проверите да ли SnapTray може да пише у своју фасциклу подешавања.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Синхронизација уређаја не може да тражи уређаје</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray није могао да прочита или сачува кључеве уређаја. Проверите да ли SnapTray може да пише у своју фасциклу подешавања, па покушајте поново.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Слика није могла да се припреми за слање.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Није могуће потврдити %1. Ако је ресетован или поново инсталиран, поново га упарите.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray није могао да сачува упаривање. Проверите да ли SnapTray може да пише у своју фасциклу подешавања, па покушајте поново.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray не може да користи вашу локалну мрежу. Проверите заштитни зид, а на macOS-у дозволите SnapTray у Системским подешавањима &gt; Приватност и безбедност &gt; Локална мрежа.</translation>
     </message>
 </context>
 </TS>

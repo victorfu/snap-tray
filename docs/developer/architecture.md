@@ -221,6 +221,27 @@ Zoom: `ZoomTrack` holds sorted, non-overlapping `ZoomSegment`s (time range, scal
 
 Masks: `RedactionTrack` (source-pixel rects with a time range and Solid/Pixelate/Blur) is part of `PreviewEditState` and is applied first in the frame filter, on the cropped source content, so zoom resampling can never bring masked pixels back. Rects round outward, and a mask covers any frame whose time on screen (up to `kFrameHoldMs`, above the longest export frame interval) overlaps it. The preview burns the same masks into the decoded frame through `VideoPlaybackItem::setFrameProcessor` (ending them a hold later there, since the player position can lead the frame). Masks never fail open: `save()` refuses an export whose format cannot draw them, and the MP4 job refuses any frame filter its transcoder would ignore.
 
+### Device sync subsystem
+
+Device Sync (`include/sync/`, `src/sync/`) sends pictures over the local network, to the user's own paired devices ("My Devices") or to someone nearby who turned on receive mode. It is off by default (`DeviceSyncSettingsManager`), and no socket is opened while it is off.
+
+- `SyncService`: the UI-free engine. It owns the TCP listener, `SyncDiscovery`, the sessions, pairing, the roster and transfers, and reports through signals.
+- `DeviceSyncController`: connects the service to the rest of the app: the settings page (`SettingsBackend::deviceSync`), send menus, hotkeys, the tray menu, clipboard, history, pins, saved files and the accept card (`DeviceSyncCard.qml`).
+- `SyncSession`: one TCP connection: a mode preamble, then Noise_KK (own devices), Noise_XX (nearby sending) or CPace (pairing with the six-digit code), then encrypted frames.
+- `SyncDiscovery`: UDP multicast announcements, plus unicast probes for networks that drop multicast (last-known addresses, then a capped subnet scan).
+- `DeviceGroup`: the roster and its shared discovery key. Merging is per device: a removal always wins and is final, a key never moves to another device id, and removing a device rotates the discovery key. The removed device gets a removal notice that still carries the old key.
+- `SyncStore`: identity, group and last-known addresses. On Windows they are protected with DPAPI (`platformSecretCodec`). On macOS and Linux they are stored unencrypted in an owner-only folder. A file that exists but cannot be read stops the service and is left untouched. A file that cannot be decrypted or parsed is renamed `*.unreadable`, and the device starts unpaired.
+- Crypto: `SyncCrypto`, `NoiseHandshake` and `CPacePairing`, built on Monocypher (FetchContent; X25519, ChaCha20-Poly1305, BLAKE2b, Elligator 2).
+
+Anything a stranger on the LAN can trigger is bounded:
+- Probe replies, inbound connections and send requests each have their own per-host rate limiter.
+- Sessions still in their handshake are capped.
+- Established nearby-sender sessions are capped. They are closed when they make no progress, and when receive mode ends.
+- The nearby receiver list is capped overall and per host, and its change signal is coalesced.
+- Pairing candidates are limited to one per host.
+
+Pairing responders are closed whenever the code window ends.
+
 ### CLI subsystem
 
 Commands under `include/cli/commands/` include:

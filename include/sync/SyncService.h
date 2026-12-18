@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sync/DeviceGroup.h"
+#include "sync/RateLimiter.h"
 #include "sync/SyncDiscovery.h"
 #include "sync/SyncSession.h"
 #include "sync/SyncStore.h"
@@ -65,8 +66,31 @@ struct ReceivedImage {
     bool fromOwnDevice = false;
 };
 
-enum class PairingError { None, WrongCode, NotFound, Expired, TooManyAttempts, AlreadyGrouped, Failed };
-enum class SendError { None, Rejected, Busy, NotReceiving, TooLarge, Timeout, ConnectionFailed, Failed };
+enum class PairingError {
+    None,
+    WrongCode,
+    NotFound,
+    Expired,
+    TooManyAttempts,
+    AlreadyGrouped,
+    NetworkUnavailable,  // this device could not use UDP discovery (permission, firewall)
+    StorageFailed,       // the pairing could not be saved on this device
+    Failed,
+};
+enum class SendError {
+    None,
+    Rejected,
+    Busy,
+    NotReceiving,
+    TooLarge,
+    EncodingFailed,      // the picture could not be turned into a PNG
+    Timeout,             // the other side did not answer in time
+    ConnectionFailed,    // the device could not be reached
+    VerificationFailed,  // the connection opened but the device could not be verified
+    Failed,
+};
+// Why start() returned false.
+enum class StartError { None, Storage, Network };
 
 // Device sync engine: discovery, sessions, pairing, roster and transfers.
 // It is UI-free; DeviceSyncController turns its signals into clipboard,
@@ -82,6 +106,10 @@ public:
     bool start(const QString& deviceName);
     void stop();
     bool isRunning() const { return m_running; }
+    StartError lastStartError() const { return m_startError; }
+    // False when UDP discovery could not start or the OS refused its
+    // multicast group or its datagrams (e.g. macOS Local Network permission).
+    bool isDiscoveryAvailable() const;
 
     QByteArray deviceId() const;
     QString deviceName() const { return m_deviceName; }
@@ -135,7 +163,15 @@ signals:
     void incomingRequestClosed(const QString& requestId);
     void imageReceived(const SnapTray::Sync::ReceivedImage& image);
     void sendFinished(const QString& targetName, bool success, SnapTray::Sync::SendError error);
+    // A picture that was offered (and, from nearby people, accepted) did not
+    // arrive intact.
+    void receiveFailed(const QString& senderName);
     void removedFromGroup();
+    // The saved identity or group could not be decrypted or parsed; the old
+    // file was kept with a ".unreadable" suffix and this device starts unpaired.
+    void storageReset();
+    // A change to the group could not be saved and will be lost on restart.
+    void storageFailed();
 
 private:
     struct Outgoing {
@@ -167,6 +203,8 @@ private:
         bool pairingAdder = false;
         std::optional<DeviceRecord> pairingJoiner;
         QPointer<QTimer> acceptTimer;
+        QPointer<QTimer> strangerTimer;  // nearby responder sessions: closes idle ones
+        qint64 strangerProgress = -1;    // incoming bytes when strangerTimer last fired
     };
     struct JoiningState {
         QByteArray code;
@@ -187,6 +225,7 @@ private:
         qint64 lastSeenMs = 0;
     };
 
+
     // Lifecycle
     void onNewConnection();
     ResponderPolicy responderPolicy();
@@ -197,6 +236,10 @@ private:
     SessionState* stateFor(SyncSession* session);
     bool hasPairingResponderInProgress() const;
     int unauthenticatedSessionCount() const;
+    int strangerSessionCount() const;
+    void onStrangerEstablished(SyncSession* session, SessionState& state);
+    void closeStrangerSessions(bool keepAccepted);
+    void closePairingResponders();
 
     // Members
     void connectMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port);
@@ -204,7 +247,7 @@ private:
     void sendHello(SyncSession* session);
     void handleRoster(SyncSession* session, const QCborMap& body);
     void broadcastRoster(SyncSession* except = nullptr);
-    void persistGroup();
+    bool persistGroup();
     void leaveGroup();
     SyncSession* memberSession(const QByteArray& deviceId) const;
     std::optional<DeviceRecord> memberByKey(const Key32& key) const;
@@ -217,6 +260,7 @@ private:
     void sendReceiverBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void sendPairingBeacon(const QHostAddress& to = {}, quint16 port = 0);
     void expireNearby();
+    void noteNearbyChanged();
     void scheduleSubnetScan(std::uint8_t wants);
     bool allowProbeReply(const QHostAddress& from, quint16 port);
     bool allowConnection(const QHostAddress& from);
@@ -234,10 +278,15 @@ private:
     void handleTransferMessage(SyncSession* session, SessionState& state, const Message& message);
     void handleOffer(SyncSession* session, SessionState& state, const QCborMap& body);
     void handleDone(SyncSession* session, SessionState& state);
+    // Accept (no rejection) or reject the pending request from someone nearby.
+    void respond(const QString& requestId, std::optional<RejectReason> rejection);
     void failOutgoing(SessionState& state, SendError error);
-    static std::optional<Outgoing> prepareOutgoing(const QImage& image);
-    void prepareAsync(const QImage& image, std::function<void(std::optional<Outgoing>)> done);
-    bool consumeRate(const QString& key, int maxEvents, qint64 windowMs);
+    struct Prepared {
+        std::optional<Outgoing> outgoing;
+        SendError error = SendError::None;
+    };
+    static Prepared prepareOutgoing(const QImage& image);
+    void prepareAsync(const QImage& image, std::function<void(Prepared)> done);
     std::optional<DeviceRecord> selfRecord() const;
 
     SyncServiceConfig m_config;
@@ -246,6 +295,7 @@ private:
     QHash<QByteArray, LastAddress> m_addresses;
     QString m_deviceName;
     bool m_running = false;
+    StartError m_startError = StartError::None;
 
     SyncDiscovery* m_discovery = nullptr;
     QTcpServer* m_server = nullptr;
@@ -263,8 +313,11 @@ private:
     QTimer m_nearbyExpiryTimer;
     QTimer m_retryTimer;
     QTimer m_receiveModeTimer;
+    QTimer m_nearbyChangedTimer;  // coalesces nearbyReceiversChanged
     QElapsedTimer m_lastSubnetScan;
-    QHash<QString, QList<qint64>> m_rateBuckets;
+    RateLimiter m_probeLimiter;
+    RateLimiter m_connectionLimiter;
+    RateLimiter m_sendRequestLimiter;
     QElapsedTimer m_clock;
 };
 

@@ -96,6 +96,26 @@ Flickable {
             onToggled: function(checked) { if (root.sync) root.sync.enabled = checked }
         }
 
+        // Turned on but not running: say why instead of showing an empty page.
+        Note {
+            objectName: "deviceSyncStartError"
+            color: SemanticTokens.statusError
+            text: root.sync ? root.sync.startErrorMessage : ""
+        }
+
+        SettingsButton {
+            objectName: "deviceSyncRetryButton"
+            visible: root.sync !== null && root.sync.startErrorMessage.length > 0
+            text: qsTr("Try Again")
+            onClicked: root.sync.retryStart()
+        }
+
+        Note {
+            objectName: "deviceSyncDiscoveryWarning"
+            visible: root.on && !root.sync.discoveryAvailable
+            text: qsTranslate("SnapTray::DeviceSyncController", "SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings > Privacy & Security > Local Network.")
+        }
+
         SettingsRow {
             label: qsTr("This device's name")
             visible: root.on
@@ -283,12 +303,13 @@ Flickable {
             objectName: "deviceSyncReceiveCombo"
             visible: root.on
             label: qsTr("Receive mode")
-            model: [
-                { text: qsTr("Off"), value: 0 },
-                { text: qsTr("%n minute(s)", "", 10), value: 10 },
-                { text: qsTr("%n minute(s)", "", 20), value: 20 },
-                { text: qsTr("%n minute(s)", "", 30), value: 30 }
-            ]
+            model: {
+                var choices = [{ text: qsTr("Off"), value: 0 }]
+                var minutes = root.sync ? root.sync.receiveMinuteChoices : []
+                for (var i = 0; i < minutes.length; ++i)
+                    choices.push({ text: qsTr("%n minute(s)", "", minutes[i]), value: minutes[i] })
+                return choices
+            }
             currentIndex: {
                 var minutes = root.on ? root.sync.receiveMinutes : 0
                 for (var i = 0; i < model.length; ++i) {

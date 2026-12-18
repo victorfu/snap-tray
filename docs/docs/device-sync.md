@@ -35,7 +35,7 @@ You pair two computers once, with a six-digit code.
 2. On a computer that is already set up (or any other one for the first pair), choose **Add Device…** and type the code.
 3. Both computers list each other under **My Devices**.
 
-To add a third computer, join it from one of the paired ones. Every paired computer learns about the new one.
+To add a third computer, choose **Join My Devices…** on the new computer, then **Add Device…** on any computer that is already paired and type the code. Every paired computer learns about the new one.
 
 Each device shows a short four-character code next to its name, such as `Work Laptop · 3F9A`. Use it to tell devices with the same name apart.
 
@@ -80,3 +80,4 @@ Under **Settings → Device Sync → Advanced**, type the other device's IP addr
 - Pairing uses the six-digit code with a password-authenticated key exchange, so the code is never sent over the network. Five wrong codes end the attempt.
 - Nothing leaves your local network. SnapTray uses no server or cloud service.
 - On Windows the device keys are protected with your Windows account (DPAPI).
+- On macOS and Linux the device keys are not encrypted. They are stored in a folder that only your user account can open, the same way SSH keys are. Anyone who can read your files, such as an administrator or someone with your backups, can read them too.

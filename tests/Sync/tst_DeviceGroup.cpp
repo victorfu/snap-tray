@@ -36,6 +36,8 @@ private slots:
     void mergeRejectsFarFutureVersions();
     void mergeIgnoresForeignGroupsAndForgedKeys();
     void mergeConvergesDiscoveryKey();
+    void removedKeyCannotReturnUnderNewId();
+    void removalNoticeKeepsOldDiscoveryKey();
     void cborRoundTrip();
     void rejectsMalformedCbor();
     void sanitizesNames();
@@ -224,6 +226,51 @@ void tst_DeviceGroup::sanitizesNames()
 {
     QCOMPARE(sanitizeDeviceName(QStringLiteral("  My\nLaptop\t ")), QStringLiteral("MyLaptop"));
     QCOMPARE(sanitizeDeviceName(QString(100, 'x')).size(), kMaxDeviceNameLength);
+}
+
+void tst_DeviceGroup::removedKeyCannotReturnUnderNewId()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(self);
+    group.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    group.upsert(laptop);
+    QVERIFY(group.remove(laptop.deviceId));
+
+    // A member (malicious or buggy) re-adds the removed key under a new id.
+    DeviceGroup other = group;
+    DeviceRecord disguised = laptop;
+    disguised.deviceId = Crypto::randomBytes(kDeviceIdSize);
+    g_now += 10;
+    other.upsert(disguised);
+    QVERIFY(group.keyBelongsToOtherDevice(disguised.publicKey, disguised.deviceId));
+    group.merge(other);
+    QVERIFY(!group.device(disguised.deviceId).has_value());
+    QVERIFY(!group.isActiveMember(laptop.deviceId));
+}
+
+void tst_DeviceGroup::removalNoticeKeepsOldDiscoveryKey()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(self);
+    group.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    group.upsert(laptop);
+    DeviceGroup removedCopy = group;  // what the laptop holds
+    const Key32 oldKey = group.discoveryKey();
+    QVERIFY(group.remove(laptop.deviceId));
+    QVERIFY(group.discoveryKey() != oldKey);
+
+    const DeviceGroup notice = group.removalNotice();
+    QCOMPARE(notice.discoveryKey(), oldKey);
+    QVERIFY(!notice.previousDiscoveryKey().has_value());
+    QVERIFY(!notice.isActiveMember(laptop.deviceId));
+
+    // The removed device learns it was removed, but not the new key.
+    QVERIFY(removedCopy.merge(notice));
+    QVERIFY(!removedCopy.isActiveMember(laptop.deviceId));
+    QCOMPARE(removedCopy.discoveryKey(), oldKey);
+    QVERIFY(!removedCopy.previousDiscoveryKey() || *removedCopy.previousDiscoveryKey() != group.discoveryKey());
 }
 
 QTEST_GUILESS_MAIN(tst_DeviceGroup)

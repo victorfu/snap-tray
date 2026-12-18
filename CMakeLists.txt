@@ -370,6 +370,8 @@ add_library(snaptray_core STATIC
     src/sync/SyncSession.cpp
     src/sync/SyncDiscovery.cpp
     src/sync/SyncService.cpp
+    src/sync/SyncFileNames.cpp
+    src/sync/RateLimiter.cpp
     src/settings/DeviceSyncSettingsManager.cpp
     # Headers with Q_OBJECT for MOC processing
     include/sync/SyncSession.h

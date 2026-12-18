@@ -27,19 +27,31 @@ constexpr qint64 kSubnetScanCooldownMs = 60000;
 constexpr int kTransferIdSize = 16;
 constexpr int kSha256Size = 32;
 
-// Rate limits for things strangers can trigger.
+constexpr int kReceiveModeTickMs = 1000;
+constexpr int kReceiveModeExpired = -1;  // setReceiveMode(): the time ran out
+constexpr int kNearbyChangedCoalesceMs = 250;
+
+// Rate limits for things strangers can trigger. Each kind has its own table,
+// and each table forgets a host once its own window has passed.
 constexpr int kMaxProbeRepliesPerWindow = 4;
 constexpr qint64 kProbeWindowMs = 2000;
 constexpr int kMaxConnectionsPerWindow = 30;
 constexpr qint64 kConnectionWindowMs = 60000;
 constexpr int kMaxSendRequestsPerWindow = 3;
 constexpr qint64 kSendRequestWindowMs = 60000;
-constexpr qint64 kMaxRateWindowMs = 60000;      // longest window above
-constexpr int kMaxRateBuckets = 1024;
+constexpr int kMaxRateKeys = 1024;
 // Connections that have not finished their handshake; each may hold a socket
 // for the handshake timeout.
 constexpr int kMaxUnauthenticatedSessions = 32;
-constexpr int kMaxPairingCandidates = 8;
+// Nearby senders whose handshake finished: each holds a socket, so cap them
+// and close any that do not keep a transfer moving.
+constexpr int kMaxStrangerSessions = 8;
+constexpr int kStrangerIdleMs = 15000;
+// Pairing announcements are unauthenticated: take at most one per host.
+constexpr int kMaxPairingCandidates = 16;
+// Receiver announcements are unauthenticated too: bound the list.
+constexpr int kMaxNearbyReceivers = 64;
+constexpr int kMaxNearbyReceiversPerHost = 2;
 constexpr qint64 kMaxBeaconAgeSeconds = 300;  // allows for clock drift between devices
 
 enum OfferField : int {
@@ -63,8 +75,31 @@ SendError rejectReasonToError(qint64 reason)
     case RejectReason::TooLarge: return SendError::TooLarge;
     case RejectReason::NotReceiving: return SendError::NotReceiving;
     case RejectReason::Invalid: return SendError::Failed;
+    case RejectReason::TimedOut: return SendError::Timeout;
     }
     return SendError::Failed;
+}
+
+// Why a send session ended before the transfer finished, as the sender sees it.
+SendError sessionFailureToSendError(SessionFailure failure, bool wasEstablished)
+{
+    switch (failure) {
+    case SessionFailure::Handshake:
+    case SessionFailure::Protocol:
+        return SendError::VerificationFailed;
+    case SessionFailure::NotAllowed:
+        return SendError::NotReceiving;
+    case SessionFailure::Timeout:
+        return wasEstablished ? SendError::Timeout : SendError::ConnectionFailed;
+    case SessionFailure::ConnectFailed:
+        return SendError::ConnectionFailed;
+    case SessionFailure::WrongCode:
+    case SessionFailure::ConnectionLost:
+    case SessionFailure::Closed:
+    case SessionFailure::None:
+        break;
+    }
+    return wasEstablished ? SendError::Failed : SendError::ConnectionFailed;
 }
 } // namespace
 
@@ -72,8 +107,14 @@ SyncService::SyncService(SyncServiceConfig config, QObject* parent)
     : QObject(parent)
     , m_config(std::move(config))
     , m_store(m_config.storeDirectory, m_config.codec)
+    , m_probeLimiter(kMaxProbeRepliesPerWindow, kProbeWindowMs, kMaxRateKeys)
+    , m_connectionLimiter(kMaxConnectionsPerWindow, kConnectionWindowMs, kMaxRateKeys)
+    , m_sendRequestLimiter(kMaxSendRequestsPerWindow, kSendRequestWindowMs, kMaxRateKeys)
 {
     m_clock.start();
+    m_nearbyChangedTimer.setSingleShot(true);
+    m_nearbyChangedTimer.setInterval(kNearbyChangedCoalesceMs);
+    connect(&m_nearbyChangedTimer, &QTimer::timeout, this, &SyncService::nearbyReceiversChanged);
     connect(&m_groupBeaconTimer, &QTimer::timeout, this, [this] {
         if (hasOtherDevices()) {
             sendGroupBeacon();
@@ -92,7 +133,7 @@ SyncService::SyncService(SyncServiceConfig config, QObject* parent)
     connect(&m_retryTimer, &QTimer::timeout, this, &SyncService::retryOfflineMembers);
     connect(&m_receiveModeTimer, &QTimer::timeout, this, [this] {
         if (!isReceiving()) {
-            setReceiveMode(0);
+            setReceiveMode(kReceiveModeExpired);
         } else {
             emit receiveModeChanged();
         }
@@ -129,11 +170,34 @@ bool SyncService::start(const QString& deviceName)
     if (m_deviceName.isEmpty()) {
         m_deviceName = QStringLiteral("SnapTray");
     }
-    if (!m_store.loadOrCreateIdentity()) {
+    m_startError = StartError::None;
+    bool storageWasReset = false;
+    switch (m_store.loadOrCreateIdentity()) {
+    case SyncStore::IdentityLoad::Loaded:
+    case SyncStore::IdentityLoad::Created:
+        break;
+    case SyncStore::IdentityLoad::Recreated:
+        storageWasReset = true;
+        break;
+    case SyncStore::IdentityLoad::Failed:
+        m_startError = StartError::Storage;
         return false;
     }
     const DeviceRecord self = *selfRecord();
-    auto loaded = m_store.loadGroup();
+    StoreRead groupRead = StoreRead::Missing;
+    auto loaded = m_store.loadGroup(&groupRead);
+    if (groupRead == StoreRead::Unreadable) {
+        // Maybe temporary: do not replace a pairing we could not read.
+        m_startError = StartError::Storage;
+        return false;
+    }
+    if (groupRead == StoreRead::Corrupt) {
+        if (!m_store.setAsideGroup()) {
+            m_startError = StartError::Storage;
+            return false;
+        }
+        storageWasReset = true;
+    }
     const bool usable = loaded && loaded->isValid() && loaded->isActiveMember(self.deviceId)
         && loaded->device(self.deviceId)->publicKey == self.publicKey;
     if (usable) {
@@ -144,7 +208,10 @@ bool SyncService::start(const QString& deviceName)
     } else {
         m_group = DeviceGroup::create(self);
     }
-    persistGroup();
+    if (!m_store.saveGroup(m_group)) {
+        m_startError = StartError::Storage;
+        return false;
+    }
     m_addresses = m_store.loadAddresses();
 
     m_server = new QTcpServer(this);
@@ -153,6 +220,7 @@ bool SyncService::start(const QString& deviceName)
         qWarning() << "DeviceSync: cannot listen for connections" << m_server->errorString();
         delete m_server;
         m_server = nullptr;
+        m_startError = StartError::Network;
         return false;
     }
     connect(m_server, &QTcpServer::newConnection, this, &SyncService::onNewConnection);
@@ -170,8 +238,16 @@ bool SyncService::start(const QString& deviceName)
     m_running = true;
     emit runningChanged(true);
     emit devicesChanged();
+    if (storageWasReset) {
+        emit storageReset();
+    }
     refresh();
     return true;
+}
+
+bool SyncService::isDiscoveryAvailable() const
+{
+    return m_discovery && m_discovery->isHealthy();
 }
 
 void SyncService::stop()
@@ -190,6 +266,7 @@ void SyncService::stop()
     m_receiveModeTimer.stop();
     m_groupBeaconTimer.stop();
     m_nearbyExpiryTimer.stop();
+    m_nearbyChangedTimer.stop();
     m_retryTimer.stop();
 
     const auto sessions = m_sessions.keys();
@@ -251,47 +328,25 @@ QString SyncService::selfFingerprint() const
     return m_store.deviceId().isEmpty() ? QString() : Crypto::shortFingerprint(m_store.keyPair().publicKey);
 }
 
-void SyncService::persistGroup()
+bool SyncService::persistGroup()
 {
-    m_store.saveGroup(m_group);
-}
-
-bool SyncService::consumeRate(const QString& key, int maxEvents, qint64 windowMs)
-{
-    const qint64 now = m_clock.elapsed();
-    if (!m_rateBuckets.contains(key) && m_rateBuckets.size() >= kMaxRateBuckets) {
-        // Bound memory by forgetting only hosts whose history has expired.
-        // Never forget a live bucket: that would let a flood of new keys
-        // reset another host's limit.
-        for (auto it = m_rateBuckets.begin(); it != m_rateBuckets.end();) {
-            const bool expired = it->isEmpty() || now - it->last() > kMaxRateWindowMs;
-            it = expired ? m_rateBuckets.erase(it) : std::next(it);
-        }
-        if (m_rateBuckets.size() >= kMaxRateBuckets) {
-            return false;
-        }
+    if (m_store.saveGroup(m_group)) {
+        return true;
     }
-    QList<qint64>& events = m_rateBuckets[key];
-    events.erase(std::remove_if(events.begin(), events.end(),
-                                [&](qint64 t) { return now - t > windowMs; }),
-                 events.end());
-    if (events.size() >= maxEvents) {
-        return false;
-    }
-    events.append(now);
-    return true;
+    qCritical() << "DeviceSync: could not save the device group; changes will be lost on restart";
+    emit storageFailed();
+    return false;
 }
 
 bool SyncService::allowProbeReply(const QHostAddress& from, quint16 port)
 {
     Q_UNUSED(port)  // the source port is the sender's choice; limit per host
-    return consumeRate(QStringLiteral("probe:%1").arg(from.toString()), kMaxProbeRepliesPerWindow, kProbeWindowMs);
+    return m_probeLimiter.consume(from.toString(), m_clock.elapsed());
 }
 
 bool SyncService::allowConnection(const QHostAddress& from)
 {
-    return consumeRate(QStringLiteral("tcp:%1").arg(from.toString()), kMaxConnectionsPerWindow,
-                       kConnectionWindowMs);
+    return m_connectionLimiter.consume(from.toString(), m_clock.elapsed());
 }
 
 // ---------------------------------------------------------------------------
@@ -401,8 +456,86 @@ void SyncService::onSessionEstablished(SyncSession* session)
     case SessionMode::Send:
         if (session->isInitiator()) {
             startNextOutgoing(session);
+        } else {
+            onStrangerEstablished(session, *state);
         }
         break;
+    }
+}
+
+int SyncService::strangerSessionCount() const
+{
+    int count = 0;
+    for (auto it = m_sessions.constBegin(); it != m_sessions.constEnd(); ++it) {
+        const SyncSession* session = it.key();
+        if (session->mode() == SessionMode::Send && !session->isInitiator() && session->isEstablished()
+            && !session->isFinished()) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+void SyncService::onStrangerEstablished(SyncSession* session, SessionState& state)
+{
+    // A finished handshake proves only that the sender owns a key, not that
+    // we want it: bound how many such connections exist and how long they
+    // may sit without moving a transfer forward.
+    if (!isReceiving() || strangerSessionCount() > kMaxStrangerSessions) {
+        session->close();
+        return;
+    }
+    auto* timer = new QTimer(session);
+    timer->setInterval(kStrangerIdleMs);
+    connect(timer, &QTimer::timeout, this, [this, session] {
+        SessionState* current = stateFor(session);
+        if (!current) {
+            return;
+        }
+        // Waiting for the user to answer is progress the sender cannot make.
+        const bool awaitingUser = current->incoming && !current->incoming->accepted;
+        const qint64 progress = current->incoming ? current->incoming->data.size() : -1;
+        if (!awaitingUser && (!current->incoming || progress == current->strangerProgress)) {
+            session->close();
+            return;
+        }
+        current->strangerProgress = progress;
+    });
+    timer->start();
+    state.strangerTimer = timer;
+}
+
+void SyncService::closeStrangerSessions(bool keepAccepted)
+{
+    QList<SyncSession*> toClose;
+    for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
+        SyncSession* session = it.key();
+        if (session->mode() != SessionMode::Send || session->isInitiator() || session->isFinished()) {
+            continue;
+        }
+        if (keepAccepted && (*it)->incoming && (*it)->incoming->accepted) {
+            continue;  // the user already said yes; let it finish
+        }
+        toClose.append(session);
+    }
+    for (SyncSession* session : toClose) {
+        session->close();
+    }
+}
+
+void SyncService::closePairingResponders()
+{
+    // A session's handshake proved the code of the window it started in.
+    // Once that window ends it must not adopt a group in a later window.
+    QList<SyncSession*> toClose;
+    for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
+        SyncSession* session = it.key();
+        if (session->mode() == SessionMode::Pairing && !session->isInitiator() && !session->isFinished()) {
+            toClose.append(session);
+        }
+    }
+    for (SyncSession* session : toClose) {
+        session->close();
     }
 }
 
@@ -443,8 +576,21 @@ void SyncService::onSessionFinished(SyncSession* session, SessionFailure failure
         return;
     }
     const bool wasEstablished = session->isEstablished();
+    if (failure != SessionFailure::None && failure != SessionFailure::Closed) {
+        const QString what = describeFailure(failure);
+        if (failure == SessionFailure::Handshake || failure == SessionFailure::Protocol
+            || failure == SessionFailure::WrongCode) {
+            qWarning() << "DeviceSync: session with" << session->peerAddress().toString() << "ended:" << what;
+        } else {
+            qDebug() << "DeviceSync: session with" << session->peerAddress().toString() << "ended:" << what;
+        }
+    }
     if (!state->outgoing.isEmpty()) {
-        failOutgoing(*state, wasEstablished ? SendError::Failed : SendError::ConnectionFailed);
+        failOutgoing(*state, sessionFailureToSendError(failure, wasEstablished));
+    }
+    if (state->incoming && state->incoming->accepted) {
+        // The sender went away part way through a picture we agreed to take.
+        emit receiveFailed(state->incoming->senderName);
     }
     if (m_pendingPromptSession == session && !m_pendingPromptId.isEmpty()) {
         const QString id = m_pendingPromptId;
@@ -637,7 +783,6 @@ void SyncService::handleRoster(SyncSession* session, const QCborMap& body)
     if (!incoming || !m_group.merge(*incoming)) {
         return;
     }
-    persistGroup();
     const QByteArray selfId = m_store.deviceId();
     if (!m_group.isActiveMember(selfId)) {
         // Another of my devices removed this one.
@@ -645,8 +790,9 @@ void SyncService::handleRoster(SyncSession* session, const QCborMap& body)
         emit removedFromGroup();
         return;
     }
-    broadcastRoster(session);
-    // Drop connections to devices that are no longer members.
+    persistGroup();
+    // Drop connections to devices that are no longer members before passing
+    // the roster on: it may carry a discovery key they must not learn.
     QList<SyncSession*> stale;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         if (it.key()->mode() == SessionMode::Member && !(*it)->deviceId.isEmpty()
@@ -654,9 +800,10 @@ void SyncService::handleRoster(SyncSession* session, const QCborMap& body)
             stale.append(it.key());
         }
     }
-    for (SyncSession* session : stale) {
-        session->close();
+    for (SyncSession* staleSession : stale) {
+        staleSession->close();
     }
+    broadcastRoster(session);
     emit devicesChanged();
 }
 
@@ -667,7 +814,8 @@ void SyncService::broadcastRoster(SyncSession* except)
     body[kHelloPort] = tcpPort();
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
         SyncSession* session = it.key();
-        if (session != except && session->isEstablished() && session->mode() == SessionMode::Member) {
+        if (session != except && session->isEstablished() && session->mode() == SessionMode::Member
+            && m_group.isActiveMember((*it)->deviceId)) {
             session->send(MessageType::Roster, body);
         }
     }
@@ -684,7 +832,8 @@ void SyncService::leaveGroup()
     // Start over as a new device: the group remembers the old identity as
     // removed for good, so pairing again must not reuse it.
     if (!m_store.renewIdentity()) {
-        qWarning() << "DeviceSync: could not save a new identity";
+        qCritical() << "DeviceSync: could not save a new identity";
+        emit storageFailed();
     }
     m_group = DeviceGroup::create(*selfRecord());
     persistGroup();
@@ -707,11 +856,18 @@ bool SyncService::removeDevice(const QByteArray& deviceId)
     }
     m_group.remove(deviceId);
     persistGroup();
-    // The removed device hears about it too, so it can reset itself.
-    broadcastRoster();
+    // The removed device hears about it too, so it can reset itself, but
+    // from a roster that still carries the discovery key it already knew.
     if (SyncSession* session = memberSession(deviceId)) {
+        if (session->isEstablished()) {
+            QCborMap notice;
+            notice[kHelloGroup] = m_group.removalNotice().toCbor();
+            notice[kHelloPort] = tcpPort();
+            session->send(MessageType::Roster, notice);
+        }
         session->close();
     }
+    broadcastRoster();
     m_addresses.remove(deviceId);
     m_store.saveAddresses(m_addresses);
     emit devicesChanged();
@@ -855,13 +1011,25 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
         }
         const QString id = QString::fromLatin1(Crypto::fromKey(beacon->publicKey).toHex());
         const bool known = m_nearby.contains(id);
+        if (!known) {
+            // Anyone can announce any number of keys: bound the list overall
+            // and per sending host.
+            if (m_nearby.size() >= kMaxNearbyReceivers) {
+                return;
+            }
+            const auto fromHost = std::count_if(m_nearby.cbegin(), m_nearby.cend(),
+                                                [&](const NearbyEntry& e) { return e.receiver.address == from; });
+            if (fromHost >= kMaxNearbyReceiversPerHost) {
+                return;
+            }
+        }
         NearbyEntry& entry = m_nearby[id];
         const bool changed = !known || entry.receiver.name != beacon->name || entry.receiver.address != from
             || entry.receiver.port != beacon->port;
         entry.receiver = {id, beacon->name, Crypto::shortFingerprint(beacon->publicKey), from, beacon->port};
         entry.lastSeenMs = m_clock.elapsed();
         if (changed) {
-            emit nearbyReceiversChanged();
+            noteNearbyChanged();
         }
         return;
     }
@@ -870,12 +1038,14 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
         if (!beacon || !m_adding || (m_joining && beacon->sessionId == m_joining->sessionId)) {
             return;
         }
-        // Anyone can send beacons; a few real devices wait to pair at once.
+        // Anyone can send beacons. Take one per host, so another machine
+        // cannot crowd out the real device by announcing many sessions.
         if (m_adding->candidates.size() >= kMaxPairingCandidates) {
             return;
         }
-        for (const PairingBeacon& known : m_adding->candidates) {
-            if (known.sessionId == beacon->sessionId) {
+        for (int i = 0; i < m_adding->candidates.size(); ++i) {
+            if (m_adding->candidates[i].sessionId == beacon->sessionId
+                || m_adding->candidateAddresses[i].first == from) {
                 return;
             }
         }
@@ -915,7 +1085,15 @@ void SyncService::expireNearby()
         }
     }
     if (changed) {
-        emit nearbyReceiversChanged();
+        noteNearbyChanged();
+    }
+}
+
+void SyncService::noteNearbyChanged()
+{
+    // A burst of announcements must not rebuild open menus once per datagram.
+    if (!m_nearbyChangedTimer.isActive()) {
+        m_nearbyChangedTimer.start();
     }
 }
 
@@ -952,9 +1130,10 @@ std::optional<QString> SyncService::startJoining(PairingError* error)
         setError(PairingError::AlreadyGrouped);
         return std::nullopt;
     }
+    closePairingResponders();
     JoiningState joining;
     joining.code = CPacePairing::generateCode();
-    joining.sessionId = Crypto::randomBytes(16);
+    joining.sessionId = Crypto::randomBytes(kPairingSessionIdSize);
     joining.expiresAt = QDateTime::currentDateTimeUtc().addSecs(kPairingCodeValiditySeconds);
     m_joining = joining;
     m_pairingBeaconTimer.start(kPairingBeaconIntervalMs);
@@ -971,6 +1150,7 @@ void SyncService::cancelJoining()
     }
     m_joining.reset();
     m_pairingBeaconTimer.stop();
+    closePairingResponders();
     emit pairingStateChanged();
 }
 
@@ -1019,7 +1199,8 @@ void SyncService::tryNextPairingCandidate()
     }
     if (m_adding->nextCandidate >= m_adding->candidates.size()) {
         if (m_adding->candidates.isEmpty()) {
-            finishAdding(false, {}, PairingError::NotFound);
+            // Nothing heard: blame our own network access when we know it failed.
+            finishAdding(false, {}, isDiscoveryAvailable() ? PairingError::NotFound : PairingError::NetworkUnavailable);
         } else {
             finishAdding(false, {}, m_adding->sawWrongCode ? PairingError::WrongCode : PairingError::Failed);
         }
@@ -1055,6 +1236,12 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             // take over an existing member's identity.
             if (const auto known = m_group.device(record->deviceId);
                 known && (known->publicKey != record->publicKey || known->removed)) {
+                session->send(MessageType::PairFailed);
+                session->close();
+                return;
+            }
+            // Nor may a removed device's key come back under a new id.
+            if (m_group.keyBelongsToOtherDevice(record->publicKey, record->deviceId)) {
                 session->send(MessageType::PairFailed);
                 session->close();
                 return;
@@ -1101,8 +1288,16 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             finishJoining(false, {}, PairingError::Failed);
             return;
         }
+        // Save before confirming: the adder adds us only once we say PairDone,
+        // so a pairing this device cannot keep must not complete.
+        if (!m_store.saveGroup(*group)) {
+            qCritical() << "DeviceSync: could not save the group from pairing";
+            session->send(MessageType::PairFailed);
+            session->close();
+            finishJoining(false, {}, PairingError::StorageFailed);
+            return;
+        }
         m_group = *group;
-        persistGroup();
         const qint64 port = body.value(kPairPort).toInteger();
         if (port > 0 && port <= 65535) {
             rememberAddress(adderId, session->peerAddress(), quint16(port));
@@ -1134,6 +1329,7 @@ void SyncService::finishJoining(bool success, const QString& name, PairingError 
     }
     m_joining.reset();
     m_pairingBeaconTimer.stop();
+    closePairingResponders();
     emit pairingFinished(success, name, error);
     emit pairingStateChanged();
 }
@@ -1149,6 +1345,10 @@ void SyncService::setReceiveMode(int minutes)
         m_receiveUntil = {};
         m_receiverBeaconTimer.stop();
         m_receiveModeTimer.stop();
+        // Nearby senders have no reason to stay connected. When the time ran
+        // out (rather than the user turning it off) let pictures the user
+        // already accepted finish.
+        closeStrangerSessions(minutes < 0);
         if (wasReceiving) {
             emit receiveModeChanged();
         }
@@ -1164,7 +1364,7 @@ void SyncService::setReceiveModeSecondsForTesting(int seconds)
     }
     m_receiveUntil = QDateTime::currentDateTimeUtc().addSecs(seconds);
     m_receiverBeaconTimer.start(kReceiverBeaconIntervalMs);
-    m_receiveModeTimer.start(1000);
+    m_receiveModeTimer.start(kReceiveModeTickMs);
     sendReceiverBeacon();
     emit receiveModeChanged();
 }
@@ -1181,26 +1381,32 @@ int SyncService::receiveModeSecondsRemaining() const
 // Transfers
 // ---------------------------------------------------------------------------
 
-std::optional<SyncService::Outgoing> SyncService::prepareOutgoing(const QImage& image)
+SyncService::Prepared SyncService::prepareOutgoing(const QImage& image)
 {
-    if (image.isNull() || !ImageCodec::isAcceptableDimensions(image.size())) {
-        return std::nullopt;
+    if (image.isNull()) {
+        return {std::nullopt, SendError::EncodingFailed};
+    }
+    if (!ImageCodec::isAcceptableDimensions(image.size())) {
+        return {std::nullopt, SendError::TooLarge};
     }
     Outgoing outgoing;
     outgoing.png = ImageCodec::encodePng(image);
-    if (outgoing.png.isEmpty() || outgoing.png.size() > kMaxImageBytes) {
-        return std::nullopt;
+    if (outgoing.png.isEmpty()) {
+        return {std::nullopt, SendError::EncodingFailed};
+    }
+    if (outgoing.png.size() > kMaxImageBytes) {
+        return {std::nullopt, SendError::TooLarge};
     }
     outgoing.id = Crypto::randomBytes(kTransferIdSize);
     outgoing.thumbnail = ImageCodec::makeThumbnail(image);
     outgoing.size = image.size();
-    return outgoing;
+    return {std::move(outgoing), SendError::None};
 }
 
-void SyncService::prepareAsync(const QImage& image, std::function<void(std::optional<Outgoing>)> done)
+void SyncService::prepareAsync(const QImage& image, std::function<void(Prepared)> done)
 {
-    auto* watcher = new QFutureWatcher<std::optional<Outgoing>>(this);
-    connect(watcher, &QFutureWatcher<std::optional<Outgoing>>::finished, this, [watcher, done] {
+    auto* watcher = new QFutureWatcher<Prepared>(this);
+    connect(watcher, &QFutureWatcher<Prepared>::finished, this, [watcher, done] {
         done(watcher->result());
         watcher->deleteLater();
     });
@@ -1222,17 +1428,17 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
     if (targets.isEmpty()) {
         return 0;
     }
-    prepareAsync(image, [this, targets, names](std::optional<Outgoing> prepared) {
+    prepareAsync(image, [this, targets, names](Prepared prepared) {
         for (int i = 0; i < targets.size(); ++i) {
-            if (!prepared) {
-                emit sendFinished(names[i], false, SendError::TooLarge);
+            if (!prepared.outgoing) {
+                emit sendFinished(names[i], false, prepared.error);
                 continue;
             }
             if (!targets[i] || targets[i]->isFinished()) {
                 emit sendFinished(names[i], false, SendError::ConnectionFailed);
                 continue;
             }
-            Outgoing outgoing = *prepared;
+            Outgoing outgoing = *prepared.outgoing;
             outgoing.id = Crypto::randomBytes(kTransferIdSize);
             outgoing.targetName = names[i];
             enqueueOutgoing(targets[i], outgoing);
@@ -1255,9 +1461,9 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
     QPointer<SyncSession> session = SyncSession::connectTo(receiver.address, receiver.port, config, this);
     SessionState* state = attachSession(session);
     state->peerName = receiver.name;
-    prepareAsync(image, [this, session, name = receiver.name](std::optional<Outgoing> prepared) {
-        if (!prepared) {
-            emit sendFinished(name, false, SendError::TooLarge);
+    prepareAsync(image, [this, session, name = receiver.name](Prepared prepared) {
+        if (!prepared.outgoing) {
+            emit sendFinished(name, false, prepared.error);
             if (session) {
                 session->close();
             }
@@ -1267,8 +1473,8 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
             emit sendFinished(name, false, SendError::ConnectionFailed);
             return;
         }
-        prepared->targetName = name;
-        enqueueOutgoing(session, *prepared);
+        prepared.outgoing->targetName = name;
+        enqueueOutgoing(session, *prepared.outgoing);
     });
     return true;
 }
@@ -1467,8 +1673,7 @@ void SyncService::handleOffer(SyncSession* session, SessionState& state, const Q
         return;
     }
     if (!m_pendingPromptId.isEmpty()
-        || !consumeRate(QStringLiteral("send:%1").arg(session->peerAddress().toString()), kMaxSendRequestsPerWindow,
-                        kSendRequestWindowMs)) {
+        || !m_sendRequestLimiter.consume(session->peerAddress().toString(), m_clock.elapsed())) {
         reject(RejectReason::Busy);
         return;
     }
@@ -1485,7 +1690,7 @@ void SyncService::handleOffer(SyncSession* session, SessionState& state, const Q
     timer->setSingleShot(true);
     connect(timer, &QTimer::timeout, this, [this, requestId = incoming.requestId] {
         if (m_pendingPromptId == requestId) {
-            respondToIncoming(requestId, false);
+            respond(requestId, RejectReason::TimedOut);  // the sender hears "no answer", not "declined"
             emit incomingRequestClosed(requestId);
         }
     });
@@ -1503,6 +1708,11 @@ void SyncService::handleOffer(SyncSession* session, SessionState& state, const Q
 
 void SyncService::respondToIncoming(const QString& requestId, bool accept)
 {
+    respond(requestId, accept ? std::nullopt : std::optional<RejectReason>(RejectReason::Declined));
+}
+
+void SyncService::respond(const QString& requestId, std::optional<RejectReason> rejection)
+{
     if (requestId.isEmpty() || requestId != m_pendingPromptId) {
         return;
     }
@@ -1513,14 +1723,14 @@ void SyncService::respondToIncoming(const QString& requestId, bool accept)
     if (!state || !state->incoming || state->incoming->requestId != requestId) {
         return;
     }
-    if (accept) {
+    if (!rejection) {
         state->incoming->accepted = true;
         // Reserve only now: a stranger's offer alone must not claim memory.
         state->incoming->data.reserve(state->incoming->size);
         session->send(MessageType::Accept, idBody(state->incoming->id));
     } else {
         QCborMap map = idBody(state->incoming->id);
-        map[1] = int(RejectReason::Declined);
+        map[1] = int(*rejection);
         session->send(MessageType::Reject, map);
         state->incoming.reset();
         session->close();
@@ -1548,7 +1758,9 @@ void SyncService::handleDone(SyncSession* session, SessionState& state)
     };
 
     if (incoming.data.size() != incoming.size || ImageCodec::sha256(incoming.data) != incoming.sha256) {
+        qWarning() << "DeviceSync: a picture from" << incoming.senderName << "arrived damaged";
         ack(false);
+        emit receiveFailed(incoming.senderName);
         return;
     }
     auto* watcher = new QFutureWatcher<std::optional<QImage>>(this);
@@ -1557,8 +1769,13 @@ void SyncService::handleDone(SyncSession* session, SessionState& state)
                 const std::optional<QImage> image = watcher->result();
                 watcher->deleteLater();
                 ack(image.has_value());
-                if (!image || !m_running) {
+                if (!m_running) {
                     // Turned off while decoding: the user no longer wants pictures.
+                    return;
+                }
+                if (!image) {
+                    qWarning() << "DeviceSync: a picture from" << name << "could not be decoded";
+                    emit receiveFailed(name);
                     return;
                 }
                 ReceivedImage received;

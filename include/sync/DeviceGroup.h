@@ -20,8 +20,8 @@ struct DeviceRecord {
     QByteArray deviceId;        // kDeviceIdSize random bytes
     Key32 publicKey{};          // long-term X25519 identity
     QString name;
-    qint64 version = 0;         // Lamport-style; the higher version wins a merge
-    bool removed = false;       // tombstone, so a removal survives merging
+    qint64 version = 0;         // Lamport-style; orders updates to an active record
+    bool removed = false;       // tombstone: once removed, a device id stays removed
 
     QCborMap toCbor() const;
     static std::optional<DeviceRecord> fromCbor(const QCborMap& map);
@@ -29,7 +29,8 @@ struct DeviceRecord {
 
 // "My devices": one group per installation. Every member holds the full
 // roster and the shared discovery key; membership changes travel between
-// members and are merged with last-writer-wins per device.
+// members and are merged per device: a removal always wins and is final, and
+// between active records the higher version wins.
 class DeviceGroup
 {
 public:
@@ -51,10 +52,20 @@ public:
     // Add or update a member (e.g. after pairing or a rename).
     void upsert(DeviceRecord record);
     // Tombstone a member and rotate the discovery key so it stops seeing us.
+    // The removed device must never receive the rotated key: send it
+    // removalNotice() instead of the group itself.
     bool remove(const QByteArray& deviceId);
 
+    // The roster with the discovery key from before the latest rotation, for
+    // telling a just-removed device that it was removed.
+    DeviceGroup removalNotice() const;
+
+    // True if another device id (active or removed) already has this key.
+    bool keyBelongsToOtherDevice(const Key32& key, const QByteArray& deviceId) const;
+
     // Merge a roster received from another member. Returns true when anything
-    // changed. Rosters of different groups are never merged.
+    // changed. Rosters of different groups are never merged, a device id never
+    // changes its key, and a key never appears under a second device id.
     bool merge(const DeviceGroup& other);
 
     QCborMap toCbor() const;

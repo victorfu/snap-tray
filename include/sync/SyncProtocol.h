@@ -30,6 +30,7 @@ inline constexpr qint64 kMaxImageBytes = 64LL * 1024 * 1024;
 inline constexpr int kMaxThumbnailBytes = 48 * 1024;
 inline constexpr int kChunkSize = 60000;  // fits a Noise message with headroom
 inline constexpr int kPairingCodeValiditySeconds = 120;
+inline constexpr int kPairingSessionIdSize = 16;
 inline constexpr int kMaxPairingAttempts = 5;  // guesses per shown code, counted when answered
 inline constexpr int kMaxImageDimension = 20000;
 inline constexpr qint64 kMaxImagePixels = 200LL * 1000 * 1000;
@@ -119,7 +120,7 @@ enum class MessageType : std::uint8_t {
     Pong = 10,
     Cancel = 11,     // CBOR: id
 
-    PairConfirm = 20,   // raw confirmation tag (sent with the CPace share)
+    // 20 is unused: the CPace confirmation tags travel in handshake frames.
     PairIdentity = 21,  // CBOR: device record of the joining device
     PairGroup = 22,     // CBOR: full group state for the joining device
     PairDone = 23,
@@ -132,6 +133,7 @@ enum class RejectReason : int {
     TooLarge = 3,
     NotReceiving = 4,
     Invalid = 5,
+    TimedOut = 6,  // the user did not answer in time
 };
 
 struct Message {

@@ -9238,6 +9238,10 @@ It may be in use by another application.</source>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>192.168.1.20 のような IPv4 アドレスを入力してください。</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>再試行</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9574,6 +9578,54 @@ It may be in use by another application.</source>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>デバイス...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>画像を受信できませんでした</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>%1 からの画像が正しく届きませんでした。もう一度送ってもらってください。</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>デバイス同期を最初からやり直しました</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>保存されたペアリングを読み込めなかったため、このデバイスはペアリングが解除されました。デバイスをもう一度ペアリングしてください。</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>デバイス同期を保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>デバイスへの変更は SnapTray を再起動すると失われます。SnapTray が設定フォルダーに書き込めるか確認してください。</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>デバイス同期でデバイスを検索できません</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray がデバイスの鍵を読み込みまたは保存できませんでした。SnapTray が設定フォルダーに書き込めるか確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>画像を送信用に準備できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1 を確認できませんでした。リセットまたは再インストールした場合は、もう一度ペアリングしてください。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray がペアリングを保存できませんでした。SnapTray が設定フォルダーに書き込めるか確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray がローカルネットワークを使用できませんでした。ファイアウォールを確認し、macOS では「システム設定」&gt;「プライバシーとセキュリティ」&gt;「ローカルネットワーク」で SnapTray を許可してください。</translation>
     </message>
 </context>
 </TS>

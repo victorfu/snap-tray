@@ -8935,6 +8935,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>ป้อนที่อยู่ IPv4 เช่น 192.168.1.20</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>ลองอีกครั้ง</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9271,6 +9275,54 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>อุปกรณ์...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>ไม่ได้รับรูปภาพ</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>รูปภาพจาก %1 มาถึงไม่สมบูรณ์ ขอให้ส่งอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>ซิงค์อุปกรณ์เริ่มต้นใหม่แล้ว</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray อ่านการจับคู่ที่บันทึกไว้ไม่ได้ อุปกรณ์นี้จึงไม่ได้จับคู่อีกต่อไป จับคู่อุปกรณ์ของคุณอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>ซิงค์อุปกรณ์บันทึกไม่ได้</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>การเปลี่ยนแปลงอุปกรณ์ของคุณจะหายไปเมื่อ SnapTray เริ่มใหม่ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>ซิงค์อุปกรณ์ค้นหาอุปกรณ์ไม่ได้</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray อ่านหรือบันทึกกุญแจของอุปกรณ์ไม่ได้ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้ แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>ไม่สามารถเตรียมรูปภาพสำหรับส่งได้</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>ไม่สามารถยืนยัน %1 ได้ หากรีเซ็ตหรือติดตั้งใหม่ ให้จับคู่อีกครั้ง</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray บันทึกการจับคู่ไม่ได้ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้ แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray ใช้เครือข่ายเฉพาะที่ของคุณไม่ได้ ตรวจสอบไฟร์วอลล์ และบน macOS ให้อนุญาต SnapTray ที่การตั้งค่าระบบ &gt; ความเป็นส่วนตัวและความปลอดภัย &gt; เครือข่ายเฉพาะที่</translation>
     </message>
 </context>
 </TS>

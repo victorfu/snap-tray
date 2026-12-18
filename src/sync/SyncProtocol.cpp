@@ -135,7 +135,7 @@ std::optional<PairingBeacon> decodePairingBeacon(const Datagram& datagram)
     beacon.sessionId = map->value(0).toByteArray();
     beacon.name = sanitizeDeviceName(map->value(1).toString());
     const qint64 port = map->value(2).toInteger();
-    if (beacon.sessionId.size() != 16 || !validPort(port)) {
+    if (beacon.sessionId.size() != kPairingSessionIdSize || !validPort(port)) {
         return std::nullopt;
     }
     beacon.port = quint16(port);

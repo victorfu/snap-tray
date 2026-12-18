@@ -9238,6 +9238,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Nhập địa chỉ IPv4, ví dụ 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Thử lại</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9574,6 +9578,54 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Thiết bị...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Không nhận được hình ảnh</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Hình ảnh từ %1 không đến nguyên vẹn. Hãy nhờ họ gửi lại.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Đồng bộ thiết bị đã bắt đầu lại từ đầu</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray không thể đọc thông tin ghép nối đã lưu, nên thiết bị này không còn được ghép nối. Hãy ghép nối lại các thiết bị của bạn.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Đồng bộ thiết bị không thể lưu</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Các thay đổi về thiết bị của bạn sẽ bị mất khi SnapTray khởi động lại. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Đồng bộ thiết bị không thể tìm thiết bị</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray không thể đọc hoặc lưu khóa của thiết bị. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không, rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Không thể chuẩn bị hình ảnh để gửi.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Không thể xác minh %1. Nếu thiết bị đã được đặt lại hoặc cài đặt lại, hãy ghép nối lại.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray không thể lưu thông tin ghép nối. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không, rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray không thể dùng mạng cục bộ của bạn. Hãy kiểm tra tường lửa, và trên macOS hãy cho phép SnapTray trong Cài đặt hệ thống &gt; Quyền riêng tư &amp; Bảo mật &gt; Mạng cục bộ.</translation>
     </message>
 </context>
 </TS>

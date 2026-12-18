@@ -2163,6 +2163,18 @@ target_link_libraries(Sync_DeviceGroup PRIVATE snaptray_core Qt6::Test)
 add_test(NAME Sync_DeviceGroup COMMAND Sync_DeviceGroup)
 set_tests_properties(Sync_DeviceGroup PROPERTIES TIMEOUT 60 LABELS "unit")
 
+# Device sync: SyncStore and received file names
+add_executable(Sync_SyncStore Sync/tst_SyncStore.cpp)
+target_link_libraries(Sync_SyncStore PRIVATE snaptray_core Qt6::Test Qt6::Network)
+add_test(NAME Sync_SyncStore COMMAND Sync_SyncStore)
+set_tests_properties(Sync_SyncStore PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: RateLimiter
+add_executable(Sync_RateLimiter Sync/tst_RateLimiter.cpp)
+target_link_libraries(Sync_RateLimiter PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_RateLimiter COMMAND Sync_RateLimiter)
+set_tests_properties(Sync_RateLimiter PROPERTIES TIMEOUT 60 LABELS "unit")
+
 # Device sync: SyncProtocol
 add_executable(Sync_SyncProtocol Sync/tst_SyncProtocol.cpp)
 target_link_libraries(Sync_SyncProtocol PRIVATE snaptray_core Qt6::Test)

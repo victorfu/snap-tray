@@ -4455,6 +4455,9 @@ void PinWindow::initializeAnnotationComponents()
             dismissBeautifyPanelIfVisible();
             showSendToDeviceMenu();
         });
+    // The Send button follows the Device Sync switch while the pin is open.
+    connect(&SnapTray::DeviceSyncController::instance(), &SnapTray::DeviceSyncController::enabledChanged,
+        vm, &PinToolbarViewModel::refreshButtons);
     connect(vm, &PinToolbarViewModel::beautifyClicked,
         this, &PinWindow::showBeautifyPanel);
     connect(vm, &PinToolbarViewModel::copyClicked,

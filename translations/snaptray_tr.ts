@@ -9238,6 +9238,10 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>192.168.1.20 gibi bir IPv4 adresi girin.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Yeniden Dene</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9574,6 +9578,54 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Cihazlar...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Resim alınamadı</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>%1 kaynağından gelen resim bozuk ulaştı. Yeniden göndermesini isteyin.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Cihaz Eşitleme baştan başladı</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray kayıtlı eşleştirmeyi okuyamadı, bu nedenle bu cihaz artık eşleştirilmiş değil. Cihazlarınızı yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Cihaz Eşitleme kaydedemedi</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray yeniden başlatıldığında cihazlarınızdaki değişiklikler kaybolacak. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Cihaz Eşitleme cihaz arayamıyor</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray cihaz anahtarlarını okuyamadı veya kaydedemedi. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin, ardından tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Resim gönderime hazırlanamadı.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1 doğrulanamadı. Sıfırlandıysa veya yeniden yüklendiyse yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray eşleştirmeyi kaydedemedi. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin, ardından tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray yerel ağınızı kullanamadı. Güvenlik duvarınızı kontrol edin ve macOS'te Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Yerel Ağ bölümünde SnapTray'e izin verin.</translation>
     </message>
 </context>
 </TS>

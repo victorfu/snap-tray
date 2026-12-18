@@ -9248,6 +9248,10 @@ Jį gali naudoti kita programa.</translation>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Įveskite IPv4 adresą, pavyzdžiui, 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Bandyti dar kartą</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9588,6 +9592,54 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Įrenginiai...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Paveikslėlis negautas</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Paveikslėlis iš %1 atkeliavo sugadintas. Paprašykite atsiųsti jį dar kartą.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Įrenginių sinchronizavimas pradėtas iš naujo</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray nepavyko nuskaityti išsaugoto susiejimo, todėl šis įrenginys nebėra susietas. Susiekite įrenginius dar kartą.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Įrenginių sinchronizavimui nepavyko išsaugoti</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Įrenginių pakeitimai bus prarasti iš naujo paleidus SnapTray. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Įrenginių sinchronizavimas negali ieškoti įrenginių</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nepavyko nuskaityti arba išsaugoti įrenginio raktų. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Nepavyko paruošti paveikslėlio siuntimui.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Nepavyko patvirtinti %1. Jei įrenginys buvo atstatytas ar įdiegtas iš naujo, susiekite jį dar kartą.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nepavyko išsaugoti susiejimo. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray negali naudoti jūsų vietinio tinklo. Patikrinkite užkardą, o macOS sistemoje leiskite SnapTray skiltyje Sistemos nustatymai &gt; Privatumas ir sauga &gt; Vietinis tinklas.</translation>
     </message>
 </context>
 </TS>

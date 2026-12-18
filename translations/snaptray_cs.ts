@@ -9248,6 +9248,10 @@ Může být používána jinou aplikací.</translation>
         <source>Enter an IPv4 address, like 192.168.1.20.</source>
         <translation>Zadejte adresu IPv4, například 192.168.1.20.</translation>
     </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Zkusit znovu</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
@@ -9588,6 +9592,54 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/MainApplication.cpp" line="1271" />
         <source>Devices...</source>
         <translation>Zařízení...</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Obrázek nebyl přijat</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Obrázek od %1 nedorazil v pořádku. Požádejte o opětovné odeslání.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Synchronizace zařízení začala znovu</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray nemohl načíst uložené párování, takže toto zařízení už není spárované. Spárujte svá zařízení znovu.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Synchronizace zařízení nemohla uložit změny</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Změny vašich zařízení se po restartu SnapTray ztratí. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Synchronizace zařízení nemůže hledat zařízení</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nemohl načíst ani uložit klíče zařízení. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení, a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Obrázek se nepodařilo připravit k odeslání.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Zařízení %1 nelze ověřit. Pokud bylo resetováno nebo přeinstalováno, spárujte ho znovu.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nemohl uložit párování. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení, a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray nemůže používat vaši místní síť. Zkontrolujte firewall a v macOS povolte SnapTray v Nastavení systému &gt; Soukromí a zabezpečení &gt; Místní síť.</translation>
     </message>
 </context>
 </TS>
