@@ -44,6 +44,7 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Eraser, ToolbarGroup::Draw, 60);
     set(ToolId::Mosaic, ToolbarGroup::Draw, 70);
     // Finish group
+    set(ToolId::SendToDevice, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Pin, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Save, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Copy, ToolbarGroup::Finish, kNeverCollapse);

@@ -19,6 +19,9 @@
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "qml/QmlSettingsWindow.h"
+#include "qml/SettingsBackend.h"
+#include "settings/DeviceSyncSettingsManager.h"
+#include "sync/DeviceSyncController.h"
 #include "pinwindow/PinWindowPlacement.h"
 #include "ImageColorSpaceHelper.h"
 #include "cli/IPCProtocol.h"
@@ -184,6 +187,8 @@ MainApplication::~MainApplication()
 
     // Shutdown hotkey manager to unregister all hotkeys before destruction
     SnapTray::HotkeyManager::instance().shutdown();
+    SnapTray::DeviceSyncController::instance().shutdown();
+    SnapTray::SettingsBackend::registerDeviceSync(nullptr);
 
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     delete m_scrollCapture;
@@ -426,6 +431,12 @@ void MainApplication::initialize()
 
     // Create capture manager
     m_captureManager = new CaptureManager(m_pinWindowManager, this);
+
+    // Device Sync stays closed (no sockets) unless turned on in Settings.
+    auto& deviceSync = SnapTray::DeviceSyncController::instance();
+    deviceSync.setPinWindowManager(m_pinWindowManager);
+    SnapTray::SettingsBackend::registerDeviceSync(&deviceSync);
+    deviceSync.initialize();
 
     connect(m_captureManager, &CaptureManager::fullScreenCaptureFinished,
             this, &MainApplication::runDeferredCLICommands, Qt::QueuedConnection);
@@ -706,6 +717,11 @@ void MainApplication::initialize()
 
     m_historyAction = m_trayMenu->addAction(tr("Library"));
     connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
+
+    // Device Sync: filled when opened, since its state changes in the background.
+    m_deviceSyncMenu = m_trayMenu->addMenu(SnapTray::DeviceSyncController::tr("Device Sync"));
+    connect(m_deviceSyncMenu, &QMenu::aboutToShow, this, &MainApplication::populateDeviceSyncMenu);
+    populateDeviceSyncMenu();
 
     m_trayMenu->addSeparator();
 
@@ -1193,6 +1209,69 @@ void MainApplication::onSettings()
     settingsWindow->show();
 }
 
+void MainApplication::showDeviceSyncSettings()
+{
+    if (SnapTray::QmlSettingsWindow* settingsWindow = ensureSettingsWindow()) {
+        settingsWindow->showPage(QStringLiteral("devicesync"));
+    }
+}
+
+void MainApplication::populateDeviceSyncMenu()
+{
+    using SnapTray::DeviceSyncController;
+    auto& sync = DeviceSyncController::instance();
+    // clear() deletes only the actions; submenus from an earlier fill are
+    // children of the menu and must go too.
+    qDeleteAll(m_deviceSyncMenu->findChildren<QMenu*>(Qt::FindDirectChildrenOnly));
+    m_deviceSyncMenu->clear();
+
+    if (!sync.isRunning()) {
+        QAction* turnOn = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Turn On Device Sync..."));
+        connect(turnOn, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
+        return;
+    }
+
+    // Receive from others: Off or one of the preset durations.
+    QMenu* receiveMenu = m_deviceSyncMenu->addMenu(DeviceSyncController::tr("Receive from Others"));
+    auto* receiveGroup = new QActionGroup(receiveMenu);
+    receiveGroup->setExclusive(true);
+    const int remaining = sync.receiveSecondsRemaining();
+    auto addReceiveChoice = [&](const QString& text, int minutes, bool checked) {
+        QAction* choice = receiveMenu->addAction(text);
+        choice->setCheckable(true);
+        choice->setChecked(checked);
+        choice->setData(minutes);
+        receiveGroup->addAction(choice);
+        connect(choice, &QAction::triggered, this, [minutes] {
+            SnapTray::DeviceSyncController::instance().setReceiveMinutes(minutes);
+        });
+    };
+    addReceiveChoice(DeviceSyncController::tr("Off"), 0, remaining == 0);
+    for (int minutes : SnapTray::DeviceSyncSettingsManager::kReceiveMinuteChoices) {
+        addReceiveChoice(DeviceSyncController::tr("%n minute(s)", nullptr, minutes), minutes,
+                         sync.receiveMinutes() == minutes);
+    }
+    if (remaining > 0) {
+        QAction* status = receiveMenu->addAction(DeviceSyncController::tr("Receiving, %n minute(s) left", nullptr,
+                                                                          (remaining + 59) / 60));
+        status->setEnabled(false);
+    }
+
+    QAction* sendClipboard = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Send Clipboard to My Devices"));
+    sendClipboard->setEnabled(sync.hasOtherDevices());
+    connect(sendClipboard, &QAction::triggered, this, [] {
+        SnapTray::DeviceSyncController::instance().sendClipboardToOwnDevices();
+    });
+    QAction* copyLatest = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Copy Last Picture from My Devices"));
+    copyLatest->setEnabled(sync.hasLatestFromOwnDevice());
+    connect(copyLatest, &QAction::triggered, this, [] {
+        SnapTray::DeviceSyncController::instance().pasteLatestFromOwnDevice();
+    });
+    m_deviceSyncMenu->addSeparator();
+    QAction* settings = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Devices..."));
+    connect(settings, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
+}
+
 void MainApplication::onCheckForUpdates()
 {
     if (UpdateCoordinator::instance().isExternallyManaged()) {
@@ -1256,6 +1335,12 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
         break;
     case HotkeyAction::PinFromImage:
         onPinFromImage();
+        break;
+    case HotkeyAction::SendToDevice:
+        if (acceptSinglePress(action)) DeviceSyncController::instance().sendClipboardToOwnDevices();
+        break;
+    case HotkeyAction::PasteFromDevice:
+        if (acceptSinglePress(action)) DeviceSyncController::instance().pasteLatestFromOwnDevice();
         break;
     case HotkeyAction::HistoryWindow:
         onHistoryWindow();

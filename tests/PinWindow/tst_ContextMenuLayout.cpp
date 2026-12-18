@@ -76,11 +76,15 @@ void TestPinContextMenuLayout::testContextMenuGroups()
     const QList<QStringList> expected = {
         {"pinMenuArrange"},
         {"pinMenuShowToolbar", "pinMenuShowBorder", "pinMenuZoom", "pinMenuOpacity", "pinMenuImageProcessing"},
-        {"pinMenuCopy", "pinMenuSave", "pinMenuExport", "pinMenuWatermark", "pinMenuInfo", "pinMenuHistoryFolder"},
+        {"pinMenuCopy", "pinMenuSave", "pinMenuExport", "pinMenuSendToDevice", "pinMenuWatermark", "pinMenuInfo", "pinMenuHistoryFolder"},
         modes,
         {"pinMenuMoveToScreen", "pinMenuMerge", "pinMenuCloseAll"},
         {"pinMenuClose"}};
     QCOMPARE(groupsOf(window.m_contextMenu), expected);
+    // Device Sync is off by default, so there is nowhere to send to.
+    QAction* sendTo = findAction(window.m_contextMenu, QStringLiteral("pinMenuSendToDevice"));
+    QVERIFY(sendTo);
+    QVERIFY(!sendTo->isVisible());
 }
 
 void TestPinContextMenuLayout::testZoomAndOpacityResetItems()

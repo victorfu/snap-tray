@@ -1644,6 +1644,8 @@ void tst_MainApplicationTrayMenu::clearAllTestSettings()
     clearSetting(SnapTray::kSettingsKeyPauseResumeRecordingHotkey);
     clearSetting(SnapTray::kSettingsKeyShowRecordingControlsHotkey);
     clearSetting(SnapTray::kSettingsKeyDelayedRegionCaptureHotkey);
+    clearSetting(SnapTray::kSettingsKeySendToDeviceHotkey);
+    clearSetting(SnapTray::kSettingsKeyPasteFromDeviceHotkey);
 
     auto settings = SnapTray::getSettings();
     settings.remove(QString::fromLatin1(SnapTray::kSettingsKeyHotkeyRegistrationCounter));

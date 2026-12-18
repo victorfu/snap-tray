@@ -6,6 +6,8 @@
 #include "settings/RecordingSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
+#include "settings/DeviceSyncSettingsManager.h"
+#include "sync/DeviceSyncController.h"
 #include <QJSValue>
 #include <QQmlExpression>
 #include <QQuickView>
@@ -51,6 +53,7 @@ private slots:
     void taskPagesHoldTheFormerSettings();
     void libraryLimitSliderFollowsTheBackend();
     void settingsWindowOpensPagesByKey();
+    void deviceSyncPageFollowsRegistration();
     void sidebarArrowKeysCrossTheDivider();
     void sidebarPagesArePageTabsForScreenReaders();
     void settingsControlsHaveDistinctNames();
@@ -249,7 +252,7 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
     // The stack must show the selected page's loader, not just load it:
     // stackIndexForKey depends on the loaders following pageKeys.
     const QStringList allKeys = root->property("pageKeys").toStringList();
-    QCOMPARE(allKeys.size(), 9);
+    QCOMPARE(allKeys.size(), 10);
     const auto onlyVisible = [&loader, &allKeys](const QString& key) {
         for (const QString& other : allKeys) {
             if (loader(other)->property("visible").toBool() != (other == key))
@@ -291,6 +294,51 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
                                       Q_ARG(QVariant, QStringLiteral("ocr"))));
     QCOMPARE(opened.toBool(), backend.ocrSettingsVisible());
     QCOMPARE(loader(QStringLiteral("ocr"))->property("active").toBool(), backend.ocrSettingsVisible());
+}
+
+void tst_SettingsWindowFeatureGating::deviceSyncPageFollowsRegistration()
+{
+    // The page appears only when the app registers its controller, and it
+    // must load (and stay closed) while the feature is off.
+    QVERIFY(!SnapTray::DeviceSyncSettingsManager::instance().isEnabled());
+    QQmlEngine engine;
+    SnapTray::SettingsBackend::registerDeviceSync(nullptr);
+    {
+        SnapTray::SettingsBackend backend;
+        engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
+        std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+        QVariant opened;
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                          Q_ARG(QVariant, QStringLiteral("devicesync"))));
+        QVERIFY(!opened.toBool());
+    }
+
+    auto& controller = SnapTray::DeviceSyncController::instance();
+    SnapTray::SettingsBackend::registerDeviceSync(&controller);
+    const auto unregister = qScopeGuard([] { SnapTray::SettingsBackend::registerDeviceSync(nullptr); });
+    SnapTray::SettingsBackend backend;
+    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    QVariant opened;
+    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                      Q_ARG(QVariant, QStringLiteral("devicesync"))));
+    QVERIFY(opened.toBool());
+    QObject* loader = root->findChild<QObject*>(QStringLiteral("settingsPageLoader_devicesync"));
+    QVERIFY(loader);
+    QTRY_VERIFY(loader->property("item").value<QObject*>() != nullptr);
+    auto* page = loader->property("item").value<QObject*>();
+    QObject* toggle = page->findChild<QObject*>(QStringLiteral("deviceSyncEnabledToggle"));
+    QVERIFY(toggle);
+    QCOMPARE(toggle->property("checked").toBool(), false);
+    // Everything else waits until the feature runs.
+    QObject* addButton = page->findChild<QObject*>(QStringLiteral("deviceSyncAddButton"));
+    QVERIFY(addButton);
+    QVERIFY(!addButton->property("visible").toBool());
+    QVERIFY(!controller.isRunning());
 }
 
 namespace {

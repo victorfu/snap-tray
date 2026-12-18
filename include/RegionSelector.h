@@ -30,6 +30,7 @@
 #include "annotation/AnnotationHostAdapter.h"
 #include "history/HistoryStore.h"
 #include "capture/ScreenshotOrigin.h"
+#include "sync/DeviceSyncController.h"
 #include "tools/ToolId.h"
 #include "tools/ToolManager.h"
 #include "region/SelectionStateManager.h"
@@ -233,6 +234,8 @@ private:
         const QPoint &localPos,
         WindowDetector::QueryMode requestedMode) const;
     void copyToClipboard();
+    void showSendToDeviceMenu();
+    void sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target);
     void saveToFile();
     void finishSelection();
     void finalizePolylineForToolbarInteraction();

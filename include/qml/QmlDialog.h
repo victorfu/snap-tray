@@ -31,6 +31,9 @@ public:
     virtual void showCenteredOnScreen(QScreen* screen);
     virtual void close();
     void setModal(bool modal);
+    // Off: show without taking keyboard focus, for notices that appear on
+    // their own while the user may be typing elsewhere. Set before showing.
+    void setActivatesOnShow(bool activates) { m_activatesOnShow = activates; }
     bool prepare();
 
     static QPoint centeredTopLeftForBounds(const QRect& bounds, const QSize& viewSize);
@@ -58,6 +61,7 @@ private:
     QString m_contextPropertyName;
     QQuickView* m_view = nullptr;
     bool m_modal = false;
+    bool m_activatesOnShow = true;
     QString m_cursorSurfaceId;
     QString m_cursorOwnerId;
     // The screen a centered dialog stays centered on when its content grows

@@ -444,6 +444,9 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_toolbarViewModel, &RegionToolbarViewModel::qrCodeClicked,
         this, [this]() { handleToolbarClick(ToolId::QRCode); });
 
+    connect(m_toolbarViewModel, &RegionToolbarViewModel::sendToDeviceClicked,
+        this, &RegionSelector::showSendToDeviceMenu);
+
     connect(m_toolbarViewModel, &RegionToolbarViewModel::delayedCaptureClicked,
         this, [this]() {
             if (canDelayCapture())
@@ -4069,6 +4072,41 @@ void RegionSelector::copyToClipboard()
         PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
             clipboardImage, qApp, std::move(finishClipboardCopy));
     }
+}
+
+void RegionSelector::showSendToDeviceMenu()
+{
+    if (m_exportInProgress || !m_selectionManager->hasSelection()) {
+        return;
+    }
+    QPointer<RegionSelector> safeThis(this);
+    m_settingsHelper->showDropdown(QCursor::pos(), [safeThis](QMenu* menu) {
+        SnapTray::DeviceSyncController::instance().populateSendMenu(
+            menu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+                if (safeThis) {
+                    safeThis->sendSelectionToDevice(target);
+                }
+            });
+    });
+}
+
+void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target)
+{
+    if (m_exportInProgress) {
+        return;
+    }
+    const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
+        m_selectionManager->selectionRect(), effectiveCornerRadius());
+    if (!prepared.isValid()) {
+        if (m_selectionToast) {
+            m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
+                tr("Failed to process selected region"), m_selectionManager->selectionRect());
+        }
+        return;
+    }
+    recordCaptureSession(prepared.image);
+    SnapTray::DeviceSyncController::instance().send(target, prepared.image);
+    close();
 }
 
 void RegionSelector::saveToFile()

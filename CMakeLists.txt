@@ -568,6 +568,7 @@ add_library(snaptray_platform STATIC
     src/platform/ClipboardImageFile.cpp
     src/platform/ClipboardImageCopy.cpp
     src/platform/ClipboardRequestOrder.cpp
+    src/platform/SecretProtection.cpp
     # Scroll area detection and scroll injection (#265)
     src/scrollcapture/ScrollCaptureCommon.cpp
     $<$<NOT:$<PLATFORM_ID:Darwin,Windows>>:
@@ -775,6 +776,7 @@ elseif(WIN32)
             ole32
             propsys
             version
+            crypt32
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(X11 REQUIRED)
@@ -857,6 +859,9 @@ target_compile_definitions(snaptray_cli PRIVATE
 add_library(snaptray_ui STATIC
     include/capture/PostCaptureCard.h
     src/capture/PostCaptureCard.cpp
+    # Device sync UI bridge
+    include/sync/DeviceSyncController.h
+    src/sync/DeviceSyncController.cpp
     # Rendering
     src/GlassRenderer.cpp
     src/GlassPanelCSS.cpp
@@ -1157,6 +1162,7 @@ set_source_files_properties(src/qml/settings/SettingsWindow.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/settings/SettingsSidebar.qml PROPERTIES QT_RESOURCE_ALIAS settings/SettingsSidebar.qml)
 set_source_files_properties(src/qml/settings/GeneralSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/GeneralSettings.qml)
 set_source_files_properties(src/qml/settings/HotkeySettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/HotkeySettings.qml)
+set_source_files_properties(src/qml/settings/DeviceSyncSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/DeviceSyncSettings.qml)
 set_source_files_properties(src/qml/settings/CaptureSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/CaptureSettings.qml)
 set_source_files_properties(src/qml/settings/PinWindowSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/PinWindowSettings.qml)
 set_source_files_properties(src/qml/settings/OCRSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/OCRSettings.qml)
@@ -1174,6 +1180,7 @@ set_source_files_properties(src/qml/dialogs/UpdateDialog.qml PROPERTIES QT_RESOU
 set_source_files_properties(src/qml/dialogs/QRCodeResultDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/QRCodeResultDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinLayoutDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinLayoutDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinCloseDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinCloseDialog.qml)
+set_source_files_properties(src/qml/dialogs/DeviceSyncCard.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/DeviceSyncCard.qml)
 set_source_files_properties(src/qml/dialogs/ImageExportDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ImageExportDialog.qml)
 set_source_files_properties(src/qml/recording/RecordingPrompterView.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPrompterView.qml)
 set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ScreenPickerDialog.qml)
@@ -1262,6 +1269,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/SettingsSidebar.qml
         src/qml/settings/GeneralSettings.qml
         src/qml/settings/HotkeySettings.qml
+        src/qml/settings/DeviceSyncSettings.qml
         src/qml/settings/CaptureSettings.qml
         src/qml/settings/PinWindowSettings.qml
         src/qml/settings/OCRSettings.qml
@@ -1288,6 +1296,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/dialogs/ScreenPickerDialog.qml
         src/qml/dialogs/PinLayoutDialog.qml
         src/qml/dialogs/PinCloseDialog.qml
+        src/qml/dialogs/DeviceSyncCard.qml
         src/qml/dialogs/ImageExportDialog.qml
         src/qml/dialogs/RecordingRecoveryDialog.qml
         src/qml/toolbar/FloatingToolbar.qml

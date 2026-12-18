@@ -26,6 +26,7 @@ signals:
     void redoClicked();
     void ocrClicked();
     void qrCodeClicked();
+    void sendToDeviceClicked();
     void beautifyClicked();
     void copyClicked();
     void saveClicked();

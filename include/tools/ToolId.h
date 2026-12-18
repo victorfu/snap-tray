@@ -49,6 +49,8 @@ enum class ToolId {
 
     DelayedCapture,
 
+    SendToDevice,       // Send the result to another device over the local network
+
     Count
 };
 

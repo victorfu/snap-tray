@@ -10,7 +10,8 @@ namespace {
 
 bool isExportActionTool(ToolId toolId)
 {
-    static constexpr std::array<ToolId, 3> kExportActionTools = {
+    static constexpr std::array<ToolId, 4> kExportActionTools = {
+        ToolId::SendToDevice,
         ToolId::Pin,
         ToolId::Save,
         ToolId::Copy,
