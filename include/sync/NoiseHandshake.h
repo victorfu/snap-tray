@@ -70,8 +70,9 @@ public:
         NoiseCipherState send;
         NoiseCipherState receive;
     };
-    // Valid once isFinished() is true.
-    TransportCiphers split() const;
+    // The transport ciphers, once: nothing before isFinished(), after a
+    // failure, or on a second call.
+    std::optional<TransportCiphers> split();
 
     static QByteArray protocolName(NoisePattern pattern);
 
@@ -98,6 +99,7 @@ private:
     NoiseCipherState m_cipher;
     std::size_t m_messageIndex = 0;
     bool m_failed = false;
+    bool m_split = false;
 };
 
 } // namespace SnapTray::Sync

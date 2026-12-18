@@ -9112,6 +9112,16 @@ Il est peut-être utilisé par une autre application.</translation>
         <translation>Hors ligne</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Quitter ? Cet appareil devra être jumelé à nouveau.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Supprimer ? Il devra être jumelé à nouveau.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Quitter</translation>

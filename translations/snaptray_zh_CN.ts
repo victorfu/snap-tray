@@ -9380,6 +9380,16 @@ It may be in use by another application.</source>
         <translation>离线</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>要离开吗？此设备需要重新配对。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>要移除吗？该设备需要重新配对。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>离开</translation>

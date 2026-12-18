@@ -103,6 +103,9 @@ private slots:
     void vaultKeyIsReadOnce();
     void vaultLockedLaterStillEncrypts();
     void damagedVaultKeyKeepsFiles();
+    void plainIdentityIsEncryptedOnceTheVaultReturns();
+    void failedRenewalKeepsTheIdentityInUse();
+    void groupWithoutItsIdentityIsSetAside();
     void fileSafeNames();
     void uniqueFilePathNeverReusesAName();
 };
@@ -475,6 +478,89 @@ void tst_SyncStore::uniqueFilePathNeverReusesAName()
     QVERIFY(!path.isEmpty());
     QVERIFY(!QFile::exists(path));
     QVERIFY(path.startsWith(QDir(dir.path()).filePath(base)));
+}
+
+void tst_SyncStore::plainIdentityIsEncryptedOnceTheVaultReturns()
+{
+    // Nothing but a load ever touches the identity file again, so the load
+    // itself has to move it out of the plain fallback form.
+    QTemporaryDir dir;
+    FakeVault vault;
+    vault.available = false;
+    QByteArray id;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+        id = store.deviceId();
+    }
+    const QString path = QDir(dir.path()).filePath(kIdentity);
+    QVERIFY(!readAll(path).startsWith("STV1"));
+    {
+        // Still no vault: the file stays readable and plain.
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+        QVERIFY(!readAll(path).startsWith("STV1"));
+    }
+    vault.available = true;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+        QCOMPARE(store.deviceId(), id);
+    }
+    QVERIFY(readAll(path).startsWith("STV1"));
+    SyncStore again(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(again.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(again.deviceId(), id);
+}
+
+void tst_SyncStore::failedRenewalKeepsTheIdentityInUse()
+{
+    // The identity in memory must always be the one on disk: a new one that
+    // cannot be saved is not used.
+    QTemporaryDir dir;
+    auto failing = std::make_shared<bool>(false);
+    SecretCodec codec = SecretCodec::plain();
+    codec.protect = [failing](const QByteArray& data) { return *failing ? QByteArray() : data; };
+    SyncStore store(dir.path(), codec);
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    const QByteArray id = store.deviceId();
+    const Key32 publicKey = store.keyPair().publicKey;
+    const QByteArray onDisk = readAll(QDir(dir.path()).filePath(kIdentity));
+
+    *failing = true;
+    QVERIFY(!store.renewIdentity());
+    QCOMPARE(store.deviceId(), id);
+    QCOMPARE(store.keyPair().publicKey, publicKey);
+    QCOMPARE(readAll(QDir(dir.path()).filePath(kIdentity)), onDisk);
+
+    *failing = false;
+    QVERIFY(store.renewIdentity());
+    QVERIFY(store.deviceId() != id);
+    SyncStore again(dir.path());
+    QCOMPARE(again.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(again.deviceId(), store.deviceId());
+}
+
+void tst_SyncStore::groupWithoutItsIdentityIsSetAside()
+{
+    // The identity file is gone (deleted, or left out of a restored backup)
+    // but the group is intact: it must be kept, and the user told.
+    QTemporaryDir dir;
+    {
+        SyncService service(serviceConfig(dir.path()));
+        QVERIFY(service.start(QStringLiteral("Desk")));
+    }
+    const QDir folder(dir.path());
+    const QByteArray group = readAll(folder.filePath(kGroup));
+    QVERIFY(!group.isEmpty());
+    QVERIFY(QFile::remove(folder.filePath(kIdentity)));
+
+    SyncService service(serviceConfig(dir.path()));
+    QSignalSpy reset(&service, &SyncService::storageReset);
+    QVERIFY(service.start(QStringLiteral("Desk")));
+    QCOMPARE(reset.size(), 1);
+    QCOMPARE(readAll(folder.filePath(kGroup + QStringLiteral(".unreadable"))), group);
+    QCOMPARE(service.devices().size(), 1);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncStore)

@@ -43,6 +43,11 @@ private slots:
     void previousKeysAreBounded();
     void rejectsMalformedCbor();
     void sanitizesNames();
+    void upsertKeepsTheRulesOfMerge();
+    void removalBeatsAConcurrentNewerEdit();
+    void equalVersionsConverge();
+    void rejectsImpossibleVersions();
+    void tombstoneNoticeCarriesOnlyTheRemoval();
 };
 
 void tst_DeviceGroup::createContainsSelf()
@@ -324,6 +329,144 @@ void tst_DeviceGroup::previousKeysAreBounded()
     const auto restored = DeviceGroup::fromCbor(group.toCbor());
     QVERIFY(restored.has_value());
     QCOMPARE(restored->previousDiscoveryKeys(), group.previousDiscoveryKeys());
+}
+
+void tst_DeviceGroup::upsertKeepsTheRulesOfMerge()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(self);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    QVERIFY(group.upsert(laptop));
+
+    // A device id keeps its key.
+    DeviceRecord otherKey = laptop;
+    otherKey.publicKey = KeyPair::generate().publicKey;
+    QVERIFY(!group.upsert(otherKey));
+    QCOMPARE(group.device(laptop.deviceId)->publicKey, laptop.publicKey);
+
+    // A key belongs to one device id.
+    DeviceRecord otherId = makeDevice("Copy");
+    otherId.publicKey = laptop.publicKey;
+    QVERIFY(!group.upsert(otherId));
+    QVERIFY(!group.device(otherId.deviceId).has_value());
+
+    // Removal is final, under the old id and under a new one.
+    QVERIFY(group.remove(laptop.deviceId));
+    QVERIFY(!group.upsert(laptop));
+    QVERIFY(!group.upsert(otherId));
+    QVERIFY(!group.isActiveMember(laptop.deviceId));
+    QCOMPARE(group.removedMembers().size(), 1);
+
+    // A rename of an active member still goes through.
+    DeviceRecord renamed = self;
+    renamed.name = QStringLiteral("Desk 2");
+    QVERIFY(group.upsert(renamed));
+    QCOMPARE(group.device(self.deviceId)->name, QStringLiteral("Desk 2"));
+}
+
+void tst_DeviceGroup::removalBeatsAConcurrentNewerEdit()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    a.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    DeviceGroup b = *DeviceGroup::fromCbor(a.toCbor());
+    b.setClockForTesting(fakeClock);
+
+    // A removes the laptop; later, without having heard, B renames it.
+    g_now += 1000;
+    QVERIFY(a.remove(laptop.deviceId));
+    g_now += 1000;
+    DeviceRecord renamed = laptop;
+    renamed.name = QStringLiteral("Renamed");
+    QVERIFY(b.upsert(renamed));
+    QVERIFY(b.upsert(renamed));  // twice, so its version is past the removal's whatever the clock says
+    QVERIFY(b.device(laptop.deviceId)->version > a.device(laptop.deviceId)->version);
+
+    // The removal wins in both directions, although its version is older.
+    QVERIFY(b.merge(a));
+    QVERIFY(!b.isActiveMember(laptop.deviceId));
+    a.merge(b);
+    QVERIFY(!a.isActiveMember(laptop.deviceId));
+}
+
+void tst_DeviceGroup::equalVersionsConverge()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    a.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    DeviceGroup b = *DeviceGroup::fromCbor(a.toCbor());
+    b.setClockForTesting(fakeClock);
+
+    // Both rename the laptop in the same millisecond.
+    g_now += 1000;
+    DeviceRecord first = laptop;
+    first.name = QStringLiteral("Alpha");
+    DeviceRecord second = laptop;
+    second.name = QStringLiteral("Beta");
+    QVERIFY(a.upsert(first));
+    QVERIFY(b.upsert(second));
+    QCOMPARE(a.device(laptop.deviceId)->version, b.device(laptop.deviceId)->version);
+
+    a.merge(b);
+    b.merge(a);
+    QCOMPARE(a.device(laptop.deviceId)->name, b.device(laptop.deviceId)->name);
+}
+
+void tst_DeviceGroup::rejectsImpossibleVersions()
+{
+    const DeviceGroup group = DeviceGroup::create(makeDevice("Desk"));
+    // A discovery key version only counts rotations: a huge one would stop
+    // every later rotation from being adopted.
+    for (const qint64 version : {qint64(-1), std::numeric_limits<qint64>::max()}) {
+        QCborMap map = group.toCbor();
+        map[2] = version;
+        QVERIFY(!DeviceGroup::fromCbor(map).has_value());
+    }
+    QCborMap intact = group.toCbor();
+    QCOMPARE(intact.value(2).toInteger(), qint64(1));
+    QVERIFY(DeviceGroup::fromCbor(intact).has_value());
+
+    DeviceRecord record = makeDevice("Laptop");
+    record.version = -5;
+    QVERIFY(!DeviceRecord::fromCbor(record.toCbor()).has_value());
+}
+
+void tst_DeviceGroup::tombstoneNoticeCarriesOnlyTheRemoval()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(self);
+    group.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    const DeviceRecord tablet = makeDevice("Tablet");
+    group.upsert(laptop);
+    group.upsert(tablet);
+    // What the laptop still holds from before it was removed.
+    DeviceGroup laptopCopy = *DeviceGroup::fromCbor(group.toCbor());
+    const Key32 keyLaptopKnows = laptopCopy.discoveryKey();
+
+    g_now += 1000;
+    QVERIFY(group.remove(laptop.deviceId));
+    g_now += 1000;
+    QVERIFY(group.remove(tablet.deviceId));  // a second rotation the laptop never saw
+
+    const auto notice = DeviceGroup::fromCbor(group.tombstoneNotice(laptop.deviceId).toCbor());
+    QVERIFY(notice.has_value());
+    // Nothing about the other devices, and none of the group's keys.
+    QVERIFY(!notice->device(self.deviceId).has_value());
+    QVERIFY(!notice->device(tablet.deviceId).has_value());
+    QVERIFY(notice->discoveryKey() != group.discoveryKey());
+    QVERIFY(!group.previousDiscoveryKeys().contains(notice->discoveryKey()));
+    QVERIFY(notice->previousDiscoveryKeys().isEmpty());
+
+    // The laptop learns that it was removed, and keeps the key it had.
+    QVERIFY(laptopCopy.merge(*notice));
+    QVERIFY(!laptopCopy.isActiveMember(laptop.deviceId));
+    QCOMPARE(laptopCopy.discoveryKey(), keyLaptopKnows);
+
+    // There is no notice for a device that is still a member.
+    QVERIFY(!group.tombstoneNotice(self.deviceId).device(self.deviceId).has_value());
 }
 
 QTEST_GUILESS_MAIN(tst_DeviceGroup)

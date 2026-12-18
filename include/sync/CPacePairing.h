@@ -42,14 +42,19 @@ public:
     bool receivePeerShare(QByteArrayView peerShare);
 
     // Explicit key confirmation: send ours, verify theirs. A mismatch means the
-    // codes differed (or someone guessed and lost).
+    // codes differed (or someone guessed and lost). Only the first tag is
+    // ever compared; after that the answer stays false.
     QByteArray confirmationTag() const;
-    bool verifyPeerConfirmation(QByteArrayView tag) const;
+    bool verifyPeerConfirmation(QByteArrayView tag);
 
-    // Ciphers for the identity exchange that follows a confirmed run.
-    NoiseHandshake::TransportCiphers ciphers() const;
+    // Ciphers for the identity exchange that follows a confirmed run; none
+    // until the peer's tag has been verified.
+    std::optional<NoiseHandshake::TransportCiphers> ciphers() const;
 
-    bool isEstablished() const { return !m_sessionKey.isEmpty(); }
+    // A share was received and a session key derived (not yet confirmed).
+    bool hasSessionKey() const { return !m_sessionKey.isEmpty(); }
+    // The peer proved it knows the code.
+    bool isConfirmed() const { return m_confirmation == Confirmation::Confirmed; }
     QByteArray sessionKeyForTesting() const { return m_sessionKey; }
 
     static QByteArray generateCode();      // six random decimal digits
@@ -66,6 +71,8 @@ private:
     Key32 m_share{};
     QByteArray m_peerShare;
     QByteArray m_sessionKey;
+    enum class Confirmation { Pending, Confirmed, Failed };
+    Confirmation m_confirmation = Confirmation::Pending;
 };
 
 } // namespace SnapTray::Sync

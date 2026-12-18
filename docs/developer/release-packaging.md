@@ -240,7 +240,7 @@ set QT_PATH=C:\Qt\6.12.0\msvc2022_64
 Device Sync listens on TCP and UDP port 53380 (`Sync::kDefaultPort`; TCP falls back to a random port if it is busy), only while the user has turned it on. Packaging grants it local-network access on each platform:
 
 - **macOS**: `cmake/Info.plist.in` declares `NSLocalNetworkUsageDescription`, and `packaging/macos/verify-app-permissions.sh` fails the build if the packaged `Info.plist` lacks it. Without it, macOS refuses multicast and local unicast silently. The app then shows a "cannot look for devices" warning, and pairing reports the network instead of the other device.
-- **Windows (NSIS)**: `installer.nsi` replaces an inbound allow rule named `SnapTray Device Sync`, limited to the **private** profile, on install, and deletes it on uninstall.
+- **Windows (NSIS)**: `installer.nsi` replaces an inbound allow rule named `SnapTray Device Sync`, limited to the **private** profile, on install, and deletes it on uninstall. The rule allows the program, not a single port.
 - **Windows (MSIX)**: `AppxManifest.xml.in` declares the `privateNetworkClientServer` capability and `desktop2` firewall rules (TCP and UDP, private profile).
 - **Linux AppImage**: nothing is installed. Users with a host firewall must allow the port themselves.
 

@@ -80,7 +80,9 @@ QString DeviceSyncSettingsManager::receivedFolder() const
 void DeviceSyncSettingsManager::setReceivedFolder(const QString& folder)
 {
     auto settings = getSettings();
-    if (folder.isEmpty() || folder == defaultReceivedFolder()) {
+    // Pictures from other people are written here: only a full path, never
+    // one that depends on where SnapTray happened to be started.
+    if (folder.isEmpty() || folder == defaultReceivedFolder() || QDir::isRelativePath(folder)) {
         settings.remove(kSettingsKeyReceivedFolder);
     } else {
         settings.setValue(kSettingsKeyReceivedFolder, folder);

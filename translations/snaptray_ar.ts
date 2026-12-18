@@ -9128,6 +9128,16 @@ It may be in use by another application.</source>
         <translation>غير متصل</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>مغادرة؟ سيحتاج هذا الجهاز إلى الاقتران من جديد.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>إزالة؟ سيحتاج إلى الاقتران من جديد.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>مغادرة</translation>

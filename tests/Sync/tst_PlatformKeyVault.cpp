@@ -38,6 +38,8 @@ void tst_PlatformKeyVault::storeLoadRemove()
     QCOMPARE(key, stored);
     // A second store (another instance racing) keeps the first key.
     QCOMPARE(storePlatformKey(account, Sync::Crypto::randomBytes(32)), Status::Ok);
+    QCOMPARE(loadPlatformKey(account, &key), Status::Ok);
+    QCOMPARE(key, stored);
 
     QVERIFY(removePlatformKey(account));
     QCOMPARE(loadPlatformKey(account, &key), Status::NotFound);

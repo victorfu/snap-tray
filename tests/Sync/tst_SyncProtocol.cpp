@@ -1,5 +1,8 @@
 #include "sync/DeviceGroup.h"
+#include "sync/SyncDiscovery.h"
 #include "sync/SyncProtocol.h"
+
+#include <QNetworkAddressEntry>
 
 #include <QtTest>
 
@@ -19,6 +22,8 @@ private slots:
     void preambleRoundTrip();
     void frameReaderHandlesSplitAndCoalescedInput();
     void messageRoundTrip();
+    void oversizedPayloadIsNotFramed();
+    void subnetHosts();
 };
 
 void tst_SyncProtocol::groupBeaconRoundTrip()
@@ -123,6 +128,51 @@ void tst_SyncProtocol::messageRoundTrip()
     const auto chunk = decodeMessage(encodeRawMessage(MessageType::Chunk, "raw"));
     QCOMPARE(chunk->body, QByteArray("raw"));
     QVERIFY(!decodeMessage("").has_value());
+}
+
+void tst_SyncProtocol::oversizedPayloadIsNotFramed()
+{
+    // The length is 16 bits: a longer payload would be written with a wrapped
+    // length and the reader would lose its place in the stream.
+    QCOMPARE(frame(QByteArray(kMaxFramePayload, 'x')).size(), kMaxFramePayload + 2);
+    QTest::ignoreMessage(QtCriticalMsg, QRegularExpression(QStringLiteral("refusing to frame")));
+    QVERIFY(frame(QByteArray(kMaxFramePayload + 1, 'x')).isEmpty());
+}
+
+void tst_SyncProtocol::subnetHosts()
+{
+    const auto entry = [](const char* ip, int prefix) {
+        QNetworkAddressEntry e;
+        e.setIp(QHostAddress(QString::fromLatin1(ip)));
+        e.setPrefixLength(prefix);
+        return e;
+    };
+    // A /24: every host but the network address, the broadcast address and us.
+    const auto home = SyncDiscovery::subnetHosts(entry("192.168.1.20", 24));
+    QCOMPARE(home.size(), 253);
+    QVERIFY(home.contains(QHostAddress(QStringLiteral("192.168.1.1"))));
+    QVERIFY(home.contains(QHostAddress(QStringLiteral("192.168.1.254"))));
+    QVERIFY(!home.contains(QHostAddress(QStringLiteral("192.168.1.20"))));
+    QVERIFY(!home.contains(QHostAddress(QStringLiteral("192.168.1.0"))));
+    QVERIFY(!home.contains(QHostAddress(QStringLiteral("192.168.1.255"))));
+
+    // A larger network is narrowed to our own /24, never scanned whole.
+    const auto office = SyncDiscovery::subnetHosts(entry("10.4.7.9", 16));
+    QCOMPARE(office.size(), 253);
+    QVERIFY(office.contains(QHostAddress(QStringLiteral("10.4.7.1"))));
+    QVERIFY(!office.contains(QHostAddress(QStringLiteral("10.4.8.1"))));
+
+    // A small network keeps its own bounds.
+    const auto small = SyncDiscovery::subnetHosts(entry("192.168.1.130", 30));
+    QCOMPARE(small.size(), 1);
+    QCOMPARE(small.first(), QHostAddress(QStringLiteral("192.168.1.129")));
+
+    // Nothing to scan: point-to-point links, loopback, link-local, IPv6.
+    QVERIFY(SyncDiscovery::subnetHosts(entry("192.168.1.130", 31)).isEmpty());
+    QVERIFY(SyncDiscovery::subnetHosts(entry("192.168.1.130", 32)).isEmpty());
+    QVERIFY(SyncDiscovery::subnetHosts(entry("127.0.0.1", 8)).isEmpty());
+    QVERIFY(SyncDiscovery::subnetHosts(entry("169.254.3.4", 16)).isEmpty());
+    QVERIFY(SyncDiscovery::subnetHosts(entry("fe80::1", 64)).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(tst_SyncProtocol)

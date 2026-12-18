@@ -54,7 +54,7 @@
   </Applications>
 
   <Extensions>
-    <!-- Device Sync (off by default) listens on the local network only. -->
+    <!-- Device Sync (off by default): these rules let it be reached on private networks only. -->
     <desktop2:Extension Category="windows.firewallRules">
       <desktop2:FirewallRules Executable="SnapTray.exe">
         <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="private" />

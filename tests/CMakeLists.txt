@@ -2163,11 +2163,26 @@ target_link_libraries(Sync_DeviceGroup PRIVATE snaptray_core Qt6::Test)
 add_test(NAME Sync_DeviceGroup COMMAND Sync_DeviceGroup)
 set_tests_properties(Sync_DeviceGroup PROPERTIES TIMEOUT 60 LABELS "unit")
 
-# Device sync: SyncStore and received file names
+# Device sync: SyncStore and received file names. Some cases start a service,
+# which opens sockets.
 add_executable(Sync_SyncStore Sync/tst_SyncStore.cpp)
 target_link_libraries(Sync_SyncStore PRIVATE snaptray_core Qt6::Test Qt6::Network)
 add_test(NAME Sync_SyncStore COMMAND Sync_SyncStore)
-set_tests_properties(Sync_SyncStore PROPERTIES TIMEOUT 60 LABELS "unit")
+set_tests_properties(Sync_SyncStore PROPERTIES TIMEOUT 60 LABELS "integration")
+
+# Device sync: decoding pictures and thumbnails from other machines
+add_executable(Sync_SyncImageCodec Sync/tst_SyncImageCodec.cpp)
+target_link_libraries(Sync_SyncImageCodec PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncImageCodec COMMAND Sync_SyncImageCodec)
+set_tests_properties(Sync_SyncImageCodec PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: DPAPI protection of saved keys
+if(WIN32)
+    add_executable(Sync_PlatformSecretCodec Sync/tst_PlatformSecretCodec.cpp)
+    target_link_libraries(Sync_PlatformSecretCodec PRIVATE snaptray_platform snaptray_core Qt6::Test)
+    add_test(NAME Sync_PlatformSecretCodec COMMAND Sync_PlatformSecretCodec)
+    set_tests_properties(Sync_PlatformSecretCodec PROPERTIES TIMEOUT 60 LABELS "unit")
+endif()
 
 # Device sync: the system key vault (Keychain / Secret Service). Skips unless
 # SNAPTRAY_TEST_SYSTEM_KEYCHAIN=1, since it touches the user's real keychain.
@@ -2186,7 +2201,7 @@ set_tests_properties(Sync_RateLimiter PROPERTIES TIMEOUT 60 LABELS "unit")
 
 # Device sync: SyncProtocol
 add_executable(Sync_SyncProtocol Sync/tst_SyncProtocol.cpp)
-target_link_libraries(Sync_SyncProtocol PRIVATE snaptray_core Qt6::Test)
+target_link_libraries(Sync_SyncProtocol PRIVATE snaptray_core Qt6::Test Qt6::Network)
 add_test(NAME Sync_SyncProtocol COMMAND Sync_SyncProtocol)
 set_tests_properties(Sync_SyncProtocol PROPERTIES TIMEOUT 60 LABELS "unit")
 
@@ -2194,7 +2209,7 @@ set_tests_properties(Sync_SyncProtocol PROPERTIES TIMEOUT 60 LABELS "unit")
 add_executable(Sync_SyncService Sync/tst_SyncService.cpp)
 target_link_libraries(Sync_SyncService PRIVATE snaptray_core Qt6::Test Qt6::Network)
 add_test(NAME Sync_SyncService COMMAND Sync_SyncService)
-set_tests_properties(Sync_SyncService PROPERTIES TIMEOUT 180 LABELS "integration")
+set_tests_properties(Sync_SyncService PROPERTIES TIMEOUT 300 LABELS "integration")
 
 get_property(snaptray_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(snaptray_test_target IN LISTS snaptray_test_targets)

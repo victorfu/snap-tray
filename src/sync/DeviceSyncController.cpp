@@ -539,9 +539,21 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
     refresh();
 }
 
+void DeviceSyncController::explainNotRunning()
+{
+    if (isEnabled()) {
+        showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
+    } else {
+        showToast(false, tr("Device Sync is off"), tr("Turn it on in Settings > Device Sync."));
+    }
+}
+
 void DeviceSyncController::send(const SendTarget& target, const QImage& image)
 {
     if (!isRunning()) {
+        // Stopped after the menu was built: the caller is about to close as
+        // if the picture went out, so say that it did not.
+        explainNotRunning();
         return;
     }
     if (image.isNull()) {
@@ -572,11 +584,7 @@ void DeviceSyncController::send(const SendTarget& target, const QImage& image)
 void DeviceSyncController::sendClipboardToOwnDevices()
 {
     if (!isRunning()) {
-        if (isEnabled()) {
-            showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
-        } else {
-            showToast(false, tr("Device Sync is off"), tr("Turn it on in Settings > Device Sync."));
-        }
+        explainNotRunning();
         return;
     }
     const QImage image = clipboardImage();
@@ -596,8 +604,7 @@ void DeviceSyncController::pasteLatestFromOwnDevice()
         showToast(false, tr("Nothing received yet"));
         return;
     }
-    copyToClipboard(m_latestFromOwnDevice);
-    showToast(true, tr("Copied to clipboard"));
+    copyToClipboard(m_latestFromOwnDevice, [this] { showToast(true, tr("Copied to clipboard")); });
 }
 
 void DeviceSyncController::onSendFinished(const QString& target, bool success, Sync::SendError error)
@@ -666,12 +673,14 @@ void DeviceSyncController::onPairingFinished(bool success, const QString& name, 
 
 void DeviceSyncController::onImageReceived(const Sync::ReceivedImage& received)
 {
+    const Sync::ReceivedHandling handling = Sync::handlingFor(received, autoCopyToClipboard());
     if (received.fromOwnDevice) {
         m_latestFromOwnDevice = received.image;
         recordInHistory(received.image);
-        if (autoCopyToClipboard()) {
-            copyToClipboard(received.image);
-            showToast(true, tr("From %1").arg(received.senderName), tr("The picture is on your clipboard."));
+        if (handling == Sync::ReceivedHandling::CopyToClipboard) {
+            copyToClipboard(received.image, [this, sender = received.senderName] {
+                showToast(true, tr("From %1").arg(sender), tr("The picture is on your clipboard."));
+            });
         } else {
             showReceivedCard(received.image, received.senderName, {}, true);
         }
@@ -689,6 +698,7 @@ QString DeviceSyncController::saveReceivedImage(const Sync::ReceivedImage& recei
 {
     const QString folder = receivedFolder();
     if (!QDir().mkpath(folder)) {
+        qWarning() << "DeviceSync: cannot create the folder for received pictures" << folder;
         return {};
     }
     const QString base = QStringLiteral("SnapTray %1 %2")
@@ -696,10 +706,12 @@ QString DeviceSyncController::saveReceivedImage(const Sync::ReceivedImage& recei
                                   QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd HH.mm.ss")));
     const QString path = Sync::uniqueFilePath(folder, base, QStringLiteral("png"));
     if (path.isEmpty()) {
+        qWarning() << "DeviceSync: no free file name for a received picture in" << folder;
         return {};
     }
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(received.png) != received.png.size() || !file.commit()) {
+        qWarning() << "DeviceSync: cannot save a received picture as" << path << file.errorString();
         return {};
     }
     return path;
@@ -720,12 +732,17 @@ void DeviceSyncController::recordInHistory(const QImage& image)
     HistoryRecorder::instance().submitCaptureSession(std::move(request));
 }
 
-void DeviceSyncController::copyToClipboard(const QImage& image)
+void DeviceSyncController::copyToClipboard(const QImage& image, std::function<void()> onCopied)
 {
+    // Success is announced only once the copy has happened, so a failure is
+    // never preceded by a message saying it worked.
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
-        image, this, [this](PlatformFeatures::ClipboardCopyResult result) {
-            if (result != PlatformFeatures::ClipboardCopyResult::Success
-                && result != PlatformFeatures::ClipboardCopyResult::Superseded) {
+        image, this, [this, onCopied = std::move(onCopied)](PlatformFeatures::ClipboardCopyResult result) {
+            if (result == PlatformFeatures::ClipboardCopyResult::Success) {
+                if (onCopied) {
+                    onCopied();
+                }
+            } else if (result != PlatformFeatures::ClipboardCopyResult::Superseded) {
                 showToast(false, PlatformFeatures::clipboardErrorMessage(result));
             }
         });
@@ -789,8 +806,7 @@ void DeviceSyncController::showReceivedCard(const QImage& image, const QString& 
     connect(viewModel, &DeviceSyncCardViewModel::actionRequested, this,
             [this, dialog, image, savedPath](const QString& action) {
                 if (action == QLatin1String("copy")) {
-                    copyToClipboard(image);
-                    showToast(true, tr("Copied to clipboard"));
+                    copyToClipboard(image, [this] { showToast(true, tr("Copied to clipboard")); });
                 } else if (action == QLatin1String("pin")) {
                     pinImage(image);
                 } else if (action == QLatin1String("open") && !savedPath.isEmpty()) {
@@ -802,6 +818,11 @@ void DeviceSyncController::showReceivedCard(const QImage& image, const QString& 
                     dialog->close();
                 }
             });
+    if (!fromOwnDevice && savedPath.isEmpty()) {
+        // It could not be saved, so this card is the only copy: it stays
+        // until the user copies, pins or closes it.
+        return;
+    }
     QTimer::singleShot(kReceivedCardLifetimeMs, dialog, [dialog] {
         if (dialog) {
             dialog->close();
@@ -832,7 +853,7 @@ void DeviceSyncController::showRequestCard(const Sync::IncomingRequest& request)
                                                   false);
     // A request is centred so it is seen, but never takes keyboard focus: it
     // can come from a stranger while you are typing, and a key press must not
-    // answer it. It is answered with the mouse (or times out and declines).
+    // answer it. It is answered with the mouse, or times out.
     QPointer<QmlDialog> dialog = showCard(viewModel, true, false);
     m_requestCard = dialog;
     m_requestCardId = request.id;

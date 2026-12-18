@@ -9116,6 +9116,16 @@ Jį gali naudoti kita programa.</translation>
         <translation>Atsijungęs</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Išeiti? Šį įrenginį reikės susieti iš naujo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Pašalinti? Jį reikės susieti iš naujo.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Išeiti</translation>

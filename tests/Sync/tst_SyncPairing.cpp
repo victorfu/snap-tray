@@ -17,6 +17,8 @@ private slots:
     void rejectsMalformedShare();
     void confirmationTagsAreRoleBound();
     void ciphersInterlock();
+    void noCiphersBeforeThePeerIsConfirmed();
+    void onlyTheFirstTagIsCompared();
     void codeFormat();
 };
 
@@ -57,14 +59,14 @@ void tst_SyncPairing::rejectsReflectedShare()
 {
     CPacePairing responder(PairingRole::Responder, "000000", QByteArray(16, 's'));
     QVERIFY(!responder.receivePeerShare(responder.share()));
-    QVERIFY(!responder.isEstablished());
+    QVERIFY(!responder.hasSessionKey());
 }
 
 void tst_SyncPairing::rejectsLowOrderShare()
 {
     CPacePairing responder(PairingRole::Responder, "000000", QByteArray(16, 's'));
     QVERIFY(!responder.receivePeerShare(QByteArray(32, '\0')));
-    QVERIFY(!responder.isEstablished());
+    QVERIFY(!responder.hasSessionKey());
 }
 
 void tst_SyncPairing::rejectsMalformedShare()
@@ -93,12 +95,44 @@ void tst_SyncPairing::ciphersInterlock()
     CPacePairing responder(PairingRole::Responder, "123456", session);
     QVERIFY(initiator.receivePeerShare(responder.share()));
     QVERIFY(responder.receivePeerShare(initiator.share()));
+    QVERIFY(responder.verifyPeerConfirmation(initiator.confirmationTag()));
+    QVERIFY(initiator.verifyPeerConfirmation(responder.confirmationTag()));
     auto a = initiator.ciphers();
     auto b = responder.ciphers();
-    QCOMPARE(*b.receive.decryptWithAd({}, *a.send.encryptWithAd({}, "to responder")),
+    QVERIFY(a.has_value() && b.has_value());
+    QCOMPARE(*b->receive.decryptWithAd({}, *a->send.encryptWithAd({}, "to responder")),
              QByteArray("to responder"));
-    QCOMPARE(*a.receive.decryptWithAd({}, *b.send.encryptWithAd({}, "to initiator")),
+    QCOMPARE(*a->receive.decryptWithAd({}, *b->send.encryptWithAd({}, "to initiator")),
              QByteArray("to initiator"));
+}
+
+void tst_SyncPairing::noCiphersBeforeThePeerIsConfirmed()
+{
+    // Keys must never exist for a peer that has not proven the code: before
+    // any share they would not even depend on a secret.
+    const QByteArray session(16, 's');
+    CPacePairing initiator(PairingRole::Initiator, "123456", session);
+    CPacePairing responder(PairingRole::Responder, "654321", session);
+    QVERIFY(!responder.ciphers().has_value());
+    QVERIFY(initiator.receivePeerShare(responder.share()));
+    QVERIFY(responder.receivePeerShare(initiator.share()));
+    QVERIFY(!responder.ciphers().has_value());
+    QVERIFY(!responder.verifyPeerConfirmation(initiator.confirmationTag()));  // wrong code
+    QVERIFY(!responder.isConfirmed());
+    QVERIFY(!responder.ciphers().has_value());
+}
+
+void tst_SyncPairing::onlyTheFirstTagIsCompared()
+{
+    // One guess per run: after a wrong tag, even the right one is refused.
+    const QByteArray session(16, 's');
+    CPacePairing initiator(PairingRole::Initiator, "123456", session);
+    CPacePairing responder(PairingRole::Responder, "123456", session);
+    QVERIFY(initiator.receivePeerShare(responder.share()));
+    QVERIFY(responder.receivePeerShare(initiator.share()));
+    QVERIFY(!responder.verifyPeerConfirmation(QByteArray(32, 'x')));
+    QVERIFY(!responder.verifyPeerConfirmation(initiator.confirmationTag()));
+    QVERIFY(!responder.ciphers().has_value());
 }
 
 void tst_SyncPairing::codeFormat()

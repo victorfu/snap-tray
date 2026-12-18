@@ -16,7 +16,9 @@ namespace SnapTray::Sync {
 // A per-user secret kept by the operating system (the macOS Keychain, or the
 // Secret Service on Linux). Unavailable means it could not be reached right
 // now (locked, no keyring running, access refused); NotFound means it does
-// not exist.
+// not exist. load() must return NotFound only when sure: files protected by a
+// key that is NotFound are set aside as unreadable. store() must not replace
+// a key that already exists.
 struct KeyVault {
     enum class Status { Ok, NotFound, Unavailable };
     std::function<Status(QByteArray* key)> load;
@@ -27,9 +29,13 @@ struct Unprotected {
     std::optional<QByteArray> data;
     // The bytes may be fine, but the key to read them could not be reached.
     bool keyUnavailable = false;
+    // The file held the bytes as they are, though this codec would rather
+    // encrypt them: it was saved while no key could be had.
+    bool storedUnprotected = false;
 };
 
-// Wraps secrets at rest. Files are always kept in an owner-only folder.
+// Wraps secrets at rest. Outside Windows the folder they are kept in is made
+// owner-only as well.
 struct SecretCodec {
     std::function<QByteArray(const QByteArray&)> protect;  // empty on failure
     std::function<Unprotected(const QByteArray&)> unprotect;
@@ -41,8 +47,11 @@ struct SecretCodec {
     static SecretCodec plain();
     // Encrypted with a random file key held in the vault (created on first
     // save). Files written without a key (older or fallback files) are still
-    // read, and are encrypted on their next save. While the vault cannot be
-    // reached, saves fall back to the plain form rather than fail.
+    // read, and are encrypted on their next save. While no key can be had
+    // (vault unreachable or absent) saves use the plain form rather than
+    // fail. Once a key has been loaded it is kept for the life of the process,
+    // so saves stay encrypted if the vault locks later; and a damaged stored
+    // key makes saves fail rather than fall back.
     static SecretCodec vaulted(KeyVault vault);
 };
 
@@ -70,7 +79,7 @@ public:
         Loaded,
         Created,    // first use
         Recreated,  // the old file could not be decrypted or parsed; it was set aside
-        Failed,     // nothing changed on disk; see the log and keyUnavailable()
+        Failed,     // no usable identity: the old file is untouched or was set aside; see the log and keyUnavailable()
     };
 
     SyncStore(QString directory, SecretCodec codec = SecretCodec::plain());
@@ -83,7 +92,8 @@ public:
     // be decrypted or parsed is renamed with a ".unreadable" suffix first.
     IdentityLoad loadOrCreateIdentity();
     // Replace the identity with a new device id and key (after leaving a
-    // group, so the old identity's tombstone never has to be undone).
+    // group, so the old identity's tombstone never has to be undone). On
+    // failure the current identity stays in use.
     bool renewIdentity();
     const QByteArray& deviceId() const { return m_deviceId; }
     const KeyPair& keyPair() const { return m_keyPair; }
@@ -97,7 +107,7 @@ public:
     QHash<QByteArray, LastAddress> loadAddresses() const;
     bool saveAddresses(const QHash<QByteArray, LastAddress>& addresses) const;
 
-    // Forget everything (used by tests and when resetting the feature).
+    // Forget everything (tests only).
     void clear();
 
     // True if the last read failed because the key vault could not be reached.
@@ -109,6 +119,7 @@ private:
     bool writeFile(const QString& name, const QByteArray& data, bool secret) const;
     std::optional<QByteArray> readFile(const QString& name, bool secret, StoreRead* status) const;
     bool setAside(const QString& name) const;
+    bool saveIdentity(const QByteArray& deviceId, const KeyPair& keyPair) const;
     bool ensureDirectory() const;
 
     QString m_directory;
@@ -116,6 +127,7 @@ private:
     QByteArray m_deviceId;
     KeyPair m_keyPair;
     mutable bool m_keyUnavailable = false;
+    mutable bool m_lastReadUnprotected = false;
 };
 
 } // namespace SnapTray::Sync

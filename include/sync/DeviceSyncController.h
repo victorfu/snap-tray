@@ -140,7 +140,10 @@ private:
     void onSendFinished(const QString& target, bool success, Sync::SendError error);
     void onPairingFinished(bool success, const QString& name, Sync::PairingError error);
     void recordInHistory(const QImage& image);
-    void copyToClipboard(const QImage& image);
+    // onCopied runs once the picture is on the clipboard (not if it fails).
+    void copyToClipboard(const QImage& image, std::function<void()> onCopied = {});
+    // A toast saying why nothing can be sent: turned off, or could not start.
+    void explainNotRunning();
     void pinImage(const QImage& image);
     QString saveReceivedImage(const Sync::ReceivedImage& received);
     void showReceivedCard(const QImage& image, const QString& sender, const QString& savedPath, bool fromOwnDevice);

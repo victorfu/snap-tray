@@ -63,6 +63,10 @@ private slots:
     void noiseXxVector();
     void noiseRejectsTamperedHandshake();
     void noiseKkRejectsWrongStaticKey();
+    void noiseRejectsTruncatedMessages_data();
+    void noiseRejectsTruncatedMessages();
+    void noiseXxRejectsTamperedMessages();
+    void splitOnlyOnceAndOnlyWhenFinished();
     void transportRejectsReplayAndReorder();
     void sealedPacketRoundTripAndTamper();
     void dhRejectsLowOrderPoint();
@@ -188,6 +192,90 @@ void tst_SyncCrypto::noiseKkRejectsWrongStaticKey()
     QVERIFY(!responder.readMessage(*m1).has_value());
 }
 
+void tst_SyncCrypto::noiseRejectsTruncatedMessages_data()
+{
+    QTest::addColumn<int>("pattern");
+    QTest::addColumn<int>("length");
+    for (const int length : {0, 1, 31, 32, 47}) {
+        QTest::addRow("KK first message cut to %d", length) << int(NoisePattern::KK) << length;
+        QTest::addRow("XX second message cut to %d", length) << int(NoisePattern::XX) << length;
+    }
+    QTest::addRow("XX second message cut to 79") << int(NoisePattern::XX) << 79;
+}
+
+void tst_SyncCrypto::noiseRejectsTruncatedMessages()
+{
+    // The first bytes a stranger sends: every short read must fail cleanly.
+    QFETCH(int, pattern);
+    QFETCH(int, length);
+    const KeyPair a = KeyPair::generate();
+    const KeyPair b = KeyPair::generate();
+    if (NoisePattern(pattern) == NoisePattern::KK) {
+        NoiseHandshake initiator(NoisePattern::KK, NoiseRole::Initiator, a, b.publicKey, "p");
+        NoiseHandshake responder(NoisePattern::KK, NoiseRole::Responder, b, a.publicKey, "p");
+        const auto m1 = initiator.writeMessage();
+        QVERIFY(m1.has_value() && m1->size() > length);
+        QVERIFY(!responder.readMessage(m1->first(length)).has_value());
+        QVERIFY(responder.hasFailed());
+        return;
+    }
+    NoiseHandshake initiator(NoisePattern::XX, NoiseRole::Initiator, a, std::nullopt, "p");
+    NoiseHandshake responder(NoisePattern::XX, NoiseRole::Responder, b, std::nullopt, "p");
+    QVERIFY(responder.readMessage(*initiator.writeMessage()));
+    const auto m2 = responder.writeMessage();
+    QVERIFY(m2.has_value() && m2->size() > length);
+    QVERIFY(!initiator.readMessage(m2->first(length)).has_value());
+    QVERIFY(initiator.hasFailed());
+}
+
+void tst_SyncCrypto::noiseXxRejectsTamperedMessages()
+{
+    const KeyPair a = KeyPair::generate();
+    const KeyPair b = KeyPair::generate();
+    {
+        NoiseHandshake initiator(NoisePattern::XX, NoiseRole::Initiator, a, std::nullopt, "p");
+        NoiseHandshake responder(NoisePattern::XX, NoiseRole::Responder, b, std::nullopt, "p");
+        QVERIFY(responder.readMessage(*initiator.writeMessage()));
+        auto m2 = responder.writeMessage();
+        QVERIFY(m2.has_value());
+        (*m2)[40] = char((*m2)[40] ^ 1);  // inside the encrypted static key
+        QVERIFY(!initiator.readMessage(*m2).has_value());
+        QVERIFY(initiator.hasFailed());
+    }
+    {
+        NoiseHandshake initiator(NoisePattern::XX, NoiseRole::Initiator, a, std::nullopt, "p");
+        NoiseHandshake responder(NoisePattern::XX, NoiseRole::Responder, b, std::nullopt, "p");
+        QVERIFY(responder.readMessage(*initiator.writeMessage()));
+        QVERIFY(initiator.readMessage(*responder.writeMessage()));
+        auto m3 = initiator.writeMessage();
+        QVERIFY(m3.has_value());
+        (*m3)[m3->size() - 1] = char((*m3)[m3->size() - 1] ^ 1);
+        QVERIFY(!responder.readMessage(*m3).has_value());
+        QVERIFY(!responder.isFinished());
+    }
+}
+
+void tst_SyncCrypto::splitOnlyOnceAndOnlyWhenFinished()
+{
+    const KeyPair a = KeyPair::generate();
+    const KeyPair b = KeyPair::generate();
+    NoiseHandshake initiator(NoisePattern::XX, NoiseRole::Initiator, a, std::nullopt, "p");
+    NoiseHandshake responder(NoisePattern::XX, NoiseRole::Responder, b, std::nullopt, "p");
+    // After the first XX message nothing secret has been mixed in yet.
+    QVERIFY(responder.readMessage(*initiator.writeMessage()));
+    QVERIFY(!initiator.split().has_value());
+    QVERIFY(!responder.split().has_value());
+    QVERIFY(initiator.readMessage(*responder.writeMessage()));
+    QVERIFY(responder.readMessage(*initiator.writeMessage()));
+    QVERIFY(initiator.split().has_value());
+    // A second pair would repeat the first one's keys and nonces.
+    QVERIFY(!initiator.split().has_value());
+
+    NoiseHandshake failed(NoisePattern::KK, NoiseRole::Responder, b, a.publicKey, "p");
+    QVERIFY(!failed.readMessage(QByteArray(48, 'x')).has_value());
+    QVERIFY(!failed.split().has_value());
+}
+
 void tst_SyncCrypto::transportRejectsReplayAndReorder()
 {
     const KeyPair a = KeyPair::generate();
@@ -196,8 +284,8 @@ void tst_SyncCrypto::transportRejectsReplayAndReorder()
     NoiseHandshake responder(NoisePattern::KK, NoiseRole::Responder, b, a.publicKey, "p");
     QVERIFY(responder.readMessage(*initiator.writeMessage()));
     QVERIFY(initiator.readMessage(*responder.writeMessage()));
-    auto send = initiator.split().send;
-    auto receive = responder.split().receive;
+    auto send = initiator.split()->send;
+    auto receive = responder.split()->receive;
 
     const auto first = send.encryptWithAd({}, "one");
     const auto second = send.encryptWithAd({}, "two");
@@ -223,12 +311,18 @@ void tst_SyncCrypto::dhRejectsLowOrderPoint()
 {
     const Key32 zeroPoint{};
     QVERIFY(!Crypto::dh(Crypto::randomKey(), zeroPoint).has_value());
+    Key32 orderOnePoint{};
+    orderOnePoint[0] = 1;  // u = 1 also has small order: the shared secret is all zero
+    QVERIFY(!Crypto::dh(Crypto::randomKey(), orderOnePoint).has_value());
 }
 
 void tst_SyncCrypto::hmacMatchesKnownAnswer()
 {
-    // HMAC-BLAKE2b-512 is validated end-to-end by the Noise vectors; this pins
-    // the long-key path (key longer than the block is hashed first).
+    // Reference value from Python: hmac.new(key, data, hashlib.blake2b).
+    QCOMPARE(Crypto::hmacBlake2b("key", "The quick brown fox jumps over the lazy dog").toHex(),
+             QByteArray("92294f92c0dfb9b00ec9ae8bd94d7e7d8a036b885a499f149dfe2fd2199394aa"
+                        "af6b8894a1730cccb2cd050f9bcf5062a38b51b0dab33207f8ef35ae2c9df51b"));
+    // The long-key path: a key longer than the block is hashed first.
     const QByteArray longKey(200, 'k');
     const QByteArray viaLongKey = Crypto::hmacBlake2b(longKey, "data");
     const QByteArray viaHashedKey = Crypto::hmacBlake2b(Crypto::blake2b(longKey), "data");
@@ -242,6 +336,12 @@ void tst_SyncCrypto::fingerprintIsStableAndShort()
     const QString fingerprint = Crypto::shortFingerprint(pair.publicKey);
     QCOMPARE(fingerprint.size(), 4);
     QCOMPARE(Crypto::shortFingerprint(pair.publicKey), fingerprint);
+    // It must depend on the key: of many keys, hardly any share one.
+    QSet<QString> seen;
+    for (int i = 0; i < 64; ++i) {
+        seen.insert(Crypto::shortFingerprint(KeyPair::generate().publicKey));
+    }
+    QVERIFY(seen.size() > 48);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncCrypto)

@@ -9108,6 +9108,16 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <translation>Ngoại tuyến</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Rời nhóm? Thiết bị này sẽ cần ghép đôi lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Xóa? Thiết bị đó sẽ cần ghép đôi lại.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Rời nhóm</translation>

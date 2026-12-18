@@ -72,7 +72,7 @@ Receive mode turns off by itself when the time runs out.
 
 SnapTray finds devices with multicast, then tries addresses it saw before, then scans your subnet. Some networks (guest Wi-Fi, some office networks) block this.
 
-Under **Settings → Device Sync → Advanced**, type the other device's IP address and choose **Connect**. Both devices must be on the same network, and Device Sync must be on for both.
+Under **Settings → Device Sync → Advanced**, type the other device's IPv4 address and choose **Connect**. Both devices must be on the same network, and Device Sync must be on for both.
 
 ## Security
 
@@ -82,4 +82,5 @@ Under **Settings → Device Sync → Advanced**, type the other device's IP addr
 - On Windows the device keys are protected with your Windows account (DPAPI).
 - On macOS the device keys are encrypted with a key kept in your login Keychain. The first time, macOS may ask whether SnapTray can use it.
 - On Linux the device keys are encrypted with a key kept in your keyring (GNOME Keyring or KWallet). If no keyring is running, they are stored unencrypted in a folder that only your user account can open, the same way SSH keys are.
-- If the keychain or keyring is locked, Device Sync waits instead of starting over: unlock it, then choose **Try Again** in Settings.
+- If the keychain or keyring cannot be reached the first time the keys are saved (on macOS too, for example when access is refused), they are stored the same unencrypted way. SnapTray encrypts them the next time Device Sync starts with the keychain available.
+- If the keychain or keyring is locked once the keys are encrypted, Device Sync waits instead of starting over: unlock it, then choose **Try Again** in Settings.

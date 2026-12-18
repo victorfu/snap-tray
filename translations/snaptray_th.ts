@@ -8805,6 +8805,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ออฟไลน์</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>ออกจากกลุ่มหรือไม่ อุปกรณ์นี้จะต้องจับคู่ใหม่อีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>นำออกหรือไม่ อุปกรณ์นั้นจะต้องจับคู่ใหม่อีกครั้ง</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>ออกจากกลุ่ม</translation>

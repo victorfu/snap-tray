@@ -9112,6 +9112,16 @@ It may be in use by another application.</source>
         <translation>Εκτός σύνδεσης</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Αποχώρηση; Αυτή η συσκευή θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Αφαίρεση; Θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Αποχώρηση</translation>

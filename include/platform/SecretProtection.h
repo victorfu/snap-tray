@@ -15,7 +15,7 @@ Sync::SecretCodec platformSecretCodec();
 // The device-sync file key for this account, in the platform key vault.
 Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key);
 Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray& key);
-// Delete the key (tests and resets). True if it is gone afterwards.
+// Delete the key (tests only). True if it is gone afterwards.
 bool removePlatformKey(const QString& account);
 #endif
 

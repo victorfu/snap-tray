@@ -106,25 +106,28 @@ std::optional<SessionMode> decodePreamble(QByteArrayView bytes);
 
 QByteArray noisePrologue(SessionMode mode);
 
+// A frame is a 16-bit length and then at most this many bytes.
+inline constexpr int kMaxFramePayload = 65535;
+
 // Messages inside an established session: one type byte, then the body.
 enum class MessageType : std::uint8_t {
-    Hello = 1,       // CBOR: name, roster (member sessions only)
+    Hello = 1,       // CBOR: name, roster, TCP port (member sessions only)
     Offer = 2,       // CBOR: id, size, sha256, width, height, thumbnail, name
     Accept = 3,      // CBOR: id
     Reject = 4,      // CBOR: id, reason
     Chunk = 5,       // raw image bytes for the transfer in progress
     Done = 6,        // CBOR: id
     Ack = 7,         // CBOR: id, ok
-    Roster = 8,      // CBOR: roster update
+    Roster = 8,      // CBOR: roster update, TCP port
     Ping = 9,
     Pong = 10,
-    Cancel = 11,     // CBOR: id
+    Cancel = 11,     // CBOR: id. Handled when received; this version never sends it.
 
     // 20 is unused: the CPace confirmation tags travel in handshake frames.
     PairIdentity = 21,  // CBOR: device record of the joining device
-    PairGroup = 22,     // CBOR: full group state for the joining device
+    PairGroup = 22,     // CBOR: full group state for the joining device, the adder's id and TCP port
     PairDone = 23,
-    PairFailed = 24,    // CBOR: reason
+    PairFailed = 24,    // no body
 };
 
 enum class RejectReason : int {

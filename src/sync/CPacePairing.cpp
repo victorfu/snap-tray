@@ -70,7 +70,7 @@ QByteArray CPacePairing::share() const
 
 bool CPacePairing::receivePeerShare(QByteArrayView peerShare)
 {
-    if (peerShare.size() != kKeySize || isEstablished()) {
+    if (peerShare.size() != kKeySize || hasSessionKey()) {
         return false;
     }
     // A reflected share would let an attacker skip knowing the code.
@@ -106,21 +106,27 @@ QByteArray CPacePairing::tagFor(PairingRole role) const
 
 QByteArray CPacePairing::confirmationTag() const
 {
-    return isEstablished() ? tagFor(m_role) : QByteArray();
+    return hasSessionKey() ? tagFor(m_role) : QByteArray();
 }
 
-bool CPacePairing::verifyPeerConfirmation(QByteArrayView tag) const
+bool CPacePairing::verifyPeerConfirmation(QByteArrayView tag)
 {
-    if (!isEstablished()) {
+    // One answer per run: a second tag is never compared, right or wrong.
+    if (!hasSessionKey() || m_confirmation != Confirmation::Pending) {
         return false;
     }
     const PairingRole peer = m_role == PairingRole::Initiator ? PairingRole::Responder
                                                               : PairingRole::Initiator;
-    return Crypto::constantTimeEquals(tag, tagFor(peer));
+    const bool matches = Crypto::constantTimeEquals(tag, tagFor(peer));
+    m_confirmation = matches ? Confirmation::Confirmed : Confirmation::Failed;
+    return matches;
 }
 
-NoiseHandshake::TransportCiphers CPacePairing::ciphers() const
+std::optional<NoiseHandshake::TransportCiphers> CPacePairing::ciphers() const
 {
+    if (!isConfirmed()) {
+        return std::nullopt;  // keys for a peer that has not proven the code are never handed out
+    }
     QByteArray initiatorToResponder = Crypto::blake2bKeyed(m_sessionKey, "key-initiator-to-responder", kKeySize);
     QByteArray responderToInitiator = Crypto::blake2bKeyed(m_sessionKey, "key-responder-to-initiator", kKeySize);
     NoiseCipherState i2r(Crypto::toKey(initiatorToResponder));
@@ -128,14 +134,15 @@ NoiseHandshake::TransportCiphers CPacePairing::ciphers() const
     Crypto::wipe(initiatorToResponder);
     Crypto::wipe(responderToInitiator);
     if (m_role == PairingRole::Initiator) {
-        return {i2r, r2i};
+        return NoiseHandshake::TransportCiphers{i2r, r2i};
     }
-    return {r2i, i2r};
+    return NoiseHandshake::TransportCiphers{r2i, i2r};
 }
 
 QByteArray CPacePairing::generateCode()
 {
-    // bounded() is unbiased, so every code is equally likely.
+    // bounded() favours some codes by about 1 part in 4300: nothing next to
+    // the limit of kMaxPairingAttempts guesses.
     const quint32 value = QRandomGenerator::system()->bounded(1000000u);
     return QByteArray::number(value).rightJustified(kCodeLength, '0');
 }

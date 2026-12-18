@@ -51,6 +51,7 @@ KeyPair KeyPair::fromSecret(const Key32& secretKey)
 void KeyPair::wipe()
 {
     Crypto::wipe(secretKey);
+    publicKey.fill(0);
 }
 
 namespace Crypto {
@@ -76,11 +77,14 @@ Key32 randomKey()
 
 Key32 toKey(QByteArrayView view)
 {
-    Key32 key{};
-    Q_ASSERT(view.size() == kKeySize);
-    if (view.size() == kKeySize) {
-        std::memcpy(key.data(), view.data(), kKeySize);
+    // Callers check the size of anything that came from outside. Getting
+    // here with another size is a bug, and carrying on with a zeroed key
+    // would be worse than stopping.
+    if (view.size() != kKeySize) {
+        qFatal("DeviceSync: toKey() needs exactly %d bytes, got %d", kKeySize, int(view.size()));
     }
+    Key32 key{};
+    std::memcpy(key.data(), view.data(), kKeySize);
     return key;
 }
 

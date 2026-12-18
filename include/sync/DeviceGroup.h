@@ -20,7 +20,7 @@ struct DeviceRecord {
     QByteArray deviceId;        // kDeviceIdSize random bytes
     Key32 publicKey{};          // long-term X25519 identity
     QString name;
-    qint64 version = 0;         // Lamport-style; orders updates to an active record
+    qint64 version = 0;         // wall-clock ms, bumped past the highest known; orders updates to an active record
     bool removed = false;       // tombstone: once removed, a device id stays removed
 
     QCborMap toCbor() const;
@@ -29,8 +29,9 @@ struct DeviceRecord {
 
 // "My devices": one group per installation. Every member holds the full
 // roster and the shared discovery key; membership changes travel between
-// members and are merged per device: a removal always wins and is final, and
-// between active records the higher version wins.
+// members and are merged per device: a removal always wins and is final
+// (unless its version is beyond the clock-skew bound), and between active
+// records the higher version wins.
 class DeviceGroup
 {
 public:
@@ -46,6 +47,7 @@ public:
     const QList<Key32>& previousDiscoveryKeys() const { return m_previousDiscoveryKeys; }
     static constexpr int kMaxPreviousDiscoveryKeys = 8;
     qint64 discoveryKeyVersion() const { return m_discoveryKeyVersion; }
+    static constexpr qint64 kMaxDiscoveryKeyVersion = qint64(1) << 32;
 
     std::optional<DeviceRecord> device(const QByteArray& deviceId) const;
     bool isActiveMember(const QByteArray& deviceId) const;
@@ -53,8 +55,12 @@ public:
     QList<DeviceRecord> activeMembers(const QByteArray& excludeDeviceId = {}) const;
     int activeMemberCount() const;
 
-    // Add or update a member (e.g. after pairing or a rename).
-    void upsert(DeviceRecord record);
+    // Add or update a member (e.g. after pairing or a rename). False, and
+    // nothing changes, if that would bring back a removed device, change a
+    // device's key, or put a key under a second device id.
+    bool upsert(DeviceRecord record);
+    // Tombstones: devices that were removed and can never return.
+    QList<DeviceRecord> removedMembers() const;
     // Tombstone a member and rotate the discovery key so it stops seeing us.
     // The removed device must never receive the rotated key: send it
     // removalNotice() instead of the group itself.
@@ -63,6 +69,9 @@ public:
     // The roster with the discovery key from before the latest rotation, for
     // telling a just-removed device that it was removed.
     DeviceGroup removalNotice() const;
+    // For a device that was removed while it was away and may have missed
+    // any number of rotations since: only its own tombstone, and no key.
+    DeviceGroup tombstoneNotice(const QByteArray& deviceId) const;
 
     // True if another device id (active or removed) already has this key.
     bool keyBelongsToOtherDevice(const Key32& key, const QByteArray& deviceId) const;

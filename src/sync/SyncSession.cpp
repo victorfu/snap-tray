@@ -49,6 +49,8 @@ SyncSession::SyncSession(QObject* parent)
     connect(&m_keepAliveTimer, &QTimer::timeout, this, [this] { send(MessageType::Ping); });
     m_idleTimer.setSingleShot(true);
     connect(&m_idleTimer, &QTimer::timeout, this, [this] { fail(SessionFailure::Timeout); });
+    m_closeTimer.setSingleShot(true);
+    connect(&m_closeTimer, &QTimer::timeout, this, [this] { fail(SessionFailure::Timeout); });
 }
 
 SyncSession::~SyncSession()
@@ -170,6 +172,12 @@ void SyncSession::onReadyRead()
         m_socket->readAll();  // the refused sender's handshake: ignored
         return;
     }
+    if (m_closing) {
+        // Closing is final: nothing the peer sends from here on is acted on,
+        // and it does not keep the connection alive.
+        m_socket->readAll();
+        return;
+    }
     if (!m_mode) {
         // Responder: the first 8 bytes choose the mode.
         const QByteArray bytes = m_socket->read(kPreambleSize - m_preambleBuffer.size());
@@ -269,7 +277,7 @@ void SyncSession::handleResponderFirstFrame(const QByteArray& frame)
             return;
         }
         writeFrame(*reply);
-        becomeEstablished(m_noise->split());
+        establishWith(m_noise->split());
         return;
     }
     case SessionMode::Send: {
@@ -331,7 +339,7 @@ void SyncSession::handleHandshakeFrame(const QByteArray& frame)
                 fail(SessionFailure::WrongCode);
                 return;
             }
-            becomeEstablished(m_pairing->ciphers());
+            establishWith(m_pairing->ciphers());
         } else if (m_pairingAwaitingTag) {
             // A wrong code ends the session without our tag: a peer that has
             // not proven the code gets no confirmation from us.
@@ -340,7 +348,7 @@ void SyncSession::handleHandshakeFrame(const QByteArray& frame)
                 return;
             }
             writeFrame(m_pairing->confirmationTag());
-            becomeEstablished(m_pairing->ciphers());
+            establishWith(m_pairing->ciphers());
         } else {
             fail(SessionFailure::Protocol);
         }
@@ -349,6 +357,13 @@ void SyncSession::handleHandshakeFrame(const QByteArray& frame)
 
     if (!m_noise || !m_noise->readMessage(frame)) {
         fail(SessionFailure::Handshake);
+        return;
+    }
+    // Checked before our last message goes out: it carries our own key, which
+    // only the receiver we picked should learn.
+    if (m_initiator && m_initiatorConfig.remoteStatic && m_noise->remoteStatic()
+        && m_noise->remoteStatic() != m_initiatorConfig.remoteStatic) {
+        fail(SessionFailure::Handshake);  // the receiver is not the one we saw announced
         return;
     }
     if (m_noise->isMyTurn()) {
@@ -368,7 +383,16 @@ void SyncSession::handleHandshakeFrame(const QByteArray& frame)
         fail(SessionFailure::Handshake);
         return;
     }
-    becomeEstablished(m_noise->split());
+    establishWith(m_noise->split());
+}
+
+void SyncSession::establishWith(std::optional<NoiseHandshake::TransportCiphers> ciphers)
+{
+    if (!ciphers) {
+        fail(SessionFailure::Handshake);
+        return;
+    }
+    becomeEstablished(std::move(*ciphers));
 }
 
 void SyncSession::becomeEstablished(NoiseHandshake::TransportCiphers ciphers)
@@ -413,12 +437,16 @@ void SyncSession::handleTransportFrame(const QByteArray& frame)
     }
     if (m_awaitingPeerProof) {
         finishEstablishing();
-        if (m_finished) {
-            return;
+        if (m_finished || m_closing) {
+            return;  // whoever heard established() did not want this peer
         }
     }
     if (message->type == MessageType::Ping) {
-        send(MessageType::Pong);
+        // Only member sessions keep each other alive. A peer that sends Pings
+        // without reading the answers must not grow our write buffer.
+        if (*m_mode == SessionMode::Member && pendingBytes() < kDrainThreshold) {
+            send(MessageType::Pong);
+        }
         return;
     }
     if (message->type == MessageType::Pong) {
@@ -441,11 +469,15 @@ bool SyncSession::send(MessageType type, const QCborMap& body)
 
 bool SyncSession::sendRaw(MessageType type, QByteArrayView body)
 {
-    if (!m_established || m_finished || m_closing || !m_socket) {
+    if (!isEstablished() || m_finished || m_closing || !m_socket) {
         return false;
     }
     const QByteArray plaintext = encodeRawMessage(type, body);
     if (plaintext.size() + kMacSize > kNoiseMaxMessageSize) {
+        // The peer may be waiting for this message: end the session rather
+        // than leave it waiting.
+        qWarning() << "DeviceSync: a message of" << plaintext.size() << "bytes is too large to send";
+        fail(SessionFailure::Protocol);
         return false;
     }
     auto ciphertext = m_ciphers->send.encryptWithAd({}, plaintext);
@@ -470,8 +502,12 @@ void SyncSession::onBytesWritten()
     if (!m_socket) {
         return;
     }
-    if (m_closing && m_socket->bytesToWrite() == 0) {
-        m_socket->disconnectFromHost();
+    if (m_closing) {
+        if (m_socket->bytesToWrite() == 0) {
+            m_socket->disconnectFromHost();
+        } else {
+            m_closeTimer.start(g_handshakeTimeoutMs);  // still draining
+        }
         return;
     }
     // The peer is taking our data, so the connection is alive even if it
@@ -491,6 +527,10 @@ void SyncSession::close()
     }
     m_closing = true;
     m_keepAliveTimer.stop();
+    m_idleTimer.stop();
+    // A peer that stops reading would hold the connection open for ever, so
+    // the wait for queued data to leave is bounded.
+    m_closeTimer.start(g_handshakeTimeoutMs);
     if (m_socket && m_socket->bytesToWrite() > 0) {
         return;  // onBytesWritten finishes the close
     }
@@ -536,6 +576,7 @@ void SyncSession::fail(SessionFailure failure)
     m_handshakeTimer.stop();
     m_keepAliveTimer.stop();
     m_idleTimer.stop();
+    m_closeTimer.stop();
     m_noise.reset();
     m_pairing.reset();
     if (m_socket) {

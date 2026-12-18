@@ -9108,6 +9108,16 @@ It may be in use by another application.</source>
         <translation>오프라인</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>나가시겠습니까? 이 기기는 다시 페어링해야 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>제거하시겠습니까? 다시 페어링해야 합니다.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>나가기</translation>

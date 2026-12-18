@@ -20,6 +20,10 @@ constexpr qint64 kNearbyLifetimeMs = 8000;
 constexpr int kRetryIntervalMs = 60000;
 constexpr int kPairingCollectMs = 2500;
 constexpr int kMemberConnectDelayMs = 3000;
+// Dials to one device that have not finished their handshake. More than one
+// is allowed so that a dial to a wrong address (a replayed announcement)
+// cannot hold back the dial to the right one.
+constexpr int kMaxPendingDialsPerDevice = 3;
 constexpr int kPromptTimeoutMs = 60000;
 constexpr int kSenderAcceptTimeoutMs = 75000;
 constexpr int kSubnetScanDelayMs = 1500;
@@ -215,6 +219,16 @@ bool SyncService::start(const QString& deviceName)
             m_group.upsert(self);
         }
     } else {
+        if (loaded) {
+            // A group this identity is not part of (the identity file was
+            // lost or replaced): keep it, like any file we cannot use.
+            qCritical() << "DeviceSync: the saved group does not include this device's identity";
+            if (!m_store.setAsideGroup()) {
+                m_startError = StartError::Storage;
+                return false;
+            }
+            announceReset();
+        }
         m_group = DeviceGroup::create(self);
     }
     if (!m_store.saveGroup(m_group)) {
@@ -224,13 +238,21 @@ bool SyncService::start(const QString& deviceName)
     m_addresses = m_store.loadAddresses();
 
     m_server = new QTcpServer(this);
-    if (!m_server->listen(QHostAddress::AnyIPv4, m_config.tcpPort)
-        && !m_server->listen(QHostAddress::AnyIPv4, 0)) {
-        qWarning() << "DeviceSync: cannot listen for connections" << m_server->errorString();
-        delete m_server;
-        m_server = nullptr;
-        m_startError = StartError::Network;
-        return false;
+    if (!m_server->listen(QHostAddress::AnyIPv4, m_config.tcpPort)) {
+        const QString reason = m_server->errorString();
+        if (!m_server->listen(QHostAddress::AnyIPv4, 0)) {
+            qWarning() << "DeviceSync: cannot listen for connections" << m_server->errorString();
+            delete m_server;
+            m_server = nullptr;
+            m_startError = StartError::Network;
+            return false;
+        }
+        if (m_config.tcpPort != 0) {
+            // Devices still find this port through announcements, but a
+            // manually entered address must then name it.
+            qWarning() << "DeviceSync: port" << m_config.tcpPort << "is not available (" << reason
+                       << "); listening on" << m_server->serverPort();
+        }
     }
     connect(m_server, &QTcpServer::newConnection, this, &SyncService::onNewConnection);
 
@@ -250,6 +272,13 @@ bool SyncService::start(const QString& deviceName)
     emit devicesChanged();
     refresh();
     return true;
+}
+
+void SyncService::expireJoiningForTesting()
+{
+    if (m_joining) {
+        m_joining->expiresAt = QDateTime::currentDateTimeUtc();
+    }
 }
 
 void SyncService::setStrangerIdleMsForTesting(int ms)
@@ -381,6 +410,12 @@ ResponderPolicy SyncService::responderPolicy()
     policy.memberKeys = [this] {
         QList<Key32> keys;
         for (const DeviceRecord& record : m_group.activeMembers(m_store.deviceId())) {
+            keys.append(record.publicKey);
+        }
+        // Removed devices are answered too, only to be told that they were
+        // removed (see onMemberEstablished): one that was away would
+        // otherwise keep calling for ever.
+        for (const DeviceRecord& record : m_group.removedMembers()) {
             keys.append(record.publicKey);
         }
         return keys;
@@ -639,7 +674,7 @@ void SyncService::onSessionFinished(SyncSession* session, SessionFailure failure
             tryNextPairingCandidate();
         }
     }
-    if (mode == SessionMode::Member && wasEstablished) {
+    if (mode == SessionMode::Member && wasEstablished && !state->deviceId.isEmpty()) {
         emit devicesChanged();
     }
 }
@@ -719,9 +754,41 @@ void SyncService::rememberAddress(const QByteArray& deviceId, const QHostAddress
     }
 }
 
+bool SyncService::isMemberOnline(const QByteArray& deviceId) const
+{
+    const SyncSession* session = memberSession(deviceId);
+    return session && session->isEstablished();
+}
+
+bool SyncService::canDialMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port) const
+{
+    if (!m_running || isMemberOnline(deviceId)) {
+        return false;
+    }
+    // A dial still in its handshake only blocks another dial to the same
+    // place. Announcements can be replayed from any address, so a pending
+    // dial elsewhere must not keep us from the device's real address; the
+    // last address a session proved is always allowed.
+    int pending = 0;
+    for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
+        const SyncSession* session = it.key();
+        if (session->isFinished() || session->mode() != SessionMode::Member || (*it)->deviceId != deviceId) {
+            continue;
+        }
+        if (session->peerAddress().isEqual(address) && session->peerPort() == port) {
+            return false;
+        }
+        ++pending;
+    }
+    const auto known = m_addresses.constFind(deviceId);
+    const bool provenAddress =
+        known != m_addresses.constEnd() && known->address.isEqual(address) && known->port == port;
+    return pending < kMaxPendingDialsPerDevice || provenAddress;
+}
+
 void SyncService::connectMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port)
 {
-    if (!m_running || memberSession(deviceId)) {
+    if (!canDialMember(deviceId, address, port)) {
         return;
     }
     const auto record = m_group.device(deviceId);
@@ -743,7 +810,7 @@ void SyncService::retryOfflineMembers()
 {
     for (const DeviceRecord& record : m_group.activeMembers(m_store.deviceId())) {
         const auto it = m_addresses.constFind(record.deviceId);
-        if (it != m_addresses.constEnd() && !memberSession(record.deviceId)) {
+        if (it != m_addresses.constEnd()) {
             connectMember(record.deviceId, it->address, it->port);
         }
     }
@@ -753,6 +820,18 @@ void SyncService::onMemberEstablished(SyncSession* session, SessionState& state)
 {
     const auto record = session->peerStatic() ? memberByKey(*session->peerStatic()) : std::nullopt;
     if (!record) {
+        // Not one of my devices. If it used to be, it has proven its old key
+        // and gets to hear that it was removed, and nothing else.
+        if (session->peerStatic() && !session->isInitiator()) {
+            for (const DeviceRecord& removed : m_group.removedMembers()) {
+                if (removed.publicKey == *session->peerStatic()) {
+                    QCborMap notice;
+                    notice[kHelloGroup] = m_group.tombstoneNotice(removed.deviceId).toCbor();
+                    session->send(MessageType::Roster, notice);
+                    break;
+                }
+            }
+        }
         session->close();
         return;
     }
@@ -859,8 +938,11 @@ void SyncService::leaveGroup()
     }
     // Start over as a new device: the group remembers the old identity as
     // removed for good, so pairing again must not reuse it.
-    if (!m_store.renewIdentity()) {
-        qCritical() << "DeviceSync: could not save a new identity";
+    // If the new identity cannot be saved the old one stays in use, in memory
+    // and on disk alike, and is replaced before this device next shows a code.
+    m_identityStale = !m_store.renewIdentity();
+    if (m_identityStale) {
+        qCritical() << "DeviceSync: could not save a new identity; keeping the old one for now";
         emit storageFailed();
     }
     m_group = DeviceGroup::create(*selfRecord());
@@ -887,7 +969,13 @@ bool SyncService::removeDevice(const QByteArray& deviceId)
     persistGroup();
     // The removed device hears about it too, so it can reset itself, but
     // from a roster that still carries the discovery key it already knew.
-    if (SyncSession* session = memberSession(deviceId)) {
+    QList<SyncSession*> theirs;
+    for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
+        if (it.key()->mode() == SessionMode::Member && (*it)->deviceId == deviceId && !it.key()->isFinished()) {
+            theirs.append(it.key());
+        }
+    }
+    for (SyncSession* session : theirs) {
         if (session->isEstablished()) {
             QCborMap notice;
             notice[kHelloGroup] = m_group.removalNotice().toCbor();
@@ -929,9 +1017,7 @@ void SyncService::connectToAddress(const QHostAddress& address, quint16 port)
     }
     // KK needs to know whom we are calling, so try each offline device of mine.
     for (const DeviceRecord& record : m_group.activeMembers(m_store.deviceId())) {
-        if (!memberSession(record.deviceId)) {
-            connectMember(record.deviceId, address, port);
-        }
+        connectMember(record.deviceId, address, port);
     }
     if (m_discovery) {
         const std::uint8_t wants = kProbeGroup | kProbeReceivers | (m_adding ? kProbePairing : 0);
@@ -1013,26 +1099,25 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
         if (!beacon || beacon->deviceId == m_store.deviceId() || !m_group.isActiveMember(beacon->deviceId)) {
             return;
         }
-        // A recorded beacon replayed later only sends us dialing; ignore stale
-        // ones. The address is remembered once a session proves the device.
+        // A recorded beacon can be replayed, also from another address: it
+        // only sends us dialing there (connectMember keeps such a dial from
+        // blocking the real one), and stale ones are ignored. The address is
+        // remembered once a session proves the device.
         const qint64 now = QDateTime::currentSecsSinceEpoch();
         if (qAbs(now - beacon->timestamp) > kMaxBeaconAgeSeconds) {
             return;
         }
         const QByteArray deviceId = beacon->deviceId;
         const quint16 port = beacon->port;
-        if (memberSession(deviceId)) {
+        if (isMemberOnline(deviceId)) {
             return;
         }
         if (m_store.deviceId() < deviceId) {
             connectMember(deviceId, from, port);
-        } else {
+        } else if (canDialMember(deviceId, from, port)) {
             // Give the other side a moment to dial us, so both don't connect.
-            QTimer::singleShot(kMemberConnectDelayMs, this, [this, deviceId, from, port] {
-                if (!memberSession(deviceId)) {
-                    connectMember(deviceId, from, port);
-                }
-            });
+            QTimer::singleShot(kMemberConnectDelayMs, this,
+                               [this, deviceId, from, port] { connectMember(deviceId, from, port); });
         }
         return;
     }
@@ -1059,6 +1144,7 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
         const bool changed = !known || entry.receiver.name != beacon->name || entry.receiver.address != from
             || entry.receiver.port != beacon->port;
         entry.receiver = {id, beacon->name, Crypto::shortFingerprint(beacon->publicKey), from, beacon->port};
+        entry.publicKey = beacon->publicKey;
         entry.lastSeenMs = m_clock.elapsed();
         if (changed) {
             noteNearbyChanged();
@@ -1162,6 +1248,23 @@ std::optional<QString> SyncService::startJoining(PairingError* error)
         setError(PairingError::AlreadyGrouped);
         return std::nullopt;
     }
+    if (m_identityStale) {
+        // The group this device left remembers its identity as removed and
+        // would refuse it: get the new identity that could not be saved then.
+        if (!m_store.renewIdentity()) {
+            qCritical() << "DeviceSync: could not save a new identity";
+            setError(PairingError::StorageFailed);
+            return std::nullopt;
+        }
+        m_identityStale = false;
+        m_group = DeviceGroup::create(*selfRecord());
+        if (!persistGroup()) {
+            setError(PairingError::StorageFailed);
+            return std::nullopt;
+        }
+        emit identityChanged();
+        emit devicesChanged();
+    }
     closePairingResponders();
     JoiningState joining;
     joining.code = CPacePairing::generateCode();
@@ -1234,17 +1337,21 @@ bool SyncService::addDevice(const QString& code)
     }
     m_adding = AddingState{};
     m_adding->code = digits;
+    // The timers below belong to this attempt only: cancelling and adding
+    // again must not let them cut the next attempt short.
+    const quint64 attempt = ++m_addingAttempt;
+    m_adding->attempt = attempt;
     if (m_discovery) {
         m_discovery->broadcast(Discovery::encodeProbe(kProbePairing));
     }
     emit pairingStateChanged();
-    QTimer::singleShot(kPairingCollectMs / 2, this, [this] {
-        if (m_adding && m_adding->candidates.isEmpty()) {
+    QTimer::singleShot(kPairingCollectMs / 2, this, [this, attempt] {
+        if (m_adding && m_adding->attempt == attempt && m_adding->candidates.isEmpty()) {
             scheduleSubnetScan(kProbePairing);
         }
     });
-    QTimer::singleShot(kPairingCollectMs, this, [this] {
-        if (m_adding && !m_adding->active) {
+    QTimer::singleShot(kPairingCollectMs, this, [this, attempt] {
+        if (m_adding && m_adding->attempt == attempt && !m_adding->active) {
             tryNextPairingCandidate();
         }
     });
@@ -1267,8 +1374,7 @@ void SyncService::tryNextPairingCandidate()
     }
     const int index = m_adding->nextCandidate++;
     InitiatorConfig config;
-    config.mode = SessionMode::Pairing;
-    config.localStatic = m_store.keyPair();
+    config.mode = SessionMode::Pairing;  // CPace only: the device key is not needed, so not handed over
     config.pairing = {m_adding->code, m_adding->candidates[index].sessionId};
     const auto& [address, port] = m_adding->candidateAddresses[index];
     SyncSession* session = SyncSession::connectTo(address, port, config, this);
@@ -1307,10 +1413,14 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             }
             // Offer the group with the joiner in it, but change our own group
             // only once the joiner confirms with PairDone.
+            DeviceGroup proposed = m_group;
+            if (!proposed.upsert(*record)) {
+                session->send(MessageType::PairFailed);
+                session->close();
+                return;
+            }
             state.pairingJoiner = *record;
             emit pairingStateChanged();  // past this point adding cannot be cancelled
-            DeviceGroup proposed = m_group;
-            proposed.upsert(*record);
             QCborMap reply;
             reply[kPairGroup] = proposed.toCbor();
             reply[kPairAdderId] = m_store.deviceId();
@@ -1318,11 +1428,20 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             session->send(MessageType::PairGroup, reply);
         } else if (message.type == MessageType::PairDone && state.pairingJoiner) {
             if (!m_adding || m_adding->active != session) {
-                session->close();  // the user cancelled adding
+                // Defensive: adding ended some other way. The user cannot
+                // have cancelled; cancelAdding() is refused after the offer.
+                session->close();
                 return;
             }
             const DeviceRecord joiner = *state.pairingJoiner;
-            m_group.upsert(joiner);
+            if (!m_group.upsert(joiner)) {
+                // A roster that arrived since the offer removed this device
+                // or gave its key to another.
+                qWarning() << "DeviceSync: the device being added is no longer allowed in the group";
+                session->close();
+                finishAdding(false, {}, PairingError::Failed);
+                return;
+            }
             // The joiner has already saved the group, so keep it as a member
             // for now; but say the pairing will not survive a restart.
             const bool saved = persistGroup();
@@ -1523,7 +1642,7 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
     InitiatorConfig config;
     config.mode = SessionMode::Send;
     config.localStatic = m_store.keyPair();
-    config.remoteStatic = Crypto::toKey(QByteArray::fromHex(receiver.id.toLatin1()));
+    config.remoteStatic = it->publicKey;
     QPointer<SyncSession> session = SyncSession::connectTo(receiver.address, receiver.port, config, this);
     SessionState* state = attachSession(session);
     state->peerName = receiver.name;
@@ -1700,10 +1819,16 @@ void SyncService::handleTransferMessage(SyncSession* session, SessionState& stat
 void SyncService::handleOffer(SyncSession* session, SessionState& state, const QCborMap& body)
 {
     const QByteArray id = body.value(kOfferId).toByteArray();
-    auto reject = [session, &id](RejectReason reason) {
+    const bool fromMember = *session->mode() == SessionMode::Member;
+    auto reject = [session, &id, fromMember](RejectReason reason) {
         QCborMap map = idBody(id);
         map[1] = int(reason);
         session->send(MessageType::Reject, map);
+        if (!fromMember) {
+            // A nearby sender has one picture to offer. Hanging up after the
+            // answer keeps it from making us queue one reply per offer.
+            session->close();
+        }
     };
     if (id.size() != kTransferIdSize) {
         session->close();
@@ -1730,7 +1855,13 @@ void SyncService::handleOffer(SyncSession* session, SessionState& state, const Q
     incoming.size = size;
     incoming.sha256 = sha;
 
-    if (*session->mode() == SessionMode::Member) {
+    if (fromMember) {
+        // Only from a device that is one of mine right now: a session being
+        // closed after a removal no longer counts.
+        if (state.deviceId.isEmpty() || !m_group.isActiveMember(state.deviceId)) {
+            session->close();
+            return;
+        }
         incoming.accepted = true;
         incoming.data.reserve(size);
         incoming.senderName = state.peerName;

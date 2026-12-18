@@ -9112,6 +9112,16 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <translation>Ei verkossa</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Poistutaanko? Tämä laite on yhdistettävä pariksi uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Poistetaanko? Se on yhdistettävä pariksi uudelleen.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Poistu</translation>

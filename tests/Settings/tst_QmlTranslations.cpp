@@ -756,6 +756,8 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
         {"SnapTray::DeviceSyncController", "Picture not received"},
         {"SnapTray::DeviceSyncController", "Could not verify %1. If it was reset or reinstalled, pair it again."},
         {"DeviceSyncSettings", "Try Again"},
+        {"DeviceSyncSettings", "Leave? This device will need to pair again."},
+        {"DeviceSyncSettings", "Remove? It will need to pair again."},
         {"PinWindow", "Send to"},
         {"ToolRegistry", "Send to Device"},
         {"SnapTray::HotkeyManager", "Send to My Devices"},

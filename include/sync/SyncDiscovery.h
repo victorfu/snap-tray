@@ -12,7 +12,9 @@ class QUdpSocket;
 namespace SnapTray::Sync {
 
 // UDP side of device sync: link-local multicast announcements plus unicast
-// probes for networks that drop multicast (subnet scan, last-known address).
+// probes for networks that drop multicast (a subnet scan, replies to probes,
+// and a manually entered address). Dialing a device's last-known address is
+// SyncService's job, over TCP.
 class SyncDiscovery : public QObject
 {
     Q_OBJECT

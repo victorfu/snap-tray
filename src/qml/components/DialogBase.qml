@@ -91,6 +91,8 @@ Item {
 
                     Text {
                         text: root.title
+                        // Titles can carry names chosen by other devices: never markup.
+                        textFormat: Text.PlainText
                         color: SemanticTokens.textPrimary
                         font.pixelSize: DesignSystem.fontSizeH3
                         font.family: SemanticTokens.fontFamily
@@ -99,6 +101,7 @@ Item {
 
                     Text {
                         text: root.subtitle
+                        textFormat: Text.PlainText
                         color: SemanticTokens.textSecondary
                         font.pixelSize: DesignSystem.fontSizeSmallBody
                         font.family: SemanticTokens.fontFamily

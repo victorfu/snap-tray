@@ -83,7 +83,9 @@ public:
     bool sendRaw(MessageType type, QByteArrayView body);
     qint64 pendingBytes() const;
 
-    // Close gracefully once queued data is written.
+    // Close gracefully once queued data is written, or after the handshake
+    // timeout without progress. From this call on, nothing more is read from
+    // the peer and no further messageReceived() is emitted.
     void close();
 
     static constexpr int kHandshakeTimeoutMs = 10000;
@@ -116,6 +118,7 @@ private:
     void handleResponderFirstFrame(const QByteArray& frame);
     void handleTransportFrame(const QByteArray& frame);
     void writeFrame(const QByteArray& payload);
+    void establishWith(std::optional<NoiseHandshake::TransportCiphers> ciphers);
     void becomeEstablished(NoiseHandshake::TransportCiphers ciphers);
     void finishEstablishing();
     void fail(SessionFailure failure);
@@ -143,6 +146,7 @@ private:
     QTimer m_handshakeTimer;
     QTimer m_keepAliveTimer;
     QTimer m_idleTimer;
+    QTimer m_closeTimer;  // bounds how long close() waits for queued data to leave
 };
 
 QString describeFailure(SessionFailure failure);

@@ -9116,6 +9116,16 @@ Může být používána jinou aplikací.</translation>
         <translation>Offline</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Opustit? Toto zařízení bude nutné znovu spárovat.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Odstranit? Bude nutné jej znovu spárovat.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Opustit</translation>

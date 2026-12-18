@@ -71,6 +71,9 @@ std::optional<DeviceRecord> DeviceRecord::fromCbor(const QCborMap& map)
     record.name = sanitizeDeviceName(map.value(kFieldName).toString());
     record.version = map.value(kFieldVersion).toInteger();
     record.removed = map.value(kFieldRemoved).toBool();
+    if (record.version < 0) {
+        return std::nullopt;
+    }
     return record;
 }
 
@@ -139,12 +142,33 @@ int DeviceGroup::activeMemberCount() const
                              [](const DeviceRecord& record) { return !record.removed; }));
 }
 
-void DeviceGroup::upsert(DeviceRecord record)
+bool DeviceGroup::upsert(DeviceRecord record)
 {
+    // The same rules as merge(): removal is final, a device id keeps its key,
+    // and a key belongs to one device id.
+    if (const auto it = m_devices.constFind(record.deviceId);
+        it != m_devices.constEnd() && (it->removed || it->publicKey != record.publicKey)) {
+        return false;
+    }
+    if (record.deviceId.size() != kDeviceIdSize || keyBelongsToOtherDevice(record.publicKey, record.deviceId)) {
+        return false;
+    }
     record.removed = false;
     record.name = sanitizeDeviceName(record.name);
     record.version = nextVersion();
     m_devices.insert(record.deviceId, record);
+    return true;
+}
+
+QList<DeviceRecord> DeviceGroup::removedMembers() const
+{
+    QList<DeviceRecord> removed;
+    for (const DeviceRecord& record : m_devices) {
+        if (record.removed) {
+            removed.append(record);
+        }
+    }
+    return removed;
 }
 
 bool DeviceGroup::remove(const QByteArray& deviceId)
@@ -168,6 +192,21 @@ DeviceGroup DeviceGroup::removalNotice() const
         notice.m_discoveryKeyVersion = m_discoveryKeyVersion - 1;
     }
     notice.m_previousDiscoveryKeys.clear();
+    return notice;
+}
+
+DeviceGroup DeviceGroup::tombstoneNotice(const QByteArray& deviceId) const
+{
+    DeviceGroup notice;
+    notice.m_groupId = m_groupId;
+    // Version 0 never replaces a key the receiver holds, and the key itself
+    // is random: this roster teaches nothing but the removal.
+    notice.m_discoveryKey = Crypto::randomKey();
+    notice.m_discoveryKeyVersion = 0;
+    const auto it = m_devices.constFind(deviceId);
+    if (it != m_devices.constEnd() && it->removed) {
+        notice.m_devices.insert(deviceId, *it);
+    }
     return notice;
 }
 
@@ -211,8 +250,9 @@ bool DeviceGroup::merge(const DeviceGroup& other)
     // nextVersion() - 1 is the later of our clock and our newest record.
     const qint64 latestAccepted = nextVersion() - 1 + kMaxVersionSkewMs;
     for (const DeviceRecord& incoming : other.m_devices) {
-        // A version far in the future would win every later change, including
-        // a removal; no honest clock produces one.
+        // A version far in the future would pin nextVersion() there and beat
+        // every later update to that record (removals aside); no honest clock
+        // produces one.
         if (incoming.version > latestAccepted) {
             continue;
         }
@@ -236,7 +276,10 @@ bool DeviceGroup::merge(const DeviceGroup& other)
         if (it->removed) {
             continue;
         }
-        const bool newer = incoming.version > it->version || incoming.removed;
+        // Two edits in the same millisecond: any fixed rule makes every member
+        // settle on the same one.
+        const bool winsTie = incoming.version == it->version && incoming.name > it->name;
+        const bool newer = incoming.version > it->version || incoming.removed || winsTie;
         if (newer) {
             *it = incoming;
             changed = true;
@@ -296,6 +339,11 @@ std::optional<DeviceGroup> DeviceGroup::fromCbor(const QCborMap& map)
     }
     group.m_discoveryKey = Crypto::toKey(key);
     group.m_discoveryKeyVersion = map.value(kFieldDiscoveryKeyVersion).toInteger();
+    // It only ever counts rotations up from 1: anything else is not a roster
+    // of ours, and a huge value would end the ordering of later rotations.
+    if (group.m_discoveryKeyVersion < 0 || group.m_discoveryKeyVersion > kMaxDiscoveryKeyVersion) {
+        return std::nullopt;
+    }
     // Newest first. An early build stored a single key here instead of a list.
     const QCborValue previous = map.value(kFieldPreviousDiscoveryKeys);
     QList<QByteArray> previousKeys;

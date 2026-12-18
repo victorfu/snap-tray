@@ -36,7 +36,7 @@ std::optional<QCborMap> parseMap(const QByteArray& bytes)
 SecretCodec SecretCodec::plain()
 {
     return {[](const QByteArray& data) { return data; },
-            [](const QByteArray& data) { return Unprotected{data, false}; }};
+            [](const QByteArray& data) { return Unprotected{data, false, false}; }};
 }
 
 SecretCodec SecretCodec::vaulted(KeyVault vault)
@@ -88,7 +88,8 @@ SecretCodec SecretCodec::vaulted(KeyVault vault)
             status = shared->vault.store(fresh);
             Crypto::wipe(fresh);
             if (status == KeyVault::Status::Ok) {
-                // Read it back, in case another instance stored one first.
+                // Read it back: if another instance stored one first, the
+                // vault kept that one (store() never replaces a key).
                 status = loadKey(*shared);
             }
         }
@@ -106,16 +107,19 @@ SecretCodec SecretCodec::vaulted(KeyVault vault)
     };
     codec.unprotect = [shared, loadKey](const QByteArray& data) -> Unprotected {
         if (!data.startsWith(kVaultMagic)) {
-            return {data, false};  // written without a key; encrypted on the next save
+            return {data, false, true};  // written without a key; encrypted on the next save
         }
         const KeyVault::Status status = loadKey(*shared);
         if (status == KeyVault::Status::Unavailable) {
-            return {std::nullopt, true};
+            return {std::nullopt, true, false};
         }
         if (status != KeyVault::Status::Ok) {
-            return {std::nullopt, false};  // the key is gone (another machine, or deleted)
+            // The vault is reachable and holds no such key (another machine,
+            // or deleted). A vault must report a locked key as Unavailable.
+            return {std::nullopt, false, false};
         }
-        return {Crypto::openPacket(*shared->key, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size())), false};
+        return {Crypto::openPacket(*shared->key, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size())), false,
+                false};
     };
     codec.keyDamaged = [shared] { return shared->damaged; };
     return codec;
@@ -140,8 +144,10 @@ bool SyncStore::ensureDirectory() const
         return false;
     }
 #ifndef Q_OS_WIN
-    // Keys are stored unencrypted outside Windows: only the owner may list or
-    // open the folder. (Windows ignores these bits; DPAPI protects the data.)
+    // Only the owner may list or open the folder. Outside Windows this is all
+    // that protects files saved without a vault key (no keyring, or built
+    // without libsecret) and addresses.cbor, which is never encrypted.
+    // (Windows ignores these bits; DPAPI protects the secrets there.)
     const auto ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
     if (!QFile::setPermissions(m_directory, ownerOnly)) {
         qWarning() << "DeviceSync: cannot make" << m_directory << "private to this user";
@@ -199,6 +205,7 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
         }
     };
     m_keyUnavailable = false;
+    m_lastReadUnprotected = false;
     QFile file(QDir(m_directory).filePath(name));
     if (!file.exists()) {
         setStatus(StoreRead::Missing);
@@ -234,6 +241,7 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
         setStatus(StoreRead::Corrupt);
         return std::nullopt;
     }
+    m_lastReadUnprotected = plain.storedUnprotected;
     setStatus(StoreRead::Ok);
     return std::move(plain.data);
 }
@@ -275,6 +283,12 @@ SyncStore::IdentityLoad SyncStore::loadOrCreateIdentity()
                 m_deviceId = deviceId;
                 m_keyPair = KeyPair::fromSecret(Crypto::toKey(secret));
                 Crypto::wipe(secret);
+                if (m_lastReadUnprotected) {
+                    // Saved while no vault key could be had. Nothing else
+                    // rewrites this file, so try again now; if the vault is
+                    // still out of reach this writes the same plain file.
+                    saveIdentity(m_deviceId, m_keyPair);
+                }
                 return IdentityLoad::Loaded;
             }
             Crypto::wipe(secret);
@@ -301,12 +315,22 @@ SyncStore::IdentityLoad SyncStore::loadOrCreateIdentity()
 
 bool SyncStore::renewIdentity()
 {
-    m_keyPair.wipe();
-    m_deviceId = Crypto::randomBytes(kDeviceIdSize);
-    m_keyPair = KeyPair::generate();
+    // Save first: the identity in use must always be the one on disk.
+    const QByteArray deviceId = Crypto::randomBytes(kDeviceIdSize);
+    const KeyPair keyPair = KeyPair::generate();
+    if (!saveIdentity(deviceId, keyPair)) {
+        return false;
+    }
+    m_deviceId = deviceId;
+    m_keyPair = keyPair;
+    return true;
+}
+
+bool SyncStore::saveIdentity(const QByteArray& deviceId, const KeyPair& keyPair) const
+{
     QCborMap map;
-    map[0] = m_deviceId;
-    map[1] = Crypto::fromKey(m_keyPair.secretKey);
+    map[0] = deviceId;
+    map[1] = Crypto::fromKey(keyPair.secretKey);
     QByteArray encoded = map.toCborValue().toCbor();
     const bool saved = writeFile(kIdentityFile, encoded, true);
     Crypto::wipe(encoded);

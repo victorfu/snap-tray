@@ -18,6 +18,9 @@ Flickable {
     readonly property var sync: settingsBackend.deviceSync
     readonly property bool on: sync && sync.running
     property bool enteringCode: false
+    // The device whose Leave / Remove button was pressed and awaits a second,
+    // confirming press: neither can be undone.
+    property string confirmingRemovalId: ""
 
     component FieldBox: Rectangle {
         id: box
@@ -153,20 +156,39 @@ Flickable {
                 Row {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
+                    readonly property bool confirming: root.confirmingRemovalId === deviceRow.modelData.id
                     Text {
+                        objectName: "deviceSyncRemoveQuestion_" + deviceRow.modelData.id
                         anchors.verticalCenter: parent.verticalCenter
-                        text: deviceRow.modelData.isSelf ? qsTr("This device")
-                            : (deviceRow.modelData.online ? qsTr("Online") : qsTr("Offline"))
-                        color: deviceRow.modelData.online || deviceRow.modelData.isSelf
-                            ? SemanticTokens.textSecondary : SemanticTokens.textTertiary
+                        text: parent.confirming
+                            ? (deviceRow.modelData.isSelf ? qsTr("Leave? This device will need to pair again.")
+                                                          : qsTr("Remove? It will need to pair again."))
+                            : (deviceRow.modelData.isSelf ? qsTr("This device")
+                               : (deviceRow.modelData.online ? qsTr("Online") : qsTr("Offline")))
+                        color: parent.confirming ? SemanticTokens.statusError
+                            : (deviceRow.modelData.online || deviceRow.modelData.isSelf
+                               ? SemanticTokens.textSecondary : SemanticTokens.textTertiary)
                         font.pixelSize: SemanticTokens.fontSizeCaption
                         font.family: SemanticTokens.fontFamily
+                    }
+                    SettingsButton {
+                        objectName: "deviceSyncCancelRemove_" + deviceRow.modelData.id
+                        visible: parent.confirming
+                        text: qsTr("Cancel")
+                        onClicked: root.confirmingRemovalId = ""
                     }
                     SettingsButton {
                         objectName: "deviceSyncRemove_" + deviceRow.modelData.id
                         visible: root.sync.hasOtherDevices
                         text: deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
-                        onClicked: root.sync.removeDevice(deviceRow.modelData.id)
+                        onClicked: {
+                            if (!parent.confirming) {
+                                root.confirmingRemovalId = deviceRow.modelData.id
+                                return
+                            }
+                            root.confirmingRemovalId = ""
+                            root.sync.removeDevice(deviceRow.modelData.id)
+                        }
                     }
                 }
             }

@@ -306,17 +306,23 @@ std::optional<QByteArray> NoiseHandshake::readMessage(QByteArrayView message)
     return payload;
 }
 
-NoiseHandshake::TransportCiphers NoiseHandshake::split() const
+std::optional<NoiseHandshake::TransportCiphers> NoiseHandshake::split()
 {
+    // Before the last message the chaining key is not secret yet, and a
+    // second pair would reuse the first one's keys and nonces.
+    if (!isFinished() || m_failed || m_split) {
+        return std::nullopt;
+    }
+    m_split = true;
     HkdfOutput out = hkdf2(m_ck, {});
     NoiseCipherState first(truncateToKey(out.first));
     NoiseCipherState second(truncateToKey(out.second));
     Crypto::wipe(out.first);
     Crypto::wipe(out.second);
     if (m_role == NoiseRole::Initiator) {
-        return {first, second};
+        return TransportCiphers{first, second};
     }
-    return {second, first};
+    return TransportCiphers{second, first};
 }
 
 } // namespace SnapTray::Sync

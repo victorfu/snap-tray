@@ -66,6 +66,19 @@ struct ReceivedImage {
     bool fromOwnDevice = false;
 };
 
+// What becomes of a received picture. Only pictures from the user's own
+// devices may ever reach the clipboard by themselves, and only when the user
+// turned that on; a picture from someone nearby is saved and shown, and is
+// copied only when the user asks.
+enum class ReceivedHandling { CopyToClipboard, ShowCard, SaveAndShowCard };
+inline ReceivedHandling handlingFor(const ReceivedImage& received, bool autoCopyOwnDevices)
+{
+    if (!received.fromOwnDevice) {
+        return ReceivedHandling::SaveAndShowCard;
+    }
+    return autoCopyOwnDevices ? ReceivedHandling::CopyToClipboard : ReceivedHandling::ShowCard;
+}
+
 enum class PairingError {
     None,
     WrongCode,
@@ -144,7 +157,10 @@ public:
     bool isAdding() const { return m_adding.has_value(); }
 
     // Receive mode for nearby people
-    void setReceiveMode(int minutes);  // 0 turns it off
+    // Receive for this many minutes. 0 turns it off and drops every nearby
+    // sender, including pictures already accepted. (When the time runs out by
+    // itself, pictures the user already accepted are allowed to finish.)
+    void setReceiveMode(int minutes);
     int receiveModeSecondsRemaining() const;
     bool isReceiving() const { return receiveModeSecondsRemaining() > 0; }
 
@@ -162,6 +178,8 @@ public:
 
     // Tests
     void setReceiveModeSecondsForTesting(int seconds);
+    // Make the code being shown expire at the next tick.
+    void expireJoiningForTesting();
     // How long a nearby sender's session may sit without progress (default 15 s).
     static void setStrangerIdleMsForTesting(int ms);
 
@@ -242,9 +260,11 @@ private:
         int nextCandidate = 0;
         bool sawWrongCode = false;
         QPointer<SyncSession> active;
+        quint64 attempt = 0;  // which addDevice() call this is
     };
     struct NearbyEntry {
         NearbyReceiver receiver;
+        Key32 publicKey{};  // the key the receiver announced; a send must reach exactly this one
         qint64 lastSeenMs = 0;
     };
 
@@ -274,6 +294,8 @@ private:
     bool persistGroup();
     void leaveGroup();
     SyncSession* memberSession(const QByteArray& deviceId) const;
+    bool isMemberOnline(const QByteArray& deviceId) const;
+    bool canDialMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port) const;
     std::optional<DeviceRecord> memberByKey(const Key32& key) const;
     void rememberAddress(const QByteArray& deviceId, const QHostAddress& address, quint16 port);
     void retryOfflineMembers();
@@ -319,6 +341,9 @@ private:
     QHash<QByteArray, LastAddress> m_addresses;
     QString m_deviceName;
     bool m_running = false;
+    // leaveGroup() could not save a new identity: renew it before pairing again.
+    bool m_identityStale = false;
+    quint64 m_addingAttempt = 0;
     StartError m_startError = StartError::None;
 
     SyncDiscovery* m_discovery = nullptr;

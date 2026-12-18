@@ -226,6 +226,8 @@ std::optional<Message> decodeMessage(QByteArrayView bytes)
         return std::nullopt;
     }
     Message message;
+    // Not checked against the known types: a newer peer may send one this
+    // version does not know, and every handler ignores those.
     message.type = MessageType(std::uint8_t(bytes[0]));
     message.body = bytes.sliced(1).toByteArray();
     return message;
@@ -247,7 +249,12 @@ std::optional<QByteArray> FrameReader::next()
 
 QByteArray frame(QByteArrayView payload)
 {
-    Q_ASSERT(payload.size() <= 65535);
+    if (payload.size() > kMaxFramePayload) {
+        // The length would wrap and the reader lose its place in the stream:
+        // write nothing instead. Callers keep messages below this size.
+        qCritical() << "DeviceSync: refusing to frame" << payload.size() << "bytes";
+        return {};
+    }
     QByteArray out(2, Qt::Uninitialized);
     qToBigEndian<quint16>(quint16(payload.size()), out.data());
     out.append(payload.data(), payload.size());

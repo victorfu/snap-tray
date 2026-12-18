@@ -2,9 +2,12 @@
 #include "sync/NoiseHandshake.h"
 #include "sync/SyncImageCodec.h"
 #include "sync/SyncService.h"
+#include "sync/SyncSession.h"
+#include "sync/SyncStore.h"
 
 #include <QNetworkDatagram>
 #include <QSignalSpy>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QUdpSocket>
@@ -106,6 +109,14 @@ public:
         return std::nullopt;
     }
 
+    // The next message of any kind, keep-alives included.
+    std::optional<Message> receiveAny(int timeoutMs)
+    {
+        const auto bytes = readFrame(m_socket, m_reader, timeoutMs);
+        const auto plain = bytes ? m_ciphers->receive.decryptWithAd({}, *bytes) : std::nullopt;
+        return plain ? decodeMessage(*plain) : std::nullopt;
+    }
+
     // A frame that is not valid ciphertext, as from a tampering middlebox.
     void sendGarbageFrame() { m_socket.write(frame(Crypto::randomBytes(48))); }
     bool isConnected() const { return m_socket.state() == QAbstractSocket::ConnectedState; }
@@ -183,6 +194,17 @@ private slots:
     void removedDeviceIsLockedOut();
     void cancelledAddDoesNotPair();
     void cancelAfterGroupOfferIsRefused();
+    void wrongTagGetsNoConfirmation();
+    void nearbySendToAnImpostorFails();
+    void replayedMemberHandshakeIsNotOnline();
+    void silentConnectionsAreDropped();
+    void pairedDevicesStayOnlineWhileIdle();
+    void strangersGetNoKeepAliveAnswers();
+    void messagesOfTheWrongKindAreIgnored();
+    void requestEndsWhenReceiveModeRunsOut();
+    void expiredCodeIsRefused();
+    void dialToAWrongAddressDoesNotBlockReconnecting();
+    void onlyOwnDevicesMayReachTheClipboard();
 
 private:
     std::unique_ptr<SyncService> makeService(QTemporaryDir& dir);
@@ -231,6 +253,8 @@ void tst_SyncService::init()
 void tst_SyncService::cleanup()
 {
     SyncService::setStrangerIdleMsForTesting(0);
+    SyncSession::setTimeoutsForTesting(SyncSession::kHandshakeTimeoutMs, SyncSession::kKeepAliveIntervalMs,
+                                       SyncSession::kIdleTimeoutMs);
     m_a.reset();
     m_b.reset();
 }
@@ -320,16 +344,14 @@ void tst_SyncService::eachAnsweredGuessCountsEvenWithoutATag()
         CPacePairing guess(PairingRole::Initiator, QByteArrayLiteral("000000"), Crypto::randomBytes(16));
         socket.write(encodePreamble(SessionMode::Pairing) + frame(guess.share()));
         FrameReader reader;
-        std::optional<QByteArray> reply;
-        QDeadlineTimer deadline(kTimeoutMs);
-        // The service runs on this thread: keep its event loop turning.
-        while (!reply && !deadline.hasExpired()) {
-            QTest::qWait(20);
-            reader.append(socket.readAll());
-            reply = reader.next();
-        }
+        const auto reply = readFrame(socket, reader, kTimeoutMs);
         QVERIFY(reply.has_value());
-        QCOMPARE(reply->size(), kKeySize);  // the responder's share only, no tag
+        QCOMPARE(reply->size(), kKeySize);
+        // The responder's share and nothing else. A tag here (it is the same
+        // size as a share) would let the guesser test codes offline.
+        QTest::qWait(200);
+        reader.append(socket.readAll());
+        QCOMPARE(reader.buffered(), qsizetype(0));
         socket.abort();
     }
     QTRY_COMPARE_WITH_TIMEOUT(joinFinished.size(), 1, kTimeoutMs);
@@ -541,6 +563,9 @@ void tst_SyncService::oversizedOfferIsRejected()
     QCOMPARE(reply->type, MessageType::Reject);
     QCOMPARE(reply->cbor().value(1).toInteger(), qint64(RejectReason::TooLarge));
     QCOMPARE(requests.size(), 0);  // the user is never asked
+    // One answer, then we hang up: a sender cannot make us queue a reply for
+    // every offer it cares to send.
+    QVERIFY(sender.waitClosed());
 }
 
 void tst_SyncService::damagedPictureIsReported()
@@ -685,11 +710,20 @@ void tst_SyncService::removedDeviceIsLockedOut()
     SyncService stale(config);
     QVERIFY(stale.start(QStringLiteral("Laptop")));
     QCOMPARE(stale.devices().size(), 2);  // it still believes it is paired
+    QSignalSpy removed(&stale, &SyncService::removedFromGroup);
+    QTest::qWait(200);  // let A finish with the connection that just went away
+    QSignalSpy onlineAtA(m_a.get(), &SyncService::devicesChanged);
     stale.connectToAddress(kLoopback, m_a->tcpPort());
-    QTest::qWait(2000);
-    QCOMPARE(stale.onlineDeviceCount(), 0);  // its old key no longer opens a session
+    // Its old key gets it one thing: the news that it was removed. It was
+    // away when that happened and would otherwise keep calling for ever.
+    QTRY_COMPARE_WITH_TIMEOUT(removed.size(), 1, kTimeoutMs);
+    QCOMPARE(stale.devices().size(), 1);
+    QVERIFY(!stale.hasOtherDevices());
+    QCOMPARE(stale.onlineDeviceCount(), 0);
+    // To the device that removed it, it was never a member again.
     QCOMPARE(m_a->onlineDeviceCount(), 0);
     QCOMPARE(m_a->devices().size(), 1);
+    QCOMPARE(onlineAtA.size(), 0);
 }
 
 void tst_SyncService::cancelledAddDoesNotPair()
@@ -701,7 +735,9 @@ void tst_SyncService::cancelledAddDoesNotPair()
     m_a->cancelAdding();
     QVERIFY(!m_a->isAdding());
     m_a->connectToAddress(kLoopback);
-    QTest::qWait(2000);
+    // Longer than an attempt left running would need to collect the
+    // joiner's announcement (2.5 s) and finish pairing.
+    QTest::qWait(4500);
     QCOMPARE(joinFinished.size(), 0);
     QCOMPARE(m_a->devices().size(), 1);
     QCOMPARE(m_b->devices().size(), 1);
@@ -733,6 +769,272 @@ void tst_SyncService::cancelAfterGroupOfferIsRefused()
     QVERIFY(joinFinished.first().at(0).toBool());
     QCOMPARE(m_a->devices().size(), 2);
     QCOMPARE(m_b->devices().size(), 2);
+}
+
+void tst_SyncService::wrongTagGetsNoConfirmation()
+{
+    // A guesser that sends a tag for the wrong code must get nothing back:
+    // our tag would confirm or refute its guess without another connection.
+    QVERIFY(m_b->startJoining().has_value());
+    QTcpSocket socket;
+    socket.connectToHost(kLoopback, m_b->tcpPort());
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+    CPacePairing guess(PairingRole::Initiator, QByteArrayLiteral("000000"), Crypto::randomBytes(16));
+    socket.write(encodePreamble(SessionMode::Pairing) + frame(guess.share()));
+    FrameReader reader;
+    const auto share = readFrame(socket, reader, kTimeoutMs);
+    QVERIFY(share.has_value());
+    QVERIFY(guess.receivePeerShare(*share));
+    socket.write(frame(guess.confirmationTag()));
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::UnconnectedState, kTimeoutMs);
+    reader.append(socket.readAll());
+    QCOMPARE(reader.buffered(), qsizetype(0));
+    QCOMPARE(m_b->devices().size(), 1);
+    QVERIFY(m_b->isJoining());  // one wrong guess does not end the window
+}
+
+void tst_SyncService::nearbySendToAnImpostorFails()
+{
+    // B really is receiving, but the announcement A hears names another key
+    // at B's address: the picture must go to the key the user picked or to
+    // nobody, and B's user is never asked.
+    m_b->setReceiveMode(10);
+    QUdpSocket forger;
+    QVERIFY(forger.bind(QHostAddress::LocalHost, 0));
+    const Key32 announcedKey = KeyPair::generate().publicKey;
+    const QString announcedId = QString::fromLatin1(Crypto::fromKey(announcedKey).toHex());
+    const ReceiverBeacon beacon{QStringLiteral("Friend"), announcedKey, m_b->tcpPort()};
+    QVERIFY(QTest::qWaitFor(
+        [&] {
+            forger.writeDatagram(Discovery::encodeReceiverBeacon(beacon), kLoopback, m_portA);
+            QTest::qWait(50);
+            const auto nearby = m_a->nearbyReceivers();
+            return std::any_of(nearby.cbegin(), nearby.cend(),
+                               [&](const NearbyReceiver& receiver) { return receiver.id == announcedId; });
+        },
+        kTimeoutMs));
+
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    QSignalSpy received(m_b.get(), &SyncService::imageReceived);
+    QSignalSpy sent(m_a.get(), &SyncService::sendFinished);
+    QVERIFY(m_a->sendToNearby(announcedId, testImage(Qt::magenta)));
+    QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+    QVERIFY(!sent.first().at(1).toBool());
+    QCOMPARE(sent.first().at(2).value<SendError>(), SendError::VerificationFailed);
+    QTest::qWait(300);
+    QCOMPARE(requests.size(), 0);
+    QCOMPARE(received.size(), 0);
+}
+
+void tst_SyncService::replayedMemberHandshakeIsNotOnline()
+{
+    // The first message between paired devices can be recorded and sent
+    // again, and it is answered. That alone must not make the device count
+    // as connected: only the next message proves the sender holds the key.
+    pair();
+    QVERIFY(waitOnline(*m_b, 1));
+    const QByteArray idB = m_b->deviceId();
+    m_a.reset();
+    QVERIFY(waitOnline(*m_b, 0));
+    SyncStore storeA(m_dirA.path());
+    QCOMPARE(storeA.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    const auto group = storeA.loadGroup();
+    QVERIFY(group.has_value() && group->device(idB).has_value());
+
+    SyncSession::setTimeoutsForTesting(1500, SyncSession::kKeepAliveIntervalMs, SyncSession::kIdleTimeoutMs);
+    QTest::qWait(200);  // let B finish with the connection that just went away
+    QSignalSpy devicesChanged(m_b.get(), &SyncService::devicesChanged);
+    QTcpSocket socket;
+    socket.connectToHost(kLoopback, m_b->tcpPort());
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+    NoiseHandshake initiator(NoisePattern::KK, NoiseRole::Initiator, storeA.keyPair(),
+                             group->device(idB)->publicKey, noisePrologue(SessionMode::Member) + group->groupId());
+    const auto first = initiator.writeMessage();
+    QVERIFY(first.has_value());
+    socket.write(encodePreamble(SessionMode::Member) + frame(*first));
+    FrameReader reader;
+    const auto reply = readFrame(socket, reader, kTimeoutMs);
+    QVERIFY(reply.has_value());
+    QVERIFY(initiator.readMessage(*reply).has_value());  // a genuine answer
+
+    // Silence, as from a replayer without the key.
+    QTest::qWait(400);
+    QCOMPARE(m_b->onlineDeviceCount(), 0);
+    QCOMPARE(devicesChanged.size(), 0);
+    // And the half-open session does not stay.
+    QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::UnconnectedState, kTimeoutMs);
+    QCOMPARE(m_b->onlineDeviceCount(), 0);
+}
+
+void tst_SyncService::silentConnectionsAreDropped()
+{
+    // A connection that says nothing, or stops after choosing a mode, holds
+    // one of a limited number of places only until the handshake timeout.
+    SyncSession::setTimeoutsForTesting(400, SyncSession::kKeepAliveIntervalMs, SyncSession::kIdleTimeoutMs);
+    m_b->setReceiveMode(10);
+    QTcpSocket silent;
+    silent.connectToHost(kLoopback, m_b->tcpPort());
+    QTcpSocket preambleOnly;
+    preambleOnly.connectToHost(kLoopback, m_b->tcpPort());
+    QTRY_COMPARE_WITH_TIMEOUT(silent.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(preambleOnly.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+    preambleOnly.write(encodePreamble(SessionMode::Send));
+    QTRY_COMPARE_WITH_TIMEOUT(silent.state(), QAbstractSocket::UnconnectedState, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(preambleOnly.state(), QAbstractSocket::UnconnectedState, 5000);
+}
+
+void tst_SyncService::pairedDevicesStayOnlineWhileIdle()
+{
+    // With nothing to send, keep-alives are all that separates a quiet
+    // connection from a dead one.
+    SyncSession::setTimeoutsForTesting(SyncSession::kHandshakeTimeoutMs, 100, 500);
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    QSignalSpy changedA(m_a.get(), &SyncService::devicesChanged);
+    QTest::qWait(2000);  // several idle timeouts
+    QCOMPARE(m_a->onlineDeviceCount(), 1);
+    QCOMPARE(m_b->onlineDeviceCount(), 1);
+    QCOMPARE(changedA.size(), 0);  // the same connection throughout
+}
+
+void tst_SyncService::strangersGetNoKeepAliveAnswers()
+{
+    // Only paired devices keep each other alive. Someone nearby who sends
+    // Pings without reading must not make us queue an answer for each.
+    m_b->setReceiveMode(10);
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    for (int i = 0; i < 5; ++i) {
+        sender.send(MessageType::Ping, QByteArrayView());
+    }
+    QVERIFY(!sender.receiveAny(500).has_value());
+    QVERIFY(sender.isConnected());
+}
+
+void tst_SyncService::messagesOfTheWrongKindAreIgnored()
+{
+    // Group and pairing messages mean something only on the sessions that
+    // authenticated for them: someone nearby cannot use them.
+    pair();
+    QVERIFY(waitOnline(*m_b, 1));
+    m_b->setReceiveMode(10);
+    QSignalSpy removed(m_b.get(), &SyncService::removedFromGroup);
+    QSignalSpy changed(m_b.get(), &SyncService::devicesChanged);
+    const auto before = m_b->devices();
+
+    // B's own group, with B removed from it: what a real member would send.
+    SyncStore storeB(m_dirB.path());
+    QCOMPARE(storeB.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    DeviceGroup forged = *storeB.loadGroup();
+    QVERIFY(forged.remove(m_b->deviceId()));
+    QCborMap body;
+    body[0] = QStringLiteral("Mallory");
+    body[1] = forged.toCbor();
+    body[2] = 4242;
+
+    RawSender sender;
+    QVERIFY(sender.connect(m_b->tcpPort()));
+    sender.send(MessageType::Hello, body);
+    sender.send(MessageType::Roster, body);
+    sender.send(MessageType::PairGroup, body);
+    sender.send(MessageType::PairDone, QByteArrayView());
+    QTest::qWait(500);
+    QCOMPARE(removed.size(), 0);
+    QCOMPARE(changed.size(), 0);
+    QCOMPARE(m_b->devices().size(), before.size());
+    QCOMPARE(m_b->onlineDeviceCount(), 1);
+}
+
+void tst_SyncService::requestEndsWhenReceiveModeRunsOut()
+{
+    m_b->setReceiveMode(10);
+    m_a->connectToAddress(kLoopback);
+    QTRY_COMPARE_WITH_TIMEOUT(m_a->nearbyReceivers().size(), 1, kTimeoutMs);
+    QSignalSpy requests(m_b.get(), &SyncService::incomingRequest);
+    QSignalSpy closed(m_b.get(), &SyncService::incomingRequestClosed);
+    QSignalSpy sent(m_a.get(), &SyncService::sendFinished);
+    QVERIFY(m_a->sendToNearby(m_a->nearbyReceivers().first().id, testImage(Qt::darkCyan)));
+    QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
+
+    // The time runs out by itself while the question is still open.
+    m_b->setReceiveModeSecondsForTesting(1);
+    QTRY_VERIFY_WITH_TIMEOUT(!m_b->isReceiving(), kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(closed.size(), 1, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
+    QVERIFY(!sent.first().at(1).toBool());
+
+    // Whoever connects now is told that nobody is receiving.
+    QTcpSocket late;
+    late.connectToHost(kLoopback, m_b->tcpPort());
+    QTRY_COMPARE_WITH_TIMEOUT(late.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+    NoiseHandshake noise(NoisePattern::XX, NoiseRole::Initiator, KeyPair::generate(), std::nullopt,
+                         noisePrologue(SessionMode::Send));
+    late.write(encodePreamble(SessionMode::Send) + frame(*noise.writeMessage()));
+    FrameReader reader;
+    const auto refusal = readFrame(late, reader, kTimeoutMs);
+    QVERIFY(refusal.has_value());
+    QCOMPARE(*refusal, QByteArray(1, '\xff'));
+    QCOMPARE(requests.size(), 1);
+}
+
+void tst_SyncService::expiredCodeIsRefused()
+{
+    QSignalSpy joinFinished(m_b.get(), &SyncService::pairingFinished);
+    QSignalSpy addFinished(m_a.get(), &SyncService::pairingFinished);
+    const auto code = m_b->startJoining();
+    QVERIFY(code.has_value());
+    m_b->expireJoiningForTesting();
+    QTRY_COMPARE_WITH_TIMEOUT(joinFinished.size(), 1, kTimeoutMs);
+    QVERIFY(!joinFinished.first().at(0).toBool());
+    QCOMPARE(joinFinished.first().at(2).value<PairingError>(), PairingError::Expired);
+    QVERIFY(!m_b->isJoining());
+
+    // The right code, too late.
+    QVERIFY(m_a->addDevice(*code));
+    m_a->connectToAddress(kLoopback);
+    QTRY_COMPARE_WITH_TIMEOUT(addFinished.size(), 1, kTimeoutMs);
+    QVERIFY(!addFinished.first().at(0).toBool());
+    QCOMPARE(m_a->devices().size(), 1);
+    QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::dialToAWrongAddressDoesNotBlockReconnecting()
+{
+    // An announcement can be replayed from any address, which sends a device
+    // dialing there. Such a dial waits out its handshake timeout (10 s); it
+    // must not keep the device from reaching its partner in the meantime.
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    QTcpServer silent;  // connects, then never says a word
+    QVERIFY(silent.listen(QHostAddress::LocalHost, 0));
+
+    m_a.reset();
+    m_b.reset();
+    m_a = makeService(m_dirA);
+    QVERIFY(m_a->start(QStringLiteral("Desk")));
+    m_a->connectToAddress(kLoopback, silent.serverPort());
+    m_b = makeService(m_dirB);
+    QVERIFY(m_b->start(QStringLiteral("Laptop")));
+    m_b->connectToAddress(kLoopback, silent.serverPort());
+
+    QVERIFY(QTest::qWaitFor(
+        [&] { return m_a->onlineDeviceCount() == 1 && m_b->onlineDeviceCount() == 1; }, 7000));
+}
+
+void tst_SyncService::onlyOwnDevicesMayReachTheClipboard()
+{
+    ReceivedImage fromStranger;
+    fromStranger.fromOwnDevice = false;
+    ReceivedImage fromMine;
+    fromMine.fromOwnDevice = true;
+    // Whatever the setting, a picture from someone nearby is never copied
+    // by itself.
+    QCOMPARE(handlingFor(fromStranger, true), ReceivedHandling::SaveAndShowCard);
+    QCOMPARE(handlingFor(fromStranger, false), ReceivedHandling::SaveAndShowCard);
+    QCOMPARE(handlingFor(fromMine, true), ReceivedHandling::CopyToClipboard);
+    QCOMPARE(handlingFor(fromMine, false), ReceivedHandling::ShowCard);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncService)

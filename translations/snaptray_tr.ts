@@ -9108,6 +9108,16 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <translation>Çevrimdışı</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Ayrılınsın mı? Bu cihazın yeniden eşleştirilmesi gerekecek.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Kaldırılsın mı? Yeniden eşleştirilmesi gerekecek.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Ayrıl</translation>

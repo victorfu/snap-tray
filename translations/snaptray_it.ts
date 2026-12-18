@@ -9112,6 +9112,16 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
         <translation>Offline</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Uscire? Questo dispositivo dovrà essere abbinato di nuovo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Rimuovere? Dovrà essere abbinato di nuovo.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
         <source>Leave</source>
         <translation>Esci</translation>
