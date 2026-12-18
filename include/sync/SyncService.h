@@ -91,7 +91,8 @@ enum class SendError {
 };
 // Why start() returned false. KeyUnavailable: the system keychain holding
 // the key for the saved files could not be reached (e.g. it is locked).
-enum class StartError { None, Storage, KeyUnavailable, Network };
+// KeyDamaged: it holds that key, but the key is unusable.
+enum class StartError { None, Storage, KeyUnavailable, KeyDamaged, Network };
 
 // Device sync engine: discovery, sessions, pairing, roster and transfers.
 // It is UI-free; DeviceSyncController turns its signals into clipboard,
@@ -134,7 +135,10 @@ public:
     // Stop adding and close the pairing connection, so a joiner that already
     // proved the code cannot still complete the pairing. Refused (false) once
     // the group was offered: the joiner may already have saved it, so the
-    // pairing must finish on both sides.
+    // pairing must finish on both sides. Like any two-party commit, a gap
+    // remains: if this device stops (Device Sync off, quit, crash) after the
+    // offer and before the joiner's PairDone, the joiner keeps a group this
+    // device never saved; it then sees us offline and can remove itself.
     bool cancelAdding();
     bool canCancelAdding() const;
     bool isAdding() const { return m_adding.has_value(); }
@@ -248,6 +252,7 @@ private:
     // Lifecycle
     void onNewConnection();
     ResponderPolicy responderPolicy();
+    StartError storeStartError() const;
     SessionState* attachSession(SyncSession* session);
     void onSessionEstablished(SyncSession* session);
     void onSessionMessage(SyncSession* session, const Message& message);

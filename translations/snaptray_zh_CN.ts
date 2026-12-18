@@ -9907,5 +9907,9 @@ It may be in use by another application.</source>
         <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
         <translation>SnapTray 无法访问保护设备密钥的系统钥匙串。请解锁钥匙串（在 Linux 上，请确认 GNOME Keyring 或 KWallet 等密钥环正在运行），然后重试。</translation>
     </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>系统钥匙串中保护 SnapTray 设备密钥的密钥已损坏。请从钥匙串中删除 "SnapTray Device Sync" 项目，然后重试。你需要重新配对此设备。</translation>
+    </message>
 </context>
 </TS>

@@ -9642,5 +9642,9 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
         <translation>SnapTray kon de systeemsleutelhanger die de apparaatsleutels beschermt niet bereiken. Ontgrendel je sleutelhanger (zorg er op Linux voor dat een sleutelbos zoals GNOME Keyring of KWallet actief is) en probeer het opnieuw.</translation>
     </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>De sleutel die de apparaatsleutels van SnapTray in de systeemsleutelhanger beschermt, is beschadigd. Verwijder het item "SnapTray Device Sync" uit je sleutelhanger en probeer het opnieuw. Je moet dit apparaat opnieuw koppelen.</translation>
+    </message>
 </context>
 </TS>

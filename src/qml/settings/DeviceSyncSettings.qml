@@ -408,19 +408,23 @@ Flickable {
 
     // Online devices of mine, other than this one.
     property int onlineAtConnect: 0
-    function onlineDeviceCount() {
-        let count = 0
+    function otherDevices() {
         const list = root.sync ? root.sync.devices : []
-        for (let i = 0; i < list.length; ++i) {
-            if (list[i].online && !list[i].isSelf)
-                ++count
-        }
-        return count
+        return list.filter(device => !device.isSelf)
+    }
+    function onlineDeviceCount() {
+        return otherDevices().filter(device => device.online).length
     }
 
     Timer {
         id: connectTimeout
-        interval: 20000  // longer than a connection attempt's handshake timeout
-        onTriggered: addressResult.text = qsTr("None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.")
+        interval: root.sync ? root.sync.connectAnswerTimeoutMs : 0
+        onTriggered: {
+            // If every device of mine is online, the one at that address may
+            // simply have been online already: nothing to report.
+            addressResult.text = root.onlineDeviceCount() === root.otherDevices().length
+                ? ""
+                : qsTr("None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.")
+        }
     }
 }

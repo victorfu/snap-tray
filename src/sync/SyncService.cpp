@@ -189,7 +189,7 @@ bool SyncService::start(const QString& deviceName)
         announceReset();
         break;
     case SyncStore::IdentityLoad::Failed:
-        m_startError = m_store.keyUnavailable() ? StartError::KeyUnavailable : StartError::Storage;
+        m_startError = storeStartError();
         return false;
     }
     const DeviceRecord self = *selfRecord();
@@ -197,7 +197,7 @@ bool SyncService::start(const QString& deviceName)
     auto loaded = m_store.loadGroup(&groupRead);
     if (groupRead == StoreRead::Unreadable) {
         // Maybe temporary: do not replace a pairing we could not read.
-        m_startError = m_store.keyUnavailable() ? StartError::KeyUnavailable : StartError::Storage;
+        m_startError = storeStartError();
         return false;
     }
     if (groupRead == StoreRead::Corrupt) {
@@ -255,6 +255,14 @@ bool SyncService::start(const QString& deviceName)
 void SyncService::setStrangerIdleMsForTesting(int ms)
 {
     g_strangerIdleMs = ms > 0 ? ms : kStrangerIdleMs;
+}
+
+StartError SyncService::storeStartError() const
+{
+    if (m_store.keyDamaged()) {
+        return StartError::KeyDamaged;
+    }
+    return m_store.keyUnavailable() ? StartError::KeyUnavailable : StartError::Storage;
 }
 
 bool SyncService::isDiscoveryAvailable() const

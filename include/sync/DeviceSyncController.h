@@ -42,6 +42,9 @@ class DeviceSyncController : public QObject
     // The duration receive mode was turned on for; 0 while it is off.
     Q_PROPERTY(int receiveMinutes READ receiveMinutes NOTIFY receiveModeChanged)
     Q_PROPERTY(QVariantList receiveMinuteChoices READ receiveMinuteChoices CONSTANT)
+    // How long Settings waits for a device after "Connect to address" before
+    // saying none answered: two handshake timeouts.
+    Q_PROPERTY(int connectAnswerTimeoutMs READ connectAnswerTimeoutMs CONSTANT)
     // Why the service is not running although it is turned on; empty otherwise.
     Q_PROPERTY(QString startErrorMessage READ startErrorMessage NOTIFY startErrorChanged)
     Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY discoveryAvailableChanged)
@@ -81,6 +84,7 @@ public:
     int receiveSecondsRemaining() const;
     int receiveMinutes() const { return receiveSecondsRemaining() > 0 ? m_receiveMinutes : 0; }
     static QVariantList receiveMinuteChoices();
+    static int connectAnswerTimeoutMs();
     QString startErrorMessage() const { return isEnabled() && !isRunning() ? m_startErrorMessage : QString(); }
     bool isDiscoveryAvailable() const;
 

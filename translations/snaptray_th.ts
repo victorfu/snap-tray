@@ -9332,5 +9332,9 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
         <translation>SnapTray เข้าถึงพวงกุญแจของระบบที่ใช้ปกป้องกุญแจของอุปกรณ์ไม่ได้ ปลดล็อกพวงกุญแจของคุณ (บน Linux ตรวจสอบว่ามีพวงกุญแจ เช่น GNOME Keyring หรือ KWallet ทำงานอยู่) แล้วลองอีกครั้ง</translation>
     </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>กุญแจที่ปกป้องกุญแจอุปกรณ์ของ SnapTray ในพวงกุญแจของระบบเสียหาย ลบรายการ "SnapTray Device Sync" ออกจากพวงกุญแจ แล้วลองอีกครั้ง คุณจะต้องจับคู่อุปกรณ์นี้ใหม่</translation>
+    </message>
 </context>
 </TS>

@@ -117,6 +117,7 @@ SecretCodec SecretCodec::vaulted(KeyVault vault)
         }
         return {Crypto::openPacket(*shared->key, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size())), false};
     };
+    codec.keyDamaged = [shared] { return shared->damaged; };
     return codec;
 }
 

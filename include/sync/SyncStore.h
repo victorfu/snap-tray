@@ -33,6 +33,9 @@ struct Unprotected {
 struct SecretCodec {
     std::function<QByteArray(const QByteArray&)> protect;  // empty on failure
     std::function<Unprotected(const QByteArray&)> unprotect;
+    // True when the vault holds a key that cannot be used (wrong size, not
+    // valid encoding). Unlocking does not help; the item must be removed.
+    std::function<bool()> keyDamaged;
 
     // Bytes as they are, protected only by file permissions.
     static SecretCodec plain();
@@ -99,6 +102,8 @@ public:
 
     // True if the last read failed because the key vault could not be reached.
     bool keyUnavailable() const { return m_keyUnavailable; }
+    // The vault holds a key, but it is damaged (see SecretCodec::keyDamaged).
+    bool keyDamaged() const { return m_codec.keyDamaged && m_codec.keyDamaged(); }
 
 private:
     bool writeFile(const QString& name, const QByteArray& data, bool secret) const;

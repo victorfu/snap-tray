@@ -7,6 +7,7 @@
 #include "history/HistoryRecorder.h"
 #include "history/HistoryStore.h"
 #include "platform/SecretProtection.h"
+#include "sync/SyncSession.h"
 #include "qml/DialogImageProvider.h"
 #include "qml/QmlDialog.h"
 #include "qml/QmlToast.h"
@@ -184,6 +185,11 @@ void DeviceSyncController::startService()
         m_startErrorMessage = tr("SnapTray could not reach the system keychain that protects its device keys. "
                                  "Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or "
                                  "KWallet is running), then try again.");
+        break;
+    case Sync::StartError::KeyDamaged:
+        m_startErrorMessage = tr("The key that protects SnapTray's device keys in the system keychain is damaged. "
+                                 "Delete the \"SnapTray Device Sync\" item from your keychain, then try again. "
+                                 "You will need to pair this device again.");
         break;
     case Sync::StartError::Storage:
         m_startErrorMessage = tr("SnapTray could not read or save its device keys. Check that SnapTray can write "
@@ -409,6 +415,11 @@ void DeviceSyncController::removeDevice(const QString& deviceIdHex)
     if (isRunning()) {
         m_service->removeDevice(QByteArray::fromHex(deviceIdHex.toLatin1()));
     }
+}
+
+int DeviceSyncController::connectAnswerTimeoutMs()
+{
+    return 2 * Sync::SyncSession::kHandshakeTimeoutMs;
 }
 
 bool DeviceSyncController::connectToAddress(const QString& address)

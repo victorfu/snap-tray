@@ -438,6 +438,7 @@ void tst_SyncStore::damagedVaultKeyKeepsFiles()
     SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
     QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Failed);
     QVERIFY(store.keyUnavailable());
+    QVERIFY(store.keyDamaged());  // unlocking would not help: a different message
     QCOMPARE(readAll(identity), original);
     QVERIFY(!QFile::exists(identity + QStringLiteral(".unreadable")));
 
