@@ -172,7 +172,7 @@ private:
         QByteArray code;
         QByteArray sessionId;
         QDateTime expiresAt;
-        int failures = 0;
+        int attempts = 0;  // code guesses answered, successful or not
     };
     struct AddingState {
         QByteArray code;
@@ -195,6 +195,8 @@ private:
     void onSessionMessage(SyncSession* session, const Message& message);
     void onSessionFinished(SyncSession* session, SessionFailure failure);
     SessionState* stateFor(SyncSession* session);
+    bool hasPairingResponderInProgress() const;
+    int unauthenticatedSessionCount() const;
 
     // Members
     void connectMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port);

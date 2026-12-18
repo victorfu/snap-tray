@@ -32,6 +32,8 @@ private slots:
     void removalRotatesDiscoveryKey();
     void mergeTakesNewerRecords();
     void mergeKeepsTombstones();
+    void removedDeviceCannotReviveItself();
+    void mergeRejectsFarFutureVersions();
     void mergeIgnoresForeignGroupsAndForgedKeys();
     void mergeConvergesDiscoveryKey();
     void cborRoundTrip();
@@ -111,6 +113,53 @@ void tst_DeviceGroup::mergeKeepsTombstones()
     QVERIFY(!a.isActiveMember(laptop.deviceId));
     stale.merge(a);
     QVERIFY(!stale.isActiveMember(laptop.deviceId));
+}
+
+void tst_DeviceGroup::removedDeviceCannotReviveItself()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    a.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    // The laptop keeps its copy of the group.
+    DeviceGroup laptopCopy = *DeviceGroup::fromCbor(a.toCbor());
+    laptopCopy.setClockForTesting(fakeClock);
+
+    g_now += 1000;
+    a.remove(laptop.deviceId);
+    // Later, the removed laptop renames itself (a newer version) and gossips.
+    g_now += 1000;
+    DeviceRecord renamed = laptop;
+    renamed.name = QStringLiteral("Still here");
+    laptopCopy.upsert(renamed);
+    a.merge(laptopCopy);
+    QVERIFY(!a.isActiveMember(laptop.deviceId));
+}
+
+void tst_DeviceGroup::mergeRejectsFarFutureVersions()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    DeviceGroup forged = *DeviceGroup::fromCbor(a.toCbor());
+    const DeviceRecord laptop = makeDevice("Laptop");
+    forged.upsert(laptop);
+    QCborMap map = forged.toCbor();
+    // Push every record's version to the end of time.
+    QCborArray devices = map.value(QCborValue(4)).toArray();
+    QVERIFY(!devices.isEmpty());
+    for (qsizetype i = 0; i < devices.size(); ++i) {
+        QCborMap device = devices.at(i).toMap();
+        device[3] = std::numeric_limits<qint64>::max();
+        devices[i] = device;
+    }
+    map[4] = devices;
+    const auto parsed = DeviceGroup::fromCbor(map);
+    QVERIFY(parsed.has_value());
+    a.merge(*parsed);
+    QVERIFY(!a.isActiveMember(laptop.deviceId));
+    // A later removal still works and versions keep counting.
+    a.upsert(laptop);
+    QVERIFY(a.remove(laptop.deviceId));
+    QVERIFY(!a.isActiveMember(laptop.deviceId));
 }
 
 void tst_DeviceGroup::mergeIgnoresForeignGroupsAndForgedKeys()

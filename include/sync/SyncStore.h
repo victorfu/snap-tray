@@ -39,6 +39,9 @@ public:
 
     // Loads the identity, creating and saving a new one on first use.
     bool loadOrCreateIdentity();
+    // Replace the identity with a new device id and key (after leaving a
+    // group, so the old identity's tombstone never has to be undone).
+    bool renewIdentity();
     const QByteArray& deviceId() const { return m_deviceId; }
     const KeyPair& keyPair() const { return m_keyPair; }
 

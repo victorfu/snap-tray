@@ -8,7 +8,6 @@ namespace {
 int g_handshakeTimeoutMs = SyncSession::kHandshakeTimeoutMs;
 int g_keepAliveIntervalMs = SyncSession::kKeepAliveIntervalMs;
 int g_idleTimeoutMs = SyncSession::kIdleTimeoutMs;
-constexpr int kPairingReplySize = kKeySize * 2;  // responder share + confirmation tag
 } // namespace
 
 QString describeFailure(SessionFailure failure)
@@ -163,7 +162,7 @@ void SyncSession::onReadyRead()
         }
     }
     m_reader.append(m_socket->readAll());
-    if (m_established) {
+    if (m_established && !m_awaitingPeerProof) {
         m_idleTimer.start(g_idleTimeoutMs);
     }
     while (!m_finished) {
@@ -261,12 +260,20 @@ void SyncSession::handleResponderFirstFrame(const QByteArray& frame)
             fail(SessionFailure::NotAllowed);
             return;
         }
+        // Each share answered is one guess at the code, whether or not the
+        // peer ever sends a tag, so it is counted before we answer.
+        if (!m_policy.claimPairingAttempt || !m_policy.claimPairingAttempt()) {
+            fail(SessionFailure::NotAllowed);
+            return;
+        }
         m_pairing = std::make_unique<CPacePairing>(PairingRole::Responder, secret->code, secret->sessionId);
         if (!m_pairing->receivePeerShare(frame)) {
             fail(SessionFailure::Handshake);
             return;
         }
-        writeFrame(m_pairing->share() + m_pairing->confirmationTag());
+        // Only our share: the initiator must prove the code first, so a
+        // connection teaches a guesser nothing it could check offline.
+        writeFrame(m_pairing->share());
         m_pairingAwaitingTag = true;
         return;
     }
@@ -276,23 +283,28 @@ void SyncSession::handleResponderFirstFrame(const QByteArray& frame)
 void SyncSession::handleHandshakeFrame(const QByteArray& frame)
 {
     if (m_pairing) {
-        if (m_initiator) {
-            if (frame.size() != kPairingReplySize
-                || !m_pairing->receivePeerShare(QByteArrayView(frame).first(kKeySize))) {
+        // Initiator: share -> (responder share) -> our tag -> (responder tag).
+        if (m_initiator && !m_pairingAwaitingTag) {
+            if (frame.size() != kKeySize || !m_pairing->receivePeerShare(frame)) {
                 fail(SessionFailure::Handshake);
                 return;
             }
-            if (!m_pairing->verifyPeerConfirmation(QByteArrayView(frame).sliced(kKeySize))) {
-                fail(SessionFailure::WrongCode);
-                return;
-            }
             writeFrame(m_pairing->confirmationTag());
-            becomeEstablished(m_pairing->ciphers());
-        } else if (m_pairingAwaitingTag) {
+            m_pairingAwaitingTag = true;
+        } else if (m_initiator) {
             if (!m_pairing->verifyPeerConfirmation(frame)) {
                 fail(SessionFailure::WrongCode);
                 return;
             }
+            becomeEstablished(m_pairing->ciphers());
+        } else if (m_pairingAwaitingTag) {
+            // A wrong code ends the session without our tag, which would let
+            // the guesser confirm the next guess offline.
+            if (!m_pairing->verifyPeerConfirmation(frame)) {
+                fail(SessionFailure::WrongCode);
+                return;
+            }
+            writeFrame(m_pairing->confirmationTag());
             becomeEstablished(m_pairing->ciphers());
         } else {
             fail(SessionFailure::Protocol);
@@ -330,6 +342,20 @@ void SyncSession::becomeEstablished(NoiseHandshake::TransportCiphers ciphers)
     m_noise.reset();
     m_pairing.reset();
     m_established = true;
+    if (!m_initiator && *m_mode == SessionMode::Member) {
+        // A recorded KK first message can be replayed, and we would answer
+        // it. Only a peer holding the keys can send the next message, so
+        // wait for it (the handshake timeout still applies) before telling
+        // anyone this session is real.
+        m_awaitingPeerProof = true;
+        return;
+    }
+    finishEstablishing();
+}
+
+void SyncSession::finishEstablishing()
+{
+    m_awaitingPeerProof = false;
     m_handshakeTimer.stop();
     m_idleTimer.start(g_idleTimeoutMs);
     if (*m_mode == SessionMode::Member) {
@@ -349,6 +375,12 @@ void SyncSession::handleTransportFrame(const QByteArray& frame)
     if (!message) {
         fail(SessionFailure::Protocol);
         return;
+    }
+    if (m_awaitingPeerProof) {
+        finishEstablishing();
+        if (m_finished) {
+            return;
+        }
     }
     if (message->type == MessageType::Ping) {
         send(MessageType::Pong);
@@ -407,7 +439,12 @@ void SyncSession::onBytesWritten()
         m_socket->disconnectFromHost();
         return;
     }
-    if (m_established && m_socket->bytesToWrite() < kDrainThreshold) {
+    // The peer is taking our data, so the connection is alive even if it
+    // has nothing to say (a long transfer to someone nearby).
+    if (isEstablished()) {
+        m_idleTimer.start(g_idleTimeoutMs);
+    }
+    if (isEstablished() && m_socket->bytesToWrite() < kDrainThreshold) {
         emit drained();
     }
 }
@@ -439,6 +476,11 @@ void SyncSession::fail(SessionFailure failure)
 {
     if (m_finished) {
         return;
+    }
+    if (failure == SessionFailure::ConnectionLost && m_initiator && m_pairing && m_pairingAwaitingTag
+        && !m_established) {
+        // The responder hangs up instead of answering a wrong tag.
+        failure = SessionFailure::WrongCode;
     }
     m_finished = true;
     m_handshakeTimer.stop();

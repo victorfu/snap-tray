@@ -4,10 +4,14 @@
 #include <QDateTime>
 
 #include <algorithm>
+#include <limits>
 
 namespace SnapTray::Sync {
 
 namespace {
+
+// How far ahead of our clock a record's version may be (clocks drift).
+constexpr qint64 kMaxVersionSkewMs = 24LL * 60 * 60 * 1000;
 enum RecordField : int { kFieldId = 0, kFieldKey = 1, kFieldName = 2, kFieldVersion = 3, kFieldRemoved = 4 };
 enum GroupField : int {
     kFieldGroupId = 0,
@@ -95,7 +99,9 @@ qint64 DeviceGroup::nextVersion() const
         highest = std::max(highest, record.version);
     }
     const qint64 now = m_clock ? m_clock() : systemClock();
-    return std::max(now, highest + 1);
+    // merge() keeps versions near the clock, so this cannot overflow; stay
+    // safe even if a stored file was edited by hand.
+    return std::max(now, highest < std::numeric_limits<qint64>::max() ? highest + 1 : highest);
 }
 
 std::optional<DeviceRecord> DeviceGroup::device(const QByteArray& deviceId) const
@@ -169,7 +175,14 @@ bool DeviceGroup::merge(const DeviceGroup& other)
         return false;
     }
     bool changed = false;
+    // nextVersion() - 1 is the later of our clock and our newest record.
+    const qint64 latestAccepted = nextVersion() - 1 + kMaxVersionSkewMs;
     for (const DeviceRecord& incoming : other.m_devices) {
+        // A version far in the future would win every later change, including
+        // a removal; no honest clock produces one.
+        if (incoming.version > latestAccepted) {
+            continue;
+        }
         auto it = m_devices.find(incoming.deviceId);
         if (it == m_devices.end()) {
             m_devices.insert(incoming.deviceId, incoming);
@@ -180,8 +193,13 @@ bool DeviceGroup::merge(const DeviceGroup& other)
         if (it->publicKey != incoming.publicKey) {
             continue;
         }
-        const bool newer = incoming.version > it->version
-            || (incoming.version == it->version && incoming.removed && !it->removed);
+        // Removal is final: a removed device that still holds the group must
+        // not bring itself back. Leaving gives a device a new identity, so
+        // pairing it again never needs to undo a removal.
+        if (it->removed) {
+            continue;
+        }
+        const bool newer = incoming.version > it->version || incoming.removed;
         if (newer) {
             *it = incoming;
             changed = true;

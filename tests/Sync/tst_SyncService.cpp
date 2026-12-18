@@ -1,6 +1,8 @@
+#include "sync/CPacePairing.h"
 #include "sync/SyncService.h"
 
 #include <QSignalSpy>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QUdpSocket>
 #include <QtTest>
@@ -49,6 +51,7 @@ private slots:
     void pairsAndSyncsBothWays();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
+    void eachAnsweredGuessCountsEvenWithoutATag();
     void nearbySendAcceptedAndDeclined();
     void nearbySendRefusedWhenNotReceiving();
     void removedDeviceLeavesGroup();
@@ -175,6 +178,37 @@ void tst_SyncService::wrongCodeIsRejectedAndCounted()
     QVERIFY(m_b->isJoining());  // one wrong guess does not end the window
     QCOMPARE(m_a->devices().size(), 1);
     QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::eachAnsweredGuessCountsEvenWithoutATag()
+{
+    // A guesser that reads our reply and hangs up must learn nothing it could
+    // check offline, and must still use up one of the code's guesses.
+    QSignalSpy joinFinished(m_b.get(), &SyncService::pairingFinished);
+    QVERIFY(m_b->startJoining().has_value());
+    for (int attempt = 0; attempt < kMaxPairingAttempts; ++attempt) {
+        QTcpSocket socket;
+        socket.connectToHost(kLoopback, m_b->tcpPort());
+        QTRY_COMPARE_WITH_TIMEOUT(socket.state(), QAbstractSocket::ConnectedState, kTimeoutMs);
+        CPacePairing guess(PairingRole::Initiator, QByteArrayLiteral("000000"), Crypto::randomBytes(16));
+        socket.write(encodePreamble(SessionMode::Pairing) + frame(guess.share()));
+        FrameReader reader;
+        std::optional<QByteArray> reply;
+        QDeadlineTimer deadline(kTimeoutMs);
+        // The service runs on this thread: keep its event loop turning.
+        while (!reply && !deadline.hasExpired()) {
+            QTest::qWait(20);
+            reader.append(socket.readAll());
+            reply = reader.next();
+        }
+        QVERIFY(reply.has_value());
+        QCOMPARE(reply->size(), kKeySize);  // the responder's share only, no tag
+        socket.abort();
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(joinFinished.size(), 1, kTimeoutMs);
+    QVERIFY(!joinFinished.first().at(0).toBool());
+    QCOMPARE(joinFinished.first().at(2).value<PairingError>(), PairingError::TooManyAttempts);
+    QVERIFY(!m_b->isJoining());
 }
 
 void tst_SyncService::joiningRefusedWhenAlreadyGrouped()

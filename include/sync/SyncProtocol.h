@@ -30,7 +30,7 @@ inline constexpr qint64 kMaxImageBytes = 64LL * 1024 * 1024;
 inline constexpr int kMaxThumbnailBytes = 48 * 1024;
 inline constexpr int kChunkSize = 60000;  // fits a Noise message with headroom
 inline constexpr int kPairingCodeValiditySeconds = 120;
-inline constexpr int kMaxPairingFailures = 5;
+inline constexpr int kMaxPairingAttempts = 5;  // guesses per shown code, counted when answered
 inline constexpr int kMaxImageDimension = 20000;
 inline constexpr qint64 kMaxImagePixels = 200LL * 1000 * 1000;
 

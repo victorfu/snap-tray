@@ -103,7 +103,12 @@ bool SyncStore::loadOrCreateIdentity()
         }
         qWarning() << "DeviceSync: identity file is unreadable; creating a new identity";
     }
+    return renewIdentity();
+}
 
+bool SyncStore::renewIdentity()
+{
+    m_keyPair.wipe();
     m_deviceId = Crypto::randomBytes(kDeviceIdSize);
     m_keyPair = KeyPair::generate();
     QCborMap map;

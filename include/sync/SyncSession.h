@@ -42,6 +42,9 @@ struct ResponderPolicy {
     std::function<QList<Key32>()> memberKeys;                    // Member mode
     std::function<bool()> acceptsSend;                           // Send mode
     std::function<std::optional<PairingSecret>()> pairing;       // Pairing mode
+    // Pairing mode: called when a peer's share arrives, i.e. once per guess at
+    // the code. Returning false refuses the guess (attempts used up).
+    std::function<bool()> claimPairingAttempt;
 };
 
 struct InitiatorConfig {
@@ -68,7 +71,9 @@ public:
 
     std::optional<SessionMode> mode() const { return m_mode; }
     bool isInitiator() const { return m_initiator; }
-    bool isEstablished() const { return m_established; }
+    // True once the peer has proven its keys (for a Member responder, after
+    // its first transport message).
+    bool isEstablished() const { return m_established && !m_awaitingPeerProof; }
     bool isFinished() const { return m_finished; }
     std::optional<Key32> peerStatic() const { return m_peerStatic; }
     QHostAddress peerAddress() const { return m_peerAddress; }
@@ -109,6 +114,7 @@ private:
     void handleTransportFrame(const QByteArray& frame);
     void writeFrame(const QByteArray& payload);
     void becomeEstablished(NoiseHandshake::TransportCiphers ciphers);
+    void finishEstablishing();
     void fail(SessionFailure failure);
     QByteArray prologue() const;
 
@@ -127,6 +133,7 @@ private:
     std::optional<NoiseHandshake::TransportCiphers> m_ciphers;
     std::optional<Key32> m_peerStatic;
     bool m_established = false;
+    bool m_awaitingPeerProof = false;
     bool m_finished = false;
     bool m_closing = false;
     QTimer m_handshakeTimer;
