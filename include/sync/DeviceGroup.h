@@ -1,0 +1,80 @@
+#pragma once
+
+#include "sync/SyncCrypto.h"
+
+#include <QByteArray>
+#include <QCborMap>
+#include <QHash>
+#include <QList>
+#include <QString>
+
+#include <optional>
+
+namespace SnapTray::Sync {
+
+inline constexpr int kDeviceIdSize = 16;
+inline constexpr int kGroupIdSize = 16;
+inline constexpr int kMaxDeviceNameLength = 64;
+
+struct DeviceRecord {
+    QByteArray deviceId;        // kDeviceIdSize random bytes
+    Key32 publicKey{};          // long-term X25519 identity
+    QString name;
+    qint64 version = 0;         // Lamport-style; the higher version wins a merge
+    bool removed = false;       // tombstone, so a removal survives merging
+
+    QCborMap toCbor() const;
+    static std::optional<DeviceRecord> fromCbor(const QCborMap& map);
+};
+
+// "My devices": one group per installation. Every member holds the full
+// roster and the shared discovery key; membership changes travel between
+// members and are merged with last-writer-wins per device.
+class DeviceGroup
+{
+public:
+    static DeviceGroup create(const DeviceRecord& self);
+
+    bool isValid() const { return m_groupId.size() == kGroupIdSize; }
+    QByteArray groupId() const { return m_groupId; }
+
+    const Key32& discoveryKey() const { return m_discoveryKey; }
+    std::optional<Key32> previousDiscoveryKey() const { return m_previousDiscoveryKey; }
+    qint64 discoveryKeyVersion() const { return m_discoveryKeyVersion; }
+
+    std::optional<DeviceRecord> device(const QByteArray& deviceId) const;
+    bool isActiveMember(const QByteArray& deviceId) const;
+    // Active members, optionally without the given device (usually ourselves).
+    QList<DeviceRecord> activeMembers(const QByteArray& excludeDeviceId = {}) const;
+    int activeMemberCount() const;
+
+    // Add or update a member (e.g. after pairing or a rename).
+    void upsert(DeviceRecord record);
+    // Tombstone a member and rotate the discovery key so it stops seeing us.
+    bool remove(const QByteArray& deviceId);
+
+    // Merge a roster received from another member. Returns true when anything
+    // changed. Rosters of different groups are never merged.
+    bool merge(const DeviceGroup& other);
+
+    QCborMap toCbor() const;
+    static std::optional<DeviceGroup> fromCbor(const QCborMap& map);
+
+    // Exposed for tests that need deterministic versions.
+    void setClockForTesting(qint64 (*clock)());
+
+private:
+    qint64 nextVersion() const;
+    void rotateDiscoveryKey();
+
+    QByteArray m_groupId;
+    Key32 m_discoveryKey{};
+    std::optional<Key32> m_previousDiscoveryKey;
+    qint64 m_discoveryKeyVersion = 0;
+    QHash<QByteArray, DeviceRecord> m_devices;
+    qint64 (*m_clock)() = nullptr;
+};
+
+QString sanitizeDeviceName(const QString& name);
+
+} // namespace SnapTray::Sync

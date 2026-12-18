@@ -1,0 +1,269 @@
+#pragma once
+
+#include "sync/DeviceGroup.h"
+#include "sync/SyncDiscovery.h"
+#include "sync/SyncSession.h"
+#include "sync/SyncStore.h"
+
+#include <QDateTime>
+#include <QElapsedTimer>
+#include <QHash>
+#include <QImage>
+#include <QObject>
+#include <QPointer>
+#include <QSize>
+#include <QTimer>
+
+#include <functional>
+#include <memory>
+#include <optional>
+
+class QTcpServer;
+
+namespace SnapTray::Sync {
+
+struct SyncServiceConfig {
+    QString storeDirectory = SyncStore::defaultDirectory();
+    SecretCodec codec = SecretCodec::plain();
+    quint16 tcpPort = kDefaultPort;          // falls back to a random port if busy
+    quint16 discoveryPort = kDefaultPort;
+    QList<quint16> announcePorts = {kDefaultPort};
+    QHostAddress multicastGroup = QHostAddress(QString::fromLatin1(kMulticastGroup));
+    bool subnetScan = true;
+};
+
+struct DeviceInfo {
+    QByteArray deviceId;
+    QString name;
+    QString fingerprint;
+    bool online = false;
+    bool isSelf = false;
+};
+
+struct NearbyReceiver {
+    QString id;  // hex of the public key
+    QString name;
+    QString fingerprint;
+    QHostAddress address;
+    quint16 port = 0;
+};
+
+struct IncomingRequest {
+    QString id;
+    QString senderName;
+    QString fingerprint;
+    QImage thumbnail;
+    qint64 size = 0;
+    QSize dimensions;
+};
+
+struct ReceivedImage {
+    QImage image;
+    QByteArray png;
+    QString senderName;
+    QByteArray senderDeviceId;  // empty for nearby people
+    bool fromOwnDevice = false;
+};
+
+enum class PairingError { None, WrongCode, NotFound, Expired, TooManyAttempts, AlreadyGrouped, Failed };
+enum class SendError { None, Rejected, Busy, NotReceiving, TooLarge, Timeout, ConnectionFailed, Failed };
+
+// Device sync engine: discovery, sessions, pairing, roster and transfers.
+// It is UI-free; DeviceSyncController turns its signals into clipboard,
+// history, files and prompts.
+class SyncService : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit SyncService(SyncServiceConfig config = {}, QObject* parent = nullptr);
+    ~SyncService() override;
+
+    bool start(const QString& deviceName);
+    void stop();
+    bool isRunning() const { return m_running; }
+
+    QByteArray deviceId() const;
+    QString deviceName() const { return m_deviceName; }
+    void setDeviceName(const QString& name);
+    quint16 tcpPort() const;
+    QString selfFingerprint() const;
+
+    // My devices
+    QList<DeviceInfo> devices() const;
+    int onlineDeviceCount() const;
+    bool hasOtherDevices() const;
+    bool removeDevice(const QByteArray& deviceId);
+
+    // Pairing: the new device shows a code (join), an existing one types it (add).
+    std::optional<QString> startJoining(PairingError* error = nullptr);
+    void cancelJoining();
+    bool isJoining() const { return m_joining.has_value(); }
+    QString joiningCode() const;
+    int joiningSecondsRemaining() const;
+    bool addDevice(const QString& code);
+    bool isAdding() const { return m_adding.has_value(); }
+
+    // Receive mode for nearby people
+    void setReceiveMode(int minutes);  // 0 turns it off
+    int receiveModeSecondsRemaining() const;
+    bool isReceiving() const { return receiveModeSecondsRemaining() > 0; }
+
+    QList<NearbyReceiver> nearbyReceivers() const;
+
+    // Sending. Returns the number of transfers started.
+    int sendToOwnDevices(const QImage& image, const QByteArray& deviceId = {});
+    bool sendToNearby(const QString& receiverId, const QImage& image);
+    void respondToIncoming(const QString& requestId, bool accept);
+
+    // Look for devices now (multicast, last-known addresses, then a subnet scan).
+    void refresh();
+    // Manual fallback: try every offline device of mine at this address.
+    void connectToAddress(const QHostAddress& address, quint16 port = kDefaultPort);
+
+    // Tests
+    void setReceiveModeSecondsForTesting(int seconds);
+
+signals:
+    void runningChanged(bool running);
+    void devicesChanged();
+    void nearbyReceiversChanged();
+    void receiveModeChanged();
+    void pairingStateChanged();
+    void pairingFinished(bool success, const QString& deviceName, SnapTray::Sync::PairingError error);
+    void incomingRequest(const SnapTray::Sync::IncomingRequest& request);
+    void incomingRequestClosed(const QString& requestId);
+    void imageReceived(const SnapTray::Sync::ReceivedImage& image);
+    void sendFinished(const QString& targetName, bool success, SnapTray::Sync::SendError error);
+    void removedFromGroup();
+
+private:
+    struct Outgoing {
+        QByteArray id;
+        QByteArray png;
+        QByteArray thumbnail;
+        QSize size;
+        qint64 offset = 0;
+        bool accepted = false;
+        bool done = false;
+        QString targetName;
+    };
+    struct Incoming {
+        QByteArray id;
+        qint64 size = 0;
+        QByteArray sha256;
+        QByteArray data;
+        bool accepted = false;
+        QString requestId;
+        QString senderName;
+    };
+    struct SessionState {
+        QPointer<SyncSession> session;
+        QByteArray deviceId;      // member sessions
+        QString peerName;
+        QList<Outgoing> outgoing; // head is in flight
+        std::optional<Incoming> incoming;
+        bool transferStarted = false;  // a Send session closes once its queue drains
+        bool pairingAdder = false;
+        std::optional<DeviceRecord> pairingJoiner;
+        QPointer<QTimer> acceptTimer;
+    };
+    struct JoiningState {
+        QByteArray code;
+        QByteArray sessionId;
+        QDateTime expiresAt;
+        int failures = 0;
+    };
+    struct AddingState {
+        QByteArray code;
+        QList<PairingBeacon> candidates;
+        QList<QPair<QHostAddress, quint16>> candidateAddresses;
+        int nextCandidate = 0;
+        bool sawWrongCode = false;
+        QPointer<SyncSession> active;
+    };
+    struct NearbyEntry {
+        NearbyReceiver receiver;
+        qint64 lastSeenMs = 0;
+    };
+
+    // Lifecycle
+    void onNewConnection();
+    ResponderPolicy responderPolicy();
+    SessionState* attachSession(SyncSession* session);
+    void onSessionEstablished(SyncSession* session);
+    void onSessionMessage(SyncSession* session, const Message& message);
+    void onSessionFinished(SyncSession* session, SessionFailure failure);
+    SessionState* stateFor(SyncSession* session);
+
+    // Members
+    void connectMember(const QByteArray& deviceId, const QHostAddress& address, quint16 port);
+    void onMemberEstablished(SyncSession* session, SessionState& state);
+    void sendHello(SyncSession* session);
+    void handleRoster(SyncSession* session, const QCborMap& body);
+    void broadcastRoster(SyncSession* except = nullptr);
+    void persistGroup();
+    void leaveGroup();
+    SyncSession* memberSession(const QByteArray& deviceId) const;
+    std::optional<DeviceRecord> memberByKey(const Key32& key) const;
+    void rememberAddress(const QByteArray& deviceId, const QHostAddress& address, quint16 port);
+    void retryOfflineMembers();
+
+    // Discovery
+    void onDatagram(const Datagram& datagram, const QHostAddress& from, quint16 fromPort);
+    void sendGroupBeacon(const QHostAddress& to = {}, quint16 port = 0);
+    void sendReceiverBeacon(const QHostAddress& to = {}, quint16 port = 0);
+    void sendPairingBeacon(const QHostAddress& to = {}, quint16 port = 0);
+    void expireNearby();
+    void scheduleSubnetScan(std::uint8_t wants);
+    bool allowProbeReply(const QHostAddress& from, quint16 port);
+    bool allowConnection(const QHostAddress& from);
+
+    // Pairing
+    void handlePairingMessage(SyncSession* session, SessionState& state, const Message& message);
+    void tryNextPairingCandidate();
+    void finishAdding(bool success, const QString& name, PairingError error);
+    void finishJoining(bool success, const QString& name, PairingError error);
+
+    // Transfers
+    void enqueueOutgoing(SyncSession* session, Outgoing outgoing);
+    void startNextOutgoing(SyncSession* session);
+    void pumpOutgoing(SyncSession* session);
+    void handleTransferMessage(SyncSession* session, SessionState& state, const Message& message);
+    void handleOffer(SyncSession* session, SessionState& state, const QCborMap& body);
+    void handleDone(SyncSession* session, SessionState& state);
+    void failOutgoing(SessionState& state, SendError error);
+    static std::optional<Outgoing> prepareOutgoing(const QImage& image);
+    void prepareAsync(const QImage& image, std::function<void(std::optional<Outgoing>)> done);
+    bool consumeRate(const QString& key, int maxEvents, qint64 windowMs);
+    std::optional<DeviceRecord> selfRecord() const;
+
+    SyncServiceConfig m_config;
+    SyncStore m_store;
+    DeviceGroup m_group;
+    QHash<QByteArray, LastAddress> m_addresses;
+    QString m_deviceName;
+    bool m_running = false;
+
+    SyncDiscovery* m_discovery = nullptr;
+    QTcpServer* m_server = nullptr;
+    QHash<SyncSession*, std::shared_ptr<SessionState>> m_sessions;
+    QHash<QString, NearbyEntry> m_nearby;
+    std::optional<JoiningState> m_joining;
+    std::optional<AddingState> m_adding;
+    QDateTime m_receiveUntil;
+    QString m_pendingPromptId;
+    QPointer<SyncSession> m_pendingPromptSession;
+
+    QTimer m_groupBeaconTimer;
+    QTimer m_receiverBeaconTimer;
+    QTimer m_pairingBeaconTimer;
+    QTimer m_nearbyExpiryTimer;
+    QTimer m_retryTimer;
+    QTimer m_receiveModeTimer;
+    QElapsedTimer m_lastSubnetScan;
+    QHash<QString, QList<qint64>> m_rateBuckets;
+    QElapsedTimer m_clock;
+};
+
+} // namespace SnapTray::Sync

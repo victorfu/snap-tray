@@ -1,0 +1,181 @@
+#include "sync/DeviceGroup.h"
+
+#include <QtTest>
+
+using namespace SnapTray::Sync;
+
+namespace {
+qint64 g_now = 1000;
+qint64 fakeClock()
+{
+    return g_now;
+}
+
+DeviceRecord makeDevice(const QString& name)
+{
+    DeviceRecord record;
+    record.deviceId = Crypto::randomBytes(kDeviceIdSize);
+    record.publicKey = KeyPair::generate().publicKey;
+    record.name = name;
+    return record;
+}
+} // namespace
+
+class tst_DeviceGroup : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init() { g_now = 1000; }
+    void createContainsSelf();
+    void upsertAndRemove();
+    void removalRotatesDiscoveryKey();
+    void mergeTakesNewerRecords();
+    void mergeKeepsTombstones();
+    void mergeIgnoresForeignGroupsAndForgedKeys();
+    void mergeConvergesDiscoveryKey();
+    void cborRoundTrip();
+    void rejectsMalformedCbor();
+    void sanitizesNames();
+};
+
+void tst_DeviceGroup::createContainsSelf()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    const DeviceGroup group = DeviceGroup::create(self);
+    QVERIFY(group.isValid());
+    QCOMPARE(group.activeMemberCount(), 1);
+    QVERIFY(group.isActiveMember(self.deviceId));
+    QVERIFY(group.activeMembers(self.deviceId).isEmpty());
+}
+
+void tst_DeviceGroup::upsertAndRemove()
+{
+    const DeviceRecord self = makeDevice("Desk");
+    DeviceGroup group = DeviceGroup::create(self);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    group.upsert(laptop);
+    QCOMPARE(group.activeMemberCount(), 2);
+    QVERIFY(group.remove(laptop.deviceId));
+    QVERIFY(!group.isActiveMember(laptop.deviceId));
+    QVERIFY(group.device(laptop.deviceId)->removed);
+    QVERIFY(!group.remove(laptop.deviceId));
+}
+
+void tst_DeviceGroup::removalRotatesDiscoveryKey()
+{
+    DeviceGroup group = DeviceGroup::create(makeDevice("Desk"));
+    const DeviceRecord laptop = makeDevice("Laptop");
+    group.upsert(laptop);
+    const Key32 before = group.discoveryKey();
+    const qint64 version = group.discoveryKeyVersion();
+    group.remove(laptop.deviceId);
+    QVERIFY(group.discoveryKey() != before);
+    QCOMPARE(group.discoveryKeyVersion(), version + 1);
+    QCOMPARE(*group.previousDiscoveryKey(), before);
+}
+
+void tst_DeviceGroup::mergeTakesNewerRecords()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    a.setClockForTesting(fakeClock);
+    DeviceGroup b = *DeviceGroup::fromCbor(a.toCbor());
+    b.setClockForTesting(fakeClock);
+
+    DeviceRecord laptop = makeDevice("Laptop");
+    g_now = 2000;
+    b.upsert(laptop);
+    QVERIFY(a.merge(b));
+    QVERIFY(a.isActiveMember(laptop.deviceId));
+    QVERIFY(!a.merge(b));  // idempotent
+
+    laptop.name = "Renamed";
+    g_now = 3000;
+    a.upsert(laptop);
+    QVERIFY(b.merge(a));
+    QCOMPARE(b.device(laptop.deviceId)->name, QString("Renamed"));
+}
+
+void tst_DeviceGroup::mergeKeepsTombstones()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    a.setClockForTesting(fakeClock);
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    DeviceGroup stale = *DeviceGroup::fromCbor(a.toCbor());
+
+    g_now = 5000;
+    a.remove(laptop.deviceId);
+    // A stale roster that still lists the laptop must not resurrect it.
+    a.merge(stale);
+    QVERIFY(!a.isActiveMember(laptop.deviceId));
+    stale.merge(a);
+    QVERIFY(!stale.isActiveMember(laptop.deviceId));
+}
+
+void tst_DeviceGroup::mergeIgnoresForeignGroupsAndForgedKeys()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    const DeviceGroup foreign = DeviceGroup::create(makeDevice("Other"));
+    QVERIFY(!a.merge(foreign));
+    QCOMPARE(a.activeMemberCount(), 1);
+
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    DeviceGroup forged = *DeviceGroup::fromCbor(a.toCbor());
+    DeviceRecord impostor = laptop;
+    impostor.publicKey = KeyPair::generate().publicKey;
+    forged.upsert(impostor);
+    a.merge(forged);
+    QCOMPARE(a.device(laptop.deviceId)->publicKey, laptop.publicKey);
+}
+
+void tst_DeviceGroup::mergeConvergesDiscoveryKey()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    const DeviceRecord phone = makeDevice("Phone");
+    a.upsert(phone);
+    DeviceGroup b = *DeviceGroup::fromCbor(a.toCbor());
+    a.remove(laptop.deviceId);
+    b.remove(phone.deviceId);
+    // Concurrent rotations at the same version must settle on one key.
+    a.merge(b);
+    b.merge(a);
+    QCOMPARE(a.discoveryKey(), b.discoveryKey());
+    QVERIFY(!a.isActiveMember(laptop.deviceId) && !a.isActiveMember(phone.deviceId));
+    QVERIFY(!b.isActiveMember(laptop.deviceId) && !b.isActiveMember(phone.deviceId));
+}
+
+void tst_DeviceGroup::cborRoundTrip()
+{
+    DeviceGroup a = DeviceGroup::create(makeDevice("Desk"));
+    const DeviceRecord laptop = makeDevice("Laptop");
+    a.upsert(laptop);
+    a.remove(laptop.deviceId);
+    const auto b = DeviceGroup::fromCbor(a.toCbor());
+    QVERIFY(b.has_value());
+    QCOMPARE(b->groupId(), a.groupId());
+    QCOMPARE(b->discoveryKey(), a.discoveryKey());
+    QCOMPARE(b->previousDiscoveryKey(), a.previousDiscoveryKey());
+    QCOMPARE(b->discoveryKeyVersion(), a.discoveryKeyVersion());
+    QVERIFY(b->device(laptop.deviceId)->removed);
+}
+
+void tst_DeviceGroup::rejectsMalformedCbor()
+{
+    QVERIFY(!DeviceGroup::fromCbor(QCborMap()).has_value());
+    QCborMap map = DeviceGroup::create(makeDevice("Desk")).toCbor();
+    map[1] = QByteArray(5, 'x');
+    QVERIFY(!DeviceGroup::fromCbor(map).has_value());
+}
+
+void tst_DeviceGroup::sanitizesNames()
+{
+    QCOMPARE(sanitizeDeviceName(QStringLiteral("  My\nLaptop\t ")), QStringLiteral("MyLaptop"));
+    QCOMPARE(sanitizeDeviceName(QString(100, 'x')).size(), kMaxDeviceNameLength);
+}
+
+QTEST_GUILESS_MAIN(tst_DeviceGroup)
+#include "tst_DeviceGroup.moc"

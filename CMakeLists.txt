@@ -195,6 +195,24 @@ endif()
 set(SPNG_LICENSE_DIR ${libspng_SOURCE_DIR})
 
 # ============================================================================
+# Monocypher for device sync cryptography (X25519, ChaCha20-Poly1305, BLAKE2b,
+# Elligator 2). A single C file, dual-licensed BSD-2-Clause / CC0.
+# ============================================================================
+FetchContent_Declare(
+    monocypher
+    GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
+    GIT_TAG        4.0.2
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  snaptray-no-cmake
+)
+FetchContent_MakeAvailable(monocypher)
+
+add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c)
+target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
+set_target_properties(monocypher PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set(MONOCYPHER_LICENSE_DIR ${monocypher_SOURCE_DIR})
+
+# ============================================================================
 # libwebp for WebP animation encoding
 # ============================================================================
 FetchContent_Declare(
@@ -342,7 +360,21 @@ add_library(snaptray_core STATIC
     src/utils/VerticalCJKNormalizer.cpp
     src/utils/OCRTextUtils.cpp
     src/utils/TextLayoutUtils.cpp
+    src/sync/SyncCrypto.cpp
+    src/sync/NoiseHandshake.cpp
+    src/sync/CPacePairing.cpp
+    src/sync/DeviceGroup.cpp
+    src/sync/SyncProtocol.cpp
+    src/sync/SyncImageCodec.cpp
+    src/sync/SyncStore.cpp
+    src/sync/SyncSession.cpp
+    src/sync/SyncDiscovery.cpp
+    src/sync/SyncService.cpp
+    src/settings/DeviceSyncSettingsManager.cpp
     # Headers with Q_OBJECT for MOC processing
+    include/sync/SyncSession.h
+    include/sync/SyncDiscovery.h
+    include/sync/SyncService.h
     include/settings/RecordingSettingsManager.h
     include/settings/AnnotationSettingsManager.h
     include/settings/AutoLaunchSyncPolicy.h
@@ -378,7 +410,7 @@ target_include_directories(snaptray_core
 )
 
 target_link_libraries(snaptray_core
-    PRIVATE libspng
+    PRIVATE libspng monocypher
     PUBLIC
         Qt6::Svg
         Qt6::Core
@@ -392,6 +424,11 @@ qt_add_resources(snaptray_core "spng_license"
     PREFIX "/licenses/spng"
     BASE "${SPNG_LICENSE_DIR}"
     FILES "${SPNG_LICENSE_DIR}/LICENSE")
+
+qt_add_resources(snaptray_core "monocypher_license"
+    PREFIX "/licenses/monocypher"
+    BASE "${MONOCYPHER_LICENSE_DIR}"
+    FILES "${MONOCYPHER_LICENSE_DIR}/LICENCE.md")
 
 # Disable qDebug() output in Release builds for core library
 target_compile_definitions(snaptray_core PRIVATE

@@ -2140,6 +2140,36 @@ target_link_libraries(Tools_AnnotationSnapEngine PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME Tools_AnnotationSnapEngine COMMAND Tools_AnnotationSnapEngine)
 set_tests_properties(Tools_AnnotationSnapEngine PROPERTIES TIMEOUT 60 LABELS "unit")
 
+# Device sync: SyncCrypto
+add_executable(Sync_SyncCrypto Sync/tst_SyncCrypto.cpp)
+target_link_libraries(Sync_SyncCrypto PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncCrypto COMMAND Sync_SyncCrypto)
+set_tests_properties(Sync_SyncCrypto PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncPairing
+add_executable(Sync_SyncPairing Sync/tst_SyncPairing.cpp)
+target_link_libraries(Sync_SyncPairing PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncPairing COMMAND Sync_SyncPairing)
+set_tests_properties(Sync_SyncPairing PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: DeviceGroup
+add_executable(Sync_DeviceGroup Sync/tst_DeviceGroup.cpp)
+target_link_libraries(Sync_DeviceGroup PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_DeviceGroup COMMAND Sync_DeviceGroup)
+set_tests_properties(Sync_DeviceGroup PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncProtocol
+add_executable(Sync_SyncProtocol Sync/tst_SyncProtocol.cpp)
+target_link_libraries(Sync_SyncProtocol PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncProtocol COMMAND Sync_SyncProtocol)
+set_tests_properties(Sync_SyncProtocol PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: two services talking over loopback
+add_executable(Sync_SyncService Sync/tst_SyncService.cpp)
+target_link_libraries(Sync_SyncService PRIVATE snaptray_core Qt6::Test Qt6::Network)
+add_test(NAME Sync_SyncService COMMAND Sync_SyncService)
+set_tests_properties(Sync_SyncService PROPERTIES TIMEOUT 180 LABELS "integration")
+
 get_property(snaptray_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(snaptray_test_target IN LISTS snaptray_test_targets)
     get_target_property(snaptray_test_target_type ${snaptray_test_target} TYPE)
