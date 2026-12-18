@@ -32,6 +32,30 @@ QImage renderLines(const QStringList& lines, const QFont& font, int width)
     return image;
 }
 
+// Lines of slanted strokes whose horizontal extents overlap, like tightly set
+// or italic letters. Drawn without a font so every platform sees the same ink.
+QImage renderSlantedStrokeLines(int lineCount)
+{
+    constexpr int kStrokes = 6;
+    constexpr int kStrokeHeight = 12;
+    constexpr int kStrokeSlant = 9;
+    constexpr int kStrokeAdvance = 8;
+    constexpr int kLinePitch = 21;
+    constexpr int kMargin = 8;
+    QImage image(90, 2 * kLinePitch + lineCount * kLinePitch, QImage::Format_RGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setPen(QPen(Qt::black, 2));
+    for (int line = 0; line < lineCount; ++line) {
+        const int top = kLinePitch + line * kLinePitch;
+        for (int i = 0; i < kStrokes; ++i) {
+            const int x = kMargin + i * kStrokeAdvance;
+            painter.drawLine(x, top + kStrokeHeight, x + kStrokeSlant, top);
+        }
+    }
+    return image;
+}
+
 } // namespace
 
 class TestVerticalCJKNormalizer : public QObject
@@ -151,6 +175,7 @@ void TestVerticalCJKNormalizer::rejectsOutOfScopeLayouts_data()
                         QStringLiteral("About"), QStringLiteral("Help")},
                        latin, 90)
         << Rejection::NotGlyphLike;
+    QTest::newRow("overlapping-letter-list") << renderSlantedStrokeLines(8) << Rejection::NotGlyphLike;
     QFont mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     mono.setPixelSize(14);
     QTest::newRow("code")

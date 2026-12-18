@@ -41,9 +41,9 @@ constexpr double kGlyphLikeMaxFraction = 1.5;
 // Anything taller than this is not one glyph (e.g. a rotated Latin word).
 constexpr double kMaxBandFraction = 1.7;
 constexpr double kRequiredGlyphLikeShare = 0.65;
-// A thin row run split into many horizontal pieces is a line of letters (UI
-// list items, code), not a CJK stroke. Glyph strokes (三, 二, 六's dot) are
-// solid or split into at most a few pieces.
+// A thin row run whose pixel rows cross many separate pieces is a line of
+// letters (UI list items, code), not a CJK stroke. Glyph strokes (三, 二, 六's
+// dot) are solid or split into at most a few pieces.
 constexpr double kTextLineMaxHeightFraction = 0.35;
 constexpr int kTextLineMinSegments = 4;
 // Latin letters turned sideways sit on a shared baseline and x-height line,
@@ -161,22 +161,28 @@ std::vector<unsigned char> foregroundMask(const QImage& image, QRgb background)
     return mask;
 }
 
-int horizontalSegments(const std::vector<unsigned char>& mask, int imageWidth,
-                       const Band& run, int left, int right)
+// The most separate ink pieces crossed by any single pixel row of the run.
+// Counted per row because neighbouring letters often overlap or touch once
+// projected onto the x axis (tight spacing, italics, anti-aliasing), while a
+// row through the middle of a word still crosses each of its strokes.
+int maxRowSegments(const std::vector<unsigned char>& mask, int imageWidth,
+                   const Band& run, int left, int right)
 {
-    int segments = 0;
-    bool inInk = false;
-    for (int x = left; x <= right; ++x) {
-        bool ink = false;
-        for (int y = run.start; y <= run.end && !ink; ++y) {
-            ink = mask[static_cast<size_t>(y) * imageWidth + x] != 0;
+    int maxSegments = 0;
+    for (int y = run.start; y <= run.end; ++y) {
+        const unsigned char* row = mask.data() + static_cast<size_t>(y) * imageWidth;
+        int segments = 0;
+        bool inInk = false;
+        for (int x = left; x <= right; ++x) {
+            const bool ink = row[x] != 0;
+            if (ink && !inInk) {
+                ++segments;
+            }
+            inInk = ink;
         }
-        if (ink && !inInk) {
-            ++segments;
-        }
-        inInk = ink;
+        maxSegments = std::max(maxSegments, segments);
     }
-    return segments;
+    return maxSegments;
 }
 
 // True when many runs stop at the same interior position on one side.
@@ -359,7 +365,7 @@ Result normalize(const QImage& source)
     int textLineRuns = 0;
     for (const Band& run : runs) {
         if (run.height() <= columnWidth * kTextLineMaxHeightFraction
-            && horizontalSegments(mask, w, run, left, right) >= kTextLineMinSegments) {
+            && maxRowSegments(mask, w, run, left, right) >= kTextLineMinSegments) {
             ++textLineRuns;
         }
     }
