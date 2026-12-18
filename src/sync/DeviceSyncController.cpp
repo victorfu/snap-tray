@@ -390,12 +390,18 @@ void DeviceSyncController::addDevice(const QString& code)
     setPairingMessage(tr("Looking for the device…"), false);
 }
 
-void DeviceSyncController::cancelAdding()
+bool DeviceSyncController::cancelAdding()
 {
-    if (isRunning()) {
-        m_service->cancelAdding();
+    if (isRunning() && !m_service->cancelAdding()) {
+        return false;  // the pairing is finishing; its result follows
     }
     setPairingMessage({}, false);
+    return true;
+}
+
+bool DeviceSyncController::canCancelAdding() const
+{
+    return isRunning() && m_service->canCancelAdding();
 }
 
 void DeviceSyncController::removeDevice(const QString& deviceIdHex)

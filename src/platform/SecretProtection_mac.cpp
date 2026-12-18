@@ -84,8 +84,8 @@ Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray
     CFStringRef label = toCFString(QStringLiteral("SnapTray Device Sync (%1)").arg(account));
     CFDictionarySetValue(query, kSecValueData, data);
     CFDictionarySetValue(query, kSecAttrLabel, label);
-    // Not synchronizable: the key stays on this Mac.
-    CFDictionarySetValue(query, kSecAttrAccessible, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly);
+    // Generic passwords in the login keychain are not synchronizable by
+    // default, so the key stays on this Mac.
     CFRelease(data);
     CFRelease(label);
     const OSStatus status = SecItemAdd(query, nullptr);

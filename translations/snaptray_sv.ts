@@ -9247,6 +9247,10 @@ Den kan användas av ett annat program.</translation>
         <source>Try Again</source>
         <translation>Försök igen</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Ingen av dina enheter svarade på den adressen. Kontrollera adressen och att SnapTray körs där med enhetssynkronisering på.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>

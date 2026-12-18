@@ -740,6 +740,9 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
         {"DeviceSyncSettings", "Others see this device as \u201c%1 \u00b7 %2\u201d. Check the four characters match before you accept a picture."},
         {"DeviceSyncSettings", "Put pictures from my devices on the clipboard"},
         {"SnapTray::DeviceSyncController", "%1 \u00b7 %2 wants to send you a picture"},
+        {"DeviceSyncSettings",
+         "None of your devices answered at that address. Check the address, and that SnapTray is running there with "
+         "Device Sync on."},
         {"SnapTray::DeviceSyncController",
          "SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain "
          "(on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again."},

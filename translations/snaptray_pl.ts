@@ -9252,6 +9252,10 @@ Może być używany przez inną aplikację.</translation>
         <source>Try Again</source>
         <translation>Spróbuj ponownie</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Żadne z Twoich urządzeń nie odpowiedziało pod tym adresem. Sprawdź adres oraz czy działa tam SnapTray z włączoną synchronizacją urządzeń.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>

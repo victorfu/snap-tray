@@ -8939,6 +8939,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Try Again</source>
         <translation>ลองอีกครั้ง</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>ไม่มีอุปกรณ์ของคุณตอบกลับที่ที่อยู่นั้น ตรวจสอบที่อยู่ และตรวจสอบว่า SnapTray ทำงานอยู่ที่นั่นโดยเปิดการซิงค์อุปกรณ์ไว้</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>

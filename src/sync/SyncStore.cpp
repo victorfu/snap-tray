@@ -9,6 +9,8 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <memory>
+
 namespace SnapTray::Sync {
 
 namespace {
@@ -39,48 +41,81 @@ SecretCodec SecretCodec::plain()
 
 SecretCodec SecretCodec::vaulted(KeyVault vault)
 {
-    SecretCodec codec;
-    codec.protect = [vault](const QByteArray& data) -> QByteArray {
-        QByteArray key;
-        KeyVault::Status status = vault.load(&key);
-        if (status == KeyVault::Status::NotFound) {
-            key = Crypto::randomBytes(kKeySize);
-            status = vault.store(key);
-            if (status == KeyVault::Status::Ok) {
-                // Read it back, in case another instance stored one first.
-                Crypto::wipe(key);
-                status = vault.load(&key);
+    // The file key is read from the vault once and then kept in memory, like
+    // the device key it protects: each save or load would otherwise ask the
+    // keychain again on the UI thread (and may show a prompt), and a vault
+    // that locks while SnapTray runs would push later saves to plain files.
+    struct Shared {
+        KeyVault vault;
+        std::optional<Key32> key;
+        bool damaged = false;  // a key is stored but unusable: never fall back to plain files
+        ~Shared()
+        {
+            if (key) {
+                Crypto::wipe(*key);
             }
         }
-        if (status != KeyVault::Status::Ok || key.size() != kKeySize) {
+    };
+    auto shared = std::make_shared<Shared>();
+    shared->vault = std::move(vault);
+
+    // Ok: *key holds a usable key. A stored key of the wrong size counts as
+    // Unavailable, not NotFound: the files it protects must be kept.
+    const auto loadKey = [](Shared& state) -> KeyVault::Status {
+        if (state.key) {
+            return KeyVault::Status::Ok;
+        }
+        QByteArray bytes;
+        KeyVault::Status status = state.vault.load(&bytes);
+        if (status == KeyVault::Status::Ok) {
+            if (bytes.size() == kKeySize) {
+                state.key = Crypto::toKey(bytes);
+            } else {
+                qCritical() << "DeviceSync: the key in the system keychain is damaged";
+                state.damaged = true;
+                status = KeyVault::Status::Unavailable;
+            }
+        }
+        Crypto::wipe(bytes);
+        return status;
+    };
+
+    SecretCodec codec;
+    codec.protect = [shared, loadKey](const QByteArray& data) -> QByteArray {
+        KeyVault::Status status = loadKey(*shared);
+        if (status == KeyVault::Status::NotFound) {
+            QByteArray fresh = Crypto::randomBytes(kKeySize);
+            status = shared->vault.store(fresh);
+            Crypto::wipe(fresh);
+            if (status == KeyVault::Status::Ok) {
+                // Read it back, in case another instance stored one first.
+                status = loadKey(*shared);
+            }
+        }
+        if (status == KeyVault::Status::NotFound
+            || (status == KeyVault::Status::Unavailable && !shared->key && !shared->damaged)) {
+            // No keychain to use (e.g. no keyring running on Linux):
+            // documented fallback to owner-only file permissions.
             qWarning() << "DeviceSync: the system keychain is unavailable; saving with file permissions only";
-            Crypto::wipe(key);
             return data;
         }
-        Key32 fileKey = Crypto::toKey(key);
-        Crypto::wipe(key);
-        const QByteArray sealed = kVaultMagic + Crypto::sealPacket(fileKey, kVaultAd, data);
-        Crypto::wipe(fileKey);
-        return sealed;
+        if (status != KeyVault::Status::Ok) {
+            return {};  // refuse to downgrade
+        }
+        return kVaultMagic + Crypto::sealPacket(*shared->key, kVaultAd, data);
     };
-    codec.unprotect = [vault](const QByteArray& data) -> Unprotected {
+    codec.unprotect = [shared, loadKey](const QByteArray& data) -> Unprotected {
         if (!data.startsWith(kVaultMagic)) {
             return {data, false};  // written without a key; encrypted on the next save
         }
-        QByteArray key;
-        const KeyVault::Status status = vault.load(&key);
+        const KeyVault::Status status = loadKey(*shared);
         if (status == KeyVault::Status::Unavailable) {
             return {std::nullopt, true};
         }
-        if (status != KeyVault::Status::Ok || key.size() != kKeySize) {
-            Crypto::wipe(key);
+        if (status != KeyVault::Status::Ok) {
             return {std::nullopt, false};  // the key is gone (another machine, or deleted)
         }
-        Key32 fileKey = Crypto::toKey(key);
-        Crypto::wipe(key);
-        auto plain = Crypto::openPacket(fileKey, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size()));
-        Crypto::wipe(fileKey);
-        return {std::move(plain), false};
+        return {Crypto::openPacket(*shared->key, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size())), false};
     };
     return codec;
 }

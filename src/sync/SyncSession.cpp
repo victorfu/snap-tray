@@ -103,6 +103,14 @@ void SyncSession::attachSocket(QTcpSocket* socket)
         if (m_closing && error == QAbstractSocket::RemoteHostClosedError) {
             return;
         }
+        if (m_refused) {
+            fail(SessionFailure::NotAllowed);  // the refused sender hung up
+            return;
+        }
+        // The peer's last frame (such as a refusal) may arrive with its close.
+        if (drainBufferedFrames()) {
+            return;
+        }
         if (!m_established && m_initiator && m_socket && m_socket->state() != QAbstractSocket::ConnectedState) {
             fail(SessionFailure::ConnectFailed);
         } else {
@@ -158,6 +166,10 @@ void SyncSession::onReadyRead()
     if (!m_socket || m_finished) {
         return;
     }
+    if (m_refused) {
+        m_socket->readAll();  // the refused sender's handshake: ignored
+        return;
+    }
     if (!m_mode) {
         // Responder: the first 8 bytes choose the mode.
         const QByteArray bytes = m_socket->read(kPreambleSize - m_preambleBuffer.size());
@@ -206,8 +218,12 @@ bool SyncSession::processPreamble()
         if (*mode == SessionMode::Send) {
             // Tell the sender why, so it can say "not receiving" instead of
             // "could not connect". Unauthenticated, so it only picks a message.
+            // Then wait for the sender to hang up: closing first would answer
+            // its handshake bytes with a reset, which can discard the refusal
+            // before it is read. The handshake timeout still bounds the wait.
             writeFrame(refusalFrame());
-            m_socket->flush();
+            m_refused = true;
+            return false;
         }
         fail(SessionFailure::NotAllowed);
         return false;
@@ -486,8 +502,23 @@ void SyncSession::close()
     }
 }
 
+bool SyncSession::drainBufferedFrames()
+{
+    if (m_socket && !m_finished && m_socket->bytesAvailable() > 0) {
+        onReadyRead();
+    }
+    return m_finished;
+}
+
 void SyncSession::onDisconnected()
 {
+    if (m_refused) {
+        fail(SessionFailure::NotAllowed);
+        return;
+    }
+    if (drainBufferedFrames()) {
+        return;
+    }
     fail(m_closing ? SessionFailure::Closed : SessionFailure::ConnectionLost);
 }
 

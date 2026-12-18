@@ -605,6 +605,9 @@ void SyncService::onSessionFinished(SyncSession* session, SessionFailure failure
     if (!state->outgoing.isEmpty()) {
         failOutgoing(*state, sessionFailureToSendError(failure, wasEstablished));
     }
+    if (state->preparingOutcome) {
+        *state->preparingOutcome = sessionFailureToSendError(failure, wasEstablished);
+    }
     if (state->incoming && state->incoming->accepted && !state->closedLocally) {
         // The sender went away part way through a picture we agreed to take.
         emit receiveFailed(state->incoming->senderName);
@@ -1175,10 +1178,23 @@ void SyncService::cancelJoining()
     emit pairingStateChanged();
 }
 
-void SyncService::cancelAdding()
+bool SyncService::canCancelAdding() const
 {
     if (!m_adding) {
-        return;
+        return false;
+    }
+    SyncSession* active = m_adding->active.data();
+    const auto state = active ? m_sessions.value(active) : nullptr;
+    return !(state && state->pairingJoiner);  // pairingJoiner is set when PairGroup goes out
+}
+
+bool SyncService::cancelAdding()
+{
+    if (!m_adding) {
+        return true;
+    }
+    if (!canCancelAdding()) {
+        return false;
     }
     const QPointer<SyncSession> active = m_adding->active;
     m_adding.reset();
@@ -1186,6 +1202,7 @@ void SyncService::cancelAdding()
         active->close();
     }
     emit pairingStateChanged();
+    return true;
 }
 
 QString SyncService::joiningCode() const
@@ -1283,6 +1300,7 @@ void SyncService::handlePairingMessage(SyncSession* session, SessionState& state
             // Offer the group with the joiner in it, but change our own group
             // only once the joiner confirms with PairDone.
             state.pairingJoiner = *record;
+            emit pairingStateChanged();  // past this point adding cannot be cancelled
             DeviceGroup proposed = m_group;
             proposed.upsert(*record);
             QCborMap reply;
@@ -1501,7 +1519,12 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
     QPointer<SyncSession> session = SyncSession::connectTo(receiver.address, receiver.port, config, this);
     SessionState* state = attachSession(session);
     state->peerName = receiver.name;
-    prepareAsync(image, [this, session, name = receiver.name](Prepared prepared) {
+    auto outcome = std::make_shared<std::optional<SendError>>();
+    state->preparingOutcome = outcome;
+    prepareAsync(image, [this, session, outcome, name = receiver.name](Prepared prepared) {
+        if (SessionState* current = session ? stateFor(session) : nullptr) {
+            current->preparingOutcome.reset();
+        }
         if (!prepared.outgoing) {
             emit sendFinished(name, false, prepared.error);
             if (session) {
@@ -1510,7 +1533,8 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
             return;
         }
         if (!session || session->isFinished()) {
-            emit sendFinished(name, false, SendError::ConnectionFailed);
+            // Ended while we encoded, e.g. a refusal: report why.
+            emit sendFinished(name, false, outcome->value_or(SendError::ConnectionFailed));
             return;
         }
         prepared.outgoing->targetName = name;

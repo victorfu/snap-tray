@@ -9242,6 +9242,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <source>Try Again</source>
         <translation>Thử lại</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Không có thiết bị nào của bạn trả lời tại địa chỉ đó. Hãy kiểm tra địa chỉ và đảm bảo SnapTray đang chạy ở đó với Đồng bộ thiết bị được bật.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>

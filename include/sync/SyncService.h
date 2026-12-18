@@ -132,8 +132,11 @@ public:
     int joiningSecondsRemaining() const;
     bool addDevice(const QString& code);
     // Stop adding and close the pairing connection, so a joiner that already
-    // proved the code cannot still complete the pairing.
-    void cancelAdding();
+    // proved the code cannot still complete the pairing. Refused (false) once
+    // the group was offered: the joiner may already have saved it, so the
+    // pairing must finish on both sides.
+    bool cancelAdding();
+    bool canCancelAdding() const;
     bool isAdding() const { return m_adding.has_value(); }
 
     // Receive mode for nearby people
@@ -217,6 +220,9 @@ private:
         QPointer<QTimer> strangerTimer;  // nearby responder sessions: closes idle ones
         qint64 strangerProgress = -1;    // incoming bytes when strangerTimer last fired
         bool ackPending = false;         // the picture arrived and is decoding; the Ack follows
+        // Set while a picture for this session is still being prepared: why
+        // the session ended, if it ends before the picture is queued.
+        std::shared_ptr<std::optional<SendError>> preparingOutcome;
         bool closedLocally = false;      // we cut the session off on purpose (no failure toast)
     };
     struct JoiningState {

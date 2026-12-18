@@ -27,11 +27,13 @@ struct FakeVault {
     QByteArray key;
     bool available = true;
     int stores = 0;
+    int loads = 0;
 
     KeyVault vault()
     {
         KeyVault v;
         v.load = [this](QByteArray* out) {
+            ++loads;
             if (!available) {
                 return KeyVault::Status::Unavailable;
             }
@@ -98,6 +100,9 @@ private slots:
     void lockedVaultLeavesFilesAlone();
     void lostVaultKeyStartsOver();
     void unavailableVaultFallsBackToPermissions();
+    void vaultKeyIsReadOnce();
+    void vaultLockedLaterStillEncrypts();
+    void damagedVaultKeyKeepsFiles();
     void fileSafeNames();
     void uniqueFilePathNeverReusesAName();
 };
@@ -386,6 +391,63 @@ void tst_SyncStore::unavailableVaultFallsBackToPermissions()
     SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
     QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
     QCOMPARE(store.deviceId(), id);
+}
+
+void tst_SyncStore::vaultKeyIsReadOnce()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    const int afterCreate = vault.loads;
+    DeviceRecord self;
+    self.deviceId = store.deviceId();
+    self.publicKey = store.keyPair().publicKey;
+    for (int i = 0; i < 5; ++i) {
+        QVERIFY(store.saveGroup(DeviceGroup::create(self)));
+        QVERIFY(store.loadGroup().has_value());
+    }
+    QCOMPARE(vault.loads, afterCreate);  // no keychain round trip per save or load
+}
+
+void tst_SyncStore::vaultLockedLaterStillEncrypts()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    vault.available = false;  // the keychain locks while SnapTray runs
+    DeviceRecord self;
+    self.deviceId = store.deviceId();
+    self.publicKey = store.keyPair().publicKey;
+    QVERIFY(store.saveGroup(DeviceGroup::create(self)));
+    QVERIFY(readAll(QDir(dir.path()).filePath(kGroup)).startsWith("STV1"));
+}
+
+void tst_SyncStore::damagedVaultKeyKeepsFiles()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    }
+    const QString identity = QDir(dir.path()).filePath(kIdentity);
+    const QByteArray original = readAll(identity);
+    vault.key = QByteArrayLiteral("not a key");
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Failed);
+    QVERIFY(store.keyUnavailable());
+    QCOMPARE(readAll(identity), original);
+    QVERIFY(!QFile::exists(identity + QStringLiteral(".unreadable")));
+
+    // Nor does a save fall back to a plain file.
+    QTemporaryDir other;
+    SyncStore fresh(other.path(), SecretCodec::vaulted(vault.vault()));
+    DeviceRecord self;
+    self.deviceId = Crypto::randomBytes(kDeviceIdSize);
+    self.publicKey = KeyPair::generate().publicKey;
+    QVERIFY(!fresh.saveGroup(DeviceGroup::create(self)));
 }
 
 void tst_SyncStore::fileSafeNames()

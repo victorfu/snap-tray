@@ -182,6 +182,7 @@ private slots:
     void tamperedFrameClosesTheSession();
     void removedDeviceIsLockedOut();
     void cancelledAddDoesNotPair();
+    void cancelAfterGroupOfferIsRefused();
 
 private:
     std::unique_ptr<SyncService> makeService(QTemporaryDir& dir);
@@ -704,6 +705,34 @@ void tst_SyncService::cancelledAddDoesNotPair()
     QCOMPARE(joinFinished.size(), 0);
     QCOMPARE(m_a->devices().size(), 1);
     QCOMPARE(m_b->devices().size(), 1);
+}
+
+void tst_SyncService::cancelAfterGroupOfferIsRefused()
+{
+    QSignalSpy addFinished(m_a.get(), &SyncService::pairingFinished);
+    QSignalSpy joinFinished(m_b.get(), &SyncService::pairingFinished);
+    // Try to cancel at the moment the group is offered to the joiner.
+    std::optional<bool> cancelled;
+    QObject context;  // ends the connection with this test, before `cancelled` goes away
+    connect(m_a.get(), &SyncService::pairingStateChanged, &context, [&] {
+        if (!cancelled && m_a->isAdding() && !m_a->canCancelAdding()) {
+            cancelled = m_a->cancelAdding();
+        }
+    });
+    const auto code = m_b->startJoining();
+    QVERIFY(code.has_value());
+    QVERIFY(m_a->addDevice(*code));
+    QVERIFY(m_a->canCancelAdding());
+    m_a->connectToAddress(kLoopback);
+    QTRY_COMPARE_WITH_TIMEOUT(addFinished.size(), 1, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(joinFinished.size(), 1, kTimeoutMs);
+    QVERIFY(cancelled.has_value());
+    QVERIFY(!*cancelled);
+    // Both sides agree: paired.
+    QVERIFY(addFinished.first().at(0).toBool());
+    QVERIFY(joinFinished.first().at(0).toBool());
+    QCOMPARE(m_a->devices().size(), 2);
+    QCOMPARE(m_b->devices().size(), 2);
 }
 
 QTEST_GUILESS_MAIN(tst_SyncService)

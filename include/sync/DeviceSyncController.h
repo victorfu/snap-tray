@@ -35,6 +35,7 @@ class DeviceSyncController : public QObject
     Q_PROPERTY(QString joiningCode READ joiningCode NOTIFY pairingStateChanged)
     Q_PROPERTY(int joiningSecondsRemaining READ joiningSecondsRemaining NOTIFY pairingStateChanged)
     Q_PROPERTY(bool adding READ isAdding NOTIFY pairingStateChanged)
+    Q_PROPERTY(bool canCancelAdding READ canCancelAdding NOTIFY pairingStateChanged)
     Q_PROPERTY(QString pairingMessage READ pairingMessage NOTIFY pairingMessageChanged)
     Q_PROPERTY(bool pairingMessageIsError READ pairingMessageIsError NOTIFY pairingMessageChanged)
     Q_PROPERTY(int receiveSecondsRemaining READ receiveSecondsRemaining NOTIFY receiveModeChanged)
@@ -87,7 +88,8 @@ public:
     Q_INVOKABLE void startJoining();
     Q_INVOKABLE void cancelJoining();
     Q_INVOKABLE void addDevice(const QString& code);
-    Q_INVOKABLE void cancelAdding();
+    Q_INVOKABLE bool cancelAdding();
+    bool canCancelAdding() const;
     Q_INVOKABLE void removeDevice(const QString& deviceIdHex);
     Q_INVOKABLE bool connectToAddress(const QString& address);
     Q_INVOKABLE void setReceiveMinutes(int minutes);

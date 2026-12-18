@@ -264,10 +264,12 @@ Flickable {
             SettingsButton {
                 objectName: "deviceSyncAddButton"
                 text: root.enteringCode ? qsTr("Cancel") : qsTr("Add Device…")
+                // Once the group is offered the pairing must finish on both sides.
                 enabled: root.sync && root.sync.joiningCode.length === 0
+                         && (!root.sync.adding || root.sync.canCancelAdding)
                 onClicked: {
-                    if (root.enteringCode && root.sync.adding)
-                        root.sync.cancelAdding()
+                    if (root.enteringCode && root.sync.adding && !root.sync.cancelAdding())
+                        return
                     root.enteringCode = !root.enteringCode
                     if (root.enteringCode) {
                         codeField.text = ""
@@ -364,9 +366,15 @@ Flickable {
                     objectName: "deviceSyncConnectButton"
                     text: qsTr("Connect")
                     onClicked: {
-                        addressResult.text = root.sync.connectToAddress(addressField.text)
+                        const connecting = root.sync.connectToAddress(addressField.text)
+                        addressResult.text = connecting
                             ? qsTr("Connecting… The device appears once it answers.")
                             : qsTr("Enter an IPv4 address, like 192.168.1.20.")
+                        root.onlineAtConnect = root.onlineDeviceCount()
+                        if (connecting)
+                            connectTimeout.restart()
+                        else
+                            connectTimeout.stop()
                     }
                 }
             }
@@ -385,8 +393,34 @@ Flickable {
             if (!root.sync.adding && root.sync.pairingMessage.length > 0 && !root.sync.pairingMessageIsError)
                 root.enteringCode = false
         }
-        // "Connecting…" is only true until a device answers or the feature stops.
-        function onDevicesChanged() { addressResult.text = "" }
-        function onRunningChanged() { addressResult.text = "" }
+        // "Connecting…" is only true until one of my devices answers.
+        function onDevicesChanged() {
+            if (connectTimeout.running && root.onlineDeviceCount() > root.onlineAtConnect) {
+                connectTimeout.stop()
+                addressResult.text = ""
+            }
+        }
+        function onRunningChanged() {
+            connectTimeout.stop()
+            addressResult.text = ""
+        }
+    }
+
+    // Online devices of mine, other than this one.
+    property int onlineAtConnect: 0
+    function onlineDeviceCount() {
+        let count = 0
+        const list = root.sync ? root.sync.devices : []
+        for (let i = 0; i < list.length; ++i) {
+            if (list[i].online && !list[i].isSelf)
+                ++count
+        }
+        return count
+    }
+
+    Timer {
+        id: connectTimeout
+        interval: 20000  // longer than a connection attempt's handshake timeout
+        onTriggered: addressResult.text = qsTr("None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.")
     }
 }

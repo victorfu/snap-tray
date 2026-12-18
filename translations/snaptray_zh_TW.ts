@@ -9514,6 +9514,10 @@ It may be in use by another application.</source>
         <source>Try Again</source>
         <translation>重試</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>你的裝置都沒有在該位址回應。請檢查位址，並確認那台裝置上的 SnapTray 正在執行且已開啟裝置同步。</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>

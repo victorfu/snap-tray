@@ -106,6 +106,9 @@ private:
     void onConnected();
     void onReadyRead();
     void onDisconnected();
+    // Process frames that arrived just before a close or error; true if that
+    // finished the session.
+    bool drainBufferedFrames();
     void onBytesWritten();
     void processFrame(const QByteArray& frame);
     bool processPreamble();
@@ -136,6 +139,7 @@ private:
     bool m_awaitingPeerProof = false;
     bool m_finished = false;
     bool m_closing = false;
+    bool m_refused = false;  // responder: sent a refusal, waiting for the peer to hang up
     QTimer m_handshakeTimer;
     QTimer m_keepAliveTimer;
     QTimer m_idleTimer;

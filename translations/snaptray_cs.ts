@@ -9252,6 +9252,10 @@ Může být používána jinou aplikací.</translation>
         <source>Try Again</source>
         <translation>Zkusit znovu</translation>
     </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Na této adrese neodpovědělo žádné z vašich zařízení. Zkontrolujte adresu a to, že tam běží SnapTray se zapnutou synchronizací zařízení.</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
