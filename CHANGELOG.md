@@ -6,11 +6,14 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
+## [1.0.75] - 2026-12-18
+
 ### Added
 
 - New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.
 - Cursor companions are off by default. Enable Smart Focus in Settings → Capture → Cursor companion. A spotlight follows the pointer. Scroll through nested targets such as buttons, cards and windows, then click to select or drag to draw a custom region.
 - Choose Magnifier in Capture settings for pixel zoom, HEX/RGB switching and color copying. The previous color swatch setting now uses Smart Focus.
+- Start a Delayed Capture from the Region Capture toolbar. Choose 3, 5 or 10 seconds; the selector reopens with a fresh image and the same selection.
 
 ### Changed
 
@@ -18,10 +21,24 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 - Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.
 - Auto Blur has been removed, together with its face detection, sensitive-text detection, review dialog, and settings in Settings > Capture. To hide faces or sensitive text, use the Mosaic tool.
 - SnapTray no longer bundles OpenCV, which makes the app smaller and faster to build. The Mosaic tool's Blur mode keeps the same look.
+- The tray menu groups pin actions under Pin Windows, and recordings open from the Library.
 
 ### Fixed
 
 - In Region Capture, the move cursor no longer stays on screen after you finish a text box with `Enter` or `Esc`, and drawing tools keep their own cursor after a right-click starts a new selection.
+- Region Capture keeps the size label clear of small selections, places the region controls correctly after the desktop moves the selector, and no longer leaves magnifier trails when the pointer moves to another screen.
+- On Windows, the screenshot card stays anchored when dragged across displays with different scaling, and Traditional and Simplified Chinese interfaces use the matching system font.
+- Windows recordings start faster, keep a still screen from inflating the file, end at the moment you stop, and release the capture session afterwards. Playback recovers after a reader failure.
+- Linux recordings continue on the remaining audio device when another is disconnected. `Ctrl+Alt+F1` to `F12` can no longer be assigned as hotkeys because they switch virtual terminals.
+- Copying a file in Finder and pasting it into SnapTray pins the file's image instead of its icon.
+- The Measure tool finds hard edges in images that were scaled up to 2x.
+- The optional OCR retry for vertical text no longer mistakes a narrow list of Latin words for a vertical column.
+- Crop and Cut Out apply at the position where you release the drag, pinned text keeps its color while being edited, and arrows stay attached to their targets after layout changes.
+- The Library recovers saved recording projects on first open and keeps rows and the selection in step when sorted by size.
+- Settings buttons can be reached with the keyboard, macOS permissions refresh when Settings regains focus, and new profiles start with the default filename template.
+- Hotkeys that use Page Up, Page Down and similar keys are saved reliably, and recorded shortcut hints handle Windows AltGr layouts.
+- The Windows uninstaller preserves your files, and Microsoft Store installs are detected correctly for updates.
+- The CLI reports an error when settings cannot be saved, and non-executable Linux CLI launchers are detected and repaired.
 
 ## [1.0.74] - 2026-11-21
 
