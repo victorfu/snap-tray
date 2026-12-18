@@ -174,10 +174,21 @@ void DeviceSyncController::startService()
         }
         return;
     }
-    m_startErrorMessage = m_service->lastStartError() == Sync::StartError::Storage
-        ? tr("SnapTray could not read or save its device keys. Check that SnapTray can write to its "
-             "settings folder, then try again.")
-        : tr("SnapTray could not open a network port. Check your firewall settings.");
+    switch (m_service->lastStartError()) {
+    case Sync::StartError::KeyUnavailable:
+        m_startErrorMessage = tr("SnapTray could not reach the system keychain that protects its device keys. "
+                                 "Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or "
+                                 "KWallet is running), then try again.");
+        break;
+    case Sync::StartError::Storage:
+        m_startErrorMessage = tr("SnapTray could not read or save its device keys. Check that SnapTray can write "
+                                 "to its settings folder, then try again.");
+        break;
+    case Sync::StartError::Network:
+    case Sync::StartError::None:
+        m_startErrorMessage = tr("SnapTray could not open a network port. Check your firewall settings.");
+        break;
+    }
     showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
     emit startErrorChanged();
 }

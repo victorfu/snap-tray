@@ -2169,6 +2169,15 @@ target_link_libraries(Sync_SyncStore PRIVATE snaptray_core Qt6::Test Qt6::Networ
 add_test(NAME Sync_SyncStore COMMAND Sync_SyncStore)
 set_tests_properties(Sync_SyncStore PROPERTIES TIMEOUT 60 LABELS "unit")
 
+# Device sync: the system key vault (Keychain / Secret Service). Skips unless
+# SNAPTRAY_TEST_SYSTEM_KEYCHAIN=1, since it touches the user's real keychain.
+if(APPLE OR SNAPTRAY_USE_LIBSECRET)
+    add_executable(Sync_PlatformKeyVault Sync/tst_PlatformKeyVault.cpp)
+    target_link_libraries(Sync_PlatformKeyVault PRIVATE snaptray_platform snaptray_core Qt6::Test)
+    add_test(NAME Sync_PlatformKeyVault COMMAND Sync_PlatformKeyVault)
+    set_tests_properties(Sync_PlatformKeyVault PROPERTIES TIMEOUT 60 LABELS "unit")
+endif()
+
 # Device sync: RateLimiter
 add_executable(Sync_RateLimiter Sync/tst_RateLimiter.cpp)
 target_link_libraries(Sync_RateLimiter PRIVATE snaptray_core Qt6::Test)

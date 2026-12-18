@@ -89,8 +89,9 @@ enum class SendError {
     VerificationFailed,  // the connection opened but the device could not be verified
     Failed,
 };
-// Why start() returned false.
-enum class StartError { None, Storage, Network };
+// Why start() returned false. KeyUnavailable: the system keychain holding
+// the key for the saved files could not be reached (e.g. it is locked).
+enum class StartError { None, Storage, KeyUnavailable, Network };
 
 // Device sync engine: discovery, sessions, pairing, roster and transfers.
 // It is UI-free; DeviceSyncController turns its signals into clipboard,

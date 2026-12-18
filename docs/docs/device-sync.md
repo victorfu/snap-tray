@@ -80,4 +80,6 @@ Under **Settings → Device Sync → Advanced**, type the other device's IP addr
 - Pairing uses the six-digit code with a password-authenticated key exchange, so the code is never sent over the network. Five wrong codes end the attempt.
 - Nothing leaves your local network. SnapTray uses no server or cloud service.
 - On Windows the device keys are protected with your Windows account (DPAPI).
-- On macOS and Linux the device keys are not encrypted. They are stored in a folder that only your user account can open, the same way SSH keys are. Anyone who can read your files, such as an administrator or someone with your backups, can read them too.
+- On macOS the device keys are encrypted with a key kept in your login Keychain. The first time, macOS may ask whether SnapTray can use it.
+- On Linux the device keys are encrypted with a key kept in your keyring (GNOME Keyring or KWallet). If no keyring is running, they are stored unencrypted in a folder that only your user account can open, the same way SSH keys are.
+- If the keychain or keyring is locked, Device Sync waits instead of starting over: unlock it, then choose **Try Again** in Settings.

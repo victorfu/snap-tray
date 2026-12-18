@@ -18,9 +18,40 @@ const QString kGroup = QStringLiteral("group.bin");
 SecretCodec failingUnprotect()
 {
     SecretCodec codec = SecretCodec::plain();
-    codec.unprotect = [](const QByteArray&) { return std::optional<QByteArray>(); };
+    codec.unprotect = [](const QByteArray&) { return Unprotected{std::nullopt, false}; };
     return codec;
 }
+
+// An in-memory stand-in for the Keychain / Secret Service.
+struct FakeVault {
+    QByteArray key;
+    bool available = true;
+    int stores = 0;
+
+    KeyVault vault()
+    {
+        KeyVault v;
+        v.load = [this](QByteArray* out) {
+            if (!available) {
+                return KeyVault::Status::Unavailable;
+            }
+            if (key.isEmpty()) {
+                return KeyVault::Status::NotFound;
+            }
+            *out = key;
+            return KeyVault::Status::Ok;
+        };
+        v.store = [this](const QByteArray& value) {
+            if (!available) {
+                return KeyVault::Status::Unavailable;
+            }
+            key = value;
+            ++stores;
+            return KeyVault::Status::Ok;
+        };
+        return v;
+    }
+};
 
 QByteArray readAll(const QString& path)
 {
@@ -61,6 +92,11 @@ private slots:
     void filesArePrivate();
     void serviceRefusesToStartOverUnreadableGroup();
     void serviceReportsResetForUndecryptableStore();
+    void vaultedFilesAreEncrypted();
+    void vaultedReadsAndUpgradesPlainFiles();
+    void lockedVaultLeavesFilesAlone();
+    void lostVaultKeyStartsOver();
+    void unavailableVaultFallsBackToPermissions();
     void fileSafeNames();
     void uniqueFilePathNeverReusesAName();
 };
@@ -220,6 +256,109 @@ void tst_SyncStore::serviceReportsResetForUndecryptableStore()
     QCOMPARE(reset.size(), 1);
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(kIdentity + QStringLiteral(".unreadable"))));
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(kGroup + QStringLiteral(".unreadable"))));
+}
+
+void tst_SyncStore::vaultedFilesAreEncrypted()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    QByteArray id;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+        id = store.deviceId();
+    }
+    QCOMPARE(vault.stores, 1);
+    QCOMPARE(vault.key.size(), kKeySize);
+    const QByteArray onDisk = readAll(QDir(dir.path()).filePath(kIdentity));
+    QVERIFY(onDisk.startsWith("STV1"));
+    QVERIFY(!onDisk.contains(id));  // the device id is inside the encrypted part
+
+    SyncStore again(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(again.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(again.deviceId(), id);
+    QCOMPARE(vault.stores, 1);  // the key is created once
+}
+
+void tst_SyncStore::vaultedReadsAndUpgradesPlainFiles()
+{
+    QTemporaryDir dir;
+    QByteArray id;
+    {
+        SyncStore plain(dir.path());
+        QCOMPARE(plain.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+        id = plain.deviceId();
+    }
+    FakeVault vault;
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(store.deviceId(), id);
+
+    // The next save encrypts it.
+    DeviceRecord self;
+    self.deviceId = store.deviceId();
+    self.publicKey = store.keyPair().publicKey;
+    QVERIFY(store.saveGroup(DeviceGroup::create(self)));
+    QVERIFY(readAll(QDir(dir.path()).filePath(kGroup)).startsWith("STV1"));
+}
+
+void tst_SyncStore::lockedVaultLeavesFilesAlone()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    {
+        SyncServiceConfig config = serviceConfig(dir.path());
+        config.codec = SecretCodec::vaulted(vault.vault());
+        SyncService service(config);
+        QVERIFY(service.start(QStringLiteral("Desk")));
+    }
+    const QString identity = QDir(dir.path()).filePath(kIdentity);
+    const QByteArray original = readAll(identity);
+
+    vault.available = false;  // locked keychain, or no keyring running
+    SyncServiceConfig config = serviceConfig(dir.path());
+    config.codec = SecretCodec::vaulted(vault.vault());
+    SyncService locked(config);
+    QVERIFY(!locked.start(QStringLiteral("Desk")));
+    QCOMPARE(locked.lastStartError(), StartError::KeyUnavailable);
+    QCOMPARE(readAll(identity), original);
+    QVERIFY(!QFile::exists(identity + QStringLiteral(".unreadable")));
+
+    vault.available = true;  // unlocked: everything is still there
+    SyncService unlocked(config);
+    QVERIFY(unlocked.start(QStringLiteral("Desk")));
+}
+
+void tst_SyncStore::lostVaultKeyStartsOver()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    }
+    vault.key.clear();  // the files were copied to another machine, or the item was deleted
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Recreated);
+    QVERIFY(QFile::exists(QDir(dir.path()).filePath(kIdentity + QStringLiteral(".unreadable"))));
+}
+
+void tst_SyncStore::unavailableVaultFallsBackToPermissions()
+{
+    QTemporaryDir dir;
+    FakeVault vault;
+    vault.available = false;
+    QByteArray id;
+    {
+        SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+        QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+        id = store.deviceId();
+    }
+    QVERIFY(!readAll(QDir(dir.path()).filePath(kIdentity)).startsWith("STV1"));
+    vault.available = true;
+    SyncStore store(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(store.deviceId(), id);
 }
 
 void tst_SyncStore::fileSafeNames()

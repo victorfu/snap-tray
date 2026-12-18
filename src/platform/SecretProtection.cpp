@@ -1,5 +1,7 @@
 #include "platform/SecretProtection.h"
 
+#include <QCoreApplication>
+
 #ifdef Q_OS_WIN
 #include <qt_windows.h>
 #include <dpapi.h>
@@ -31,19 +33,30 @@ Sync::SecretCodec platformSecretCodec()
         }
         return takeBlob(out);
     };
-    codec.unprotect = [](const QByteArray& sealed) -> std::optional<QByteArray> {
+    codec.unprotect = [](const QByteArray& sealed) -> Sync::Unprotected {
         DATA_BLOB in{DWORD(sealed.size()), reinterpret_cast<BYTE*>(const_cast<char*>(sealed.constData()))};
         DATA_BLOB out{};
         if (!CryptUnprotectData(&in, nullptr, nullptr, nullptr, nullptr, CRYPTPROTECT_UI_FORBIDDEN, &out)) {
-            return std::nullopt;
+            return {std::nullopt, false};  // another user or machine: the data cannot be recovered here
         }
-        return takeBlob(out);
+        return {takeBlob(out), false};
     };
     return codec;
+}
+#elif defined(Q_OS_MACOS) || defined(SNAPTRAY_HAVE_LIBSECRET)
+Sync::SecretCodec platformSecretCodec()
+{
+    // Debug and release builds keep separate keys, as they keep separate data.
+    const QString account = QCoreApplication::applicationName();
+    Sync::KeyVault vault;
+    vault.load = [account](QByteArray* key) { return loadPlatformKey(account, key); };
+    vault.store = [account](const QByteArray& key) { return storePlatformKey(account, key); };
+    return Sync::SecretCodec::vaulted(std::move(vault));
 }
 #else
 Sync::SecretCodec platformSecretCodec()
 {
+    // Built without libsecret: file permissions only.
     return Sync::SecretCodec::plain();
 }
 #endif

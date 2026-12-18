@@ -697,6 +697,24 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
+# Device Sync keeps the key for its saved files in the system key vault: the
+# login Keychain on macOS, the Secret Service (libsecret) on Linux. Windows
+# uses DPAPI (crypt32).
+if(APPLE)
+    target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_mac.cpp)
+    target_link_libraries(snaptray_platform PRIVATE "-framework Security")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    option(SNAPTRAY_USE_LIBSECRET
+        "Keep Device Sync's file key in the Secret Service (GNOME Keyring, KWallet) via libsecret" ON)
+    if(SNAPTRAY_USE_LIBSECRET)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+        target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_linux.cpp)
+        target_link_libraries(snaptray_platform PRIVATE PkgConfig::LIBSECRET)
+        target_compile_definitions(snaptray_platform PUBLIC SNAPTRAY_HAVE_LIBSECRET)
+    endif()
+endif()
+
 # These Objective-C++ sources keep Cocoa/AVFoundation/ScreenCaptureKit objects
 # in C++ storage or across asynchronous callbacks. Compile them with ARC so
 # assigning nil and leaving a scope release the owned Objective-C/GCD objects.

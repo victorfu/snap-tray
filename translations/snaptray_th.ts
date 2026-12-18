@@ -9324,5 +9324,9 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
         <translation>SnapTray ใช้เครือข่ายเฉพาะที่ของคุณไม่ได้ ตรวจสอบไฟร์วอลล์ และบน macOS ให้อนุญาต SnapTray ที่การตั้งค่าระบบ &gt; ความเป็นส่วนตัวและความปลอดภัย &gt; เครือข่ายเฉพาะที่</translation>
     </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray เข้าถึงพวงกุญแจของระบบที่ใช้ปกป้องกุญแจของอุปกรณ์ไม่ได้ ปลดล็อกพวงกุญแจของคุณ (บน Linux ตรวจสอบว่ามีพวงกุญแจ เช่น GNOME Keyring หรือ KWallet ทำงานอยู่) แล้วลองอีกครั้ง</translation>
+    </message>
 </context>
 </TS>

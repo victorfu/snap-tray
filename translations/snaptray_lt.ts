@@ -9641,5 +9641,9 @@ Jį gali naudoti kita programa.</translation>
         <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
         <translation>SnapTray negali naudoti jūsų vietinio tinklo. Patikrinkite užkardą, o macOS sistemoje leiskite SnapTray skiltyje Sistemos nustatymai &gt; Privatumas ir sauga &gt; Vietinis tinklas.</translation>
     </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray nepavyko pasiekti sistemos raktinės, kuri saugo įrenginio raktus. Atrakinkite raktinę („Linux“ sistemoje įsitikinkite, kad veikia raktinė, pvz., GNOME Keyring arba KWallet) ir bandykite dar kartą.</translation>
+    </message>
 </context>
 </TS>

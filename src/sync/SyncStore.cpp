@@ -15,6 +15,10 @@ const QString kIdentityFile = QStringLiteral("identity.bin");
 const QString kGroupFile = QStringLiteral("group.bin");
 const QString kAddressesFile = QStringLiteral("addresses.cbor");
 
+// Vaulted files: magic, then nonce || ciphertext || tag (Crypto::sealPacket).
+const QByteArray kVaultMagic = QByteArrayLiteral("STV1");
+const QByteArray kVaultAd = QByteArrayLiteral("SnapTray device sync file v1");
+
 std::optional<QCborMap> parseMap(const QByteArray& bytes)
 {
     QCborParserError error;
@@ -29,7 +33,55 @@ std::optional<QCborMap> parseMap(const QByteArray& bytes)
 SecretCodec SecretCodec::plain()
 {
     return {[](const QByteArray& data) { return data; },
-            [](const QByteArray& data) { return std::optional<QByteArray>(data); }};
+            [](const QByteArray& data) { return Unprotected{data, false}; }};
+}
+
+SecretCodec SecretCodec::vaulted(KeyVault vault)
+{
+    SecretCodec codec;
+    codec.protect = [vault](const QByteArray& data) -> QByteArray {
+        QByteArray key;
+        KeyVault::Status status = vault.load(&key);
+        if (status == KeyVault::Status::NotFound) {
+            key = Crypto::randomBytes(kKeySize);
+            status = vault.store(key);
+            if (status == KeyVault::Status::Ok) {
+                // Read it back, in case another instance stored one first.
+                Crypto::wipe(key);
+                status = vault.load(&key);
+            }
+        }
+        if (status != KeyVault::Status::Ok || key.size() != kKeySize) {
+            qWarning() << "DeviceSync: the system keychain is unavailable; saving with file permissions only";
+            Crypto::wipe(key);
+            return data;
+        }
+        Key32 fileKey = Crypto::toKey(key);
+        Crypto::wipe(key);
+        const QByteArray sealed = kVaultMagic + Crypto::sealPacket(fileKey, kVaultAd, data);
+        Crypto::wipe(fileKey);
+        return sealed;
+    };
+    codec.unprotect = [vault](const QByteArray& data) -> Unprotected {
+        if (!data.startsWith(kVaultMagic)) {
+            return {data, false};  // written without a key; encrypted on the next save
+        }
+        QByteArray key;
+        const KeyVault::Status status = vault.load(&key);
+        if (status == KeyVault::Status::Unavailable) {
+            return {std::nullopt, true};
+        }
+        if (status != KeyVault::Status::Ok || key.size() != kKeySize) {
+            Crypto::wipe(key);
+            return {std::nullopt, false};  // the key is gone (another machine, or deleted)
+        }
+        Key32 fileKey = Crypto::toKey(key);
+        Crypto::wipe(key);
+        auto plain = Crypto::openPacket(fileKey, kVaultAd, QByteArrayView(data).sliced(kVaultMagic.size()));
+        Crypto::wipe(fileKey);
+        return {std::move(plain), false};
+    };
+    return codec;
 }
 
 SyncStore::SyncStore(QString directory, SecretCodec codec)
@@ -109,6 +161,7 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
             *status = value;
         }
     };
+    m_keyUnavailable = false;
     QFile file(QDir(m_directory).filePath(name));
     if (!file.exists()) {
         setStatus(StoreRead::Missing);
@@ -130,15 +183,22 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
         setStatus(StoreRead::Ok);
         return data;
     }
-    auto plain = m_codec.unprotect(data);
+    Unprotected plain = m_codec.unprotect(data);
     Crypto::wipe(data);
-    if (!plain) {
+    if (plain.keyUnavailable) {
+        // Maybe temporary (a locked keychain): keep the file and try later.
+        qCritical() << "DeviceSync: the key for" << file.fileName() << "is unavailable";
+        m_keyUnavailable = true;
+        setStatus(StoreRead::Unreadable);
+        return std::nullopt;
+    }
+    if (!plain.data) {
         qCritical() << "DeviceSync: cannot decrypt" << file.fileName();
         setStatus(StoreRead::Corrupt);
         return std::nullopt;
     }
     setStatus(StoreRead::Ok);
-    return plain;
+    return std::move(plain.data);
 }
 
 bool SyncStore::setAside(const QString& name) const

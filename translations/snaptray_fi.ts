@@ -9634,5 +9634,9 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
         <translation>SnapTray ei voi käyttää paikallisverkkoasi. Tarkista palomuuri ja salli macOS:ssä SnapTray kohdassa Järjestelmäasetukset &gt; Yksityisyys ja suojaus &gt; Paikallisverkko.</translation>
     </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray ei saanut yhteyttä järjestelmän avainnippuun, joka suojaa laitteen avaimia. Avaa avainnipun lukitus (Linuxissa varmista, että avainnippu, kuten GNOME Keyring tai KWallet, on käynnissä) ja yritä uudelleen.</translation>
+    </message>
 </context>
 </TS>

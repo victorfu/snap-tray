@@ -9627,5 +9627,9 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
         <translation>SnapTray không thể dùng mạng cục bộ của bạn. Hãy kiểm tra tường lửa, và trên macOS hãy cho phép SnapTray trong Cài đặt hệ thống &gt; Quyền riêng tư &amp; Bảo mật &gt; Mạng cục bộ.</translation>
     </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray không thể truy cập chuỗi khóa hệ thống bảo vệ khóa thiết bị. Hãy mở khóa chuỗi khóa (trên Linux, đảm bảo một trình quản lý khóa như GNOME Keyring hoặc KWallet đang chạy), rồi thử lại.</translation>
+    </message>
 </context>
 </TS>

@@ -286,9 +286,14 @@ Existing `SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE` build caches migrate to the new opti
 ```bash
 sudo apt install zlib1g-dev pkg-config libavcodec-dev libavformat-dev libavutil-dev \
   libswscale-dev libswresample-dev libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
-  libxfixes-dev libxi-dev
+  libxfixes-dev libxi-dev libsecret-1-dev
 ./scripts/build-and-run.sh
 ```
+
+`libsecret-1-dev` lets Device Sync keep the key for its saved files in the
+user's keyring (GNOME Keyring, KWallet). It is required by default; configure
+with `-DSNAPTRAY_USE_LIBSECRET=OFF` to build without it, in which case those
+files are protected by file permissions only.
 
 `libxfixes-dev` and `libxi-dev` let recordings keep the pointer's shape and clicks
 for editing after recording; without them only its position is kept.

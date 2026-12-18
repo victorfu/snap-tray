@@ -13,14 +13,34 @@
 
 namespace SnapTray::Sync {
 
-// Wraps secrets at rest (Windows: DPAPI). The default codec, used on macOS and
-// Linux, stores bytes as they are and relies on owner-only permissions for the
-// folder and its files, like ~/.ssh keys.
-struct SecretCodec {
-    std::function<QByteArray(const QByteArray&)> protect;
-    std::function<std::optional<QByteArray>(const QByteArray&)> unprotect;
+// A per-user secret kept by the operating system (the macOS Keychain, or the
+// Secret Service on Linux). Unavailable means it could not be reached right
+// now (locked, no keyring running, access refused); NotFound means it does
+// not exist.
+struct KeyVault {
+    enum class Status { Ok, NotFound, Unavailable };
+    std::function<Status(QByteArray* key)> load;
+    std::function<Status(const QByteArray& key)> store;
+};
 
+struct Unprotected {
+    std::optional<QByteArray> data;
+    // The bytes may be fine, but the key to read them could not be reached.
+    bool keyUnavailable = false;
+};
+
+// Wraps secrets at rest. Files are always kept in an owner-only folder.
+struct SecretCodec {
+    std::function<QByteArray(const QByteArray&)> protect;  // empty on failure
+    std::function<Unprotected(const QByteArray&)> unprotect;
+
+    // Bytes as they are, protected only by file permissions.
     static SecretCodec plain();
+    // Encrypted with a random file key held in the vault (created on first
+    // save). Files written without a key (older or fallback files) are still
+    // read, and are encrypted on their next save. While the vault cannot be
+    // reached, saves fall back to the plain form rather than fail.
+    static SecretCodec vaulted(KeyVault vault);
 };
 
 struct LastAddress {
@@ -47,7 +67,7 @@ public:
         Loaded,
         Created,    // first use
         Recreated,  // the old file could not be decrypted or parsed; it was set aside
-        Failed,     // nothing changed on disk; see the log
+        Failed,     // nothing changed on disk; see the log and keyUnavailable()
     };
 
     SyncStore(QString directory, SecretCodec codec = SecretCodec::plain());
@@ -77,6 +97,9 @@ public:
     // Forget everything (used by tests and when resetting the feature).
     void clear();
 
+    // True if the last read failed because the key vault could not be reached.
+    bool keyUnavailable() const { return m_keyUnavailable; }
+
 private:
     bool writeFile(const QString& name, const QByteArray& data, bool secret) const;
     std::optional<QByteArray> readFile(const QString& name, bool secret, StoreRead* status) const;
@@ -87,6 +110,7 @@ private:
     SecretCodec m_codec;
     QByteArray m_deviceId;
     KeyPair m_keyPair;
+    mutable bool m_keyUnavailable = false;
 };
 
 } // namespace SnapTray::Sync

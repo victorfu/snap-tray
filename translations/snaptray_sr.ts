@@ -9641,5 +9641,9 @@ It may be in use by another application.</source>
         <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
         <translation>SnapTray не може да користи вашу локалну мрежу. Проверите заштитни зид, а на macOS-у дозволите SnapTray у Системским подешавањима &gt; Приватност и безбедност &gt; Локална мрежа.</translation>
     </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray није могао да приступи системском привеску кључева који штити кључеве уређаја. Откључајте привезак кључева (на Linux-у проверите да ли ради привезак као што је GNOME Keyring или KWallet), па покушајте поново.</translation>
+    </message>
 </context>
 </TS>
