@@ -20,6 +20,7 @@
 #include "region/CapturePerfRecorder.h"
 #include "pinwindow/RegionLayoutManager.h"
 #include "qml/QmlDelayedCaptureIndicator.h"
+#include "qml/QmlToast.h"
 
 #include <QDebug>
 #include <QGuiApplication>
@@ -130,7 +131,7 @@ bool CaptureManager::isActive() const
     // A full-screen capture owns the screen until it is grabbed and exported, and
     // a delayed capture owns it while counting down, so other capture, canvas and
     // recording entry points must stay out.
-    return (m_regionSelector && m_regionSelector->isVisible())
+    return (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings()))
         || isFullScreenCaptureInProgress()
         || m_delayedCapturePending;
 }
@@ -149,6 +150,13 @@ void CaptureManager::triggerFinishSelection()
     }
 }
 
+void CaptureManager::setRegionPausedForSettings(bool paused)
+{
+    if (m_regionSelector && (!paused || hasCompleteSelection())) {
+        m_regionSelector->setPausedForSettings(paused);
+    }
+}
+
 void CaptureManager::cancelCapture()
 {
     if (m_delayedCapturePending) {
@@ -161,7 +169,7 @@ void CaptureManager::cancelCapture()
         abortPendingFullScreenCapture();
     }
 
-    if (m_regionSelector && m_regionSelector->isVisible()) {
+    if (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings())) {
         qDebug() << "CaptureManager: Cancelling active capture via CLI";
         m_regionSelector->close();
     }
@@ -190,7 +198,8 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 
 bool CaptureManager::startHistoryReplay(const QString& entryId)
 {
-    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending) {
+    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending
+        || (m_regionSelector && m_regionSelector->isPausedForSettings())) {
         return false;
     }
 
@@ -254,9 +263,15 @@ void CaptureManager::startQuickPinCapture()
 
 void CaptureManager::startQuickOCRCapture()
 {
-    if (PlatformFeatures::instance().isOCRAvailable()) {
-        startCaptureInternal(CaptureEntryMode::QuickOCR, false);
+    if (!PlatformFeatures::instance().isOCRAvailable()) {
+        // A saved shortcut still fires when OCR later becomes unavailable
+        // (for example a removed Windows language pack): say why nothing opens.
+        qWarning() << "CaptureManager: Quick OCR requested but OCR is unavailable";
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
+            RegionSelector::tr("OCR"), RegionSelector::tr("OCR is unavailable"));
+        return;
     }
+    startCaptureInternal(CaptureEntryMode::QuickOCR, false);
 }
 
 void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry)
@@ -280,6 +295,8 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     if (!targetScreen) {
         if (mode == CaptureEntryMode::QuickPin) {
             qCritical() << "CaptureManager: No valid screen available for quick pin capture";
+        } else if (mode == CaptureEntryMode::QuickOCR) {
+            qCritical() << "CaptureManager: No valid screen available for quick OCR capture";
         } else {
             qCritical() << "CaptureManager: No valid screen available for region capture";
         }
@@ -917,7 +934,10 @@ void CaptureManager::refreshWindowDetectorForCapture(QScreen *screen)
     }
 
     m_windowDetector->setScreen(screen);
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // Activating the selector dismisses menus and other transient popups.
+    // Collect the top-level targets now, so they still match the captured
+    // frame. Child controls are refined later on a worker.
     m_windowDetector->refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
 #else
     m_windowDetector->refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);

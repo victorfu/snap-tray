@@ -37,6 +37,7 @@
 #include "settings/RegionCaptureSettingsManager.h"
 #include "settings/Settings.h"
 #include "region/RegionInputHandler.h"
+#include "region/RegionSettingsHelper.h"
 #include "region/RegionToolbarHandler.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/CaptureShortcutHintsOverlay.h"
@@ -125,6 +126,7 @@ private slots:
     void groupDragOwnsArrowKeys();
     void selectAllDuringSingleDragPreservesMoveUndo();
     void polylineVertexDragIsUndoable();
+    void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
     void escapeMidDragRestores();
@@ -164,10 +166,7 @@ private slots:
     void testCycleCaptureTargetBeforeSelection();
 #endif
     void testCopySamplesLatestPointBeforePaint();
-    void testQuickOCR_data();
     void testRecognitionUsesVisiblePixels();
-    void testQuickOCR();
-    void profileQuickOCR();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -813,6 +812,38 @@ void TestRegionSelectorStyleSync::selectAllDuringSingleDragPreservesMoveUndo()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(layer->itemCount(), size_t(2));
     QCOMPARE(firstRect(), original);
+}
+
+void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()
+{
+    RegionSelector selector;
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.m_selectionManager->setSelectionRect(kSelectionRect);
+    selector.m_inputState.currentTool = ToolId::Arrow;
+    auto* tools = selector.m_toolManager;
+    tools->setCurrentTool(ToolId::Arrow);
+    const QVector<QPoint> vertices{{60, 60}, {110, 110}, {150, 70}};
+    for (const QPoint& point : vertices) {
+        tools->handleMousePress(point);
+        tools->handleMouseRelease(point);
+    }
+    tools->handleMouseMove(QPoint(170, 120));  // Unconfirmed preview endpoint.
+    QVERIFY(tools->isDrawing());
+    QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(0));
+
+    bool shown = false;
+    bool committedBeforeMenu = false;
+    selector.m_settingsHelper->m_menuPresenter = [&](QMenu*, const QPoint&) {
+        shown = true;
+        committedBeforeMenu = !tools->isDrawing() && selector.m_annotationLayer->itemCount() == 1;
+        return true;
+    };
+    selector.m_toolbarViewModel->handleButtonClicked(static_cast<int>(ToolId::SendToDevice));
+    QVERIFY(shown);
+    QVERIFY(committedBeforeMenu);
+    const auto* line = dynamic_cast<const PolylineAnnotation*>(selector.m_annotationLayer->itemAt(0));
+    QVERIFY(line);
+    QCOMPARE(line->points(), vertices);
 }
 
 void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
@@ -2002,54 +2033,6 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
     QCOMPARE(selector.m_magnifierPanel->currentColor(), QColor(Qt::magenta));
 }
 
-void TestRegionSelectorStyleSync::profileQuickOCR()
-{
-    if (!qEnvironmentVariableIsSet("SNAPTRAY_PROFILE_QUICK_OCR") ||
-        QGuiApplication::platformName() != QStringLiteral("offscreen")) {
-        QSKIP("Opt-in native OCR benchmark requires the isolated offscreen clipboard");
-    }
-    const bool large = qgetenv("SNAPTRAY_PROFILE_QUICK_OCR") == "4K";
-    const QSize size = large ? QSize(3840, 2160) : QSize(320, 96);
-    QPixmap image(size);
-    image.fill(Qt::white);
-    QPainter paint(&image);
-    QFont font;
-    font.setPixelSize(36);
-    paint.setFont(font);
-    paint.drawText(image.rect(), Qt::AlignCenter, QStringLiteral("SnapTray 2026"));
-    paint.end();
-
-    auto& settings = OCRSettingsManager::instance();
-    const auto previous = settings.behavior();
-    auto restore = qScopeGuard([&] { settings.setBehavior(previous); });
-    settings.setBehavior(OCRBehavior::DirectCopy);
-    auto* clipboard = QGuiApplication::clipboard();
-    constexpr int warmSamples = 30;
-    for (int i = 0; i <= warmSamples; ++i) {
-        clipboard->clear();
-        RegionSelector selector;
-        selector.setAttribute(Qt::WA_DeleteOnClose, false);
-        selector.setQuickOCRMode();
-        selector.m_backgroundPixmap = image;
-        selector.m_devicePixelRatio = 1.0;
-        selector.m_selectionManager->setBounds(image.rect());
-        selector.m_selectionManager->setFromDetectedWindow(image.rect());
-        QElapsedTimer timer;
-        qint64 elapsed = -1;
-        connect(clipboard, &QClipboard::dataChanged, &selector, [&] {
-            if (elapsed < 0) elapsed = timer.nsecsElapsed();
-        });
-        timer.start();
-        selector.performOCR();
-        QTRY_VERIFY_WITH_TIMEOUT(selector.m_isClosing, 15000);
-        QVERIFY(clipboard->text().contains(QStringLiteral("2026")));
-        QVERIFY(elapsed > 0);
-        qInfo().noquote() << QStringLiteral("CapturePerf QuickOCR.%1.%2 elapsedMs=%3")
-            .arg(large ? "4K" : "small", i == 0 ? "cold" : "warm")
-            .arg(elapsed / 1'000'000.0, 0, 'f', 3);
-    }
-}
-
 void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()
 {
     RegionSelector selector;
@@ -2080,74 +2063,6 @@ void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()
     QCOMPARE(selector.m_recognition->suggestions().size(), 1);
     selector.m_annotationLayer->undo();
     QVERIFY(selector.m_recognition->suggestions().isEmpty());
-}
-
-void TestRegionSelectorStyleSync::testQuickOCR_data()
-{
-    QTest::addColumn<bool>("click");
-    QTest::addColumn<bool>("cancel");
-    QTest::addColumn<QString>("text");
-    QTest::newRow("drag") << false << false << QStringLiteral("Hello 世界");
-    QTest::newRow("fullscreen") << true << false << QStringLiteral("Full screen");
-    QTest::newRow("cancel-while-busy") << false << true << QStringLiteral("Late result");
-    QTest::newRow("failure") << false << false << QString();
-    QTest::newRow("blank") << false << false << QStringLiteral("  ");
-}
-
-void TestRegionSelectorStyleSync::testQuickOCR()
-{
-    REQUIRE_ISOLATED_QT_CLIPBOARD();
-    QFETCH(bool, click);
-    QFETCH(bool, cancel);
-    QFETCH(QString, text);
-    auto& settings = OCRSettingsManager::instance();
-    const auto previous = settings.behavior();
-    auto restore = qScopeGuard([&] { settings.setBehavior(previous); });
-    settings.setBehavior(OCRBehavior::DirectCopy);
-    auto* clipboard = QGuiApplication::clipboard();
-    clipboard->setText(QStringLiteral("keep"));
-    RegionSelector selector;
-    selector.setAttribute(Qt::WA_DeleteOnClose, false);
-    selector.setQuickOCRMode();
-    auto* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-    QPixmap background(screen->size());
-    background.fill(Qt::white);
-    selector.initializeForScreen(screen, background);
-    QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
-    RegionSelector::OCRCompletion complete;
-    int requests = 0;
-    selector.m_ocrRunnerOverride = [&](const QPixmap& pixels, const auto& callback) {
-        ++requests;
-        complete = callback;
-        QVERIFY(!pixels.isNull());
-        if (!click) QVERIFY(pixels.width() < background.width());
-    };
-    const QPoint start(40, 40);
-    const QPoint end = click ? start : QPoint(180, 150);
-    RegionSelectorTestAccess::dispatchMousePress(selector, start);
-    if (!click) {
-        QMouseEvent move(QEvent::MouseMove, QPointF(end), QPointF(end),
-                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
-        selector.m_inputHandler->handleMouseMove(&move);
-    }
-    QCOMPARE(requests, 0);
-    RegionSelectorTestAccess::dispatchMouseRelease(selector, end);
-    selector.performOCR();
-    QCOMPARE(requests, 1);
-    QVERIFY(!RegionSelectorTestAccess::toolbarVisible(selector));
-    if (cancel) {
-        QKeyEvent escape(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-        selector.keyPressEvent(&escape);
-        QVERIFY(selector.m_isClosing);
-    }
-    OCRResult result;
-    result.success = !text.isNull();
-    result.text = text;
-    complete(result);
-    QVERIFY(selector.m_isClosing);
-    QCOMPARE(pinned.count(), 0);
-    QCOMPARE(clipboard->text(), cancel || text.trimmed().isEmpty() ? QStringLiteral("keep") : text);
 }
 
 void TestRegionSelectorStyleSync::testCopySamplesLatestPointBeforePaint()

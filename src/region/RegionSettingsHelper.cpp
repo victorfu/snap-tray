@@ -290,6 +290,13 @@ void RegionSettingsHelper::showCaptureDelayDropdown(const QPoint& pos)
     showMenu(menu, pos);
 }
 
+void RegionSettingsHelper::showDropdown(const QPoint& pos, const std::function<void(QMenu*)>& populate)
+{
+    auto* menu = createMenu();
+    populate(menu);
+    showMenu(menu, pos);
+}
+
 void RegionSettingsHelper::showMenu(QMenu* menu, const QPoint& globalPos)
 {
     bool menuWasShown = false;

@@ -40,6 +40,9 @@ class SettingsBackend : public QObject
     Q_PROPERTY(bool recordingSupported READ recordingSupported CONSTANT)
     Q_PROPERTY(bool recordingDirectMp4Only READ recordingDirectMp4Only CONSTANT)
     Q_PROPERTY(bool ocrSettingsVisible READ ocrSettingsVisible CONSTANT)
+    // The device sync controller, the Device Sync page's backend. Null when
+    // the app registered none, which hides that page.
+    Q_PROPERTY(QObject* deviceSync READ deviceSync CONSTANT)
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────
@@ -156,6 +159,8 @@ public:
     bool recordingSupported() const;
     bool recordingDirectMp4Only() const;
     bool ocrSettingsVisible() const;
+    QObject* deviceSync() const;
+    static void registerDeviceSync(QObject* controller);
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────

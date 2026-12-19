@@ -221,6 +221,29 @@ Zoom: `ZoomTrack` holds sorted, non-overlapping `ZoomSegment`s (time range, scal
 
 Masks: `RedactionTrack` (source-pixel rects with a time range and Solid/Pixelate/Blur) is part of `PreviewEditState` and is applied first in the frame filter, on the cropped source content, so zoom resampling can never bring masked pixels back. Rects round outward, and a mask covers any frame whose time on screen (up to `kFrameHoldMs`, above the longest export frame interval) overlaps it. The preview burns the same masks into the decoded frame through `VideoPlaybackItem::setFrameProcessor` (ending them a hold later there, since the player position can lead the frame). Masks never fail open: `save()` refuses an export whose format cannot draw them, and the MP4 job refuses any frame filter its transcoder would ignore.
 
+### Device sync subsystem
+
+Device Sync (`include/sync/`, `src/sync/`) sends pictures over the local network, to the user's own paired devices ("My Devices") or to someone nearby who turned on receive mode. It is off by default (`DeviceSyncSettingsManager`), and no socket is opened while it is off.
+
+- `SyncService`: the UI-free engine. It owns the TCP listener, `SyncDiscovery`, the sessions, pairing, the roster and transfers, and reports through signals.
+- `DeviceSyncController`: connects the service to the rest of the app: the settings page (`SettingsBackend::deviceSync`), send menus, hotkeys, the tray menu, clipboard, history, pins, saved files and the accept card (`DeviceSyncCard.qml`).
+- `SyncSession`: one TCP connection: a mode preamble, then Noise_KK (own devices), Noise_XX (nearby sending) or CPace (pairing with the six-digit code), then encrypted frames.
+- `SyncDiscovery`: UDP multicast announcements, plus unicast probes for networks that drop multicast (a capped subnet scan, replies to probes, and a manually entered address). Dialing a device's last-known address is `SyncService`'s job, over TCP.
+- `DeviceGroup`: the roster and its shared discovery key. Merging is per device: a removal always wins and is final, a key never moves to another device id, and removing a device rotates the discovery key. The removed device gets a removal notice that still carries the old key.
+- Pairing commits in two steps: the adder offers the group (`PairGroup`), the joiner saves it and answers `PairDone`, and only then does the adder save the joiner. Once the group is offered, Cancel is refused so both sides finish. If the adder stops in between, the joiner keeps a group the adder never saved and sees it offline until it removes itself.
+- `SyncStore` keeps the device identity, group and last-known addresses in one directory. On macOS the directory is restricted to mode `0700` and files to `0600`. Files are not encrypted at rest by SnapTray. Device Sync does not use the macOS Keychain. Older encrypted files follow the normal unreadable-format recovery path and require pairing again.
+- Windows protects identity and group files with DPAPI. On Linux, `SecretCodec::vaulted` uses the Secret Service (libsecret, `SNAPTRAY_USE_LIBSECRET`) and stores encrypted files with an `STV1` header. When no key is available on first save, owner-only files are upgraded when the keyring becomes available. A locked vault pauses startup for encrypted files. A damaged key stops the service. Unreadable files are preserved. Corrupt files and groups that do not include the current identity are set aside as `*.unreadable` before starting over.
+- Crypto: `SyncCrypto`, `NoiseHandshake` and `CPacePairing`, built on Monocypher (FetchContent; X25519, ChaCha20-Poly1305, BLAKE2b, Elligator 2).
+
+Anything a stranger on the LAN can trigger is bounded:
+- Probe replies, inbound connections and send requests each have their own per-host rate limiter.
+- Sessions still in their handshake are capped.
+- Established nearby-sender sessions are capped. They are closed when they make no progress, and when receive mode ends.
+- The nearby receiver list is capped overall and per host, and its change signal is coalesced.
+- Pairing candidates are limited to one per host.
+
+Pairing responders are closed whenever the code window ends.
+
 ### CLI subsystem
 
 Commands under `include/cli/commands/` include:

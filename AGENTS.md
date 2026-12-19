@@ -66,6 +66,7 @@ Key auto-fetched dependencies:
 - libspng 0.7.4
 - libwebp 1.3.2
 - ZXing-CPP v2.2.1
+- Monocypher 4.0.2 (Device Sync cryptography)
 
 ## Repository Landmarks
 

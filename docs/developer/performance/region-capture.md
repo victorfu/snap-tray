@@ -16,7 +16,7 @@ nest, so do not sum them.
 
 | Stage | Measurement |
 | --- | --- |
-| CaptureManager.refreshWindowDetectorForCapture | Windows refresh dispatch, excluding worker completion |
+| CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows and macOS, dispatch only on Linux |
 | CaptureManager.captureScreenSnapshot | Snapshot acquisition |
 | RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
 | RegionSelector.mouseMoveEvent | Event handler including synchronous callbacks |
@@ -92,7 +92,7 @@ $env:QT_QPA_FONTDIR = "$env:WINDIR/Fonts"
 foreach ($size in 'small', '4K') {
     $env:SNAPTRAY_PROFILE_QUICK_OCR = $size
     $report = "release/quick-$size.txt"
-    release/tests/RegionSelector_StyleSync.exe -platform offscreen profileQuickOCR -o "$report,txt" | Out-Null
+    release/tests/RegionSelector_QuickOCR.exe -platform offscreen profileQuickOCR -o "$report,txt" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Check $report" }
     Get-Content $report | node scripts/capture-perf.mjs
 }
@@ -102,7 +102,9 @@ Remove-Item Env:QT_QPA_FONTDIR
 
 Windows 11, Qt 6.12.0, Release. Each sample starts at `performOCR` with a
 completed selection and ends at the Qt clipboard change signal. This includes
-the crop and asynchronous recognition. It excludes the hotkey, desktop grab,
+the crop, creating the selector's OCR manager and asynchronous recognition.
+Every sample uses a new selector, so "warm" means the process and the system
+OCR engine are warm, not the manager. It excludes the hotkey, desktop grab,
 user input, toast and native clipboard overhead.
 
 | Source | First call (ms) | Warm n | p50 (ms) | p95 (ms) | Max (ms) |
@@ -111,9 +113,15 @@ user input, toast and native clipboard overhead.
 | 3840 × 2160 | 455.32 | 30 | 438.17 | 922.16 | 993.56 |
 
 Both images contain the same single line. Text density, language packs and
-CPU load can change the results. For interactive diagnostics, use the Debug
-capture recorder. The QuickOCR stages share a timer starting when the selector
-receives the capture intent. The editor timestamp records the show request.
+CPU load can change the results. For interactive diagnostics, set
+`SNAPTRAY_CAPTURE_PERF=1` in a Debug build as described at the top of this
+page. The stages `QuickOCR.revealed`, `QuickOCR.selectionFinished`,
+`QuickOCR.recognitionStarted`, `QuickOCR.copied` and `QuickOCR.editorShown`
+share one timer. It starts when CaptureManager puts the selector into Quick
+OCR mode, after the desktop snapshot. The values are cumulative timestamps,
+not durations, and every stage after `QuickOCR.revealed` includes the time
+you take to select, so do not compare their percentiles. The editor timestamp
+records the show request.
 
 ## Recognition suggestions (#495)
 

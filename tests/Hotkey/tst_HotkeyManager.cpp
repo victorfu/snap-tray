@@ -156,6 +156,8 @@ void tst_HotkeyManager::clearAllTestSettings()
     clearSetting(SnapTray::kSettingsKeyPauseResumeRecordingHotkey);
     clearSetting(SnapTray::kSettingsKeyShowRecordingControlsHotkey);
     clearSetting(SnapTray::kSettingsKeyDelayedRegionCaptureHotkey);
+    clearSetting(SnapTray::kSettingsKeySendToDeviceHotkey);
+    clearSetting(SnapTray::kSettingsKeyPasteFromDeviceHotkey);
 
     auto settings = SnapTray::getSettings();
     settings.remove(QString::fromLatin1(SnapTray::kSettingsKeyHotkeyRegistrationCounter));
@@ -253,6 +255,8 @@ void tst_HotkeyManager::testGetConfig_AllActionsExist()
     QVERIFY(!manager().getConfig(HotkeyAction::ShowRecordingControls).displayName.isEmpty());
     QVERIFY(manager().getConfig(HotkeyAction::PauseResumeRecording).isOptional());
     QVERIFY(manager().getConfig(HotkeyAction::ShowRecordingControls).isOptional());
+    QVERIFY(manager().getConfig(HotkeyAction::SendToDevice).isOptional());
+    QVERIFY(manager().getConfig(HotkeyAction::PasteFromDevice).isOptional());
 }
 
 void tst_HotkeyManager::testGetConfig_HasCorrectDefaults()
@@ -273,6 +277,8 @@ void tst_HotkeyManager::testGetConfig_CategoryAssignment()
     QCOMPARE(manager().getConfig(HotkeyAction::RegionCapture).category, HotkeyCategory::Capture);
     QCOMPARE(manager().getConfig(HotkeyAction::ScreenCanvas).category, HotkeyCategory::Canvas);
     QCOMPARE(manager().getConfig(HotkeyAction::PasteFromClipboard).category, HotkeyCategory::Clipboard);
+    QCOMPARE(manager().getConfig(HotkeyAction::SendToDevice).category, HotkeyCategory::Clipboard);
+    QCOMPARE(manager().getConfig(HotkeyAction::PasteFromDevice).category, HotkeyCategory::Clipboard);
     QCOMPARE(manager().getConfig(HotkeyAction::QuickPin).category, HotkeyCategory::Pin);
     QCOMPARE(manager().getConfig(HotkeyAction::PinFromImage).category, HotkeyCategory::Pin);
     QCOMPARE(manager().getConfig(HotkeyAction::HistoryWindow).category, HotkeyCategory::Pin);
@@ -314,6 +320,12 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
 
     auto pinConfigs = manager().getConfigsByCategory(HotkeyCategory::Pin);
     QCOMPARE(pinConfigs.size(), 4);  // QuickPin, PinFromImage, HistoryWindow, TogglePinsVisibility
+
+    auto clipboardConfigs = manager().getConfigsByCategory(HotkeyCategory::Clipboard);
+    QCOMPARE(clipboardConfigs.size(), 3);
+    QCOMPARE(clipboardConfigs.at(0).action, HotkeyAction::PasteFromClipboard);
+    QCOMPARE(clipboardConfigs.at(1).action, HotkeyAction::SendToDevice);
+    QCOMPARE(clipboardConfigs.at(2).action, HotkeyAction::PasteFromDevice);
 }
 
 // ============================================================================
@@ -350,6 +362,8 @@ void tst_HotkeyManager::testQuickOCRShortcut()
     QVERIFY(config.isOptional());
     QVERIFY(config.keySequence.isEmpty());
     const QString shortcut = QStringLiteral("Ctrl+Alt+Shift+F8");
+    // Do not depend on the OS accepting this combination on the test machine.
+    manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
     QVERIFY(manager().updateHotkey(action, shortcut));
     QCOMPARE(manager().hasConflict(shortcut, std::nullopt).value(), action);
     QVERIFY(manager().updateHotkey(action, QString()));

@@ -38,6 +38,7 @@ private slots:
     void testRecordingWarningTitleTranslatedForAllLocales();
     void testRecordingAudioWarningsTranslatedForAllLocales();
     void testRecoveryDiscardTranslatedForAllLocales();
+    void testDeviceSyncTranslatedForAllLocales();
 
 private:
     QTranslator m_translator;
@@ -726,6 +727,72 @@ void tst_QmlTranslations::testRecoveryDiscardTranslatedForAllLocales()
             for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
                 QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
             }
+        }
+    }
+}
+
+void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
+{
+    const QList<QPair<QByteArray, QByteArray>> messages = {
+        {"SettingsSidebar", "Device Sync"},
+        {"DeviceSyncSettings", "Turn on Device Sync"},
+        {"DeviceSyncSettings", "Pair device"},
+        {"DeviceSyncSettings", "Enter code"},
+        {"DeviceSyncSettings", "Show code"},
+        {"DeviceSyncSettings", "Pair using IP address"},
+        {"DeviceSyncSettings", "Network settings"},
+        {"DeviceSyncSettings", "Receive from Others"},
+        {"DeviceSyncSettings", "Others see this device as \u201c%1 \u00b7 %2\u201d. Check the four characters match before you accept a picture."},
+        {"DeviceSyncSettings", "Put pictures from my devices on the clipboard"},
+        {"SnapTray::DeviceSyncController", "%1 \u00b7 %2 wants to send you a picture"},
+        {"SnapTray::DeviceSyncController",
+         "The key that protects SnapTray's device keys in the system keychain is damaged. Delete the \"SnapTray "
+         "Device Sync\" item from your keychain, then try again. You will need to pair this device again."},
+        {"DeviceSyncSettings",
+         "None of your devices answered at that address. Check the address, and that SnapTray is running there with "
+         "Device Sync on."},
+        {"SnapTray::DeviceSyncController",
+         "SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain "
+         "(on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again."},
+        {"SnapTray::DeviceSyncController", "The code did not match. Check it and try again."},
+        {"SnapTray::DeviceSyncController", "Too many wrong codes. Show a new code to try again."},
+        {"SnapTray::DeviceSyncController", "Send Clipboard Image to My Online Devices"},
+        {"SnapTray::DeviceSyncController", "Copy Last Image Received from My Devices"},
+        {"SnapTray::DeviceSyncController", "Device Sync Settings…"},
+        {"SnapTray::DeviceSyncController", "Receive Images from Nearby Devices"},
+        {"SnapTray::DeviceSyncController", "Paired Devices"},
+        {"SnapTray::DeviceSyncController", "Send to All My Online Devices"},
+        {"SnapTray::DeviceSyncController", "Nearby Devices"},
+        {"SnapTray::DeviceSyncController", "No nearby devices are accepting images"},
+        {"SnapTray::DeviceSyncController", "Decline"},
+        {"SnapTray::DeviceSyncController", "Picture not received"},
+        {"SnapTray::DeviceSyncController", "Could not verify %1. If it was reset or reinstalled, pair it again."},
+        {"DeviceSyncSettings", "Try Again"},
+        {"DeviceSyncSettings", "Leave? This device will need to pair again."},
+        {"DeviceSyncSettings", "Remove? It will need to pair again."},
+        {"ToolRegistry", "Send Image to Device"},
+        {"SnapTray::HotkeyManager", "Send to My Devices"},
+        {"SnapTray::HotkeyManager", "Copy from My Devices"},
+    };
+    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
+    QCOMPARE(files.size(), 24);
+    for (const auto& file : files) {
+        QTranslator translator;
+        QVERIFY(translator.load(directory.filePath(file)));
+        for (const auto& message : messages) {
+            const auto translated = translator.translate(message.first.constData(), message.second.constData());
+            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(message.second),
+                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.second)));
+            for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
+                QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
+            }
+        }
+        // Plural forms come through for every count.
+        for (const int n : {1, 2, 5, 21}) {
+            const auto minutes = translator.translate("SnapTray::DeviceSyncController",
+                                                      "Receiving, %n minute(s) left", nullptr, n);
+            QVERIFY2(!minutes.isEmpty(), qPrintable(file));
         }
     }
 }

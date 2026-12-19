@@ -140,6 +140,8 @@ Item {
                 Text {
                     id: titleText
                     text: root.title
+                    // Messages can carry names chosen by other devices: never markup.
+                    textFormat: Text.PlainText
                     color: root.titleColor
                     font.pixelSize: ComponentTokens.toastTitleFontSize
                     font.weight: Font.Medium
@@ -154,6 +156,7 @@ Item {
                 Text {
                     id: messageText
                     text: root.message
+                    textFormat: Text.PlainText
                     color: root.messageColor
                     font.pixelSize: ComponentTokens.toastMessageFontSize
                     font.weight: Font.Normal

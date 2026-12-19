@@ -7549,6 +7549,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>Καμία ρύθμιση δεν ταιριάζει με «%1»</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -7595,6 +7600,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Έναρξη αντίστροφης μέτρησης και στη συνέχεια καταγραφή περιοχής</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Αποστολή στις συσκευές μου</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Αποστολή της εικόνας του προχείρου στις άλλες συσκευές σας</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Αντιγραφή από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Τοποθέτηση της τελευταίας εικόνας από τις άλλες συσκευές σας στο πρόχειρο</translation>
     </message>
 </context>
 <context>
@@ -8353,6 +8374,12 @@ It may be in use by another application.</source>
         <source>Cut Out</source>
         <translation>Αποκοπή λωρίδας</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Αποστολή εικόνας σε συσκευή</translation>
+    </message>
 </context>
 <context>
     <name>UpdateChecker</name>
@@ -9006,6 +9033,671 @@ It may be in use by another application.</source>
     <message>
         <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
         <translation>Χωρίς επεξεργάσιμο έργο, η αποθήκευση διαγράφει την προσωρινή εγγραφή και τα δεδομένα πλήκτρων της.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Σύζευξη συσκευής</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Εμφάνιση κωδικού</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Εισαγωγή κωδικού</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Σύζευξη με διεύθυνση IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Στον άλλο υπολογιστή επιλέξτε Σύζευξη συσκευής → Εισαγωγή κωδικού.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Έλεγχος δικτύου…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Ενεργός εντοπισμός</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ρυθμίσεις δικτύου</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ανοίξτε τις ρυθμίσεις δικτύου χειροκίνητα.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Περιορισμένος εντοπισμός. Ελέγξτε το δίκτυο και το τείχος προστασίας.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Περιορισμένος εντοπισμός. Επιτρέψτε το SnapTray στο Απόρρητο και ασφάλεια → Τοπικό δίκτυο.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Περιορισμένος εντοπισμός. Ελέγξτε αν το τείχος προστασίας επιτρέπει το SnapTray σε ιδιωτικά δίκτυα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Ενεργοποίηση συγχρονισμού συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Οι συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Λειτουργία λήψης</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Λήψη από άλλους</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Στείλτε στιγμιότυπα οθόνης στους άλλους υπολογιστές σας ή σε κάποιον κοντά σας, μέσω του τοπικού δικτύου.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>Το SnapTray ακούει στο τοπικό δίκτυο μόνο όσο αυτό είναι ενεργό. Οι εικόνες αποστέλλονται κρυπτογραφημένες και δεν βγαίνουν ποτέ από το δίκτυό σας.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Όνομα αυτής της συσκευής</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Οι άλλοι βλέπουν αυτή τη συσκευή ως «%1 · %2». Ελέγξτε ότι οι τέσσερις χαρακτήρες ταιριάζουν πριν αποδεχτείτε μια εικόνα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Οι δικοί σας υπολογιστές. Οι εικόνες που στέλνονται μεταξύ τους φτάνουν χωρίς ερώτηση.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Αυτή η συσκευή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Σε σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Εκτός σύνδεσης</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Αποχώρηση; Αυτή η συσκευή θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Αφαίρεση; Θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Αποχώρηση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Αφαίρεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Δεν υπάρχουν ακόμα άλλες συσκευές. Σε έναν υπολογιστή επιλέξτε «Συμμετοχή στις συσκευές μου» για να εμφανιστεί ένας κωδικός και, στη συνέχεια, σε έναν άλλον επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε τον.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Στην άλλη συσκευή σας, επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Λήγει σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Κωδικός από την άλλη συσκευή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Γίνεται σύζευξη…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Σύζευξη</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Προσθήκη συσκευής…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Διακοπή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Συμμετοχή στις συσκευές μου…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Τοποθέτηση εικόνων από τις συσκευές μου στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Ανενεργό: μια κάρτα εμφανίζει την εικόνα και εσείς επιλέγετε τι θα κάνετε. Σε κάθε περίπτωση προστίθεται στη Βιβλιοθήκη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Επιτρέψτε σε άτομα κοντά σας να σας στέλνουν εικόνες για λίγο. Αποδέχεστε κάθε μία ξεχωριστά· αποθηκεύεται στον παρακάτω φάκελο και δεν αντιγράφεται ποτέ αυτόματα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Ανενεργό</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n λεπτό</numerusform>
+            <numerusform>%n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Λήψη για ακόμα %1. Οι άλλοι σας βλέπουν ως «%2 · %3».</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Αποθήκευση ληφθεισών εικόνων σε</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Για προχωρημένους</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Αν οι συσκευές δεν μπορούν να βρουν η μία την άλλη, για παράδειγμα σε δίκτυα που μπλοκάρουν τον εντοπισμό, συνδεθείτε στη διεύθυνση IP της άλλης συσκευής. Θα τη βρείτε στις ρυθμίσεις δικτύου της άλλης συσκευής.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Σύνδεση σε διεύθυνση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Γίνεται σύνδεση… Η συσκευή θα εμφανιστεί μόλις απαντήσει.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Εισαγάγετε μια διεύθυνση IPv4, π.χ. 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Δοκιμάστε ξανά</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Καμία από τις συσκευές σας δεν απάντησε σε αυτή τη διεύθυνση. Ελέγξτε τη διεύθυνση και ότι το SnapTray εκτελείται εκεί με ενεργό τον συγχρονισμό συσκευών.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Περιορισμένος αυτόματος εντοπισμός. Ελέγξτε την πρόσβαση στο τοπικό δίκτυο ή κάντε σύζευξη με διεύθυνση IP.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Προεπισκόπηση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Απόρριψη</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Αποδοχή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Εμφάνιση στον φάκελο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Άνοιγμα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Καρφίτσωμα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Αντιγραφή</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Αφαιρέθηκε από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Μια άλλη από τις συσκευές σας αφαίρεσε αυτήν τη συσκευή. Κάντε ξανά σύζευξη για συγχρονισμό.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Δεν ήταν δυνατή η εκκίνηση του συγχρονισμού συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>Το SnapTray δεν μπόρεσε να ανοίξει θύρα δικτύου. Ελέγξτε τις ρυθμίσεις του τείχους προστασίας.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Αυτή η συσκευή έχει ήδη σύζευξη με άλλες. Προσθέστε τη νέα συσκευή από εδώ: επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε τον κωδικό που εμφανίζει.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Δεν ήταν δυνατή η έναρξη της σύζευξης.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Εισαγάγετε τον εξαψήφιο κωδικό που εμφανίζεται στην άλλη συσκευή.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Αναζήτηση της συσκευής…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Επιλέξτε φάκελο για τις ληφθείσες εικόνες</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Ο συγχρονισμός συσκευών είναι ανενεργός</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Συζευγμένες συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Καμία συσκευή σε σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Καμία συσκευή σε σύζευξη</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Αποστολή σε όλες τις συνδεδεμένες συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Κοντινές συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Δεν υπάρχουν κοντινές συσκευές που δέχονται εικόνες</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>Η συσκευή %1 είναι εκτός σύνδεσης</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>Η συσκευή %1 δεν κάνει πλέον λήψη</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Αναμονή για αποδοχή από %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Ενεργοποιήστε τον στις Ρυθμίσεις &gt; Συγχρονισμός συσκευών.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Δεν υπάρχει εικόνα στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Βεβαιωθείτε ότι οι άλλες συσκευές σας βρίσκονται στο ίδιο δίκτυο και εκτελούν το SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Δεν έχει ληφθεί τίποτα ακόμα</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Αντιγράφηκε στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Στάλθηκε σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>Η συσκευή %1 απέρριψε την εικόνα.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>Η συσκευή %1 είναι απασχολημένη. Δοκιμάστε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>Η συσκευή %1 δεν κάνει πλέον λήψη.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Η εικόνα είναι πολύ μεγάλη για αποστολή.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>Η συσκευή %1 δεν απάντησε εγκαίρως.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Δεν ήταν δυνατή η σύνδεση με %1. Ελέγξτε ότι και οι δύο συσκευές βρίσκονται στο ίδιο δίκτυο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Η μεταφορά σε %1 απέτυχε.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Δεν στάλθηκε</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Έγινε σύζευξη με %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Έγινε σύζευξη με %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Ο κωδικός δεν ταιριάζει. Ελέγξτε τον και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Καμία συσκευή δεν περιμένει σύζευξη. Στην άλλη συσκευή επιλέξτε «Συμμετοχή στις συσκευές μου» και δοκιμάστε ξανά. Και οι δύο συσκευές πρέπει να βρίσκονται στο ίδιο δίκτυο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Ο κωδικός έληξε. Εμφανίστε νέο κωδικό για να δοκιμάσετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Πάρα πολλοί λανθασμένοι κωδικοί. Εμφανίστε νέο κωδικό για να δοκιμάσετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Η σύζευξη απέτυχε. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Από %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Η εικόνα βρίσκεται στο πρόχειρό σας.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Δεν ήταν δυνατή η αποθήκευση της εικόνας</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Ελέγξτε τον φάκελο στις Ρυθμίσεις &gt; Συγχρονισμός συσκευών.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 από τη συσκευή σας</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Αποθηκεύτηκε σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2: θέλει να σας στείλει μια εικόνα</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Λήψη εικόνων από κοντινές συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Ανενεργό</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n λεπτό</numerusform>
+            <numerusform>%n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Λήψη, απομένει %n λεπτό</numerusform>
+            <numerusform>Λήψη, απομένουν %n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Αποστολή εικόνας προχείρου στις συνδεδεμένες συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Αντιγραφή της τελευταίας εικόνας από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Ρυθμίσεις συγχρονισμού συσκευών…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Η εικόνα δεν παραλήφθηκε</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Η εικόνα από %1 δεν έφτασε ακέραιη. Ζητήστε να σταλεί ξανά.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Ο συγχρονισμός συσκευών ξεκίνησε από την αρχή</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει την αποθηκευμένη σύζευξη, οπότε αυτή η συσκευή δεν είναι πλέον συζευγμένη. Κάντε ξανά σύζευξη των συσκευών σας.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπόρεσε να αποθηκεύσει</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Οι αλλαγές στις συσκευές σας θα χαθούν όταν γίνει επανεκκίνηση του SnapTray. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπορεί να αναζητήσει συσκευές</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει ή να αποθηκεύσει τα κλειδιά της συσκευής. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Δεν ήταν δυνατή η προετοιμασία της εικόνας για αποστολή.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Δεν ήταν δυνατή η επαλήθευση του %1. Αν έγινε επαναφορά ή επανεγκατάσταση, κάντε ξανά σύζευξη.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να αποθηκεύσει τη σύζευξη. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>Το SnapTray δεν μπόρεσε να χρησιμοποιήσει το τοπικό σας δίκτυο. Ελέγξτε το τείχος προστασίας και στο macOS επιτρέψτε το SnapTray στις Ρυθμίσεις συστήματος &gt; Απόρρητο και ασφάλεια &gt; Τοπικό δίκτυο.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να αποκτήσει πρόσβαση στην κλειδοθήκη του συστήματος που προστατεύει τα κλειδιά της συσκευής. Ξεκλειδώστε την κλειδοθήκη (στο Linux, βεβαιωθείτε ότι εκτελείται μια κλειδοθήκη όπως το GNOME Keyring ή το KWallet) και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Το κλειδί που προστατεύει τα κλειδιά συσκευής του SnapTray στην κλειδοθήκη του συστήματος είναι κατεστραμμένο. Διαγράψτε το στοιχείο "SnapTray Device Sync" από την κλειδοθήκη και δοκιμάστε ξανά. Θα χρειαστεί να αντιστοιχίσετε ξανά αυτή τη συσκευή.</translation>
     </message>
 </context>
 </TS>

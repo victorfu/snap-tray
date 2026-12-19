@@ -32,16 +32,18 @@ enum class HotkeyAction {
     RegionCapture = 100,
     CaptureFullScreen = 101,
     DelayedRegionCapture = 102,
-    QuickOCR = 104,
 #if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     ScrollCapture = 103,
 #endif
+    QuickOCR = 104,
 
     // Canvas actions (200-299)
     ScreenCanvas = 200,
 
     // Clipboard actions (300-399)
     PasteFromClipboard = 300,
+    SendToDevice = 301,
+    PasteFromDevice = 302,
 
     // Pin actions (400-499)
     QuickPin = 400,
@@ -171,6 +173,22 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Pin content from clipboard"),
         "pasteHotkey",  // kSettingsKeyPasteHotkey
         "F3"            // kDefaultPasteHotkey
+    },
+    {
+        HotkeyAction::SendToDevice,
+        HotkeyCategory::Clipboard,
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Send to My Devices"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Send the picture on the clipboard to your other devices"),
+        "sendToDeviceHotkey",  // kSettingsKeySendToDeviceHotkey
+        ""                      // Optional, no default
+    },
+    {
+        HotkeyAction::PasteFromDevice,
+        HotkeyCategory::Clipboard,
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Copy from My Devices"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Put the last picture from your other devices on the clipboard"),
+        "pasteFromDeviceHotkey",  // kSettingsKeyPasteFromDeviceHotkey
+        ""                         // Optional, no default
     },
     {
         HotkeyAction::QuickPin,

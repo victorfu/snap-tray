@@ -44,6 +44,7 @@ Use these pages when you need complete option details.
 - [Pin Window](/docs/pin-window/)
 - [Recording](/docs/recording/)
 - [Hotkeys](/docs/hotkeys/)
+- [Device Sync](/docs/device-sync/)
 
 ### Advanced and support
 

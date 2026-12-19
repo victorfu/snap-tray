@@ -1240,6 +1240,24 @@ bool SettingsBackend::recordingDirectMp4Only() const
     return PlatformFeatures::instance().capabilities().recordingDirectMp4Only;
 }
 
+namespace {
+QPointer<QObject>& registeredDeviceSync()
+{
+    static QPointer<QObject> controller;
+    return controller;
+}
+} // namespace
+
+QObject* SettingsBackend::deviceSync() const
+{
+    return registeredDeviceSync().data();
+}
+
+void SettingsBackend::registerDeviceSync(QObject* controller)
+{
+    registeredDeviceSync() = controller;
+}
+
 bool SettingsBackend::ocrSettingsVisible() const
 {
     return PlatformFeatures::instance().capabilities().supportsOCR;
@@ -1549,7 +1567,12 @@ QVariantList SettingsBackend::hotkeysForCategory(int category) const
     auto& mgr = HotkeyManager::instance();
     const auto configs = mgr.getConfigsByCategory(static_cast<HotkeyCategory>(category));
     for (const auto& config : configs) {
-        if (config.action == HotkeyAction::QuickOCR && !ocrSupported()) continue;
+        // Without OCR the row is not offered, but a shortcut saved earlier
+        // stays listed so it can still be cleared.
+        if (config.action == HotkeyAction::QuickOCR && !ocrSupported()
+            && config.keySequence.isEmpty()) {
+            continue;
+        }
         QVariantMap entry;
         entry[QStringLiteral("action")] = static_cast<int>(config.action);
         entry[QStringLiteral("name")] = config.displayName;

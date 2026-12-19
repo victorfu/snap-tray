@@ -75,6 +75,8 @@ public:
 
     // Event handlers (called from RegionSelector)
     void handleMousePress(QMouseEvent* event, const QRect& focusTarget = {});
+    // A press over a detected window that is neither a click nor a drag yet.
+    bool hasPendingWindowClick() const { return m_pendingWindowClickActive; }
     bool hasPendingFocusClick() const { return m_pendingWindowClickActive && m_focusClick; }
     void handleMouseMove(QMouseEvent* event);
     void handleMouseRelease(QMouseEvent* event,

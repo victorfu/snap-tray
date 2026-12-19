@@ -1194,12 +1194,17 @@ target_link_libraries(RegionSelector_RegionExportManager PRIVATE snaptray_ui Qt6
 add_test(NAME RegionSelector_RegionExportManager COMMAND RegionSelector_RegionExportManager)
 set_tests_properties(RegionSelector_RegionExportManager PROPERTIES TIMEOUT 60 LABELS "unit")
 
+add_executable(RegionSelector_QuickOCR RegionSelector/tst_QuickOCR.cpp)
+target_link_libraries(RegionSelector_QuickOCR PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
+target_sources(RegionSelector_QuickOCR PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+# Offscreen keeps the Qt clipboard isolated from the developer's own.
+add_test(NAME RegionSelector_QuickOCR COMMAND RegionSelector_QuickOCR -platform offscreen)
+set_tests_properties(RegionSelector_QuickOCR PROPERTIES TIMEOUT 30 LABELS "unit")
+
 add_executable(RegionSelector_StyleSync RegionSelector/tst_StyleSync.cpp)
 target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
-add_test(NAME RegionSelector_QuickOCR COMMAND RegionSelector_StyleSync -platform offscreen testQuickOCR)
-set_tests_properties(RegionSelector_QuickOCR PROPERTIES TIMEOUT 30 LABELS "unit")
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
@@ -1590,6 +1595,11 @@ add_executable(Settings_RegionCaptureSettingsManager Settings/tst_RegionCaptureS
 target_link_libraries(Settings_RegionCaptureSettingsManager PRIVATE snaptray_core Qt6::Test)
 add_test(NAME Settings_RegionCaptureSettingsManager COMMAND Settings_RegionCaptureSettingsManager)
 set_tests_properties(Settings_RegionCaptureSettingsManager PROPERTIES TIMEOUT 60 LABELS "unit")
+
+add_executable(Settings_DeviceSyncSettingsManager Settings/tst_DeviceSyncSettingsManager.cpp)
+target_link_libraries(Settings_DeviceSyncSettingsManager PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Settings_DeviceSyncSettingsManager COMMAND Settings_DeviceSyncSettingsManager)
+set_tests_properties(Settings_DeviceSyncSettingsManager PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Settings_SettingsStorageLocation Settings/tst_SettingsStorageLocation.cpp)
 target_link_libraries(Settings_SettingsStorageLocation PRIVATE snaptray_core Qt6::Test)
@@ -2147,6 +2157,71 @@ add_executable(Tools_AnnotationSnapEngine Tools/tst_AnnotationSnapEngine.cpp)
 target_link_libraries(Tools_AnnotationSnapEngine PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME Tools_AnnotationSnapEngine COMMAND Tools_AnnotationSnapEngine)
 set_tests_properties(Tools_AnnotationSnapEngine PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncCrypto
+add_executable(Sync_SyncCrypto Sync/tst_SyncCrypto.cpp)
+target_link_libraries(Sync_SyncCrypto PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncCrypto COMMAND Sync_SyncCrypto)
+set_tests_properties(Sync_SyncCrypto PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncPairing
+add_executable(Sync_SyncPairing Sync/tst_SyncPairing.cpp)
+target_link_libraries(Sync_SyncPairing PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncPairing COMMAND Sync_SyncPairing)
+set_tests_properties(Sync_SyncPairing PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: DeviceGroup
+add_executable(Sync_DeviceGroup Sync/tst_DeviceGroup.cpp)
+target_link_libraries(Sync_DeviceGroup PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_DeviceGroup COMMAND Sync_DeviceGroup)
+set_tests_properties(Sync_DeviceGroup PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncStore and received file names. Some cases start a service,
+# which opens sockets.
+add_executable(Sync_SyncStore Sync/tst_SyncStore.cpp)
+target_link_libraries(Sync_SyncStore PRIVATE snaptray_core Qt6::Test Qt6::Network)
+add_test(NAME Sync_SyncStore COMMAND Sync_SyncStore)
+set_tests_properties(Sync_SyncStore PROPERTIES TIMEOUT 60 LABELS "integration")
+
+# Device sync: decoding pictures and thumbnails from other machines
+add_executable(Sync_SyncImageCodec Sync/tst_SyncImageCodec.cpp)
+target_link_libraries(Sync_SyncImageCodec PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_SyncImageCodec COMMAND Sync_SyncImageCodec)
+set_tests_properties(Sync_SyncImageCodec PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: DPAPI on Windows and owner-only files on macOS
+if(WIN32 OR APPLE)
+    add_executable(Sync_PlatformSecretCodec Sync/tst_PlatformSecretCodec.cpp)
+    target_link_libraries(Sync_PlatformSecretCodec PRIVATE snaptray_platform snaptray_core Qt6::Test)
+    add_test(NAME Sync_PlatformSecretCodec COMMAND Sync_PlatformSecretCodec)
+    set_tests_properties(Sync_PlatformSecretCodec PROPERTIES TIMEOUT 60 LABELS "unit")
+endif()
+
+# Device sync: opt-in integration test with the Linux Secret Service.
+if(SNAPTRAY_USE_LIBSECRET)
+    add_executable(Sync_PlatformKeyVault Sync/tst_PlatformKeyVault.cpp)
+    target_link_libraries(Sync_PlatformKeyVault PRIVATE snaptray_platform snaptray_core Qt6::Test)
+    add_test(NAME Sync_PlatformKeyVault COMMAND Sync_PlatformKeyVault)
+    set_tests_properties(Sync_PlatformKeyVault PROPERTIES TIMEOUT 60 LABELS "unit")
+endif()
+
+# Device sync: RateLimiter
+add_executable(Sync_RateLimiter Sync/tst_RateLimiter.cpp)
+target_link_libraries(Sync_RateLimiter PRIVATE snaptray_core Qt6::Test)
+add_test(NAME Sync_RateLimiter COMMAND Sync_RateLimiter)
+set_tests_properties(Sync_RateLimiter PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: SyncProtocol
+add_executable(Sync_SyncProtocol Sync/tst_SyncProtocol.cpp)
+target_link_libraries(Sync_SyncProtocol PRIVATE snaptray_core Qt6::Test Qt6::Network)
+add_test(NAME Sync_SyncProtocol COMMAND Sync_SyncProtocol)
+set_tests_properties(Sync_SyncProtocol PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Device sync: two services talking over loopback
+add_executable(Sync_SyncService Sync/tst_SyncService.cpp)
+target_link_libraries(Sync_SyncService PRIVATE snaptray_core Qt6::Test Qt6::Network)
+add_test(NAME Sync_SyncService COMMAND Sync_SyncService)
+set_tests_properties(Sync_SyncService PROPERTIES TIMEOUT 300 LABELS "integration")
 
 get_property(snaptray_test_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
 foreach(snaptray_test_target IN LISTS snaptray_test_targets)

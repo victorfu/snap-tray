@@ -96,6 +96,13 @@ docs_recording:
   ko: /ko/docs/recording/
   th: /th/docs/recording/
 
+docs_device_sync:
+  en: /docs/device-sync/
+  zh-tw: /zh-tw/docs/device-sync/
+  ja: /ja/docs/device-sync/
+  ko: /ko/docs/device-sync/
+  th: /th/docs/device-sync/
+
 docs_hotkeys:
   en: /docs/hotkeys/
   zh-tw: /zh-tw/docs/hotkeys/

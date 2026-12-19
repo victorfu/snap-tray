@@ -44,6 +44,7 @@ public:
     bool hasCompleteSelection() const;
     void triggerFinishSelection();
     void cancelCapture();
+    void setRegionPausedForSettings(bool paused);
     void dismissPostCaptureCard();
     void cycleOrSwitchCaptureScreenByCursor();
     bool startHistoryReplay(const QString& entryId);
@@ -73,6 +74,8 @@ public slots:
     void startRegionCapture(bool showShortcutHintsOnEntry = false);
     void startDelayedRegionCapture(int delaySeconds, bool showShortcutHintsOnEntry = true);
     void startQuickPinCapture();
+    // Selects a region and runs OCR on release, without the toolbar.
+    // Shows an error toast instead when OCR is unavailable.
     void startQuickOCRCapture();
     void startRegionCaptureWithPreset(const QRect &region, QScreen *screen);
     // Captures the screen under the cursor without region selection.
