@@ -1,6 +1,8 @@
 #include <QtTest>
 #include <QThreadPool>
 #include <QPromise>
+#include <QClipboard>
+#include <QMimeData>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -84,11 +86,16 @@ class TestOCRResultViewModel : public QObject
     Q_OBJECT
 private slots:
     void textAvailableBeforeAnalysis();
+    void delayedAnalysisAfterCopy();
+    void clipboardFormats();
+    void editableCode();
+    void profileFormats();
     void staleAnalysisIgnored();
     void destroyedBeforeAnalysisCompletes();
     void workerExceptionKeepsText();
     void newerTableWins();
     void buttonsStayInPlace();
+    void formatPickerUpdatesPreview();
     void verticalRetryReplacesTextAndRestoresOriginal();
     void verticalRetryKeepsEditsPerView();
     void verticalRetryRejectsOutOfScopeImage();
@@ -100,6 +107,111 @@ private slots:
     void copyDisabledWhileTextEmpty();
 };
 
+void TestOCRResultViewModel::delayedAnalysisAfterCopy()
+{
+    OCRResultViewModel model;
+    QPromise<TableDetectionResult> pending;
+    pending.start();
+    QSignalSpy updates(&model, &OCRResultViewModel::resultSet);
+    model.setOCRResult(tableResult(), pending.future());
+    QCOMPARE(model.text(), tableResult().text);
+    QVERIFY(!model.hasTsv());
+    model.close();
+    pending.addResult(TableDetector::detect(tableResult().blocks));
+    pending.finish();
+    QCoreApplication::processEvents();
+    QCOMPARE(updates.size(), 1);
+    QVERIFY(!model.hasTsv());
+}
+
+void TestOCRResultViewModel::clipboardFormats()
+{
+    if (QGuiApplication::platformName() != "offscreen") QSKIP("Requires isolated clipboard");
+    using VM = OCRResultViewModel;
+    auto* clipboard = QGuiApplication::clipboard();
+    const auto source = tableResult();
+    const auto table = TableDetector::detect(source.blocks);
+    VM model;
+    QPromise<TableDetectionResult> pending;
+    pending.start();
+    model.setOCRResult(source, pending.future());
+    model.copyText();
+    QCOMPARE(clipboard->text(), source.text);
+    pending.addResult(table);
+    pending.finish();
+    QCoreApplication::processEvents();
+    QVERIFY(!model.hasTsv());
+    for (auto format : {VM::HtmlTable, VM::Tsv, VM::Markdown}) {
+        model.setOCRResult(source);
+        QTRY_VERIFY(model.hasTsv());
+        model.selectFormat(format);
+        QVERIFY(model.readOnlyPreview());
+        model.copyText();
+        QCOMPARE(clipboard->text(), format == VM::Markdown ? table.markdown() : table.tsv);
+        QCOMPARE(clipboard->mimeData()->hasHtml(), format == VM::HtmlTable);
+        if (format == VM::HtmlTable) QCOMPARE(clipboard->mimeData()->html(), table.html());
+    }
+    model.setOCRResult(source);
+    QTRY_VERIFY(model.hasTsv());
+    model.setText(QStringLiteral("new <text> & 中文"));
+    model.selectFormat(VM::Markdown);
+    QCOMPARE(model.format(), int(VM::Plain));
+    clipboard->setText("keep");
+    model.copyAsTsv();
+    QCOMPARE(clipboard->text(), QStringLiteral("keep"));
+    model.selectFormat(VM::Html);
+    model.copyText();
+    QCOMPARE(clipboard->text(), model.text());
+    QCOMPARE(clipboard->mimeData()->html(), QStringLiteral("<pre>new &lt;text&gt; &amp; 中文</pre>"));
+}
+
+void TestOCRResultViewModel::editableCode()
+{
+    using VM = OCRResultViewModel;
+    VM model;
+    auto source = textResult("if x:\nrun()");
+    source.blocks = {{"if x:", QRectF(0.10, 0.10, 0.10, 0.03)},
+                     {"run()", QRectF(0.18, 0.15, 0.10, 0.03)}};
+    model.setOCRResult(source);
+    QTRY_VERIFY(!model.m_detection.code.isEmpty());
+    model.selectFormat(VM::Code);
+    QCOMPARE(model.text(), QStringLiteral("if x:\n    run()"));
+    QVERIFY(!model.isEdited());
+    QVERIFY(!model.readOnlyPreview());
+    model.setText("if x:\n  run()");
+    QVERIFY(model.isEdited());
+    model.selectFormat(VM::Plain);
+    QCOMPARE(model.text(), QStringLiteral("if x:\n  run()"));
+    model.selectFormat(VM::Layout);
+    QCOMPARE(model.format(), int(VM::Plain));
+}
+
+void TestOCRResultViewModel::profileFormats()
+{
+    if (!qEnvironmentVariableIsSet("SNAPTRAY_PROFILE_FORMATS")) QSKIP("Opt-in timing");
+    using VM = OCRResultViewModel;
+    VM model;
+    FakeRecognizer engine;
+    auto source = tableResult();
+    QElapsedTimer timer;
+    timer.start();
+    model.setOCRResult(source);
+    while (!model.hasTsv() && timer.elapsed() < 5000) QCoreApplication::processEvents();
+    const qint64 analysis = timer.nsecsElapsed();
+    QVERIFY(model.hasTsv());
+    model.setVerticalRetrySource(verticalColumnPixmap(), deferredRecognizer(&engine));
+    constexpr int cycles = 100;
+    timer.restart();
+    for (int i = 0; i < cycles; ++i) {
+        model.selectFormat(VM::Markdown);
+        model.selectFormat(VM::HtmlTable);
+        model.selectFormat(VM::Plain);
+    }
+    const qint64 total = timer.nsecsElapsed();
+    QCOMPARE(engine.calls, 0);
+    qInfo() << "First analysis (ms)" << analysis / 1e6 << "300 format switches (ms)" << total / 1e6;
+}
+
 void TestOCRResultViewModel::textAvailableBeforeAnalysis()
 {
     OCRResultViewModel model;
@@ -109,10 +221,12 @@ void TestOCRResultViewModel::textAvailableBeforeAnalysis()
     QCOMPARE(updates.count(), 1);
     QVERIFY(!model.hasTsv());
     model.setText(QStringLiteral("Edited while analysis runs"));
-    QTRY_VERIFY(model.hasTsv());
-    QCOMPARE(updates.count(), 2);
+    QTRY_COMPARE(updates.count(), 2);
+    QVERIFY(!model.hasTsv());
     QCOMPARE(model.text(), QStringLiteral("Edited while analysis runs"));
     QVERIFY(model.isEdited());
+    model.setText(tableResult().text);
+    QVERIFY(model.hasTsv());
 }
 
 void TestOCRResultViewModel::staleAnalysisIgnored()
@@ -176,8 +290,36 @@ void TestOCRResultViewModel::newerTableWins()
     next.text = QStringLiteral("New table");
     model.setOCRResult(next);
     QTRY_COMPARE(updates.count(), 3);
-    QCOMPARE(model.m_detectedTsv, TableDetector::detect(next.blocks).tsv);
+    QCOMPARE(model.m_detection.tsv, TableDetector::detect(next.blocks).tsv);
     QCOMPARE(model.text(), next.text);
+}
+
+void TestOCRResultViewModel::formatPickerUpdatesPreview()
+{
+    OCRResultViewModel model;
+    QQmlEngine engine;
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/OCRResultDialog.qml")));
+    std::unique_ptr<QObject> root(component.createWithInitialProperties(
+        {{"viewModel", QVariant::fromValue(&model)}}));
+    QVERIFY2(root, qPrintable(component.errorString()));
+    auto* picker = root->findChild<QQuickItem*>("ocrCopyFormat");
+    auto* preview = root->findChild<QQuickItem*>("ocrCopyPreview");
+    QVERIFY(picker && preview);
+    model.setOCRResult(tableResult());
+    QTRY_VERIFY(model.hasTsv());
+    int index = -1;
+    const auto formats = model.formats();
+    for (int i = 0; i < formats.size(); ++i)
+        if (formats[i].toMap().value("value").toInt() == OCRResultViewModel::Markdown) index = i;
+    QVERIFY(index >= 0);
+    QVERIFY(QMetaObject::invokeMethod(picker, "activated", Q_ARG(int, index)));
+    QTRY_COMPARE(picker->property("currentIndex").toInt(), index);
+    QCOMPARE(model.format(), int(OCRResultViewModel::Markdown));
+    QVERIFY(preview->property("readOnly").toBool());
+    QVERIFY(preview->property("text").toString().startsWith("| Name | Age |"));
+    model.selectFormat(OCRResultViewModel::Plain);
+    QCOMPARE(preview->property("text").toString(), tableResult().text);
+    QVERIFY(!preview->property("readOnly").toBool());
 }
 
 void TestOCRResultViewModel::buttonsStayInPlace()

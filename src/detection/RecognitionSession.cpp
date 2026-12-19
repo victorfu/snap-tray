@@ -9,6 +9,8 @@
 #include <QMenu>
 #include <QRegularExpression>
 #include <QUrl>
+#include <QFutureWatcher>
+#include <QtConcurrent/QtConcurrentRun>
 #include <tuple>
 #include <algorithm>
 #include <utility>
@@ -62,6 +64,7 @@ void RecognitionSession::invalidate()
     m_key.reset();
     m_pixels = {};
     m_tsv.clear();
+    m_analysis = {};
     auto reset = [](auto& lane) {
         lane.result.reset();
         lane.listeners.clear();
@@ -115,7 +118,23 @@ void RecognitionSession::dispatch(Lane<Result>& lane, const Runner& runner)
         if (result.success || result.error.isEmpty()) lane.result = result;
         if constexpr (std::is_same_v<Result, OCRResult>) {
             if (result.error == ocrNoTextDetectedError()) lane.result = result;
-            if (result.success) m_tsv = TableDetector::detect(result.blocks).tsv;
+            if (result.success && result.blocks.size() >= 2) {
+                m_analysis = QtConcurrent::run([blocks = result.blocks] {
+                    return TableDetector::detect(blocks);
+                });
+                auto* watcher = new QFutureWatcher<TableDetectionResult>(this);
+                connect(watcher, &QFutureWatcher<TableDetectionResult>::finished, this,
+                        [this, watcher, epoch] {
+                    watcher->deleteLater();
+                    if (epoch != m_epoch || watcher->isCanceled()) return;
+                    try {
+                        m_tsv = watcher->result().tsv;
+                    } catch (...) {
+                        qWarning() << "OCR layout analysis failed";
+                    }
+                });
+                watcher->setFuture(m_analysis);
+            }
         } else {
             if (result.error == QObject::tr("No barcode found in image")) lane.result = result;
         }
@@ -135,6 +154,15 @@ void RecognitionSession::dispatch(Lane<Result>& lane, const Runner& runner)
     }, Qt::SingleShotConnection);
     lane.timeout.start(kTimeoutMs);
     runner(m_pixels, finish);
+}
+
+QFuture<TableDetectionResult> RecognitionSession::analysisFor(const OCRResult& result) const
+{
+    // OCRResult copies share their immutable block storage. A vertical
+    // retry or a replacement snapshot must never inherit that geometry.
+    if (m_text.result && m_text.result->blocks.constData() == result.blocks.constData())
+        return m_analysis;
+    return {};
 }
 
 void RecognitionSession::requestText(TextReady done)

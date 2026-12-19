@@ -135,3 +135,22 @@ invocation in either completion order. Ten changes during a pending OCR call
 produce one replacement call. Cancellation discards results locally. A
 15-second deadline releases a waiting caller but cannot stop a native engine
 that is already running.
+
+## OCR copy formats (#493)
+
+Build `Qml_OCRResultViewModel` in Release and put the matching Qt bin directory
+on PATH. In PowerShell, run the opt-in format test in one process.
+
+```powershell
+$env:SNAPTRAY_PROFILE_FORMATS = '1'
+$cases = @('profileFormats') * 30
+release/tests/Qml_OCRResultViewModel.exe @cases -o release/format-timings.txt,txt | Out-Null
+Remove-Item Env:SNAPTRAY_PROFILE_FORMATS
+```
+
+On Windows 11 with Qt 6.12.0 Release, the six-block, three-row fixture took
+0.169 ms p50 and 0.560 ms p95 from setting the OCR result to receiving the
+asynchronous analysis. Each batch of 300 format changes (Markdown table,
+HTML table preview, plain text, repeated 100 times) took 2.295 ms p50 and
+2.390 ms p95. No new OCR calls occurred. This measures the view model only.
+It excludes QML painting, HTML serialization at copy time and clipboard I/O.

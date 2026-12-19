@@ -2,6 +2,8 @@
 
 #include "OCRManager.h"
 #include "QRCodeManager.h"
+#include "detection/TableDetector.h"
+#include <QFuture>
 
 #include <QPointer>
 #include <QTimer>
@@ -44,6 +46,7 @@ public:
     void invalidate();
     void requestText(TextReady done);
     void requestCode(CodeReady done);
+    QFuture<TableDetectionResult> analysisFor(const OCRResult& result) const;
     QList<Suggestion> suggestions() const;
     static QList<Suggestion> classify(const QString& text, const QString& tsv, const QString& code);
 
@@ -80,5 +83,6 @@ private:
     Lane<OCRResult> m_text;
     Lane<QRDecodeResult> m_code;
     QString m_tsv;
+    QFuture<TableDetectionResult> m_analysis;
     friend class TestRecognitionSession;
 };
