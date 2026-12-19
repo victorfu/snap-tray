@@ -4,14 +4,15 @@
 
 namespace SnapTray {
 
-// Protects device-sync secrets at rest with what the platform offers:
-// DPAPI (current user) on Windows; on macOS a file key in the login Keychain;
-// on Linux a file key in the Secret Service (GNOME Keyring, KWallet) when
-// built with libsecret. Without any of these, files rely on the owner-only
-// permissions SyncStore sets.
+// Windows uses DPAPI, macOS uses owner-only files and Linux uses
+// Secret Service when built with libsecret.
 Sync::SecretCodec platformSecretCodec();
 
-#if defined(Q_OS_MACOS) || defined(SNAPTRAY_HAVE_LIBSECRET)
+// Only available for importing older macOS pairings. Obtaining the reader
+// does not access the Keychain. Calling its load function can prompt.
+Sync::KeyVault legacyDeviceSyncVault();
+
+#if defined(SNAPTRAY_HAVE_LIBSECRET)
 // The device-sync file key for this account, in the platform key vault.
 Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key);
 Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray& key);

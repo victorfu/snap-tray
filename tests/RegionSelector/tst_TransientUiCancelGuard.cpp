@@ -210,6 +210,7 @@ class tst_RegionSelectorTransientUiCancelGuard : public QObject
 
 private slots:
     void initTestCase();
+    void testDeviceSettingsPauseKeepsCapture();
     void testAppEscapeIgnoredWhenDropdownOpen();
     void testAppEscapeIgnoredWhileExportInProgress();
     void testApplicationDeactivateIgnoredWhenBlockingDialogOpen();
@@ -260,6 +261,25 @@ HeadlessQmlDialog* tst_RegionSelectorTransientUiCancelGuard::findHeadlessDialog(
         }
     }
     return nullptr;
+}
+
+void tst_RegionSelectorTransientUiCancelGuard::testDeviceSettingsPauseKeepsCapture()
+{
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.m_activationCount = 1;
+    int restored = 0;
+    selector.m_restoreAfterDialogCancelledHook = [&restored] { ++restored; };
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    selector.setPausedForSettings(true);
+    QVERIFY(selector.hasBlockingTransientUiOpen());
+    QEvent deactivate(QEvent::ApplicationDeactivate);
+    selector.eventFilter(qApp, &deactivate);
+    QCOMPARE(cancelled.count(), 0);
+    selector.setPausedForSettings(false);
+    selector.setPausedForSettings(false);
+    QCOMPARE(restored, 1);
+    QVERIFY(!selector.hasBlockingTransientUiOpen());
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testAppEscapeIgnoredWhenDropdownOpen()

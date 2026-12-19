@@ -9038,6 +9038,58 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>ペアリングを読み込む…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>デバイスをペアリング</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>コードを表示</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>コードを入力</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>IP アドレスでペアリング</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>もう一方のコンピュータで「デバイスをペアリング → コードを入力」を選択します。</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>ネットワークを確認中…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  デバイス検出が有効です</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>ネットワーク設定</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>ネットワーク設定を手動で開いてください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>検出が制限されています。ネットワークとファイアウォールを確認してください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>検出が制限されています。「プライバシーとセキュリティ → ローカルネットワーク」で SnapTray を許可してください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>検出が制限されています。ファイアウォールでプライベートネットワークの SnapTray を許可してください。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9259,6 +9311,14 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>以前のペアリングを読み込むため、キーチェーンに一度アクセスします。以降、デバイスの鍵はあなたのアカウントだけがアクセスできるフォルダに暗号化せずに保存されます。</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>自動検出が制限されています。ローカルネットワークへのアクセスを確認するか、IP アドレスでペアリングしてください。</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

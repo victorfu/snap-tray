@@ -144,7 +144,7 @@ public:
     bool isJoining() const { return m_joining.has_value(); }
     QString joiningCode() const;
     int joiningSecondsRemaining() const;
-    bool addDevice(const QString& code);
+    bool addDevice(const QString& code, const QHostAddress& address = {});
     // Stop adding and close the pairing connection, so a joiner that already
     // proved the code cannot still complete the pairing. Refused (false) once
     // the group was offered: the joiner may already have saved it, so the
@@ -254,6 +254,7 @@ private:
         int attempts = 0;  // code guesses answered, successful or not
     };
     struct AddingState {
+        QHostAddress target;  // null for automatic discovery
         QByteArray code;
         QList<PairingBeacon> candidates;
         QList<QPair<QHostAddress, quint16>> candidateAddresses;

@@ -8735,6 +8735,58 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>นำเข้าการจับคู่…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>จับคู่อุปกรณ์</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>แสดงรหัส</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>ป้อนรหัส</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>จับคู่ด้วยที่อยู่ IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>ที่คอมพิวเตอร์อีกเครื่อง เลือก จับคู่อุปกรณ์ → ป้อนรหัส</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>กำลังตรวจสอบเครือข่าย…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  เปิดการค้นหาอุปกรณ์แล้ว</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>การตั้งค่าเครือข่าย</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>เปิดการตั้งค่าเครือข่ายด้วยตนเอง</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>การค้นหาถูกจำกัด ตรวจสอบเครือข่ายและไฟร์วอลล์</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>การค้นหาถูกจำกัด อนุญาต SnapTray ในความเป็นส่วนตัวและความปลอดภัย → เครือข่ายภายใน</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>การค้นหาถูกจำกัด ตรวจสอบว่าไฟร์วอลล์อนุญาต SnapTray บนเครือข่ายส่วนตัว</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -8956,6 +9008,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>การนำเข้าการจับคู่เดิมต้องเข้าถึงพวงกุญแจหนึ่งครั้ง จากนั้นจะเก็บกุญแจอุปกรณ์โดยไม่เข้ารหัสในโฟลเดอร์ที่เฉพาะบัญชีของคุณเข้าถึงได้</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>การค้นหาอัตโนมัติถูกจำกัด ตรวจสอบสิทธิ์เครือข่ายภายในหรือจับคู่ด้วยที่อยู่ IP</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

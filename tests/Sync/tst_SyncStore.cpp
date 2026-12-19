@@ -93,6 +93,8 @@ private slots:
     void earlierSetAsideCopyIsKept();
     void groupReadStatus();
     void filesArePrivate();
+    void ownerOnlyMigration();
+    void ownerOnlyRestoresPermissions();
     void serviceRefusesToStartOverUnreadableGroup();
     void serviceReportsResetForUndecryptableStore();
     void vaultedFilesAreEncrypted();
@@ -233,6 +235,88 @@ void tst_SyncStore::groupReadStatus()
     QCOMPARE(status, StoreRead::Corrupt);
     QVERIFY(store.setAsideGroup());
     QVERIFY(QFile::exists(QDir(dir.path()).filePath(kGroup + QStringLiteral(".unreadable"))));
+}
+
+void tst_SyncStore::ownerOnlyMigration()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString identityPath = QDir(dir.path()).filePath(kIdentity);
+    const QString groupPath = QDir(dir.path()).filePath(kGroup);
+    FakeVault vault;
+    SyncStore old(dir.path(), SecretCodec::vaulted(vault.vault()));
+    QCOMPARE(old.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    DeviceRecord self;
+    self.deviceId = old.deviceId();
+    self.publicKey = old.keyPair().publicKey;
+    self.name = QStringLiteral("Laptop");
+    auto group = DeviceGroup::create(self);
+    DeviceRecord peer;
+    peer.deviceId = Crypto::randomBytes(kDeviceIdSize);
+    peer.publicKey = KeyPair::generate().publicKey;
+    peer.name = QStringLiteral("Desk");
+    QVERIFY(group.upsert(peer));
+    QVERIFY(old.saveGroup(group));
+    const auto identityBytes = readAll(identityPath);
+    const auto groupBytes = readAll(groupPath);
+    const auto key = vault.key;
+    vault.loads = 0;
+    SyncStore current(dir.path(), SecretCodec::ownerOnly());
+    QCOMPARE(current.loadOrCreateIdentity(), SyncStore::IdentityLoad::Failed);
+    QVERIFY(current.keyUnavailable());
+    QCOMPARE(vault.loads, 0);
+
+    vault.available = false;
+    QVERIFY(!SyncStore::migrateToOwnerOnly(dir.path(), vault.vault()));
+    vault.available = true;
+    vault.key.clear();
+    QVERIFY(!SyncStore::migrateToOwnerOnly(dir.path(), vault.vault()));
+    vault.key = key;
+    writeAll(groupPath, groupBytes.left(10));
+    QVERIFY(!SyncStore::migrateToOwnerOnly(dir.path(), vault.vault()));
+    QCOMPARE(readAll(identityPath), identityBytes);
+    QCOMPARE(readAll(groupPath), groupBytes.left(10));
+    writeAll(groupPath, groupBytes);
+    vault.loads = 0;
+    QVERIFY(SyncStore::migrateToOwnerOnly(dir.path(), vault.vault()));
+    QCOMPARE(vault.loads, 1);
+    QCOMPARE(vault.stores, 1);  // the original key, no replacement
+    QVERIFY(!readAll(identityPath).startsWith("STV1"));
+
+    // Resume after only the identity was committed.
+    writeAll(groupPath, groupBytes);
+    StoreRead status;
+    QVERIFY(!current.loadGroup(&status));
+    QCOMPARE(status, StoreRead::Unreadable);
+    QVERIFY(SyncStore::migrateToOwnerOnly(dir.path(), vault.vault()));
+    vault.available = false;
+    SyncStore reopened(dir.path(), SecretCodec::ownerOnly());
+    QCOMPARE(reopened.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QCOMPARE(reopened.deviceId(), self.deviceId);
+    QCOMPARE(reopened.keyPair().publicKey, self.publicKey);
+    const auto loaded = reopened.loadGroup();
+    QVERIFY(loaded && loaded->isActiveMember(peer.deviceId));
+    QCOMPARE(vault.loads, 2);
+}
+
+void tst_SyncStore::ownerOnlyRestoresPermissions()
+{
+#ifdef Q_OS_MACOS
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    SyncStore store(dir.path(), SecretCodec::ownerOnly());
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Created);
+    const auto path = QDir(dir.path()).filePath(kIdentity);
+    QVERIFY(QFile::setPermissions(path, QFile::permissions(path) | QFileDevice::ReadOther));
+    QVERIFY(QFile::setPermissions(dir.path(), QFile::permissions(dir.path()) | QFileDevice::ExeGroup));
+    QCOMPARE(store.loadOrCreateIdentity(), SyncStore::IdentityLoad::Loaded);
+    QVERIFY(!(QFile::permissions(path) & QFileDevice::ReadOther));
+    QVERIFY(!(QFile::permissions(dir.path()) & QFileDevice::ExeGroup));
+    const auto link = QDir(dir.path()).filePath(QStringLiteral("linked"));
+    QVERIFY(QFile::link(dir.path(), link));
+    SyncStore linked(link, SecretCodec::ownerOnly());
+    QCOMPARE(linked.loadOrCreateIdentity(), SyncStore::IdentityLoad::Failed);
+#endif
 }
 
 void tst_SyncStore::filesArePrivate()

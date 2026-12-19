@@ -436,6 +436,14 @@ void MainApplication::initialize()
     auto& deviceSync = SnapTray::DeviceSyncController::instance();
     deviceSync.setPinWindowManager(m_pinWindowManager);
     SnapTray::SettingsBackend::registerDeviceSync(&deviceSync);
+    connect(&deviceSync, &SnapTray::DeviceSyncController::settingsRequested, this, [this] {
+        // Let the user pair without losing the selection behind the topmost capture surface.
+        m_captureManager->setRegionPausedForSettings(true);
+        showDeviceSyncSettings();
+        if (!m_settingsWindow || !m_settingsWindow->isVisible()) {
+            m_captureManager->setRegionPausedForSettings(false);
+        }
+    }, Qt::QueuedConnection);
     deviceSync.initialize();
 
     connect(m_captureManager, &CaptureManager::fullScreenCaptureFinished,
@@ -1295,6 +1303,11 @@ SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
 
     m_settingsWindow = new SnapTray::QmlSettingsWindow(this);
 
+    connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::dismissed, this, [this] {
+        if (m_settingsWindow && !m_settingsWindow->isVisible()) {
+            m_captureManager->setRegionPausedForSettings(false);
+        }
+    }, Qt::QueuedConnection);
     connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::postCaptureCardDisabled,
             m_captureManager, &CaptureManager::dismissPostCaptureCard);
     connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::ocrLanguagesChanged,

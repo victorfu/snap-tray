@@ -13,6 +13,7 @@ Column {
     property string label: ""
     property string description: ""
     property bool checked: false
+    property bool trailingSwitch: false
     property string resetKey: ""
     property bool searchHighlight: false
 
@@ -31,6 +32,7 @@ Column {
 
     SettingsRow {
         label: root.label
+        labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : 140
         width: root.width
         resetKey: root.resetKey
         searchHighlight: root.searchHighlight
@@ -103,7 +105,7 @@ Column {
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
         visible: root.description.length > 0
-        leftPadding: ComponentTokens.toggleLabelIndent
+        leftPadding: root.trailingSwitch ? 0 : ComponentTokens.toggleLabelIndent
         topPadding: 2
         width: root.width
         wrapMode: Text.WordWrap

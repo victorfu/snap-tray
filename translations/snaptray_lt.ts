@@ -9046,6 +9046,58 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Importuoti susiejimą…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Susieti įrenginį</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Rodyti kodą</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Įvesti kodą</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Susieti pagal IP adresą</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Kitame kompiuteryje pasirinkite Susieti įrenginį → Įvesti kodą.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Tikrinamas tinklas…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Įrenginių aptikimas įjungtas</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Tinklo nuostatos</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Atverkite tinklo nuostatas rankiniu būdu.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Aptikimas ribotas. Patikrinkite tinklą ir užkardą.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Aptikimas ribotas. Leiskite „SnapTray“ skiltyje Privatumas ir sauga → Vietinis tinklas.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Aptikimas ribotas. Patikrinkite, ar užkarda leidžia „SnapTray“ privačiuose tinkluose.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9269,6 +9321,14 @@ Jį gali naudoti kita programa.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Ankstesniam susiejimui importuoti reikia vienkartinės prieigos prie raktinės. Įrenginių raktai bus saugomi nešifruoti aplanke, pasiekiamame tik jūsų paskyrai.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatinis aptikimas ribotas. Patikrinkite prieigą prie vietinio tinklo arba susiekite pagal IP adresą.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

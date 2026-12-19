@@ -9046,6 +9046,58 @@ Může být používána jinou aplikací.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Importovat párování…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Spárovat zařízení</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Zobrazit kód</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Zadat kód</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Spárovat přes IP adresu</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Na druhém počítači vyberte Spárovat zařízení → Zadat kód.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Kontrola sítě…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Vyhledávání aktivní</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Nastavení sítě</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Otevřete nastavení sítě ručně.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Vyhledávání omezeno. Zkontrolujte síť a firewall.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Vyhledávání omezeno. Povolte SnapTray v Soukromí a zabezpečení → Místní síť.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Vyhledávání omezeno. Ověřte, že firewall povoluje SnapTray v privátních sítích.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9269,6 +9321,14 @@ Může být používána jinou aplikací.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Import předchozího párování vyžaduje jednorázový přístup ke klíčence. Klíče zařízení budou uloženy nešifrovaně ve složce přístupné pouze vašemu účtu.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatické vyhledávání omezeno. Zkontrolujte přístup k místní síti nebo spárujte přes IP adresu.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

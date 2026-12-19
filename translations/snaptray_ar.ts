@@ -9058,6 +9058,58 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>استيراد الاقتران…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>إقران جهاز</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>عرض الرمز</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>إدخال الرمز</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>الإقران بعنوان IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>على الكمبيوتر الآخر، اختر إقران جهاز ثم إدخال الرمز.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>جارٍ فحص الشبكة…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  اكتشاف الأجهزة نشط</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>إعدادات الشبكة</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>افتح إعدادات الشبكة يدويًا.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>الاكتشاف محدود. تحقق من الشبكة وجدار الحماية.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>الاكتشاف محدود. اسمح لـ SnapTray في الخصوصية والأمان ثم الشبكة المحلية.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>الاكتشاف محدود. تحقق من سماح جدار الحماية لـ SnapTray على الشبكات الخاصة.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9284,6 +9336,14 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>يتطلب استيراد الاقتران السابق الوصول إلى سلسلة المفاتيح مرة واحدة. ستُحفظ مفاتيح الأجهزة دون تشفير في مجلد لا يستطيع الوصول إليه سوى حسابك.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>الاكتشاف التلقائي محدود. تحقق من الوصول إلى الشبكة المحلية أو استخدم عنوان IP للإقران.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

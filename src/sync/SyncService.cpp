@@ -121,8 +121,13 @@ SyncService::SyncService(SyncServiceConfig config, QObject* parent)
     m_nearbyChangedTimer.setInterval(kNearbyChangedCoalesceMs);
     connect(&m_nearbyChangedTimer, &QTimer::timeout, this, &SyncService::nearbyReceiversChanged);
     connect(&m_groupBeaconTimer, &QTimer::timeout, this, [this] {
-        if (hasOtherDevices()) {
+        if (m_discovery && !m_discovery->isRunning()) {
+            refresh();
+        } else if (hasOtherDevices()) {
             sendGroupBeacon();
+        } else if (m_discovery && !m_joining && !isReceiving()) {
+            // Keep discovery responsive to permission and interface changes even before pairing.
+            m_discovery->broadcast(Discovery::encodeProbe(kProbeReceivers));
         }
     });
     connect(&m_receiverBeaconTimer, &QTimer::timeout, this, [this] { sendReceiverBeacon(); });
@@ -1001,7 +1006,14 @@ void SyncService::refresh()
         return;
     }
     if (m_discovery) {
-        m_discovery->broadcast(Discovery::encodeProbe(kProbeGroup | kProbeReceivers));
+        // A failed UDP bind leaves the TCP service running. Retry only discovery.
+        const bool wasBound = m_discovery->isRunning();
+        if (wasBound || m_discovery->start()) {
+            m_discovery->broadcast(Discovery::encodeProbe(kProbeGroup | kProbeReceivers));
+            if (!wasBound && m_discovery->isHealthy()) {
+                emit discoveryAvailableChanged(true);
+            }
+        }
     }
     if (hasOtherDevices()) {
         sendGroupBeacon();
@@ -1154,6 +1166,9 @@ void SyncService::onDatagram(const Datagram& datagram, const QHostAddress& from,
     case DatagramType::PairingBeacon: {
         const auto beacon = Discovery::decodePairingBeacon(datagram);
         if (!beacon || !m_adding || (m_joining && beacon->sessionId == m_joining->sessionId)) {
+            return;
+        }
+        if (!m_adding->target.isNull() && m_adding->target != from) {
             return;
         }
         // Anyone can send beacons. Take one per host, so another machine
@@ -1329,7 +1344,7 @@ int SyncService::joiningSecondsRemaining() const
     return int(std::max<qint64>(0, QDateTime::currentDateTimeUtc().secsTo(m_joining->expiresAt)));
 }
 
-bool SyncService::addDevice(const QString& code)
+bool SyncService::addDevice(const QString& code, const QHostAddress& address)
 {
     const QByteArray digits = code.trimmed().remove(QLatin1Char(' ')).toLatin1();
     if (!m_running || m_adding || m_joining || !CPacePairing::isWellFormedCode(digits)) {
@@ -1337,16 +1352,25 @@ bool SyncService::addDevice(const QString& code)
     }
     m_adding = AddingState{};
     m_adding->code = digits;
+    m_adding->target = address;
     // The timers below belong to this attempt only: cancelling and adding
     // again must not let them cut the next attempt short.
     const quint64 attempt = ++m_addingAttempt;
     m_adding->attempt = attempt;
     if (m_discovery) {
-        m_discovery->broadcast(Discovery::encodeProbe(kProbePairing));
+        const auto probe = Discovery::encodeProbe(kProbePairing);
+        if (address.isNull()) {
+            m_discovery->broadcast(probe);
+        } else {
+            for (quint16 port : m_discovery->announcePorts()) {
+                m_discovery->sendTo(probe, address, port);
+            }
+        }
     }
     emit pairingStateChanged();
     QTimer::singleShot(kPairingCollectMs / 2, this, [this, attempt] {
-        if (m_adding && m_adding->attempt == attempt && m_adding->candidates.isEmpty()) {
+        if (m_adding && m_adding->attempt == attempt && m_adding->target.isNull()
+            && m_adding->candidates.isEmpty()) {
             scheduleSubnetScan(kProbePairing);
         }
     });

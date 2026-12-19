@@ -45,6 +45,8 @@ struct SecretCodec {
 
     // Bytes as they are, protected only by file permissions.
     static SecretCodec plain();
+    // Owner-only files, with a guard against treating legacy encrypted data as corrupt.
+    static SecretCodec ownerOnly();
     // Encrypted with a random file key held in the vault (created on first
     // save). Files written without a key (older or fallback files) are still
     // read, and are encrypted on their next save. While no key can be had
@@ -85,6 +87,8 @@ public:
     SyncStore(QString directory, SecretCodec codec = SecretCodec::plain());
 
     static QString defaultDirectory();
+    // Explicit, one-time conversion. Never creates or replaces a vault key.
+    static bool migrateToOwnerOnly(const QString& directory, KeyVault legacyVault);
     QString directory() const { return m_directory; }
 
     // Loads the identity, creating and saving a new one on first use. A file

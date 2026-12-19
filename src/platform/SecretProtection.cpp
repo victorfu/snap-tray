@@ -48,7 +48,12 @@ Sync::SecretCodec platformSecretCodec()
     };
     return codec;
 }
-#elif defined(Q_OS_MACOS) || defined(SNAPTRAY_HAVE_LIBSECRET)
+#elif defined(Q_OS_MACOS)
+Sync::SecretCodec platformSecretCodec()
+{
+    return Sync::SecretCodec::ownerOnly();
+}
+#elif defined(SNAPTRAY_HAVE_LIBSECRET)
 Sync::SecretCodec platformSecretCodec()
 {
     // Debug and release builds keep separate keys, as they keep separate data.
@@ -63,6 +68,13 @@ Sync::SecretCodec platformSecretCodec()
 {
     // Built without libsecret: file permissions only.
     return Sync::SecretCodec::plain();
+}
+#endif
+
+#ifndef Q_OS_MACOS
+Sync::KeyVault legacyDeviceSyncVault()
+{
+    return {};
 }
 #endif
 

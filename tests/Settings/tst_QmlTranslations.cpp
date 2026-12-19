@@ -736,6 +736,15 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
     const QList<QPair<QByteArray, QByteArray>> messages = {
         {"SettingsSidebar", "Device Sync"},
         {"DeviceSyncSettings", "Turn on Device Sync"},
+        {"DeviceSyncSettings", "Import pairing…"},
+        {"SnapTray::DeviceSyncController",
+         "Import your previous pairing with one-time Keychain access. Device keys will "
+         "be stored without encryption in a folder restricted to your account."},
+        {"DeviceSyncSettings", "Pair device"},
+        {"DeviceSyncSettings", "Enter code"},
+        {"DeviceSyncSettings", "Show code"},
+        {"DeviceSyncSettings", "Pair using IP address"},
+        {"DeviceSyncSettings", "Network settings"},
         {"DeviceSyncSettings", "Receive from Others"},
         {"DeviceSyncSettings", "Others see this device as \u201c%1 \u00b7 %2\u201d. Check the four characters match before you accept a picture."},
         {"DeviceSyncSettings", "Put pictures from my devices on the clipboard"},

@@ -9042,6 +9042,58 @@ Il est peut-être utilisé par une autre application.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Importer le jumelage…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Jumeler un appareil</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Afficher le code</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Saisir le code</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Jumeler par adresse IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Sur l’autre ordinateur, choisissez Jumeler un appareil → Saisir le code.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Vérification du réseau…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Détection active</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Réglages réseau</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ouvrez manuellement les réglages réseau.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Détection limitée. Vérifiez le réseau et le pare-feu.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Détection limitée. Autorisez SnapTray dans Confidentialité et sécurité → Réseau local.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Détection limitée. Vérifiez que le pare-feu autorise SnapTray sur les réseaux privés.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Il est peut-être utilisé par une autre application.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>L’importation du jumelage précédent nécessite un accès unique au trousseau. Les clés des appareils seront ensuite conservées sans chiffrement dans un dossier réservé à votre compte.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Détection automatique limitée. Vérifiez l’accès au réseau local ou utilisez une adresse IP pour le jumelage.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

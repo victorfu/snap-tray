@@ -9046,6 +9046,58 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Импортировать сопряжение…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Связать устройство</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Показать код</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Ввести код</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Связать по IP-адресу</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>На другом компьютере выберите «Связать устройство → Ввести код».</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Проверка сети…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Поиск устройств включён</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Настройки сети</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Откройте настройки сети вручную.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Поиск ограничен. Проверьте сеть и брандмауэр.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Поиск ограничен. Разрешите SnapTray в разделе «Конфиденциальность и безопасность → Локальная сеть».</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Поиск ограничен. Убедитесь, что брандмауэр разрешает SnapTray в частных сетях.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9269,6 +9321,14 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Для импорта прежнего сопряжения нужен однократный доступ к связке ключей. Ключи устройств будут храниться без шифрования в папке, доступной только вашей учётной записи.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Автопоиск ограничен. Проверьте доступ к локальной сети или свяжите устройства по IP-адресу.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

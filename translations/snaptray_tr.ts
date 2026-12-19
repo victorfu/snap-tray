@@ -9038,6 +9038,58 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Eşleştirmeyi içe aktar…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Cihaz eşleştir</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Kodu göster</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Kodu gir</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>IP adresiyle eşleştir</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Diğer bilgisayarda Cihaz eşleştir → Kodu gir seçeneğini belirleyin.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Ağ denetleniyor…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Cihaz keşfi açık</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ağ ayarları</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ağ ayarlarını elle açın.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Keşif sınırlı. Ağı ve güvenlik duvarını kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Keşif sınırlı. Gizlilik ve Güvenlik → Yerel Ağ bölümünde SnapTray’e izin verin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Keşif sınırlı. Güvenlik duvarının özel ağlarda SnapTray’e izin verdiğini doğrulayın.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9259,6 +9311,14 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Önceki eşleştirme için Anahtar Zinciri’ne bir kez erişmek gerekir. Cihaz anahtarları yalnızca hesabınızın erişebildiği bir klasörde şifrelenmeden saklanır.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Otomatik keşif sınırlı. Yerel ağ erişimini kontrol edin veya IP adresiyle eşleştirin.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

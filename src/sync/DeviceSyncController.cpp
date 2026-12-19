@@ -174,14 +174,16 @@ void DeviceSyncController::startService()
     if (m_service->start(DeviceSyncSettingsManager::instance().deviceName())) {
         m_startErrorMessage.clear();
         emit startErrorChanged();
-        if (!m_service->isDiscoveryAvailable()) {
-            showToast(false, tr("Device Sync cannot look for devices"),
-                      networkHelp());
-        }
         return;
     }
     switch (m_service->lastStartError()) {
     case Sync::StartError::KeyUnavailable:
+        if (needsKeyMigration()) {
+            m_startErrorMessage = tr("Import your previous pairing with one-time Keychain access. Device keys will "
+                                     "be stored without encryption in a folder restricted to your account.");
+            emit startErrorChanged();
+            return;
+        }
         m_startErrorMessage = tr("SnapTray could not reach the system keychain that protects its device keys. "
                                  "Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or "
                                  "KWallet is running), then try again.");
@@ -202,6 +204,29 @@ void DeviceSyncController::startService()
     }
     showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
     emit startErrorChanged();
+}
+
+bool DeviceSyncController::needsKeyMigration() const
+{
+    return isEnabled() && !isRunning() && m_service
+        && m_service->lastStartError() == Sync::StartError::KeyUnavailable && legacyDeviceSyncVault().load;
+}
+
+void DeviceSyncController::importPairing()
+{
+    if (!needsKeyMigration()) {
+        return;
+    }
+    if (!Sync::SyncStore::migrateToOwnerOnly(Sync::SyncStore::defaultDirectory(), legacyDeviceSyncVault())) {
+        showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
+        return;
+    }
+    startService();
+}
+
+bool DeviceSyncController::networkStartFailed() const
+{
+    return isEnabled() && !isRunning() && m_service && m_service->lastStartError() == Sync::StartError::Network;
 }
 
 void DeviceSyncController::retryStart()
@@ -384,12 +409,28 @@ void DeviceSyncController::cancelJoining()
     setPairingMessage({}, false);
 }
 
-void DeviceSyncController::addDevice(const QString& code)
+bool DeviceSyncController::openNetworkSettings()
+{
+    return PlatformFeatures::openNetworkSettings();
+}
+
+void DeviceSyncController::addDevice(const QString& code, const QString& address)
 {
     if (!isRunning()) {
         return;
     }
-    if (!m_service->addDevice(code)) {
+    const QString host = address.trimmed();
+    const QHostAddress target(host);
+    if (!host.isEmpty() && (target.protocol() != QAbstractSocket::IPv4Protocol
+                            || target.isMulticast() || target == QHostAddress::Broadcast
+                            || target == QHostAddress::AnyIPv4)) {
+        setPairingMessage(QCoreApplication::translate("DeviceSyncSettings", "Enter an IPv4 address, like 192.168.1.20."), true);
+        return;
+    }
+    if (isAdding()) {
+        return;
+    }
+    if (!m_service->addDevice(code, target)) {
         setPairingMessage(tr("Enter the six-digit code shown on the other device."), true);
         return;
     }
@@ -490,9 +531,15 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
 {
     auto fill = [this, menu, onChosen]() {
         menu->clear();
+        auto addSettings = [this, menu] {
+            menu->addSeparator();
+            connect(menu->addAction(tr("Devices...")), &QAction::triggered,
+                    this, &DeviceSyncController::settingsRequested);
+        };
         if (!isRunning()) {
             menu->addAction(isEnabled() ? tr("Device Sync could not start") : tr("Device Sync is off"))
                 ->setEnabled(false);
+            addSettings();
             return;
         }
         QList<SendTarget> own;
@@ -529,6 +576,7 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
             QAction* action = menu->addAction(QStringLiteral("%1 · %2").arg(receiver.name, receiver.fingerprint));
             connect(action, &QAction::triggered, menu, [onChosen, target] { onChosen(target); });
         }
+        addSettings();
     };
     fill();
     if (m_service) {
@@ -887,8 +935,7 @@ void DeviceSyncController::closeRequestCard(const QString& requestId)
 
 QString DeviceSyncController::networkHelp()
 {
-    return tr("SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray "
-              "under System Settings > Privacy & Security > Local Network.");
+    return tr("Automatic discovery is limited. Check local network access or pair using an IP address.");
 }
 
 void DeviceSyncController::showToast(bool success, const QString& title, const QString& message)

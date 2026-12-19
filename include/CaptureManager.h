@@ -44,6 +44,7 @@ public:
     bool hasCompleteSelection() const;
     void triggerFinishSelection();
     void cancelCapture();
+    void setRegionPausedForSettings(bool paused);
     void dismissPostCaptureCard();
     void cycleOrSwitchCaptureScreenByCursor();
     bool startHistoryReplay(const QString& entryId);

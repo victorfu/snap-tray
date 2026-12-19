@@ -142,7 +142,7 @@ Rectangle {
             entries = entries.concat([
                 e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Turn on Device Sync"), "deviceSyncEnabledToggle"),
                 e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "My Devices"), "deviceSyncAddButton"),
-                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive mode"), "deviceSyncReceiveCombo", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive from Others"))
+                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive mode"), "deviceSyncReceiveSection", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive from Others"))
             ])
         }
         if (settingsBackend.ocrSettingsVisible) {

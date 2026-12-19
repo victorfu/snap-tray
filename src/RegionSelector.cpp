@@ -3504,7 +3504,7 @@ void RegionSelector::restoreAfterDialogCancelled()
 
 bool RegionSelector::hasBlockingTransientUiOpen() const
 {
-    if (m_saveDialogOpen || m_dropdownOpen || m_openBlockingDialogCount > 0) {
+    if (m_pausedForSettings || m_saveDialogOpen || m_dropdownOpen || m_openBlockingDialogCount > 0) {
         return true;
     }
 
@@ -4074,6 +4074,26 @@ void RegionSelector::copyToClipboard()
     }
 }
 
+void RegionSelector::setPausedForSettings(bool paused)
+{
+    if (m_isClosing || m_pausedForSettings == paused) {
+        return;
+    }
+    m_pausedForSettings = paused;
+    if (paused) {
+        hideDetachedFloatingUi();
+        if (m_staticCaptureBackgroundWindow) {
+            m_staticCaptureBackgroundWindow->hideOverlay();
+        }
+        if (m_captureChromeWindow) {
+            m_captureChromeWindow->hideOverlay();
+        }
+        hide();
+    } else {
+        restoreAfterDialogCancelled();
+    }
+}
+
 void RegionSelector::showSendToDeviceMenu()
 {
     if (m_exportInProgress || !m_selectionManager->hasSelection()) {
@@ -4612,6 +4632,7 @@ void RegionSelector::closeEvent(QCloseEvent* event)
     }
 
     m_isClosing = true;
+    m_pausedForSettings = false;
     m_inputHandler->setBoundarySnapSource({}, 1.0);
     resetFocusLevels();
     if (m_markerTextCache) m_markerTextCache->clear();

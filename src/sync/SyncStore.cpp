@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -37,6 +38,20 @@ SecretCodec SecretCodec::plain()
 {
     return {[](const QByteArray& data) { return data; },
             [](const QByteArray& data) { return Unprotected{data, false, false}; }};
+}
+
+SecretCodec SecretCodec::ownerOnly()
+{
+    auto codec = plain();
+    codec.unprotect = [](const QByteArray& data) -> Unprotected {
+        if (data.startsWith(kVaultMagic)) {
+            // Only an explicit import can request the old key. In particular,
+            // starting at login must never prompt or reset the identity.
+            return {std::nullopt, true, false};
+        }
+        return {data, false, false};
+    };
+    return codec;
 }
 
 SecretCodec SecretCodec::vaulted(KeyVault vault)
@@ -83,7 +98,7 @@ SecretCodec SecretCodec::vaulted(KeyVault vault)
     SecretCodec codec;
     codec.protect = [shared, loadKey](const QByteArray& data) -> QByteArray {
         KeyVault::Status status = loadKey(*shared);
-        if (status == KeyVault::Status::NotFound) {
+        if (status == KeyVault::Status::NotFound && shared->vault.store) {
             QByteArray fresh = Crypto::randomBytes(kKeySize);
             status = shared->vault.store(fresh);
             Crypto::wipe(fresh);
@@ -139,6 +154,11 @@ QString SyncStore::defaultDirectory()
 
 bool SyncStore::ensureDirectory() const
 {
+#ifdef Q_OS_MACOS
+    if (QFileInfo(m_directory).isSymLink()) {
+        return false;
+    }
+#endif
     if (!QDir().mkpath(m_directory)) {
         qCritical() << "DeviceSync: cannot create" << m_directory;
         return false;
@@ -151,6 +171,9 @@ bool SyncStore::ensureDirectory() const
     const auto ownerOnly = QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner;
     if (!QFile::setPermissions(m_directory, ownerOnly)) {
         qWarning() << "DeviceSync: cannot make" << m_directory << "private to this user";
+#ifdef Q_OS_MACOS
+        return false;
+#endif
     }
 #endif
     return true;
@@ -207,6 +230,13 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
     m_keyUnavailable = false;
     m_lastReadUnprotected = false;
     QFile file(QDir(m_directory).filePath(name));
+#ifdef Q_OS_MACOS
+    const QFileInfo info(file);
+    if (QFileInfo(m_directory).isSymLink() || info.isSymLink() || (info.exists() && !info.isFile())) {
+        setStatus(StoreRead::Unreadable);
+        return std::nullopt;
+    }
+#endif
     if (!file.exists()) {
         setStatus(StoreRead::Missing);
         return std::nullopt;
@@ -216,6 +246,16 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
         setStatus(StoreRead::Unreadable);
         return std::nullopt;
     }
+#ifdef Q_OS_MACOS
+    // Reapply permissions after a backup restore or a manual file copy.
+    const auto privateFile = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+    const auto mode = privateFile | QFileDevice::ExeOwner | QFileDevice::ReadGroup | QFileDevice::WriteGroup
+        | QFileDevice::ExeGroup | QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    if (!ensureDirectory() || ((file.permissions() & mode) != privateFile && !file.setPermissions(privateFile))) {
+        setStatus(StoreRead::Unreadable);
+        return std::nullopt;
+    }
+#endif
     QByteArray data = file.readAll();
     if (file.error() != QFileDevice::NoError) {
         qCritical() << "DeviceSync: cannot read" << file.fileName() << file.errorString();
@@ -244,6 +284,32 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
     m_lastReadUnprotected = plain.storedUnprotected;
     setStatus(StoreRead::Ok);
     return std::move(plain.data);
+}
+
+bool SyncStore::migrateToOwnerOnly(const QString& directory, KeyVault legacyVault)
+{
+    if (!legacyVault.load) {
+        return false;
+    }
+    SyncStore source(directory, SecretCodec::vaulted(std::move(legacyVault)));
+    SyncStore destination(directory, SecretCodec::ownerOnly());
+    // Read and authenticate both files before replacing either. A cancelled
+    // prompt or missing key must leave the original pairing intact. Each
+    // replacement is atomic and a mixed pair after interruption can be retried.
+    auto identity = source.readFile(kIdentityFile, true, nullptr);
+    if (!identity) {
+        return false;
+    }
+    StoreRead groupStatus;
+    auto group = source.readFile(kGroupFile, true, &groupStatus);
+    const bool ready = group || groupStatus == StoreRead::Missing;
+    const bool saved = ready && destination.writeFile(kIdentityFile, *identity, true)
+        && (!group || destination.writeFile(kGroupFile, *group, true));
+    Crypto::wipe(*identity);
+    if (group) {
+        Crypto::wipe(*group);
+    }
+    return saved;
 }
 
 bool SyncStore::setAside(const QString& name) const

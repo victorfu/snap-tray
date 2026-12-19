@@ -9306,6 +9306,58 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>匯入配對…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>配對裝置</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>顯示配對碼</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>輸入配對碼</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>使用 IP 位址配對</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>在另一台電腦選擇「配對裝置 → 輸入配對碼」。</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>正在檢查網絡…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  已啟用裝置探索</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>網絡設定</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>請手動開啟網絡設定。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>裝置探索受限。請檢查網絡和防火牆。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>裝置探索受限。請在「隱私權與安全性 → 本機網絡」允許 SnapTray。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>裝置探索受限。請確認防火牆允許 SnapTray 使用私人網絡。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9527,6 +9579,14 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>匯入舊版配對時，SnapTray 需要讀取一次鑰匙圈。之後裝置密鑰會以未加密方式儲存在只有你的帳戶可存取的資料夾。</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>自動探索受限。請檢查本機網絡權限，或使用 IP 位址配對。</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

@@ -9046,6 +9046,58 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Увези упаривање…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Упари уређај</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Прикажи код</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Унеси код</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Упари преко IP адресе</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>На другом рачунару изаберите Упари уређај → Унеси код.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Провера мреже…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Откривање је активно</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Подешавања мреже</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ручно отворите подешавања мреже.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Откривање је ограничено. Проверите мрежу и заштитни зид.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Откривање је ограничено. Дозволите SnapTray у Приватност и безбедност → Локална мрежа.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Откривање је ограничено. Проверите да ли заштитни зид дозвољава SnapTray на приватним мрежама.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9269,6 +9321,14 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>За увоз претходног упаривања потребан је једнократни приступ привеску кључева. Кључеви уређаја ће се чувати нешифровани у фасцикли доступној само вашем налогу.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Аутоматско откривање је ограничено. Проверите приступ локалној мрежи или упарите преко IP адресе.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

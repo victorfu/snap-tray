@@ -15,17 +15,53 @@ Flickable {
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-    readonly property var sync: settingsBackend.deviceSync
-    readonly property bool on: sync && sync.running
-    property bool enteringCode: false
-    // The device whose Leave / Remove button was pressed and awaits a second,
-    // confirming press: neither can be undone.
+    readonly property var sync: settingsBackend?.deviceSync ?? null
+    readonly property bool on: !!sync && sync.running
+    property bool advanced: false
+    property bool receiveExpanded: false
+    property bool settingsFailed: false
+    property bool returningFromSettings: false
+
+    function openNetworkSettings() {
+        returningFromSettings = sync.openNetworkSettings()
+        settingsFailed = !returningFromSettings
+    }
+    readonly property bool limited: on && !sync.discoveryAvailable
+    readonly property bool checking: checkTimer.running
+
+    function recheck() {
+        if (!on || checking)
+            return
+        sync.refresh()
+        checkTimer.start()
+    }
+
+    Timer {
+        id: checkTimer
+        interval: 1200
+        onTriggered: if (root.limited) root.sync.refresh()
+    }
+
+    Connections {
+        target: root.Window.window
+        function onActiveChanged() {
+            if (!root.visible || !root.Window.active)
+                return
+            const returning = root.returningFromSettings
+            root.returningFromSettings = false
+            if (returning && root.sync.networkStartFailed)
+                root.sync.retryStart()
+            else if (returning || root.limited || pairing.visible)
+                root.recheck()
+        }
+    }
+    // Only one row at a time can expose a destructive action.
     property string confirmingRemovalId: ""
 
     component FieldBox: Rectangle {
         id: box
-        property alias text: input.text
-        property alias input: input
+        property alias text: editor.text
+        property alias input: editor
         property string accessibleName: ""
         property string placeholder: ""
         signal accepted()
@@ -33,10 +69,10 @@ Flickable {
         radius: ComponentTokens.inputRadius
         color: ComponentTokens.inputBackground
         border.width: 1
-        border.color: input.activeFocus ? ComponentTokens.inputBorderFocus : ComponentTokens.inputBorder
+        border.color: editor.activeFocus ? ComponentTokens.inputBorderFocus : ComponentTokens.inputBorder
 
         TextInput {
-            id: input
+            id: editor
             Accessible.role: Accessible.EditableText
             Accessible.name: box.accessibleName
             anchors.fill: parent
@@ -53,10 +89,10 @@ Flickable {
             onAccepted: box.accepted()
         }
         Text {
-            anchors.fill: input
+            anchors.fill: editor
             verticalAlignment: Text.AlignVCenter
             text: box.placeholder
-            visible: input.text.length === 0 && !input.activeFocus
+            visible: editor.text.length === 0 && !editor.activeFocus
             color: SemanticTokens.textTertiary
             font.pixelSize: SemanticTokens.fontSizeBody
             font.family: SemanticTokens.fontFamily
@@ -66,12 +102,99 @@ Flickable {
 
     component Note: Text {
         width: parent ? parent.width - 2 * ComponentTokens.settingsContentPadding : 0
-        color: SemanticTokens.textTertiary
+        color: SemanticTokens.textSecondary
         font.pixelSize: SemanticTokens.fontSizeCaption
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
-        wrapMode: Text.WordWrap
+        textFormat: Text.PlainText
+        wrapMode: Text.Wrap
         visible: text.length > 0
+    }
+
+    component DeviceRow: Column {
+        id: deviceRow
+        required property var modelData
+        readonly property bool confirming: root.confirmingRemovalId === modelData.id
+        width: content.width - 2 * ComponentTokens.settingsContentPadding
+        spacing: 6
+        Row {
+            width: parent.width
+            spacing: 10
+            Column {
+                width: parent.width - more.width - parent.spacing
+                Text {
+                    width: parent.width
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    text: deviceRow.modelData.isSelf ? qsTr("This device") : deviceRow.modelData.name
+                    color: SemanticTokens.textPrimary
+                    font.family: SemanticTokens.fontFamily
+                    font.pixelSize: SemanticTokens.fontSizeBody
+                    font.weight: Font.Medium
+                }
+                Note {
+                    width: parent.width
+                    text: (deviceRow.modelData.online ? "●  " + qsTr("Online") : "○  " + qsTr("Offline"))
+                        + "  ·  " + deviceRow.modelData.fingerprint
+                }
+            }
+            SettingsButton {
+                id: more
+                text: deviceRow.confirming ? qsTr("Cancel") : "⋯"
+                Accessible.name: deviceRow.confirming ? text
+                    : deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
+                onClicked: root.confirmingRemovalId = deviceRow.confirming ? "" : deviceRow.modelData.id
+            }
+        }
+        Note {
+            width: parent.width
+            visible: deviceRow.confirming
+            color: SemanticTokens.statusError
+            text: deviceRow.modelData.isSelf ? qsTr("Leave? This device will need to pair again.")
+                                             : qsTr("Remove? It will need to pair again.")
+        }
+        SettingsButton {
+            visible: deviceRow.confirming
+            objectName: "deviceSyncRemove_" + deviceRow.modelData.id
+            text: deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
+            onClicked: {
+                root.confirmingRemovalId = ""
+                root.sync.removeDevice(deviceRow.modelData.id)
+            }
+        }
+    }
+
+    component Disclosure: AbstractButton {
+        id: section
+        required property bool expanded
+        width: content.width - 2 * ComponentTokens.settingsContentPadding
+        height: Math.max(42, contentItem.implicitHeight + 16)
+        leftPadding: 12
+        rightPadding: 12
+        hoverEnabled: true
+        Accessible.expanded: expanded
+        background: Rectangle {
+            radius: SemanticTokens.radiusMedium
+            color: section.hovered ? ComponentTokens.buttonSecondaryBackgroundHover : SemanticTokens.backgroundElevated
+            border.color: section.activeFocus ? SemanticTokens.borderFocus : SemanticTokens.borderDefault
+        }
+        contentItem: Text {
+            text: section.text
+            color: SemanticTokens.textPrimary
+            font.family: SemanticTokens.fontFamily
+            font.pixelSize: SemanticTokens.fontSizeBody
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            rightPadding: 20
+            wrapMode: Text.Wrap
+            Text {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                color: SemanticTokens.textSecondary
+                text: section.expanded ? "▾" : "›"
+                font.pixelSize: 17
+            }
+        }
     }
 
     function formatSeconds(seconds) {
@@ -84,17 +207,23 @@ Flickable {
         id: content
         width: root.width
         padding: ComponentTokens.settingsContentPadding
-        spacing: ComponentTokens.settingsColumnSpacing
+        spacing: SemanticTokens.spacing8
 
         SettingsPageHeader {
             title: qsTr("Device Sync")
-            description: qsTr("Send screenshots to your other computers, or to someone nearby, over your local network.")
+            SvgIcon {
+                source: "qrc:/icons/icons/send-to-device.png"
+                iconSize: 24
+                color: SemanticTokens.accentDefault
+            }
+            description: root.on ? "" : qsTr("Send screenshots to your other computers, or to someone nearby, over your local network.")
         }
 
         SettingsToggle {
             objectName: "deviceSyncEnabledToggle"
+            trailingSwitch: true
             label: qsTr("Turn on Device Sync")
-            description: qsTr("SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.")
+            description: root.on ? "" : qsTr("SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.")
             checked: root.sync ? root.sync.enabled : false
             onToggled: function(checked) { if (root.sync) root.sync.enabled = checked }
         }
@@ -102,45 +231,92 @@ Flickable {
         // Turned on but not running: say why instead of showing an empty page.
         Note {
             objectName: "deviceSyncStartError"
-            color: SemanticTokens.statusError
+            color: root.sync?.needsKeyMigration ? SemanticTokens.textSecondary : SemanticTokens.statusError
             text: root.sync ? root.sync.startErrorMessage : ""
         }
 
         SettingsButton {
+            visible: !!root.sync && !!root.sync.networkStartFailed
+            text: qsTr("Network settings") + " ↗"
+            onClicked: root.openNetworkSettings()
+        }
+        Note {
+            text: root.settingsFailed ? qsTr("Open network settings manually.") : ""
+        }
+        SettingsButton {
             objectName: "deviceSyncRetryButton"
             visible: root.sync !== null && root.sync.startErrorMessage.length > 0
-            text: qsTr("Try Again")
-            onClicked: root.sync.retryStart()
-        }
-
-        Note {
-            objectName: "deviceSyncDiscoveryWarning"
-            visible: root.on && !root.sync.discoveryAvailable
-            text: qsTranslate("SnapTray::DeviceSyncController", "SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings > Privacy & Security > Local Network.")
-        }
-
-        SettingsRow {
-            label: qsTr("This device's name")
-            visible: root.on
-            FieldBox {
-                id: nameField
-                objectName: "deviceSyncNameField"
-                width: parent ? parent.width : 200
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                accessibleName: qsTr("This device's name")
-                text: root.sync ? root.sync.deviceName : ""
-                input.maximumLength: 64
-                input.onEditingFinished: if (root.sync && input.text.trim().length > 0) root.sync.deviceName = input.text
+            text: root.sync?.needsKeyMigration ? qsTr("Import pairing…") : qsTr("Try Again")
+            primary: !!root.sync?.needsKeyMigration
+            onClicked: {
+                if (root.sync.needsKeyMigration) root.sync.importPairing()
+                else root.sync.retryStart()
             }
         }
 
-        Note {
+        Rectangle {
             visible: root.on
-            text: qsTr("Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.")
-                .arg(root.sync ? root.sync.deviceName : "").arg(root.sync ? root.sync.fingerprint : "")
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
+            height: identity.implicitHeight + 24
+            color: SemanticTokens.backgroundElevated
+            radius: SemanticTokens.radiusMedium
+            border.color: ComponentTokens.inputBorder
+
+            Column {
+                id: identity
+                x: 12
+                y: 12
+                width: parent.width - 24
+                spacing: 8
+                SettingsRow {
+                    width: parent.width
+                    label: qsTr("This device") + "  ·  " + (root.on ? root.sync.fingerprint : "")
+                    FieldBox {
+                        id: deviceNameField
+                        objectName: "deviceSyncNameField"
+                        width: parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+                        accessibleName: qsTr("This device's name")
+                        text: root.on ? root.sync.deviceName : ""
+                        input.maximumLength: 64
+                        input.onEditingFinished: {
+                            if (!root.on) return
+                            if (deviceNameField.text.trim().length > 0)
+                                root.sync.deviceName = deviceNameField.text.trim()
+                            deviceNameField.text = Qt.binding(function() { return root.on ? root.sync.deviceName : "" })
+                        }
+                    }
+                }
+                Note {
+                    width: parent.width
+                    objectName: "deviceSyncDiscoveryWarning"
+                    text: root.checking ? qsTr("Checking network…")
+                        : !root.limited ? qsTr("●  Device discovery active")
+                        : Qt.platform.os === "osx"
+                          ? qsTr("Discovery limited. Allow SnapTray in Privacy & Security → Local Network.")
+                          : Qt.platform.os === "windows"
+                            ? qsTr("Discovery limited. Check that the firewall allows SnapTray on private networks.")
+                            : qsTr("Discovery limited. Check your network and firewall.")
+                    color: root.checking ? SemanticTokens.textSecondary
+                         : root.limited ? SemanticTokens.statusWarning : SemanticTokens.statusSuccess
+                }
+                Flow {
+                    width: parent.width
+                    visible: root.limited || root.advanced
+                    spacing: 8
+                    SettingsButton {
+                        text: qsTr("Network settings") + " ↗"
+                        onClicked: root.openNetworkSettings()
+                    }
+                    SettingsButton {
+                        text: qsTr("Try Again")
+                        enabled: !root.checking
+                        onClicked: root.recheck()
+                    }
+                }
+            }
         }
 
-        // ── My Devices ─────────────────────────────────────────
         SettingsSection {
             visible: root.on
             title: qsTr("My Devices")
@@ -148,168 +324,27 @@ Flickable {
         }
 
         Repeater {
-            model: root.on ? root.sync.devices : []
-            SettingsRow {
-                id: deviceRow
-                required property var modelData
-                label: modelData.name + "  ·  " + modelData.fingerprint
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 8
-                    readonly property bool confirming: root.confirmingRemovalId === deviceRow.modelData.id
-                    Text {
-                        objectName: "deviceSyncRemoveQuestion_" + deviceRow.modelData.id
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: parent.confirming
-                            ? (deviceRow.modelData.isSelf ? qsTr("Leave? This device will need to pair again.")
-                                                          : qsTr("Remove? It will need to pair again."))
-                            : (deviceRow.modelData.isSelf ? qsTr("This device")
-                               : (deviceRow.modelData.online ? qsTr("Online") : qsTr("Offline")))
-                        color: parent.confirming ? SemanticTokens.statusError
-                            : (deviceRow.modelData.online || deviceRow.modelData.isSelf
-                               ? SemanticTokens.textSecondary : SemanticTokens.textTertiary)
-                        font.pixelSize: SemanticTokens.fontSizeCaption
-                        font.family: SemanticTokens.fontFamily
-                    }
-                    SettingsButton {
-                        objectName: "deviceSyncCancelRemove_" + deviceRow.modelData.id
-                        visible: parent.confirming
-                        text: qsTr("Cancel")
-                        onClicked: root.confirmingRemovalId = ""
-                    }
-                    SettingsButton {
-                        objectName: "deviceSyncRemove_" + deviceRow.modelData.id
-                        visible: root.sync.hasOtherDevices
-                        text: deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
-                        onClicked: {
-                            if (!parent.confirming) {
-                                root.confirmingRemovalId = deviceRow.modelData.id
-                                return
-                            }
-                            root.confirmingRemovalId = ""
-                            root.sync.removeDevice(deviceRow.modelData.id)
-                        }
-                    }
-                }
-            }
+            model: root.on ? root.otherDevices().sort((a, b) => Number(b.online) - Number(a.online)) : []
+            DeviceRow {}
+        }
+
+        SettingsButton {
+            objectName: "deviceSyncAddButton"
+            visible: root.on
+            primary: root.on && !root.sync.hasOtherDevices
+            text: "+  " + qsTr("Pair device")
+            onClicked: pairing.begin()
         }
 
         Note {
-            visible: root.on && !root.sync.hasOtherDevices && root.sync.joiningCode.length === 0
-            text: qsTr("No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.")
-        }
-
-        // Showing a code (this device joins)
-        Rectangle {
-            visible: root.on && root.sync.joiningCode.length > 0
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            height: joinColumn.implicitHeight + 24
-            radius: ComponentTokens.inputRadius
-            color: ComponentTokens.inputBackground
-            border.width: 1
-            border.color: ComponentTokens.inputBorder
-            Column {
-                id: joinColumn
-                anchors.centerIn: parent
-                spacing: 6
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("On your other device, choose Add Device and type:")
-                    color: SemanticTokens.textSecondary
-                    font.pixelSize: SemanticTokens.fontSizeBody
-                    font.family: SemanticTokens.fontFamily
-                }
-                Text {
-                    objectName: "deviceSyncJoiningCode"
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.on ? root.sync.joiningCode : ""
-                    color: SemanticTokens.textPrimary
-                    font.pixelSize: 32
-                    font.weight: Font.DemiBold
-                    font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: 4
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: text
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: qsTr("Expires in %1").arg(root.formatSeconds(root.on ? root.sync.joiningSecondsRemaining : 0))
-                    color: SemanticTokens.textTertiary
-                    font.pixelSize: SemanticTokens.fontSizeCaption
-                    font.family: SemanticTokens.fontFamily
-                }
-            }
-        }
-
-        // Typing a code (this device adds another)
-        SettingsRow {
-            visible: root.on && root.enteringCode
-            label: qsTr("Code from the other device")
-            Row {
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 8
-                FieldBox {
-                    id: codeField
-                    objectName: "deviceSyncCodeField"
-                    width: 120
-                    accessibleName: qsTr("Code from the other device")
-                    placeholder: "123 456"
-                    input.inputMethodHints: Qt.ImhDigitsOnly
-                    input.maximumLength: 7
-                    onAccepted: pairButton.clicked()
-                }
-                SettingsButton {
-                    id: pairButton
-                    objectName: "deviceSyncPairButton"
-                    primary: true
-                    enabled: !root.sync.adding
-                    text: root.sync.adding ? qsTr("Pairing…") : qsTr("Pair")
-                    onClicked: root.sync.addDevice(codeField.text.replace(/\s/g, ""))
-                }
-            }
-        }
-
-        Text {
-            objectName: "deviceSyncPairingMessage"
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            visible: root.on && text.length > 0
+            visible: root.on && !pairing.visible && text.length > 0
             text: root.on ? root.sync.pairingMessage : ""
             color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.statusError : SemanticTokens.textSecondary
-            font.pixelSize: SemanticTokens.fontSizeCaption
-            font.family: SemanticTokens.fontFamily
-            wrapMode: Text.WordWrap
-        }
-
-        Row {
-            visible: root.on
-            spacing: 8
-            SettingsButton {
-                objectName: "deviceSyncAddButton"
-                text: root.enteringCode ? qsTr("Cancel") : qsTr("Add Device…")
-                // Once the group is offered the pairing must finish on both sides.
-                enabled: root.sync && root.sync.joiningCode.length === 0
-                         && (!root.sync.adding || root.sync.canCancelAdding)
-                onClicked: {
-                    if (root.enteringCode && root.sync.adding && !root.sync.cancelAdding())
-                        return
-                    root.enteringCode = !root.enteringCode
-                    if (root.enteringCode) {
-                        codeField.text = ""
-                        codeField.input.forceActiveFocus()
-                    }
-                }
-            }
-            SettingsButton {
-                objectName: "deviceSyncJoinButton"
-                visible: root.sync && !root.sync.hasOtherDevices
-                enabled: !root.enteringCode
-                text: root.on && root.sync.joiningCode.length > 0 ? qsTr("Stop") : qsTr("Join My Devices…")
-                onClicked: root.sync.joiningCode.length > 0 ? root.sync.cancelJoining() : root.sync.startJoining()
-            }
         }
 
         SettingsToggle {
             objectName: "deviceSyncAutoCopyToggle"
+            trailingSwitch: true
             visible: root.on
             label: qsTr("Put pictures from my devices on the clipboard")
             description: qsTr("Off: a card shows the picture and you choose what to do. Either way it is added to the Library.")
@@ -318,27 +353,35 @@ Flickable {
         }
 
         // ── Receive from others ────────────────────────────────
-        SettingsSection {
+        Disclosure {
+            objectName: "deviceSyncReceiveSection"
             visible: root.on
-            title: qsTr("Receive from Others")
-            description: qsTr("Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.")
+            expanded: root.receiveExpanded
+            text: qsTr("Receive from Others")
+                + (root.on && root.sync.receiveSecondsRemaining > 0
+                   ? "  ·  " + root.formatSeconds(root.sync.receiveSecondsRemaining) : "")
+            onClicked: root.receiveExpanded = !root.receiveExpanded
+        }
+        Note {
+            visible: root.on && root.receiveExpanded
+            text: qsTr("Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.")
         }
 
         SettingsCombo {
             id: receiveCombo
             objectName: "deviceSyncReceiveCombo"
-            visible: root.on
+            visible: root.on && root.receiveExpanded
             label: qsTr("Receive mode")
             model: {
                 var choices = [{ text: qsTr("Off"), value: 0 }]
                 var minutes = root.sync ? root.sync.receiveMinuteChoices : []
-                for (var i = 0; i < minutes.length; ++i)
+                for (let i = 0; i < minutes.length; ++i)
                     choices.push({ text: qsTr("%n minute(s)", "", minutes[i]), value: minutes[i] })
                 return choices
             }
             currentIndex: {
                 var minutes = root.on ? root.sync.receiveMinutes : 0
-                for (var i = 0; i < model.length; ++i) {
+                for (let i = 0; i < model.length; ++i) {
                     if (model[i].value === minutes)
                         return i
                 }
@@ -348,7 +391,7 @@ Flickable {
         }
 
         Note {
-            visible: root.on && root.sync.receiveSecondsRemaining > 0
+            visible: root.on && root.receiveExpanded && root.sync.receiveSecondsRemaining > 0
             text: root.on ? qsTr("Receiving for %1 more. Others see you as “%2 · %3”.")
                 .arg(root.formatSeconds(root.sync.receiveSecondsRemaining))
                 .arg(root.sync.deviceName).arg(root.sync.fingerprint) : ""
@@ -356,21 +399,34 @@ Flickable {
 
         SettingsPathPicker {
             objectName: "deviceSyncReceivedFolder"
-            visible: root.on
+            visible: root.on && root.receiveExpanded
             label: qsTr("Save received pictures to")
             path: root.sync ? root.sync.receivedFolder : ""
             onBrowseClicked: root.sync.browseReceivedFolder()
         }
 
+        Disclosure {
+            visible: root.on
+            expanded: root.advanced
+            text: qsTr("Advanced")
+            onClicked: {
+                root.advanced = !root.advanced
+                root.confirmingRemovalId = ""
+            }
+        }
+        Repeater {
+            model: root.on && root.advanced && root.sync.hasOtherDevices
+                ? root.sync.devices.filter(device => device.isSelf) : []
+            DeviceRow {}
+        }
         // ── Advanced ───────────────────────────────────────────
         SettingsSection {
-            visible: root.on
-            title: qsTr("Advanced")
+            visible: root.on && root.advanced
             description: qsTr("If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.")
         }
 
         SettingsRow {
-            visible: root.on
+            visible: root.on && root.advanced
             label: qsTr("Connect to address")
             Row {
                 anchors.verticalCenter: parent.verticalCenter
@@ -402,18 +458,206 @@ Flickable {
             }
         }
 
-        Note { id: addressResult; visible: root.on && text.length > 0 }
+        Note { id: addressResult; visible: root.on && root.advanced && text.length > 0 }
 
         Spacer {}
+    }
+
+    Popup {
+        id: pairing
+        objectName: "deviceSyncPairingDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(440, parent ? parent.width - 32 : 440)
+        padding: 20
+        modal: true
+        focus: true
+        closePolicy: Popup.NoAutoClose
+        property bool entering: false
+        property bool useAddress: false
+        readonly property bool busy: root.on && root.sync.adding
+        readonly property bool canDismiss: !busy || root.sync.canCancelAdding
+
+        function begin() {
+            useAddress = false
+            pairAddress.text = ""
+            codeField.text = ""
+            entering = root.sync.hasOtherDevices || busy
+            open()
+            if (entering) {
+                if (!busy) root.sync.cancelAdding()
+                codeField.input.forceActiveFocus()
+            } else if (!root.sync.joiningCode)
+                root.sync.startJoining()
+        }
+
+        function dismiss() {
+            if (!canDismiss || (busy && !root.sync.cancelAdding())) return
+            if (root.on && root.sync.joiningCode) root.sync.cancelJoining()
+            close()
+        }
+
+        function submit() {
+            if (visible && !busy && pairButton.enabled)
+                root.sync.addDevice(codeField.text.replace(/\s/g, ""), useAddress ? pairAddress.text : "")
+        }
+
+        background: Rectangle {
+            color: SemanticTokens.backgroundElevated
+            border.color: ComponentTokens.inputBorder
+            radius: SemanticTokens.radiusMedium
+        }
+        contentItem: Column {
+            spacing: 14
+            Keys.onEscapePressed: if (pairing.canDismiss) pairing.dismiss()
+            Text {
+                text: qsTr("Pair device")
+                color: SemanticTokens.textPrimary
+                font.family: SemanticTokens.fontFamily
+                font.pixelSize: 18
+                font.weight: Font.DemiBold
+            }
+            Flow {
+                visible: root.on && !root.sync.hasOtherDevices
+                width: parent.width
+                spacing: 8
+                SettingsButton {
+                    objectName: "deviceSyncJoinButton"
+                    text: qsTr("Show code")
+                    primary: !pairing.entering
+                    enabled: !pairing.busy && root.on
+                    onClicked: {
+                        if (root.sync.joiningCode) return
+                        pairing.entering = false
+                        root.sync.startJoining()
+                    }
+                }
+                SettingsButton {
+                    text: qsTr("Enter code")
+                    primary: pairing.entering
+                    enabled: !pairing.busy
+                    onClicked: {
+                        if (pairing.entering) {
+                            codeField.input.forceActiveFocus()
+                            return
+                        }
+                        root.sync.cancelJoining()
+                        pairing.entering = true
+                        codeField.input.forceActiveFocus()
+                    }
+                }
+            }
+            Note {
+                width: parent.width
+                font.pixelSize: SemanticTokens.fontSizeBody
+                text: pairing.entering ? qsTr("Code from the other device")
+                    : qsTr("On the other computer, select Pair device → Enter code.")
+            }
+            Text {
+                objectName: "deviceSyncJoiningCode"
+                visible: !pairing.entering && text.length > 0
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: root.on ? root.sync.joiningCode : ""
+                color: SemanticTokens.textPrimary
+                font.pixelSize: 32
+                font.weight: Font.DemiBold
+                font.family: SemanticTokens.fontFamily
+                font.letterSpacing: 4
+                Accessible.role: Accessible.StaticText
+                Accessible.name: text
+            }
+            Note {
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                visible: !pairing.entering && root.on && root.sync.joiningCode.length > 0
+                text: qsTr("Expires in %1").arg(root.formatSeconds(root.on ? root.sync.joiningSecondsRemaining : 0))
+            }
+            FieldBox {
+                id: codeField
+                height: 40
+                input.font.pixelSize: 20
+                input.font.letterSpacing: 3
+                input.horizontalAlignment: TextInput.AlignHCenter
+                objectName: "deviceSyncCodeField"
+                width: parent.width
+                visible: pairing.entering
+                enabled: !pairing.busy
+                accessibleName: qsTr("Code from the other device")
+                placeholder: "123 456"
+                input.inputMethodHints: Qt.ImhDigitsOnly
+                input.validator: RegularExpressionValidator { regularExpression: /(?:\s*[0-9]){0,6}\s*/ }
+                input.onTextEdited: {
+                    const digits = codeField.text.replace(/\s/g, "")
+                    if (digits.length === 6 && !pairing.useAddress)
+                        Qt.callLater(function() {
+                            if (!pairing.useAddress) pairing.submit()
+                        })
+                }
+                onAccepted: pairing.submit()
+            }
+            SettingsButton {
+                visible: pairing.entering
+                enabled: !pairing.busy
+                text: (pairing.useAddress ? "▾  " : "▸  ") + qsTr("Pair using IP address")
+                onClicked: {
+                    pairing.useAddress = !pairing.useAddress
+                    if (pairing.useAddress) pairAddress.input.forceActiveFocus()
+                }
+            }
+            FieldBox {
+                id: pairAddress
+                objectName: "deviceSyncPairAddress"
+                width: parent.width
+                visible: pairing.entering && pairing.useAddress
+                enabled: !pairing.busy
+                accessibleName: qsTr("Connect to address")
+                placeholder: "192.168.1.20"
+                onAccepted: pairing.submit()
+            }
+            Note {
+                objectName: "deviceSyncPairingMessage"
+                width: parent.width
+                text: root.on ? root.sync.pairingMessage : ""
+                color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.statusError : SemanticTokens.textSecondary
+            }
+            SettingsButton {
+                visible: root.on && !pairing.busy && (root.limited || root.sync.pairingMessageIsError)
+                text: qsTr("Network settings") + " ↗"
+                onClicked: root.openNetworkSettings()
+            }
+            Note {
+                width: parent.width
+                text: root.settingsFailed ? qsTr("Open network settings manually.") : ""
+            }
+            Flow {
+                width: parent.width
+                spacing: 8
+                SettingsButton {
+                    text: qsTr("Cancel")
+                    enabled: pairing.canDismiss
+                    onClicked: pairing.dismiss()
+                }
+                SettingsButton {
+                    id: pairButton
+                    objectName: "deviceSyncPairButton"
+                    visible: pairing.entering
+                    enabled: root.on && pairing.entering && !pairing.busy
+                        && codeField.text.replace(/\s/g, "").length === 6
+                        && (!pairing.useAddress || pairAddress.text.trim().length > 0)
+                    primary: true
+                    text: pairing.busy ? qsTr("Pairing…") : qsTr("Pair")
+                    onClicked: pairing.submit()
+                }
+            }
+        }
     }
 
     Connections {
         target: root.sync
         enabled: root.sync !== null
         function onPairingMessageChanged() {
-            // A finished pairing closes the code entry; errors keep it open to retry.
             if (!root.sync.adding && root.sync.pairingMessage.length > 0 && !root.sync.pairingMessageIsError)
-                root.enteringCode = false
+                pairing.close()
         }
         // "Connecting…" is only true until one of my devices answers.
         function onDevicesChanged() {
@@ -425,6 +669,15 @@ Flickable {
         function onRunningChanged() {
             connectTimeout.stop()
             addressResult.text = ""
+            root.confirmingRemovalId = ""
+            root.settingsFailed = false
+            root.returningFromSettings = false
+            if (root.sync.running)
+                checkTimer.start()
+            else {
+                checkTimer.stop()
+                pairing.close()
+            }
         }
     }
 

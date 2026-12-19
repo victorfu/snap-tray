@@ -9042,6 +9042,58 @@ Den kan användas av ett annat program.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Importera parkoppling…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Parkoppla enhet</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Visa kod</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Ange kod</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Parkoppla via IP-adress</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Välj Parkoppla enhet → Ange kod på den andra datorn.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Kontrollerar nätverket…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Enhetsidentifiering aktiv</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Nätverksinställningar</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Öppna nätverksinställningarna manuellt.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Begränsad identifiering. Kontrollera nätverk och brandvägg.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Begränsad identifiering. Tillåt SnapTray under Integritet och säkerhet → Lokalt nätverk.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Begränsad identifiering. Kontrollera att brandväggen tillåter SnapTray i privata nätverk.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Den kan användas av ett annat program.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>För att importera tidigare parkoppling behövs åtkomst till nyckelringen en gång. Enhetsnycklarna sparas okrypterade i en mapp som bara ditt konto har åtkomst till.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatisk identifiering är begränsad. Kontrollera åtkomst till det lokala nätverket eller parkoppla via IP-adress.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

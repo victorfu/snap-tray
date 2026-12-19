@@ -2176,17 +2176,16 @@ target_link_libraries(Sync_SyncImageCodec PRIVATE snaptray_core Qt6::Test)
 add_test(NAME Sync_SyncImageCodec COMMAND Sync_SyncImageCodec)
 set_tests_properties(Sync_SyncImageCodec PROPERTIES TIMEOUT 60 LABELS "unit")
 
-# Device sync: DPAPI protection of saved keys
-if(WIN32)
+# Device sync: DPAPI on Windows and owner-only files on macOS
+if(WIN32 OR APPLE)
     add_executable(Sync_PlatformSecretCodec Sync/tst_PlatformSecretCodec.cpp)
     target_link_libraries(Sync_PlatformSecretCodec PRIVATE snaptray_platform snaptray_core Qt6::Test)
     add_test(NAME Sync_PlatformSecretCodec COMMAND Sync_PlatformSecretCodec)
     set_tests_properties(Sync_PlatformSecretCodec PROPERTIES TIMEOUT 60 LABELS "unit")
 endif()
 
-# Device sync: the system key vault (Keychain / Secret Service). Skips unless
-# SNAPTRAY_TEST_SYSTEM_KEYCHAIN=1, since it touches the user's real keychain.
-if(APPLE OR SNAPTRAY_USE_LIBSECRET)
+# Device sync: opt-in integration test with the Linux Secret Service.
+if(SNAPTRAY_USE_LIBSECRET)
     add_executable(Sync_PlatformKeyVault Sync/tst_PlatformKeyVault.cpp)
     target_link_libraries(Sync_PlatformKeyVault PRIVATE snaptray_platform snaptray_core Qt6::Test)
     add_test(NAME Sync_PlatformKeyVault COMMAND Sync_PlatformKeyVault)

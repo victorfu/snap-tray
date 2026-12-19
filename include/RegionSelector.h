@@ -130,6 +130,8 @@ public:
 
     // Check if selection is complete (for external queries)
     bool isSelectionComplete() const;
+    bool isPausedForSettings() const { return m_pausedForSettings; }
+    void setPausedForSettings(bool paused);
 
     void setWindowDetector(WindowDetector *detector);
     void refreshWindowDetectionAtCursor();
@@ -410,6 +412,7 @@ private:
     // Selection state flags
     bool m_isClosing;
     bool m_saveDialogOpen;
+    bool m_pausedForSettings = false;
     bool m_dropdownOpen;
     int m_openBlockingDialogCount = 0;
     bool m_adjustingSelectionWithKeyboard = false;

@@ -172,6 +172,7 @@ private slots:
     void init();
     void cleanup();
 
+    void pairUsingAddress();
     void pairsAndSyncsBothWays();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
@@ -279,6 +280,17 @@ void tst_SyncService::pair()
     QCOMPARE(addFinished.first().at(1).toString(), QStringLiteral("Laptop"));
     QCOMPARE(joinFinished.first().at(1).toString(), QStringLiteral("Desk"));
     QVERIFY(!m_b->isJoining());
+}
+
+void tst_SyncService::pairUsingAddress()
+{
+    QSignalSpy finished(m_a.get(), &SyncService::pairingFinished);
+    const auto code = m_b->startJoining();
+    QVERIFY(code.has_value());
+    QVERIFY(m_a->addDevice(*code, kLoopback));
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kTimeoutMs);
+    QVERIFY(finished.first().at(0).toBool());
+    QCOMPARE(finished.first().at(1).toString(), QStringLiteral("Laptop"));
 }
 
 void tst_SyncService::pairsAndSyncsBothWays()

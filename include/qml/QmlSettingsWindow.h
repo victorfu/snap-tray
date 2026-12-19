@@ -31,6 +31,7 @@ public:
     bool isVisible() const;
 
 signals:
+    void dismissed();
     void postCaptureCardDisabled();
     void ocrLanguagesChanged(const QStringList& languages);
 

@@ -9042,6 +9042,58 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Kopplung importieren…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Gerät koppeln</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Code anzeigen</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Code eingeben</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Über IP-Adresse koppeln</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Auf dem anderen Computer „Gerät koppeln → Code eingeben“ wählen.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Netzwerk wird geprüft…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Geräteerkennung aktiv</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Netzwerkeinstellungen</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Netzwerkeinstellungen manuell öffnen.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Erkennung eingeschränkt. Netzwerk und Firewall prüfen.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Erkennung eingeschränkt. SnapTray unter „Datenschutz &amp; Sicherheit → Lokales Netzwerk“ erlauben.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Erkennung eingeschränkt. Firewall-Freigabe für SnapTray in privaten Netzwerken prüfen.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Zum Import der bisherigen Kopplung ist einmaliger Zugriff auf den Schlüsselbund nötig. Geräteschlüssel werden danach unverschlüsselt in einem Ordner gespeichert, auf den nur dein Konto zugreifen kann.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatische Erkennung eingeschränkt. Lokalen Netzwerkzugriff prüfen oder per IP-Adresse koppeln.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

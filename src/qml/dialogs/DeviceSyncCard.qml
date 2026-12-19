@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Controls.Basic
 import SnapTrayQml
 
 // A picture someone wants to send ("request") or one that arrived ("received").
@@ -70,19 +71,25 @@ DialogBase {
                     onClicked: root.viewModel.trigger("accept")
                 }
 
-                // Received: Show in Folder / Open / Pin / Copy
                 DialogButton {
-                    objectName: "deviceSyncReveal"
                     visible: !root.isRequest && root.viewModel.fileActions
+                    text: "⋯"
                     style: "ghost"
-                    text: qsTranslate("SnapTray::DeviceSyncController", "Show in Folder")
-                    onClicked: root.viewModel.trigger("reveal")
-                }
-                DialogButton {
-                    objectName: "deviceSyncOpen"
-                    visible: !root.isRequest && root.viewModel.fileActions
-                    text: qsTranslate("SnapTray::DeviceSyncController", "Open")
-                    onClicked: root.viewModel.trigger("open")
+                    Accessible.name: qsTranslate("SnapTray::DeviceSyncController", "Open")
+                    onClicked: fileMenu.popup()
+                    Menu {
+                        id: fileMenu
+                        MenuItem {
+                            objectName: "deviceSyncOpen"
+                            text: qsTranslate("SnapTray::DeviceSyncController", "Open")
+                            onTriggered: root.viewModel.trigger("open")
+                        }
+                        MenuItem {
+                            objectName: "deviceSyncReveal"
+                            text: qsTranslate("SnapTray::DeviceSyncController", "Show in Folder")
+                            onTriggered: root.viewModel.trigger("reveal")
+                        }
+                    }
                 }
                 DialogButton {
                     objectName: "deviceSyncPin"

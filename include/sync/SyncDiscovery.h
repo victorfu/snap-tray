@@ -4,7 +4,7 @@
 
 #include <QHostAddress>
 #include <QList>
-#include <QNetworkAddressEntry>
+#include <QNetworkInterface>
 #include <QObject>
 
 class QUdpSocket;
@@ -29,7 +29,10 @@ public:
     bool isRunning() const { return m_socket != nullptr; }
     // Bound, joined the multicast group, and the last announcement was not
     // refused by the OS (as when macOS Local Network access is denied).
-    bool isHealthy() const { return m_socket && m_multicastJoined && !m_lastBroadcastFailed; }
+    bool isHealthy() const
+    {
+        return m_socket && !m_interfaces.isEmpty() && m_multicastJoined && !m_lastBroadcastFailed;
+    }
     quint16 boundPort() const;
     QList<quint16> announcePorts() const { return m_announcePorts; }
 
@@ -54,7 +57,9 @@ signals:
 
 private:
     void onReadyRead();
-    void joinGroups();
+    void joinGroups(const QList<QNetworkInterface>& interfaces);
+    QList<QNetworkInterface> m_interfaces;
+    bool m_defaultRoute = false;
 
     QHostAddress m_group;
     quint16 m_bindPort;

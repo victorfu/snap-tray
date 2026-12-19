@@ -300,7 +300,7 @@ void ToolRegistry::registerTools() {
 
     registerTool({
         ToolId::SendToDevice,
-        "send",
+        "send-to-device",
         QCoreApplication::translate("ToolRegistry", "Send to Device"),
         "",
         ToolCategory::Action,

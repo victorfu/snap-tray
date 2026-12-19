@@ -3,6 +3,7 @@
 #include <QNetworkDatagram>
 #include <QNetworkInterface>
 #include <QUdpSocket>
+#include <algorithm>
 
 namespace SnapTray::Sync {
 
@@ -63,14 +64,15 @@ bool SyncDiscovery::start()
     }
     m_socket->setSocketOption(QAbstractSocket::MulticastTtlOption, 1);
     m_socket->setSocketOption(QAbstractSocket::MulticastLoopbackOption, 1);
-    joinGroups();
+    joinGroups(multicastInterfaces());
     connect(m_socket, &QUdpSocket::readyRead, this, &SyncDiscovery::onReadyRead);
     return true;
 }
 
-void SyncDiscovery::joinGroups()
+void SyncDiscovery::joinGroups(const QList<QNetworkInterface>& interfaces)
 {
-    const QList<QNetworkInterface> interfaces = multicastInterfaces();
+    m_interfaces = interfaces;
+    m_defaultRoute = false;
     bool joined = false;
     for (const QNetworkInterface& iface : interfaces) {
         joined = m_socket->joinMulticastGroup(m_group, iface) || joined;
@@ -79,6 +81,7 @@ void SyncDiscovery::joinGroups()
         // No usable interface (or the OS refused per interface): fall back to
         // the default route so loopback-only setups still work.
         joined = m_socket->joinMulticastGroup(m_group);
+        m_defaultRoute = joined;
         if (!joined) {
             qWarning() << "DeviceSync: cannot join multicast group" << m_group.toString()
                        << m_socket->errorString();
@@ -111,6 +114,23 @@ void SyncDiscovery::broadcast(const QByteArray& datagram)
         return;
     }
     const QList<QNetworkInterface> interfaces = multicastInterfaces();
+    const bool wasHealthy = isHealthy();
+    // Rejoin after permission changes or a new IPv4 interface, keeping TCP sessions alive.
+    const bool changed = interfaces.size() != m_interfaces.size()
+        || !std::equal(interfaces.cbegin(), interfaces.cend(), m_interfaces.cbegin(),
+                       [](const QNetworkInterface& a, const QNetworkInterface& b) {
+                           return a.index() == b.index() && a.addressEntries() == b.addressEntries();
+                       });
+    if (changed || !m_multicastJoined || m_lastBroadcastFailed) {
+        if (m_defaultRoute) {
+            m_socket->leaveMulticastGroup(m_group);
+        } else if (m_multicastJoined) {
+            for (const auto& iface : m_interfaces) {
+                m_socket->leaveMulticastGroup(m_group, iface);
+            }
+        }
+        joinGroups(interfaces);
+    }
     bool anySent = false;
     for (quint16 port : m_announcePorts) {
         if (interfaces.isEmpty()) {
@@ -125,7 +145,6 @@ void SyncDiscovery::broadcast(const QByteArray& datagram)
     if (!anySent && !m_lastBroadcastFailed) {
         qWarning() << "DeviceSync: the system refused discovery announcements" << m_socket->errorString();
     }
-    const bool wasHealthy = isHealthy();
     m_lastBroadcastFailed = !anySent;
     if (isHealthy() != wasHealthy) {
         emit healthChanged(isHealthy());

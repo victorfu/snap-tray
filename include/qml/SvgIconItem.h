@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QColor>
+#include <QImage>
 #include <QQuickPaintedItem>
 #include <QUrl>
 
@@ -42,6 +43,7 @@ private:
     static QString resolveSourcePath(const QUrl& source);
 
     QUrl m_source;
+    QImage m_mask;
     QColor m_color = Qt::white;
     std::unique_ptr<QSvgRenderer> m_renderer;
 };

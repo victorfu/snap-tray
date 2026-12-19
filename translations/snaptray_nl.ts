@@ -9042,6 +9042,58 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Koppeling importeren…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Apparaat koppelen</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Code tonen</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Code invoeren</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Koppelen via IP-adres</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Kies op de andere computer Apparaat koppelen → Code invoeren.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Netwerk controleren…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Apparaatdetectie actief</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Netwerkinstellingen</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Open de netwerkinstellingen handmatig.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Detectie beperkt. Controleer netwerk en firewall.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Detectie beperkt. Sta SnapTray toe bij Privacy en beveiliging → Lokaal netwerk.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Detectie beperkt. Controleer of de firewall SnapTray toestaat op privénetwerken.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Voor het importeren van je vorige koppeling is eenmalig toegang tot de sleutelhanger nodig. Apparaatsleutels worden onversleuteld opgeslagen in een map die alleen voor jouw account toegankelijk is.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatische detectie beperkt. Controleer lokale netwerktoegang of koppel via IP-adres.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

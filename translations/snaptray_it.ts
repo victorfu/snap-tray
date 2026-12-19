@@ -9042,6 +9042,58 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Importa abbinamento…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Abbina dispositivo</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Mostra codice</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Inserisci codice</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Abbina tramite indirizzo IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Sull’altro computer scegli Abbina dispositivo → Inserisci codice.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Verifica della rete…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Rilevamento attivo</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Impostazioni di rete</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Apri manualmente le impostazioni di rete.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Rilevamento limitato. Verifica rete e firewall.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Rilevamento limitato. Autorizza SnapTray in Privacy e sicurezza → Rete locale.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Rilevamento limitato. Verifica che il firewall consenta SnapTray sulle reti private.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Per importare l’abbinamento precedente è necessario accedere una volta al portachiavi. Le chiavi saranno salvate senza crittografia in una cartella accessibile solo al tuo account.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Rilevamento automatico limitato. Verifica l’accesso alla rete locale o abbina tramite indirizzo IP.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

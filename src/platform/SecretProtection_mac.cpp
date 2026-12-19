@@ -1,5 +1,6 @@
 #include "platform/SecretProtection.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 
 #include <CoreFoundation/CoreFoundation.h>
@@ -54,7 +55,6 @@ void logFailure(const char* what, OSStatus status)
         CFRelease(message);
     }
 }
-} // namespace
 
 Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key)
 {
@@ -77,34 +77,14 @@ Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key)
     return Sync::KeyVault::Status::Ok;
 }
 
-Sync::KeyVault::Status storePlatformKey(const QString& account, const QByteArray& key)
-{
-    CFMutableDictionaryRef query = itemQuery(account);
-    CFDataRef data = CFDataCreate(kCFAllocatorDefault, reinterpret_cast<const UInt8*>(key.constData()), key.size());
-    CFStringRef label = toCFString(QStringLiteral("SnapTray Device Sync (%1)").arg(account));
-    CFDictionarySetValue(query, kSecValueData, data);
-    CFDictionarySetValue(query, kSecAttrLabel, label);
-    // Generic passwords in the login keychain are not synchronizable by
-    // default, so the key stays on this Mac.
-    CFRelease(data);
-    CFRelease(label);
-    const OSStatus status = SecItemAdd(query, nullptr);
-    CFRelease(query);
-    if (status == errSecDuplicateItem) {
-        return Sync::KeyVault::Status::Ok;  // another instance stored one first; the caller reads it back
-    }
-    if (status != errSecSuccess) {
-        logFailure("write", status);
-    }
-    return statusFor(status);
-}
+} // namespace
 
-bool removePlatformKey(const QString& account)
+Sync::KeyVault legacyDeviceSyncVault()
 {
-    CFMutableDictionaryRef query = itemQuery(account);
-    const OSStatus status = SecItemDelete(query);
-    CFRelease(query);
-    return status == errSecSuccess || status == errSecItemNotFound;
+    const auto account = QCoreApplication::applicationName();
+    Sync::KeyVault vault;
+    vault.load = [account](QByteArray* key) { return loadPlatformKey(account, key); };
+    return vault;
 }
 
 } // namespace SnapTray

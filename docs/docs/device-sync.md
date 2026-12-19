@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-12-18
+last_modified_at: 2026-12-19
 layout: docs
 title: Device Sync
 seo_title: "SnapTray Device Sync: Send Screenshots Between Computers on Your Network"
@@ -31,15 +31,15 @@ The first time, your system may ask for permission:
 
 You pair two computers once, with a six-digit code.
 
-1. On the computer you are adding, choose **Join My Devices…**. It shows a code for two minutes.
-2. On a computer that is already set up (or any other one for the first pair), choose **Add Device…** and type the code.
+1. On the computer you are adding, choose **Pair device**. It shows a code for two minutes.
+2. On a computer that is already set up (or any other one for the first pair), choose **Pair device → Enter code** and type the code.
 3. Both computers list each other under **My Devices**.
 
-To add a third computer, choose **Join My Devices…** on the new computer, then **Add Device…** on any computer that is already paired and type the code. Every paired computer learns about the new one.
+To add a third computer, choose **Pair device** on the new computer, then **Pair device** on any computer that is already paired and type the code. Every paired computer learns about the new one.
 
 Each device shows a short four-character code next to its name, such as `Work Laptop · 3F9A`. Use it to tell devices with the same name apart.
 
-To remove a device, choose **Remove** next to it. On the device itself, **Leave** takes it out of the group.
+To remove a device, choose **⋯ → Remove** next to it. To leave the group, expand **Advanced**, then choose **⋯ → Leave** on this device.
 
 ## Send a screenshot
 
@@ -72,6 +72,8 @@ Receive mode turns off by itself when the time runs out.
 
 SnapTray finds devices with multicast, then tries addresses it saw before, then scans your subnet. Some networks (guest Wi-Fi, some office networks) block this.
 
+If discovery is limited, choose **Network settings**. SnapTray checks again when you return. To pair directly, choose **Pair using IP address** before entering the six digits. Enter the other computer’s IPv4 address and choose **Pair**.
+
 Under **Settings → Device Sync → Advanced**, type the other device's IPv4 address and choose **Connect**. Both devices must be on the same network, and Device Sync must be on for both.
 
 ## Security
@@ -80,7 +82,6 @@ Under **Settings → Device Sync → Advanced**, type the other device's IPv4 ad
 - Pairing uses the six-digit code with a password-authenticated key exchange, so the code is never sent over the network. Five wrong codes end the attempt.
 - Nothing leaves your local network. SnapTray uses no server or cloud service.
 - On Windows the device keys are protected with your Windows account (DPAPI).
-- On macOS the device keys are encrypted with a key kept in your login Keychain. The first time, macOS may ask whether SnapTray can use it.
-- On Linux the device keys are encrypted with a key kept in your keyring (GNOME Keyring or KWallet). If no keyring is running, they are stored unencrypted in a folder that only your user account can open, the same way SSH keys are.
-- If the keychain or keyring cannot be reached the first time the keys are saved (on macOS too, for example when access is refused), they are stored the same unencrypted way. SnapTray encrypts them the next time Device Sync starts with the keychain available.
-- If the keychain or keyring is locked once the keys are encrypted, Device Sync waits instead of starting over: unlock it, then choose **Try Again** in Settings.
+- On macOS, SnapTray stores device keys without additional encryption in a folder restricted to your account. Other programs running as you may be able to read them. New pairings and normal startup do not access Keychain.
+- If an older version encrypted your pairing, sync pauses. Choose **Settings → Device Sync → Import pairing…** to let SnapTray read the old Keychain item once. Cancelling leaves the pairing intact and sync paused. Import does not delete the old Keychain item.
+- On Linux, SnapTray uses the system keyring (GNOME Keyring or KWallet). If unavailable at first use, keys are saved unencrypted with owner-only permissions and encrypted when the keyring becomes available on a later start. If an existing encrypted pairing is locked, unlock the keyring and choose **Try Again**.

@@ -9038,6 +9038,58 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Nhập ghép nối…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Ghép nối thiết bị</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Hiện mã</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Nhập mã</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Ghép nối bằng địa chỉ IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Trên máy tính kia, chọn Ghép nối thiết bị → Nhập mã.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Đang kiểm tra mạng…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Đã bật tìm thiết bị</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Cài đặt mạng</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Mở cài đặt mạng theo cách thủ công.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Tìm kiếm bị hạn chế. Kiểm tra mạng và tường lửa.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Tìm kiếm bị hạn chế. Cho phép SnapTray trong Quyền riêng tư &amp; Bảo mật → Mạng cục bộ.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Tìm kiếm bị hạn chế. Kiểm tra xem tường lửa có cho phép SnapTray trên mạng riêng không.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9259,6 +9311,14 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Để nhập ghép nối trước đây, cần truy cập Chuỗi khóa một lần. Khóa thiết bị sẽ được lưu không mã hóa trong thư mục chỉ tài khoản của bạn có thể truy cập.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Tự động tìm kiếm bị hạn chế. Kiểm tra quyền truy cập mạng cục bộ hoặc ghép nối bằng địa chỉ IP.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

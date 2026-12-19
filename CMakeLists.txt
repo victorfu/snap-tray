@@ -697,9 +697,8 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
-# Device Sync keeps the key for its saved files in the system key vault: the
-# login Keychain on macOS, the Secret Service (libsecret) on Linux. Windows
-# uses DPAPI (crypt32).
+# Device Sync uses Security only to import legacy macOS pairings.
+# Linux uses Secret Service (libsecret) and Windows uses DPAPI (crypt32).
 if(APPLE)
     target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_mac.cpp)
     target_link_libraries(snaptray_platform PRIVATE "-framework Security")

@@ -163,6 +163,12 @@ void QmlSettingsWindow::ensureView()
                          m_backend);
     });
 
+    connect(m_view, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible) {
+            emit dismissed();
+        }
+    });
+
 #ifdef Q_OS_MACOS
     // Leave the Dock when the window is dismissed, unless an update session
     // still holds Dock presence.

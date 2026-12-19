@@ -9042,6 +9042,58 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
+        <source>Import pairing…</source>
+        <translation>Tuo laitepari…</translation>
+    </message>
+    <message>
+        <source>Pair device</source>
+        <translation>Pariliitä laite</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Näytä koodi</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Anna koodi</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Pariliitä IP-osoitteella</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Valitse toisella tietokoneella Pariliitä laite → Anna koodi.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Tarkistetaan verkkoa…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Laitehaku käytössä</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Verkkoasetukset</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Avaa verkkoasetukset käsin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Hakua on rajoitettu. Tarkista verkko ja palomuuri.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Hakua on rajoitettu. Salli SnapTray kohdassa Tietosuoja ja suojaus → Lähiverkko.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Hakua on rajoitettu. Tarkista, että palomuuri sallii SnapTrayn yksityisissä verkoissa.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
         <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
         <source>Turn on Device Sync</source>
@@ -9264,6 +9316,14 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 </context>
 <context>
     <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
+        <translation>Aiemman laiteparin tuonti edellyttää kertaluonteista pääsyä avainnippuun. Laitteiden avaimet tallennetaan salaamattomina kansioon, johon vain tililläsi on pääsy.</translation>
+    </message>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automaattista hakua on rajoitettu. Tarkista lähiverkon käyttöoikeus tai pariliitä IP-osoitteella.</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
         <source>Preview</source>

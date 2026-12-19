@@ -6,7 +6,7 @@
 using namespace SnapTray;
 using Status = Sync::KeyVault::Status;
 
-// Uses the real login Keychain / Secret Service, so it runs only when
+// Uses the real Linux Secret Service, so it runs only when
 // SNAPTRAY_TEST_SYSTEM_KEYCHAIN=1. It stores, reads and deletes one item
 // under a throwaway account name.
 class tst_PlatformKeyVault : public QObject
