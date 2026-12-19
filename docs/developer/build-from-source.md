@@ -374,11 +374,34 @@ Precompiled headers and Unity builds are intentionally avoided because they conf
 
 ## Local verification
 
-Preferred validation sequence:
+Pass one or more case-sensitive CTest module names (the prefix before the first
+underscore) to build their executables and dependencies and run matching tests.
+For example, `PinWindow` selects `PinWindow_*`. Include related modules explicitly.
 
-1. Run the platform build script
-2. Run the platform test script
-3. Manually open the app only when UI or runtime behavior needs verification
+```bash
+./scripts/run-tests.sh PinWindow Qml
+```
+
+```batch
+scripts\run-tests.bat PinWindow Qml
+```
+
+An unknown or unavailable module fails the command. Omit all arguments to build
+everything and run the full suite. Use the full suite for broad changes, uncertain
+impact and release preparation. Run the application build separately if the
+selected tests do not compile your changes. Open the app for manual UI checks
+when needed.
+
+Use `scripts/run-tests.sh --affected --dry-run` or
+`scripts\run-tests.bat --affected --dry-run` to preview the selection for
+local changes. Omit `--dry-run` to build and test it. The preview may configure
+the build directory. The selector checks staged, unstaged and non-ignored
+untracked files. It does not compare committed branches. A clean checkout
+requires an explicit module selection or the no-argument full run.
+
+The mapping in `scripts/affected-tests.cmake` includes related modules for
+known source paths. Unmapped files, shared code, missing modules and Git
+errors select the full suite. Keep this mapping in sync with new dependencies.
 
 On Windows debug builds, manual `ctest` runs should inherit a `PATH` that starts with `%QT_PATH%\bin`, matching `scripts\run-tests.bat`.
 

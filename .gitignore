@@ -1,5 +1,6 @@
 # Build directories
 build/
+!tests/Build/
 docs/_site/
 release/
 dist/
@@ -14,6 +15,8 @@ Makefile
 !CMakeLists.txt
 !scripts/configure-windows.cmake
 !scripts/deploy-windows-qt.cmake
+!scripts/run-modules.cmake
+!scripts/affected-tests.cmake
 
 # Qt generated files
 *_autogen/
