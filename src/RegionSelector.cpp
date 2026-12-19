@@ -42,6 +42,7 @@
 using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include "qml/QmlEmojiPickerPopup.h"
 #include "OCRManager.h"
+#include "detection/RecognitionSession.h"
 #include "detection/TextLineGeometryCache.h"
 #include "tools/handlers/MarkerToolHandler.h"
 #include "QRCodeManager.h"
@@ -774,6 +775,49 @@ RegionSelector::RegionSelector(QWidget* parent)
 
     // Initialize export manager component
     m_exportManager = new RegionExportManager(this);
+    m_recognition = new RecognitionSession(this, [this] {
+        const auto native = CoordinateHelper::toPhysicalCoveringRect(
+            m_selectionManager->selectionRect(), m_devicePixelRatio);
+        return RecognitionSession::Key{m_backgroundPixmap.cacheKey(), m_annotationLayer->revision(),
+            native, OCRSettingsManager::instance().languages(), effectiveCornerRadius()};
+    }, [this] {
+        if (m_annotationLayer->isEmpty() && !effectiveCornerRadius())
+            return capturePlainSelectionPixmap();
+        return m_exportManager->getSelectedRegion(m_selectionManager->selectionRect(), effectiveCornerRadius());
+    }, [this](const QPixmap& image, const OCRCallback& done) {
+        recordQuickOCRStage("QuickOCR.recognitionStarted");
+        if (m_ocrRunnerOverride) {
+            m_ocrRunnerOverride(image, done);
+        } else if (auto* manager = ensureOCRManager()) {
+            manager->setRecognitionLanguages(OCRSettingsManager::instance().languages());
+            manager->recognizeText(image, done);
+        } else {
+            OCRResult error;
+            error.error = tr("OCR is unavailable");
+            done(error);
+        }
+    }, [this](const QPixmap& image, const QRDecodeCallback& done) {
+        ensureQRCodeManager()->decode(image, done);
+    });
+    m_recognition->attach(m_toolbarViewModel, [this] {
+        return isVisible() && !m_isClosing && !m_quickPinMode && !m_quickOCRMode &&
+            !m_exportInProgress && !m_inputState.isDrawing && m_selectionManager->isComplete() &&
+            m_qmlToolbar->isVisible() && !m_textEditor->isEditing();
+    });
+    connect(m_recognition, &RecognitionSession::invalidated, this, [this] {
+        if (!m_ocrInProgress && !m_qrCodeInProgress) return;
+        m_ocrInProgress = m_qrCodeInProgress = false;
+        if (m_loadingSpinner && !m_exportInProgress) m_loadingSpinner->stop();
+        update();
+    });
+    auto changed = [this] {
+        if (m_quickOCRMode || m_quickPinMode) return;
+        m_recognition->invalidate();
+        if (m_selectionManager->isComplete()) m_recognition->schedule();
+    };
+    connect(m_annotationLayer, &AnnotationLayer::changed, this, changed);
+    connect(m_selectionManager, &SelectionStateManager::selectionChanged, this, changed);
+    connect(m_selectionManager, &SelectionStateManager::stateChanged, this, changed);
     m_exportManager->setAnnotationLayer(m_annotationLayer);
     connect(m_exportManager, &RegionExportManager::saveCompleted,
         this, [this](const QPixmap& pixmap, const QImage& image, const QString& filePath) {
@@ -1184,6 +1228,8 @@ void RegionSelector::onStepBadgeSizeChanged(StepBadgeSize size)
 void RegionSelector::onCornerRadiusChanged(int radius)
 {
     m_cornerRadius = radius;
+    m_recognition->invalidate();
+    m_recognition->schedule();
     AnnotationSettingsManager::instance().saveCornerRadius(radius);
     requestCaptureSceneUpdate();
 }
@@ -1321,6 +1367,7 @@ void RegionSelector::applyCaptureContext(const SelectorCaptureContext& context)
         m_markerTextCache->clear();
         static_cast<MarkerToolHandler*>(m_toolManager->handler(ToolId::Marker))->clearHover();
     }
+    if (m_recognition) m_recognition->invalidate();
     m_backgroundPixmap = context.backgroundPixmap;
     m_inputHandler->setBoundarySnapSource(m_backgroundPixmap.toImage(), normalizedDpr);
     resetFocusLevels();
@@ -2188,6 +2235,7 @@ void RegionSelector::refreshWindowDetectorForCurrentScreen()
 
 void RegionSelector::resetInitialRevealState()
 {
+    if (m_recognition) m_recognition->invalidate();
 #ifdef Q_OS_WIN
     cancelElementProbe();
 #endif
@@ -2869,6 +2917,7 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
             // state are ready, so the first frame appears in the right place.
             if (!m_qmlToolbar->isVisible()) {
                 m_qmlToolbar->show();
+                m_recognition->schedule();
             }
             if (m_emojiPickerPopup && m_emojiPickerPopup->isVisible()) {
                 m_emojiPickerPopup->positionAt(m_qmlToolbar->geometry());
@@ -5021,46 +5070,14 @@ void RegionSelector::onTextEditingFinished(const QString& text, const QPoint& po
 
 void RegionSelector::performOCR()
 {
-    if (m_isClosing || m_exportInProgress || m_ocrInProgress ||
-        !m_selectionManager->isComplete()) {
-        return;
-    }
-
+    if (m_isClosing || m_exportInProgress || m_ocrInProgress || !m_selectionManager->isComplete()) return;
     recordQuickOCRStage("QuickOCR.selectionFinished");
-    OCRManager* ocrMgr = m_ocrRunnerOverride ? nullptr : ensureOCRManager();
-    if (!ocrMgr && !m_ocrRunnerOverride) {
-        if (m_quickOCRMode) finishQuickOCR(tr("OCR is unavailable"));
-        return;
-    }
     m_ocrInProgress = true;
     ensureLoadingSpinner()->start();
     update();
-
-    const QPixmap selectedRegion = capturePlainSelectionPixmap();
-    if (selectedRegion.isNull()) {
-        m_ocrInProgress = false;
-        if (m_loadingSpinner) {
-            m_loadingSpinner->stop();
-        }
-        if (m_quickOCRMode) {
-            finishQuickOCR(tr("Failed to process selected region"));
-            return;
-        }
-        m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
-            tr("Failed to process selected region"), m_selectionManager->selectionRect());
-        update();
-        return;
-    }
-
-    QPointer<RegionSelector> safeThis = this;
-    const auto done = [safeThis, selectedRegion](const OCRResult& result) {
-        if (safeThis && !safeThis->m_isClosing && safeThis->m_ocrInProgress) {
-            safeThis->onOCRComplete(result, selectedRegion);
-        }
-    };
-    recordQuickOCRStage("QuickOCR.recognitionStarted");
-    if (m_ocrRunnerOverride) m_ocrRunnerOverride(selectedRegion, done);
-    else ocrMgr->recognizeText(selectedRegion, done);
+    m_recognition->requestText([this](const OCRResult& result, const QPixmap& pixels) {
+        if (!m_isClosing) onOCRComplete(result, pixels);
+    });
 }
 
 void RegionSelector::finishQuickOCR(const QString& error)
@@ -5076,7 +5093,7 @@ void RegionSelector::finishQuickOCR(const QString& error)
 void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& source)
 {
     m_ocrInProgress = false;
-    if (m_loadingSpinner) {
+    if (m_loadingSpinner && !m_qrCodeInProgress && !m_exportInProgress) {
         m_loadingSpinner->stop();
     }
 
@@ -5168,41 +5185,20 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
 
 void RegionSelector::performQRCodeScan()
 {
-    QRCodeManager* qrMgr = ensureQRCodeManager();
-    if (!qrMgr || m_exportInProgress || m_qrCodeInProgress ||
-        !m_selectionManager->isComplete()) {
-        return;
-    }
-
+    if (m_isClosing || m_exportInProgress || m_qrCodeInProgress || !m_selectionManager->isComplete()) return;
     m_qrCodeInProgress = true;
     ensureLoadingSpinner()->start();
     update();
-
-    const QPixmap selectedRegion = capturePlainSelectionPixmap();
-    if (selectedRegion.isNull()) {
-        m_qrCodeInProgress = false;
-        if (m_loadingSpinner) {
-            m_loadingSpinner->stop();
-        }
-        m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
-            tr("Failed to process selected region"), m_selectionManager->selectionRect());
-        update();
-        return;
-    }
-
-    QPointer<RegionSelector> safeThis = this;
-    qrMgr->decode(selectedRegion,
-        [safeThis, selectedRegion](const QRDecodeResult& result) {
-            if (safeThis) {
-                safeThis->onQRCodeComplete(result.success, result.text, result.format, result.error, selectedRegion);
-            }
-        });
+    m_recognition->requestCode([this](const QRDecodeResult& result, const QPixmap& pixels) {
+        if (!m_isClosing)
+            onQRCodeComplete(result.success, result.text, result.format, result.error, pixels);
+    });
 }
 
 void RegionSelector::onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error, const QPixmap &sourceImage)
 {
     m_qrCodeInProgress = false;
-    if (m_loadingSpinner) {
+    if (m_loadingSpinner && !m_ocrInProgress && !m_exportInProgress) {
         m_loadingSpinner->stop();
     }
 

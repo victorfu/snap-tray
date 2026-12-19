@@ -20,6 +20,7 @@ class ToolbarViewModelBase : public QObject
     Q_OBJECT
 
     Q_PROPERTY(QVariantList buttons READ buttons NOTIFY buttonsChanged)
+    Q_PROPERTY(QVariantList suggestedTools READ suggestedTools NOTIFY suggestedToolsChanged)
     Q_PROPERTY(int activeTool READ activeTool WRITE setActiveTool NOTIFY activeToolChanged)
     Q_PROPERTY(bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged)
     Q_PROPERTY(bool canRedo READ canRedo WRITE setCanRedo NOTIFY canRedoChanged)
@@ -42,6 +43,13 @@ public:
     explicit ToolbarViewModelBase(QObject* parent = nullptr);
 
     QVariantList buttons() const;
+    QVariantList suggestedTools() const { return m_suggestedTools; }
+    void setSuggestedTools(const QVariantList& tools)
+    {
+        if (tools == m_suggestedTools) return;
+        m_suggestedTools = tools;
+        emit suggestedToolsChanged();
+    }
 
     int activeTool() const;
     void setActiveTool(int toolId);
@@ -62,6 +70,8 @@ public:
     void setOCRAvailable(bool value);
 
 signals:
+    void suggestedToolsChanged();
+    void suggestionsRequested();
     void buttonsChanged();
     void activeToolChanged();
     void overflowKeepToolChanged();
@@ -83,6 +93,7 @@ protected:
 
 private:
     QVariantList m_buttons;
+    QVariantList m_suggestedTools;
     int m_activeTool = -1;
     int m_overflowKeepTool = -1;
     bool m_canUndo = false;

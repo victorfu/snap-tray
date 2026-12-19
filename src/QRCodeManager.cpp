@@ -136,18 +136,8 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
 
     QPointer<QRCodeManager> weakThis = this;
 
-    // Convert to RGB888 and store in shared pointer for lifetime management
-    QImage tempImage = pixmap.toImage();
-    if (tempImage.format() != QImage::Format_Grayscale8 &&
-        tempImage.format() != QImage::Format_RGB888) {
-        tempImage = tempImage.convertToFormat(QImage::Format_RGB888);
-    }
-
-    // Create shared pointer to keep image alive throughout async operation
-    auto imagePtr = std::make_shared<QImage>(tempImage);
-
-    qDebug() << "QRCodeManager::decode: Converted to format:" << imagePtr->format()
-             << "size:" << imagePtr->width() << "x" << imagePtr->height();
+    // Only detach from QPixmap here. Convert the full image on the worker.
+    auto imagePtr = std::make_shared<QImage>(pixmap.toImage());
 
     ZXing::ReaderOptions options = d->options;
 
@@ -159,6 +149,10 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
         qDebug() << "QRCodeManager: Thread started, creating ImageView...";
 
         try {
+            if (imagePtr->format() != QImage::Format_Grayscale8 &&
+                imagePtr->format() != QImage::Format_RGB888) {
+                *imagePtr = imagePtr->convertToFormat(QImage::Format_RGB888);
+            }
             auto imageView = createImageViewFromShared(imagePtr);
 
             qDebug() << "QRCodeManager: Calling ReadBarcode...";

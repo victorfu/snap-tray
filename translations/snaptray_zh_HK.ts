@@ -2336,6 +2336,10 @@ Size: %2</source>
 <context>
     <name>PinWindow</name>
     <message>
+        <source>OCR is unavailable</source>
+        <translation>目前無法使用文字辨識</translation>
+    </message>
+    <message>
         <source>Cancel</source>
         <translation>取消</translation>
     </message>
@@ -9306,6 +9310,55 @@ It may be in use by another application.</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>釘選失敗</translation>
+    </message>
+</context>
+<context>
+    <name>RecognitionSession</name>
+    <message>
+        <source>Recognition timed out</source>
+        <translation>辨識逾時</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <translation>複製連結</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>開啟 %1</translation>
+    </message>
+    <message>
+        <source>Copy email address</source>
+        <translation>複製電子郵件地址</translation>
+    </message>
+    <message>
+        <source>Copy table as TSV</source>
+        <translation>將表格複製為 TSV</translation>
+    </message>
+    <message>
+        <source>Copy QR content</source>
+        <translation>複製 QR Code 內容</translation>
+    </message>
+    <message>
+        <source>Copy text</source>
+        <translation>複製文字</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已複製</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlFloatingToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>按右鍵查看可用操作</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlWindowedToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>按右鍵查看可用操作</translation>
     </message>
 </context>
 </TS>

@@ -103,6 +103,13 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 ## Annotation in pin window
 
+With the toolbar visible on a static pin, right-click a marked **OCR** or
+**QR Code** button for [suggested actions](./region-capture.md#suggested-actions).
+The scan uses native image resolution and includes annotations, rotation and
+mirroring. Live updates do not start automatic scans. Invoking OCR or barcode
+scanning on a live pin pauses it to keep the selected frame stable. Resume
+live updates when you are ready.
+
 Press `Space`, or click **Annotate** on the hover bar, to open a lightweight annotation toolbar dedicated to the current pinned image. Beautify is on that toolbar too.
 
 - Drawing tools: Pencil, Marker, Arrow, Shape, Text, Mosaic, Step Badge, Emoji, Eraser

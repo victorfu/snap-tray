@@ -70,6 +70,22 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Suggested actions
+
+After you finish a selection, leave the toolbar visible for a moment. SnapTray
+checks the selected image locally for barcodes and, on Windows and macOS,
+text. The toolbar stays usable while recognition runs.
+
+A dot on **OCR** or **QR Code** means there are suggestions. Right-click
+either marked button to copy text, an email address, a link, a barcode value
+or a detected table as tab-separated cells. Choose **Open** to visit an
+HTTP or HTTPS link. Recognition alone never opens a link or writes to the
+clipboard. Left-click still runs the usual tool.
+
+Changing the selection or its annotations clears old suggestions. Recognition
+uses the image with annotations applied. A blur or mosaic may still leave
+readable characters. Use an opaque fill when you need to cover text.
+
 ## Quick OCR
 
 On Windows and macOS, assign **Quick OCR** under **Settings → Hotkeys → Capture**.

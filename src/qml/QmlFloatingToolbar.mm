@@ -1146,6 +1146,8 @@ void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double an
         QVariantMap map = btn.toMap();
         if (map["id"].toInt() == buttonId) {
             tip = map["tooltip"].toString();
+            if (m_viewModel->property("suggestedTools").toList().contains(buttonId))
+                tip += QStringLiteral(" · ") + tr("Right-click for actions");
             break;
         }
     }

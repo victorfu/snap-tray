@@ -9,6 +9,7 @@
 #include <QSettings>
 #include <QScreen>
 #include <QQuickWindow>
+#include <QQuickItem>
 #include <QScopeGuard>
 #include <QQmlDebuggingEnabler>
 #include <QQmlEngine>
@@ -30,6 +31,7 @@
 #include "settings/AnnotationSettingsManager.h"
 #include "settings/OCRSettingsManager.h"
 #include "detection/OCRTypes.h"
+#include "detection/RecognitionSession.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotation/AnnotationSelectionController.h"
 #include "settings/RegionCaptureSettingsManager.h"
@@ -140,6 +142,7 @@ private slots:
     void testReleaseOverFloatingUiCancelsSingleClickAnnotation();
     void testOverlayRequestRestoreReturnsArrowToolCursor();
     void testFloatingToolbarWindowOwnsArrowCursor();
+    void testSuggestionKeepsToolbarPosition();
     void testToolbarLeaveRestoresArrowToolCrossCursor();
     void testToolbarLeaveRestoresSelectionBodyCursor();
     void testArrowControlReleaseRestoresSelectionBodyCursor();
@@ -162,6 +165,7 @@ private slots:
 #endif
     void testCopySamplesLatestPointBeforePaint();
     void testQuickOCR_data();
+    void testRecognitionUsesVisiblePixels();
     void testQuickOCR();
     void profileQuickOCR();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
@@ -1604,6 +1608,33 @@ void TestRegionSelectorStyleSync::testOverlayRequestRestoreReturnsArrowToolCurso
     QCOMPARE(selector.cursor().shape(), Qt::CrossCursor);
 }
 
+void TestRegionSelectorStyleSync::testSuggestionKeepsToolbarPosition()
+{
+    RegionSelector selector;
+    const QRect before = showToolbarForTool(selector, ToolId::Selection);
+    auto* window = qobject_cast<QQuickWindow*>(RegionSelectorTestAccess::toolbarWindow(selector));
+    QVERIFY(window);
+    const int id = static_cast<int>(ToolId::QRCode);
+    const QString name = QStringLiteral("suggestionDot_%1").arg(id);
+    std::function<QQuickItem*(QQuickItem*)> find = [&](QQuickItem* item) -> QQuickItem* {
+        if (item->objectName() == name) return item;
+        for (auto* child : item->childItems())
+            if (auto* match = find(child)) return match;
+        return nullptr;
+    };
+    auto* dot = find(window->contentItem());
+    if (!dot) QSKIP("QR action is in the overflow menu on narrow displays");
+    QVERIFY(!dot->isVisible());
+    const QPointF center = dot->parentItem()->mapToScene(dot->parentItem()->boundingRect().center());
+    QSignalSpy opened(selector.m_toolbarViewModel, &ToolbarViewModelBase::suggestionsRequested);
+    selector.m_toolbarViewModel->setSuggestedTools({id});
+    QTRY_VERIFY(dot->isVisible());
+    QCOMPARE(RegionSelectorTestAccess::toolbarGeometry(selector), before);
+    QCOMPARE(dot->parentItem()->mapToScene(dot->parentItem()->boundingRect().center()), center);
+    QTest::mouseClick(window, Qt::RightButton, Qt::NoModifier, center.toPoint());
+    QTRY_COMPARE(opened.size(), 1);
+}
+
 void TestRegionSelectorStyleSync::testFloatingToolbarWindowOwnsArrowCursor()
 {
     RegionSelector selector;
@@ -2017,6 +2048,38 @@ void TestRegionSelectorStyleSync::profileQuickOCR()
             .arg(large ? "4K" : "small", i == 0 ? "cold" : "warm")
             .arg(elapsed / 1'000'000.0, 0, 'f', 3);
     }
+}
+
+void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()
+{
+    RegionSelector selector;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QPixmap image(screen->size() * screen->devicePixelRatio());
+    image.setDevicePixelRatio(screen->devicePixelRatio());
+    image.fill(Qt::white);
+    selector.initializeForScreen(screen, image);
+    selector.m_selectionManager->setFromDetectedWindow(QRect(20, 20, 100, 100));
+    QList<QColor> samples;
+    RegionSelector::OCRCompletion finish;
+    selector.m_ocrRunnerOverride = [&](const QPixmap& pixels, const auto& done) {
+        samples.append(pixels.toImage().pixelColor(pixels.rect().center()));
+        finish = done;
+    };
+    selector.m_recognition->requestText({});
+    auto original = finish;
+    selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+        QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+    selector.m_recognition->requestText({});
+    original({true, "hidden"});
+    QVERIFY(selector.m_recognition->suggestions().isEmpty());
+    QCOMPARE(samples.size(), 2);
+    QCOMPARE(samples.first(), QColor(Qt::white));
+    QCOMPARE(samples.last(), QColor(Qt::black));
+    finish({true, "visible"});
+    QCOMPARE(selector.m_recognition->suggestions().size(), 1);
+    selector.m_annotationLayer->undo();
+    QVERIFY(selector.m_recognition->suggestions().isEmpty());
 }
 
 void TestRegionSelectorStyleSync::testQuickOCR_data()

@@ -697,6 +697,8 @@ void QmlWindowedToolbar::onButtonHovered(int buttonId, double anchorX, double an
         QVariantMap map = btn.toMap();
         if (map["id"].toInt() == buttonId) {
             tip = map["tooltip"].toString();
+            if (m_viewModel->suggestedTools().contains(buttonId))
+                tip += QStringLiteral(" · ") + tr("Right-click for actions");
             break;
         }
     }

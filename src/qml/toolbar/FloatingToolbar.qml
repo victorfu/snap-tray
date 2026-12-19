@@ -185,6 +185,9 @@ Item {
 
                         ToolbarButton {
                             id: toolbarButton
+                            readonly property bool hasSuggestions: root.hasViewModel
+                                && root.viewModel.suggestedTools !== undefined
+                                && root.viewModel.suggestedTools.indexOf(buttonId) >= 0
                             x: separatorItem.width
                             anchors.verticalCenter: parent.verticalCenter
                             buttonId: delegateLoader.buttonId
@@ -213,6 +216,25 @@ Item {
                             }
 
                             onUnhovered: root.buttonUnhovered()
+
+                            Rectangle {
+                                objectName: "suggestionDot_" + toolbarButton.buttonId
+                                visible: toolbarButton.hasSuggestions
+                                width: 6
+                                height: 6
+                                radius: 3
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                color: toolbarButton.iconActionColor
+                            }
+                            TapHandler {
+                                enabled: toolbarButton.hasSuggestions
+                                acceptedButtons: Qt.RightButton
+                                onTapped: {
+                                    root.buttonUnhovered()
+                                    root.viewModel.suggestionsRequested()
+                                }
+                            }
                         }
 
                         // A disabled button gets no hover (#248); keep its
