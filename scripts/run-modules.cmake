@@ -1,0 +1,55 @@
+cmake_minimum_required(VERSION 3.16)
+
+function(run_checked)
+    execute_process(COMMAND ${ARGV} WORKING_DIRECTORY "${BUILD_DIR}" RESULT_VARIABLE status)
+    if(NOT status STREQUAL "0")
+        message(FATAL_ERROR "${ARGV0} failed (${status})")
+    endif()
+endfunction()
+
+# Read only the arguments following the script's -- separator.
+math(EXPR last "${CMAKE_ARGC} - 1")
+foreach(i RANGE 0 ${last})
+    set(arg "${CMAKE_ARGV${i}}")
+    if(read_modules)
+        if(NOT arg MATCHES "^[A-Za-z0-9]+$")
+            message(FATAL_ERROR "Invalid test module: ${arg}")
+        endif()
+        list(APPEND modules "${arg}")
+    elseif(arg STREQUAL "--")
+        set(read_modules TRUE)
+    endif()
+endforeach()
+if(NOT modules)
+    message(FATAL_ERROR "Specify at least one test module")
+endif()
+list(REMOVE_DUPLICATES modules)
+list(JOIN modules "|" alternatives)
+set(filter "^(${alternatives})_")
+set(targets ${modules})
+list(TRANSFORM targets PREPEND check_build_)
+# Missing modules fail the build even when another requested module exists.
+run_checked("${CMAKE_COMMAND}" --build . --target ${targets})
+
+# Older CTest versions return success even for an empty selection.
+execute_process(COMMAND "${CMAKE_CTEST_COMMAND}" -N -R "${filter}"
+    WORKING_DIRECTORY "${BUILD_DIR}" RESULT_VARIABLE status OUTPUT_VARIABLE listing)
+if(NOT status STREQUAL "0" OR NOT listing MATCHES "Total Tests: [1-9][0-9]*")
+    message(FATAL_ERROR "No tests found for ${modules}: ${listing}")
+endif()
+
+set(command "${CMAKE_CTEST_COMMAND}" --output-on-failure -R "${filter}")
+if(WIN32)
+    if("App" IN_LIST modules)
+        run_checked("${CMAKE_COMMAND}" "-DSNAPTRAY_BUILD_DIR=${BUILD_DIR}"
+            -DSNAPTRAY_BUILD_TYPE=Debug -P "${CMAKE_CURRENT_LIST_DIR}/deploy-windows-qt.cmake")
+    endif()
+    list(APPEND command --interactive-debug-mode 0)
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux" AND "$ENV{DISPLAY}" STREQUAL "")
+    find_program(xvfb xvfb-run)
+    if(xvfb)
+        list(PREPEND command "${CMAKE_COMMAND}" -E env SNAPTRAY_TEST_X11_CLIPBOARD=1
+            XDG_SESSION_TYPE=x11 "${xvfb}" -a)
+    endif()
+endif()
+run_checked(${command})

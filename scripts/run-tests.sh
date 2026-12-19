@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run all tests for SnapTray
+# Run all tests or selected modules, e.g. ./scripts/run-tests.sh PinWindow Qml
 
 set -e
 export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
@@ -92,6 +92,10 @@ repair_ninja_metadata_if_needed() {
 
 configure_build_dir "$BUILD_DIR" "$(basename "$BUILD_DIR")" "Debug"
 repair_ninja_metadata_if_needed "$BUILD_DIR"
+
+if (( $# )); then
+    exec cmake "-DBUILD_DIR=$BUILD_DIR" -P "$SCRIPT_DIR/run-modules.cmake" -- "$@"
+fi
 
 # Build all targets (including tests)
 echo "Building..."

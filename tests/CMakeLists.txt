@@ -2251,3 +2251,25 @@ set_property(TEST ${snaptray_registered_tests} APPEND PROPERTY ENVIRONMENT "QT_F
 add_test(NAME Update_AppImageArtifacts
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Update/tst_appimage_artifacts.py")
 set_tests_properties(Update_AppImageArtifacts PROPERTIES TIMEOUT 60 LABELS "unit")
+
+# Group by prefix, since multiple CTest cases can share a single executable.
+get_property(snaptray_module_tests DIRECTORY PROPERTY TESTS)
+foreach(test_name IN LISTS snaptray_module_tests)
+    string(REGEX MATCH "^[A-Za-z0-9]+" module "${test_name}")
+    if(NOT TARGET check_build_${module})
+        add_custom_target(check_build_${module})
+    endif()
+endforeach()
+foreach(test_target IN LISTS snaptray_test_targets)
+    string(REGEX MATCH "^[A-Za-z0-9]+" module "${test_target}")
+    get_target_property(target_type ${test_target} TYPE)
+    if(target_type STREQUAL "EXECUTABLE" AND TARGET check_build_${module})
+        add_dependencies(check_build_${module} ${test_target})
+    endif()
+endforeach()
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_dependencies(check_build_Packaging SnapTray)
+elseif(WIN32)
+    # The tray menu test shares the application's deployed Qt runtime in bin/.
+    add_dependencies(check_build_App SnapTray)
+endif()

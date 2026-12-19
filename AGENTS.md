@@ -121,9 +121,10 @@ Use `GlassRenderer` and existing toolbar style helpers for floating panels inste
 
 ## Verification Expectations
 
-- Run build, test, and relevant checks before claiming completion
-- Prefer `scripts/build.sh` on macOS/Linux beta or `scripts/build.bat` on Windows for compile verification
-- Prefer `scripts/run-tests.sh` on macOS/Linux beta or `scripts/run-tests.bat` on Windows after substantive changes
+- For routine changes, build affected targets and run tests for the changed modules and their dependents. Use `scripts/run-tests.sh PinWindow Qml` or `scripts\run-tests.bat PinWindow Qml` with the relevant CTest prefixes. Build the app separately if the selected targets do not compile the changed code.
+- Run the full suite (omit module arguments) for shared infrastructure changes, broad refactors, uncertain impact, release preparation, or explicit requests. CI also runs full regression tests.
+- For documentation-only edits, run relevant documentation checks and skip unrelated builds and tests.
+- Report which checks ran, their results, and whether full regression testing was skipped.
 - On Windows, if you invoke `ctest` or a Qt test binary directly, prepend `%QT_PATH%\bin` to `PATH` first so `Qt6Testd.dll` and other debug Qt DLLs resolve; `scripts/run-tests.bat` is the canonical example
 - If a change touches packaging, signing, or release behavior, verify against `docs/developer/release-packaging.md`
 

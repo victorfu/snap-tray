@@ -1,5 +1,5 @@
 @echo off
-REM Run all tests for SnapTray
+REM Run all tests or selected modules, e.g. run-tests.bat PinWindow Qml
 
 setlocal enabledelayedexpansion
 set "VSLANG=1033"
@@ -26,6 +26,12 @@ REM Configure if needed, including stale Qt package caches.
 cmake "-DSNAPTRAY_BUILD_DIR=%BUILD_DIR%" -DSNAPTRAY_BUILD_TYPE=Debug -DSNAPTRAY_REQUIRE_TESTS=ON -P "%SCRIPT_DIR%configure-windows.cmake"
 if errorlevel 1 exit /b 1
 
+if "%~1"=="" goto full
+set "PATH=%QT_PATH%\bin;%PATH%"
+cmake "-DBUILD_DIR=%BUILD_DIR%" -P "%SCRIPT_DIR%run-modules.cmake" -- %*
+exit /b !ERRORLEVEL!
+
+:full
 REM Build all targets (including tests)
 echo Building...
 cmake --build build
