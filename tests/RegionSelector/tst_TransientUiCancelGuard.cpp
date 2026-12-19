@@ -221,6 +221,7 @@ private slots:
     void testOCRResultCloseKeepsCaptureSession();
     void testOCRResultCopyTextClosesViewModel();
     void testOCRNoTextOpensEditorWithVerticalRetry();
+    void testOCRNoTextOpensEditorWithVerticalRetry_data();
     void testOCRResultCopyAsTsvClosesViewModel();
     void testQRCodeResultCloseKeepsCaptureSession();
     void testWidgetEscapeCancelsWithoutBlockingUi();
@@ -418,8 +419,16 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCloseKeepsCaptureSes
     QCOMPARE(selector.m_openBlockingDialogCount, 0);
 }
 
+void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerticalRetry_data()
+{
+    QTest::addColumn<bool>("quick");
+    QTest::newRow("toolbar") << false;
+    QTest::newRow("quick") << true;
+}
+
 void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerticalRetry()
 {
+    QFETCH(bool, quick);
     auto& settings = OCRSettingsManager::instance();
     const OCRBehavior previous = settings.behavior();
     settings.setBehavior(OCRBehavior::ShowEditor);
@@ -441,6 +450,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerti
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     installHeadlessTransientUi(selector);
+    if (quick) selector.setQuickOCRMode();
     QPixmap source(40, 120);
     source.fill(Qt::white);
     selector.onOCRComplete(noText, source);
@@ -453,6 +463,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerti
     QVERIFY(vm->verticalRetryAvailable());
     vm->close();
     QCoreApplication::processEvents();
+    QCOMPARE(selector.m_isClosing, quick);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyTextClosesViewModel()

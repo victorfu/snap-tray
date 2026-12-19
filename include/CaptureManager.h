@@ -73,6 +73,7 @@ public slots:
     void startRegionCapture(bool showShortcutHintsOnEntry = false);
     void startDelayedRegionCapture(int delaySeconds, bool showShortcutHintsOnEntry = true);
     void startQuickPinCapture();
+    void startQuickOCRCapture();
     void startRegionCaptureWithPreset(const QRect &region, QScreen *screen);
     // Captures the screen under the cursor without region selection.
     void startFullScreenCapture();
@@ -104,13 +105,14 @@ private slots:
 private:
     enum class CaptureEntryMode {
         Region,
-        QuickPin
+        QuickPin,
+        QuickOCR
     };
 
     void startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry);
     void initializeRegionSelector(QScreen *targetScreen,
                                   const QPixmap &preCapture,
-                                  bool quickPinMode,
+                                  CaptureEntryMode mode,
                                   bool showShortcutHintsOnEntry);
     void showPreparedRegionSelector(QScreen *targetScreen);
     void refreshWindowDetectorForCapture(QScreen *screen);

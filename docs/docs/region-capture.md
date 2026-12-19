@@ -70,6 +70,18 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Quick OCR
+
+On Windows and macOS, assign **Quick OCR** under **Settings → Hotkeys → Capture**.
+There is no default shortcut. Invoke it and drag around the text. Release to
+recognize the selection without opening the annotation toolbar. Press `Esc`
+to cancel while recognition is running.
+
+Quick OCR uses your OCR language and output settings. Direct copy returns
+you to your desktop and shows a character count. If recognition fails or
+finds no text, the clipboard stays unchanged. In editor mode you can review
+the result or retry vertical text before copying.
+
 ## Post-selection actions
 
 After the selection is complete, the toolbar supports:

@@ -230,7 +230,7 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
     const QPixmap preCapture = snaptray::capture::captureScreenSnapshot(targetScreen);
     closeTransientWindows(popup, modal);
 
-    initializeRegionSelector(targetScreen, preCapture, false, false);
+    initializeRegionSelector(targetScreen, preCapture, CaptureEntryMode::Region, false);
     if (!m_regionSelector || !m_regionSelector->beginHistoryReplay(entryId)) {
         if (m_regionSelector) {
             m_regionSelector->close();
@@ -250,6 +250,13 @@ void CaptureManager::startRegionCapture(bool showShortcutHintsOnEntry)
 void CaptureManager::startQuickPinCapture()
 {
     startCaptureInternal(CaptureEntryMode::QuickPin, false);
+}
+
+void CaptureManager::startQuickOCRCapture()
+{
+    if (PlatformFeatures::instance().isOCRAvailable()) {
+        startCaptureInternal(CaptureEntryMode::QuickOCR, false);
+    }
 }
 
 void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry)
@@ -300,11 +307,10 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     // 4. Close popup/modal AFTER screenshot
     closeTransientWindows(popup, modal);
 
-    const bool quickPinMode = (mode == CaptureEntryMode::QuickPin);
     {
         snaptray::region::CapturePerfScope selectorPerfScope(
             "CaptureManager.initializeRegionSelector");
-        initializeRegionSelector(targetScreen, preCapture, quickPinMode, showShortcutHintsOnEntry);
+        initializeRegionSelector(targetScreen, preCapture, mode, showShortcutHintsOnEntry);
     }
 }
 
@@ -830,12 +836,14 @@ void CaptureManager::finishFullScreenExport()
 
 void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
                                               const QPixmap &preCapture,
-                                              bool quickPinMode,
+                                              CaptureEntryMode mode,
                                               bool showShortcutHintsOnEntry)
 {
     m_regionSelector = createRegionSelector(showShortcutHintsOnEntry);
 
-    if (quickPinMode) {
+    if (mode == CaptureEntryMode::QuickOCR) {
+        m_regionSelector->setQuickOCRMode();
+    } else if (mode == CaptureEntryMode::QuickPin) {
         m_regionSelector->setQuickPinMode(true);
     }
 
@@ -852,7 +860,7 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
             this, &CaptureManager::onSelectionCancelled);
 
     // Additional signals for full region capture mode
-    if (!quickPinMode) {
+    if (mode == CaptureEntryMode::Region) {
         connect(m_regionSelector, &RegionSelector::saveCompleted,
                 this, &CaptureManager::saveCompleted);
         connect(m_regionSelector, &RegionSelector::saveFailed,

@@ -6973,6 +6973,18 @@ GIF 录制不支持音频。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Select text to copy · Esc to cancel</source>
+        <translation>框选文字后复制 · Esc 取消</translation>
+    </message>
+    <message>
+        <source>Select text to edit · Esc to cancel</source>
+        <translation>框选文字后编辑 · Esc 取消</translation>
+    </message>
+    <message>
+        <source>OCR is unavailable</source>
+        <translation>当前无法使用文字识别</translation>
+    </message>
+    <message>
         <source>UI element</source>
         <translation>界面元素</translation>
     </message>
@@ -7575,6 +7587,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>SnapTray::HotkeyManager</name>
+    <message>
+        <source>Quick OCR</source>
+        <translation>快速取字</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>选择区域以复制或编辑文字</translation>
+    </message>
     <message>
         <source>Select a window and scroll its content automatically</source>
         <translation>选择窗口并自动滚动内容</translation>

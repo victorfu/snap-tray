@@ -1549,6 +1549,7 @@ QVariantList SettingsBackend::hotkeysForCategory(int category) const
     auto& mgr = HotkeyManager::instance();
     const auto configs = mgr.getConfigsByCategory(static_cast<HotkeyCategory>(category));
     for (const auto& config : configs) {
+        if (config.action == HotkeyAction::QuickOCR && !ocrSupported()) continue;
         QVariantMap entry;
         entry[QStringLiteral("action")] = static_cast<int>(config.action);
         entry[QStringLiteral("name")] = config.displayName;

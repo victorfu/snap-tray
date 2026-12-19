@@ -109,6 +109,7 @@ public:
 
     // 設置 Quick Pin 模式 (選擇區域後直接 pin，不顯示 toolbar)
     void setQuickPinMode(bool enabled);
+    void setQuickOCRMode();
     void setPostCaptureActionsEnabled(bool enabled) { m_postCaptureActionsEnabled = enabled; }
     bool postCaptureActionsEnabled() const { return m_postCaptureActionsEnabled; }
     quint64 postCaptureSaveCopyRequest() const { return m_postCaptureSaveCopyRequest; }
@@ -432,6 +433,11 @@ private:
     // OCR state
     OCRManager *m_ocrManager;
     bool m_ocrInProgress;
+    using OCRCompletion = std::function<void(const OCRResult&)>;
+    std::function<void(const QPixmap&, const OCRCompletion&)> m_ocrRunnerOverride;
+    QElapsedTimer m_quickOCRTimer;
+    void recordQuickOCRStage(const char* stage) const;
+    void finishQuickOCR(const QString& error = {});
     bool m_exportInProgress = false;
     LoadingSpinnerRenderer *m_loadingSpinner = nullptr;
     SnapTray::QmlToast *m_selectionToast = nullptr;
@@ -617,6 +623,7 @@ private:
 
     // Quick Pin mode (select region and pin immediately, skip toolbar)
     bool m_quickPinMode = false;
+    bool m_quickOCRMode = false;
     bool m_quickPinPressOnCompletedSelection = false;
 
     // Painting component
