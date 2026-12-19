@@ -4,20 +4,20 @@
      xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>SnapTray windows</title>
-    <link>https://github.com/victorfu/snap-tray/releases/download/v1.0.74/SnapTray-1.0.74-Setup.exe</link>
+    <link>https://github.com/victorfu/snap-tray/releases/download/v1.0.75/SnapTray-1.0.75-Setup.exe</link>
     <description>SnapTray update feed for windows</description>
     <language>en</language>
     <item>
-      <title>Version 1.0.74</title>
-      <pubDate>Sat, 21 Nov 2026 01:01:43 GMT</pubDate>
+      <title>Version 1.0.75</title>
+      <pubDate>Sat, 19 Dec 2026 01:33:35 GMT</pubDate>
 
-      <sparkle:releaseNotesLink>https://snaptray.cc/releases/1.0.74/</sparkle:releaseNotesLink>
+      <sparkle:releaseNotesLink>https://snaptray.cc/releases/1.0.75/</sparkle:releaseNotesLink>
       <enclosure
-          url="https://github.com/victorfu/snap-tray/releases/download/v1.0.74/SnapTray-1.0.74-Setup.exe"
-          sparkle:version="1.0.74"
-          sparkle:shortVersionString="1.0.74"
-          sparkle:edSignature="+UyfCW+D8gU7lptN6LzcRioXJYuoLLdItoXtDAYOGc5BAYBO9hm1WwSpfLWuKxc+IV6yOONNd9ML2kHbRmhWDQ=="
-          length="68166230"
+          url="https://github.com/victorfu/snap-tray/releases/download/v1.0.75/SnapTray-1.0.75-Setup.exe"
+          sparkle:version="1.0.75"
+          sparkle:shortVersionString="1.0.75"
+          sparkle:edSignature="ZVAM2x+O46WDrOUQgwmQmJ2VrmiXdQxM/uMOMWo2oUiWbvoEME9e+ktr/u0J8lcT2ZjPFgetDvS2ox9sv8NUDQ=="
+          length="66750464"
           type="application/x-msdownload" />
     </item>
   </channel>

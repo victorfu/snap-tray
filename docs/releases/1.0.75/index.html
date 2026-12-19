@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SnapTray 1.0.75 Release Notes — Changelog &amp; Downloads</title>
+  <meta name="description" content="Release notes for SnapTray 1.0.75.">
+  <link rel="canonical" href="https://snaptray.cc/releases/1.0.75/">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --line: #d9e0ea;
+      --text: #152033;
+      --muted: #5d6b82;
+      --accent: #2f66ff;
+      --accent-soft: #edf3ff;
+      --code-bg: #eef2f7;
+      --shadow: 0 20px 40px rgba(20, 32, 51, 0.08);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top right, rgba(47, 102, 255, 0.14), transparent 32%),
+        linear-gradient(180deg, #f9fbff 0%, var(--bg) 100%);
+      color: var(--text);
+    }
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+    }
+    .shell {
+      background: var(--card);
+      border: 1px solid rgba(217, 224, 234, 0.85);
+      border-radius: 22px;
+      padding: 28px 28px 20px;
+      box-shadow: var(--shadow);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 14px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 0;
+      font-size: 30px;
+      line-height: 1.1;
+    }
+    .meta {
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .meta-link {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .meta-link:hover {
+      text-decoration: underline;
+    }
+    .content {
+      margin-top: 26px;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+    .content h2,
+    .content h3,
+    .content h4 {
+      margin: 24px 0 10px;
+      line-height: 1.25;
+    }
+    .content p {
+      margin: 0 0 14px;
+    }
+    .content ul {
+      margin: 0 0 18px;
+      padding-left: 22px;
+    }
+    .content li {
+      margin-bottom: 8px;
+    }
+    .content a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .content a:hover {
+      text-decoration: underline;
+    }
+    .content code {
+      padding: 2px 6px;
+      border-radius: 8px;
+      background: var(--code-bg);
+      font-size: 0.92em;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    @media (max-width: 560px) {
+      main {
+        padding: 16px 12px 24px;
+      }
+      .shell {
+        border-radius: 16px;
+        padding: 18px 16px 12px;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      .content {
+        font-size: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="shell">
+      <p class="eyebrow">SnapTray Release Notes</p>
+      <h1>SnapTray 1.0.75</h1>
+      <p class="meta">December 19, 2026 · <a class="meta-link" href="https://github.com/victorfu/snap-tray/releases/tag/v1.0.75" target="_blank" rel="noopener">View on GitHub</a></p>
+      <div class="content">
+<h4>Added</h4>
+<ul>
+<li>New <code>Rulers</code> cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.</li>
+<li>Cursor companions are off by default. Enable Smart Focus in Settings → Capture → Cursor companion. A spotlight follows the pointer. Scroll through nested targets such as buttons, cards and windows, then click to select or drag to draw a custom region.</li>
+<li>Choose Magnifier in Capture settings for pixel zoom, HEX/RGB switching and color copying. The previous color swatch setting now uses Smart Focus.</li>
+<li>Start a Delayed Capture from the Region Capture toolbar. Choose 3, 5 or 10 seconds; the selector reopens with a fresh image and the same selection.</li>
+</ul>
+<h4>Changed</h4>
+<ul>
+<li>Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.</li>
+<li>Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.</li>
+<li>Auto Blur has been removed, together with its face detection, sensitive-text detection, review dialog, and settings in Settings &gt; Capture. To hide faces or sensitive text, use the Mosaic tool.</li>
+<li>SnapTray no longer bundles OpenCV, which makes the app smaller and faster to build. The Mosaic tool&#x27;s Blur mode keeps the same look.</li>
+<li>The tray menu groups pin actions under Pin Windows, and recordings open from the Library.</li>
+</ul>
+<h4>Fixed</h4>
+<ul>
+<li>In Region Capture, the move cursor no longer stays on screen after you finish a text box with <code>Enter</code> or <code>Esc</code>, and drawing tools keep their own cursor after a right-click starts a new selection.</li>
+<li>Region Capture keeps the size label clear of small selections, places the region controls correctly after the desktop moves the selector, and no longer leaves magnifier trails when the pointer moves to another screen.</li>
+<li>On Windows, the screenshot card stays anchored when dragged across displays with different scaling, and Traditional and Simplified Chinese interfaces use the matching system font.</li>
+<li>Windows recordings start faster, keep a still screen from inflating the file, end at the moment you stop, and release the capture session afterwards. Playback recovers after a reader failure.</li>
+<li>Linux recordings continue on the remaining audio device when another is disconnected. <code>Ctrl+Alt+F1</code> to <code>F12</code> can no longer be assigned as hotkeys because they switch virtual terminals.</li>
+<li>Copying a file in Finder and pasting it into SnapTray pins the file&#x27;s image instead of its icon.</li>
+<li>The Measure tool finds hard edges in images that were scaled up to 2x.</li>
+<li>The optional OCR retry for vertical text no longer mistakes a narrow list of Latin words for a vertical column.</li>
+<li>Crop and Cut Out apply at the position where you release the drag, pinned text keeps its color while being edited, and arrows stay attached to their targets after layout changes.</li>
+<li>The Library recovers saved recording projects on first open and keeps rows and the selection in step when sorted by size.</li>
+<li>Settings buttons can be reached with the keyboard, macOS permissions refresh when Settings regains focus, and new profiles start with the default filename template.</li>
+<li>Hotkeys that use Page Up, Page Down and similar keys are saved reliably, and recorded shortcut hints handle Windows AltGr layouts.</li>
+<li>The Windows uninstaller preserves your files, and Microsoft Store installs are detected correctly for updates.</li>
+<li>The CLI reports an error when settings cannot be saved, and non-executable Linux CLI launchers are detected and repaired.</li>
+</ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
