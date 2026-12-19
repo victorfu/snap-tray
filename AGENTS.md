@@ -121,6 +121,7 @@ Use `GlassRenderer` and existing toolbar style helpers for floating panels inste
 
 ## Verification Expectations
 
+- For local edits, preview the suggested modules with `scripts/run-tests.sh --affected --dry-run` or `scripts\run-tests.bat --affected --dry-run`. Omit `--dry-run` to run them. Include any additional dependents you identify.
 - For routine changes, build affected targets and run tests for the changed modules and their dependents. Use `scripts/run-tests.sh PinWindow Qml` or `scripts\run-tests.bat PinWindow Qml` with the relevant CTest prefixes. Build the app separately if the selected targets do not compile the changed code.
 - Run the full suite (omit module arguments) for shared infrastructure changes, broad refactors, uncertain impact, release preparation, or explicit requests. CI also runs full regression tests.
 - For documentation-only edits, run relevant documentation checks and skip unrelated builds and tests.

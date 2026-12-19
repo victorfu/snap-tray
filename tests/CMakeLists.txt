@@ -9,6 +9,11 @@
 find_package(Qt6 REQUIRED COMPONENTS Test QuickTest)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+add_test(NAME Build_AffectedTests
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Build/tst_AffectedTests.py"
+            "${CMAKE_COMMAND}")
+set_tests_properties(Build_AffectedTests PROPERTIES TIMEOUT 60 LABELS "unit")
+
 add_test(NAME Docs_DeveloperRoutes
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/Docs/tst_DeveloperRoutes.py" "${CMAKE_SOURCE_DIR}")
 set_tests_properties(Docs_DeveloperRoutes PROPERTIES TIMEOUT 30 LABELS "unit;docs")

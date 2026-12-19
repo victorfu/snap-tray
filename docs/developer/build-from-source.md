@@ -392,6 +392,17 @@ impact and release preparation. Run the application build separately if the
 selected tests do not compile your changes. Open the app for manual UI checks
 when needed.
 
+Use `scripts/run-tests.sh --affected --dry-run` or
+`scripts\run-tests.bat --affected --dry-run` to preview the selection for
+local changes. Omit `--dry-run` to build and test it. The preview may configure
+the build directory. The selector checks staged, unstaged and non-ignored
+untracked files. It does not compare committed branches. A clean checkout
+requires an explicit module selection or the no-argument full run.
+
+The mapping in `scripts/affected-tests.cmake` includes related modules for
+known source paths. Unmapped files, shared code, missing modules and Git
+errors select the full suite. Keep this mapping in sync with new dependencies.
+
 On Windows debug builds, manual `ctest` runs should inherit a `PATH` that starts with `%QT_PATH%\bin`, matching `scripts\run-tests.bat`.
 
 ## Build troubleshooting
