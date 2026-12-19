@@ -122,3 +122,43 @@ OCR mode, after the desktop snapshot. The values are cumulative timestamps,
 not durations, and every stage after `QuickOCR.revealed` includes the time
 you take to select, so do not compare their percentiles. The editor timestamp
 records the show request.
+
+## Recognition suggestions (#495)
+
+On Windows 11 with Qt 6.12.0 Release, two offscreen processes ran the toolbar
+test above with only `SNAPTRAY_TOOLBAR_TIMING=1`. The first frame took 41.2
+and 46.2 ms on first use. Warm p50 was 12.2 and 13.1 ms, and p95 was 15.4 and
+19.4 ms (30 samples per process). These measure frame swaps before the
+450 ms recognition delay. The native toolbar test also checks that the QR
+button center and toolbar geometry stay fixed when suggestions arrive.
+
+Repeating the Quick OCR procedure above through the session gave warm p95
+of 12.8 ms at 320 × 96 and 429.0 ms at 3840 × 2160 (30 samples each).
+This measures an explicit OCR request. Background QR and OCR can run
+concurrently, so these values do not predict when both suggestions appear.
+
+`Detection_RecognitionSession` uses controlled callbacks. Overlapping requests
+for a stable selection use one snapshot, one OCR invocation and one barcode
+invocation in either completion order. Ten changes during a pending OCR call
+produce one replacement call. Cancellation discards results locally. A
+15-second deadline releases a waiting caller but cannot stop a native engine
+that is already running.
+
+## OCR copy formats (#493)
+
+Build `Qml_OCRResultViewModel` in Release and put the matching Qt bin directory
+on PATH. In PowerShell, run the opt-in format test in one process.
+
+```powershell
+$env:SNAPTRAY_PROFILE_FORMATS = '1'
+$cases = @('profileFormats') * 30
+release/tests/Qml_OCRResultViewModel.exe @cases -o release/format-timings.txt,txt | Out-Null
+Remove-Item Env:SNAPTRAY_PROFILE_FORMATS
+```
+
+On Windows 11 with Qt 6.12.0 Release, the six-block, three-row fixture took
+0.169 ms p50 and 0.560 ms p95 from setting the OCR result to receiving the
+asynchronous analysis. Each batch of 300 format changes (Markdown table,
+HTML table preview, plain text, repeated 100 times) took 2.295 ms p50 and
+2.390 ms p95. No new OCR calls occurred. This measures the view model only.
+It excludes QML painting, HTML serialization at copy time and clipboard I/O.

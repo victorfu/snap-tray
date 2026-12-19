@@ -66,6 +66,7 @@ class QCloseEvent;
 class QResizeEvent;
 class QFutureWatcherBase;
 class OCRManager;
+class RecognitionSession;
 class TextLineGeometryCache;
 struct OCRResult;
 class QRCodeManager;
@@ -443,6 +444,7 @@ private:
 
     // OCR state
     OCRManager *m_ocrManager;
+    RecognitionSession* m_recognition = nullptr;
     bool m_ocrInProgress;
     using OCRCompletion = std::function<void(const OCRResult&)>;
     // Test seam: when set, replaces OCRManager::recognizeText and no

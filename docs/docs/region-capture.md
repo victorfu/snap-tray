@@ -70,6 +70,22 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Suggested actions
+
+After you finish a selection, leave the toolbar visible for a moment. SnapTray
+checks the selected image locally for barcodes and, on Windows and macOS,
+text. The toolbar stays usable while recognition runs.
+
+A dot on **OCR** or **QR Code** means there are suggestions. Right-click
+either marked button to copy text, an email address, a link, a barcode value
+or a detected table as tab-separated cells. Choose **Open** to visit an
+HTTP or HTTPS link. Recognition alone never opens a link or writes to the
+clipboard. Left-click still runs the usual tool.
+
+Changing the selection or its annotations clears old suggestions. Recognition
+uses the image with annotations applied. A blur or mosaic may still leave
+readable characters. Use an opaque fill when you need to cover text.
+
 ## Quick OCR
 
 On Windows and macOS, assign **Quick OCR** under **Settings → Hotkeys → Capture**.
@@ -102,6 +118,28 @@ After the selection is complete, the toolbar supports:
 - `Pin`, `Save`, and `Copy`
 
 When OCR is set to show the editor, the result window also offers **Retry as Vertical Text** for one column of upright Chinese or Japanese characters read top to bottom. The window opens even when OCR finds no text, because that often happens with vertical text. SnapTray lays the characters out in one row and recognizes them again. **Show Original** brings back the first result, with any edits you made to it. A selection that is not a single vertical column, such as horizontal text, a list, code or several columns, is not retried, and the first result stays. The retry gives text only, so **Copy as TSV** is off while its result is shown. The same window opens from a pin's OCR.
+
+### Choose a copy format
+
+Set OCR to open the editor, then choose **Copy format** in the result window.
+The same editor opens from Quick OCR, a regular capture or a pin. You can
+copy the plain text immediately. Additional formats appear when the layout
+analysis finishes. Changing formats reuses the recognized text.
+
+| Format | What you get |
+| --- | --- |
+| Plain text | The recognized text or your edits |
+| Preserve layout | Spaces and blank lines estimated from the positions of the text |
+| Code with indentation | Editable lines with estimated leading spaces. Check indentation before using the code |
+| Excel (TSV) | Tab-separated columns, including empty cells. **Copy as TSV** is also available directly |
+| Markdown table | A table using the first row as headers, with vertical bars escaped |
+| HTML table | Rich table data with the tab-separated preview as a plain-text fallback |
+| HTML text | Preformatted rich text with the editor contents as a plain-text fallback |
+
+Table previews are read-only. Switch to **Plain text** to edit. After you
+edit, the editor keeps your changes and hides formats that depend on the
+original coordinates. Undo your edits to use those formats again. Vertical
+retry results support plain text and HTML text only.
 
 ## Useful shortcuts
 

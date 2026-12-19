@@ -12,10 +12,12 @@ Item {
     property int selectedIndex: -1
     readonly property int rowHeight: 34
     readonly property int separatorHeight: 8
+    readonly property string suggestionHint: qsTranslate("SnapTray::QmlFloatingToolbar", "Right-click for actions")
     readonly property int menuContentHeight: buttons.reduce(function(total, button, index) {
         return total + rowHeight + (index > 0 && button.separatorBefore ? separatorHeight : 0)
     }, 0)
     signal actionTriggered(int buttonId)
+    signal dismissRequested()
 
     width: Math.max(1, Math.min(260, maximumWidth))
     height: Math.max(1, Math.min(maximumHeight, menuContentHeight + 12))
@@ -56,6 +58,7 @@ Item {
             required property int index
             readonly property bool separated: index > 0 && modelData.separatorBefore === true
             readonly property bool disabled: ButtonState.isDisabled(modelData, root.viewModel)
+            readonly property bool hasSuggestions: ButtonState.hasSuggestions(modelData.id, root.viewModel)
             readonly property bool active: root.viewModel && root.viewModel.activeTool === modelData.id
             objectName: "overflowButton_" + modelData.id
             // Screen readers (#238): each row is a named menu item; the active
@@ -63,6 +66,7 @@ Item {
             enabled: !disabled
             Accessible.role: Accessible.MenuItem
             Accessible.name: modelData.tooltip
+            Accessible.description: hasSuggestions ? root.suggestionHint : ""
             Accessible.checkable: modelData.isDrawing === true
             Accessible.checked: modelData.isDrawing === true && active
             Accessible.onPressAction: if (!disabled) root.actionTriggered(modelData.id)
@@ -95,6 +99,16 @@ Item {
                     source: row.modelData.iconSource
                     color: row.active ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
                 }
+                Rectangle {
+                    objectName: "suggestionDot_" + row.modelData.id
+                    visible: row.hasSuggestions
+                    x: 20
+                    y: 5
+                    width: 6
+                    height: 6
+                    radius: 3
+                    color: SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault
+                }
                 Text {
                     anchors.left: parent.left
                     anchors.leftMargin: 30
@@ -112,7 +126,18 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     enabled: !row.disabled
-                    onClicked: root.actionTriggered(row.modelData.id)
+                    acceptedButtons: row.hasSuggestions ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+                    ToolTip.visible: containsMouse && row.hasSuggestions
+                    ToolTip.delay: 500
+                    ToolTip.text: root.suggestionHint
+                    onClicked: function(event) {
+                        if (event.button === Qt.LeftButton) {
+                            root.actionTriggered(row.modelData.id)
+                        } else if (row.hasSuggestions) {
+                            root.dismissRequested()
+                            root.viewModel.suggestionsRequested()
+                        }
+                    }
                     onEntered: root.selectedIndex = row.index
                 }
             }

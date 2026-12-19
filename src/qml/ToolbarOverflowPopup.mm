@@ -63,6 +63,7 @@ bool ToolbarOverflowPopup::ensureView()
     m_cursorSurfaceId = CursorSurfaceSupport::registerManagedSurface(
         m_view, QStringLiteral("ToolbarOverflow"));
     connect(m_rootItem, SIGNAL(actionTriggered(int)), this, SLOT(onActionTriggered(int)));
+    connect(m_rootItem, SIGNAL(dismissRequested()), this, SLOT(hide()));
     connect(m_view, &QWindow::heightChanged, this, &ToolbarOverflowPopup::position);
     return true;
 }

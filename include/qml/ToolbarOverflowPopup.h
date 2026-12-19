@@ -36,7 +36,7 @@ public:
     // Shows the menu for `buttons` anchored to `anchorGlobal` inside `bounds`,
     // or hides it when it is already visible.
     void toggle(const QVariantList& buttons, const QRect& anchorGlobal, const QRect& bounds);
-    void hide();
+    Q_SLOT void hide();
     bool isVisible() const;
     QWindow* window() const;
 

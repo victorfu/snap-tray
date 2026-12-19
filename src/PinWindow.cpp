@@ -14,6 +14,7 @@
 #include "annotations/AnnotationStyle.h"
 #include "PinWindowManager.h"
 #include "OCRManager.h"
+#include "detection/RecognitionSession.h"
 #include "QRCodeManager.h"
 #include "qml/QRCodeResultViewModel.h"
 #include "PlatformFeatures.h"
@@ -816,6 +817,7 @@ void PinWindow::rotateRight()
         return;
     }
     m_rotationAngle = (m_rotationAngle + 90) % 360;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -831,6 +833,7 @@ void PinWindow::rotateLeft()
         return;
     }
     m_rotationAngle = (m_rotationAngle + 270) % 360;  // +270 is same as -90
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -846,6 +849,7 @@ void PinWindow::flipHorizontal()
         return;
     }
     m_flipHorizontal = !m_flipHorizontal;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -861,6 +865,7 @@ void PinWindow::flipVertical()
         return;
     }
     m_flipVertical = !m_flipVertical;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -2255,6 +2260,7 @@ bool PinWindow::applyForegroundCutout(const QImage& image)
     entry.nativeResolutionExport = m_nativeResolutionExport;
 
     m_originalPixmap = newPixmap;
+    recognitionSourceChanged();
     // A merged pin's regions hold copies of the old pixels, background
     // included, and recomposing overlapping regions cannot reproduce a cut
     // of the composed image. Drop them, as crop does, so Arrange is gone
@@ -2343,29 +2349,54 @@ QPixmap PinWindow::buildUnorientedDisplaySource(const QPixmap& displayPixmap,
     return annotationSource;
 }
 
+RecognitionSession* PinWindow::recognition()
+{
+    if (m_recognition) return m_recognition;
+    m_recognition = new RecognitionSession(this, [this] {
+        return RecognitionSession::Key{m_originalPixmap.cacheKey(),
+            m_annotationLayer ? m_annotationLayer->revision() : 0,
+            m_originalPixmap.rect(), OCRSettingsManager::instance().languages(),
+            0, m_rotationAngle, m_flipHorizontal, m_flipVertical, sourceSampleRect()};
+    }, [this] { return exportPixmapForMerge(); },
+    [this](const QPixmap& image, const OCRCallback& done) {
+        if (auto* manager = ensureOCRManager()) {
+            manager->setRecognitionLanguages(OCRSettingsManager::instance().languages());
+            manager->recognizeText(image, done);
+        } else {
+            OCRResult error;
+            error.error = tr("OCR is unavailable");
+            done(error);
+        }
+    }, [this](const QPixmap& image, const QRDecodeCallback& done) {
+        if (!m_qrCodeManager) m_qrCodeManager = new QRCodeManager(this);
+        m_qrCodeManager->decode(image, done);
+    });
+    connect(m_recognition, &RecognitionSession::invalidated, this, [this] {
+        if (!m_ocrInProgress && !m_qrCodeInProgress) return;
+        m_ocrInProgress = m_qrCodeInProgress = false;
+        updateLoadingSpinnerState();
+        update();
+    });
+    return m_recognition;
+}
+
+void PinWindow::recognitionSourceChanged()
+{
+    if (!m_recognition) return;
+    m_recognition->invalidate();
+    if (m_toolbarVisible && !m_isLiveMode) m_recognition->schedule();
+}
+
 void PinWindow::performOCR()
 {
-    if (m_ocrInProgress) {
-        return;
-    }
-
-    OCRManager* ocrManager = ensureOCRManager();
-    if (!ocrManager) {
-        return;
-    }
-
+    if (m_ocrInProgress) return;
+    if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_ocrInProgress = true;
     updateLoadingSpinnerState();
     update();
-
-    QPointer<PinWindow> safeThis = this;
-    const QPixmap source = m_originalPixmap;
-    ocrManager->recognizeText(source,
-        [safeThis, source](const OCRResult& result) {
-            if (safeThis) {
-                safeThis->onOCRComplete(result, source);
-            }
-        });
+    recognition()->requestText([this](const OCRResult& result, const QPixmap& source) {
+        onOCRComplete(result, source);
+    });
 }
 
 void PinWindow::onOCRComplete(const OCRResult& result, const QPixmap& source)
@@ -2404,7 +2435,7 @@ void PinWindow::onOCRComplete(const OCRResult& result, const QPixmap& source)
 void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& source)
 {
     auto* vm = new OCRResultViewModel(this);
-    vm->setOCRResult(result);
+    vm->setOCRResult(result, recognition()->analysisFor(result));
     if (!source.isNull()) {
         QPointer<PinWindow> safeThis = this;
         vm->setVerticalRetrySource(source,
@@ -2438,40 +2469,24 @@ void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& sour
 
 void PinWindow::performQRCodeScan()
 {
-    if (m_qrCodeInProgress) {
-        return;
-    }
-
-    // Lazy-create QR Code manager on first use
-    if (!m_qrCodeManager) {
-        m_qrCodeManager = new QRCodeManager(this);
-    }
-
-    if (!m_qrCodeManager) {
-        return;
-    }
-
+    if (m_qrCodeInProgress) return;
+    if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_qrCodeInProgress = true;
     updateLoadingSpinnerState();
     update();
-
-    QPointer<PinWindow> safeThis = this;
-    m_qrCodeManager->decode(m_originalPixmap,
-        [safeThis](const QRDecodeResult& result) {
-            if (safeThis) {
-                safeThis->onQRCodeComplete(result.success, result.text, result.format, result.error);
-            }
-        });
+    recognition()->requestCode([this](const QRDecodeResult& result, const QPixmap& image) {
+        onQRCodeComplete(result.success, result.text, result.format, result.error, image);
+    });
 }
 
-void PinWindow::onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error)
+void PinWindow::onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error, const QPixmap& image)
 {
     m_qrCodeInProgress = false;
     updateLoadingSpinnerState();
 
     if (success && !text.isEmpty()) {
         auto* vm = new QRCodeResultViewModel(this);
-        vm->setResult(text, format, m_originalPixmap);
+        vm->setResult(text, format, image);
 
         auto* dlg = new SnapTray::QmlDialog(
             QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"),
@@ -2497,6 +2512,7 @@ void PinWindow::onQRCodeComplete(bool success, const QString& text, const QStrin
 
 void PinWindow::updateOcrLanguages(const QStringList& languages)
 {
+    recognitionSourceChanged();
     if (m_ocrManager) {
         m_ocrManager->setRecognitionLanguages(languages);
     }
@@ -4219,6 +4235,7 @@ void PinWindow::closeEvent(QCloseEvent* event)
     if (m_colorPickOverlay) {
         m_colorPickOverlay->cancel();
     }
+    if (m_recognition) m_recognition->invalidate();
     emit closed(this);
     event->accept();
 }
@@ -4331,6 +4348,7 @@ void PinWindow::initializeAnnotationComponents()
     connect(m_annotationLayer, &AnnotationLayer::changed,
         this, [this]() {
             // Track visible mosaic demand on edits, not on every frame.
+            recognitionSourceChanged();
             const bool hadMosaics = m_hasVisibleMosaicAnnotations;
             m_hasVisibleMosaicAnnotations = false;
             for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
@@ -4429,6 +4447,10 @@ void PinWindow::initializeAnnotationComponents()
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
+    recognition()->attach(vm, [this] {
+        return isVisible() && m_toolbarVisible && !m_isLiveMode && !isRegionLayoutMode() &&
+            (!m_textEditor || !m_textEditor->isEditing());
+    });
     connect(vm, &PinToolbarViewModel::toolSelected,
         this, &PinWindow::handleToolbarToolSelected);
     connect(vm, &PinToolbarViewModel::undoClicked,
@@ -4696,6 +4718,7 @@ void PinWindow::showToolbar()
     m_toolbar->show();
 
     m_toolbarVisible = m_toolbar->isVisible();
+    if (m_toolbarVisible) recognition()->schedule();
     syncHoverBar();
     if (!m_toolbarVisible) {
         return;
@@ -5442,6 +5465,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
     }
 
     m_originalPixmap = newPixmap;
+    recognitionSourceChanged();
     setContentLogicalSize(newLogicalSize);
     setSourceSampleRect(newSampleRect);
     // Region layout metadata describes the old pixel grid.
@@ -5694,6 +5718,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
 
     // Apply the cropped pixmap
     m_originalPixmap = cropped;
+    recognitionSourceChanged();
     m_originalPixmap.setDevicePixelRatio(dpr);
     setContentLogicalSize(croppedLogicalSize);
     setSourceSampleRect(exactPhysicalCropRect.translated(-clampedDeviceRect.topLeft()));
@@ -5902,6 +5927,7 @@ void PinWindow::undoCrop()
     // Restore previous state
     CropUndoEntry entry = m_cropUndoStack.takeLast();
     m_originalPixmap = entry.pixmap;
+    recognitionSourceChanged();
     setContentLogicalSize(entry.contentLogicalSize);
     setSourceSampleRect(entry.sourceSampleRect);
     m_rotationAngle = entry.rotationAngle;
@@ -5943,6 +5969,7 @@ void PinWindow::redoCrop()
 
     CropUndoEntry entry = m_cropRedoStack.takeLast();
     m_originalPixmap = entry.croppedPixmap;
+    recognitionSourceChanged();
     setContentLogicalSize(entry.croppedContentLogicalSize);
     setSourceSampleRect(entry.croppedSourceSampleRect);
     m_rotationAngle = entry.croppedRotationAngle;
@@ -7088,6 +7115,7 @@ void PinWindow::startLiveCapture()
     }
 
     m_isLiveMode = true;
+    recognitionSourceChanged();
     // Frames are about to replace the image under the crop tool.
     if (isImageEditToolActive()) {
         leaveCropTool();
@@ -7254,6 +7282,7 @@ void PinWindow::updateLiveFrame()
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
         m_originalPixmap = QPixmap::fromImage(frame);
+        recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());
         m_uneditedImageKey = m_originalPixmap.cacheKey();
         setContentLogicalSize(!m_sourceRegion.isEmpty()
@@ -7627,6 +7656,8 @@ void PinWindow::enterRegionLayoutMode()
         // Connect signals
         connect(m_regionLayoutManager, &RegionLayoutManager::layoutChanged,
                 this, QOverload<>::of(&QWidget::update));
+        connect(m_regionLayoutManager, &RegionLayoutManager::layoutChanged,
+                this, &PinWindow::recognitionSourceChanged);
         connect(m_regionLayoutManager, &RegionLayoutManager::canvasSizeChanged,
                  this, [this](const QSize& newSize) {
                     setFixedSize(regionLayoutViewportSize(newSize));
@@ -7695,6 +7726,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
 
         m_storedRegions = std::move(committedRegions);
         m_originalPixmap = newPixmap;
+        recognitionSourceChanged();
         setContentLogicalSize(logicalSizeFromPixmap(newPixmap));
         resetSourceSampleRect();
         m_displayPixmap = newPixmap;

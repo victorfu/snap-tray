@@ -43,6 +43,7 @@ class QScreen;
 class QPainter;
 class ICaptureEngine;
 class OCRManager;
+class RecognitionSession;
 struct OCRResult;
 class QRCodeManager;
 class PinWindowManager;
@@ -313,7 +314,8 @@ private:
 
     // QR Code methods
     void performQRCodeScan();
-    void onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error);
+    void onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error,
+                          const QPixmap& image = {});
 
     // Info methods
     void copyAllInfo();
@@ -643,6 +645,9 @@ private:
 
     // OCR members
     OCRManager* m_ocrManager;
+    RecognitionSession* m_recognition = nullptr;
+    RecognitionSession* recognition();
+    void recognitionSourceChanged();
     bool m_ocrInProgress;
     LoadingSpinnerRenderer* m_loadingSpinner;
 

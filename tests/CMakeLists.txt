@@ -307,6 +307,8 @@ set_tests_properties(Qml_UpdateDialogViewModel PROPERTIES TIMEOUT 60 LABELS "uni
 add_executable(Qml_OCRResultViewModel Qml/tst_OCRResultViewModel.cpp ../resources/resources.qrc)
 target_link_libraries(Qml_OCRResultViewModel PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME Qml_OCRResultViewModel COMMAND Qml_OCRResultViewModel)
+add_test(NAME Qml_OCRClipboardFormats COMMAND Qml_OCRResultViewModel -platform offscreen clipboardFormats)
+set_tests_properties(Qml_OCRClipboardFormats PROPERTIES TIMEOUT 30 LABELS "unit")
 set_tests_properties(Qml_OCRResultViewModel PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(Qml_PlacementHelpers Qml/tst_PlacementHelpers.cpp)
@@ -1370,6 +1372,11 @@ add_executable(ColorWidgets_ColorDialog ColorWidgets/tst_ColorDialog.cpp)
 target_link_libraries(ColorWidgets_ColorDialog PRIVATE snaptray_colorwidgets Qt6::Test)
 add_test(NAME ColorWidgets_ColorDialog COMMAND ColorWidgets_ColorDialog)
 set_tests_properties(ColorWidgets_ColorDialog PROPERTIES TIMEOUT 60 LABELS "unit")
+
+add_executable(Detection_RecognitionSession Detection/tst_RecognitionSession.cpp)
+target_link_libraries(Detection_RecognitionSession PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
+add_test(NAME Detection_RecognitionSession COMMAND Detection_RecognitionSession -platform offscreen)
+set_tests_properties(Detection_RecognitionSession PROPERTIES TIMEOUT 30 LABELS "unit")
 
 add_executable(Detection_TableDetector Detection/tst_TableDetector.cpp)
 target_link_libraries(Detection_TableDetector PRIVATE snaptray_algorithms Qt6::Test)

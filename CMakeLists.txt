@@ -921,6 +921,8 @@ add_library(snaptray_ui STATIC
 
     # Region selection
     src/RegionSelector.cpp
+    src/detection/RecognitionSession.cpp
+    include/detection/RecognitionSession.h
     src/region/BoundarySnapController.cpp
     src/region/SelectionStateManager.cpp
     src/region/MagnifierPanel.cpp

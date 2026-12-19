@@ -1751,6 +1751,10 @@ File size: %3</source>
 <context>
     <name>OCRResultDialog</name>
     <message>
+        <source>Copy format</source>
+        <translation>复制格式</translation>
+    </message>
+    <message>
         <source>OCR</source>
         <translation>OCR</translation>
     </message>
@@ -1820,6 +1824,34 @@ File size: %3</source>
 </context>
 <context>
     <name>OCRResultViewModel</name>
+    <message>
+        <source>Plain text</source>
+        <translation>纯文本</translation>
+    </message>
+    <message>
+        <source>Preserve layout</source>
+        <translation>保留排版</translation>
+    </message>
+    <message>
+        <source>Code with indentation</source>
+        <translation>代码（保留缩进）</translation>
+    </message>
+    <message>
+        <source>Excel (TSV)</source>
+        <translation>Excel（TSV）</translation>
+    </message>
+    <message>
+        <source>Markdown table</source>
+        <translation>Markdown 表格</translation>
+    </message>
+    <message>
+        <source>HTML text</source>
+        <translation>HTML 文本</translation>
+    </message>
+    <message>
+        <source>HTML table</source>
+        <translation>HTML 表格</translation>
+    </message>
     <message>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="38" />
         <source>%1 character</source>
@@ -2335,6 +2367,10 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>OCR is unavailable</source>
+        <translation>当前无法使用文字识别</translation>
+    </message>
     <message>
         <source>Cancel</source>
         <translation>取消</translation>
@@ -9345,6 +9381,55 @@ It may be in use by another application.</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>贴图失败</translation>
+    </message>
+</context>
+<context>
+    <name>RecognitionSession</name>
+    <message>
+        <source>Recognition timed out</source>
+        <translation>识别超时</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <translation>复制链接</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>打开 %1</translation>
+    </message>
+    <message>
+        <source>Copy email address</source>
+        <translation>复制电子邮件地址</translation>
+    </message>
+    <message>
+        <source>Copy table as TSV</source>
+        <translation>将表格复制为 TSV</translation>
+    </message>
+    <message>
+        <source>Copy QR content</source>
+        <translation>复制二维码内容</translation>
+    </message>
+    <message>
+        <source>Copy text</source>
+        <translation>复制文本</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已复制</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlFloatingToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>右键查看可用操作</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlWindowedToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>右键查看可用操作</translation>
     </message>
 </context>
 <context>
