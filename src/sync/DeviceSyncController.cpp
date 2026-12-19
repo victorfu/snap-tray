@@ -178,12 +178,6 @@ void DeviceSyncController::startService()
     }
     switch (m_service->lastStartError()) {
     case Sync::StartError::KeyUnavailable:
-        if (needsKeyMigration()) {
-            m_startErrorMessage = tr("Import your previous pairing with one-time Keychain access. Device keys will "
-                                     "be stored without encryption in a folder restricted to your account.");
-            emit startErrorChanged();
-            return;
-        }
         m_startErrorMessage = tr("SnapTray could not reach the system keychain that protects its device keys. "
                                  "Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or "
                                  "KWallet is running), then try again.");
@@ -204,24 +198,6 @@ void DeviceSyncController::startService()
     }
     showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
     emit startErrorChanged();
-}
-
-bool DeviceSyncController::needsKeyMigration() const
-{
-    return isEnabled() && !isRunning() && m_service
-        && m_service->lastStartError() == Sync::StartError::KeyUnavailable && legacyDeviceSyncVault().load;
-}
-
-void DeviceSyncController::importPairing()
-{
-    if (!needsKeyMigration()) {
-        return;
-    }
-    if (!Sync::SyncStore::migrateToOwnerOnly(Sync::SyncStore::defaultDirectory(), legacyDeviceSyncVault())) {
-        showToast(false, tr("Device Sync could not start"), m_startErrorMessage);
-        return;
-    }
-    startService();
 }
 
 bool DeviceSyncController::networkStartFailed() const
@@ -533,7 +509,7 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
         menu->clear();
         auto addSettings = [this, menu] {
             menu->addSeparator();
-            connect(menu->addAction(tr("Devices...")), &QAction::triggered,
+            connect(menu->addAction(tr("Device Sync Settings…")), &QAction::triggered,
                     this, &DeviceSyncController::settingsRequested);
         };
         if (!isRunning()) {
@@ -542,38 +518,43 @@ void DeviceSyncController::populateSendMenu(QMenu* menu, std::function<void(cons
             addSettings();
             return;
         }
-        QList<SendTarget> own;
+        // A name may contain a menu mnemonic or be shared by multiple computers.
+        const auto deviceLabel = [](QString name, const QString& fingerprint) {
+            return QStringLiteral("%1 · %2").arg(name.replace(QLatin1Char('&'), QStringLiteral("&&")), fingerprint);
+        };
+        QList<Sync::DeviceInfo> own;
         for (const Sync::DeviceInfo& device : m_service->devices()) {
             if (!device.isSelf && device.online) {
-                own.append({SendTarget::Kind::OwnDevice, QString::fromLatin1(device.deviceId.toHex()), device.name});
+                own.append(device);
             }
         }
         const QList<Sync::NearbyReceiver> nearby = m_service->nearbyReceivers();
 
-        menu->addSection(tr("My Devices"));
+        menu->addSection(tr("Paired Devices"));
         if (own.isEmpty()) {
             menu->addAction(m_service->hasOtherDevices() ? tr("No devices online") : tr("No paired devices"))
                 ->setEnabled(false);
         }
         if (own.size() > 1) {
-            QAction* all = menu->addAction(tr("All My Devices"));
+            QAction* all = menu->addAction(tr("Send to All My Online Devices"));
             all->setObjectName(QStringLiteral("deviceSyncSendAll"));
             connect(all, &QAction::triggered, menu, [onChosen] {
                 onChosen({SendTarget::Kind::AllOwnDevices, {}, {}});
             });
         }
-        for (const SendTarget& target : own) {
-            QAction* action = menu->addAction(target.name);
+        for (const auto& device : own) {
+            const SendTarget target{SendTarget::Kind::OwnDevice, QString::fromLatin1(device.deviceId.toHex()), device.name};
+            QAction* action = menu->addAction(deviceLabel(device.name, device.fingerprint));
             connect(action, &QAction::triggered, menu, [onChosen, target] { onChosen(target); });
         }
 
-        menu->addSection(tr("Nearby"));
+        menu->addSection(tr("Nearby Devices"));
         if (nearby.isEmpty()) {
-            menu->addAction(tr("No one nearby is receiving"))->setEnabled(false);
+            menu->addAction(tr("No nearby devices are accepting images"))->setEnabled(false);
         }
         for (const Sync::NearbyReceiver& receiver : nearby) {
             const SendTarget target{SendTarget::Kind::Nearby, receiver.id, receiver.name};
-            QAction* action = menu->addAction(QStringLiteral("%1 · %2").arg(receiver.name, receiver.fingerprint));
+            QAction* action = menu->addAction(deviceLabel(receiver.name, receiver.fingerprint));
             connect(action, &QAction::triggered, menu, [onChosen, target] { onChosen(target); });
         }
         addSettings();

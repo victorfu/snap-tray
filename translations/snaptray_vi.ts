@@ -2905,11 +2905,6 @@ Kích thước: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Ảnh đã thay đổi nên nền chưa được xóa</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Gửi tới</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8376,9 +8371,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <translation>Cắt dải</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Gửi tới thiết bị</translation>
+        <source>Send Image to Device</source>
+        <translation>Gửi ảnh đến thiết bị</translation>
     </message>
 </context>
 <context>
@@ -9038,10 +9034,6 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Nhập ghép nối…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Ghép nối thiết bị</translation>
     </message>
@@ -9312,10 +9304,6 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Để nhập ghép nối trước đây, cần truy cập Chuỗi khóa một lần. Khóa thiết bị sẽ được lưu không mã hóa trong thư mục chỉ tài khoản của bạn có thể truy cập.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Tự động tìm kiếm bị hạn chế. Kiểm tra quyền truy cập mạng cục bộ hoặc ghép nối bằng địa chỉ IP.</translation>
     </message>
@@ -9407,8 +9395,8 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Thiết bị của tôi</translation>
+        <source>Paired Devices</source>
+        <translation>Thiết bị đã ghép nối</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9424,18 +9412,18 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Tất cả thiết bị của tôi</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Gửi đến tất cả thiết bị của tôi đang trực tuyến</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Ở gần</translation>
+        <source>Nearby Devices</source>
+        <translation>Thiết bị ở gần</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Không có ai ở gần đang nhận</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Không có thiết bị nào ở gần đang nhận ảnh</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9610,14 +9598,9 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <translation>Đồng bộ thiết bị</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Bật Đồng bộ thiết bị...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Nhận từ người khác</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Nhận ảnh từ thiết bị ở gần</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9640,18 +9623,18 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Gửi bộ nhớ tạm tới Thiết bị của tôi</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Gửi ảnh trong bộ nhớ tạm đến các thiết bị trực tuyến của tôi</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Sao chép ảnh mới nhất từ Thiết bị của tôi</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Sao chép ảnh nhận gần nhất từ thiết bị của tôi</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Thiết bị...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Cài đặt đồng bộ thiết bị…</translation>
     </message>
     <message>
         <source>Picture not received</source>

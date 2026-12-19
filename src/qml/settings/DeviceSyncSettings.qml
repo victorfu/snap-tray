@@ -231,7 +231,7 @@ Flickable {
         // Turned on but not running: say why instead of showing an empty page.
         Note {
             objectName: "deviceSyncStartError"
-            color: root.sync?.needsKeyMigration ? SemanticTokens.textSecondary : SemanticTokens.statusError
+            color: SemanticTokens.statusError
             text: root.sync ? root.sync.startErrorMessage : ""
         }
 
@@ -246,12 +246,8 @@ Flickable {
         SettingsButton {
             objectName: "deviceSyncRetryButton"
             visible: root.sync !== null && root.sync.startErrorMessage.length > 0
-            text: root.sync?.needsKeyMigration ? qsTr("Import pairing…") : qsTr("Try Again")
-            primary: !!root.sync?.needsKeyMigration
-            onClicked: {
-                if (root.sync.needsKeyMigration) root.sync.importPairing()
-                else root.sync.retryStart()
-            }
+            text: qsTr("Try Again")
+            onClicked: root.sync.retryStart()
         }
 
         Rectangle {

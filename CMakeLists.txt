@@ -697,12 +697,8 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
-# Device Sync uses Security only to import legacy macOS pairings.
-# Linux uses Secret Service (libsecret) and Windows uses DPAPI (crypt32).
-if(APPLE)
-    target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_mac.cpp)
-    target_link_libraries(snaptray_platform PRIVATE "-framework Security")
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# Device Sync uses owner-only files on macOS and DPAPI on Windows.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     option(SNAPTRAY_USE_LIBSECRET
         "Keep Device Sync's file key in the Secret Service (GNOME Keyring, KWallet) via libsecret" ON)
     if(SNAPTRAY_USE_LIBSECRET)

@@ -2907,11 +2907,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>Слика је промењена, па позадина није уклоњена</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Пошаљи на</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8384,9 +8379,10 @@ It may be in use by another application.</source>
         <translation>Исеци траку</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Пошаљи на уређај</translation>
+        <source>Send Image to Device</source>
+        <translation>Пошаљи слику на уређај</translation>
     </message>
 </context>
 <context>
@@ -9046,10 +9042,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Увези упаривање…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Упари уређај</translation>
     </message>
@@ -9322,10 +9314,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>За увоз претходног упаривања потребан је једнократни приступ привеску кључева. Кључеви уређаја ће се чувати нешифровани у фасцикли доступној само вашем налогу.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Аутоматско откривање је ограничено. Проверите приступ локалној мрежи или упарите преко IP адресе.</translation>
     </message>
@@ -9417,8 +9405,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Моји уређаји</translation>
+        <source>Paired Devices</source>
+        <translation>Упарени уређаји</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9434,18 +9422,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Сви моји уређаји</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Пошаљи на све моје уређаје на мрежи</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>У близини</translation>
+        <source>Nearby Devices</source>
+        <translation>Оближњи уређаји</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Нико у близини не прима</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Ниједан оближњи уређај не прима слике</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9620,14 +9608,9 @@ It may be in use by another application.</source>
         <translation>Синхронизација уређаја</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Укључи синхронизацију уређаја...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Примање од других</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Примај слике са оближњих уређаја</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9654,18 +9637,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Пошаљи привремену меморију на Моје уређаје</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Пошаљи слику из оставе на моје уређаје на мрежи</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Копирај последњу слику са Мојих уређаја</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Копирај последњу слику примљену са мојих уређаја</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Уређаји...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Подешавања синхронизације уређаја…</translation>
     </message>
     <message>
         <source>Picture not received</source>

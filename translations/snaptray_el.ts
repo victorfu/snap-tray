@@ -2906,11 +2906,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>Η εικόνα άλλαξε, επομένως το φόντο δεν αφαιρέθηκε</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Αποστολή σε</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ It may be in use by another application.</source>
         <translation>Αποκοπή λωρίδας</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Αποστολή σε συσκευή</translation>
+        <source>Send Image to Device</source>
+        <translation>Αποστολή εικόνας σε συσκευή</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Εισαγωγή σύζευξης…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Σύζευξη συσκευής</translation>
     </message>
@@ -9317,10 +9309,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Για την εισαγωγή της προηγούμενης σύζευξης απαιτείται μία φορά πρόσβαση στην Κλειδοθήκη. Τα κλειδιά συσκευών θα αποθηκευτούν χωρίς κρυπτογράφηση σε φάκελο προσβάσιμο μόνο από τον λογαριασμό σας.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Περιορισμένος αυτόματος εντοπισμός. Ελέγξτε την πρόσβαση στο τοπικό δίκτυο ή κάντε σύζευξη με διεύθυνση IP.</translation>
     </message>
@@ -9412,8 +9400,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Οι συσκευές μου</translation>
+        <source>Paired Devices</source>
+        <translation>Συζευγμένες συσκευές</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Όλες οι συσκευές μου</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Αποστολή σε όλες τις συνδεδεμένες συσκευές μου</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Κοντά</translation>
+        <source>Nearby Devices</source>
+        <translation>Κοντινές συσκευές</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Κανείς κοντά δεν κάνει λήψη</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Δεν υπάρχουν κοντινές συσκευές που δέχονται εικόνες</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ It may be in use by another application.</source>
         <translation>Συγχρονισμός συσκευών</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Ενεργοποίηση συγχρονισμού συσκευών...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Λήψη από άλλους</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Λήψη εικόνων από κοντινές συσκευές</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Αποστολή προχείρου στις συσκευές μου</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Αποστολή εικόνας προχείρου στις συνδεδεμένες συσκευές μου</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Αντιγραφή τελευταίας εικόνας από τις συσκευές μου</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Αντιγραφή της τελευταίας εικόνας από τις συσκευές μου</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Συσκευές...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Ρυθμίσεις συγχρονισμού συσκευών…</translation>
     </message>
     <message>
         <source>Picture not received</source>

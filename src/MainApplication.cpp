@@ -1234,16 +1234,16 @@ void MainApplication::populateDeviceSyncMenu()
     m_deviceSyncMenu->clear();
 
     if (!sync.isRunning()) {
-        // Turned on but failed to start: say so rather than offer to turn it on.
-        QAction* open = m_deviceSyncMenu->addAction(sync.isEnabled()
-                                                        ? DeviceSyncController::tr("Device Sync could not start")
-                                                        : DeviceSyncController::tr("Turn On Device Sync..."));
+        if (sync.isEnabled()) {
+            m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync could not start"))->setEnabled(false);
+        }
+        QAction* open = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync Settings…"));
         connect(open, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
         return;
     }
 
     // Receive from others: Off or one of the preset durations.
-    QMenu* receiveMenu = m_deviceSyncMenu->addMenu(DeviceSyncController::tr("Receive from Others"));
+    QMenu* receiveMenu = m_deviceSyncMenu->addMenu(DeviceSyncController::tr("Receive Images from Nearby Devices"));
     auto* receiveGroup = new QActionGroup(receiveMenu);
     receiveGroup->setExclusive(true);
     const int remaining = sync.receiveSecondsRemaining();
@@ -1268,18 +1268,21 @@ void MainApplication::populateDeviceSyncMenu()
         status->setEnabled(false);
     }
 
-    QAction* sendClipboard = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Send Clipboard to My Devices"));
+    m_deviceSyncMenu->addSeparator();
+    QAction* sendClipboard = m_deviceSyncMenu->addAction(
+        DeviceSyncController::tr("Send Clipboard Image to My Online Devices"));
     sendClipboard->setEnabled(sync.hasOtherDevices());
     connect(sendClipboard, &QAction::triggered, this, [] {
         SnapTray::DeviceSyncController::instance().sendClipboardToOwnDevices();
     });
-    QAction* copyLatest = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Copy Last Picture from My Devices"));
+    QAction* copyLatest = m_deviceSyncMenu->addAction(
+        DeviceSyncController::tr("Copy Last Image Received from My Devices"));
     copyLatest->setEnabled(sync.hasLatestFromOwnDevice());
     connect(copyLatest, &QAction::triggered, this, [] {
         SnapTray::DeviceSyncController::instance().pasteLatestFromOwnDevice();
     });
     m_deviceSyncMenu->addSeparator();
-    QAction* settings = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Devices..."));
+    QAction* settings = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync Settings…"));
     connect(settings, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
 }
 

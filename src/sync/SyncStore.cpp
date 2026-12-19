@@ -40,20 +40,6 @@ SecretCodec SecretCodec::plain()
             [](const QByteArray& data) { return Unprotected{data, false, false}; }};
 }
 
-SecretCodec SecretCodec::ownerOnly()
-{
-    auto codec = plain();
-    codec.unprotect = [](const QByteArray& data) -> Unprotected {
-        if (data.startsWith(kVaultMagic)) {
-            // Only an explicit import can request the old key. In particular,
-            // starting at login must never prompt or reset the identity.
-            return {std::nullopt, true, false};
-        }
-        return {data, false, false};
-    };
-    return codec;
-}
-
 SecretCodec SecretCodec::vaulted(KeyVault vault)
 {
     // The file key is read from the vault once and then kept in memory, like
@@ -98,7 +84,7 @@ SecretCodec SecretCodec::vaulted(KeyVault vault)
     SecretCodec codec;
     codec.protect = [shared, loadKey](const QByteArray& data) -> QByteArray {
         KeyVault::Status status = loadKey(*shared);
-        if (status == KeyVault::Status::NotFound && shared->vault.store) {
+        if (status == KeyVault::Status::NotFound) {
             QByteArray fresh = Crypto::randomBytes(kKeySize);
             status = shared->vault.store(fresh);
             Crypto::wipe(fresh);
@@ -284,32 +270,6 @@ std::optional<QByteArray> SyncStore::readFile(const QString& name, bool secret, 
     m_lastReadUnprotected = plain.storedUnprotected;
     setStatus(StoreRead::Ok);
     return std::move(plain.data);
-}
-
-bool SyncStore::migrateToOwnerOnly(const QString& directory, KeyVault legacyVault)
-{
-    if (!legacyVault.load) {
-        return false;
-    }
-    SyncStore source(directory, SecretCodec::vaulted(std::move(legacyVault)));
-    SyncStore destination(directory, SecretCodec::ownerOnly());
-    // Read and authenticate both files before replacing either. A cancelled
-    // prompt or missing key must leave the original pairing intact. Each
-    // replacement is atomic and a mixed pair after interruption can be retried.
-    auto identity = source.readFile(kIdentityFile, true, nullptr);
-    if (!identity) {
-        return false;
-    }
-    StoreRead groupStatus;
-    auto group = source.readFile(kGroupFile, true, &groupStatus);
-    const bool ready = group || groupStatus == StoreRead::Missing;
-    const bool saved = ready && destination.writeFile(kIdentityFile, *identity, true)
-        && (!group || destination.writeFile(kGroupFile, *group, true));
-    Crypto::wipe(*identity);
-    if (group) {
-        Crypto::wipe(*group);
-    }
-    return saved;
 }
 
 bool SyncStore::setAside(const QString& name) const

@@ -1,6 +1,8 @@
 #include "platform/SecretProtection.h"
+#include "sync/SyncService.h"
 
 #include <QtTest>
+#include <QTemporaryDir>
 
 using namespace SnapTray;
 
@@ -12,7 +14,7 @@ class tst_PlatformSecretCodec : public QObject
 private slots:
     void roundTrip();
 #ifdef Q_OS_MACOS
-    void legacyPairingNeedsExplicitImport();
+    void encryptedFilesRequireNewPairing();
 #else
     void tamperedDataIsNotReadable();
 #endif
@@ -36,15 +38,48 @@ void tst_PlatformSecretCodec::roundTrip()
 }
 
 #ifdef Q_OS_MACOS
-void tst_PlatformSecretCodec::legacyPairingNeedsExplicitImport()
+void tst_PlatformSecretCodec::encryptedFilesRequireNewPairing()
 {
-    const auto codec = platformSecretCodec();
-    const auto result = codec.unprotect(QByteArrayLiteral("STV1legacy"));
-    QVERIFY(!result.data);
-    QVERIFY(result.keyUnavailable);
-    const auto legacy = legacyDeviceSyncVault();
-    QVERIFY(legacy.load);
-    QVERIFY(!legacy.store);
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    Sync::SyncServiceConfig config;
+    config.storeDirectory = directory.path();
+    config.tcpPort = 0;
+    config.discoveryPort = 0;
+    config.announcePorts = {};
+    config.subnetScan = false;
+
+    // Write the previous format with a throwaway key, never a system key.
+    const QByteArray key = Sync::Crypto::randomBytes(Sync::kKeySize);
+    Sync::KeyVault vault;
+    vault.load = [key](QByteArray* out) {
+        *out = key;
+        return Sync::KeyVault::Status::Ok;
+    };
+    config.codec = Sync::SecretCodec::vaulted(vault);
+    QByteArray previous;
+    {
+        Sync::SyncService old(config);
+        QVERIFY(old.start(QStringLiteral("Desk")));
+        previous = old.deviceId();
+    }
+    config.codec = platformSecretCodec();
+    QByteArray current;
+    {
+        Sync::SyncService service(config);
+        QSignalSpy reset(&service, &Sync::SyncService::storageReset);
+        QVERIFY(service.start(QStringLiteral("Desk")));
+        QCOMPARE(reset.size(), 1);
+        QVERIFY(!service.hasOtherDevices());
+        current = service.deviceId();
+        QVERIFY(!current.isEmpty());
+        QVERIFY(current != previous);
+    }
+    Sync::SyncService reopened(config);
+    QSignalSpy reset(&reopened, &Sync::SyncService::storageReset);
+    QVERIFY(reopened.start(QStringLiteral("Desk")));
+    QCOMPARE(reset.size(), 0);
+    QCOMPARE(reopened.deviceId(), current);
 }
 #else
 void tst_PlatformSecretCodec::tamperedDataIsNotReadable()

@@ -1432,7 +1432,8 @@ void PinWindow::createContextMenu()
     connect(exportAction, &QAction::triggered, this, &PinWindow::exportImage);
 
     // Filled and shown by refreshContextMenuState() while Device Sync is on.
-    m_sendToDeviceMenu = m_contextMenu->addMenu(tr("Send to"));
+    m_sendToDeviceMenu = m_contextMenu->addMenu(
+        QCoreApplication::translate("ToolRegistry", "Send Image to Device"));
     m_sendToDeviceMenu->menuAction()->setObjectName(QStringLiteral("pinMenuSendToDevice"));
     m_sendToDeviceMenu->menuAction()->setVisible(false);
 

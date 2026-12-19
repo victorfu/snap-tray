@@ -8,7 +8,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ### Changed
 
-- On macOS, Device Sync now keeps device keys in owner-only files without additional encryption. Existing encrypted pairings can be imported from Device Sync settings with one-time Keychain access. Starting SnapTray no longer requests Keychain access for Device Sync.
+- On macOS, Device Sync now keeps device keys in owner-only files without additional encryption. Device Sync never accesses Keychain. Pair previously encrypted devices again.
 
 ## [1.0.75] - 2026-12-18
 

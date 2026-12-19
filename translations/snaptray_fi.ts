@@ -2906,11 +2906,6 @@ Koko: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Kuva muuttui, joten taustaa ei poistettu</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Lähetä kohteeseen</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <translation>Leikkaa kaista</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Lähetä laitteeseen</translation>
+        <source>Send Image to Device</source>
+        <translation>Lähetä kuva laitteeseen</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Tuo laitepari…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Pariliitä laite</translation>
     </message>
@@ -9317,10 +9309,6 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Aiemman laiteparin tuonti edellyttää kertaluonteista pääsyä avainnippuun. Laitteiden avaimet tallennetaan salaamattomina kansioon, johon vain tililläsi on pääsy.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automaattista hakua on rajoitettu. Tarkista lähiverkon käyttöoikeus tai pariliitä IP-osoitteella.</translation>
     </message>
@@ -9412,8 +9400,8 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Omat laitteet</translation>
+        <source>Paired Devices</source>
+        <translation>Pariliitetyt laitteet</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Kaikki omat laitteet</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Lähetä kaikkiin verkossa oleviin laitteisiini</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Lähellä</translation>
+        <source>Nearby Devices</source>
+        <translation>Lähellä olevat laitteet</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Kukaan lähellä ei vastaanota</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Mikään lähellä oleva laite ei vastaanota kuvia</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <translation>Laitesynkronointi</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Ota laitesynkronointi käyttöön...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Vastaanota muilta</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Vastaanota kuvia lähellä olevista laitteista</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Lähetä leikepöytä omiin laitteisiin</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Lähetä leikepöydän kuva verkossa oleviin laitteisiini</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Kopioi viimeisin kuva omista laitteista</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopioi viimeisin laitteistani vastaanotettu kuva</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Laitteet...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Laitteiden synkronointiasetukset…</translation>
     </message>
     <message>
         <source>Picture not received</source>

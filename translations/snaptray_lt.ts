@@ -2907,11 +2907,6 @@ Dydis: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Vaizdas pasikeitė, todėl fonas nebuvo pašalintas</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Siųsti į</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8384,9 +8379,10 @@ Jį gali naudoti kita programa.</translation>
         <translation>Iškirpti juostą</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Siųsti į įrenginį</translation>
+        <source>Send Image to Device</source>
+        <translation>Siųsti vaizdą į įrenginį</translation>
     </message>
 </context>
 <context>
@@ -9046,10 +9042,6 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Importuoti susiejimą…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Susieti įrenginį</translation>
     </message>
@@ -9322,10 +9314,6 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Ankstesniam susiejimui importuoti reikia vienkartinės prieigos prie raktinės. Įrenginių raktai bus saugomi nešifruoti aplanke, pasiekiamame tik jūsų paskyrai.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatinis aptikimas ribotas. Patikrinkite prieigą prie vietinio tinklo arba susiekite pagal IP adresą.</translation>
     </message>
@@ -9417,8 +9405,8 @@ Jį gali naudoti kita programa.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Mano įrenginiai</translation>
+        <source>Paired Devices</source>
+        <translation>Susieti įrenginiai</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9434,18 +9422,18 @@ Jį gali naudoti kita programa.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Visi mano įrenginiai</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Siųsti į visus mano prisijungusius įrenginius</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Netoliese</translation>
+        <source>Nearby Devices</source>
+        <translation>Netoliese esantys įrenginiai</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Netoliese niekas negauna</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Netoliese nėra vaizdus priimančių įrenginių</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9620,14 +9608,9 @@ Jį gali naudoti kita programa.</translation>
         <translation>Įrenginių sinchronizavimas</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Įjungti įrenginių sinchronizavimą...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Gauti iš kitų</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Priimti vaizdus iš netoliese esančių įrenginių</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9654,18 +9637,18 @@ Jį gali naudoti kita programa.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Siųsti iškarpinę į Mano įrenginius</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Siųsti iškarpinės vaizdą į mano prisijungusius įrenginius</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Kopijuoti paskutinį paveikslėlį iš Mano įrenginių</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopijuoti paskutinį iš mano įrenginių gautą vaizdą</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Įrenginiai...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Įrenginių sinchronizavimo nuostatos…</translation>
     </message>
     <message>
         <source>Picture not received</source>

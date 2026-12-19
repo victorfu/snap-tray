@@ -8,10 +8,6 @@ namespace SnapTray {
 // Secret Service when built with libsecret.
 Sync::SecretCodec platformSecretCodec();
 
-// Only available for importing older macOS pairings. Obtaining the reader
-// does not access the Keychain. Calling its load function can prompt.
-Sync::KeyVault legacyDeviceSyncVault();
-
 #if defined(SNAPTRAY_HAVE_LIBSECRET)
 // The device-sync file key for this account, in the platform key vault.
 Sync::KeyVault::Status loadPlatformKey(const QString& account, QByteArray* key);

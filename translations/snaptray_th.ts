@@ -2768,11 +2768,6 @@ English is always included and cannot be removed.</source>
         <source>The image changed, so its background was not removed</source>
         <translation>รูปภาพมีการเปลี่ยนแปลง จึงไม่ได้ลบพื้นหลัง</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>ส่งไปที่</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8057,9 +8052,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ตัดแถบ</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>ส่งไปยังอุปกรณ์</translation>
+        <source>Send Image to Device</source>
+        <translation>ส่งภาพไปยังอุปกรณ์</translation>
     </message>
 </context>
 <context>
@@ -8735,10 +8731,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>นำเข้าการจับคู่…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>จับคู่อุปกรณ์</translation>
     </message>
@@ -9009,10 +9001,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>การนำเข้าการจับคู่เดิมต้องเข้าถึงพวงกุญแจหนึ่งครั้ง จากนั้นจะเก็บกุญแจอุปกรณ์โดยไม่เข้ารหัสในโฟลเดอร์ที่เฉพาะบัญชีของคุณเข้าถึงได้</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>การค้นหาอัตโนมัติถูกจำกัด ตรวจสอบสิทธิ์เครือข่ายภายในหรือจับคู่ด้วยที่อยู่ IP</translation>
     </message>
@@ -9104,8 +9092,8 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>อุปกรณ์ของฉัน</translation>
+        <source>Paired Devices</source>
+        <translation>อุปกรณ์ที่จับคู่แล้ว</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9121,18 +9109,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>อุปกรณ์ของฉันทั้งหมด</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>ส่งไปยังอุปกรณ์ของฉันทุกเครื่องที่ออนไลน์</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>ใกล้เคียง</translation>
+        <source>Nearby Devices</source>
+        <translation>อุปกรณ์ใกล้เคียง</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>ไม่มีใครใกล้ ๆ ที่กำลังรับภาพ</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>ไม่มีอุปกรณ์ใกล้เคียงที่เปิดรับภาพ</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9307,14 +9295,9 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ซิงค์อุปกรณ์</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>เปิดซิงค์อุปกรณ์...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>รับจากผู้อื่น</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>รับภาพจากอุปกรณ์ใกล้เคียง</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9337,18 +9320,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>ส่งคลิปบอร์ดไปยังอุปกรณ์ของฉัน</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>ส่งภาพในคลิปบอร์ดไปยังอุปกรณ์ของฉันที่ออนไลน์</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>คัดลอกภาพล่าสุดจากอุปกรณ์ของฉัน</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>คัดลอกภาพล่าสุดที่ได้รับจากอุปกรณ์ของฉัน</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>อุปกรณ์...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>การตั้งค่าซิงค์อุปกรณ์…</translation>
     </message>
     <message>
         <source>Picture not received</source>

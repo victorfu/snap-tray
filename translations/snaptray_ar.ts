@@ -2910,11 +2910,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>تغيّرت الصورة، لذا لم تتم إزالة خلفيتها</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>إرسال إلى</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8396,9 +8391,10 @@ It may be in use by another application.</source>
         <translation>قص شريط</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>إرسال إلى جهاز</translation>
+        <source>Send Image to Device</source>
+        <translation>إرسال الصورة إلى جهاز</translation>
     </message>
 </context>
 <context>
@@ -9058,10 +9054,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>استيراد الاقتران…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>إقران جهاز</translation>
     </message>
@@ -9337,10 +9329,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>يتطلب استيراد الاقتران السابق الوصول إلى سلسلة المفاتيح مرة واحدة. ستُحفظ مفاتيح الأجهزة دون تشفير في مجلد لا يستطيع الوصول إليه سوى حسابك.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>الاكتشاف التلقائي محدود. تحقق من الوصول إلى الشبكة المحلية أو استخدم عنوان IP للإقران.</translation>
     </message>
@@ -9432,8 +9420,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>أجهزتي</translation>
+        <source>Paired Devices</source>
+        <translation>الأجهزة المقترنة</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9449,18 +9437,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>كل أجهزتي</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>إرسال إلى كل أجهزتي المتصلة</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>بالقرب منك</translation>
+        <source>Nearby Devices</source>
+        <translation>الأجهزة القريبة</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>لا أحد بالقرب منك في وضع الاستلام</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>لا توجد أجهزة قريبة تقبل الصور</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9635,14 +9623,9 @@ It may be in use by another application.</source>
         <translation>مزامنة الأجهزة</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>تشغيل مزامنة الأجهزة...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>الاستلام من الآخرين</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>استقبال الصور من الأجهزة القريبة</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9675,18 +9658,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>إرسال الحافظة إلى أجهزتي</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>إرسال صورة الحافظة إلى أجهزتي المتصلة</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>نسخ آخر صورة من أجهزتي</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>نسخ آخر صورة استلمتها من أجهزتي</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>الأجهزة...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>إعدادات مزامنة الأجهزة…</translation>
     </message>
     <message>
         <source>Picture not received</source>

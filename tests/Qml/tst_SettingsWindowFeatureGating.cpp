@@ -357,7 +357,6 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
             property string deviceName: "Laptop"
             property string fingerprint: "ABCD"
             property var devices: [{name: deviceName, fingerprint: fingerprint, online: true, isSelf: true, id: "1"}]
-            property bool needsKeyMigration: false
             property bool networkStartFailed: false
             property string startErrorMessage: ""
             property string joiningCode: ""
@@ -374,8 +373,6 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
             property int connectAnswerTimeoutMs: 100
             property string submission: ""
             property int attempts: 0
-            property int imports: 0
-            function importPairing() { imports++ }
             function refresh() { discoveryAvailable = true }
             function startJoining() { joiningCode = "123 456" }
             function cancelJoining() { joiningCode = "" }
@@ -443,14 +440,6 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
     QCOMPARE(backend->property("attempts").toInt(), 2);
     QVERIFY(QMetaObject::invokeMethod(popup, "dismiss"));
     QVERIFY(!backend->property("adding").toBool());
-    backend->setProperty("running", false);
-    backend->setProperty("needsKeyMigration", true);
-    backend->setProperty("startErrorMessage", "Import required");
-    auto* importButton = page->findChild<QObject*>("deviceSyncRetryButton");
-    QVERIFY(importButton && importButton->property("visible").toBool());
-    QCOMPARE(backend->property("imports").toInt(), 0);
-    QVERIFY(QMetaObject::invokeMethod(importButton, "clicked"));
-    QCOMPARE(backend->property("imports").toInt(), 1);
     view.setSource(QUrl());
 }
 

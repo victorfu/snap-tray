@@ -46,7 +46,6 @@ class DeviceSyncController : public QObject
     // saying none answered: two handshake timeouts.
     Q_PROPERTY(int connectAnswerTimeoutMs READ connectAnswerTimeoutMs CONSTANT)
     // Why the service is not running although it is turned on; empty otherwise.
-    Q_PROPERTY(bool needsKeyMigration READ needsKeyMigration NOTIFY startErrorChanged)
     Q_PROPERTY(bool networkStartFailed READ networkStartFailed NOTIFY startErrorChanged)
     Q_PROPERTY(QString startErrorMessage READ startErrorMessage NOTIFY startErrorChanged)
     Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY discoveryAvailableChanged)
@@ -87,8 +86,6 @@ public:
     int receiveMinutes() const { return receiveSecondsRemaining() > 0 ? m_receiveMinutes : 0; }
     static QVariantList receiveMinuteChoices();
     static int connectAnswerTimeoutMs();
-    bool needsKeyMigration() const;
-    Q_INVOKABLE void importPairing();
     bool networkStartFailed() const;
     QString startErrorMessage() const { return isEnabled() && !isRunning() ? m_startErrorMessage : QString(); }
     bool isDiscoveryAvailable() const;

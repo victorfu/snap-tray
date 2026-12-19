@@ -2905,11 +2905,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>이미지가 변경되어 배경을 제거하지 않았습니다</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>보내기</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8376,9 +8371,10 @@ It may be in use by another application.</source>
         <translation>띠 잘라내기</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>기기로 보내기</translation>
+        <source>Send Image to Device</source>
+        <translation>기기로 이미지 보내기</translation>
     </message>
 </context>
 <context>
@@ -9038,10 +9034,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>페어링 가져오기…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>기기 페어링</translation>
     </message>
@@ -9312,10 +9304,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>이전 페어링을 가져오려면 키체인에 한 번 접근해야 합니다. 이후 기기 키는 내 계정만 접근할 수 있는 폴더에 암호화하지 않고 저장됩니다.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>자동 검색이 제한됩니다. 로컬 네트워크 권한을 확인하거나 IP 주소로 페어링하세요.</translation>
     </message>
@@ -9407,8 +9395,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>내 기기</translation>
+        <source>Paired Devices</source>
+        <translation>페어링된 기기</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9424,18 +9412,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>모든 내 기기</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>온라인 상태인 내 모든 기기로 보내기</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
+        <source>Nearby Devices</source>
         <translation>주변 기기</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>근처에 받는 중인 사람이 없음</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>주변에 이미지를 받을 수 있는 기기가 없습니다</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9610,14 +9598,9 @@ It may be in use by another application.</source>
         <translation>기기 동기화</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>기기 동기화 켜기...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>다른 사람에게서 받기</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>주변 기기에서 이미지 받기</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9640,18 +9623,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>클립보드를 내 기기로 보내기</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>클립보드 이미지를 온라인 상태인 내 모든 기기로 보내기</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>내 기기에서 받은 마지막 이미지 복사</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>내 기기에서 마지막으로 받은 이미지 복사</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>기기...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>기기 동기화 설정…</translation>
     </message>
     <message>
         <source>Picture not received</source>

@@ -2913,11 +2913,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>图片已更改，因此未移除背景</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>发送到</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8392,9 +8387,10 @@ It may be in use by another application.</source>
         <translation>移除条带</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>发送到设备</translation>
+        <source>Send Image to Device</source>
+        <translation>发送图片到设备</translation>
     </message>
 </context>
 <context>
@@ -9310,10 +9306,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>导入配对…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>配对设备</translation>
     </message>
@@ -9584,10 +9576,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>导入旧版配对时，SnapTray 需要读取一次钥匙串。之后设备密钥将以未加密的形式保存在仅限你的账户访问的文件夹中。</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>自动发现受限。请检查本地网络权限或使用 IP 地址配对。</translation>
     </message>
@@ -9679,8 +9667,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>我的设备</translation>
+        <source>Paired Devices</source>
+        <translation>已配对的设备</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9696,18 +9684,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>我的所有设备</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>发送到我的所有在线设备</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>附近</translation>
+        <source>Nearby Devices</source>
+        <translation>附近的设备</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>附近没有正在接收的人</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>附近没有开启图片接收的设备</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9882,14 +9870,9 @@ It may be in use by another application.</source>
         <translation>设备同步</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>开启设备同步...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>接收他人发送</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>接收附近设备发来的图片</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9912,18 +9895,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>将剪贴板发送到我的设备</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>将剪贴板图片发送到我的所有在线设备</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>从我的设备复制最新图片</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>复制上次从我的设备收到的图片</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>设备...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>设备同步设置…</translation>
     </message>
     <message>
         <source>Picture not received</source>

@@ -228,6 +228,7 @@ private slots:
     void cleanupTestCase();
 
     void trayMenu_groupsPinActions();
+    void deviceSyncMenu_opensSettingsWhenOff();
     void updateTrayMenuHotkeyText_updatesPasteAction();
     void updateTrayMenuHotkeyText_updatesFullScreenCaptureAction();
     void fullScreenCapture_usesTranslatedHotkeyAndTrayLabels();
@@ -308,6 +309,21 @@ void tst_MainApplicationTrayMenu::cleanup()
 void tst_MainApplicationTrayMenu::cleanupTestCase()
 {
     manager().shutdown();
+}
+
+void tst_MainApplicationTrayMenu::deviceSyncMenu_opensSettingsWhenOff()
+{
+    QTranslator translator;
+    QVERIFY(translator.load(translationFilePath()));
+    QVERIFY(QCoreApplication::installTranslator(&translator));
+    MainApplication application;
+    QMenu menu;
+    application.m_deviceSyncMenu = &menu;
+    application.populateDeviceSyncMenu();
+    QCOMPARE(menu.actions().size(), 1);
+    QCOMPARE(menu.actions().first()->text(), QStringLiteral("裝置同步設定…"));
+    QVERIFY(menu.actions().first()->isEnabled());
+    QCoreApplication::removeTranslator(&translator);
 }
 
 void tst_MainApplicationTrayMenu::trayMenu_groupsPinActions()

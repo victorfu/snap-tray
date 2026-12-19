@@ -2905,11 +2905,6 @@ Boyut: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Görüntü değişti, bu nedenle arka plan kaldırılmadı</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Şuraya Gönder</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8376,9 +8371,10 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <translation>Şerit kes</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Cihaza Gönder</translation>
+        <source>Send Image to Device</source>
+        <translation>Cihaza resim gönder</translation>
     </message>
 </context>
 <context>
@@ -9038,10 +9034,6 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Eşleştirmeyi içe aktar…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Cihaz eşleştir</translation>
     </message>
@@ -9312,10 +9304,6 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Önceki eşleştirme için Anahtar Zinciri’ne bir kez erişmek gerekir. Cihaz anahtarları yalnızca hesabınızın erişebildiği bir klasörde şifrelenmeden saklanır.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Otomatik keşif sınırlı. Yerel ağ erişimini kontrol edin veya IP adresiyle eşleştirin.</translation>
     </message>
@@ -9407,8 +9395,8 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Cihazlarım</translation>
+        <source>Paired Devices</source>
+        <translation>Eşleştirilmiş cihazlar</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9424,18 +9412,18 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Tüm Cihazlarım</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Çevrimiçi tüm cihazlarıma gönder</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Yakındakiler</translation>
+        <source>Nearby Devices</source>
+        <translation>Yakındaki cihazlar</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Yakında alım yapan kimse yok</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Yakında resim kabul eden cihaz yok</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9610,14 +9598,9 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <translation>Cihaz Eşitleme</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Cihaz Eşitlemeyi Aç...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Başkalarından Al</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Yakındaki cihazlardan resim al</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9640,18 +9623,18 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Panoyu Cihazlarıma Gönder</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Panodaki resmi çevrimiçi cihazlarıma gönder</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Cihazlarımdan Son Resmi Kopyala</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Cihazlarımdan son alınan resmi kopyala</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Cihazlar...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Cihaz eşzamanlama ayarları…</translation>
     </message>
     <message>
         <source>Picture not received</source>

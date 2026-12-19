@@ -2906,11 +2906,6 @@ Storlek: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Bilden har ändrats, så bakgrunden togs inte bort</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Skicka till</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ Den kan användas av ett annat program.</translation>
         <translation>Klipp ut remsa</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Skicka till enhet</translation>
+        <source>Send Image to Device</source>
+        <translation>Skicka bild till enhet</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ Den kan användas av ett annat program.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Importera parkoppling…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Parkoppla enhet</translation>
     </message>
@@ -9317,10 +9309,6 @@ Den kan användas av ett annat program.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>För att importera tidigare parkoppling behövs åtkomst till nyckelringen en gång. Enhetsnycklarna sparas okrypterade i en mapp som bara ditt konto har åtkomst till.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatisk identifiering är begränsad. Kontrollera åtkomst till det lokala nätverket eller parkoppla via IP-adress.</translation>
     </message>
@@ -9412,8 +9400,8 @@ Den kan användas av ett annat program.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Mina enheter</translation>
+        <source>Paired Devices</source>
+        <translation>Parkopplade enheter</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ Den kan användas av ett annat program.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Alla mina enheter</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Skicka till alla mina anslutna enheter</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>I närheten</translation>
+        <source>Nearby Devices</source>
+        <translation>Enheter i närheten</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Ingen i närheten tar emot</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Inga enheter i närheten tar emot bilder</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ Den kan användas av ett annat program.</translation>
         <translation>Enhetssynk</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Aktivera enhetssynk...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Ta emot från andra</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Ta emot bilder från enheter i närheten</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ Den kan användas av ett annat program.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Skicka urklipp till Mina enheter</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Skicka bilden i urklipp till mina anslutna enheter</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Kopiera senaste bilden från Mina enheter</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopiera den senaste bilden från mina enheter</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Enheter...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Inställningar för enhetssynkronisering…</translation>
     </message>
     <message>
         <source>Picture not received</source>

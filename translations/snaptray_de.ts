@@ -2906,11 +2906,6 @@ Größe: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Das Bild wurde geändert, daher wurde der Hintergrund nicht entfernt</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Senden an</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <translation>Streifen ausschneiden</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>An Gerät senden</translation>
+        <source>Send Image to Device</source>
+        <translation>Bild an Gerät senden</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Kopplung importieren…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Gerät koppeln</translation>
     </message>
@@ -9317,10 +9309,6 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Zum Import der bisherigen Kopplung ist einmaliger Zugriff auf den Schlüsselbund nötig. Geräteschlüssel werden danach unverschlüsselt in einem Ordner gespeichert, auf den nur dein Konto zugreifen kann.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatische Erkennung eingeschränkt. Lokalen Netzwerkzugriff prüfen oder per IP-Adresse koppeln.</translation>
     </message>
@@ -9412,8 +9400,8 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Meine Geräte</translation>
+        <source>Paired Devices</source>
+        <translation>Gekoppelte Geräte</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Alle meine Geräte</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>An alle meine Geräte senden, die online sind</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>In der Nähe</translation>
+        <source>Nearby Devices</source>
+        <translation>Geräte in der Nähe</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Niemand in der Nähe empfängt</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Kein Gerät in der Nähe nimmt Bilder an</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <translation>Gerätesynchronisierung</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Gerätesynchronisierung aktivieren...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Von anderen empfangen</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Bilder von Geräten in der Nähe empfangen</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Zwischenablage an meine Geräte senden</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Bild aus der Zwischenablage an meine Online-Geräte senden</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Letztes Bild von meinen Geräten kopieren</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Zuletzt von meinen Geräten empfangenes Bild kopieren</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Geräte...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Einstellungen zur Gerätesynchronisierung…</translation>
     </message>
     <message>
         <source>Picture not received</source>

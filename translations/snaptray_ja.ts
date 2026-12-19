@@ -2905,11 +2905,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>画像が変更されたため、背景は削除されませんでした</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>送信先</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8376,9 +8371,10 @@ It may be in use by another application.</source>
         <translation>帯を切り取り</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>デバイスに送信</translation>
+        <source>Send Image to Device</source>
+        <translation>デバイスに画像を送信</translation>
     </message>
 </context>
 <context>
@@ -9038,10 +9034,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>ペアリングを読み込む…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>デバイスをペアリング</translation>
     </message>
@@ -9312,10 +9304,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>以前のペアリングを読み込むため、キーチェーンに一度アクセスします。以降、デバイスの鍵はあなたのアカウントだけがアクセスできるフォルダに暗号化せずに保存されます。</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>自動検出が制限されています。ローカルネットワークへのアクセスを確認するか、IP アドレスでペアリングしてください。</translation>
     </message>
@@ -9407,8 +9395,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>マイデバイス</translation>
+        <source>Paired Devices</source>
+        <translation>ペアリング済みのデバイス</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9424,18 +9412,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>すべてのマイデバイス</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>オンラインの自分の全デバイスに送信</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
+        <source>Nearby Devices</source>
         <translation>近くのデバイス</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>近くに受信中の人はいません</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>近くに画像を受信できるデバイスがありません</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9610,14 +9598,9 @@ It may be in use by another application.</source>
         <translation>デバイス同期</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>デバイス同期をオンにする...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>ほかの人から受信</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>近くのデバイスから画像を受信</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9640,18 +9623,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>クリップボードをマイデバイスに送信</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>クリップボードの画像をオンラインの自分の全デバイスに送信</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>マイデバイスから最後の画像をコピー</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>自分のデバイスから最後に受信した画像をコピー</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>デバイス...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>デバイス同期の設定…</translation>
     </message>
     <message>
         <source>Picture not received</source>

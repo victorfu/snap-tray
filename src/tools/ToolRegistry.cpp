@@ -301,7 +301,7 @@ void ToolRegistry::registerTools() {
     registerTool({
         ToolId::SendToDevice,
         "send-to-device",
-        QCoreApplication::translate("ToolRegistry", "Send to Device"),
+        QCoreApplication::translate("ToolRegistry", "Send Image to Device"),
         "",
         ToolCategory::Action,
         false, false, false, false, false, false,

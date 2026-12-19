@@ -2906,11 +2906,6 @@ Taille : %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>L’image a changé, son arrière-plan n’a donc pas été supprimé</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Envoyer à</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ Il est peut-être utilisé par une autre application.</translation>
         <translation>Découper une bande</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Envoyer à un appareil</translation>
+        <source>Send Image to Device</source>
+        <translation>Envoyer l’image à un appareil</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ Il est peut-être utilisé par une autre application.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Importer le jumelage…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Jumeler un appareil</translation>
     </message>
@@ -9317,10 +9309,6 @@ Il est peut-être utilisé par une autre application.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>L’importation du jumelage précédent nécessite un accès unique au trousseau. Les clés des appareils seront ensuite conservées sans chiffrement dans un dossier réservé à votre compte.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Détection automatique limitée. Vérifiez l’accès au réseau local ou utilisez une adresse IP pour le jumelage.</translation>
     </message>
@@ -9412,8 +9400,8 @@ Il est peut-être utilisé par une autre application.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Mes appareils</translation>
+        <source>Paired Devices</source>
+        <translation>Appareils jumelés</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ Il est peut-être utilisé par une autre application.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Tous mes appareils</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Envoyer à tous mes appareils en ligne</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>À proximité</translation>
+        <source>Nearby Devices</source>
+        <translation>Appareils à proximité</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Personne à proximité n’est en réception</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Aucun appareil à proximité n’accepte d’images</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ Il est peut-être utilisé par une autre application.</translation>
         <translation>Synchronisation des appareils</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Activer la synchronisation des appareils...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Recevoir d’autres personnes</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Recevoir des images des appareils à proximité</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ Il est peut-être utilisé par une autre application.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Envoyer le presse-papiers à Mes appareils</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Envoyer l’image du presse-papiers à mes appareils en ligne</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Copier la dernière image de Mes appareils</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Copier la dernière image reçue de mes appareils</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Appareils...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Réglages de synchronisation des appareils…</translation>
     </message>
     <message>
         <source>Picture not received</source>

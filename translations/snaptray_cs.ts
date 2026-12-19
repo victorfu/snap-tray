@@ -2907,11 +2907,6 @@ Velikost: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>Obrázek se změnil, a proto pozadí nebylo odstraněno</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Odeslat do</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8384,9 +8379,10 @@ Může být používána jinou aplikací.</translation>
         <translation>Vyjmout pruh</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Odeslat do zařízení</translation>
+        <source>Send Image to Device</source>
+        <translation>Odeslat obrázek do zařízení</translation>
     </message>
 </context>
 <context>
@@ -9046,10 +9042,6 @@ Může být používána jinou aplikací.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Importovat párování…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Spárovat zařízení</translation>
     </message>
@@ -9322,10 +9314,6 @@ Může být používána jinou aplikací.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Import předchozího párování vyžaduje jednorázový přístup ke klíčence. Klíče zařízení budou uloženy nešifrovaně ve složce přístupné pouze vašemu účtu.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatické vyhledávání omezeno. Zkontrolujte přístup k místní síti nebo spárujte přes IP adresu.</translation>
     </message>
@@ -9417,8 +9405,8 @@ Může být používána jinou aplikací.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Moje zařízení</translation>
+        <source>Paired Devices</source>
+        <translation>Spárovaná zařízení</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9434,18 +9422,18 @@ Může být používána jinou aplikací.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Všechna moje zařízení</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Odeslat do všech mých online zařízení</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>V okolí</translation>
+        <source>Nearby Devices</source>
+        <translation>Zařízení v okolí</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Nikdo v okolí nepřijímá</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Žádné zařízení v okolí nepřijímá obrázky</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9620,14 +9608,9 @@ Může být používána jinou aplikací.</translation>
         <translation>Synchronizace zařízení</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Zapnout synchronizaci zařízení...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Přijímat od ostatních</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Přijímat obrázky ze zařízení v okolí</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9654,18 +9637,18 @@ Může být používána jinou aplikací.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Odeslat schránku do mých zařízení</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Odeslat obrázek ze schránky do mých online zařízení</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Kopírovat poslední obrázek z mých zařízení</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopírovat poslední obrázek přijatý z mých zařízení</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Zařízení...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Nastavení synchronizace zařízení…</translation>
     </message>
     <message>
         <source>Picture not received</source>

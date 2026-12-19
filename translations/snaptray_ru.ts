@@ -2907,11 +2907,6 @@ Size: %2</source>
         <source>The image changed, so its background was not removed</source>
         <translation>Изображение изменилось, поэтому фон не был удалён</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Отправить на</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8384,9 +8379,10 @@ It may be in use by another application.</source>
         <translation>Вырезать полосу</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Отправить на устройство</translation>
+        <source>Send Image to Device</source>
+        <translation>Отправить изображение на устройство</translation>
     </message>
 </context>
 <context>
@@ -9046,10 +9042,6 @@ It may be in use by another application.</source>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Импортировать сопряжение…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Связать устройство</translation>
     </message>
@@ -9322,10 +9314,6 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Для импорта прежнего сопряжения нужен однократный доступ к связке ключей. Ключи устройств будут храниться без шифрования в папке, доступной только вашей учётной записи.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Автопоиск ограничен. Проверьте доступ к локальной сети или свяжите устройства по IP-адресу.</translation>
     </message>
@@ -9417,8 +9405,8 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Мои устройства</translation>
+        <source>Paired Devices</source>
+        <translation>Связанные устройства</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9434,18 +9422,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Все мои устройства</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Отправить на все мои устройства в сети</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>Поблизости</translation>
+        <source>Nearby Devices</source>
+        <translation>Устройства поблизости</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Поблизости никто не принимает</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Поблизости нет устройств, принимающих изображения</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9620,14 +9608,9 @@ It may be in use by another application.</source>
         <translation>Синхронизация устройств</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Включить синхронизацию устройств...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Приём от других</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Принимать изображения с устройств поблизости</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9654,18 +9637,18 @@ It may be in use by another application.</source>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Отправить буфер обмена на Мои устройства</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Отправить изображение из буфера на мои устройства в сети</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Копировать последнее изображение с Моих устройств</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Скопировать последнее изображение с моих устройств</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Устройства...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Настройки синхронизации устройств…</translation>
     </message>
     <message>
         <source>Picture not received</source>

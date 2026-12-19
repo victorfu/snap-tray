@@ -48,11 +48,6 @@ Sync::SecretCodec platformSecretCodec()
     };
     return codec;
 }
-#elif defined(Q_OS_MACOS)
-Sync::SecretCodec platformSecretCodec()
-{
-    return Sync::SecretCodec::ownerOnly();
-}
 #elif defined(SNAPTRAY_HAVE_LIBSECRET)
 Sync::SecretCodec platformSecretCodec()
 {
@@ -66,15 +61,8 @@ Sync::SecretCodec platformSecretCodec()
 #else
 Sync::SecretCodec platformSecretCodec()
 {
-    // Built without libsecret: file permissions only.
+    // macOS and Linux builds without libsecret use owner-only files.
     return Sync::SecretCodec::plain();
-}
-#endif
-
-#ifndef Q_OS_MACOS
-Sync::KeyVault legacyDeviceSyncVault()
-{
-    return {};
 }
 #endif
 

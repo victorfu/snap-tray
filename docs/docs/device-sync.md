@@ -43,10 +43,10 @@ To remove a device, choose **⋯ → Remove** next to it. To leave the group, ex
 
 ## Send a screenshot
 
-- **Region Capture**: select a region, then choose the **Send to Device** button in the toolbar and pick a device.
-- **Pin Window**: use the **Send to Device** toolbar button, or right-click the pin and choose **Send to**.
+- **Region Capture**: select a region, then choose the **Send Image to Device** button in the toolbar and pick a device.
+- **Pin Window**: use the **Send Image to Device** toolbar button, or right-click the pin and choose **Send Image to Device**.
 - **Hotkey**: **Send to My Devices** sends the picture on your clipboard to all of your online devices. It has no default key; set one in **Settings → Hotkeys**.
-- **Tray menu**: **Device Sync → Send Clipboard to My Devices**.
+- **Tray menu**: **Device Sync → Send Clipboard Image to My Online Devices**.
 
 ## Receive from your own devices
 
@@ -54,14 +54,14 @@ A picture from your own device is added to the **Library**, and a card shows it 
 
 Turn on **Put pictures from my devices on the clipboard** to copy each one automatically. It is off by default.
 
-**Copy from My Devices** (hotkey or tray menu) puts the last picture from your devices on the clipboard again.
+The **Copy from My Devices** hotkey and **Copy Last Image Received from My Devices** in the tray menu copy the most recent image received from a paired device.
 
 ## Receive from others
 
 To let someone nearby send you a picture:
 
-1. Open the tray menu and choose **Device Sync → Receive from Others**, then 10, 20 or 30 minutes. You can also do this in Settings.
-2. The sender picks you under **Nearby** in their send menu.
+1. Open the tray menu and choose **Device Sync → Receive Images from Nearby Devices**, then 10, 20 or 30 minutes. You can also do this in Settings.
+2. The sender picks you under **Nearby Devices** in their send menu.
 3. You see who is sending, with a preview. Choose **Accept** or **Decline**.
 
 Accepted pictures are saved to **Settings → Device Sync → Save received pictures to**. They are never copied to your clipboard automatically; use **Copy** on the card.
@@ -82,6 +82,5 @@ Under **Settings → Device Sync → Advanced**, type the other device's IPv4 ad
 - Pairing uses the six-digit code with a password-authenticated key exchange, so the code is never sent over the network. Five wrong codes end the attempt.
 - Nothing leaves your local network. SnapTray uses no server or cloud service.
 - On Windows the device keys are protected with your Windows account (DPAPI).
-- On macOS, SnapTray stores device keys without additional encryption in a folder restricted to your account. Other programs running as you may be able to read them. New pairings and normal startup do not access Keychain.
-- If an older version encrypted your pairing, sync pauses. Choose **Settings → Device Sync → Import pairing…** to let SnapTray read the old Keychain item once. Cancelling leaves the pairing intact and sync paused. Import does not delete the old Keychain item.
+- On macOS, SnapTray stores device keys without additional encryption in a folder restricted to your account. Other programs running as you may be able to read them. Device Sync does not access Keychain. If an older version encrypted your pairing, pair your devices again.
 - On Linux, SnapTray uses the system keyring (GNOME Keyring or KWallet). If unavailable at first use, keys are saved unencrypted with owner-only permissions and encrypted when the keyring becomes available on a later start. If an existing encrypted pairing is locked, unlock the keyring and choose **Try Again**.

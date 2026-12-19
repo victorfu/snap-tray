@@ -2906,11 +2906,6 @@ Grootte: %2</translation>
         <source>The image changed, so its background was not removed</source>
         <translation>De afbeelding is gewijzigd, dus de achtergrond is niet verwijderd</translation>
     </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="1584" />
-        <source>Send to</source>
-        <translation>Versturen naar</translation>
-    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
@@ -8380,9 +8375,10 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <translation>Strook uitsnijden</translation>
     </message>
     <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
         <location filename="../src/tools/ToolRegistry.cpp" line="304" />
-        <source>Send to Device</source>
-        <translation>Naar apparaat versturen</translation>
+        <source>Send Image to Device</source>
+        <translation>Afbeelding naar apparaat sturen</translation>
     </message>
 </context>
 <context>
@@ -9042,10 +9038,6 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 <context>
     <name>DeviceSyncSettings</name>
     <message>
-        <source>Import pairing…</source>
-        <translation>Koppeling importeren…</translation>
-    </message>
-    <message>
         <source>Pair device</source>
         <translation>Apparaat koppelen</translation>
     </message>
@@ -9317,10 +9309,6 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
-        <source>Import your previous pairing with one-time Keychain access. Device keys will be stored without encryption in a folder restricted to your account.</source>
-        <translation>Voor het importeren van je vorige koppeling is eenmalig toegang tot de sleutelhanger nodig. Apparaatsleutels worden onversleuteld opgeslagen in een map die alleen voor jouw account toegankelijk is.</translation>
-    </message>
-    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatische detectie beperkt. Controleer lokale netwerktoegang of koppel via IP-adres.</translation>
     </message>
@@ -9412,8 +9400,8 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
-        <source>My Devices</source>
-        <translation>Mijn apparaten</translation>
+        <source>Paired Devices</source>
+        <translation>Gekoppelde apparaten</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
@@ -9429,18 +9417,18 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
-        <source>All My Devices</source>
-        <translation>Al mijn apparaten</translation>
+        <source>Send to All My Online Devices</source>
+        <translation>Naar al mijn online apparaten sturen</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
-        <source>Nearby</source>
-        <translation>In de buurt</translation>
+        <source>Nearby Devices</source>
+        <translation>Apparaten in de buurt</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
-        <source>No one nearby is receiving</source>
-        <translation>Niemand in de buurt is aan het ontvangen</translation>
+        <source>No nearby devices are accepting images</source>
+        <translation>Geen apparaten in de buurt accepteren afbeeldingen</translation>
     </message>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
@@ -9615,14 +9603,9 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <translation>Apparaatsynchronisatie</translation>
     </message>
     <message>
-        <location filename="../src/MainApplication.cpp" line="1229" />
-        <source>Turn On Device Sync...</source>
-        <translation>Apparaatsynchronisatie inschakelen...</translation>
-    </message>
-    <message>
         <location filename="../src/MainApplication.cpp" line="1235" />
-        <source>Receive from Others</source>
-        <translation>Ontvangen van anderen</translation>
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Afbeeldingen ontvangen van apparaten in de buurt</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1249" />
@@ -9647,18 +9630,18 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1260" />
-        <source>Send Clipboard to My Devices</source>
-        <translation>Klembord naar Mijn apparaten versturen</translation>
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Klembordafbeelding naar mijn online apparaten sturen</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1265" />
-        <source>Copy Last Picture from My Devices</source>
-        <translation>Laatste afbeelding van Mijn apparaten kopiëren</translation>
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Laatst ontvangen afbeelding van mijn apparaten kopiëren</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1271" />
-        <source>Devices...</source>
-        <translation>Apparaten...</translation>
+        <source>Device Sync Settings…</source>
+        <translation>Instellingen voor apparaatsynchronisatie…</translation>
     </message>
     <message>
         <source>Picture not received</source>
