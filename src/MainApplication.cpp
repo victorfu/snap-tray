@@ -928,7 +928,7 @@ void MainApplication::updateDelayedCaptureMenu()
     }
 }
 
-void MainApplication::onQuickPin()
+void MainApplication::startQuickCapture(SnapTray::HotkeyAction action)
 {
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     if (m_scrollCapture && m_scrollCapture->active()) return;
@@ -948,7 +948,11 @@ void MainApplication::onQuickPin()
 
     // Note: Don't close popup menus - allow capturing them (like Snipaste)
     // Modal dialogs (QMessageBox) are handled by CaptureManager
-    m_captureManager->startQuickPinCapture();
+    if (action == SnapTray::HotkeyAction::QuickOCR) {
+        m_captureManager->startQuickOCRCapture();
+    } else {
+        m_captureManager->startQuickPinCapture();
+    }
 }
 
 void MainApplication::onScreenCanvas()
@@ -1252,7 +1256,8 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
         onPasteFromClipboard();
         break;
     case HotkeyAction::QuickPin:
-        onQuickPin();
+    case HotkeyAction::QuickOCR:
+        startQuickCapture(action);
         break;
     case HotkeyAction::PinFromImage:
         onPinFromImage();

@@ -28,6 +28,8 @@
 #include "qml/PinToolOptionsViewModel.h"
 #include "platform/QtQuickBackendPolicy.h"
 #include "settings/AnnotationSettingsManager.h"
+#include "settings/OCRSettingsManager.h"
+#include "detection/OCRTypes.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotation/AnnotationSelectionController.h"
 #include "settings/RegionCaptureSettingsManager.h"

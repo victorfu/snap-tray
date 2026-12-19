@@ -79,3 +79,46 @@ warm (30 samples, max 239 ms). The warm p95 timestamp at the end of
 Profile QML creation on a Release desktop before moving this work into
 the first interactive frame. Physical presentation, multi-monitor transitions
 and sustained drag frame rates remain unverified.
+
+## Quick OCR on Windows
+
+Build the Release target `RegionSelector_StyleSync` and put Qt's bin directory
+on PATH. Use the offscreen platform to isolate the clipboard. The benchmark
+draws synthetic text, invokes native OCR and verifies the digits in the result.
+Run each size in a fresh process. The font directory must contain usable fonts.
+
+```powershell
+$env:QT_QPA_FONTDIR = "$env:WINDIR/Fonts"
+foreach ($size in 'small', '4K') {
+    $env:SNAPTRAY_PROFILE_QUICK_OCR = $size
+    $report = "release/quick-$size.txt"
+    release/tests/RegionSelector_QuickOCR.exe -platform offscreen profileQuickOCR -o "$report,txt" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Check $report" }
+    Get-Content $report | node scripts/capture-perf.mjs
+}
+Remove-Item Env:SNAPTRAY_PROFILE_QUICK_OCR
+Remove-Item Env:QT_QPA_FONTDIR
+```
+
+Windows 11, Qt 6.12.0, Release. Each sample starts at `performOCR` with a
+completed selection and ends at the Qt clipboard change signal. This includes
+the crop, creating the selector's OCR manager and asynchronous recognition.
+Every sample uses a new selector, so "warm" means the process and the system
+OCR engine are warm, not the manager. It excludes the hotkey, desktop grab,
+user input, toast and native clipboard overhead.
+
+| Source | First call (ms) | Warm n | p50 (ms) | p95 (ms) | Max (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 320 × 96 | 25.31 | 30 | 11.88 | 22.11 | 23.94 |
+| 3840 × 2160 | 455.32 | 30 | 438.17 | 922.16 | 993.56 |
+
+Both images contain the same single line. Text density, language packs and
+CPU load can change the results. For interactive diagnostics, set
+`SNAPTRAY_CAPTURE_PERF=1` in a Debug build as described at the top of this
+page. The stages `QuickOCR.revealed`, `QuickOCR.selectionFinished`,
+`QuickOCR.recognitionStarted`, `QuickOCR.copied` and `QuickOCR.editorShown`
+share one timer. It starts when CaptureManager puts the selector into Quick
+OCR mode, after the desktop snapshot. The values are cumulative timestamps,
+not durations, and every stage after `QuickOCR.revealed` includes the time
+you take to select, so do not compare their percentiles. The editor timestamp
+records the show request.

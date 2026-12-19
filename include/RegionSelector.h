@@ -93,6 +93,7 @@ class RegionSelector : public QWidget, public AnnotationHostAdapter
     friend class tst_RegionSelectorSubToolbar;
     friend class tst_RegionSelectorTransientUiCancelGuard;
     friend class TestRegionSelectorStyleSync;
+    friend class tst_RegionSelectorQuickOCR;
     friend class RegionSelectorTestAccess;
 
 public:
@@ -109,6 +110,9 @@ public:
 
     // 設置 Quick Pin 模式 (選擇區域後直接 pin，不顯示 toolbar)
     void setQuickPinMode(bool enabled);
+    // Quick OCR 模式 (放開後直接辨識文字，不顯示 toolbar)。單向開啟，
+    // 必須在首次顯示前呼叫：進入提示與效能計時都從這裡排程。
+    void setQuickOCRMode();
     void setPostCaptureActionsEnabled(bool enabled) { m_postCaptureActionsEnabled = enabled; }
     bool postCaptureActionsEnabled() const { return m_postCaptureActionsEnabled; }
     quint64 postCaptureSaveCopyRequest() const { return m_postCaptureSaveCopyRequest; }
@@ -434,6 +438,17 @@ private:
     // OCR state
     OCRManager *m_ocrManager;
     bool m_ocrInProgress;
+    using OCRCompletion = std::function<void(const OCRResult&)>;
+    // Test seam: when set, replaces OCRManager::recognizeText and no
+    // OCRManager is created.
+    std::function<void(const QPixmap&, const OCRCompletion&)> m_ocrRunnerOverride;
+    // Started by setQuickOCRMode(); feeds the CapturePerf QuickOCR stages.
+    QElapsedTimer m_quickOCRTimer;
+    void recordQuickOCRStage(const char* stage) const;
+    void finishQuickOCR(const QString& error = {});
+    // True once a gesture, a selection or closing makes the entry hint moot.
+    bool quickOCRHintSuppressed() const;
+    QString quickOCRHintText() const;
     bool m_exportInProgress = false;
     LoadingSpinnerRenderer *m_loadingSpinner = nullptr;
     SnapTray::QmlToast *m_selectionToast = nullptr;
@@ -620,6 +635,9 @@ private:
     // Quick Pin mode (select region and pin immediately, skip toolbar)
     bool m_quickPinMode = false;
     bool m_quickPinPressOnCompletedSelection = false;
+
+    // Quick OCR mode (recognize the selection on release, then close; no toolbar)
+    bool m_quickOCRMode = false;
 
     // Painting component
     RegionPainter* m_painter;

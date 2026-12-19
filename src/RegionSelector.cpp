@@ -70,6 +70,7 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include <QPainter>
 #include <QPainterPath>
 #include <QClipboard>
+#include <QAccessible>
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QScopedValueRollback>
@@ -104,6 +105,33 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace {
+
+// Quick OCR shows its entry hint only when no gesture starts within the delay.
+constexpr int kQuickOCRHintDelayMs = 350;
+constexpr int kQuickOCRHintDurationMs = 1600;
+// The hint sits in the upper part of the screen, clear of a centered selection.
+constexpr int kQuickOCRHintVerticalDivisor = 5;
+
+// Announces status only, never the recognized text. Results are assertive
+// because the selector closes right after and the focus change would
+// otherwise replace a polite announcement.
+void announceQuickOCRStatus(QObject* target, const QString& status, bool assertive = false)
+{
+    if (!QAccessible::isActive()) return;
+    QAccessibleAnnouncementEvent announcement(target, status);
+    if (assertive) {
+        announcement.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+    }
+    QAccessible::updateAccessibility(&announcement);
+}
+
+// Platform clipboards may rewrite line endings on the way in or out.
+bool sameTextIgnoringLineEndings(QString left, QString right)
+{
+    left.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    right.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    return left == right;
+}
 
 QRect rectFromGlobal(QWidget* widget, const QRect& globalRect)
 {
@@ -263,7 +291,7 @@ RegionSelector::RegionSelector(QWidget* parent)
                  (m_lastSelectionState == SelectionStateManager::State::None &&
                   (m_inputHandler->hasPendingFocusClick() ||
                    (m_inputState.hasDetectedWindow && m_inputState.highlightedWindowRect.isValid())))) &&
-                !m_quickPinMode &&
+                !m_quickPinMode && !m_quickOCRMode &&
                 !m_exportInProgress &&
                 m_captureChromeWindow;
             if (newState != SelectionStateManager::State::Complete) {
@@ -846,7 +874,7 @@ RegionSelector::RegionSelector(QWidget* parent)
         });
     connect(m_inputHandler, &RegionInputHandler::selectionFinished,
         this, [this]() {
-            if (m_detectedWindow
+            if (!m_quickOCRMode && m_detectedWindow
                 && m_inputState.hasDetectedWindow
                 && m_selectionManager->selectionRect()
                     == m_inputState.highlightedWindowRect.intersected(rect())) {
@@ -856,8 +884,9 @@ RegionSelector::RegionSelector(QWidget* parent)
             }
             m_selectionManager->finishSelection();
             CursorManager::instance().popCursorForWidget(this, CursorContext::Selection);
-            // Quick Pin mode: directly pin without showing toolbar
-            if (m_quickPinMode) {
+            if (m_quickOCRMode) {
+                performOCR();
+            } else if (m_quickPinMode) {
                 finishSelection();
             } else {
                 syncCompletedSelectionFloatingUi();
@@ -870,7 +899,8 @@ RegionSelector::RegionSelector(QWidget* parent)
             }
             m_selectionManager->setFromDetectedWindow(rect());
             CursorManager::instance().popCursorForWidget(this, CursorContext::Selection);
-            // Quick Pin mode: directly pin without showing toolbar
+            // RegionInputHandler also emits selectionFinished for this click.
+            if (m_quickOCRMode) return;
             if (m_quickPinMode) {
                 finishSelection();
             } else {
@@ -1430,7 +1460,7 @@ void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapt
         m_screenSwitchTimer->start();
     }
 
-    m_shortcutHintsVisible = !m_quickPinMode &&
+    m_shortcutHintsVisible = !m_quickPinMode && !m_quickOCRMode &&
         m_showShortcutHintsOnEntry &&
         RegionCaptureSettingsManager::instance().isShortcutHintsEnabled();
     m_shortcutHintsTemporarilyHiddenByHover = false;
@@ -1918,6 +1948,35 @@ void RegionSelector::setQuickPinMode(bool enabled)
     }
 }
 
+void RegionSelector::setQuickOCRMode()
+{
+    m_quickOCRMode = true;
+    hideShortcutHints();
+    if (snaptray::region::CapturePerfRecorder::enabled()) m_quickOCRTimer.start();
+}
+
+bool RegionSelector::quickOCRHintSuppressed() const
+{
+    return m_isClosing || m_selectionManager->hasActiveSelection()
+        || m_inputHandler->hasPendingWindowClick()
+        || QGuiApplication::mouseButtons() != Qt::NoButton;
+}
+
+QString RegionSelector::quickOCRHintText() const
+{
+    return OCRSettingsManager::instance().behavior() == OCRBehavior::ShowEditor
+        ? tr("Select text to edit · Esc to cancel")
+        : tr("Select text to copy · Esc to cancel");
+}
+
+void RegionSelector::recordQuickOCRStage(const char* stage) const
+{
+    if (m_quickOCRTimer.isValid()) {
+        snaptray::region::CapturePerfRecorder::recordValue(stage,
+            QStringLiteral("elapsedMs=%1").arg(m_quickOCRTimer.nsecsElapsed() / 1'000'000.0, 0, 'f', 3));
+    }
+}
+
 void RegionSelector::setShowShortcutHintsOnEntry(bool enabled)
 {
     m_showShortcutHintsOnEntry = enabled;
@@ -1939,7 +1998,7 @@ bool RegionSelector::canDelayCapture() const
 {
     // Replacing the frame must never discard edits or a scripted result.
     return isVisible() && !m_isClosing && isSelectionComplete() && m_currentScreen
-        && m_postCaptureActionsEnabled && !m_historyReplayActive && !m_quickPinMode
+        && m_postCaptureActionsEnabled && !m_historyReplayActive && !m_quickPinMode && !m_quickOCRMode
         && !m_exportInProgress && !m_ocrInProgress && !m_qrCodeInProgress
         && !m_textEditor->isEditing() && m_annotationLayer->isEmpty()
         && !m_annotationLayer->canUndo() && !m_annotationLayer->canRedo();
@@ -1957,7 +2016,7 @@ void RegionSelector::setWindowDetector(WindowDetector* detector)
 
 void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
 {
-    if (m_exportInProgress || m_isClosing) {
+    if (m_exportInProgress || m_isClosing || (m_quickOCRMode && m_selectionManager->isComplete())) {
         return;
     }
 
@@ -2474,6 +2533,20 @@ void RegionSelector::commitInitialReveal()
     startInitialCursorBootstrapSync();
     QTimer::singleShot(0, this, &RegionSelector::syncFloatingUiCursor);
     scheduleInitialRevealRefinement();
+    if (m_quickOCRMode) {
+        recordQuickOCRStage("QuickOCR.revealed");
+        // Let immediate gestures skip the hint and its QML creation entirely.
+        // A press over a detected window starts no selection until it is
+        // released or dragged, so a pressed button counts as a gesture too.
+        QTimer::singleShot(kQuickOCRHintDelayMs, this, [this] {
+            if (!isVisible() || quickOCRHintSuppressed()) return;
+            const QString hint = quickOCRHintText();
+            announceQuickOCRStatus(this, hint);
+            m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Info, hint,
+                QRect(width() / 2, height() / kQuickOCRHintVerticalDivisor, 1, 1),
+                kQuickOCRHintDurationMs);
+        });
+    }
 }
 
 void RegionSelector::scheduleInitialRevealRefinement()
@@ -2816,7 +2889,7 @@ void RegionSelector::syncDetachedSelectionUiDuringPaint(const QRect& dimensionIn
     const bool shouldShowSelectionUi =
         m_initialRevealState == InitialRevealState::Revealed &&
         hasSelectableCapture &&
-        !m_quickPinMode &&
+        !m_quickPinMode && !m_quickOCRMode &&
         !m_exportInProgress;
 
     if (shouldShowSelectionUi && !suppressSelectionFloatingUi) {
@@ -3346,8 +3419,11 @@ void RegionSelector::positionRegionControlPanel()
         return;
     }
 
+    // Quick OCR keeps the selector open while it recognizes or shows the
+    // editor; the radius and aspect controls have nothing to act on there.
     bool shouldShow = m_selectionManager &&
                       m_selectionManager->hasSelection() &&
+                      !m_quickOCRMode &&
                       !m_exportInProgress &&
                       !completedSelectionDragUiSuppressed() &&
                       !m_selectionCompletionHandoffPending;
@@ -4323,6 +4399,10 @@ void RegionSelector::finishSelection()
 
 void RegionSelector::mousePressEvent(QMouseEvent* event)
 {
+    if (m_quickOCRMode && m_selectionManager->isComplete()) {
+        event->accept();
+        return;
+    }
     if (m_exportInProgress) {
         event->ignore();
         return;
@@ -4409,7 +4489,7 @@ void RegionSelector::mouseReleaseEvent(QMouseEvent* event)
     const bool releasedOverFloatingUi =
         isGlobalPosOverFloatingUi(event->globalPosition().toPoint());
     if (event->button() == Qt::LeftButton && !releasedOverFloatingUi &&
-        !m_quickPinMode &&
+        !m_quickPinMode && !m_quickOCRMode &&
         !m_selectionManager->isComplete() && m_qmlToolbar) {
         m_qmlToolbar->beginSelectionTiming();
     }
@@ -4437,6 +4517,7 @@ void RegionSelector::mouseReleaseEvent(QMouseEvent* event)
 
 void RegionSelector::mouseDoubleClickEvent(QMouseEvent* event)
 {
+    if (m_quickOCRMode) return;
     if (m_exportInProgress) {
         event->ignore();
         return;
@@ -4527,6 +4608,13 @@ void RegionSelector::keyReleaseEvent(QKeyEvent* event)
 
 void RegionSelector::keyPressEvent(QKeyEvent* event)
 {
+    // Quick OCR has one outcome, so the capture shortcuts (Enter, Ctrl+C,
+    // arrows...) must not copy an image or pin over it. Escape still cancels
+    // and F6 still cycles the detection target on Windows.
+    if (m_quickOCRMode && event->key() != Qt::Key_Escape && event->key() != Qt::Key_F6) {
+        event->accept();
+        return;
+    }
     if (event->key() == Qt::Key_Alt && m_annotationLayer && m_annotationLayer->snapController().active()) {
         m_annotationLayer->snapController().setSuspended(true);
         if (!requestLocalizedAnnotationInteractionUpdate()) update();
@@ -4987,12 +5075,26 @@ void RegionSelector::onTextEditingFinished(const QString& text, const QPoint& po
 
 void RegionSelector::performOCR()
 {
-    OCRManager* ocrMgr = ensureOCRManager();
-    if (!ocrMgr || m_exportInProgress || m_ocrInProgress ||
-        !m_selectionManager->isComplete()) {
+    if (m_isClosing || m_exportInProgress || m_ocrInProgress) {
+        return;
+    }
+    if (!m_selectionManager->isComplete()) {
+        // Quick OCR has no toolbar to fall back to: a release that produced
+        // no selection (the screen went away) must not leave the overlay idle.
+        if (m_quickOCRMode) finishQuickOCR(tr("Failed to process selected region"));
         return;
     }
 
+    recordQuickOCRStage("QuickOCR.selectionFinished");
+    OCRManager* ocrMgr = m_ocrRunnerOverride ? nullptr : ensureOCRManager();
+    if (!ocrMgr && !m_ocrRunnerOverride) {
+        if (m_quickOCRMode) {
+            finishQuickOCR(tr("OCR is unavailable"));
+        } else {
+            qWarning() << "RegionSelector: OCR requested but no OCR engine is available";
+        }
+        return;
+    }
     m_ocrInProgress = true;
     ensureLoadingSpinner()->start();
     update();
@@ -5003,6 +5105,10 @@ void RegionSelector::performOCR()
         if (m_loadingSpinner) {
             m_loadingSpinner->stop();
         }
+        if (m_quickOCRMode) {
+            finishQuickOCR(tr("Failed to process selected region"));
+            return;
+        }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
             tr("Failed to process selected region"), m_selectionManager->selectionRect());
         update();
@@ -5010,12 +5116,30 @@ void RegionSelector::performOCR()
     }
 
     QPointer<RegionSelector> safeThis = this;
-    ocrMgr->recognizeText(selectedRegion,
-        [safeThis, selectedRegion](const OCRResult& result) {
-            if (safeThis) {
-                safeThis->onOCRComplete(result, selectedRegion);
-            }
-        });
+    const auto done = [safeThis, selectedRegion](const OCRResult& result) {
+        if (safeThis && !safeThis->m_isClosing && safeThis->m_ocrInProgress) {
+            safeThis->onOCRComplete(result, selectedRegion);
+        }
+    };
+    recordQuickOCRStage("QuickOCR.recognitionStarted");
+    if (m_ocrRunnerOverride) m_ocrRunnerOverride(selectedRegion, done);
+    else ocrMgr->recognizeText(selectedRegion, done);
+}
+
+void RegionSelector::finishQuickOCR(const QString& error)
+{
+    if (m_isClosing) return;
+    if (!error.isEmpty()) {
+        // The toast is gone in seconds and the selector with it; keep a trace.
+        if (error != tr("No text found")) {
+            qWarning() << "RegionSelector: Quick OCR failed:" << error;
+        }
+        announceQuickOCRStatus(this, error, true);
+    }
+    close();
+    if (!error.isEmpty()) {
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, tr("OCR"), error);
+    }
 }
 
 void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& source)
@@ -5033,19 +5157,47 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
         return;
     }
 
-    if (result.success && !result.text.isEmpty()) {
+    if (result.success && !result.text.isEmpty() && (!m_quickOCRMode || !result.text.trimmed().isEmpty())) {
         if (showEditor) {
             showOCRResultDialog(result, source);
             return;  // Dialog will handle the rest
         }
 
-        QGuiApplication::clipboard()->setText(result.text);
+        QClipboard* clipboard = QGuiApplication::clipboard();
+        clipboard->setText(result.text);
+        // setText reports nothing; another process can hold the clipboard.
+        if (!sameTextIgnoringLineEndings(clipboard->text(), result.text)) {
+            const QString copyError = tr("Failed to copy text to clipboard");
+            if (m_quickOCRMode) {
+                finishQuickOCR(copyError);
+                return;
+            }
+            qWarning() << "RegionSelector: OCR text did not reach the clipboard";
+            m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
+                copyError, m_selectionManager->selectionRect());
+            update();
+            return;
+        }
+        if (m_quickOCRMode) {
+            recordQuickOCRStage("QuickOCR.copied");
+            const QString feedback = tr("Copied %1 characters").arg(result.text.length());
+            announceQuickOCRStatus(this, feedback, true);
+            finishQuickOCR();
+            SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success,
+                tr("OCR"), feedback);
+            return;
+        }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Success,
             tr("Copied %1 characters").arg(result.text.length()),
             m_selectionManager->selectionRect());
     }
     else {
-        QString msg = result.error.isEmpty() ? tr("No text found") : result.error;
+        const QString msg = result.error.isEmpty() || result.error == ocrNoTextDetectedError()
+            ? tr("No text found") : result.error;
+        if (m_quickOCRMode) {
+            finishQuickOCR(msg);
+            return;
+        }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
             msg, m_selectionManager->selectionRect());
     }
@@ -5087,10 +5239,21 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
 
     connect(vm, &OCRResultViewModel::dialogClosed, this, [this, dialog]() {
         dialog->close();
-        restoreAfterDialogCancelled();
+        if (!m_quickOCRMode) restoreAfterDialogCancelled();
     });
 
+    if (m_quickOCRMode) {
+        // The editor is the only output here: a dialog that cannot load must
+        // not look like the user closing it.
+        if (!dialog->prepare()) {
+            dialog->deleteLater();
+            finishQuickOCR(tr("Failed to open OCR editor"));
+            return;
+        }
+        connect(dialog, &SnapTray::QmlDialog::closed, this, [this] { finishQuickOCR(); });
+    }
     dialog->showCenteredOnScreen(m_currentScreen.data());
+    recordQuickOCRStage("QuickOCR.editorShown");
 }
 
 void RegionSelector::performQRCodeScan()
