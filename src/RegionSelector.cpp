@@ -106,11 +106,31 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 
 namespace {
 
-void announceQuickOCRStatus(QObject* target, const QString& status)
+// Quick OCR shows its entry hint only when no gesture starts within the delay.
+constexpr int kQuickOCRHintDelayMs = 350;
+constexpr int kQuickOCRHintDurationMs = 1600;
+// The hint sits in the upper part of the screen, clear of a centered selection.
+constexpr int kQuickOCRHintVerticalDivisor = 5;
+
+// Announces status only, never the recognized text. Results are assertive
+// because the selector closes right after and the focus change would
+// otherwise replace a polite announcement.
+void announceQuickOCRStatus(QObject* target, const QString& status, bool assertive = false)
 {
     if (!QAccessible::isActive()) return;
     QAccessibleAnnouncementEvent announcement(target, status);
+    if (assertive) {
+        announcement.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+    }
     QAccessible::updateAccessibility(&announcement);
+}
+
+// Platform clipboards may rewrite line endings on the way in or out.
+bool sameTextIgnoringLineEndings(QString left, QString right)
+{
+    left.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    right.replace(QStringLiteral("\r\n"), QStringLiteral("\n"));
+    return left == right;
 }
 
 QRect rectFromGlobal(QWidget* widget, const QRect& globalRect)
@@ -1935,6 +1955,20 @@ void RegionSelector::setQuickOCRMode()
     if (snaptray::region::CapturePerfRecorder::enabled()) m_quickOCRTimer.start();
 }
 
+bool RegionSelector::quickOCRHintSuppressed() const
+{
+    return m_isClosing || m_selectionManager->hasActiveSelection()
+        || m_inputHandler->hasPendingWindowClick()
+        || QGuiApplication::mouseButtons() != Qt::NoButton;
+}
+
+QString RegionSelector::quickOCRHintText() const
+{
+    return OCRSettingsManager::instance().behavior() == OCRBehavior::ShowEditor
+        ? tr("Select text to edit · Esc to cancel")
+        : tr("Select text to copy · Esc to cancel");
+}
+
 void RegionSelector::recordQuickOCRStage(const char* stage) const
 {
     if (m_quickOCRTimer.isValid()) {
@@ -2501,17 +2535,16 @@ void RegionSelector::commitInitialReveal()
     scheduleInitialRevealRefinement();
     if (m_quickOCRMode) {
         recordQuickOCRStage("QuickOCR.revealed");
-        // Let immediate drags skip the hint and its QML creation entirely.
-        constexpr int kHintDelayMs = 350;
-        QTimer::singleShot(kHintDelayMs, this, [this] {
-            if (m_isClosing || !isVisible() || m_selectionManager->hasActiveSelection()) return;
-            constexpr int kHintDurationMs = 1600;
-            const QString hint = OCRSettingsManager::instance().behavior() == OCRBehavior::ShowEditor
-                ? tr("Select text to edit · Esc to cancel")
-                : tr("Select text to copy · Esc to cancel");
+        // Let immediate gestures skip the hint and its QML creation entirely.
+        // A press over a detected window starts no selection until it is
+        // released or dragged, so a pressed button counts as a gesture too.
+        QTimer::singleShot(kQuickOCRHintDelayMs, this, [this] {
+            if (!isVisible() || quickOCRHintSuppressed()) return;
+            const QString hint = quickOCRHintText();
             announceQuickOCRStatus(this, hint);
             m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Info, hint,
-                QRect(width() / 2, height() / 5, 1, 1), kHintDurationMs);
+                QRect(width() / 2, height() / kQuickOCRHintVerticalDivisor, 1, 1),
+                kQuickOCRHintDurationMs);
         });
     }
 }
@@ -3371,8 +3404,11 @@ void RegionSelector::positionRegionControlPanel()
         return;
     }
 
+    // Quick OCR keeps the selector open while it recognizes or shows the
+    // editor; the radius and aspect controls have nothing to act on there.
     bool shouldShow = m_selectionManager &&
                       m_selectionManager->hasSelection() &&
+                      !m_quickOCRMode &&
                       !m_exportInProgress &&
                       !completedSelectionDragUiSuppressed() &&
                       !m_selectionCompletionHandoffPending;
@@ -4557,6 +4593,9 @@ void RegionSelector::keyReleaseEvent(QKeyEvent* event)
 
 void RegionSelector::keyPressEvent(QKeyEvent* event)
 {
+    // Quick OCR has one outcome, so the capture shortcuts (Enter, Ctrl+C,
+    // arrows...) must not copy an image or pin over it. Escape still cancels
+    // and F6 still cycles the detection target on Windows.
     if (m_quickOCRMode && event->key() != Qt::Key_Escape && event->key() != Qt::Key_F6) {
         event->accept();
         return;
@@ -5021,15 +5060,24 @@ void RegionSelector::onTextEditingFinished(const QString& text, const QPoint& po
 
 void RegionSelector::performOCR()
 {
-    if (m_isClosing || m_exportInProgress || m_ocrInProgress ||
-        !m_selectionManager->isComplete()) {
+    if (m_isClosing || m_exportInProgress || m_ocrInProgress) {
+        return;
+    }
+    if (!m_selectionManager->isComplete()) {
+        // Quick OCR has no toolbar to fall back to: a release that produced
+        // no selection (the screen went away) must not leave the overlay idle.
+        if (m_quickOCRMode) finishQuickOCR(tr("Failed to process selected region"));
         return;
     }
 
     recordQuickOCRStage("QuickOCR.selectionFinished");
     OCRManager* ocrMgr = m_ocrRunnerOverride ? nullptr : ensureOCRManager();
     if (!ocrMgr && !m_ocrRunnerOverride) {
-        if (m_quickOCRMode) finishQuickOCR(tr("OCR is unavailable"));
+        if (m_quickOCRMode) {
+            finishQuickOCR(tr("OCR is unavailable"));
+        } else {
+            qWarning() << "RegionSelector: OCR requested but no OCR engine is available";
+        }
         return;
     }
     m_ocrInProgress = true;
@@ -5066,7 +5114,13 @@ void RegionSelector::performOCR()
 void RegionSelector::finishQuickOCR(const QString& error)
 {
     if (m_isClosing) return;
-    if (!error.isEmpty()) announceQuickOCRStatus(this, error);
+    if (!error.isEmpty()) {
+        // The toast is gone in seconds and the selector with it; keep a trace.
+        if (error != tr("No text found")) {
+            qWarning() << "RegionSelector: Quick OCR failed:" << error;
+        }
+        announceQuickOCRStatus(this, error, true);
+    }
     close();
     if (!error.isEmpty()) {
         SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, tr("OCR"), error);
@@ -5094,11 +5148,25 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
             return;  // Dialog will handle the rest
         }
 
-        QGuiApplication::clipboard()->setText(result.text);
+        QClipboard* clipboard = QGuiApplication::clipboard();
+        clipboard->setText(result.text);
+        // setText reports nothing; another process can hold the clipboard.
+        if (!sameTextIgnoringLineEndings(clipboard->text(), result.text)) {
+            const QString copyError = tr("Failed to copy text to clipboard");
+            if (m_quickOCRMode) {
+                finishQuickOCR(copyError);
+                return;
+            }
+            qWarning() << "RegionSelector: OCR text did not reach the clipboard";
+            m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
+                copyError, m_selectionManager->selectionRect());
+            update();
+            return;
+        }
         if (m_quickOCRMode) {
             recordQuickOCRStage("QuickOCR.copied");
             const QString feedback = tr("Copied %1 characters").arg(result.text.length());
-            announceQuickOCRStatus(this, feedback);
+            announceQuickOCRStatus(this, feedback, true);
             finishQuickOCR();
             SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success,
                 tr("OCR"), feedback);
@@ -5160,6 +5228,13 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
     });
 
     if (m_quickOCRMode) {
+        // The editor is the only output here: a dialog that cannot load must
+        // not look like the user closing it.
+        if (!dialog->prepare()) {
+            dialog->deleteLater();
+            finishQuickOCR(tr("Failed to open OCR editor"));
+            return;
+        }
         connect(dialog, &SnapTray::QmlDialog::closed, this, [this] { finishQuickOCR(); });
     }
     dialog->showCenteredOnScreen(m_currentScreen.data());

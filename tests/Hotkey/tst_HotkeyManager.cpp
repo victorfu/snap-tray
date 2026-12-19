@@ -350,6 +350,8 @@ void tst_HotkeyManager::testQuickOCRShortcut()
     QVERIFY(config.isOptional());
     QVERIFY(config.keySequence.isEmpty());
     const QString shortcut = QStringLiteral("Ctrl+Alt+Shift+F8");
+    // Do not depend on the OS accepting this combination on the test machine.
+    manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
     QVERIFY(manager().updateHotkey(action, shortcut));
     QCOMPARE(manager().hasConflict(shortcut, std::nullopt).value(), action);
     QVERIFY(manager().updateHotkey(action, QString()));

@@ -32,10 +32,10 @@ enum class HotkeyAction {
     RegionCapture = 100,
     CaptureFullScreen = 101,
     DelayedRegionCapture = 102,
-    QuickOCR = 104,
 #if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     ScrollCapture = 103,
 #endif
+    QuickOCR = 104,
 
     // Canvas actions (200-299)
     ScreenCanvas = 200,

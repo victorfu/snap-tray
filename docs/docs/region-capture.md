@@ -77,10 +77,21 @@ There is no default shortcut. Invoke it and drag around the text. Release to
 recognize the selection without opening the annotation toolbar. Press `Esc`
 to cancel while recognition is running.
 
-Quick OCR uses your OCR language and output settings. Direct copy returns
-you to your desktop and shows a character count. If recognition fails or
-finds no text, the clipboard stays unchanged. In editor mode you can review
-the result or retry vertical text before copying.
+A single click works too. Clicking a highlighted window recognizes that whole
+window. Clicking where no window is detected recognizes the whole screen. If
+you wait a moment before selecting, a short hint names what the release will
+do.
+
+Quick OCR uses your OCR languages and the **After OCR Recognition** setting.
+With **Copy text directly to clipboard**, you return to your desktop and a
+message shows the character count. If recognition fails or finds no text, an
+error message appears and the clipboard stays unchanged. With **Show editor
+to review and edit text**, you can review the result or retry vertical text
+before copying.
+
+The shortcut is not offered when OCR is unavailable, for example on Windows
+without an OCR language pack. A shortcut you assigned earlier stays listed so
+you can clear it, and pressing it shows that OCR is unavailable.
 
 ## Post-selection actions
 
