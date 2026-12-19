@@ -7589,6 +7589,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>沒有符合「%1」的設定</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -7651,6 +7656,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>倒數結束後擷取區域</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>傳送到我的裝置</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>將剪貼簿上的圖片傳送到你的其他裝置</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>從我的裝置複製</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>將你其他裝置上的最新圖片放到剪貼簿</translation>
     </message>
 </context>
 <context>
@@ -8408,6 +8429,12 @@ It may be in use by another application.</source>
         <location filename="../src/tools/ToolRegistry.cpp" line="0" />
         <source>Cut Out</source>
         <translation>條帶剪接</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>傳送圖片到裝置</translation>
     </message>
 </context>
 <context>
@@ -9318,6 +9345,668 @@ It may be in use by another application.</source>
     <message>
         <source>Failed to pin segment</source>
         <translation>釘選失敗</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>配對裝置</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>顯示配對碼</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>輸入配對碼</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>使用 IP 位址配對</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>在另一台電腦選擇「配對裝置 → 輸入配對碼」。</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>正在檢查網路…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  已啟用裝置探索</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>網路設定</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>請手動開啟網路設定。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>裝置探索受限。請檢查網路和防火牆。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>裝置探索受限。請在「隱私權與安全性 → 區域網路」允許 SnapTray。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>裝置探索受限。請確認防火牆允許 SnapTray 使用私人網路。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>開啟裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>我的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>接收模式</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>接收他人傳送</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>透過區域網路，把截圖傳到自己的其他電腦，或傳給附近的人。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>只有開啟時 SnapTray 才會在區域網路上接收連線。圖片會加密傳送，且不會離開你的網路。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>此裝置名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>其他人看到的此裝置名稱為「%1 · %2」。接收圖片前，請確認這四個字元相符。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>你自己的電腦。彼此傳送的圖片不需確認就會收到。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>此裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>在線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>離線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>要離開嗎？此裝置需要重新配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>要移除嗎？該裝置需要重新配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>離開</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>尚無其他裝置。在一台電腦上選「加入我的裝置」顯示代碼，再到另一台選「新增裝置」並輸入代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>在你的另一台裝置上選「新增裝置」，然後輸入：</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>%1 後失效</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>另一台裝置上的代碼</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>配對中…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>配對</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>新增裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>加入我的裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>將來自我的裝置的圖片放到剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>關閉時：會跳出卡片顯示圖片，由你決定如何處理。無論如何，圖片都會加入素材庫。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>在一段時間內讓附近的人傳圖片給你。每張圖片都由你決定是否接收；接收後會儲存到下方資料夾，且絕不會自動複製。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>還會接收 %1。其他人看到你的名稱為「%2 · %3」。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>接收的圖片儲存到</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>進階</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>如果裝置之間找不到彼此（例如網路封鎖了裝置探索），請連線到另一台裝置的 IP 位址。可在該裝置的網路設定中查到。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>連線到位址</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>連線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>連線中…對方回應後裝置就會出現。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>請輸入 IPv4 位址，例如 192.168.1.20。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>你的裝置都沒有在該位址回應。請檢查位址，並確認那台裝置上的 SnapTray 正在執行且已開啟裝置同步。</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>自動探索受限。請檢查區域網路權限，或使用 IP 位址配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>預覽</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>接收</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>在資料夾中顯示</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>開啟</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>釘選</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>已從我的裝置中移除</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>你的另一台裝置移除了這台裝置。請重新配對以同步。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>無法啟動裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray 無法開啟網路連接埠，請檢查防火牆設定。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>此裝置已與其他裝置配對。請改從這裡新增新裝置：選「新增裝置」，並輸入新裝置顯示的代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>無法開始配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>請輸入另一台裝置上顯示的六位數代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>正在尋找裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>選擇接收圖片的資料夾</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>裝置同步未開啟</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>已配對的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>目前沒有裝置在線</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>尚未配對任何裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>傳給所有已連線的配對裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>附近的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>附近沒有開放接收圖片的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 已離線</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 已停止接收</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>正在等待 %1 接收…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>請到「設定 &gt; 裝置同步」開啟。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>剪貼簿上沒有圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>請確認你的其他裝置在同一個網路上，且正在執行 SnapTray。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>尚未收到任何圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>已複製到剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>已傳送到 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 拒絕了這張圖片。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 正忙碌中，請稍後再試。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 已停止接收。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>圖片太大，無法傳送。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 未及時回應。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>無法連線到 %1。請確認兩台裝置在同一個網路上。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>傳送到 %1 失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>未傳送</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>已與 %1 配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>已與 %1 配對</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>代碼不符，請檢查後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>沒有等待配對的裝置。請在另一台裝置上選「加入我的裝置」後再試一次。兩台裝置必須在同一個網路上。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>代碼已過期。請顯示新的代碼後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>錯誤代碼次數過多。請顯示新的代碼後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>配對失敗，請再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>來自 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>圖片已放到剪貼簿。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>無法儲存圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>請到「設定 &gt; 裝置同步」檢查資料夾。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2，來自你的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>已儲存到 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 想傳一張圖片給你</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>接收附近裝置傳來的圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>接收中，剩 %n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>將剪貼簿圖片傳給所有已連線的配對裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>複製上次從配對裝置收到的圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>裝置同步設定…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>未收到圖片</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>來自 %1 的圖片未完整送達，請對方再傳一次。</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>裝置同步已重新開始</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray 無法讀取已儲存的配對資料，因此這台裝置已不再配對。請重新配對你的裝置。</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>裝置同步無法儲存</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray 重新啟動後，裝置的變更將會遺失。請確認 SnapTray 能寫入它的設定資料夾。</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>裝置同步無法搜尋裝置</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法讀取或儲存裝置金鑰。請確認 SnapTray 能寫入它的設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>無法準備要傳送的圖片。</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>無法驗證 %1。如果它已重設或重新安裝，請重新配對。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法儲存配對資料。請確認 SnapTray 能寫入它的設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray 無法使用你的區域網路。請檢查防火牆；在 macOS 上，請到「系統設定」&gt;「隱私權與安全性」&gt;「區域網路」允許 SnapTray。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray 無法存取保護裝置金鑰的系統鑰匙圈。請解鎖鑰匙圈（在 Linux 上，請確認 GNOME Keyring 或 KWallet 等金鑰圈正在執行），然後重試。</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>系統鑰匙圈中保護 SnapTray 裝置金鑰的金鑰已損壞。請從鑰匙圈中刪除 "SnapTray Device Sync" 項目，然後重試。你需要重新配對這台裝置。</translation>
     </message>
 </context>
 </TS>

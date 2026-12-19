@@ -10,7 +10,8 @@ namespace {
 
 bool isExportActionTool(ToolId toolId)
 {
-    static constexpr std::array<ToolId, 3> kExportActionTools = {
+    static constexpr std::array<ToolId, 4> kExportActionTools = {
+        ToolId::SendToDevice,
         ToolId::Pin,
         ToolId::Save,
         ToolId::Copy,
@@ -112,7 +113,8 @@ QVariantMap ToolbarViewModelBase::buildToolButtonEntry(ToolId toolId,
     if (!resolved.collapsePriority) resolved.collapsePriority = toolbarCollapsePriority(toolId);
     return buildCustomButtonEntry(static_cast<int>(toolId),
                                   def.iconKey,
-                                  QStringLiteral("qrc:/icons/icons/%1.svg").arg(def.iconKey),
+                                  QStringLiteral("qrc:/icons/icons/%1.%2").arg(def.iconKey,
+                                      toolId == ToolId::SendToDevice ? QStringLiteral("png") : QStringLiteral("svg")),
                                   tooltipOverride.isNull()
                                       ? registry.getTooltipWithShortcut(toolId)
                                       : tooltipOverride,

@@ -82,6 +82,7 @@ public:
     static bool isShortcutReservedBySystem(const QKeySequence& sequence);
 
     // CLI installation
+    static bool openNetworkSettings();
     bool isCLIInstalled() const;
     bool installCLI() const;
     bool uninstallCLI() const;

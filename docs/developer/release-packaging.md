@@ -92,9 +92,11 @@ export QT_ROOT_DIR="$HOME/Qt/6.12.0/gcc_64"
 
 The Linux beta artifact targets Ubuntu 22.04 X11. Recording is enabled in the
 AppImage build. Install `zlib1g-dev`, `libavcodec-dev`, `libavformat-dev`, `libavutil-dev`,
-`libswscale-dev`, `libswresample-dev`, `libpulse-dev`, and `libxcb-shm0-dev` on the
-build host. linuxdeploy bundles the linked media libraries and their runtime
-dependencies; this avoids depending on the target distribution's FFmpeg SONAME.
+`libswscale-dev`, `libswresample-dev`, `libpulse-dev`, `libxcb-shm0-dev`, and
+`libsecret-1-dev` (Device Sync's keyring access) on the build host. linuxdeploy
+bundles the linked media libraries and their runtime dependencies; this avoids
+depending on the target distribution's FFmpeg SONAME. The keyring itself (GNOME
+Keyring, KWallet) is a host service reached over D-Bus.
 PulseAudio/PipeWire services and GPU drivers remain supplied by the host. The
 extracted artifact must pass an H.264/AAC encode/decode/crop-export smoke check
 in addition to the normal startup and rendering checks.
@@ -232,6 +234,15 @@ If Qt is not installed in the default location, set:
 ```batch
 set QT_PATH=C:\Qt\6.12.0\msvc2022_64
 ```
+
+### Device Sync network permissions
+
+Device Sync listens on TCP and UDP port 53380 (`Sync::kDefaultPort`; TCP falls back to a random port if it is busy), only while the user has turned it on. Packaging grants it local-network access on each platform:
+
+- **macOS**: `cmake/Info.plist.in` declares `NSLocalNetworkUsageDescription`, and `packaging/macos/verify-app-permissions.sh` fails the build if the packaged `Info.plist` lacks it. Without it, macOS refuses multicast and local unicast silently. The app then shows a "cannot look for devices" warning, and pairing reports the network instead of the other device.
+- **Windows (NSIS)**: `installer.nsi` replaces an inbound allow rule named `SnapTray Device Sync`, limited to the **private** profile, on install, and deletes it on uninstall. The rule allows the program, not a single port.
+- **Windows (MSIX)**: `AppxManifest.xml.in` declares the `privateNetworkClientServer` capability and `desktop2` firewall rules (TCP and UDP, private profile).
+- **Linux AppImage**: nothing is installed. Users with a host firewall must allow the port themselves.
 
 ## Release notes and versioning
 

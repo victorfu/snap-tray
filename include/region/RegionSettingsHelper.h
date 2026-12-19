@@ -64,6 +64,9 @@ public:
 
     void showCaptureDelayDropdown(const QPoint& pos);
 
+    // Shows a menu that populate fills (and may keep updating while it is open).
+    void showDropdown(const QPoint& pos, const std::function<void(QMenu*)>& populate);
+
 signals:
     void captureDelaySelected(int seconds);
     void dropdownShown();
@@ -75,6 +78,7 @@ signals:
 
 private:
     friend class tst_RegionSettingsHelper;
+    friend class TestRegionSelectorStyleSync;
     friend class tst_DelayedCapture;
 
     QMenu* createMenu();

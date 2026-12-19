@@ -131,7 +131,7 @@ bool CaptureManager::isActive() const
     // A full-screen capture owns the screen until it is grabbed and exported, and
     // a delayed capture owns it while counting down, so other capture, canvas and
     // recording entry points must stay out.
-    return (m_regionSelector && m_regionSelector->isVisible())
+    return (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings()))
         || isFullScreenCaptureInProgress()
         || m_delayedCapturePending;
 }
@@ -150,6 +150,13 @@ void CaptureManager::triggerFinishSelection()
     }
 }
 
+void CaptureManager::setRegionPausedForSettings(bool paused)
+{
+    if (m_regionSelector && (!paused || hasCompleteSelection())) {
+        m_regionSelector->setPausedForSettings(paused);
+    }
+}
+
 void CaptureManager::cancelCapture()
 {
     if (m_delayedCapturePending) {
@@ -162,7 +169,7 @@ void CaptureManager::cancelCapture()
         abortPendingFullScreenCapture();
     }
 
-    if (m_regionSelector && m_regionSelector->isVisible()) {
+    if (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings())) {
         qDebug() << "CaptureManager: Cancelling active capture via CLI";
         m_regionSelector->close();
     }
@@ -191,7 +198,8 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 
 bool CaptureManager::startHistoryReplay(const QString& entryId)
 {
-    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending) {
+    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending
+        || (m_regionSelector && m_regionSelector->isPausedForSettings())) {
         return false;
     }
 

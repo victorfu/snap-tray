@@ -1,11 +1,17 @@
 #include <QtTest/QtTest>
 
 #include "qml/SettingsBackend.h"
+#include "qml/PinToolbarViewModel.h"
+#include "qml/RegionToolbarViewModel.h"
+#include "qml/SvgIconItem.h"
 #include "qml/ScreenPickerViewModel.h"
 #include "settings/Settings.h"
 #include "settings/RecordingSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
+#include "settings/DeviceSyncSettingsManager.h"
+#include "sync/DeviceSyncController.h"
+#include <QPainter>
 #include <QJSValue>
 #include <QQmlExpression>
 #include <QQuickView>
@@ -51,6 +57,9 @@ private slots:
     void taskPagesHoldTheFormerSettings();
     void libraryLimitSliderFollowsTheBackend();
     void settingsWindowOpensPagesByKey();
+    void deviceSyncPageFollowsRegistration();
+    void deviceSyncPairingFlow();
+    void deviceSyncToolbarIcon();
     void sidebarArrowKeysCrossTheDivider();
     void sidebarPagesArePageTabsForScreenReaders();
     void settingsControlsHaveDistinctNames();
@@ -249,7 +258,7 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
     // The stack must show the selected page's loader, not just load it:
     // stackIndexForKey depends on the loaders following pageKeys.
     const QStringList allKeys = root->property("pageKeys").toStringList();
-    QCOMPARE(allKeys.size(), 9);
+    QCOMPARE(allKeys.size(), 10);
     const auto onlyVisible = [&loader, &allKeys](const QString& key) {
         for (const QString& other : allKeys) {
             if (loader(other)->property("visible").toBool() != (other == key))
@@ -291,6 +300,192 @@ void tst_SettingsWindowFeatureGating::settingsWindowOpensPagesByKey()
                                       Q_ARG(QVariant, QStringLiteral("ocr"))));
     QCOMPARE(opened.toBool(), backend.ocrSettingsVisible());
     QCOMPARE(loader(QStringLiteral("ocr"))->property("active").toBool(), backend.ocrSettingsVisible());
+}
+
+void tst_SettingsWindowFeatureGating::deviceSyncToolbarIcon()
+{
+    auto& settings = SnapTray::DeviceSyncSettingsManager::instance();
+    const bool enabled = settings.isEnabled();
+    const auto restore = qScopeGuard([&] { settings.setEnabled(enabled); });
+    settings.setEnabled(true);
+    for (const auto& buttons : {PinToolbarViewModel().buttons(), RegionToolbarViewModel().buttons()}) {
+        QUrl source;
+        for (const auto& button : buttons) {
+            const auto entry = button.toMap();
+            if (entry.value("id").toInt() == static_cast<int>(ToolId::SendToDevice))
+                source = entry.value("iconSource").toUrl();
+        }
+        QCOMPARE(source, QUrl("qrc:/icons/icons/send-to-device.png"));
+        SvgIconItem icon;
+        icon.setSource(source);
+        icon.setSize(QSizeF(20, 20));
+        for (const QColor tint : {QColor(Qt::white), QColor(Qt::black)}) {
+            icon.setColor(tint);
+            QImage image(20, 20, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            icon.paint(&painter);
+            painter.end();
+            int ink = 0;
+            for (int y = 0; y < image.height(); ++y) {
+                for (int x = 0; x < image.width(); ++x) {
+                    const auto pixel = image.pixelColor(x, y);
+                    if (pixel.alpha() > 128) {
+                        QCOMPARE(pixel.rgb(), tint.rgb());
+                        ++ink;
+                    }
+                }
+            }
+            QVERIFY(ink > 35 && ink < 200);
+        }
+    }
+}
+
+void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
+{
+    // A running fake keeps this UI test off the network and out of the OS keychain.
+    QQuickView view;
+    QQmlComponent fake(view.engine());
+    fake.setData(R"(
+        import QtQuick
+        QtObject {
+            property QtObject deviceSync: this
+            property bool enabled: true
+            property bool running: true
+            property bool discoveryAvailable: false
+            property bool hasOtherDevices: false
+            property string deviceName: "Laptop"
+            property string fingerprint: "ABCD"
+            property var devices: [{name: deviceName, fingerprint: fingerprint, online: true, isSelf: true, id: "1"}]
+            property bool networkStartFailed: false
+            property string startErrorMessage: ""
+            property string joiningCode: ""
+            property int joiningSecondsRemaining: 120
+            property bool adding: false
+            property bool canCancelAdding: true
+            property string pairingMessage: ""
+            property bool pairingMessageIsError: false
+            property bool autoCopyToClipboard: false
+            property var receiveMinuteChoices: [10, 20, 30]
+            property int receiveMinutes: 0
+            property int receiveSecondsRemaining: 0
+            property string receivedFolder: ""
+            property int connectAnswerTimeoutMs: 100
+            property string submission: ""
+            property int attempts: 0
+            function refresh() { discoveryAvailable = true }
+            function startJoining() { joiningCode = "123 456" }
+            function cancelJoining() { joiningCode = "" }
+            function cancelAdding() { adding = false; return true }
+            function addDevice(code, address) {
+                canCancelAdding = true
+                attempts++
+                submission = code + "@" + address
+                adding = true
+                pairingMessage = "Looking"
+            }
+        }
+    )", QUrl());
+    std::unique_ptr<QObject> backend(fake.create());
+    QVERIFY2(backend, qPrintable(fake.errorString()));
+    view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), backend.get());
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(560, 540);
+    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/DeviceSyncSettings.qml")));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    auto* page = view.rootObject();
+    QVERIFY(page->property("limited").toBool());
+    QVERIFY(QMetaObject::invokeMethod(page, "recheck"));
+    QVERIFY(!page->property("limited").toBool());
+    view.show();
+    auto* popup = page->findChild<QObject*>("deviceSyncPairingDialog");
+    QVERIFY(popup);
+    QVERIFY(QMetaObject::invokeMethod(popup, "begin"));
+    QCOMPARE(backend->property("joiningCode").toString(), QStringLiteral("123 456"));
+    QVERIFY(QMetaObject::invokeMethod(popup, "dismiss"));
+    QVERIFY(backend->property("joiningCode").toString().isEmpty());
+    backend->setProperty("hasOtherDevices", true);
+    QVERIFY(QMetaObject::invokeMethod(popup, "begin"));
+    QVERIFY(popup->property("entering").toBool());
+    auto* field = popup->findChild<QObject*>("deviceSyncCodeField");
+    auto* address = popup->findChild<QObject*>("deviceSyncPairAddress");
+    QVERIFY(field && address);
+    popup->setProperty("useAddress", true);
+    field->setProperty("text", "123 456");
+    QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
+    QCOMPARE(backend->property("attempts").toInt(), 0);
+    address->setProperty("text", "192.168.1.20");
+    QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
+    QVERIFY(QMetaObject::invokeMethod(popup, "submit"));
+    QCOMPARE(backend->property("attempts").toInt(), 1);
+    QCOMPARE(backend->property("submission").toString(), QStringLiteral("123456@192.168.1.20"));
+    backend->setProperty("canCancelAdding", false);
+    QVERIFY(!popup->property("canDismiss").toBool());
+    QVERIFY(QMetaObject::invokeMethod(popup, "dismiss"));
+    QVERIFY(popup->property("visible").toBool());
+    QVERIFY(backend->property("adding").toBool());
+    backend->setProperty("adding", false);
+    backend->setProperty("pairingMessage", "Paired");
+    QTRY_VERIFY(!popup->property("visible").toBool());
+    QVERIFY(QMetaObject::invokeMethod(popup, "begin"));
+    auto* input = field->property("input").value<QQuickItem*>();
+    QVERIFY(input);
+    QTRY_VERIFY(popup->property("opened").toBool());
+    input->forceActiveFocus();
+    QTRY_VERIFY(input->hasActiveFocus());
+    for (int key = Qt::Key_1; key <= Qt::Key_6; ++key)
+        QTest::keyClick(&view, static_cast<Qt::Key>(key));
+    QCOMPARE(field->property("text").toString(), QStringLiteral("123456"));
+    QTRY_COMPARE(backend->property("submission").toString(), QStringLiteral("123456@"));
+    QCOMPARE(backend->property("attempts").toInt(), 2);
+    QVERIFY(QMetaObject::invokeMethod(popup, "dismiss"));
+    QVERIFY(!backend->property("adding").toBool());
+    view.setSource(QUrl());
+}
+
+void tst_SettingsWindowFeatureGating::deviceSyncPageFollowsRegistration()
+{
+    // The page appears only when the app registers its controller, and it
+    // must load (and stay closed) while the feature is off.
+    QVERIFY(!SnapTray::DeviceSyncSettingsManager::instance().isEnabled());
+    QQmlEngine engine;
+    SnapTray::SettingsBackend::registerDeviceSync(nullptr);
+    {
+        SnapTray::SettingsBackend backend;
+        engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
+        std::unique_ptr<QObject> root(component.create());
+        QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+        QVariant opened;
+        QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                          Q_ARG(QVariant, QStringLiteral("devicesync"))));
+        QVERIFY(!opened.toBool());
+    }
+
+    auto& controller = SnapTray::DeviceSyncController::instance();
+    SnapTray::SettingsBackend::registerDeviceSync(&controller);
+    const auto unregister = qScopeGuard([] { SnapTray::SettingsBackend::registerDeviceSync(nullptr); });
+    SnapTray::SettingsBackend backend;
+    engine.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
+    QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/SettingsWindow.qml")));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root != nullptr, qPrintable(component.errorString()));
+    QVariant opened;
+    QVERIFY(QMetaObject::invokeMethod(root.get(), "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                      Q_ARG(QVariant, QStringLiteral("devicesync"))));
+    QVERIFY(opened.toBool());
+    QObject* loader = root->findChild<QObject*>(QStringLiteral("settingsPageLoader_devicesync"));
+    QVERIFY(loader);
+    QTRY_VERIFY(loader->property("item").value<QObject*>() != nullptr);
+    auto* page = loader->property("item").value<QObject*>();
+    QObject* toggle = page->findChild<QObject*>(QStringLiteral("deviceSyncEnabledToggle"));
+    QVERIFY(toggle);
+    QCOMPARE(toggle->property("checked").toBool(), false);
+    // Everything else waits until the feature runs.
+    QObject* addButton = page->findChild<QObject*>(QStringLiteral("deviceSyncAddButton"));
+    QVERIFY(addButton);
+    QVERIFY(!addButton->property("visible").toBool());
+    QVERIFY(!controller.isRunning());
 }
 
 namespace {

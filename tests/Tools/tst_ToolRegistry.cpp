@@ -228,7 +228,8 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
 
     const int pinIndex = tools.indexOf(ToolId::Pin);
     QCOMPARE(tools.indexOf(ToolId::DelayedCapture), tools.indexOf(ToolId::QRCode) + 1);
-    QCOMPARE(pinIndex, tools.indexOf(ToolId::DelayedCapture) + 1);
+    QCOMPARE(tools.indexOf(ToolId::SendToDevice), tools.indexOf(ToolId::DelayedCapture) + 1);
+    QCOMPARE(pinIndex, tools.indexOf(ToolId::SendToDevice) + 1);
     QCOMPARE(tools.at(pinIndex + 1), ToolId::Save);
     QCOMPARE(tools.at(pinIndex + 2), ToolId::Copy);
 }
@@ -287,6 +288,7 @@ void TestToolRegistry::testGetToolsForToolbar_PinWindow()
     QVERIFY(tools.contains(ToolId::QRCode));
     QVERIFY(tools.contains(ToolId::Save));
     QVERIFY(tools.contains(ToolId::Copy));
+    QCOMPARE(tools.indexOf(ToolId::SendToDevice) + 1, tools.indexOf(ToolId::Save));
 
     // PinWindow toolbar should not expose capture-only actions.
     QVERIFY(!tools.contains(ToolId::Selection));

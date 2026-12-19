@@ -44,6 +44,7 @@ doc_order: 1
 - [หน้าต่างปักหมุด](/th/docs/pin-window/)
 - [การบันทึกหน้าจอ](/th/docs/recording/)
 - [ปุ่มลัด](/th/docs/hotkeys/)
+- [ซิงค์อุปกรณ์](/th/docs/device-sync/)
 
 ### ขั้นสูงและการสนับสนุน
 

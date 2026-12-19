@@ -1,4 +1,5 @@
 #include "qml/RegionToolbarViewModel.h"
+#include "settings/DeviceSyncSettingsManager.h"
 #include "tools/ToolRegistry.h"
 #include "tools/ToolTraits.h"
 #include "tools/ToolId.h"
@@ -33,6 +34,9 @@ void RegionToolbarViewModel::buildButtonList()
         if (toolId == ToolId::OCR && !ocrAvailable()) {
             continue;
         }
+        if (toolId == ToolId::SendToDevice && !SnapTray::DeviceSyncSettingsManager::instance().isEnabled()) {
+            continue;
+        }
 
         auto options = defaultToolButtonOptions(toolId);
         // Group boundaries (ToolbarTraits) supply the separators; OCR keeps the
@@ -40,7 +44,8 @@ void RegionToolbarViewModel::buildButtonList()
         options.separatorBefore = (toolId == ToolId::OCR);
         options.isAction = (toolId == ToolId::Pin
                             || toolId == ToolId::Save
-                            || toolId == ToolId::Copy);
+                            || toolId == ToolId::Copy
+                            || toolId == ToolId::SendToDevice);
         options.isCancel = (toolId == ToolId::Cancel);
         auto button = buildToolButtonEntry(toolId, options);
         if (toolId == ToolId::DelayedCapture)
@@ -72,6 +77,7 @@ void RegionToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::DelayedCapture):
         if (canDelayCapture()) emit delayedCaptureClicked();
         break;
+    case static_cast<int>(ToolId::SendToDevice):     emit sendToDeviceClicked(); break;
     case static_cast<int>(ToolId::Pin):              emit pinClicked(); break;
     case static_cast<int>(ToolId::Save):             emit saveClicked(); break;
     case static_cast<int>(ToolId::Copy):             emit copyClicked(); break;

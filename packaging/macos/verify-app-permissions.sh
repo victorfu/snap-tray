@@ -38,6 +38,14 @@ if [ -z "${MICROPHONE_DESCRIPTION//[[:space:]]/}" ]; then
     fail "Packaged Info.plist is missing a non-empty NSMicrophoneUsageDescription"
 fi
 
+LOCAL_NETWORK_DESCRIPTION="$(plutil \
+    -extract NSLocalNetworkUsageDescription raw \
+    -expect string \
+    "$INFO_PLIST" 2>/dev/null || true)"
+if [ -z "${LOCAL_NETWORK_DESCRIPTION//[[:space:]]/}" ]; then
+    fail "Packaged Info.plist is missing a non-empty NSLocalNetworkUsageDescription"
+fi
+
 ENTITLEMENTS_DUMP="$(mktemp "${TMPDIR:-/tmp}/snaptray-entitlements.XXXXXX")"
 trap 'rm -f "$ENTITLEMENTS_DUMP"' EXIT
 

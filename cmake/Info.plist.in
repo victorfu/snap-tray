@@ -57,6 +57,8 @@
     <string>SnapTray needs screen recording permission to capture screenshots.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>SnapTray needs microphone access when you choose to include microphone audio in a screen recording.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>SnapTray uses your local network only when you turn on Device Sync, to send screenshots to your other devices and to people nearby.</string>
     <key>NSAccessibilityUsageDescription</key>
     <string>SnapTray needs accessibility permission to detect windows for smart capture.</string>
     <key>SUFeedURL</key>

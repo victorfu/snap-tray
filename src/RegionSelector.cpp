@@ -475,6 +475,9 @@ RegionSelector::RegionSelector(QWidget* parent)
     connect(m_toolbarViewModel, &RegionToolbarViewModel::qrCodeClicked,
         this, [this]() { handleToolbarClick(ToolId::QRCode); });
 
+    connect(m_toolbarViewModel, &RegionToolbarViewModel::sendToDeviceClicked,
+        this, &RegionSelector::showSendToDeviceMenu);
+
     connect(m_toolbarViewModel, &RegionToolbarViewModel::delayedCaptureClicked,
         this, [this]() {
             if (canDelayCapture())
@@ -3739,7 +3742,7 @@ void RegionSelector::restoreAfterDialogCancelled()
 
 bool RegionSelector::hasBlockingTransientUiOpen() const
 {
-    if (m_saveDialogOpen || m_dropdownOpen || m_openBlockingDialogCount > 0) {
+    if (m_pausedForSettings || m_saveDialogOpen || m_dropdownOpen || m_openBlockingDialogCount > 0) {
         return true;
     }
 
@@ -4316,6 +4319,62 @@ void RegionSelector::copyToClipboard()
     }
 }
 
+void RegionSelector::setPausedForSettings(bool paused)
+{
+    if (m_isClosing || m_pausedForSettings == paused) {
+        return;
+    }
+    m_pausedForSettings = paused;
+    if (paused) {
+        hideDetachedFloatingUi();
+        if (m_staticCaptureBackgroundWindow) {
+            m_staticCaptureBackgroundWindow->hideOverlay();
+        }
+        if (m_captureChromeWindow) {
+            m_captureChromeWindow->hideOverlay();
+        }
+        hide();
+    } else {
+        restoreAfterDialogCancelled();
+    }
+}
+
+void RegionSelector::showSendToDeviceMenu()
+{
+    if (m_exportInProgress || !m_selectionManager->hasSelection()) {
+        return;
+    }
+    finalizePolylineForToolbarInteraction();
+    QPointer<RegionSelector> safeThis(this);
+    m_settingsHelper->showDropdown(QCursor::pos(), [safeThis](QMenu* menu) {
+        SnapTray::DeviceSyncController::instance().populateSendMenu(
+            menu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+                if (safeThis) {
+                    safeThis->sendSelectionToDevice(target);
+                }
+            });
+    });
+}
+
+void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target)
+{
+    if (m_exportInProgress) {
+        return;
+    }
+    const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
+        m_selectionManager->selectionRect(), effectiveCornerRadius());
+    if (!prepared.isValid()) {
+        if (m_selectionToast) {
+            m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
+                tr("Failed to process selected region"), m_selectionManager->selectionRect());
+        }
+        return;
+    }
+    recordCaptureSession(prepared.image);
+    SnapTray::DeviceSyncController::instance().send(target, prepared.image);
+    close();
+}
+
 void RegionSelector::saveToFile()
 {
     if (m_exportInProgress) {
@@ -4858,6 +4917,7 @@ void RegionSelector::closeEvent(QCloseEvent* event)
     }
 
     m_isClosing = true;
+    m_pausedForSettings = false;
     m_inputHandler->setBoundarySnapSource({}, 1.0);
     resetFocusLevels();
     if (m_markerTextCache) m_markerTextCache->clear();

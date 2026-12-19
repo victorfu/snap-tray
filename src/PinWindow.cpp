@@ -2,6 +2,7 @@
 #include <QColorSpace>
 #include <QScopeGuard>
 #include "pinwindow/PinHoverBar.h"
+#include "sync/DeviceSyncController.h"
 #include "qml/PinHoverBarViewModel.h"
 #include "qml/ToolbarTooltipController.h"
 #include "ui/DesignSystem.h"
@@ -1430,6 +1431,12 @@ void PinWindow::createContextMenu()
     exportAction->setObjectName(QStringLiteral("pinMenuExport"));
     connect(exportAction, &QAction::triggered, this, &PinWindow::exportImage);
 
+    // Filled and shown by refreshContextMenuState() while Device Sync is on.
+    m_sendToDeviceMenu = m_contextMenu->addMenu(
+        QCoreApplication::translate("ToolRegistry", "Send Image to Device"));
+    m_sendToDeviceMenu->menuAction()->setObjectName(QStringLiteral("pinMenuSendToDevice"));
+    m_sendToDeviceMenu->menuAction()->setVisible(false);
+
     // Watermark submenu
     QMenu* watermarkMenu = m_contextMenu->addMenu(tr("Watermark"));
     watermarkMenu->menuAction()->setObjectName(QStringLiteral("pinMenuWatermark"));
@@ -1600,6 +1607,56 @@ void PinWindow::createContextMenu()
     closeAction->setObjectName(QStringLiteral("pinMenuClose"));
     closeAction->setShortcut(QKeySequence(Qt::Key_Escape));
     connect(closeAction, &QAction::triggered, this, &PinWindow::close);
+}
+
+QImage PinWindow::imageForSending() const
+{
+    const QPixmap pixmap = getExportPixmapWithAnnotations();
+    if (pixmap.isNull()) {
+        return {};
+    }
+    QScreen* exportScreen = m_sourceScreen.data();
+    if (!exportScreen) {
+        exportScreen = screen();
+    }
+    return normalizeImageForExport(pixmap.toImage(), exportScreen);
+}
+
+void PinWindow::refreshSendToDeviceMenu()
+{
+    if (!m_sendToDeviceMenu) {
+        return;
+    }
+    auto& sync = SnapTray::DeviceSyncController::instance();
+    m_sendToDeviceMenu->menuAction()->setVisible(sync.isEnabled());
+    if (!sync.isEnabled()) {
+        m_sendToDeviceMenu->clear();
+        return;
+    }
+    // Disconnect the previous fill's live updates before filling again.
+    if (sync.service()) {
+        disconnect(sync.service(), nullptr, m_sendToDeviceMenu, nullptr);
+    }
+    QPointer<PinWindow> safeThis(this);
+    sync.populateSendMenu(m_sendToDeviceMenu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+        if (safeThis) {
+            SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
+        }
+    });
+}
+
+void PinWindow::showSendToDeviceMenu()
+{
+    auto* menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    QPointer<PinWindow> safeThis(this);
+    SnapTray::DeviceSyncController::instance().populateSendMenu(
+        menu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+            if (safeThis) {
+                SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
+            }
+        });
+    menu->popup(QCursor::pos());
 }
 
 void PinWindow::refreshMoveToScreenMenu()
@@ -3756,6 +3813,7 @@ void PinWindow::contextMenuEvent(QContextMenuEvent* event)
 void PinWindow::refreshContextMenuState()
 {
     refreshMoveToScreenMenu();
+    refreshSendToDeviceMenu();
 
     if (m_arrangeMenu) {
         const bool hasSelection = m_annotationMode && m_annotationLayer && m_styleEditor
@@ -4393,6 +4451,14 @@ void PinWindow::initializeAnnotationComponents()
             dismissBeautifyPanelIfVisible();
             performQRCodeScan();
         });
+    connect(vm, &PinToolbarViewModel::sendToDeviceClicked,
+        this, [this]() {
+            dismissBeautifyPanelIfVisible();
+            showSendToDeviceMenu();
+        });
+    // The Send button follows the Device Sync switch while the pin is open.
+    connect(&SnapTray::DeviceSyncController::instance(), &SnapTray::DeviceSyncController::enabledChanged,
+        vm, &PinToolbarViewModel::refreshButtons);
     connect(vm, &PinToolbarViewModel::beautifyClicked,
         this, &PinWindow::showBeautifyPanel);
     connect(vm, &PinToolbarViewModel::copyClicked,
