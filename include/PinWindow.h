@@ -242,6 +242,9 @@ private:
     void updateSize(bool liveFrame = false);
     void createContextMenu();
     void refreshMoveToScreenMenu();
+    void refreshSendToDeviceMenu();
+    void showSendToDeviceMenu();
+    QImage imageForSending() const;
     void moveToScreen(QScreen* targetScreen);
     void handleApplicationStateChanged(Qt::ApplicationState state);
     QString screenMenuLabel(QScreen* screen, int index, bool isPrimary) const;
@@ -574,6 +577,7 @@ private:
     bool m_hasPendingDragPosition = false;
     QMenu* m_contextMenu;
     QMenu* m_moveToScreenMenu = nullptr;
+    QMenu* m_sendToDeviceMenu = nullptr;
     QMenu* m_infoMenu = nullptr;
     QMenu* m_arrangeMenu = nullptr;   // drawing order of the selected annotation (#268)
     QAction* m_showToolbarAction = nullptr;

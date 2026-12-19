@@ -25,6 +25,7 @@ public:
 signals:
     void canDelayCaptureChanged();
     void delayedCaptureClicked();
+    void sendToDeviceClicked();
     // Action signals (QML → C++)
     void toolSelected(int toolId);
     void undoClicked();

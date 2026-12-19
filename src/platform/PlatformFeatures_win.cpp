@@ -1,4 +1,6 @@
 #include "PlatformFeatures.h"
+#include <QDesktopServices>
+#include <QUrl>
 #include "platform/ClipboardImageFile.h"
 #include "OCRManager.h"
 #include "WindowDetector.h"
@@ -174,6 +176,12 @@ PlatformFeatures::ClipboardCopyResult PlatformFeatures::publishClipboardImageFil
 QString PlatformFeatures::getAppExecutablePath() const
 {
     return QCoreApplication::applicationDirPath();
+}
+
+bool PlatformFeatures::openNetworkSettings()
+{
+    return QDesktopServices::openUrl(QUrl(QStringLiteral("windowsdefender://network")))
+        || QDesktopServices::openUrl(QUrl(QStringLiteral("ms-settings:network-status")));
 }
 
 bool PlatformFeatures::isCLIInstalled() const

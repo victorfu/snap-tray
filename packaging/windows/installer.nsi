@@ -66,6 +66,12 @@ Section "Install"
     ${EndIf}
     Call UpdatePayloadOwnership
 
+    ; Allow inbound connections to SnapTray on private networks, for Device Sync
+    ; (off by default). The rule is for the program, not for a port. Replace
+    ; any rule an earlier install left so its program path is current.
+    nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP_NAME} Device Sync"'
+    nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${APP_NAME} Device Sync" dir=in action=allow program="$INSTDIR\${APP_NAME}.exe" profile=private enable=yes'
+
     ; Create Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\${APP_NAME}"
     CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_NAME}.exe"
@@ -149,6 +155,9 @@ Section "Uninstall"
     ; Remove registry keys
     DeleteRegKey HKLM "Software\${APP_NAME}"
     DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APP_NAME}"
+
+    ; Remove the Device Sync firewall rule
+    nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP_NAME} Device Sync"'
 
     ; Remove startup entry if present
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APP_NAME}"

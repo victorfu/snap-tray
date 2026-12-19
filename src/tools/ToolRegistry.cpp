@@ -299,6 +299,17 @@ void ToolRegistry::registerTools() {
     });
 
     registerTool({
+        ToolId::SendToDevice,
+        "send-to-device",
+        QCoreApplication::translate("ToolRegistry", "Send Image to Device"),
+        "",
+        ToolCategory::Action,
+        false, false, false, false, false, false,
+        false, false, false,
+        false, QColor()
+    });
+
+    registerTool({
         ToolId::Pin,
         "pin",
         QCoreApplication::translate("ToolRegistry", "Pin to Desktop"),
@@ -412,6 +423,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::OCR,
             ToolId::QRCode,
             ToolId::DelayedCapture,
+            ToolId::SendToDevice,
             ToolId::Pin,
             ToolId::Save,
             ToolId::Copy
@@ -460,6 +472,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Redo,
             ToolId::OCR,
             ToolId::QRCode,
+            ToolId::SendToDevice,
             ToolId::Save,
             ToolId::Copy
         };

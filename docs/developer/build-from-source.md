@@ -48,6 +48,7 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey) for global hotkeys
 - [libspng 0.7.4](https://github.com/randy408/libspng) for streaming PNG thumbnails
+- [Monocypher 4.0.2](https://monocypher.org/) for Device Sync encryption (X25519, ChaCha20-Poly1305, BLAKE2b)
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp) for WebP animation encoding
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp) for QR and barcode processing
 
@@ -285,9 +286,14 @@ Existing `SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE` build caches migrate to the new opti
 ```bash
 sudo apt install zlib1g-dev pkg-config libavcodec-dev libavformat-dev libavutil-dev \
   libswscale-dev libswresample-dev libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
-  libxfixes-dev libxi-dev
+  libxfixes-dev libxi-dev libsecret-1-dev
 ./scripts/build-and-run.sh
 ```
+
+`libsecret-1-dev` lets Device Sync keep the key for its saved files in the
+user's keyring (GNOME Keyring, KWallet). It is required by default; configure
+with `-DSNAPTRAY_USE_LIBSECRET=OFF` to build without it, in which case those
+files are protected by file permissions only.
 
 `libxfixes-dev` and `libxi-dev` let recordings keep the pointer's shape and clicks
 for editing after recording; without them only its position is kept.

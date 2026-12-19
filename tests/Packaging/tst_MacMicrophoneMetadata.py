@@ -31,6 +31,12 @@ def main() -> None:
     if not isinstance(usage_description, str) or not usage_description.strip():
         fail("NSMicrophoneUsageDescription must be a non-empty string")
 
+    # Device Sync talks to the local network (TN3179): macOS asks the user
+    # with this text, and denies local network access without it.
+    network_description = info_plist.get("NSLocalNetworkUsageDescription")
+    if not isinstance(network_description, str) or not network_description.strip():
+        fail("NSLocalNetworkUsageDescription must be a non-empty string")
+
     if entitlements.get("com.apple.security.device.audio-input") is not True:
         fail("com.apple.security.device.audio-input must be true")
 

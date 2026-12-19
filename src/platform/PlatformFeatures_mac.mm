@@ -251,6 +251,15 @@ QString PlatformFeatures::getAppExecutablePath() const
     return dir.absolutePath();
 }
 
+bool PlatformFeatures::openNetworkSettings()
+{
+    @autoreleasepool {
+        NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
+        return [workspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"]]
+            || [workspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security"]];
+    }
+}
+
 bool PlatformFeatures::isCLIInstalled() const
 {
     return SnapTray::isMacCLIWrapperInstalled(QStringLiteral("/usr/local/bin/snaptray"),

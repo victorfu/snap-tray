@@ -163,6 +163,12 @@ void QmlSettingsWindow::ensureView()
                          m_backend);
     });
 
+    connect(m_view, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible) {
+            emit dismissed();
+        }
+    });
+
 #ifdef Q_OS_MACOS
     // Leave the Dock when the window is dismissed, unless an update session
     // still holds Dock presence.
@@ -213,6 +219,15 @@ void QmlSettingsWindow::show()
 #ifdef Q_OS_MACOS
     PlatformFeatures::activateApp();
 #endif
+}
+
+void QmlSettingsWindow::showPage(const QString& pageKey)
+{
+    show();
+    if (QQuickItem* root = m_view ? m_view->rootObject() : nullptr) {
+        QVariant opened;
+        QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, pageKey));
+    }
 }
 
 void QmlSettingsWindow::raise()

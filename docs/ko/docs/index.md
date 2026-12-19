@@ -44,6 +44,7 @@ doc_order: 1
 - [핀 창](/ko/docs/pin-window/)
 - [녹화](/ko/docs/recording/)
 - [단축키](/ko/docs/hotkeys/)
+- [기기 동기화](/ko/docs/device-sync/)
 
 ### 고급 및 지원
 

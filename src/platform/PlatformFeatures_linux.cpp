@@ -1,4 +1,5 @@
 #include "PlatformFeatures.h"
+#include <QProcess>
 #include "platform/ClipboardImageFile.h"
 #include "platform/LinuxClipboardOwner.h"
 
@@ -196,6 +197,11 @@ PlatformFeatures::ClipboardCopyResult PlatformFeatures::publishClipboardImageFil
 QString PlatformFeatures::getAppExecutablePath() const
 {
     return launchableAppPath();
+}
+
+bool PlatformFeatures::openNetworkSettings()
+{
+    return QProcess::startDetached(QStringLiteral("gnome-control-center"), {QStringLiteral("network")});
 }
 
 bool PlatformFeatures::isCLIInstalled() const

@@ -195,6 +195,24 @@ endif()
 set(SPNG_LICENSE_DIR ${libspng_SOURCE_DIR})
 
 # ============================================================================
+# Monocypher for device sync cryptography (X25519, ChaCha20-Poly1305, BLAKE2b,
+# Elligator 2). A single C file, dual-licensed BSD-2-Clause / CC0.
+# ============================================================================
+FetchContent_Declare(
+    monocypher
+    GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
+    GIT_TAG        4.0.2
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  snaptray-no-cmake
+)
+FetchContent_MakeAvailable(monocypher)
+
+add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c)
+target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
+set_target_properties(monocypher PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set(MONOCYPHER_LICENSE_DIR ${monocypher_SOURCE_DIR})
+
+# ============================================================================
 # libwebp for WebP animation encoding
 # ============================================================================
 FetchContent_Declare(
@@ -342,7 +360,23 @@ add_library(snaptray_core STATIC
     src/utils/VerticalCJKNormalizer.cpp
     src/utils/OCRTextUtils.cpp
     src/utils/TextLayoutUtils.cpp
+    src/sync/SyncCrypto.cpp
+    src/sync/NoiseHandshake.cpp
+    src/sync/CPacePairing.cpp
+    src/sync/DeviceGroup.cpp
+    src/sync/SyncProtocol.cpp
+    src/sync/SyncImageCodec.cpp
+    src/sync/SyncStore.cpp
+    src/sync/SyncSession.cpp
+    src/sync/SyncDiscovery.cpp
+    src/sync/SyncService.cpp
+    src/sync/SyncFileNames.cpp
+    src/sync/RateLimiter.cpp
+    src/settings/DeviceSyncSettingsManager.cpp
     # Headers with Q_OBJECT for MOC processing
+    include/sync/SyncSession.h
+    include/sync/SyncDiscovery.h
+    include/sync/SyncService.h
     include/settings/RecordingSettingsManager.h
     include/settings/AnnotationSettingsManager.h
     include/settings/AutoLaunchSyncPolicy.h
@@ -378,7 +412,7 @@ target_include_directories(snaptray_core
 )
 
 target_link_libraries(snaptray_core
-    PRIVATE libspng
+    PRIVATE libspng monocypher
     PUBLIC
         Qt6::Svg
         Qt6::Core
@@ -392,6 +426,11 @@ qt_add_resources(snaptray_core "spng_license"
     PREFIX "/licenses/spng"
     BASE "${SPNG_LICENSE_DIR}"
     FILES "${SPNG_LICENSE_DIR}/LICENSE")
+
+qt_add_resources(snaptray_core "monocypher_license"
+    PREFIX "/licenses/monocypher"
+    BASE "${MONOCYPHER_LICENSE_DIR}"
+    FILES "${MONOCYPHER_LICENSE_DIR}/LICENCE.md")
 
 # Disable qDebug() output in Release builds for core library
 target_compile_definitions(snaptray_core PRIVATE
@@ -531,6 +570,7 @@ add_library(snaptray_platform STATIC
     src/platform/ClipboardImageFile.cpp
     src/platform/ClipboardImageCopy.cpp
     src/platform/ClipboardRequestOrder.cpp
+    src/platform/SecretProtection.cpp
     # Scroll area detection and scroll injection (#265)
     src/scrollcapture/ScrollCaptureCommon.cpp
     $<$<NOT:$<PLATFORM_ID:Darwin,Windows>>:
@@ -657,6 +697,19 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
+# Device Sync uses owner-only files on macOS and DPAPI on Windows.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    option(SNAPTRAY_USE_LIBSECRET
+        "Keep Device Sync's file key in the Secret Service (GNOME Keyring, KWallet) via libsecret" ON)
+    if(SNAPTRAY_USE_LIBSECRET)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+        target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_linux.cpp)
+        target_link_libraries(snaptray_platform PRIVATE PkgConfig::LIBSECRET)
+        target_compile_definitions(snaptray_platform PUBLIC SNAPTRAY_HAVE_LIBSECRET)
+    endif()
+endif()
+
 # These Objective-C++ sources keep Cocoa/AVFoundation/ScreenCaptureKit objects
 # in C++ storage or across asynchronous callbacks. Compile them with ARC so
 # assigning nil and leaving a scope release the owned Objective-C/GCD objects.
@@ -738,6 +791,7 @@ elseif(WIN32)
             ole32
             propsys
             version
+            crypt32
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(X11 REQUIRED)
@@ -820,6 +874,9 @@ target_compile_definitions(snaptray_cli PRIVATE
 add_library(snaptray_ui STATIC
     include/capture/PostCaptureCard.h
     src/capture/PostCaptureCard.cpp
+    # Device sync UI bridge
+    include/sync/DeviceSyncController.h
+    src/sync/DeviceSyncController.cpp
     # Rendering
     src/GlassRenderer.cpp
     src/GlassPanelCSS.cpp
@@ -1120,6 +1177,7 @@ set_source_files_properties(src/qml/settings/SettingsWindow.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/settings/SettingsSidebar.qml PROPERTIES QT_RESOURCE_ALIAS settings/SettingsSidebar.qml)
 set_source_files_properties(src/qml/settings/GeneralSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/GeneralSettings.qml)
 set_source_files_properties(src/qml/settings/HotkeySettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/HotkeySettings.qml)
+set_source_files_properties(src/qml/settings/DeviceSyncSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/DeviceSyncSettings.qml)
 set_source_files_properties(src/qml/settings/CaptureSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/CaptureSettings.qml)
 set_source_files_properties(src/qml/settings/PinWindowSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/PinWindowSettings.qml)
 set_source_files_properties(src/qml/settings/OCRSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/OCRSettings.qml)
@@ -1137,6 +1195,7 @@ set_source_files_properties(src/qml/dialogs/UpdateDialog.qml PROPERTIES QT_RESOU
 set_source_files_properties(src/qml/dialogs/QRCodeResultDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/QRCodeResultDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinLayoutDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinLayoutDialog.qml)
 set_source_files_properties(src/qml/dialogs/PinCloseDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinCloseDialog.qml)
+set_source_files_properties(src/qml/dialogs/DeviceSyncCard.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/DeviceSyncCard.qml)
 set_source_files_properties(src/qml/dialogs/ImageExportDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ImageExportDialog.qml)
 set_source_files_properties(src/qml/recording/RecordingPrompterView.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPrompterView.qml)
 set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ScreenPickerDialog.qml)
@@ -1225,6 +1284,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/SettingsSidebar.qml
         src/qml/settings/GeneralSettings.qml
         src/qml/settings/HotkeySettings.qml
+        src/qml/settings/DeviceSyncSettings.qml
         src/qml/settings/CaptureSettings.qml
         src/qml/settings/PinWindowSettings.qml
         src/qml/settings/OCRSettings.qml
@@ -1251,6 +1311,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/dialogs/ScreenPickerDialog.qml
         src/qml/dialogs/PinLayoutDialog.qml
         src/qml/dialogs/PinCloseDialog.qml
+        src/qml/dialogs/DeviceSyncCard.qml
         src/qml/dialogs/ImageExportDialog.qml
         src/qml/dialogs/RecordingRecoveryDialog.qml
         src/qml/toolbar/FloatingToolbar.qml

@@ -1240,6 +1240,24 @@ bool SettingsBackend::recordingDirectMp4Only() const
     return PlatformFeatures::instance().capabilities().recordingDirectMp4Only;
 }
 
+namespace {
+QPointer<QObject>& registeredDeviceSync()
+{
+    static QPointer<QObject> controller;
+    return controller;
+}
+} // namespace
+
+QObject* SettingsBackend::deviceSync() const
+{
+    return registeredDeviceSync().data();
+}
+
+void SettingsBackend::registerDeviceSync(QObject* controller)
+{
+    registeredDeviceSync() = controller;
+}
+
 bool SettingsBackend::ocrSettingsVisible() const
 {
     return PlatformFeatures::instance().capabilities().supportsOCR;

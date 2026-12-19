@@ -1,6 +1,7 @@
 #include "qml/PinToolbarViewModel.h"
 #include "tools/ToolRegistry.h"
 #include "tools/ToolTraits.h"
+#include "settings/DeviceSyncSettingsManager.h"
 
 #include <QCoreApplication>
 
@@ -17,12 +18,16 @@ void PinToolbarViewModel::buildButtonList()
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::PinWindow);
 
     for (ToolId toolId : tools) {
+        if (toolId == ToolId::SendToDevice && !SnapTray::DeviceSyncSettingsManager::instance().isEnabled()) {
+            continue;
+        }
         auto options = defaultToolButtonOptions(toolId);
         // Group boundaries add their own separator; keep the sub-blocks inside
         // Assist (Beautify/Crop/Measure | Undo/Redo | OCR/QR).
         options.separatorBefore = (toolId == ToolId::Undo || toolId == ToolId::OCR);
         options.isAction = (toolId == ToolId::Save
-                            || toolId == ToolId::Copy);
+                            || toolId == ToolId::Copy
+                            || toolId == ToolId::SendToDevice);
         const QString tooltipOverride = (toolId == ToolId::Beautify)
             ? QCoreApplication::translate("PinWindow", "Beautify")
             : QString();
@@ -59,6 +64,7 @@ void PinToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::Redo):    emit redoClicked(); break;
     case static_cast<int>(ToolId::OCR):     emit ocrClicked(); break;
     case static_cast<int>(ToolId::QRCode):  emit qrCodeClicked(); break;
+    case static_cast<int>(ToolId::SendToDevice): emit sendToDeviceClicked(); break;
     case static_cast<int>(ToolId::Beautify): emit beautifyClicked(); break;
     case static_cast<int>(ToolId::Copy):    emit copyClicked(); break;
     case static_cast<int>(ToolId::Save):    emit saveClicked(); break;

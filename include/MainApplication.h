@@ -94,6 +94,8 @@ private:
     void startRegionCapture(bool showShortcutHintsOnEntry);
     void startDelayedCapture(int delaySeconds);
     void updateDelayedCaptureMenu();
+    void populateDeviceSyncMenu();
+    void showDeviceSyncSettings();
     void runDeferredCLICommands();
     bool canStartRegionCapture() const;
     bool startHistoryReplay(const QString& entryId);
@@ -150,6 +152,7 @@ private:
     QAction *m_pasteAction;
     QAction *m_pinFromImageAction;
     QAction *m_historyAction;
+    QMenu *m_deviceSyncMenu = nullptr;
     QAction *m_togglePinsVisibilityAction;
     QAction *m_closeAllPinsAction;
     QAction *m_disableClickThroughAction = nullptr;

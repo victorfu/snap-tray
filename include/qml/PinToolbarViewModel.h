@@ -26,6 +26,7 @@ signals:
     void redoClicked();
     void ocrClicked();
     void qrCodeClicked();
+    void sendToDeviceClicked();
     void beautifyClicked();
     void copyClicked();
     void saveClicked();
@@ -37,6 +38,12 @@ public slots:
      * Dispatches to the correct signal based on button type.
      */
     void handleButtonClicked(int buttonId);
+
+    /**
+     * @brief Rebuild the buttons, e.g. after Device Sync was turned on or off
+     * (the Send button is shown only while it is on).
+     */
+    void refreshButtons() { buildButtonList(); }
 
 private:
     void buildButtonList();

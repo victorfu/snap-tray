@@ -44,6 +44,7 @@ doc_order: 1
 - [釘選視窗](/zh-tw/docs/pin-window/)
 - [錄影](/zh-tw/docs/recording/)
 - [快捷鍵](/zh-tw/docs/hotkeys/)
+- [裝置同步](/zh-tw/docs/device-sync/)
 
 ### 進階與支援
 
