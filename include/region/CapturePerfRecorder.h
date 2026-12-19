@@ -1,6 +1,7 @@
 #ifndef CAPTUREPERFRECORDER_H
 #define CAPTUREPERFRECORDER_H
 
+#include <QElapsedTimer>
 #include <QRect>
 #include <QString>
 
@@ -32,7 +33,7 @@ public:
 private:
     const char* m_scopeName = nullptr;
     const char* m_detail = nullptr;
-    qint64 m_startedMs = 0;
+    QElapsedTimer m_timer;
     bool m_enabled = false;
 };
 

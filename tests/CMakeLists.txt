@@ -1201,6 +1201,7 @@ add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
+        testCopySamplesLatestPointBeforePaint
         testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts
         testSmartFocusIgnoresColorShortcuts)
 set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEOUT 30 LABELS "unit")

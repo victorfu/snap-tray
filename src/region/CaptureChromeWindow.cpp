@@ -117,9 +117,13 @@ QRegion planCaptureChromeDirtyRegion(const CaptureChromeDirtyRegionPlanInput& in
     }
 
     if (input.conservativeStateCompositing) {
-        // Windows transparent capture chrome needs a full clear for any scene or
-        // render-state change. Pencil previews and spinner animation frames can
-        // repaint locally: their bounds contain both the old and new pixels.
+        // Selection and annotation transitions need a full clear. Hover
+        // targets have no active selection and include both complete bounds.
+        if (input.hoverOnly && input.sceneDirtyRegion.isEmpty() &&
+            !input.stateDirtyRegion.isEmpty()) {
+            return (input.stateDirtyRegion + input.previewDirtyRegion +
+                    input.spinnerDirtyRegion).intersected(fullRegion);
+        }
         if (input.renderStateChanged ||
             !input.sceneDirtyRegion.isEmpty() ||
             !input.stateDirtyRegion.isEmpty()) {
@@ -360,6 +364,10 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
         geometryChanged || becameVisible || !wasVisible ||
         shortcutHintsChanged || broadRenderStateChanged;
     planInput.renderStateChanged = renderStateChanged;
+    planInput.hoverOnly = !previousHasActiveSelection && !m_hasActiveSelection &&
+        previousHighlightedWindowRect != m_highlightedWindowRect &&
+        previousCornerRadius == m_cornerRadius && !spinnerStateChanged &&
+        previousSelectionRect == m_selectionRect;
     const QRegion dirtyRegion =
         snaptray::region::planCaptureChromeDirtyRegionForCurrentPlatform(planInput);
 

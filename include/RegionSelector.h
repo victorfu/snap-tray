@@ -226,6 +226,18 @@ private:
     void onLineStyleChanged(LineStyle style);
 
     // Window detection
+    void applyWindowTarget(const std::optional<DetectedElement>& target);
+#ifdef Q_OS_WIN
+    enum class TargetMode { Automatic, Element, Window, Manual };
+    TargetMode m_targetMode = TargetMode::Automatic;
+    QTimer* m_elementTimer = nullptr;
+    quint64 m_elementGeneration = 0;
+    bool m_elementBusy = false;
+    bool m_elementPending = false;
+    void cancelElementProbe();
+    void probeElementAtCursor();
+    void cycleTargetMode();
+#endif
     void updateWindowDetection(const QPoint &localPos);
     bool isTransientTopLevelElementType(ElementType elementType) const;
     bool shouldKeepTopLevelWindowDetection(const QPoint &localPos) const;
@@ -481,6 +493,7 @@ private:
     QPoint m_initialRevealCursorPos;
     quint64 m_initialRevealToken = 0;
     QTimer* m_initialRevealTimer = nullptr;
+    QElapsedTimer m_firstPaintTimer;
     QTimer* m_focusTimer = nullptr;
     std::optional<QPoint> m_focusAnchor;
     QVector<QRect> m_focusLevels;

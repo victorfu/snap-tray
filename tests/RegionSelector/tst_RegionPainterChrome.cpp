@@ -167,6 +167,7 @@ private slots:
     void testDirectDimmingMatchesCached_data();
     void testDirectDimmingMatchesCached();
     void testDetectedWindowChromeMatchesSelectionChrome();
+    void testPartialHoverRepaintMatchesFullChrome();
     void testSelectionDimensionLabelUsesPlatformUnits();
     void testWindowHighlightVisualRectIncludesHandlesAndPanel();
     void testCompactSelectionDimensionLabelStaysOutsideSelection();
@@ -362,6 +363,55 @@ void tst_RegionPainterChrome::testDetectedWindowChromeMatchesSelectionChrome()
         detectedImage,
         selectionImage,
         ignoredRect));
+}
+
+void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
+{
+    QWidget host;
+    host.resize(kHostRect.size());
+    SelectionStateManager selection;
+    selection.setBounds(kHostRect);
+    RegionPainter renderer;
+    renderer.setParentWidget(&host);
+    renderer.setSelectionManager(&selection);
+    const QRect first(12, 16, 81, 43);
+    const QRect second(281, 221, 113, 65);
+    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
+        renderer.setDevicePixelRatio(dpr);
+        QImage actual(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
+        actual.setDevicePixelRatio(dpr);
+        actual.fill(Qt::transparent);
+        const auto paint = [&](QImage& canvas, const QRect& target, const QRegion& dirty) {
+            renderer.setHighlightedWindowRect(target);
+            QPainter painter(&canvas);
+            painter.setClipRegion(dirty);
+            painter.setCompositionMode(QPainter::CompositionMode_Source);
+            painter.fillRect(dirty.boundingRect(), Qt::transparent);
+            painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+            renderer.paint(painter, QPixmap(), dirty);
+        };
+        paint(actual, first, host.rect());
+        const auto visual = [&](const QRect& target) {
+            return renderer.getWindowHighlightVisualRect(target).adjusted(-2, -2, 2, 2);
+        };
+        const QRegion dirty = QRegion(visual(first)) + visual(second);
+        paint(actual, second, dirty.intersected(host.rect()));
+        QImage expected(actual.size(), actual.format());
+        expected.setDevicePixelRatio(dpr);
+        expected.fill(Qt::transparent);
+        paint(expected, second, host.rect());
+        if (actual != expected) {
+            QRect differences;
+            for (int y = 0; y < actual.height(); ++y) {
+                for (int x = 0; x < actual.width(); ++x) {
+                    if (actual.pixel(x, y) != expected.pixel(x, y))
+                        differences |= QRect(x, y, 1, 1);
+                }
+            }
+            qWarning() << "Hover paint mismatch at DPR" << dpr << differences << dirty;
+        }
+        QCOMPARE(actual, expected);
+    }
 }
 
 void tst_RegionPainterChrome::testSelectionDimensionLabelUsesPlatformUnits()

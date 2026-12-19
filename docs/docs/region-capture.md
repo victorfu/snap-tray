@@ -64,6 +64,8 @@ Only boundaries that the final screenshot crop can represent are eligible. At fr
 
 When window detection is available, SnapTray can detect the window under the cursor so you can select it with one click.
 
+On Windows, press `F6` before starting a selection to cycle through **UI element**, **Window**, **Manual**, and **Automatic**. In UI element mode, pause over a control to refine the outline. If the app provides no usable control bounds, the cached outline remains. Manual mode turns off automatic outlines. Each new capture starts in Automatic mode with your usual cursor companion. Holding `Alt` while resizing still controls edge snapping.
+
 ### Cancel and retry
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.

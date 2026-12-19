@@ -1,0 +1,81 @@
+# Region capture performance checks
+
+Set `SNAPTRAY_CAPTURE_PERF=1` before starting a Windows or macOS build with
+Qt debug output enabled. On Windows also set `SNAPTRAY_TOOLBAR_TIMING=1`.
+Save Qt diagnostic output for one process per file, separating cold and warm
+runs. From the repository root run the following commands.
+
+```powershell
+node scripts/capture-perf.mjs --self-test
+Get-Content .\capture.log | node scripts/capture-perf.mjs
+```
+
+The output gives counts, nearest-rank p50 and p95, and maxima in milliseconds.
+Missing stages have no row. A toolbar ID and stage pair counts once. Scopes can
+nest, so do not sum them.
+
+| Stage | Measurement |
+| --- | --- |
+| CaptureManager.refreshWindowDetectorForCapture | Windows refresh dispatch, excluding worker completion |
+| CaptureManager.captureScreenSnapshot | Snapshot acquisition |
+| RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
+| RegionSelector.mouseMoveEvent | Event handler including synchronous callbacks |
+| MagnifierPanel.rebuildSample | Zoomed sample rebuild on cache miss |
+| RegionSelector.elementRoundTrip | Windows accessibility dispatch to GUI callback, including discarded hits, excluding the 25 ms dwell |
+| Toolbar.firstFrameSwapped | Mouse release to first toolbar frame swap |
+
+Use the same synthetic content, pointer path and control count for each version.
+Repeat at least 30 warm captures per configuration. Measure actual input to visible
+pixels separately in Release with an external frame trace. A paint callback does
+not guarantee presentation.
+
+1. Compare 1080p, 4K, 125% and 150%. Cross a mixed-DPI display boundary.
+2. In Automatic, move between windows and menus. Select both immediately and
+   after child enumeration. A pending refresh must not change a drag.
+3. Before selection press F6 on Windows. Pause on a nested control and move
+   one pixel past its edge. Switch modes mid-query. Check that Window ignores
+   controls, Manual clears the outline, and Automatic restores Smart Focus.
+4. Move the magnifier across screen edges, then press C before repaint. Check
+   the copied source pixel and compare partial and full hover redraws.
+5. Cancel and immediately recapture. Check a window without accessible
+   controls and verify that cached outlines remain usable.
+
+## Windows measurements for #500
+
+The following microbenchmarks used MSVC /O2, Qt 6.12.0, the offscreen Qt
+platform, and a separate Win32 fixture with 200 buttons. The test suite
+was running concurrently. Each cell shows the range across two runs in
+baseline, candidate, candidate, baseline order. All times are milliseconds.
+
+| Stage | n per run | c9b39f3c p50 | c9b39f3c p95 | Candidate p50 | Candidate p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Top-level dispatch | 30 | 0.101–0.124 | 0.185–0.307 | 0.018–0.020 | 0.027–0.028 |
+| Top-level ready | 30 | 0.108–0.131 | 0.200–0.317 | 0.439–0.453 | 0.860–0.962 |
+| Child dispatch | 30 | 3.563–3.983 | 4.266–4.297 | 0.015–0.016 | 0.022–0.027 |
+| Child ready | 30 | 3.572–3.994 | 4.278–4.310 | 3.978–4.344 | 4.670–5.926 |
+| Magnifier 100% | 5000 | 0.021–0.031 | 0.068–0.074 | 0.022–0.028 | 0.077–0.141 |
+| Magnifier 125% | 5000 | 0.021–0.022 | 0.042–0.061 | 0.020–0.021 | 0.032–0.034 |
+| Magnifier 150% | 5000 | 0.021–0.021 | 0.043–0.049 | 0.020–0.020 | 0.034–0.035 |
+| Magnifier 200% | 5000 | 0.021–0.035 | 0.056–0.064 | 0.021–0.021 | 0.034–0.035 |
+
+Alternate top-level and child requests. Time from entry into
+`refreshWindowListAsync` until return (dispatch) and until the event loop
+receives `windowListReady` (ready). Moving enumeration to a worker releases
+the caller sooner. The extra handoff delays readiness, with a worst child
+sample of 6.67 ms. Coordinate conversion still runs on the GUI thread.
+
+For each scale, warm the magnifier at (20, 20) on a solid 3840 × 2160
+pixmap, then time `preWarmCache` at (100 + i % 1500, 100 + i % 800) for
+i starting at zero. Check the color after each call. Results vary with
+load, particularly at 100%. Keep buffer reuse and immediate color sampling.
+These timings alone do not justify throttling pointer feedback.
+
+In a separate Debug offscreen run, repeat
+`testSelectionCompletionShowsToolbarBeforeChromePaint` 31 times in one
+RegionSelector_StyleSync process with both timing flags and `-maxwarnings 10000`.
+The first toolbar frame swap took 756 ms cold and 171 ms p50 / 235 ms p95
+warm (30 samples, max 239 ms). The warm p95 timestamp at the end of
+`setSource` was 166 ms. This exceeds the provisional 50 ms budget.
+Profile QML creation on a Release desktop before moving this work into
+the first interactive frame. Physical presentation, multi-monitor transitions
+and sustained drag frame rates remain unverified.

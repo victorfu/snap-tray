@@ -155,6 +155,10 @@ private slots:
     void testSmartFocusIgnoresColorShortcuts();
     void testSmartFocusSelectionLifecycle();
     void testSmartFocusKeepsWindowWhileMoving();
+#ifdef Q_OS_WIN
+    void testCycleCaptureTargetBeforeSelection();
+#endif
+    void testCopySamplesLatestPointBeforePaint();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -1962,6 +1966,25 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
     QCOMPARE(selector.m_magnifierPanel->currentColor(), QColor(Qt::magenta));
 }
 
+void TestRegionSelectorStyleSync::testCopySamplesLatestPointBeforePaint()
+{
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
+    RegionSelector selector;
+    selector.m_magnifierEnabled = true;
+    selector.m_magnifierPanel->setShowHexColor(false);
+    QImage image(100, 100, QImage::Format_RGB32);
+    image.fill(Qt::blue);
+    image.setPixelColor(51, 50, Qt::red);
+    selector.m_backgroundPixmap = QPixmap::fromImage(image);
+    selector.m_magnifierPanel->preWarmCache(QPoint(50, 50), selector.m_backgroundPixmap);
+    QCOMPARE(selector.m_magnifierPanel->currentColor(), QColor(Qt::blue));
+
+    selector.m_inputState.currentPoint = QPoint(51, 50);
+    QKeyEvent copyEvent(QEvent::KeyPress, Qt::Key_C, Qt::NoModifier);
+    selector.keyPressEvent(&copyEvent);
+    QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("rgb(255, 0, 0)"));
+}
+
 void TestRegionSelectorStyleSync::testDisabledMagnifierIgnoresShiftAndCopyShortcuts()
 {
     REQUIRE_ISOLATED_QT_CLIPBOARD();
@@ -2188,6 +2211,40 @@ void TestRegionSelectorStyleSync::testSmartFocusDwellAndDrag()
     QVERIFY(!selector.m_focusTimer->isActive());
     QVERIFY(selector.currentFocusTarget().isEmpty());
 }
+
+#ifdef Q_OS_WIN
+void TestRegionSelectorStyleSync::testCycleCaptureTargetBeforeSelection()
+{
+    WindowDetector detector;
+    RegionSelector selector;
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.setWindowDetector(&detector);
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus;
+    using Mode = RegionSelector::TargetMode;
+    const auto cycle = [&] {
+        QKeyEvent key(QEvent::KeyPress, Qt::Key_F6, Qt::NoModifier);
+        selector.keyPressEvent(&key);
+    };
+    QVERIFY(selector.smartFocusEnabled());
+    cycle();
+    QCOMPARE(selector.m_targetMode, Mode::Element);
+    QVERIFY(!selector.smartFocusEnabled());
+    QVERIFY(selector.m_elementTimer->isActive());
+    cycle();
+    QCOMPARE(selector.m_targetMode, Mode::Window);
+    QVERIFY(!selector.m_elementTimer->isActive());
+    RegionSelectorTestAccess::seedDetectedWindowHighlight(selector, QRect(10, 20, 40, 50));
+    cycle();
+    QCOMPARE(selector.m_targetMode, Mode::Manual);
+    QVERIFY(!selector.m_inputState.hasDetectedWindow);
+    QVERIFY(selector.m_inputState.highlightedWindowRect.isEmpty());
+    cycle();
+    QVERIFY(selector.smartFocusEnabled());
+    selector.m_selectionManager->startSelection(QPoint(20, 40));
+    cycle();
+    QCOMPARE(selector.m_targetMode, Mode::Automatic);
+}
+#endif
 
 void TestRegionSelectorStyleSync::testSmartFocusKeepsWindowWhileMoving()
 {

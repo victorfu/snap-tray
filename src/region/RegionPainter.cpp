@@ -428,6 +428,8 @@ QRect RegionPainter::dimensionInfoPanelRect(const QRect& selectionRect, const QS
 
     QFont font(baseFont);
     font.setPointSize(12);
+    // Match drawDimensionInfoPanel so partial updates clear the full label.
+    font.setBold(true);
     QFontMetrics fm(font);
 
     const QString maxWidthText = SelectionDimensionLabel::sampleLabel();

@@ -47,6 +47,7 @@ struct CaptureChromeDirtyRegionPlanInput
     bool forceFullRepaint = false;
     bool renderStateChanged = false;
     bool conservativeStateCompositing = false;
+    bool hoverOnly = false;
 };
 
 QRegion planCaptureChromeDirtyRegion(const CaptureChromeDirtyRegionPlanInput& input);
