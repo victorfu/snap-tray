@@ -9,7 +9,7 @@ DialogBase {
     title: qsTr("OCR Result")
     subtitle: viewModel ? viewModel.characterCountText : ""
     iconText: "OCR"
-    dialogWidth: 420
+    dialogWidth: 480
 
     onCloseRequested: if (viewModel) viewModel.close()
 
@@ -17,10 +17,32 @@ DialogBase {
         Item {
             readonly property bool showVerticalRow: viewModel ? viewModel.verticalRetryAvailable : false
             implicitHeight: Math.min(Math.max(180, textArea.contentHeight + 28), 340)
+                            + formatPicker.height + 10
                             + (showVerticalRow ? verticalRow.height + 4 : 0)
 
-            ScrollView {
+            SettingsCombo {
+                id: formatPicker
+                objectName: "ocrCopyFormat"
                 anchors.top: parent.top
+                anchors.topMargin: 10
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 28
+                label: qsTr("Copy format")
+                model: viewModel ? viewModel.formats : []
+                currentIndex: {
+                    if (!viewModel) return -1
+                    for (let i = 0; i < model.length; ++i)
+                        if (model[i].value === viewModel.format) return i
+                    return -1
+                }
+                onActivated: function(index) {
+                    if (viewModel && index >= 0 && index < model.length)
+                        viewModel.selectFormat(model[index].value)
+                }
+            }
+
+            ScrollView {
+                anchors.top: formatPicker.bottom
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: showVerticalRow ? verticalRow.top : parent.bottom
@@ -28,9 +50,12 @@ DialogBase {
 
                 TextArea {
                     id: textArea
+                    objectName: "ocrCopyPreview"
+                    textFormat: TextEdit.PlainText
+                    readOnly: viewModel ? viewModel.readOnlyPreview : true
                     text: viewModel ? viewModel.text : ""
                     onTextChanged: if (viewModel) viewModel.text = text
-                    wrapMode: TextEdit.Wrap
+                    wrapMode: viewModel && viewModel.format !== 0 ? TextEdit.NoWrap : TextEdit.Wrap
                     selectByMouse: true
                     color: SemanticTokens.textPrimary
                     selectionColor: ComponentTokens.inputSelectionBackground

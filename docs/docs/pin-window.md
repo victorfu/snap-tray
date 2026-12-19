@@ -103,6 +103,9 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 ## Annotation in pin window
 
+The OCR editor offers the same [copy formats](./region-capture.md#choose-a-copy-format)
+as region capture, including editable code and spreadsheet tables.
+
 With the toolbar visible on a static pin, right-click a marked **OCR** or
 **QR Code** button for [suggested actions](./region-capture.md#suggested-actions).
 The scan uses native image resolution and includes annotations, rotation and

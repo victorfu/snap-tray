@@ -24,6 +24,7 @@ class TestRecognitionSession : public QObject
     Q_OBJECT
 private slots:
     void sharedJobs();
+    void sharedAnalysis();
     void staleResults();
     void actions();
     void explicitCopyOnly();
@@ -62,6 +63,30 @@ void TestRecognitionSession::sharedJobs()
         QCOMPARE(f.toolbar.suggestedTools().size(), 2);
         QCOMPARE(f.session.suggestions().first().action, RecognitionSession::Action::CopyLink);
     }
+}
+
+void TestRecognitionSession::sharedAnalysis()
+{
+    Fixture f;
+    OCRResult input{true, "A B\nC D"};
+    input.blocks = {{"A", QRectF(0.1, 0.1, 0.08, 0.03)}, {"B", QRectF(0.5, 0.1, 0.08, 0.03)},
+                    {"C", QRectF(0.1, 0.2, 0.08, 0.03)}, {"D", QRectF(0.5, 0.2, 0.08, 0.03)}};
+    f.session.requestText({});
+    f.text.first()(input);
+    QFuture<TableDetectionResult> shared;
+    f.session.requestText([&](const auto& result, const auto&) {
+        shared = f.session.analysisFor(result);
+    });
+    QVERIFY(shared.isValid());
+    QTRY_VERIFY(shared.isFinished());
+    QCOMPARE(shared.result().tsv, QStringLiteral("A\tB\nC\tD"));
+    QTRY_COMPARE(f.session.suggestions().first().action, RecognitionSession::Action::CopyTable);
+    QCOMPARE(f.text.size(), 1);
+    auto replacement = input;
+    replacement.blocks[0].text = "new";
+    QVERIFY(!f.session.analysisFor(replacement).isValid());
+    f.session.invalidate();
+    QVERIFY(!f.session.analysisFor(input).isValid());
 }
 
 void TestRecognitionSession::staleResults()

@@ -1751,6 +1751,10 @@ File size: %3</source>
 <context>
     <name>OCRResultDialog</name>
     <message>
+        <source>Copy format</source>
+        <translation>複製格式</translation>
+    </message>
+    <message>
         <source>OCR</source>
         <translation>OCR</translation>
     </message>
@@ -1820,6 +1824,34 @@ File size: %3</source>
 </context>
 <context>
     <name>OCRResultViewModel</name>
+    <message>
+        <source>Plain text</source>
+        <translation>純文字</translation>
+    </message>
+    <message>
+        <source>Preserve layout</source>
+        <translation>保留排版</translation>
+    </message>
+    <message>
+        <source>Code with indentation</source>
+        <translation>程式碼（保留縮排）</translation>
+    </message>
+    <message>
+        <source>Excel (TSV)</source>
+        <translation>Excel（TSV）</translation>
+    </message>
+    <message>
+        <source>Markdown table</source>
+        <translation>Markdown 表格</translation>
+    </message>
+    <message>
+        <source>HTML text</source>
+        <translation>HTML 文字</translation>
+    </message>
+    <message>
+        <source>HTML table</source>
+        <translation>HTML 表格</translation>
+    </message>
     <message>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="38" />
         <source>%1 character</source>

@@ -2,11 +2,10 @@
 
 #include <QObject>
 #include <QPixmap>
+#include <QFuture>
+#include "detection/TableDetector.h"
 #include <functional>
 
-struct OCRResult;
-struct TableDetectionResult;
-template <typename T> class QFuture;
 
 class OCRResultViewModel : public QObject
 {
@@ -15,7 +14,10 @@ class OCRResultViewModel : public QObject
     Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
     Q_PROPERTY(QString characterCountText READ characterCountText NOTIFY textChanged)
     Q_PROPERTY(bool isEdited READ isEdited NOTIFY textChanged)
-    Q_PROPERTY(bool hasTsv READ hasTsv NOTIFY resultSet)
+    Q_PROPERTY(bool hasTsv READ hasTsv NOTIFY formatsChanged)
+    Q_PROPERTY(QVariantList formats READ formats NOTIFY formatsChanged)
+    Q_PROPERTY(int format READ format NOTIFY formatsChanged)
+    Q_PROPERTY(bool readOnlyPreview READ readOnlyPreview NOTIFY formatsChanged)
     Q_PROPERTY(bool copyFeedbackActive READ copyFeedbackActive NOTIFY copyFeedbackActiveChanged)
     Q_PROPERTY(bool verticalRetryAvailable READ verticalRetryAvailable NOTIFY verticalStateChanged)
     Q_PROPERTY(bool verticalRetryInProgress READ verticalRetryInProgress NOTIFY verticalStateChanged)
@@ -30,7 +32,13 @@ public:
 
     explicit OCRResultViewModel(QObject* parent = nullptr);
 
-    void setOCRResult(const OCRResult& result);
+    enum Format { Plain, Layout, Code, Tsv, Markdown, Html, HtmlTable };
+    Q_ENUM(Format)
+    void setOCRResult(const OCRResult& result, QFuture<TableDetectionResult> analysis = {});
+    QVariantList formats() const;
+    int format() const { return m_format; }
+    bool readOnlyPreview() const;
+    Q_INVOKABLE void selectFormat(int format);
     // Enables the opt-in single-column vertical CJK retry for the image the
     // current result came from. The retry yields text only; its geometry
     // belongs to a re-laid image and never replaces the original blocks.
@@ -59,6 +67,7 @@ signals:
     void textChanged();
     // Emitted immediately for text, and again when current table analysis completes.
     void resultSet();
+    void formatsChanged();
     void copyFeedbackActiveChanged();
     void verticalStateChanged();
     void textCopied(const QString& text);
@@ -88,7 +97,11 @@ private:
     bool m_hasVerticalResult = false;
     bool m_showingVertical = false;
     bool m_verticalInProgress = false;
-    QString m_detectedTsv;
+    void copyPayload(const QString& plain, const QString& html = {});
+    void resetFormat();
+    TableDetectionResult m_detection;
+    Format m_format = Plain;
+    QString m_previewBaseline;
     quint64 m_resultGeneration = 0; // GUI-thread generation; older workers cannot replace newer TSV.
     bool m_copyFeedbackActive = false;
 };

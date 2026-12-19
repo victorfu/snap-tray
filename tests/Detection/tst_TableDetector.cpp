@@ -21,6 +21,8 @@ class tst_TableDetector : public QObject
 
 private slots:
     void testDetect_EmptyInput();
+    void structuredExports();
+    void alignedCode();
     void testDetect_SingleRow_NotTable();
     void testDetect_RegularGrid_TableDetected();
     void testDetect_MultiWordCells_KeepColumns();
@@ -30,6 +32,38 @@ private slots:
     void testDetect_Paragraph_NotTable();
     void testDetect_TerminalAlignedOutput_TableDetected();
 };
+
+void tst_TableDetector::structuredExports()
+{
+    const auto table = TableDetector::detect({
+        makeBlock("名稱", 0.10, 0.10), makeBlock("Q1", 0.31, 0.10), makeBlock("Q2", 0.52, 0.10),
+        makeBlock("A|B", 0.10, 0.145), makeBlock("-12.5", 0.52, 0.145),
+        makeBlock("<x>&\"", 0.10, 0.19), makeBlock("0", 0.31, 0.19), makeBlock("4", 0.52, 0.19)
+    });
+    QVERIFY(table.isTable);
+    QCOMPARE(table.cells.size(), 3);
+    QCOMPARE(table.cells.at(1), QStringList({"A|B", "", "-12.5"}));
+    QCOMPARE(table.tsv, QStringLiteral("名稱\tQ1\tQ2\nA|B\t\t-12.5\n<x>&\"\t0\t4"));
+    QCOMPARE(table.markdown().section('\n', 1, 2), QStringLiteral("| --- | --- | --- |\n| A\\|B |  | -12.5 |"));
+    QVERIFY(table.html().contains("<td>A|B</td><td></td><td>-12.5</td>"));
+    QVERIFY(table.html().contains("&lt;x&gt;&amp;&quot;"));
+    QVERIFY(!table.html().contains("<x>"));
+}
+
+void tst_TableDetector::alignedCode()
+{
+    auto blocks = QVector<OCRTextBlock>{
+        makeBlock("if x:", 0.10, 0.10, 0.10),
+        makeBlock("run()", 0.18, 0.15, 0.10),
+        makeBlock("end", 0.10, 0.20, 0.06)
+    };
+    auto result = TableDetector::detect(blocks);
+    QCOMPARE(result.code, QStringLiteral("if x:\n    run()\nend"));
+    QVERIFY(result.layout.contains("    run()"));
+    QVERIFY(!result.isTable);
+    blocks.last().boundingRect = {};
+    QVERIFY(TableDetector::detect(blocks).code.isEmpty());
+}
 
 void tst_TableDetector::testDetect_EmptyInput()
 {
