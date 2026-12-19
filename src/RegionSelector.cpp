@@ -5293,7 +5293,7 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
 void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap& source)
 {
     auto* vm = new OCRResultViewModel(this);
-    vm->setOCRResult(result);
+    vm->setOCRResult(result, m_recognition->analysisFor(result));
     if (!source.isNull()) {
         QPointer<RegionSelector> safeThis = this;
         vm->setVerticalRetrySource(source,

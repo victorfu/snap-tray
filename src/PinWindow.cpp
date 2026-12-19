@@ -2435,7 +2435,7 @@ void PinWindow::onOCRComplete(const OCRResult& result, const QPixmap& source)
 void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& source)
 {
     auto* vm = new OCRResultViewModel(this);
-    vm->setOCRResult(result);
+    vm->setOCRResult(result, recognition()->analysisFor(result));
     if (!source.isNull()) {
         QPointer<PinWindow> safeThis = this;
         vm->setVerticalRetrySource(source,
