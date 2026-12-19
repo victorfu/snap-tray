@@ -34,7 +34,8 @@ public:
     // Off: show without taking keyboard focus, for notices that appear on
     // their own while the user may be typing elsewhere. Set before showing.
     void setActivatesOnShow(bool activates) { m_activatesOnShow = activates; }
-    bool prepare();
+    // Loads the view without showing it; false when the QML failed to load.
+    virtual bool prepare();
 
     static QPoint centeredTopLeftForBounds(const QRect& bounds, const QSize& viewSize);
     // topLeft, moved just enough for a window of viewSize to fit in bounds.

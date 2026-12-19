@@ -65,7 +65,7 @@ private slots:
     void onDelayedCaptureHotkey();
     void onCancelDelayedCapture();
     void onDelayedCaptureStateChanged(bool pending);
-    void onQuickPin();
+    void startQuickCapture(SnapTray::HotkeyAction action);
     void onScreenCanvas();
     void onPasteFromClipboard();
     void onCheckForUpdates();

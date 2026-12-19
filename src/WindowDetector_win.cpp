@@ -1,10 +1,14 @@
 #include "WindowDetector.h"
 #include "WindowDetectorWinFilters.h"
+#include "platform/WindowElementProbe_win.h"
 #include "utils/CoordinateHelper.h"
 #include <QScreen>
 #include <QDebug>
 #include <QFileInfo>
 #include <QMutexLocker>
+#include <QFutureWatcher>
+#include <QScopeGuard>
+#include <QtConcurrent/QtConcurrentRun>
 
 #include <limits>
 #include <unordered_set>
@@ -15,16 +19,18 @@
 #include <windows.h>
 #include <dwmapi.h>
 #include <psapi.h>
+#include <oleacc.h>
+#include <wrl/client.h>
 
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "psapi.lib")
+#pragma comment(lib, "oleacc.lib")
 
 namespace {
 
 struct EnumWindowsContext {
     std::vector<DetectedElement> *windowCache;
     DWORD currentProcessId;
-    qreal devicePixelRatio;
     DetectionFlags detectionFlags;
     DWORD parentProcessId;  // Set per top-level window before EnumChildWindows
 };
@@ -34,13 +40,23 @@ BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam);
 BOOL CALLBACK enumChildWindowsProc(HWND hwnd, LPARAM lParam);
 int getMinimumSize(ElementType type);
 
-std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, DetectionFlags flags)
+// Workers only touch Win32 and value types. Resolve Qt monitor origins on
+// the GUI thread, after rejecting superseded requests.
+void resolveLogicalBounds(std::vector<DetectedElement>& snapshot)
+{
+    for (auto& element : snapshot) {
+        const auto hwnd = reinterpret_cast<HWND>(
+            static_cast<intptr_t>(static_cast<int32_t>(element.windowId)));
+        element.bounds = CoordinateHelper::physicalToQtLogical(*element.nativePhysicalBounds, hwnd);
+    }
+}
+
+std::vector<DetectedElement> enumerateWindowsSnapshot(DetectionFlags flags)
 {
     std::vector<DetectedElement> cache;
     EnumWindowsContext context;
     context.windowCache = &cache;
     context.currentProcessId = GetCurrentProcessId();
-    context.devicePixelRatio = dpr;
     context.detectionFlags = flags;
 
     // EnumWindows returns windows in z-order (topmost first)
@@ -68,7 +84,6 @@ std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, DetectionFlags 
                         if (existingIds.find(windowId) == existingIds.end()) {
                             QRect physicalBounds(rect.left, rect.top, width, height);
                             DetectedElement element;
-                            element.bounds = CoordinateHelper::physicalToQtLogical(physicalBounds, menuWnd);
                             element.nativePhysicalBounds = physicalBounds;
                             element.windowTitle = QString();
                             element.ownerApp = QString();
@@ -319,14 +334,8 @@ BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam)
     QString windowTitle;  // Empty - not needed for detection
     QString ownerApp;     // Empty - not needed for detection
 
-    // Convert physical pixels to logical pixels for Qt coordinate system
-    // Use monitor-aware conversion for accurate multi-monitor mixed-DPI support
-    QRect physicalBounds(rect.left, rect.top, width, height);
-    QRect logicalBounds = CoordinateHelper::physicalToQtLogical(physicalBounds, hwnd);
-
-    // Create DetectedElement
+    const QRect physicalBounds(rect.left, rect.top, width, height);
     DetectedElement element;
-    element.bounds = logicalBounds;
     element.nativePhysicalBounds = physicalBounds;
     element.windowTitle = windowTitle;
     element.ownerApp = ownerApp;
@@ -403,12 +412,8 @@ BOOL CALLBACK enumChildWindowsProc(HWND hwnd, LPARAM lParam)
         elementType = ElementType::Dialog;  // Panels/containers
     }
 
-    // Convert to logical coordinates using monitor-aware conversion
-    QRect physicalBounds(rect.left, rect.top, width, height);
-    QRect logicalBounds = CoordinateHelper::physicalToQtLogical(physicalBounds, hwnd);
-
+    const QRect physicalBounds(rect.left, rect.top, width, height);
     DetectedElement element;
-    element.bounds = logicalBounds;
     element.nativePhysicalBounds = physicalBounds;
     element.windowLayer = 1;  // Child elements have layer 1 (vs 0 for windows)
     element.windowId = reinterpret_cast<uintptr_t>(hwnd) & 0xFFFFFFFF;
@@ -421,6 +426,65 @@ BOOL CALLBACK enumChildWindowsProc(HWND hwnd, LPARAM lParam)
 }
 
 } // anonymous namespace
+
+QRect snaptray::platform::probeWindowElement(quint32 windowId, qint64 ownerPid, QPoint physicalPoint)
+{
+    // WindowFromPoint would find our own fullscreen overlay. Descend from
+    // the captured top-level HWND instead, rejecting recycled handles.
+    HWND target = reinterpret_cast<HWND>(static_cast<intptr_t>(static_cast<int32_t>(windowId)));
+    DWORD pid = 0;
+    if (!target || !GetWindowThreadProcessId(target, &pid) || pid != ownerPid ||
+        !IsWindowVisible(target) || IsIconic(target)) {
+        return {};
+    }
+    constexpr int kMaxDepth = 5;
+    for (int depth = 0; depth < kMaxDepth; ++depth) {
+        POINT client{physicalPoint.x(), physicalPoint.y()};
+        if (!ScreenToClient(target, &client)) {
+            return {};
+        }
+        HWND child = ChildWindowFromPointEx(target, client,
+            CWP_SKIPINVISIBLE | CWP_SKIPDISABLED | CWP_SKIPTRANSPARENT);
+        if (!child || child == target) {
+            break;
+        }
+        target = child;
+    }
+
+    const HRESULT initialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    if (FAILED(initialized)) {
+        return {};
+    }
+    const auto cleanup = qScopeGuard([] { CoUninitialize(); });
+    Microsoft::WRL::ComPtr<IAccessible> accessible;
+    if (FAILED(AccessibleObjectFromWindow(target, OBJID_CLIENT, IID_PPV_ARGS(&accessible))) ||
+        !accessible) {
+        return {};
+    }
+    for (int depth = 0; depth < kMaxDepth; ++depth) {
+        VARIANT hit{};
+        const auto clear = qScopeGuard([&hit] { VariantClear(&hit); });
+        if (accessible->accHitTest(physicalPoint.x(), physicalPoint.y(), &hit) != S_OK) {
+            return {};
+        }
+        if (hit.vt == VT_DISPATCH && hit.pdispVal) {
+            Microsoft::WRL::ComPtr<IAccessible> child;
+            if (FAILED(hit.pdispVal->QueryInterface(IID_PPV_ARGS(&child))) || !child) {
+                return {};
+            }
+            accessible = std::move(child);
+            continue;
+        }
+        LONG x = 0, y = 0, width = 0, height = 0;
+        if (hit.vt != VT_I4 || accessible->accLocation(&x, &y, &width, &height, hit) != S_OK ||
+            width <= 0 || height <= 0) {
+            return {};
+        }
+        const QRect bounds(x, y, width, height);
+        return bounds.contains(physicalPoint) ? bounds : QRect();
+    }
+    return {};
+}
 
 WindowDetector::WindowDetector(QObject *parent)
     : QObject(parent)
@@ -472,7 +536,14 @@ void WindowDetector::populateWindowMetadata(DetectedElement &element, bool inclu
 
 void WindowDetector::setScreen(QScreen *screen)
 {
-    m_currentScreen = screen;
+    if (m_currentScreen != screen) {
+        ++m_refreshRequestId;
+        m_refreshComplete = true;
+        QMutexLocker locker(&m_cacheMutex);
+        m_cacheReady = false;
+        m_cacheScreen = nullptr;
+        m_currentScreen = screen;
+    }
 }
 
 void WindowDetector::setEnabled(bool enabled)
@@ -496,14 +567,10 @@ void WindowDetector::refreshWindowList(QueryMode queryMode)
     m_refreshComplete = false;
     const DetectionFlags flags = flagsForQueryMode(m_detectionFlags, queryMode);
 
+    auto snapshot = enumerateWindowsSnapshot(flags);
+    resolveLogicalBounds(snapshot);
     QMutexLocker locker(&m_cacheMutex);
-    m_windowCache.clear();
-    m_cacheReady = false;
-    m_cacheScreen = nullptr;
-    enumerateWindowsInternal(
-        m_windowCache,
-        m_currentScreen ? m_currentScreen->devicePixelRatio() : 1.0,
-        flags);
+    m_windowCache = std::move(snapshot);
     m_cacheScreen = m_currentScreen.data();
     m_cacheQueryMode = queryMode;
     m_cacheReady = true;
@@ -513,13 +580,46 @@ void WindowDetector::refreshWindowList(QueryMode queryMode)
 
 void WindowDetector::refreshWindowListAsync(QueryMode queryMode)
 {
-    // CoordinateHelper::physicalToQtLogical() consults QGuiApplication/QScreen
-    // state. Keep Windows window-list refreshes on the GUI thread until the
-    // async path can be redesigned to avoid GUI-thread-only APIs.
-    refreshWindowList(queryMode);
-    QMetaObject::invokeMethod(this, [this]() {
+    const auto request = ++m_refreshRequestId;
+    const auto flags = flagsForQueryMode(m_detectionFlags, queryMode);
+    const QPointer<QScreen> screen = m_currentScreen;
+    m_refreshComplete = false;
+    if (queryMode == QueryMode::TopLevelOnly) {
+        // A new capture must not start with a previous capture's hover target.
+        QMutexLocker locker(&m_cacheMutex);
+        m_cacheReady = false;
+        m_cacheScreen = nullptr;
+    }
+
+    // The worker never captures the detector. Closing a selector cannot
+    // leave it dereferencing a deleted QObject or waiting for a GUI callback.
+    using Watcher = QFutureWatcher<std::vector<DetectedElement>>;
+    auto* watcher = new Watcher(this);
+    connect(watcher, &Watcher::finished, this, [this, watcher, request, screen, queryMode]() {
+        watcher->deleteLater();
+        if (request != m_refreshRequestId.load()) {
+            return;
+        }
+        if (!screen) {
+            m_refreshComplete = true;
+            emit windowListReady();
+            return;
+        }
+        auto snapshot = watcher->future().takeResult();
+        resolveLogicalBounds(snapshot);
+        {
+            QMutexLocker locker(&m_cacheMutex);
+            mergePreservedTopLevelElements(snapshot, m_windowCache, m_cacheQueryMode,
+                                           m_cacheScreen, queryMode, screen.data());
+            m_windowCache = std::move(snapshot);
+            m_cacheScreen = screen.data();
+            m_cacheQueryMode = queryMode;
+            m_cacheReady = true;
+        }
+        m_refreshComplete = true;
         emit windowListReady();
-    }, Qt::QueuedConnection);
+    });
+    watcher->setFuture(QtConcurrent::run(enumerateWindowsSnapshot, flags));
 }
 
 bool WindowDetector::isRefreshComplete() const
@@ -535,70 +635,6 @@ bool WindowDetector::isWindowCacheReady(QueryMode queryMode) const
            static_cast<int>(m_cacheQueryMode) >= static_cast<int>(queryMode);
 }
 
-void WindowDetector::enumerateWindows()
-{
-    EnumWindowsContext context;
-    context.windowCache = &m_windowCache;
-    context.currentProcessId = GetCurrentProcessId();
-    context.devicePixelRatio = m_currentScreen ? m_currentScreen->devicePixelRatio() : 1.0;
-    context.detectionFlags = m_detectionFlags;
-
-    // EnumWindows returns windows in z-order (topmost first)
-    EnumWindows(enumWindowsProc, reinterpret_cast<LPARAM>(&context));
-
-    // Additionally enumerate menu windows directly if detecting context menus
-    // Menu windows sometimes don't appear in EnumWindows
-    if (m_detectionFlags.testFlag(DetectionFlag::ContextMenus)) {
-        // Build hash set of existing window IDs for O(1) duplicate checking
-        std::unordered_set<uint32_t> existingIds;
-        existingIds.reserve(m_windowCache.size());
-        for (const auto &elem : m_windowCache) {
-            existingIds.insert(elem.windowId);
-        }
-
-        HWND menuWnd = FindWindowExW(nullptr, nullptr, L"#32768", nullptr);
-        while (menuWnd) {
-            if (IsWindowVisible(menuWnd)) {
-                RECT rect;
-                if (GetWindowRect(menuWnd, &rect)) {
-                    int width = rect.right - rect.left;
-                    int height = rect.bottom - rect.top;
-                    int minSize = getMinimumSize(ElementType::ContextMenu);
-
-                    if (width >= minSize && height >= minSize) {
-                        // Check if not already in cache using hash set
-                        uint32_t windowId = reinterpret_cast<uintptr_t>(menuWnd) & 0xFFFFFFFF;
-                        if (existingIds.find(windowId) == existingIds.end()) {
-                            QRect physicalBounds(rect.left, rect.top, width, height);
-                            DetectedElement element;
-                            element.bounds = CoordinateHelper::physicalToQtLogical(physicalBounds, menuWnd);
-                            element.nativePhysicalBounds = physicalBounds;
-                            element.windowTitle = QString();
-                            element.ownerApp = QString();
-                            element.windowLayer = 0;
-                            element.windowId = windowId;
-                            element.elementType = ElementType::ContextMenu;
-                            DWORD menuPid = 0;
-                            GetWindowThreadProcessId(menuWnd, &menuPid);
-                            element.ownerPid = static_cast<qint64>(menuPid);
-
-                            // Insert at beginning since menus are typically topmost
-                            m_windowCache.insert(m_windowCache.begin(), element);
-                            existingIds.insert(windowId);  // Update hash set
-                        }
-                    }
-                }
-            }
-            menuWnd = FindWindowExW(nullptr, menuWnd, L"#32768", nullptr);
-        }
-    }
-
-}
-
-void WindowDetector::enumerateWindowsInternal(std::vector<DetectedElement>& cache, qreal dpr, DetectionFlags flags)
-{
-    cache = enumerateWindowsSnapshot(dpr, flags);
-}
 
 std::optional<DetectedElement> WindowDetector::detectChildElementAt(
     const QPoint &screenPos,

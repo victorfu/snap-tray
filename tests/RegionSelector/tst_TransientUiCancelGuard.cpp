@@ -69,6 +69,9 @@ public:
     {
     }
 
+    bool prepare() override { return m_prepareSucceeds; }
+    bool m_prepareSucceeds = true;
+
     void showAt(const QPoint& pos = QPoint()) override
     {
         m_showMode = ShowMode::Absolute;
@@ -222,6 +225,9 @@ private slots:
     void testOCRResultCloseKeepsCaptureSession();
     void testOCRResultCopyTextClosesViewModel();
     void testOCRNoTextOpensEditorWithVerticalRetry();
+    void testOCRNoTextOpensEditorWithVerticalRetry_data();
+    void testQuickOCREditorCloseEndsSession();
+    void testQuickOCREditorLoadFailureEndsSession();
     void testOCRResultCopyAsTsvClosesViewModel();
     void testQRCodeResultCloseKeepsCaptureSession();
     void testWidgetEscapeCancelsWithoutBlockingUi();
@@ -438,8 +444,16 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCloseKeepsCaptureSes
     QCOMPARE(selector.m_openBlockingDialogCount, 0);
 }
 
+void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerticalRetry_data()
+{
+    QTest::addColumn<bool>("quick");
+    QTest::newRow("toolbar") << false;
+    QTest::newRow("quick") << true;
+}
+
 void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerticalRetry()
 {
+    QFETCH(bool, quick);
     auto& settings = OCRSettingsManager::instance();
     const OCRBehavior previous = settings.behavior();
     settings.setBehavior(OCRBehavior::ShowEditor);
@@ -461,6 +475,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerti
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     installHeadlessTransientUi(selector);
+    if (quick) selector.setQuickOCRMode();
     QPixmap source(40, 120);
     source.fill(Qt::white);
     selector.onOCRComplete(noText, source);
@@ -473,6 +488,71 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerti
     QVERIFY(vm->verticalRetryAvailable());
     vm->close();
     QCoreApplication::processEvents();
+    QCOMPARE(selector.m_isClosing, quick);
+}
+
+void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorCloseEndsSession()
+{
+    auto& settings = OCRSettingsManager::instance();
+    const OCRBehavior previous = settings.behavior();
+    settings.setBehavior(OCRBehavior::ShowEditor);
+    auto restore = qScopeGuard([&]() { settings.setBehavior(previous); });
+
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    installHeadlessTransientUi(selector);
+    selector.setQuickOCRMode();
+    OCRResult result;
+    result.success = true;
+    result.text = QStringLiteral("Detected text");
+    QPixmap source(120, 40);
+    source.fill(Qt::white);
+    selector.onOCRComplete(result, source);
+    QCoreApplication::processEvents();
+
+    // Recognized text opens the editor and the session waits for it.
+    QVERIFY(findHeadlessDialog(selector, QStringLiteral("OCRResultDialog.qml")));
+    QVERIFY(!selector.m_isClosing);
+    auto* vm = selector.findChild<OCRResultViewModel*>();
+    QVERIFY(vm);
+    QCOMPARE(vm->text(), result.text);
+    QSignalSpy copiedSpy(vm, &OCRResultViewModel::textCopied);
+
+    vm->close();
+    QCoreApplication::processEvents();
+
+    QCOMPARE(copiedSpy.count(), 0);
+    QVERIFY(selector.m_isClosing);
+}
+
+void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorLoadFailureEndsSession()
+{
+    auto& settings = OCRSettingsManager::instance();
+    const OCRBehavior previous = settings.behavior();
+    settings.setBehavior(OCRBehavior::ShowEditor);
+    auto restore = qScopeGuard([&]() { settings.setBehavior(previous); });
+
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.m_dialogFactory =
+        [](const QUrl& qmlSource, QObject* viewModel, const QString& contextPropertyName, QObject* parent) {
+            auto* dialog = new HeadlessQmlDialog(qmlSource, viewModel, contextPropertyName, parent);
+            dialog->m_prepareSucceeds = false;
+            return dialog;
+        };
+    selector.setQuickOCRMode();
+    OCRResult result;
+    result.success = true;
+    result.text = QStringLiteral("Detected text");
+    QPixmap source(120, 40);
+    source.fill(Qt::white);
+    selector.onOCRComplete(result, source);
+    QCoreApplication::processEvents();
+
+    // An editor that cannot load is an error, not a quiet close.
+    auto* dialog = findHeadlessDialog(selector, QStringLiteral("OCRResultDialog.qml"));
+    QVERIFY(!dialog || dialog->showMode() == HeadlessQmlDialog::ShowMode::None);
+    QVERIFY(selector.m_isClosing);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyTextClosesViewModel()

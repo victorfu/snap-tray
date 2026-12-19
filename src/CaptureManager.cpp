@@ -20,6 +20,7 @@
 #include "region/CapturePerfRecorder.h"
 #include "pinwindow/RegionLayoutManager.h"
 #include "qml/QmlDelayedCaptureIndicator.h"
+#include "qml/QmlToast.h"
 
 #include <QDebug>
 #include <QGuiApplication>
@@ -238,7 +239,7 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
     const QPixmap preCapture = snaptray::capture::captureScreenSnapshot(targetScreen);
     closeTransientWindows(popup, modal);
 
-    initializeRegionSelector(targetScreen, preCapture, false, false);
+    initializeRegionSelector(targetScreen, preCapture, CaptureEntryMode::Region, false);
     if (!m_regionSelector || !m_regionSelector->beginHistoryReplay(entryId)) {
         if (m_regionSelector) {
             m_regionSelector->close();
@@ -258,6 +259,19 @@ void CaptureManager::startRegionCapture(bool showShortcutHintsOnEntry)
 void CaptureManager::startQuickPinCapture()
 {
     startCaptureInternal(CaptureEntryMode::QuickPin, false);
+}
+
+void CaptureManager::startQuickOCRCapture()
+{
+    if (!PlatformFeatures::instance().isOCRAvailable()) {
+        // A saved shortcut still fires when OCR later becomes unavailable
+        // (for example a removed Windows language pack): say why nothing opens.
+        qWarning() << "CaptureManager: Quick OCR requested but OCR is unavailable";
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
+            RegionSelector::tr("OCR"), RegionSelector::tr("OCR is unavailable"));
+        return;
+    }
+    startCaptureInternal(CaptureEntryMode::QuickOCR, false);
 }
 
 void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry)
@@ -281,6 +295,8 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     if (!targetScreen) {
         if (mode == CaptureEntryMode::QuickPin) {
             qCritical() << "CaptureManager: No valid screen available for quick pin capture";
+        } else if (mode == CaptureEntryMode::QuickOCR) {
+            qCritical() << "CaptureManager: No valid screen available for quick OCR capture";
         } else {
             qCritical() << "CaptureManager: No valid screen available for region capture";
         }
@@ -308,11 +324,10 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     // 4. Close popup/modal AFTER screenshot
     closeTransientWindows(popup, modal);
 
-    const bool quickPinMode = (mode == CaptureEntryMode::QuickPin);
     {
         snaptray::region::CapturePerfScope selectorPerfScope(
             "CaptureManager.initializeRegionSelector");
-        initializeRegionSelector(targetScreen, preCapture, quickPinMode, showShortcutHintsOnEntry);
+        initializeRegionSelector(targetScreen, preCapture, mode, showShortcutHintsOnEntry);
     }
 }
 
@@ -838,12 +853,14 @@ void CaptureManager::finishFullScreenExport()
 
 void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
                                               const QPixmap &preCapture,
-                                              bool quickPinMode,
+                                              CaptureEntryMode mode,
                                               bool showShortcutHintsOnEntry)
 {
     m_regionSelector = createRegionSelector(showShortcutHintsOnEntry);
 
-    if (quickPinMode) {
+    if (mode == CaptureEntryMode::QuickOCR) {
+        m_regionSelector->setQuickOCRMode();
+    } else if (mode == CaptureEntryMode::QuickPin) {
         m_regionSelector->setQuickPinMode(true);
     }
 
@@ -860,7 +877,7 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
             this, &CaptureManager::onSelectionCancelled);
 
     // Additional signals for full region capture mode
-    if (!quickPinMode) {
+    if (mode == CaptureEntryMode::Region) {
         connect(m_regionSelector, &RegionSelector::saveCompleted,
                 this, &CaptureManager::saveCompleted);
         connect(m_regionSelector, &RegionSelector::saveFailed,
@@ -917,7 +934,10 @@ void CaptureManager::refreshWindowDetectorForCapture(QScreen *screen)
     }
 
     m_windowDetector->setScreen(screen);
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // Activating the selector dismisses menus and other transient popups.
+    // Collect the top-level targets now, so they still match the captured
+    // frame. Child controls are refined later on a worker.
     m_windowDetector->refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
 #else
     m_windowDetector->refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);

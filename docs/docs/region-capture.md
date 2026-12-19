@@ -64,9 +64,34 @@ Only boundaries that the final screenshot crop can represent are eligible. At fr
 
 When window detection is available, SnapTray can detect the window under the cursor so you can select it with one click.
 
+On Windows, press `F6` before starting a selection to cycle through **UI element**, **Window**, **Manual**, and **Automatic**. In UI element mode, pause over a control to refine the outline. If the app provides no usable control bounds, the cached outline remains. Manual mode turns off automatic outlines. Each new capture starts in Automatic mode with your usual cursor companion. Holding `Alt` while resizing still controls edge snapping.
+
 ### Cancel and retry
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
+
+## Quick OCR
+
+On Windows and macOS, assign **Quick OCR** under **Settings → Hotkeys → Capture**.
+There is no default shortcut. Invoke it and drag around the text. Release to
+recognize the selection without opening the annotation toolbar. Press `Esc`
+to cancel while recognition is running.
+
+A single click works too. Clicking a highlighted window recognizes that whole
+window. Clicking where no window is detected recognizes the whole screen. If
+you wait a moment before selecting, a short hint names what the release will
+do.
+
+Quick OCR uses your OCR languages and the **After OCR Recognition** setting.
+With **Copy text directly to clipboard**, you return to your desktop and a
+message shows the character count. If recognition fails or finds no text, an
+error message appears and the clipboard stays unchanged. With **Show editor
+to review and edit text**, you can review the result or retry vertical text
+before copying.
+
+The shortcut is not offered when OCR is unavailable, for example on Windows
+without an OCR language pack. A shortcut you assigned earlier stays listed so
+you can clear it, and pressing it shows that OCR is unavailable.
 
 ## Post-selection actions
 

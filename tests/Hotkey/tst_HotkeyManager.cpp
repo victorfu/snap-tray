@@ -47,6 +47,7 @@ private slots:
     // Update tests
     void testUpdateHotkey_EmitsSignals();
     void testUpdateHotkey_ClearsHotkey();
+    void testQuickOCRShortcut();
     void testUpdateHotkey_DisabledRollbackStatus();
     void testUpdateHotkey_ConflictPersistsDesiredSequence();
     void testUpdateHotkey_ReleasesPersistedConflictForOtherAction();
@@ -303,9 +304,11 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
 
     auto captureConfigs = manager().getConfigsByCategory(HotkeyCategory::Capture);
 #if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
-    QCOMPARE(captureConfigs.size(), 4);
+    QCOMPARE(captureConfigs.size(), 5);
     QCOMPARE(captureConfigs.at(3).action, HotkeyAction::ScrollCapture);
     QVERIFY(captureConfigs.at(3).isOptional());
+#elif defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    QCOMPARE(captureConfigs.size(), 4);
 #else
     QCOMPARE(captureConfigs.size(), 3);
 #endif
@@ -347,6 +350,28 @@ void tst_HotkeyManager::testUpdateHotkey_EmitsSignals()
 
     // Restore original
     manager().resetToDefault(HotkeyAction::RegionCapture);
+}
+
+void tst_HotkeyManager::testQuickOCRShortcut()
+{
+    using namespace SnapTray;
+    constexpr auto action = HotkeyAction::QuickOCR;
+    const auto config = manager().getConfig(action);
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    QCOMPARE(config.category, HotkeyCategory::Capture);
+    QVERIFY(config.isOptional());
+    QVERIFY(config.keySequence.isEmpty());
+    const QString shortcut = QStringLiteral("Ctrl+Alt+Shift+F8");
+    // Do not depend on the OS accepting this combination on the test machine.
+    manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
+    QVERIFY(manager().updateHotkey(action, shortcut));
+    QCOMPARE(manager().hasConflict(shortcut, std::nullopt).value(), action);
+    QVERIFY(manager().updateHotkey(action, QString()));
+    QCOMPARE(manager().getConfig(action).status, HotkeyStatus::Unset);
+    QVERIFY(!manager().hasConflict(shortcut, std::nullopt).has_value());
+#else
+    QCOMPARE(config.action, HotkeyAction::None);
+#endif
 }
 
 void tst_HotkeyManager::testUpdateHotkey_ClearsHotkey()

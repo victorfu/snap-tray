@@ -35,6 +35,7 @@ enum class HotkeyAction {
 #if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
     ScrollCapture = 103,
 #endif
+    QuickOCR = 104,
 
     // Canvas actions (200-299)
     ScreenCanvas = 200,
@@ -144,6 +145,16 @@ inline constexpr HotkeyMetadata kDefaultHotkeys[] = {
         QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Scrolling Capture (Debug)"),
         QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Select a window and scroll its content automatically"),
         "scrollCaptureHotkey",
+        ""
+    },
+#endif
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    {
+        HotkeyAction::QuickOCR,
+        HotkeyCategory::Capture,
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Quick OCR"),
+        QT_TRANSLATE_NOOP("SnapTray::HotkeyManager", "Select an area to copy or edit its text"),
+        "quickOCRHotkey",
         ""
     },
 #endif

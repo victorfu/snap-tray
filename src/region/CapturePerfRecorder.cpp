@@ -1,8 +1,6 @@
 #include "region/CapturePerfRecorder.h"
 
-#include <QDateTime>
 #include <QDebug>
-#include <QElapsedTimer>
 #include <QRegion>
 
 namespace snaptray::region {
@@ -87,7 +85,7 @@ CapturePerfScope::CapturePerfScope(const char* scopeName, const char* detail)
         return;
     }
 
-    m_startedMs = QDateTime::currentMSecsSinceEpoch();
+    m_timer.start();
 }
 
 CapturePerfScope::~CapturePerfScope()
@@ -96,10 +94,10 @@ CapturePerfScope::~CapturePerfScope()
         return;
     }
 
-    const qint64 elapsedMs = QDateTime::currentMSecsSinceEpoch() - m_startedMs;
+    const double elapsedMs = m_timer.nsecsElapsed() / 1'000'000.0;
     QString message = QStringLiteral("CapturePerfScope %1 elapsedMs=%2")
         .arg(QString::fromUtf8(m_scopeName))
-        .arg(elapsedMs);
+        .arg(elapsedMs, 0, 'f', 3);
     if (m_detail && *m_detail) {
         message += QStringLiteral(" detail=%1").arg(QString::fromUtf8(m_detail));
     }

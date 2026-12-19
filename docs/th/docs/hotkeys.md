@@ -24,6 +24,7 @@ doc_order: 3
 
 - Full Screen Capture
 - Delayed Capture
+- Quick OCR (Windows และ macOS)
 - Pin from Image
 - Pin History
 - Toggle Hide/Show All Pins

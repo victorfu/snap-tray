@@ -1194,6 +1194,13 @@ target_link_libraries(RegionSelector_RegionExportManager PRIVATE snaptray_ui Qt6
 add_test(NAME RegionSelector_RegionExportManager COMMAND RegionSelector_RegionExportManager)
 set_tests_properties(RegionSelector_RegionExportManager PROPERTIES TIMEOUT 60 LABELS "unit")
 
+add_executable(RegionSelector_QuickOCR RegionSelector/tst_QuickOCR.cpp)
+target_link_libraries(RegionSelector_QuickOCR PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
+target_sources(RegionSelector_QuickOCR PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+# Offscreen keeps the Qt clipboard isolated from the developer's own.
+add_test(NAME RegionSelector_QuickOCR COMMAND RegionSelector_QuickOCR -platform offscreen)
+set_tests_properties(RegionSelector_QuickOCR PROPERTIES TIMEOUT 30 LABELS "unit")
+
 add_executable(RegionSelector_StyleSync RegionSelector/tst_StyleSync.cpp)
 target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
@@ -1201,6 +1208,7 @@ add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
+        testCopySamplesLatestPointBeforePaint
         testDisabledMagnifierIgnoresShiftAndCopyShortcuts testBeaverStyleIgnoresShiftAndCopyShortcuts
         testSmartFocusIgnoresColorShortcuts)
 set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEOUT 30 LABELS "unit")

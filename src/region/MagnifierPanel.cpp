@@ -1,4 +1,5 @@
 #include "region/MagnifierPanel.h"
+#include "region/CapturePerfRecorder.h"
 #include "utils/CoordinateHelper.h"
 #include <QPainter>
 #include <QElapsedTimer>
@@ -158,6 +159,7 @@ void MagnifierPanel::updateMagnifierCache(const QPoint& devicePos, const QPixmap
         return;  // Cache still valid, skip all work
     }
 
+    snaptray::region::CapturePerfScope perfScope("MagnifierPanel.rebuildSample");
     // 2. Only convert to QImage when background has changed (cache invalidated)
     // Draw path logs if conversion unexpectedly becomes expensive.
     ensureBackgroundImageCache(backgroundPixmap, true, "updateMagnifierCache");
@@ -171,13 +173,21 @@ void MagnifierPanel::updateMagnifierCache(const QPoint& devicePos, const QPixmap
     // Use cached QImage for pixel access
     const QImage& backgroundImage = m_backgroundImageCache;
 
-    // Create sample image with SAME format as background to avoid conversion issues
-    QImage sampleImage(deviceGridCountX, deviceGridCountY, backgroundImage.format());
-    sampleImage.fill(Qt::black);
+    // Reuse the small pixel buffer while moving across the same screen.
+    const QSize sampleSize(deviceGridCountX, deviceGridCountY);
+    if (m_sampleImage.size() != sampleSize || m_sampleImage.format() != backgroundImage.format()) {
+        m_sampleImage = QImage(sampleSize, backgroundImage.format());
+    }
+    QImage& sampleImage = m_sampleImage;
 
     // Calculate valid source rect
     QRect srcRect(sampleX, sampleY, deviceGridCountX, deviceGridCountY);
     QRect validSrcRect = srcRect.intersected(backgroundImage.rect());
+
+    // At screen edges the copy covers only part of the previous sample.
+    if (validSrcRect != srcRect) {
+        sampleImage.fill(Qt::black);
+    }
 
     if (!validSrcRect.isEmpty()) {
         // Direct pixel copy - avoid QPainter entirely to prevent any painter state issues

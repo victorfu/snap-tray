@@ -7,6 +7,9 @@
 #include <QScreen>
 
 #include "WindowDetector.h"
+#ifdef Q_OS_WIN
+#include "platform/WindowElementProbe_win.h"
+#endif
 #include "capture/ICaptureEngine.h"
 #include "../../src/WindowDetectorWinFilters.h"
 
@@ -78,6 +81,11 @@ class tst_WindowDetectorQueryMode : public QObject
     Q_OBJECT
 
 private slots:
+#ifdef Q_OS_WIN
+    void testWindowsRefreshPublishesOnlyLatestSnapshot();
+    void testWindowsScreenChangeInvalidatesRefresh();
+    void testWindowsInvalidElementTargetFallsBack();
+#endif
     void testTopLevelOnlySkipsChildQuery();
     void testVisibleTopLevelRegionExcludesFrontWindows();
     void testTopLevelCacheDoesNotPretendChildControlsAreReady();
@@ -93,6 +101,49 @@ private slots:
     void testWindowsModernUiDoesNotMaskStyleOrOwnerClassification();
     void testLinuxX11TopLevelWindowDetectionFindsVisibleWindow();
 };
+
+#ifdef Q_OS_WIN
+void tst_WindowDetectorQueryMode::testWindowsRefreshPublishesOnlyLatestSnapshot()
+{
+    WindowDetector detector;
+    detector.setScreen(QGuiApplication::primaryScreen());
+    QSignalSpy ready(&detector, &WindowDetector::windowListReady);
+    using Mode = WindowDetector::QueryMode;
+    detector.refreshWindowListAsync(Mode::TopLevelOnly);
+    QVERIFY(!detector.isRefreshComplete());
+    QVERIFY(!detector.isWindowCacheReady());
+    QTRY_COMPARE(ready.size(), 1);
+    QVERIFY(detector.isWindowCacheReady());
+    detector.refreshWindowListAsync(Mode::IncludeChildControls);
+    QVERIFY(detector.isWindowCacheReady());
+    QVERIFY(!detector.isWindowCacheReady(Mode::IncludeChildControls));
+    detector.refreshWindowListAsync(Mode::TopLevelOnly);
+    QTRY_COMPARE(ready.size(), 2);
+    QTRY_VERIFY(detector.findChildren<QFutureWatcherBase*>().isEmpty());
+    QCOMPARE(ready.size(), 2);
+    QVERIFY(detector.isRefreshComplete());
+    QVERIFY(detector.isWindowCacheReady());
+    QVERIFY(!detector.isWindowCacheReady(Mode::IncludeChildControls));
+}
+
+void tst_WindowDetectorQueryMode::testWindowsScreenChangeInvalidatesRefresh()
+{
+    WindowDetector detector;
+    detector.setScreen(QGuiApplication::primaryScreen());
+    QSignalSpy ready(&detector, &WindowDetector::windowListReady);
+    detector.refreshWindowListAsync();
+    detector.setScreen(nullptr);
+    QTRY_VERIFY(detector.findChildren<QFutureWatcherBase*>().isEmpty());
+    QVERIFY(ready.isEmpty());
+    QVERIFY(detector.isRefreshComplete());
+    QVERIFY(!detector.isWindowCacheReady());
+}
+
+void tst_WindowDetectorQueryMode::testWindowsInvalidElementTargetFallsBack()
+{
+    QVERIFY(snaptray::platform::probeWindowElement(0, 0, QPoint()).isEmpty());
+}
+#endif
 
 void tst_WindowDetectorQueryMode::testVisibleTopLevelRegionExcludesFrontWindows()
 {

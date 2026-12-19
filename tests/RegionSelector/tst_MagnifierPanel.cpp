@@ -34,6 +34,7 @@ private slots:
     void testPixelSamplingWithHighDPI();
     void testPixelSamplingWithRGB32Format();
     void testCoordinateStringUsesPhysicalPixels();
+    void testMovingSampleAcrossEdges();
 
 private:
     MagnifierPanel* m_panel;
@@ -342,6 +343,27 @@ void tst_MagnifierPanel::testCoordinateStringUsesPhysicalPixels()
     m_panel->draw(outputPainter, QPoint(100, 150), QSize(600, 600), testPixmap);
 
     QCOMPARE(m_panel->coordinateString(), QStringLiteral("(200 , 300)"));
+}
+
+void tst_MagnifierPanel::testMovingSampleAcrossEdges()
+{
+    QPixmap output(600, 600);
+    output.fill(Qt::transparent);
+    QPainter painter(&output);
+    const auto sample = [&](QPoint pixel) {
+        m_panel->drawAt(painter, QPoint(20, 20), pixel, output.size(), *m_testPixmap);
+        return m_panel->currentColor();
+    };
+
+    for (qreal ratio : {1.0, 1.25, 1.5, 2.0}) {
+        m_panel->setDevicePixelRatio(ratio);
+        QCOMPARE(sample(QPoint(150, 150)), QColor(Qt::yellow));
+        QCOMPARE(sample(QPoint(199, 199)), QColor(Qt::yellow));
+        QCOMPARE(sample(QPoint(200, 199)), QColor(Qt::black));
+        QCOMPARE(sample(QPoint(0, 0)), QColor(Qt::red));
+        QCOMPARE(sample(QPoint(-1, 0)), QColor(Qt::black));
+        QCOMPARE(sample(QPoint(100, 99)), QColor(Qt::green));
+    }
 }
 
 QTEST_MAIN(tst_MagnifierPanel)
