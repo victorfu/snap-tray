@@ -2574,13 +2574,24 @@ void RegionSelector::updateWindowDetection(const QPoint& localPos,
     }
 
     snaptray::region::CapturePerfScope perfScope("RegionSelector.updateWindowDetection");
-    applyWindowTarget(m_windowDetector->detectWindowAt(localToGlobal(localPos), effectiveQueryMode));
+    const auto cached = m_windowDetector->detectWindowAt(localToGlobal(localPos), effectiveQueryMode);
 #ifdef Q_OS_WIN
     if (m_targetMode == TargetMode::Element) {
+        // The cached target is the broader Win32 outline. While the cursor
+        // stays inside a refined element that it encloses, keep the element
+        // and let the next probe replace it, so the outline does not flicker.
+        const QRect refined = m_inputState.highlightedWindowRect;
+        const bool keepRefined = m_elementRefined && refined.contains(localPos) && cached &&
+            globalToLocal(cached->bounds).contains(refined);
+        if (!keepRefined) {
+            applyWindowTarget(cached);
+        }
         cancelElementProbe();
         m_elementTimer->start();
+        return;
     }
 #endif
+    applyWindowTarget(cached);
 }
 
 void RegionSelector::applyWindowTarget(const std::optional<DetectedElement>& target)
@@ -2588,6 +2599,9 @@ void RegionSelector::applyWindowTarget(const std::optional<DetectedElement>& tar
     const QRect previous = m_inputState.highlightedWindowRect;
     const QRect next = target ? globalToLocal(target->bounds).intersected(rect()) : QRect();
     m_detectedWindow = target;
+#ifdef Q_OS_WIN
+    m_elementRefined = false;
+#endif
     m_inputState.hasDetectedWindow = next.isValid();
     m_inputState.highlightedWindowRect = next;
     if (next != previous) {
@@ -2662,6 +2676,7 @@ void RegionSelector::probeElementAtCursor()
         element.bounds = bounds;
         element.nativePhysicalBounds = native;
         applyWindowTarget(element);
+        m_elementRefined = true;
     });
     watcher->setFuture(QtConcurrent::run(snaptray::platform::probeWindowElement,
                                           top->windowId, top->ownerPid, physical));

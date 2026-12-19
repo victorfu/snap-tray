@@ -234,6 +234,8 @@ private:
     quint64 m_elementGeneration = 0;
     bool m_elementBusy = false;
     bool m_elementPending = false;
+    // True while the highlight is a native element hit, not a cached target.
+    bool m_elementRefined = false;
     void cancelElementProbe();
     void probeElementAtCursor();
     void cycleTargetMode();

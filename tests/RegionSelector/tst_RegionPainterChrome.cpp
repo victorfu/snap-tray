@@ -376,10 +376,19 @@ void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
     renderer.setSelectionManager(&selection);
     const QRect first(12, 16, 81, 43);
     const QRect second(281, 221, 113, 65);
+    // QImage always reports 96 logical DPI, but widgets report 72 on macOS.
+    // Production paints on a widget, and getWindowHighlightVisualRect() measures
+    // the label with screen font metrics, so give the canvas the host's DPI.
+    constexpr qreal kInchesPerMeter = 100.0 / 2.54;
+    const auto matchHostDpi = [&](QImage& canvas) {
+        canvas.setDotsPerMeterX(qRound(host.logicalDpiX() * kInchesPerMeter));
+        canvas.setDotsPerMeterY(qRound(host.logicalDpiY() * kInchesPerMeter));
+    };
     for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
         renderer.setDevicePixelRatio(dpr);
         QImage actual(host.size() * dpr, QImage::Format_ARGB32_Premultiplied);
         actual.setDevicePixelRatio(dpr);
+        matchHostDpi(actual);
         actual.fill(Qt::transparent);
         const auto paint = [&](QImage& canvas, const QRect& target, const QRegion& dirty) {
             renderer.setHighlightedWindowRect(target);
@@ -398,6 +407,7 @@ void tst_RegionPainterChrome::testPartialHoverRepaintMatchesFullChrome()
         paint(actual, second, dirty.intersected(host.rect()));
         QImage expected(actual.size(), actual.format());
         expected.setDevicePixelRatio(dpr);
+        matchHostDpi(expected);
         expected.fill(Qt::transparent);
         paint(expected, second, host.rect());
         if (actual != expected) {
