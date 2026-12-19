@@ -78,6 +78,7 @@ signals:
 
 private:
     friend class tst_RegionSettingsHelper;
+    friend class TestRegionSelectorStyleSync;
     friend class tst_DelayedCapture;
 
     QMenu* createMenu();

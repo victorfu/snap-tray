@@ -4099,6 +4099,7 @@ void RegionSelector::showSendToDeviceMenu()
     if (m_exportInProgress || !m_selectionManager->hasSelection()) {
         return;
     }
+    finalizePolylineForToolbarInteraction();
     QPointer<RegionSelector> safeThis(this);
     m_settingsHelper->showDropdown(QCursor::pos(), [safeThis](QMenu* menu) {
         SnapTray::DeviceSyncController::instance().populateSendMenu(

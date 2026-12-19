@@ -33,6 +33,7 @@
 #include "settings/RegionCaptureSettingsManager.h"
 #include "settings/Settings.h"
 #include "region/RegionInputHandler.h"
+#include "region/RegionSettingsHelper.h"
 #include "region/RegionToolbarHandler.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/CaptureShortcutHintsOverlay.h"
@@ -121,6 +122,7 @@ private slots:
     void groupDragOwnsArrowKeys();
     void selectAllDuringSingleDragPreservesMoveUndo();
     void polylineVertexDragIsUndoable();
+    void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
     void escapeMidDragRestores();
@@ -800,6 +802,38 @@ void TestRegionSelectorStyleSync::selectAllDuringSingleDragPreservesMoveUndo()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(layer->itemCount(), size_t(2));
     QCOMPARE(firstRect(), original);
+}
+
+void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()
+{
+    RegionSelector selector;
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.m_selectionManager->setSelectionRect(kSelectionRect);
+    selector.m_inputState.currentTool = ToolId::Arrow;
+    auto* tools = selector.m_toolManager;
+    tools->setCurrentTool(ToolId::Arrow);
+    const QVector<QPoint> vertices{{60, 60}, {110, 110}, {150, 70}};
+    for (const QPoint& point : vertices) {
+        tools->handleMousePress(point);
+        tools->handleMouseRelease(point);
+    }
+    tools->handleMouseMove(QPoint(170, 120));  // Unconfirmed preview endpoint.
+    QVERIFY(tools->isDrawing());
+    QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(0));
+
+    bool shown = false;
+    bool committedBeforeMenu = false;
+    selector.m_settingsHelper->m_menuPresenter = [&](QMenu*, const QPoint&) {
+        shown = true;
+        committedBeforeMenu = !tools->isDrawing() && selector.m_annotationLayer->itemCount() == 1;
+        return true;
+    };
+    selector.m_toolbarViewModel->handleButtonClicked(static_cast<int>(ToolId::SendToDevice));
+    QVERIFY(shown);
+    QVERIFY(committedBeforeMenu);
+    const auto* line = dynamic_cast<const PolylineAnnotation*>(selector.m_annotationLayer->itemAt(0));
+    QVERIFY(line);
+    QCOMPARE(line->points(), vertices);
 }
 
 void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
