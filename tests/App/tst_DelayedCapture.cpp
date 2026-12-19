@@ -18,6 +18,7 @@
 #include "tools/ToolId.h"
 #include "CaptureManager.h"
 #include "RegionSelector.h"
+#include "WindowDetector.h"
 #include "capture/OwnWindowCaptureHider.h"
 #include "qml/QmlDelayedCaptureIndicator.h"
 #include "settings/RegionCaptureSettingsManager.h"
@@ -54,6 +55,7 @@ class tst_DelayedCapture : public QObject
     Q_OBJECT
 
 private slots:
+    void testCaptureStartCollectsTopLevelTargetsBeforeReveal();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
 
@@ -409,6 +411,23 @@ void tst_DelayedCapture::indicator_fitsContentAcrossScreens()
         }
         indicator.hide();
     }
+}
+
+void tst_DelayedCapture::testCaptureStartCollectsTopLevelTargetsBeforeReveal()
+{
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    CaptureManager manager(nullptr);
+    if (!manager.m_windowDetector) {
+        QSKIP("No window detector on this platform");
+    }
+    // Menus close when the selector activates, so the targets must already
+    // be cached when the refresh returns, not after a worker finishes.
+    manager.refreshWindowDetectorForCapture(QGuiApplication::primaryScreen());
+    QVERIFY(manager.m_windowDetector->isRefreshComplete());
+    QVERIFY(manager.m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
+#else
+    QSKIP("Top-level targets are collected asynchronously on this platform");
+#endif
 }
 
 QTEST_MAIN(tst_DelayedCapture)

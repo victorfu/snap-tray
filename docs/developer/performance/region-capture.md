@@ -16,7 +16,7 @@ nest, so do not sum them.
 
 | Stage | Measurement |
 | --- | --- |
-| CaptureManager.refreshWindowDetectorForCapture | Windows refresh dispatch, excluding worker completion |
+| CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows and macOS, dispatch only on Linux |
 | CaptureManager.captureScreenSnapshot | Snapshot acquisition |
 | RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
 | RegionSelector.mouseMoveEvent | Event handler including synchronous callbacks |

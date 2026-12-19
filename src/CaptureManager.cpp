@@ -926,7 +926,10 @@ void CaptureManager::refreshWindowDetectorForCapture(QScreen *screen)
     }
 
     m_windowDetector->setScreen(screen);
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // Activating the selector dismisses menus and other transient popups.
+    // Collect the top-level targets now, so they still match the captured
+    // frame. Child controls are refined later on a worker.
     m_windowDetector->refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
 #else
     m_windowDetector->refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);
