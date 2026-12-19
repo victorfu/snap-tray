@@ -34,6 +34,7 @@ private slots:
     void layout();
     void safePositioning();
     void menuActionsAndLifetime();
+    void recognitionSuggestions();
     void collapsesByPriority();
     void activeToolStaysVisible();
     void keepToolStaysVisibleBesideActiveTool();
@@ -177,6 +178,56 @@ static QList<int> ids(const QVariantList& list)
     QList<int> r;
     for (const auto& v : list) r.append(v.toMap().value("id").toInt());
     return r;
+}
+
+void TestToolbarOverflow::recognitionSuggestions()
+{
+    RegionToolbarViewModel vm(nullptr, true);
+    QWindow owner;
+    ToolbarOverflowPopup popup(&vm, &owner);
+    for (int id : {int(ToolId::OCR), int(ToolId::QRCode)}) {
+        QSignalSpy suggestions(&vm, &ToolbarViewModelBase::suggestionsRequested);
+        QSignalSpy ocr(&vm, &RegionToolbarViewModel::ocrClicked);
+        QSignalSpy qr(&vm, &RegionToolbarViewModel::qrCodeClicked);
+        QVariantList buttons;
+        for (const auto& button : vm.buttons()) {
+            if (button.toMap().value("id").toInt() == id)
+                buttons.append(button);
+        }
+        QCOMPARE(buttons.size(), 1);
+        auto open = [&] { popup.toggle(buttons, QRect(50, 50, 28, 24), QRect(0, 0, 320, 400)); };
+        vm.setSuggestedTools({});
+        open();
+        QVERIFY(popup.isVisible());
+        QTRY_VERIFY(popup.window()->isExposed());
+        auto* list = popup.m_rootItem->findChild<QQuickItem*>("toolbarOverflowList");
+        QVERIFY(list);
+        auto* row = list->property("currentItem").value<QQuickItem*>();
+        QVERIFY(row);
+        auto* dot = row->findChild<QQuickItem*>(QStringLiteral("suggestionDot_%1").arg(id));
+        QVERIFY(dot);
+        QVERIFY(!dot->isVisible());
+        QTest::mouseClick(popup.window(), Qt::RightButton);
+        QVERIFY(popup.isVisible());
+        QVERIFY(suggestions.isEmpty());
+
+        // Recognition may finish while More is already open.
+        vm.setSuggestedTools({id});
+        QTRY_VERIFY(dot->isVisible());
+        QTest::mouseClick(popup.window(), Qt::RightButton);
+        QCOMPARE(suggestions.count(), 1);
+        QVERIFY(!popup.isVisible());
+        QVERIFY(ocr.isEmpty());
+        QVERIFY(qr.isEmpty());
+
+        open();
+        QTRY_VERIFY(popup.window()->isExposed());
+        QTest::mouseClick(popup.window(), Qt::LeftButton);
+        QCOMPARE(ocr.count(), int(id == int(ToolId::OCR)));
+        QCOMPARE(qr.count(), int(id == int(ToolId::QRCode)));
+        QCOMPARE(suggestions.count(), 1);
+        QVERIFY(!popup.isVisible());
+    }
 }
 
 void TestToolbarOverflow::collapsesByPriority()

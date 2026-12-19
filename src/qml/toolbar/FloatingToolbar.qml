@@ -185,9 +185,7 @@ Item {
 
                         ToolbarButton {
                             id: toolbarButton
-                            readonly property bool hasSuggestions: root.hasViewModel
-                                && root.viewModel.suggestedTools !== undefined
-                                && root.viewModel.suggestedTools.indexOf(buttonId) >= 0
+                            readonly property bool hasSuggestions: ButtonState.hasSuggestions(buttonId, root.viewModel)
                             x: separatorItem.width
                             anchors.verticalCenter: parent.verticalCenter
                             buttonId: delegateLoader.buttonId
