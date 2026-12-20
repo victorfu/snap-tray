@@ -10,6 +10,7 @@
 #include <QWidget>
 #include <QDir>
 #include <QtQml/qqmlextensionplugin.h>
+#include "platform/PlatformCapabilities.h"
 #include "qml/QmlWindowedToolbar.h"
 #include "qml/ToolbarOverflowLayout.h"
 #include "qml/ToolbarOverflowPopup.h"
@@ -186,6 +187,9 @@ void TestToolbarOverflow::recognitionSuggestions()
     QWindow owner;
     ToolbarOverflowPopup popup(&vm, &owner);
     for (int id : {int(ToolId::OCR), int(ToolId::QRCode)}) {
+        if (id == int(ToolId::OCR) && !currentPlatformCapabilities().supportsOCR)
+            continue;
+
         QSignalSpy suggestions(&vm, &ToolbarViewModelBase::suggestionsRequested);
         QSignalSpy ocr(&vm, &RegionToolbarViewModel::ocrClicked);
         QSignalSpy qr(&vm, &RegionToolbarViewModel::qrCodeClicked);
