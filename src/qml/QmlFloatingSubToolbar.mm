@@ -491,11 +491,13 @@ void QmlFloatingSubToolbar::positionBelow(const QRect& toolbarRect)
     const QRect screenGeom = screen->availableGeometry().isValid()
         ? screen->availableGeometry()
         : screen->geometry();
+    constexpr int kMargin = 4;
+    constexpr int kScreenInset = 10;
+    if (m_rootItem)
+        m_rootItem->setProperty("maximumWidth", qMax(1, screenGeom.width() - 2 * kScreenInset));
     const QSize viewSize = resolvedViewSize(m_view, m_rootItem);
     const int w = viewSize.width();
     const int h = viewSize.height();
-    constexpr int kMargin = 4;
-    constexpr int kScreenInset = 10;
 
     int x = toolbarRect.left();
     int y = toolbarRect.bottom() + kMargin;

@@ -9,6 +9,8 @@ import SnapTrayQml
  */
 Item {
     id: root
+    // The host constrains this to the available screen, not the selection.
+    property real maximumWidth: Number.POSITIVE_INFINITY
     property var viewModel: typeof pinToolOptionsViewModel !== "undefined"
         ? pinToolOptionsViewModel
         : null
@@ -71,7 +73,7 @@ Item {
 
     GlassSurface {
         id: glassBg
-        width: contentWidth + root.panelRightMargin
+        width: Math.min(root.maximumWidth, root.contentWidth + root.panelRightMargin)
         height: 36  // 28px content + 8px padding
         glassRadius: 6
     }
@@ -92,12 +94,36 @@ Item {
         }
     }
 
+    Flickable {
+        id: viewport
+        anchors.fill: parent
+        contentWidth: root.contentWidth + root.panelRightMargin
+        contentHeight: height
+        flickableDirection: Flickable.HorizontalFlick
+        interactive: contentWidth > width
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
+        onContentWidthChanged: returnToBounds()
+        onWidthChanged: returnToBounds()
+        Connections {
+            target: root.Window.window
+            function onActiveFocusItemChanged() {
+                const item = root.Window.window.activeFocusItem
+                if (!viewport.interactive || !item) return
+                let ancestor = item
+                while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
+                if (!ancestor) return
+                const x = item.mapToItem(sectionRow, 0, 0).x
+                viewport.contentX = Math.max(0, Math.min(viewport.contentWidth - viewport.width,
+                    Math.min(x, Math.max(viewport.contentX, x + item.width - viewport.width))))
+            }
+        }
+    }
+
     Row {
         id: sectionRow
-        anchors.left: glassBg.left
-        anchors.leftMargin: 0
-        anchors.top: glassBg.top
-        anchors.topMargin: 4
+        parent: viewport.contentItem
+        y: 4
         spacing: 8
         height: 28
         z: 1

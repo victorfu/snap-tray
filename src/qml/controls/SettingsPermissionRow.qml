@@ -20,6 +20,7 @@ Column {
     spacing: 0
 
     SettingsRow {
+        id: settingsRow
         label: root.label
         width: root.width
 
@@ -56,7 +57,7 @@ Column {
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
         visible: root.description.length > 0
-        leftPadding: ComponentTokens.toggleLabelIndent
+        leftPadding: settingsRow.effectiveLabelWidth
         topPadding: 2
         width: root.width
         wrapMode: Text.WordWrap

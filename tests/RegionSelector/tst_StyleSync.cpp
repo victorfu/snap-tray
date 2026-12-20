@@ -1379,6 +1379,11 @@ void TestRegionSelectorStyleSync::testSelectionCompletionShowsToolbarBeforeChrom
                              QPointF(end),
                              QPointF(selector.mapToGlobal(end)),
                              Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+#ifdef Q_OS_WIN
+    const bool probeClick = qEnvironmentVariableIntValue("SNAPTRAY_PROBE_TOOLBAR_CLICK") > 0;
+    QElapsedTimer releaseClock;
+    if (probeClick) releaseClock.start();
+#endif
     QApplication::sendEvent(&selector, &releaseEvent);
 
 #ifdef Q_OS_WIN
@@ -1392,6 +1397,28 @@ void TestRegionSelectorStyleSync::testSelectionCompletionShowsToolbarBeforeChrom
         RegionSelectorTestAccess::toolbarWindow(selector));
     QVERIFY(toolbar);
     QSignalSpy frameSpy(toolbar, &QQuickWindow::frameSwapped);
+    if (probeClick) {
+        // Exercise the actual hit target without invoking the clipboard or closing the selector.
+        auto* model = selector.m_toolbarViewModel;
+        QVERIFY(QObject::disconnect(model, &RegionToolbarViewModel::copyClicked, &selector, nullptr));
+        QSignalSpy copied(model, &RegionToolbarViewModel::copyClicked);
+        // QTest::mouseClick drains events after delivery, which can include
+        // the first swap. Timestamp the signal itself, before that drain.
+        connect(model, &RegionToolbarViewModel::copyClicked, &selector, [&releaseClock] {
+            qInfo() << "ReleaseToCopyMs" << releaseClock.nsecsElapsed() / 1e6;
+        });
+        std::function<QQuickItem*(QQuickItem*)> findCopy = [&](QQuickItem* node) -> QQuickItem* {
+            if (node->property("primaryOutput").toBool()) return node;
+            for (auto* child : node->childItems())
+                if (auto* found = findCopy(child)) return found;
+            return nullptr;
+        };
+        auto* copy = findCopy(toolbar->contentItem());
+        QVERIFY(copy && copy->isVisible() && copy->isEnabled());
+        QTest::mouseClick(toolbar, Qt::LeftButton, Qt::NoModifier,
+                          copy->mapToScene(copy->boundingRect().center()).toPoint(), 0);
+        QCOMPARE(copied.size(), 1);
+    }
     QTRY_VERIFY(!frameSpy.isEmpty());
     QTRY_VERIFY(!RegionSelectorTestAccess::selectionCompletionHandoffPending(selector));
     QVERIFY(RegionSelectorTestAccess::toolbarVisible(selector));

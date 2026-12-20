@@ -31,6 +31,7 @@ Column {
     spacing: 0
 
     SettingsRow {
+        id: settingsRow
         label: root.label
         labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : preferredLabelWidth
         width: root.width
@@ -107,7 +108,7 @@ Column {
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
         visible: root.description.length > 0
-        leftPadding: root.trailingSwitch ? 0 : ComponentTokens.toggleLabelIndent
+        leftPadding: root.trailingSwitch ? 0 : settingsRow.effectiveLabelWidth
         topPadding: 2
         width: root.width
         wrapMode: Text.WordWrap

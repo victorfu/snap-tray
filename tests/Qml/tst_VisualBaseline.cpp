@@ -25,10 +25,13 @@ private slots:
 #ifdef Q_OS_WIN
         if (QGuiApplication::platformName() == "offscreen") {
             const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
-            for (const QString file : {"segoeui.ttf", "msjh.ttc"}) {
+            for (const QString file : {"segoeui.ttf", "seguisym.ttf", "msjh.ttc"}) {
                 if (QFontDatabase::addApplicationFont(fonts.filePath(file)) < 0)
                     qWarning() << "Missing baseline font" << file;
             }
+            QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Common, "Segoe UI Symbol");
+            QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Han, "Segoe UI Symbol");
+            QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Han, "Microsoft JhengHei");
             QApplication::setFont(QFont("Segoe UI"));
         }
 #endif
@@ -76,15 +79,23 @@ private slots:
         const QString font = qEnvironmentVariable("SNAPTRAY_TEST_FONT", QApplication::font().family());
         QApplication::setFont(QFont(font));
         const QString sample = chinese ? QStringLiteral("文件 辨識結果 暫停") : QStringLiteral("Document OCR Paused");
-        QTextLayout layout(sample);
+        const QString glyphProbe = sample + QStringLiteral(" ▾ ⋯ ✓ ×");
+        QTextLayout layout(glyphProbe, QApplication::font());
         layout.beginLayout();
         layout.createLine();
         layout.endLayout();
         if (layout.glyphRuns().isEmpty())
-            qWarning() << "No glyph runs for" << sample;
-        for (const auto& run : layout.glyphRuns()) {
-            if (run.glyphIndexes().contains(0))
-                qWarning() << "Missing glyphs in" << run.rawFont().familyName() << sample;
+            qWarning() << "No glyph runs for" << glyphProbe;
+        for (const auto& run : layout.glyphRuns(0, -1, QTextLayout::RetrieveGlyphIndexes
+                                                        | QTextLayout::RetrieveStringIndexes)) {
+            const auto glyphs = run.glyphIndexes();
+            const auto indices = run.stringIndexes();
+            for (qsizetype i = 0; i < glyphs.size(); ++i) {
+                if (glyphs[i] == 0)
+                    qWarning() << "Missing glyph in" << run.rawFont().familyName()
+                               << QStringLiteral("U+%1").arg(int(glyphProbe.at(indices.at(i)).unicode()),
+                                                           4, 16, QChar('0'));
+            }
         }
 
         SnapTray::getSettings().setValue("appearance/toolbarStyle",
