@@ -2029,13 +2029,13 @@ Tamaño: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ En pausa</translation>
+        <source>Paused</source>
+        <translation>En pausa</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● En vivo</translation>
+        <source>Live</source>
+        <translation>En vivo</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

@@ -2028,13 +2028,13 @@ Boyut: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Duraklatıldı</translation>
+        <source>Paused</source>
+        <translation>Duraklatıldı</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Canlı</translation>
+        <source>Live</source>
+        <translation>Canlı</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

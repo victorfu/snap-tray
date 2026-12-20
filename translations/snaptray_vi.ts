@@ -2028,13 +2028,13 @@ Kích thước: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Đã tạm dừng</translation>
+        <source>Paused</source>
+        <translation>Đã tạm dừng</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Trực tiếp</translation>
+        <source>Live</source>
+        <translation>Trực tiếp</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

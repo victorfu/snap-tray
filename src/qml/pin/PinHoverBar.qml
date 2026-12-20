@@ -16,12 +16,13 @@ GlassSurface {
     // whether it fits the pin.
     readonly property real fullWidth: 2 * SemanticTokens.spacing4
         + zoomButton.implicitWidth + opacityButton.implicitWidth
-        + (root.viewModel.status !== 0 ? statusButton.implicitWidth + row.spacing : 0)
+        + (root.viewModel.status !== 0 ? statusButton.expandedWidth + row.spacing : 0)
         + annotateButton.width + moreButton.width + 3 * row.spacing
-    // The compact bar: the two values and More. (Bindings, so both are known
+    // Keep the status control even when its caption is hidden. (Bindings, so both are known
     // before the Row re-lays out.)
     readonly property real compactWidth: 2 * SemanticTokens.spacing4
         + zoomButton.implicitWidth + opacityButton.implicitWidth + moreButton.width + 2 * row.spacing
+        + (root.viewModel.status !== 0 ? statusButton.compactSize + row.spacing : 0)
 
     Accessible.role: Accessible.ToolBar
     Accessible.name: qsTr("Pin controls")
@@ -39,7 +40,8 @@ GlassSurface {
     }
     function focusButton(name) {
         const item = buttonFor(name)
-        if (item) item.forceActiveFocus(Qt.TabFocusReason)
+        if (item && item.visible) item.forceActiveFocus(Qt.TabFocusReason)
+        else moreButton.forceActiveFocus(Qt.TabFocusReason)
     }
     function buttonFor(name) {
         return ({ "pinHoverZoom": zoomButton, "pinHoverOpacity": opacityButton,
@@ -111,8 +113,41 @@ GlassSurface {
         ValueButton {
             id: statusButton
             objectName: "pinHoverStatus"
-            visible: !root.viewModel.compact && root.viewModel.status !== 0
-            label: root.viewModel.status === 2 ? qsTr("⏸ Paused") : qsTr("● Live")
+            visible: root.viewModel.status !== 0
+            readonly property bool paused: root.viewModel.status === 2
+            readonly property int compactSize: 24
+            readonly property real expandedWidth: compactSize + Math.ceil(Math.max(
+                metrics.advanceWidth(qsTr("Paused")), metrics.advanceWidth(qsTr("Live")))) + 8
+            implicitWidth: root.viewModel.compact ? compactSize : expandedWidth
+            FontMetrics {
+                id: metrics
+                font: caption.font
+            }
+            Text {
+                id: caption
+                visible: !root.viewModel.compact
+                x: statusButton.compactSize
+                anchors.verticalCenter: parent.verticalCenter
+                text: statusButton.paused ? qsTr("Paused") : qsTr("Live")
+                font.pixelSize: SemanticTokens.fontSizeSmall
+                font.family: SemanticTokens.fontFamily
+                color: ComponentTokens.toolbarIcon
+            }
+            Rectangle {
+                x: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: statusButton.paused ? 3 : 8
+                height: 8
+                radius: statusButton.paused ? 0 : 4
+                color: ComponentTokens.toolbarIcon
+                Rectangle {
+                    visible: statusButton.paused
+                    x: 5
+                    width: 3
+                    height: 8
+                    color: parent.color
+                }
+            }
             Accessible.name: root.viewModel.status === 2 ? qsTr("Resume Live Update (P)")
                                                           : qsTr("Pause Live Update (P)")
             anchors.verticalCenter: parent.verticalCenter
@@ -124,6 +159,7 @@ GlassSurface {
             id: annotateButton
             objectName: "pinHoverAnnotate"
             visible: !root.viewModel.compact
+            onVisibleChanged: if (!visible && focus) moreButton.forceActiveFocus()
             iconSource: "qrc:/icons/icons/pencil.svg"
             tooltipText: qsTr("Annotate (Space)")
             activeFocusOnTab: true

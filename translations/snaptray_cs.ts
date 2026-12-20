@@ -2030,13 +2030,13 @@ Velikost: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Pozastaveno</translation>
+        <source>Paused</source>
+        <translation>Pozastaveno</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Živě</translation>
+        <source>Live</source>
+        <translation>Živě</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
