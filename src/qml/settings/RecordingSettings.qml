@@ -171,13 +171,12 @@ Flickable {
             label: qsTr("Record audio")
             visible: !settingsBackend.recordingDirectMp4Only
             description: root.audioCaptureSupported
-                ? (settingsBackend.recordingShowPreview
+                ? (settingsBackend.recordingShowPreview && settingsBackend.recordingOutputFormat !== 0
                     ? qsTr("Audio is captured in the temporary MP4 recording. Only MP4 export keeps audio.")
                     : "")
                 : qsTr("Audio is only available for direct MP4 recording, or when Show preview is enabled.")
             checked: settingsBackend.recordingAudioEnabled
             enabled: root.audioCaptureSupported
-            opacity: enabled ? 1.0 : 0.6
             onToggled: function(checked) { settingsBackend.recordingAudioEnabled = checked }
         }
 

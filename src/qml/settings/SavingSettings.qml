@@ -89,7 +89,7 @@ Flickable {
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
         }
 
         Text {
@@ -99,7 +99,7 @@ Flickable {
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
         }
 
         SettingsSection { title: qsTr("Save Behavior") }
@@ -263,7 +263,7 @@ Flickable {
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.WordWrap
+            wrapMode: Text.Wrap
         }
     }
 }

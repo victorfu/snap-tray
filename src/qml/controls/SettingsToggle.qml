@@ -32,7 +32,7 @@ Column {
 
     SettingsRow {
         label: root.label
-        labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : 140
+        labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : preferredLabelWidth
         width: root.width
         resetKey: root.resetKey
         searchHighlight: root.searchHighlight
