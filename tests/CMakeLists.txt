@@ -207,6 +207,15 @@ target_sources(Qml_ToolbarOverflow PRIVATE ${CMAKE_SOURCE_DIR}/resources/resourc
 add_test(NAME Qml_ToolbarOverflow COMMAND Qml_ToolbarOverflow)
 set_tests_properties(Qml_ToolbarOverflow PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 
+add_executable(Qml_VisualBaseline Qml/tst_VisualBaseline.cpp)
+add_dependencies(Qml_VisualBaseline SnapTray_lrelease)
+target_link_libraries(Qml_VisualBaseline PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
+target_sources(Qml_VisualBaseline PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+target_compile_definitions(Qml_VisualBaseline PRIVATE BASELINE_BUILD="${CMAKE_BINARY_DIR}")
+add_test(NAME Qml_VisualBaseline COMMAND Qml_VisualBaseline)
+set_tests_properties(Qml_VisualBaseline PROPERTIES TIMEOUT 60 LABELS "integration"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
 add_executable(Qml_PinHoverBarQml Qml/tst_PinHoverBarQml.cpp)
 target_link_libraries(Qml_PinHoverBarQml PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
 target_sources(Qml_PinHoverBarQml PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
