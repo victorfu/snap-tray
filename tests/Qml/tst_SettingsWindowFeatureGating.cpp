@@ -699,15 +699,20 @@ void tst_SettingsWindowFeatureGating::populatedHotkeysFitPage()
     std::unique_ptr<QObject> backend(fake.create());
     QVERIFY2(backend, qPrintable(fake.errorString()));
     engine.rootContext()->setContextProperty("settingsBackend", backend.get());
-    QQmlComponent component(&engine, QUrl("qrc:/SnapTrayQml/settings/HotkeySettings.qml"));
-    std::unique_ptr<QObject> page(component.createWithInitialProperties({{"width", 640}, {"height", 520}}));
-    QVERIFY2(page, qPrintable(component.errorString()));
-    auto* root = qobject_cast<QQuickItem*>(page.get());
-    auto* row = findItem(root, "hotkeyRow_42");
+    QQuickView view(&engine, nullptr);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(640, 520);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/HotkeySettings.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* row = findItem(view.rootObject(), "hotkeyRow_42");
     QVERIFY(row);
     for (int width : {640, 960}) {
-        root->setWidth(width);
-        QCoreApplication::processEvents();
+        view.resize(width, 520);
+        QTRY_COMPARE(view.rootObject()->width(), width);
+        QTRY_VERIFY(!row->childItems().isEmpty());
+        QTRY_VERIFY(row->isVisible());
         QVERIFY(row->width() > 0 && row->width() <= width);
         for (auto* child : row->childItems())
             QVERIFY(child->x() + child->width() <= row->width() + 1);

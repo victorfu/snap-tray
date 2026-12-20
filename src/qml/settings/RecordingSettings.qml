@@ -30,12 +30,12 @@ Flickable {
         && !root.audioDevicesLoaded
     readonly property var audioDeviceOptions: buildAudioDeviceOptions()
 
-    Component.onCompleted: {
-        Qt.callLater(function() {
-            if (!settingsBackend.recordingDirectMp4Only)
-                settingsBackend.loadRecordingAudioDevices()
-        })
+    // Bind the deferred call to this page so closing Settings cancels it.
+    function loadAudioDevices() {
+        if (!settingsBackend.recordingDirectMp4Only)
+            settingsBackend.loadRecordingAudioDevices()
     }
+    Component.onCompleted: Qt.callLater(root.loadAudioDevices)
 
     function frameRateToIndex(fps) {
         for (var i = 0; i < frameRates.length; i++) {

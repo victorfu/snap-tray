@@ -164,7 +164,7 @@ void tst_PlacementHelpers::testQmlToast_hidesNativeWindowAfterDisplayDuration()
     QQuickView* view = nullptr;
     QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
     QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
-    toast.showToast(SnapTray::QmlToast::Level::Warning, title, QString(160, 'W'), 700);
+    toast.showToast(SnapTray::QmlToast::Level::Warning, title, QString(160, 'W'), 2000);
     QTRY_VERIFY(view->height() > 60);
     QTest::qWait(350);
     QVERIFY(view->isVisible());

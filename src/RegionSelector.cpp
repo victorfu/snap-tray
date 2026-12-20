@@ -5083,6 +5083,14 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
         }
     }
 
+    if (m_qmlSubToolbar && (event->type() == QEvent::MouseButtonPress
+                            || (obj == this && event->type() == QEvent::WindowDeactivate)))
+        m_qmlSubToolbar->clearPaletteFocus();
+    if (obj == this && event->type() == QEvent::KeyPress && !m_quickOCRMode
+        && !m_exportInProgress && !(m_textEditor && m_textEditor->isEditing()) && !hasBlockingTransientUiOpen()
+        && m_qmlSubToolbar && m_qmlSubToolbar->handlePaletteKey(static_cast<QKeyEvent*>(event)))
+        return true;
+
     // Capture ESC key at application level to handle when window loses focus
     // (e.g., user clicks on macOS menu bar)
     if (event->type() == QEvent::KeyPress) {
@@ -5184,17 +5192,17 @@ void RegionSelector::performOCR()
     if (!m_selectionManager->isComplete()) {
         // Quick OCR has no toolbar to fall back to: a release that produced
         // no selection (the screen went away) must not leave the overlay idle.
-        if (m_quickOCRMode) finishQuickOCR(tr("Failed to process selected region"));
+        if (m_quickOCRMode) {
+            qWarning() << "RegionSelector: Quick OCR selection unavailable";
+            finishQuickOCR(tr("Failed to process selected region"));
+        }
         return;
     }
 
     recordQuickOCRStage("QuickOCR.selectionFinished");
     if (!m_ocrRunnerOverride && !ensureOCRManager()) {
-        if (m_quickOCRMode) {
-            finishQuickOCR(tr("OCR is unavailable"));
-        } else {
-            qWarning() << "RegionSelector: OCR requested but no OCR engine is available";
-        }
+        qWarning() << "RegionSelector: OCR requested but no OCR engine is available";
+        if (m_quickOCRMode) finishQuickOCR(tr("OCR is unavailable"));
         return;
     }
     m_ocrInProgress = true;
@@ -5208,12 +5216,7 @@ void RegionSelector::performOCR()
 void RegionSelector::finishQuickOCR(const QString& error)
 {
     if (m_isClosing) return;
-    if (!error.isEmpty()) {
-        // The toast is gone in seconds and the selector with it; keep a trace.
-        if (error != tr("No text found")) {
-            qWarning() << "RegionSelector: Quick OCR failed:" << error;
-        }
-    }
+    // Log only the failure category at the call site, never engine diagnostics.
     close();
     if (!error.isEmpty()) {
         SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, tr("OCR"), error);
@@ -5245,12 +5248,12 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
         clipboard->setText(result.text);
         // setText reports nothing; another process can hold the clipboard.
         if (!sameTextIgnoringLineEndings(clipboard->text(), result.text)) {
+            qWarning() << "RegionSelector: OCR text did not reach the clipboard";
             const QString copyError = tr("Failed to copy text to clipboard");
             if (m_quickOCRMode) {
                 finishQuickOCR(copyError);
                 return;
             }
-            qWarning() << "RegionSelector: OCR text did not reach the clipboard";
             m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
                 copyError, m_selectionManager->selectionRect());
             update();
@@ -5261,7 +5264,8 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
             const QString feedback = tr("Copied %1 characters").arg(result.text.length());
             finishQuickOCR();
             SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success,
-                tr("OCR"), feedback);
+                tr("OCR"), feedback, SnapTray::QmlToast::kDefaultDurationMs,
+                SnapTray::QmlToast::Announcement::Assertive);
             return;
         }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Success,
@@ -5269,12 +5273,12 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
             m_selectionManager->selectionRect());
     }
     else {
-        const QString msg = result.error.isEmpty() || result.error == ocrNoTextDetectedError()
-            ? tr("No text found") : result.error;
+        const bool noText = result.error.isEmpty() || result.error == ocrNoTextDetectedError();
+        const QString msg = noText ? tr("No text found") : tr("Failed to process selected region");
+        if (!noText)
+            qWarning() << "RegionSelector: OCR engine failure";
         if (m_quickOCRMode) {
-            // Engine diagnostics may contain source text. Only display a known status.
-            finishQuickOCR(result.error.isEmpty() || result.error == ocrNoTextDetectedError()
-                ? tr("No text found") : tr("Failed to process selected region"));
+            finishQuickOCR(msg);
             return;
         }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,
@@ -5326,6 +5330,7 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
         // not look like the user closing it.
         if (!dialog->prepare()) {
             dialog->deleteLater();
+            qWarning() << "RegionSelector: OCR editor unavailable";
             finishQuickOCR(tr("Failed to open OCR editor"));
             return;
         }

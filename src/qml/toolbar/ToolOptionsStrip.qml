@@ -19,6 +19,13 @@ Item {
     readonly property int targetLabelInset: 8
     readonly property int targetLabelPixelSize: 11
     Accessible.name: root.hasViewModel ? root.viewModel.targetLabel : ""
+    // Nonactivating hosts route navigation through this index.
+    property int paletteIndex: -1
+    onPaletteIndexChanged: {
+        if (paletteIndex >= 0)
+            viewport.reveal(colorPaletteSection.swatchAt(paletteIndex))
+    }
+
     // A control asks for a tooltip (the eyedropper #305, Snap to text #304).
     // QmlFloatingSubToolbar draws it outside this window, anchored to the
     // control it finds by controlName (its objectName).
@@ -105,6 +112,12 @@ Item {
         boundsBehavior: Flickable.StopAtBounds
         onContentWidthChanged: returnToBounds()
         onWidthChanged: returnToBounds()
+        function reveal(item) {
+            if (!interactive || !item) return
+            const x = item.mapToItem(sectionRow, 0, 0).x
+            contentX = Math.max(0, Math.min(contentWidth - width,
+                Math.min(x, Math.max(contentX, x + item.width - width))))
+        }
         Connections {
             target: root.Window.window
             function onActiveFocusItemChanged() {
@@ -113,9 +126,7 @@ Item {
                 let ancestor = item
                 while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
                 if (!ancestor) return
-                const x = item.mapToItem(sectionRow, 0, 0).x
-                viewport.contentX = Math.max(0, Math.min(viewport.contentWidth - viewport.width,
-                    Math.min(x, Math.max(viewport.contentX, x + item.width - viewport.width))))
+                viewport.reveal(item)
             }
         }
     }
@@ -179,6 +190,8 @@ Item {
 
             ColorPaletteSection {
                 id: colorPaletteSection
+                hostFocusIndex: root.paletteIndex
+                onVisibleChanged: if (!visible) root.paletteIndex = -1
                 visible: root.hasViewModel && root.viewModel.showColorSection
                 viewModel: root.viewModel
                 anchors.verticalCenter: parent.verticalCenter

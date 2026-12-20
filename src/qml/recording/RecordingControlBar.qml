@@ -32,6 +32,7 @@ Item {
     property bool isPaused: false
     property bool isPreparing: false
     property string preparingStatus: ""
+    readonly property int preparingLabelId: 2 // QmlRecordingControlBar::kPreparingLabel
     property bool audioEnabled: false
     // Accessible names; the same strings label the tray actions and tooltips.
     property string pauseButtonName: qsTr("Pause Recording")
@@ -295,6 +296,20 @@ Item {
             Layout.preferredWidth: reservedWidth
             elide: root.isPreparing ? Text.ElideRight : Text.ElideLeft
             verticalAlignment: Text.AlignVCenter
+            onTextChanged: if (statusHover.hovered) statusHover.updateTooltip()
+            HoverHandler {
+                id: statusHover
+                enabled: root.isPreparing && durationLabel.truncated
+                onHoveredChanged: updateTooltip()
+                function updateTooltip() {
+                    if (hovered) {
+                        const p = durationLabel.mapToItem(root, 0, 0)
+                        root.buttonHovered(root.preparingLabelId, p.x, p.y, durationLabel.width, durationLabel.height)
+                    } else {
+                        root.buttonUnhovered()
+                    }
+                }
+            }
         }
 
     }

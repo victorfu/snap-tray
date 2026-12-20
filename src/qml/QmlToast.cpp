@@ -15,6 +15,10 @@
 
 namespace SnapTray {
 
+constexpr int kParentInset = 4;
+constexpr int kMinimumWidth = 100;
+constexpr int kMinimumHeight = 30;
+constexpr int kMinimumDurationMs = 100;
 static const QUrl kToastQmlUrl(QStringLiteral("qrc:/SnapTrayQml/components/Toast.qml"));
 
 // ============================================================================
@@ -139,14 +143,14 @@ QPoint QmlToast::screenTopRightPositionForGeometry(const QRect& geometry,
 // ============================================================================
 
 void QmlToast::showToast(Level level, const QString& title,
-                         const QString& message, int durationMs)
+                         const QString& message, int durationMs, Announcement announcement)
 {
     m_anchorMode = m_defaultAnchorMode;
     m_anchorRect = QRect();
 
     ensureView();
     setQmlProperties(level, title, message, durationMs);
-    positionAndShow();
+    positionAndShow(announcement);
 }
 
 void QmlToast::showNearRect(Level level, const QString& title,
@@ -203,28 +207,23 @@ void QmlToast::setQmlProperties(Level level, const QString& title,
     if (!m_rootItem)
         return;
 
-    QMetaObject::invokeMethod(m_rootItem, "cancelPendingHide");
-    if (QAccessible::isActive()) {
-        QAccessibleAnnouncementEvent event(m_rootItem.data(),
-            message.isEmpty() ? title : title + QStringLiteral(". ") + message);
-        if (level == Level::Error || level == Level::Warning)
-            event.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
-        QAccessible::updateAccessibility(&event);
-    }
-    const auto* screen = m_parentWidget ? m_parentWidget->screen() : QGuiApplication::screenAt(QCursor::pos());
-    const int available = m_parentWidget ? m_parentWidget->width() - 8
-        : (screen ? screen->availableGeometry().width() - 2 * kScreenMargin : 320);
-    m_rootItem->setProperty("maximumWidth", qBound(100, available, 320));
-    bool isScreenLevel = (m_anchorMode == AnchorMode::ScreenTopRight);
+    if (!QMetaObject::invokeMethod(m_rootItem, "cancelPendingHide"))
+        qWarning() << "QmlToast: missing cancelPendingHide";
+    const int preferred = m_rootItem->property("preferredWidth").toInt();
+    const auto* screen = QGuiApplication::screenAt(QCursor::pos());
+    const int available = m_parentWidget ? m_parentWidget->width() - 2 * kParentInset
+        : (screen ? screen->availableGeometry().width() - 2 * kScreenMargin : preferred);
+    m_rootItem->setProperty("maximumWidth", qBound(kMinimumWidth, available, preferred));
+    const bool isScreenLevel = (m_anchorMode == AnchorMode::ScreenTopRight);
     m_rootItem->setProperty("level", static_cast<int>(level));
     m_rootItem->setProperty("title", title);
     m_rootItem->setProperty("message", message);
     m_rootItem->setProperty("anchorMode", static_cast<int>(m_anchorMode));
-    m_rootItem->setProperty("displayDuration", qMax(durationMs, 100));
+    m_rootItem->setProperty("displayDuration", qMax(durationMs, kMinimumDurationMs));
     m_rootItem->setProperty("fixedWidth", isScreenLevel);
 }
 
-void QmlToast::positionAndShow()
+void QmlToast::positionAndShow(Announcement announcement)
 {
     if (!m_view || !m_rootItem)
         return;
@@ -234,12 +233,12 @@ void QmlToast::positionAndShow()
     // can cause reentrancy issues.
     m_rootItem->polish();
     const auto generation = ++m_generation;
-    QTimer::singleShot(0, this, [this, generation]() {
+    QTimer::singleShot(0, this, [this, generation, announcement]() {
         if (generation != m_generation || !m_view || !m_rootItem)
             return;
 
-        int toastW = qMax(qRound(m_rootItem->width()), 100);
-        int toastH = qMax(qRound(m_rootItem->height()), 30);
+        int toastW = qMax(qRound(m_rootItem->width()), kMinimumWidth);
+        int toastH = qMax(qRound(m_rootItem->height()), kMinimumHeight);
 
         switch (m_anchorMode) {
         case AnchorMode::ScreenTopRight:
@@ -259,7 +258,16 @@ void QmlToast::positionAndShow()
         m_view->raise();
 
         // Trigger the QML show() function
-        QMetaObject::invokeMethod(m_rootItem, "show");
+        if (!QMetaObject::invokeMethod(m_rootItem, "show")) {
+            qWarning() << "QmlToast: missing show";
+            return;
+        }
+        if (generation != m_generation || !QAccessible::isActive()) return;
+        const auto level = static_cast<Level>(m_rootItem->property("level").toInt());
+        QAccessibleAnnouncementEvent event(m_rootItem.data(), m_rootItem->property("announcementText").toString());
+        if (announcement == Announcement::Assertive || level == Level::Error || level == Level::Warning)
+            event.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+        QAccessible::updateAccessibility(&event);
     });
 }
 
@@ -344,8 +352,8 @@ void QmlToast::positionNearRect()
     int parentRight = parentTopLeft.x() + m_parentWidget->width();
     int parentBottom = parentTopLeft.y() + m_parentWidget->height();
 
-    x = qBound(parentTopLeft.x() + 4, x, qMax(parentTopLeft.x() + 4, parentRight - toastW - 4));
-    y = qBound(parentTopLeft.y() + 4, y, qMax(parentTopLeft.y() + 4, parentBottom - toastH - 4));
+    x = qBound(parentTopLeft.x() + kParentInset, x, qMax(parentTopLeft.x() + kParentInset, parentRight - toastW - kParentInset));
+    y = qBound(parentTopLeft.y() + kParentInset, y, qMax(parentTopLeft.y() + kParentInset, parentBottom - toastH - kParentInset));
 
     m_view->setPosition(x, y);
 }

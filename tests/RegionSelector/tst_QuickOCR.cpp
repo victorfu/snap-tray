@@ -3,6 +3,8 @@
 
 #include <QAccessible>
 #include <QClipboard>
+#include <QQuickItem>
+#include <QQuickWindow>
 #include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QKeyEvent>
@@ -35,6 +37,12 @@ QStringList g_announcements;
 void recordAnnouncement(QAccessibleEvent* event)
 {
     if (event->type() == QAccessible::Announcement) {
+        auto* item = qobject_cast<QQuickItem*>(event->object());
+        QVERIFY(item && item->window() && item->window()->isVisible());
+        QVERIFY(event->accessibleInterface());
+        QCOMPARE(event->accessibleInterface()->role(), QAccessible::AlertMessage);
+        QCOMPARE(static_cast<QAccessibleAnnouncementEvent*>(event)->politeness(),
+                 QAccessible::AnnouncementPoliteness::Assertive);
         g_announcements << static_cast<QAccessibleAnnouncementEvent*>(event)->message();
     }
 }
@@ -291,10 +299,16 @@ void tst_RegionSelectorQuickOCR::testAnnouncesStatusNotText()
         OCRResult result;
         result.success = success;
         result.text = success ? secret : QString();
+        if (!success) result.error = secret;
         complete(result);
+        QTRY_COMPARE(g_announcements.size(), success ? 1 : 2);
     }
 
-    QCOMPARE(g_announcements.size(), 2);
+    RegionSelector regular;
+    OCRResult failure;
+    failure.error = secret;
+    regular.onOCRComplete(failure, QPixmap());
+    QTRY_COMPARE(g_announcements.size(), 3);
     QVERIFY(g_announcements.at(0).contains(QString::number(secret.length())));
     for (const QString& message : std::as_const(g_announcements)) {
         QVERIFY(!message.isEmpty());

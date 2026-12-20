@@ -45,8 +45,12 @@ Item {
     readonly property color messageColor: ComponentTokens.toastMessageText
 
     // ---- Computed width ----
-    property int maximumWidth: ComponentTokens.toastScreenWidth
-    readonly property int markerSize: 16
+    readonly property string announcementText: message.length ? title + ". " + message : title
+    Accessible.role: Accessible.AlertMessage
+    Accessible.name: announcementText
+    readonly property int preferredWidth: ComponentTokens.toastScreenWidth
+    property int maximumWidth: preferredWidth
+    readonly property int markerSize: ComponentTokens.iconSizeToolbar
     width: Math.min(maximumWidth, fixedWidth ? ComponentTokens.toastScreenWidth : computedAutoWidth)
     height: contentColumn.height + ComponentTokens.toastPaddingV * 2
 
@@ -55,7 +59,7 @@ Item {
         if (root.message.length > 0) {
             textW = Math.max(textW, messageMetrics.advanceWidth)
         }
-        return ComponentTokens.toastDotLeftMargin + markerSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + 4
+        return ComponentTokens.toastIconLeftMargin + markerSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + 4
     }
 
     TextMetrics {
@@ -99,7 +103,7 @@ Item {
         Row {
             id: contentRow
             anchors.left: parent.left
-            anchors.leftMargin: ComponentTokens.toastDotLeftMargin
+            anchors.leftMargin: ComponentTokens.toastIconLeftMargin
             anchors.verticalCenter: parent.verticalCenter
             spacing: ComponentTokens.toastIconTextGap
 
@@ -112,7 +116,7 @@ Item {
                 border.color: root.statusColor
                 Text {
                     anchors.centerIn: parent
-                    text: ["✓", "×", "!", "i"][root.level]
+                    text: ["✓", "×", "!", "i"][root.level] || "i"
                     color: root.titleColor
                     font.pixelSize: 12
                     font.bold: true
@@ -123,7 +127,7 @@ Item {
             Column {
                 id: contentColumn
                 spacing: root.message.length > 0 ? ComponentTokens.toastTitleMessageGap : 0
-                width: Math.max(1, root.width - ComponentTokens.toastDotLeftMargin - root.markerSize
+                width: Math.max(1, root.width - ComponentTokens.toastIconLeftMargin - root.markerSize
                     - ComponentTokens.toastIconTextGap - ComponentTokens.toastPaddingH)
 
                 Text {

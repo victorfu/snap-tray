@@ -144,8 +144,8 @@ bool ToolbarOverflowPopup::handleKey(QKeyEvent* key)
     key->accept();
     if (key->type() == QEvent::ShortcutOverride) return true;
     if (actions) {
-        if (!key->isAutoRepeat())
-            QMetaObject::invokeMethod(m_rootItem, "showSelectedSuggestions");
+        if (!key->isAutoRepeat() && !QMetaObject::invokeMethod(m_rootItem, "showSelectedSuggestions"))
+            qWarning() << "ToolbarOverflowPopup: missing showSelectedSuggestions";
     } else if (code == Qt::Key_Escape) {
         hide();
     } else if (code == Qt::Key_Up || code == Qt::Key_Down) {

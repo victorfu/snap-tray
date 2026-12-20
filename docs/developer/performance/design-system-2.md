@@ -24,17 +24,23 @@ Segoe UI, Segoe UI Symbol and Microsoft JhengHei from the local system.
 family, the reported Unicode values for any missing glyphs, DPR, backend
 and Qt version before comparing PNGs. Each locale and theme runs twice.
 The test checks rendered content and key control geometry and state.
-Animations can make whole-image comparisons unreliable.
+Review the PNGs manually because animations can vary between captures.
+Set `SNAPTRAY_STRICT_GLYPHS=1` to fail on missing fixture fonts or glyphs.
 
 Use `SNAPTRAY_TOOLBAR_DESIGN_DIR` with `Qml_ToolbarEvidence` for selected,
 normal and narrow layouts. Use `SNAPTRAY_SETTINGS_MATRIX=1` with
 `SNAPTRAY_SETTINGS_DESIGN_DIR` and `Qml_SettingsEvidence` for available
-settings pages at 860 × 560 and 1100 × 720. Create the output directories
+settings pages at 860 × 560 and 1100 × 720. Matrix mode skips the default
+screenshots. Unset the flag to capture those separately. Create the output directories
 first. Set the corresponding `SNAPTRAY_TOOLBAR_TRANSLATION` or
 `SNAPTRAY_SETTINGS_TRANSLATION` to an absolute path to a built .qm file
 for German or Traditional Chinese. Leave it unset for English.
 
 ## Windows Release timing
+
+The synthetic click probe runs only on Windows. Read `ReleaseToCopyMs`
+for Copy delivery and the `show.end` and `firstFrameSwapped` stages of
+`ToolbarTiming` for the other two rows in each build.
 
 The fixture supplies a black pixmap and selects a 140 × 110 region.
 It disconnects Copy from the selector before sending a synthetic click to
@@ -78,7 +84,8 @@ and frame swap does not measure physical display presentation.
 - Offscreen software rendering passed at 100%, 125%, 150% and 200% in
   English and Traditional Chinese, light and dark. This includes synthetic
   OCR, paused pins and recording controls. Stop stayed within one logical
-  pixel across progress, running, paused and resumed states. The QR test
+  pixel across preparing, recording, paused and resumed states. Resumed
+  restores the recording properties after a pause. The QR test
   generates a local preview, then invalidates it on edit.
 - The native settings fixture captured nine available pages in English,
   Traditional Chinese and German at both sizes and both themes (108 images).

@@ -8,6 +8,7 @@
 #include <QQuickItem>
 #include <QQmlContext>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QScreen>
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -174,6 +175,45 @@ void QmlFloatingSubToolbar::applyPlatformWindowFlags()
 
 // ── Show / Hide / Close ──
 
+void QmlFloatingSubToolbar::clearPaletteFocus()
+{
+    if (m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0)
+        m_rootItem->setProperty("paletteIndex", -1);
+}
+
+bool QmlFloatingSubToolbar::handlePaletteKey(QKeyEvent* event)
+{
+    if (!isVisible() || !m_rootItem || !m_viewModel->showColorSection())
+        return false;
+
+    const int key = event->key();
+    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
+    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
+    const int index = m_rootItem->property("paletteIndex").toInt();
+    const int count = m_viewModel->colorPalette().size();
+    if (!count || (!tab && (index < 0 || mods != Qt::NoModifier)))
+        return false;
+
+    if (tab || key == Qt::Key_Left || key == Qt::Key_Right) {
+        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
+        const int next = index < 0 ? (backwards ? count - 1 : 0)
+                                   : index + (backwards ? -1 : 1);
+        // Tab past either end returns control to the host.
+        m_rootItem->setProperty("paletteIndex", tab && (next < 0 || next >= count)
+            ? -1 : (next + count) % count);
+    } else if (key == Qt::Key_Escape) {
+        clearPaletteFocus();
+    } else if (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) {
+        if (!event->isAutoRepeat()) m_viewModel->handleColorClicked(index);
+    } else {
+        clearPaletteFocus();
+        return false;
+    }
+    event->accept();
+    return true;
+}
+
 void QmlFloatingSubToolbar::show()
 {
     ensureView();
@@ -191,6 +231,7 @@ void QmlFloatingSubToolbar::show()
 
 void QmlFloatingSubToolbar::hide()
 {
+    clearPaletteFocus();
     const bool wasVisible = isVisible();
     hideControlTooltip();
     if (m_view) {
@@ -379,6 +420,7 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 
 void QmlFloatingSubToolbar::showForTool(int toolId)
 {
+    clearPaletteFocus();
     m_viewModel->showForTool(toolId);
 
     if (m_viewModel->hasContent()) {

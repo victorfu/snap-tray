@@ -17,6 +17,8 @@ Item {
     signal tooltipDismissed(string itemName)
 
     property var viewModel: null
+    property int hostFocusIndex: -1
+    function swatchAt(index) { return swatches.itemAt(index) }
     readonly property bool hasViewModel: root.viewModel !== null && root.viewModel !== undefined
     readonly property color currentColorValue: root.hasViewModel
         ? root.viewModel.currentColor
@@ -123,6 +125,7 @@ Item {
         spacing: root.swatchSpacing
 
         Repeater {
+            id: swatches
             model: root.paletteModel
 
             Rectangle {
@@ -133,7 +136,7 @@ Item {
                 activeFocusOnTab: true
                 Keys.onSpacePressed: root.viewModel.handleColorClicked(index)
                 Keys.onReturnPressed: root.viewModel.handleColorClicked(index)
-                FocusFrame { showFocus: parent.activeFocus }
+                FocusFrame { showFocus: parent.activeFocus || root.hostFocusIndex === parent.index }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checkable: true

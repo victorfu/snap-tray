@@ -7,8 +7,6 @@
 #endif
 #include "settings/FileSettingsManager.h"
 #include "qml/QmlOverlayManager.h"
-#include <QQuickItem>
-#include <QQuickView>
 #include <QtQml/qqmlextensionplugin.h>
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #endif
@@ -17,6 +15,8 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "platform/PlatformCapabilities.h"
 #include "ImageColorSpaceHelper.h"
 #include "utils/CoordinateHelper.h"
+#include <QQuickItem>
+#include <QQuickView>
 #include <QClipboard>
 #include <QCursor>
 #include <QWindow>
@@ -35,6 +35,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "qml/QmlSettingsWindow.h"
 #include "RecordingManager.h"
 #include "CaptureManager.h"
+#include "qml/QmlHistoryWindow.h"
 #include "PinWindowManager.h"
 #include "PinWindow.h"
 #include "pinwindow/PinWindowPlacement.h"
@@ -261,6 +262,35 @@ private slots:
     void scriptedGui_recordsLastRegion();
     void screenPickerClosed_deletesWrapperAndViewModel();
     void trayDisableClickThroughItem();
+    void libraryCaptureRechecksBusyState()
+    {
+        installFakeUpdateService(InstallSource::DirectDownload, false);
+        MainApplication app;
+        app.initialize();
+        app.onHistoryWindow();
+        auto* history = app.m_historyWindow.data();
+        QVERIFY(history);
+        auto* view = history->view();
+        QVERIFY(view && view->rootObject());
+        QSignalSpy started(app.m_captureManager, &CaptureManager::captureStarted);
+        app.m_captureManager->m_delayedCapturePending = true;
+        emit history->captureRequested();
+        QVERIFY(view->isVisible());
+        QVERIFY(view->rootObject()->property("captureBlocked").toBool());
+        app.m_captureManager->m_delayedCapturePending = false;
+        view->rootObject()->setProperty("captureBlocked", false);
+        emit history->captureRequested();
+        QVERIFY(!view->isVisible());
+        app.m_captureManager->m_delayedCapturePending = true;
+        QTRY_VERIFY(view->isVisible());
+        QVERIFY(view->rootObject()->property("captureBlocked").toBool());
+        QCOMPARE(started.size(), 0);
+        app.m_captureManager->m_delayedCapturePending = false;
+
+        emit history->recordingSettingsRequested();
+        const bool supported = PlatformFeatures::instance().capabilities().supportsRecording;
+        QCOMPARE(bool(app.m_settingsWindow && app.m_settingsWindow->isVisible()), supported);
+    }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
     void previewCloseDiscardsTemporaryFile_data();

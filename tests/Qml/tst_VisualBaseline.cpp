@@ -22,6 +22,8 @@ class VisualBaseline : public QObject
 private slots:
     void initTestCase()
     {
+        if (qEnvironmentVariableIntValue("SNAPTRAY_STRICT_GLYPHS"))
+            QTest::failOnWarning(QRegularExpression("Missing baseline font"));
 #ifdef Q_OS_WIN
         if (QGuiApplication::platformName() == "offscreen") {
             const QDir fonts(qEnvironmentVariable("WINDIR") + "/Fonts");
@@ -35,6 +37,46 @@ private slots:
             QApplication::setFont(QFont("Segoe UI"));
         }
 #endif
+    }
+
+    void keyboardActivation()
+    {
+        for (bool stop : {false, true}) {
+            QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+            view.setSource(QUrl(stop ? "qrc:/SnapTrayQml/recording/RecordingControlBar.qml"
+                                     : "qrc:/SnapTrayQml/components/ToolbarButton.qml"));
+            QCOMPARE(view.status(), QQuickView::Ready);
+            auto* root = view.rootObject();
+            auto* control = stop ? root->findChild<QQuickItem*>("stopButton") : root;
+            QVERIFY(control);
+            QSignalSpy activated(root, stop ? SIGNAL(stopRequested()) : SIGNAL(clicked(int)));
+            QVERIFY(activated.isValid());
+            view.show();
+            if (stop) {
+                auto* label = root->findChild<QQuickItem*>("durationLabel");
+                QVERIFY(label);
+                root->setProperty("preparingStatus", QString(100, 'W'));
+                root->setProperty("isPreparing", true);
+                QTRY_VERIFY(label->property("truncated").toBool());
+                QSignalSpy hovered(root, SIGNAL(buttonHovered(int,double,double,double,double)));
+                QTest::mouseMove(&view, label->mapToScene(label->boundingRect().center()).toPoint());
+                QTRY_VERIFY(!hovered.isEmpty());
+                QCOMPARE(hovered.first().first(), root->property("preparingLabelId"));
+            }
+            for (bool disabled : {true, false}) {
+                QVERIFY(root->setProperty(stop ? "isPreparing" : "isDisabled", disabled));
+                QCOMPARE(control->isEnabled(), !disabled);
+                control->forceActiveFocus();
+                for (auto key : {Qt::Key_Space, Qt::Key_Return, Qt::Key_Enter}) {
+                    QKeyEvent repeated(QEvent::KeyPress, key, Qt::NoModifier, {}, true);
+                    QCoreApplication::sendEvent(&view, &repeated);
+                    QCOMPARE(activated.size(), 0);
+                    QTest::keyClick(&view, key);
+                    QCOMPARE(activated.size(), disabled ? 0 : 1);
+                    activated.clear();
+                }
+            }
+        }
     }
 
     void qrPreview()
@@ -70,6 +112,8 @@ private slots:
     void render()
     {
         QFETCH(bool, dark);
+        if (qEnvironmentVariableIntValue("SNAPTRAY_STRICT_GLYPHS"))
+            QTest::failOnWarning(QRegularExpression("Missing glyph|No glyph runs"));
         QFETCH(bool, chinese);
         QTranslator translator;
         if (chinese) {

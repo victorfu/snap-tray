@@ -2420,16 +2420,16 @@ void PinWindow::onOCRComplete(const OCRResult& result, const QPixmap& source)
 
         // Default behavior: direct copy
         QGuiApplication::clipboard()->setText(result.text);
-        QString msg = tr("Copied %1 characters").arg(result.text.length());
-        m_toast->showToast(SnapTray::QmlToast::Level::Success, msg);
-    }
-    else {
-        QString msg = result.error.isEmpty() ? tr("No text found") : result.error;
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, msg);
+        // MainApplication owns both the toast and its announcement.
+        emit ocrCompleted(true, tr("Copied %1 characters").arg(result.text.length()));
+        return;
     }
 
-    emit ocrCompleted(result.success && !result.text.isEmpty(),
-                      result.success ? tr("Text copied") : result.error);
+    const bool noText = result.error.isEmpty() || result.error == ocrNoTextDetectedError();
+    if (!noText)
+        qWarning() << "PinWindow: OCR engine failure";
+    emit ocrCompleted(false, noText ? tr("No text found")
+        : QCoreApplication::translate("RegionSelector", "Failed to process selected region"));
 }
 
 void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& source)
@@ -3083,6 +3083,13 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+    if (m_subToolbar && m_toolbarVisible) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::WindowDeactivate)
+            m_subToolbar->clearPaletteFocus();
+        if (event->type() == QEvent::KeyPress && !(m_textEditor && m_textEditor->isEditing())
+            && m_subToolbar->handlePaletteKey(static_cast<QKeyEvent*>(event)))
+            return true;
+    }
     // The release that ends a drag may never arrive once the window is
     // deactivated (Alt/Cmd-Tab, a dialog taking over): do not leave the crop
     // tool stuck in it, following the hover pointer.

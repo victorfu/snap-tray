@@ -7,6 +7,9 @@
 #include <cstring>
 
 namespace {
+constexpr int kReadoutPixels = 13;
+constexpr int kMinimumCoordinatePixels = 9;
+constexpr int kHintPixels = 11;
 constexpr qint64 kSlowToImageWarningThresholdMs = 8;
 constexpr qreal kBytesPerMiB = 1024.0 * 1024.0;
 }
@@ -317,15 +320,15 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     // 1. Coordinate info (centered)
     painter.setPen(Qt::white);
     QFont font = painter.font();
-    font.setPixelSize(13);
+    font.setPixelSize(kReadoutPixels);
     font.setFeature(QFont::Tag("tnum"), 1);
     const QString coordinates = coordinateString();
-    while (font.pixelSize() > 9 && QFontMetrics(font).horizontalAdvance(coordinates) > panelWidth - 4)
+    while (font.pixelSize() > kMinimumCoordinatePixels && QFontMetrics(font).horizontalAdvance(coordinates) > panelWidth - 4)
         font.setPixelSize(font.pixelSize() - 1);
     painter.setFont(font);
 
     painter.drawText(panelX, infoY, panelWidth, 20, Qt::AlignCenter, coordinates);
-    font.setPixelSize(13);
+    font.setPixelSize(kReadoutPixels);
     font.setBold(true);
     painter.setFont(font);
 
@@ -359,7 +362,7 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     infoY += 18;
     QFont smallFont = font;
     smallFont.setBold(false);
-    smallFont.setPixelSize(11);
+    smallFont.setPixelSize(kHintPixels);
     painter.setFont(smallFont);
     painter.setPen(QColor(200, 200, 200));
 

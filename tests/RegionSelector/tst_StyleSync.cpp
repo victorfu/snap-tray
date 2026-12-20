@@ -25,6 +25,7 @@
 #include "cursor/CursorManager.h"
 #include "cursor/CursorStyleCatalog.h"
 #include "qml/QmlFloatingSubToolbar.h"
+#include "../ToolbarHostKeys.h"
 #include "qml/QmlFloatingToolbar.h"
 #include "qml/PinToolOptionsViewModel.h"
 #include "platform/QtQuickBackendPolicy.h"
@@ -114,6 +115,15 @@ private:
                       Qt::MouseButton button = Qt::LeftButton);
 
 private slots:
+    void testHostToolbarKeys()
+    {
+        RegionSelector selector;
+        selector.show();
+        showToolbarForTool(selector, ToolId::Pencil);
+        verifyToolbarHostKeys(selector, *selector.m_qmlSubToolbar, selector.m_toolbarViewModel,
+                              selector.m_textEditor, Qt::Key_Space);
+    }
+
     void initTestCase();
     void testUsesAuthorityModeByDefault();
     void testStrokeAndMosaicWidthsRestoreIndependently();

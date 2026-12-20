@@ -89,8 +89,7 @@ QtObject {
     readonly property int toastDisplayDuration: DesignSystem.toastDisplayDuration
     readonly property int toastPaddingH: DesignSystem.toastPaddingH
     readonly property int toastPaddingV: DesignSystem.toastPaddingV
-    readonly property int toastDotSize: DesignSystem.toastDotSize
-    readonly property int toastDotLeftMargin: DesignSystem.toastDotLeftMargin
+    readonly property int toastIconLeftMargin: DesignSystem.toastDotLeftMargin
     readonly property int toastIconTextGap: DesignSystem.toastIconTextGap
     readonly property int toastScreenWidth: DesignSystem.toastScreenWidth
     readonly property int toastTitleFontSize: DesignSystem.toastTitleFontSize

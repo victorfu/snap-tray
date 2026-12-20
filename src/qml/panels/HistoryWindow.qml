@@ -9,6 +9,7 @@ import SnapTrayQml
 Item {
     id: root
     property bool recordingSupported: false
+    property bool captureBlocked: false
     signal captureRequested()
     signal recordingSettingsRequested()
 
@@ -933,8 +934,10 @@ Item {
                 else if (filtered || projects) {
                     root.forceActiveFocus()
                     root.showSection(root.sourceAll)
-                } else
+                } else {
+                    root.captureBlocked = false
                     root.captureRequested()
+                }
             }
             anchors.fill: parent
             title: root.currentSource === root.sourceRecordings
@@ -942,7 +945,9 @@ Item {
                 : !root.hasAnything
                     ? qsTr("Nothing here yet")
                     : qsTr("No results")
-            message: projects && (!root.recordingSupported || (root.recordings && root.recordings.keepProjects))
+            message: root.captureBlocked && !projects && !filtered
+                ? qsTranslate("SnapTray::DeviceSyncController", "%1 is busy. Try again in a moment.").arg("SnapTray")
+                : projects && (!root.recordingSupported || (root.recordings && root.recordings.keepProjects))
                 ? qsTr("Try a different section or smart folder.")
                 : projects ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")
                 : !root.hasAnything

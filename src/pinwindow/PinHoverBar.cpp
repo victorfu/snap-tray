@@ -146,7 +146,9 @@ void PinHoverBar::updateCompact()
 {
     if (!m_barRoot || !m_viewModel || m_pin.isEmpty()) return;
     const qreal full = m_barRoot->property("fullWidth").toReal();
-    m_viewModel->setCompact(full > m_pin.width() - 2 * kBottomInset);
+    const int available = m_pin.width() - 2 * kBottomInset;
+    m_barRoot->setProperty("availableWidth", available);
+    m_viewModel->setCompact(full > available);
 }
 
 bool PinHoverBar::barFits() const

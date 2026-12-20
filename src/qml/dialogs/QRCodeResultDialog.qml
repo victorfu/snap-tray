@@ -59,7 +59,7 @@ DialogBase {
                 Rectangle {
                     width: parent.width
                     objectName: "qrPreview"
-                    visible: viewModel && (viewModel.hasGeneratedImage
+                    visible: !!viewModel && (viewModel.hasGeneratedImage
                         || (viewModel.text.length > 0 && !viewModel.canGenerate))
                     height: viewModel && viewModel.hasGeneratedImage ? 176 : 32
                     radius: DesignSystem.inputRadius
@@ -113,7 +113,7 @@ DialogBase {
                 DialogButton {
                     id: copyBtn
                     objectName: "qrCopy"
-                    enabled: viewModel && viewModel.text.length > 0
+                    enabled: !!viewModel && viewModel.text.length > 0
                     text: qsTr("Copy")
                     style: "primary"
                     feedbackText: qsTr("\u2713 Copied!")

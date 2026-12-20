@@ -147,8 +147,10 @@ void QmlHistoryWindow::ensureView()
     m_view->setInitialProperties({{"recordingSupported", PlatformFeatures::instance().capabilities().supportsRecording}});
     m_view->setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/panels/HistoryWindow.qml")));
     if (auto* root = m_view->rootObject()) {
-        connect(root, SIGNAL(captureRequested()), this, SIGNAL(captureRequested()));
-        connect(root, SIGNAL(recordingSettingsRequested()), this, SIGNAL(recordingSettingsRequested()));
+        if (!connect(root, SIGNAL(captureRequested()), this, SIGNAL(captureRequested())))
+            qWarning() << "QmlHistoryWindow: missing captureRequested";
+        if (!connect(root, SIGNAL(recordingSettingsRequested()), this, SIGNAL(recordingSettingsRequested())))
+            qWarning() << "QmlHistoryWindow: missing recordingSettingsRequested";
     }
     m_view->installEventFilter(this);
     m_cursorSurfaceId = CursorSurfaceSupport::registerManagedSurface(
