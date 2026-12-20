@@ -283,7 +283,18 @@ Item {
                 ? Qt.rgba(root.themeText.r, root.themeText.g,
                           root.themeText.b, 180/255)
                 : root.themeText
-            Layout.preferredWidth: Math.max(implicitWidth, 55)
+            // Reserve the longest state up front. Device-specific progress
+            // strings may be longer, but must never push Stop sideways.
+            FontMetrics { id: durationMetrics; font: durationLabel.font }
+            readonly property int reservedWidth: Math.ceil(Math.max(
+                durationMetrics.advanceWidth(qsTr("Preparing...")),
+                durationMetrics.advanceWidth(qsTr("Paused %1").arg("888:88:88")),
+                durationMetrics.advanceWidth("888:88:88"))) + 2
+            Layout.minimumWidth: reservedWidth
+            Layout.maximumWidth: reservedWidth
+            Layout.preferredWidth: reservedWidth
+            elide: root.isPreparing ? Text.ElideRight : Text.ElideLeft
+            verticalAlignment: Text.AlignVCenter
         }
 
     }
@@ -302,7 +313,16 @@ Item {
 
         width: root.buttonSize
         height: root.buttonSize
-        opacity: root.isPreparing ? 0.5 : 1.0
+        enabled: !root.isPreparing
+        opacity: enabled ? 1 : 0.5
+        activeFocusOnTab: enabled
+        Keys.onPressed: event => {
+            if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
+                event.accepted = true
+                if (enabled && !event.isAutoRepeat) control.activated()
+            }
+        }
+        FocusFrame { showFocus: control.activeFocus }
 
         Accessible.role: Accessible.Button
         Accessible.name: accessibleName

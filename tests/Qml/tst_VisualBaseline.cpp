@@ -144,6 +144,23 @@ private slots:
                 auto button = view.rootObject()->findChild<QQuickItem*>(pin ? "pinHoverMore" : ocr ? "ocrCopyFormat" : "stopButton");
                 QVERIFY(button);
                 QTRY_VERIFY(button->isVisible() && button->width() > 0);
+                if (scene == "recording") {
+                    const auto center = [button] {
+                        return button->mapToGlobal(button->boundingRect().center());
+                    };
+                    const QPointF initial = center();
+                    for (const QString phase : {"preparing", "recording", "paused", "resumed"}) {
+                        view.rootObject()->setProperty("preparingStatus", QString(100, 'W'));
+                        view.rootObject()->setProperty("isPreparing", phase == "preparing");
+                        view.rootObject()->setProperty("isPaused", phase == "paused");
+                        view.rootObject()->setProperty("duration", phase == "paused" ? "123:45:06" : "00:00:01");
+                        QCoreApplication::processEvents();
+                        QCOMPARE(button->isEnabled(), phase != "preparing");
+                        QVERIFY(QLineF(initial, center()).length() <= 1);
+                    }
+                    view.rootObject()->setProperty("isPaused", true);
+                    view.rootObject()->setProperty("duration", "01:02:03");
+                }
                 const QImage image = view.grabWindow();
                 QVERIFY(!image.isNull());
                 bool hasContent = false;
