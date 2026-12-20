@@ -157,6 +157,7 @@ DialogBase {
                 }
                 DialogButton {
                     objectName: "exportSave"
+                    style: "primary"
                     text: qsTr("Export...")
                     enabled: root.viewModel && root.viewModel.canSave
                     onClicked: if (root.viewModel) root.viewModel.save()

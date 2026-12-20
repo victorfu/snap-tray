@@ -140,7 +140,7 @@ DialogBase {
                 DialogButton {
                     text: qsTr("Close")
                     style: "secondary"
-                    width: (parent.width - 16) / 3
+                    width: (parent.width - 16) * 0.2
                     onClicked: if (viewModel) viewModel.close()
                 }
 
@@ -148,10 +148,14 @@ DialogBase {
                     id: copyBtn
                     // An empty result (e.g. before a vertical retry) has nothing to copy.
                     enabled: viewModel ? viewModel.text.length > 0 : false
-                    text: qsTr("Copy")
-                    style: "secondary"
+                    objectName: "ocrCopy"
+                    text: {
+                        const format = viewModel && viewModel.formats.find(f => f.value === viewModel.format)
+                        return format ? qsTr("Copy") + " · " + format.text : qsTr("Copy")
+                    }
+                    style: "primary"
                     feedbackText: qsTr("\u2713 Copied!")
-                    width: (parent.width - 16) / 3
+                    width: (parent.width - 16) * 0.5
                     onClicked: {
                         if (viewModel) viewModel.copyText()
                         copyBtn.showFeedback()
@@ -165,7 +169,7 @@ DialogBase {
                     text: qsTr("Copy as TSV")
                     style: "secondary"
                     feedbackText: qsTr("\u2713 Copied!")
-                    width: (parent.width - 16) / 3
+                    width: (parent.width - 16) * 0.3
                     onClicked: {
                         if (viewModel) viewModel.copyAsTsv()
                         tsvBtn.showFeedback()

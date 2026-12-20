@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QApplication>
 #include "qml/OCRResultViewModel.h"
+#include "qml/QRCodeResultViewModel.h"
 #include "detection/OCRTypes.h"
 #include <QQuickView>
 #include <QQuickItem>
@@ -31,6 +32,26 @@ private slots:
             QApplication::setFont(QFont("Segoe UI"));
         }
 #endif
+    }
+
+    void qrPreview()
+    {
+        QRCodeResultViewModel model;
+        model.setResult("https://example.invalid", "QR_CODE");
+        QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+        view.setInitialProperties({{"viewModel", QVariant::fromValue(&model)}});
+        view.setSource(QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"));
+        QCOMPARE(view.status(), QQuickView::Ready);
+        auto* preview = view.rootObject()->findChild<QQuickItem*>("qrPreview");
+        auto* copy = view.rootObject()->findChild<QQuickItem*>("qrCopy");
+        QVERIFY(preview && copy);
+        QVERIFY(!preview->isVisible());
+        QCOMPARE(copy->property("style").toString(), QStringLiteral("primary"));
+        model.generateQR();
+        QTRY_VERIFY(preview->isVisible());
+        model.setText("");
+        QVERIFY(!preview->isVisible());
+        QVERIFY(!copy->isEnabled());
     }
 
     void render_data()
