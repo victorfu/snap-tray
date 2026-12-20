@@ -217,6 +217,22 @@ Item {
             }
         }
 
+        LineStyleSection {
+            id: lineStyleSection
+            visible: root.hasViewModel && root.viewModel.showLineStyleSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+            onMenuOpened: arrowStyleSection.closeMenu()
+        }
+
+        Rectangle {
+            visible: arrowStyleSection.visible
+            width: 1
+            height: 16
+            anchors.verticalCenter: parent.verticalCenter
+            color: ComponentTokens.toolbarSeparator
+        }
+
         ArrowStyleSection {
             id: arrowStyleSection
             visible: root.hasViewModel && root.viewModel.showArrowStyleSection
@@ -268,14 +284,6 @@ Item {
                 onEntered: root.controlTooltipRequested(arrowBindingToggle.objectName, arrowBindingToggle.tooltipText)
                 onExited: root.controlTooltipDismissed(arrowBindingToggle.objectName)
             }
-        }
-
-        LineStyleSection {
-            id: lineStyleSection
-            visible: root.hasViewModel && root.viewModel.showLineStyleSection
-            viewModel: root.viewModel
-            anchors.verticalCenter: parent.verticalCenter
-            onMenuOpened: arrowStyleSection.closeMenu()
         }
 
         TextFormattingSection {

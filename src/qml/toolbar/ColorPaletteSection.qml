@@ -130,6 +130,10 @@ Item {
                 required property int index
                 readonly property color swatchColor: modelData.color
                 objectName: "colorSwatch_" + index
+                activeFocusOnTab: true
+                Keys.onSpacePressed: root.viewModel.handleColorClicked(index)
+                Keys.onReturnPressed: root.viewModel.handleColorClicked(index)
+                FocusFrame { showFocus: parent.activeFocus }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checkable: true
@@ -162,6 +166,15 @@ Item {
                     border.width: 2
                     border.color: DesignSystem.accentDefault
                     visible: swatchColor == root.currentColorValue
+                }
+
+                Item {
+                    anchors.centerIn: parent
+                    visible: swatchColor == root.currentColorValue
+                    readonly property color ink: swatchColor.r * 0.299 + swatchColor.g * 0.587
+                        + swatchColor.b * 0.114 > 0.55 ? "black" : "white"
+                    Rectangle { x: -6; y: 1; width: 6; height: 2; rotation: 45; color: parent.ink }
+                    Rectangle { x: -3; y: -1; width: 10; height: 2; rotation: -45; color: parent.ink }
                 }
 
                 // Hover effect

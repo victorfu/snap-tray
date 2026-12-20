@@ -260,6 +260,11 @@ void tst_ToolOptionsAccessibility::paletteNamesStayWithTheirColors()
         QObject* swatch = accessible->object();
         if (!swatch || !swatch->objectName().startsWith(QStringLiteral("colorSwatch_"))) continue;
         ++swatches;
+        auto* item = qobject_cast<QQuickItem*>(swatch);
+        QVERIFY(item && item->activeFocusOnTab());
+        item->forceActiveFocus();
+        QTest::keyClick(view.get(), Qt::Key_Space);
+        QCOMPARE(viewModel.currentColor().rgba(), swatch->property("color").value<QColor>().rgba());
         const QColor shown = swatch->property("color").value<QColor>();
         const QString name = accessible->text(QAccessible::Name);
         QVERIFY2(!colorFamily(shown).isEmpty(), qPrintable(shown.name()));
