@@ -5,7 +5,7 @@ import SnapTrayQml
  * Toast notification — Linear app aesthetic.
  *
  * Ultra-minimal, crisp dark surface with subtle 1px borders, micro-gradients,
- * and a gentle status-colored indicator dot. No heavy accent strips.
+ * and a gentle status symbol. No heavy accent strips.
  *
  * Controlled from C++ via properties: level, title, message, anchorMode.
  * Call show() to display and startHide() to dismiss.
@@ -27,7 +27,7 @@ Item {
     // ---- Signals ----
     signal hideFinished()
 
-    // ---- Status dot color (from token system) ----
+    // ---- Status symbol color (from token system) ----
     readonly property color statusColor: {
         switch (level) {
         case 0: return SemanticTokens.statusSuccess
@@ -45,7 +45,9 @@ Item {
     readonly property color messageColor: ComponentTokens.toastMessageText
 
     // ---- Computed width ----
-    width: fixedWidth ? ComponentTokens.toastScreenWidth : computedAutoWidth
+    property int maximumWidth: ComponentTokens.toastScreenWidth
+    readonly property int markerSize: 16
+    width: Math.min(maximumWidth, fixedWidth ? ComponentTokens.toastScreenWidth : computedAutoWidth)
     height: contentColumn.height + ComponentTokens.toastPaddingV * 2
 
     readonly property int computedAutoWidth: {
@@ -53,7 +55,7 @@ Item {
         if (root.message.length > 0) {
             textW = Math.max(textW, messageMetrics.advanceWidth)
         }
-        return ComponentTokens.toastDotLeftMargin + ComponentTokens.toastDotSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + 4
+        return ComponentTokens.toastDotLeftMargin + markerSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + 4
     }
 
     TextMetrics {
@@ -75,13 +77,11 @@ Item {
     // ---- Visual state ----
     opacity: 0
     visible: false
-    property real slideOffset: 0
 
     // ---- Toast body ----
     Item {
         id: toastBody
         anchors.fill: parent
-        transform: Translate { y: root.slideOffset }
 
         // Main surface
         Rectangle {
@@ -95,7 +95,7 @@ Item {
             border.color: surfaceBorder
         }
 
-        // Content row: status dot + text
+        // Content row: status symbol + text
         Row {
             id: contentRow
             anchors.left: parent.left
@@ -103,29 +103,19 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             spacing: ComponentTokens.toastIconTextGap
 
-            // Status indicator dot with subtle glow
-            Item {
-                width: ComponentTokens.toastDotSize
-                height: ComponentTokens.toastDotSize
+            Rectangle {
+                width: root.markerSize
+                height: width
+                radius: width / 2
                 anchors.verticalCenter: parent.verticalCenter
-
-                // Glow ring behind dot
-                Rectangle {
+                color: "transparent"
+                border.color: root.statusColor
+                Text {
                     anchors.centerIn: parent
-                    width: ComponentTokens.toastDotSize + 6
-                    height: ComponentTokens.toastDotSize + 6
-                    radius: (ComponentTokens.toastDotSize + 6) / 2
-                    color: Qt.rgba(root.statusColor.r, root.statusColor.g,
-                                   root.statusColor.b, 0.15)
-                }
-
-                // Solid dot
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: ComponentTokens.toastDotSize
-                    height: ComponentTokens.toastDotSize
-                    radius: ComponentTokens.toastDotSize / 2
-                    color: root.statusColor
+                    text: ["✓", "×", "!", "i"][root.level]
+                    color: root.titleColor
+                    font.pixelSize: 12
+                    font.bold: true
                 }
             }
 
@@ -133,9 +123,8 @@ Item {
             Column {
                 id: contentColumn
                 spacing: root.message.length > 0 ? ComponentTokens.toastTitleMessageGap : 0
-                width: fixedWidth
-                    ? (ComponentTokens.toastScreenWidth - ComponentTokens.toastDotLeftMargin - ComponentTokens.toastDotSize - ComponentTokens.toastIconTextGap - ComponentTokens.toastPaddingH)
-                    : titleText.implicitWidth
+                width: Math.max(1, root.width - ComponentTokens.toastDotLeftMargin - root.markerSize
+                    - ComponentTokens.toastIconTextGap - ComponentTokens.toastPaddingH)
 
                 Text {
                     id: titleText
@@ -147,8 +136,7 @@ Item {
                     font.weight: Font.Medium
                     font.family: SemanticTokens.fontFamily
                     width: parent.width
-                    wrapMode: fixedWidth ? Text.WordWrap : Text.NoWrap
-                    elide: fixedWidth ? Text.ElideNone : Text.ElideRight
+                    wrapMode: Text.Wrap
                     // Letter spacing for Linear crispness
                     font.letterSpacing: SemanticTokens.letterSpacingDefault
                 }
@@ -162,7 +150,7 @@ Item {
                     font.weight: Font.Normal
                     font.family: SemanticTokens.fontFamily
                     width: parent.width
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                     visible: root.message.length > 0
                     font.letterSpacing: SemanticTokens.letterSpacingDefault
                 }
@@ -188,13 +176,6 @@ Item {
             duration: ComponentTokens.toastShowDuration
             easing.type: Easing.OutCubic
         }
-        NumberAnimation {
-            target: root
-            property: "slideOffset"
-            from: -12; to: 0
-            duration: ComponentTokens.toastShowDuration
-            easing.type: Easing.OutCubic
-        }
     }
 
     // ---- Hide animation ----
@@ -207,13 +188,6 @@ Item {
             duration: ComponentTokens.toastHideDuration
             easing.type: Easing.InCubic
         }
-        NumberAnimation {
-            target: root
-            property: "slideOffset"
-            to: -8
-            duration: ComponentTokens.toastHideDuration
-            easing.type: Easing.InCubic
-        }
         onFinished: {
             root.visible = false
             root.hideFinished()
@@ -221,8 +195,13 @@ Item {
     }
 
     // ---- Public methods ----
-    function show() {
+    function cancelPendingHide() {
+        displayTimer.stop()
         hideAnimation.stop()
+    }
+
+    function show() {
+        cancelPendingHide()
         visible = true
         showAnimation.start()
         displayTimer.restart()

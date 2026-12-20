@@ -71,7 +71,6 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include <QPainter>
 #include <QPainterPath>
 #include <QClipboard>
-#include <QAccessible>
 #include <QMouseEvent>
 #include <QKeyEvent>
 #include <QScopedValueRollback>
@@ -112,19 +111,6 @@ constexpr int kQuickOCRHintDelayMs = 350;
 constexpr int kQuickOCRHintDurationMs = 1600;
 // The hint sits in the upper part of the screen, clear of a centered selection.
 constexpr int kQuickOCRHintVerticalDivisor = 5;
-
-// Announces status only, never the recognized text. Results are assertive
-// because the selector closes right after and the focus change would
-// otherwise replace a polite announcement.
-void announceQuickOCRStatus(QObject* target, const QString& status, bool assertive = false)
-{
-    if (!QAccessible::isActive()) return;
-    QAccessibleAnnouncementEvent announcement(target, status);
-    if (assertive) {
-        announcement.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
-    }
-    QAccessible::updateAccessibility(&announcement);
-}
 
 // Platform clipboards may rewrite line endings on the way in or out.
 bool sameTextIgnoringLineEndings(QString left, QString right)
@@ -2592,7 +2578,6 @@ void RegionSelector::commitInitialReveal()
         QTimer::singleShot(kQuickOCRHintDelayMs, this, [this] {
             if (!isVisible() || quickOCRHintSuppressed()) return;
             const QString hint = quickOCRHintText();
-            announceQuickOCRStatus(this, hint);
             m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Info, hint,
                 QRect(width() / 2, height() / kQuickOCRHintVerticalDivisor, 1, 1),
                 kQuickOCRHintDurationMs);
@@ -5228,7 +5213,6 @@ void RegionSelector::finishQuickOCR(const QString& error)
         if (error != tr("No text found")) {
             qWarning() << "RegionSelector: Quick OCR failed:" << error;
         }
-        announceQuickOCRStatus(this, error, true);
     }
     close();
     if (!error.isEmpty()) {
@@ -5275,7 +5259,6 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
         if (m_quickOCRMode) {
             recordQuickOCRStage("QuickOCR.copied");
             const QString feedback = tr("Copied %1 characters").arg(result.text.length());
-            announceQuickOCRStatus(this, feedback, true);
             finishQuickOCR();
             SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success,
                 tr("OCR"), feedback);
@@ -5289,7 +5272,9 @@ void RegionSelector::onOCRComplete(const OCRResult& result, const QPixmap& sourc
         const QString msg = result.error.isEmpty() || result.error == ocrNoTextDetectedError()
             ? tr("No text found") : result.error;
         if (m_quickOCRMode) {
-            finishQuickOCR(msg);
+            // Engine diagnostics may contain source text. Only display a known status.
+            finishQuickOCR(result.error.isEmpty() || result.error == ocrNoTextDetectedError()
+                ? tr("No text found") : tr("Failed to process selected region"));
             return;
         }
         m_selectionToast->showNearRect(SnapTray::QmlToast::Level::Error,

@@ -2,6 +2,7 @@
 #include "qml/QmlOverlayManager.h"
 
 #include <QApplication>
+#include <QAccessible>
 #include <QCoreApplication>
 #include <QCursor>
 #include <QGuiApplication>
@@ -202,6 +203,18 @@ void QmlToast::setQmlProperties(Level level, const QString& title,
     if (!m_rootItem)
         return;
 
+    QMetaObject::invokeMethod(m_rootItem, "cancelPendingHide");
+    if (QAccessible::isActive()) {
+        QAccessibleAnnouncementEvent event(m_rootItem.data(),
+            message.isEmpty() ? title : title + QStringLiteral(". ") + message);
+        if (level == Level::Error || level == Level::Warning)
+            event.setPoliteness(QAccessible::AnnouncementPoliteness::Assertive);
+        QAccessible::updateAccessibility(&event);
+    }
+    const auto* screen = m_parentWidget ? m_parentWidget->screen() : QGuiApplication::screenAt(QCursor::pos());
+    const int available = m_parentWidget ? m_parentWidget->width() - 8
+        : (screen ? screen->availableGeometry().width() - 2 * kScreenMargin : 320);
+    m_rootItem->setProperty("maximumWidth", qBound(100, available, 320));
     bool isScreenLevel = (m_anchorMode == AnchorMode::ScreenTopRight);
     m_rootItem->setProperty("level", static_cast<int>(level));
     m_rootItem->setProperty("title", title);
@@ -220,8 +233,9 @@ void QmlToast::positionAndShow()
     // etc.) so width/height are up to date.  This avoids processEvents() which
     // can cause reentrancy issues.
     m_rootItem->polish();
-    QTimer::singleShot(0, this, [this]() {
-        if (!m_view || !m_rootItem)
+    const auto generation = ++m_generation;
+    QTimer::singleShot(0, this, [this, generation]() {
+        if (generation != m_generation || !m_view || !m_rootItem)
             return;
 
         int toastW = qMax(qRound(m_rootItem->width()), 100);
@@ -330,8 +344,8 @@ void QmlToast::positionNearRect()
     int parentRight = parentTopLeft.x() + m_parentWidget->width();
     int parentBottom = parentTopLeft.y() + m_parentWidget->height();
 
-    x = qBound(parentTopLeft.x() + 4, x, parentRight - toastW - 4);
-    y = qBound(parentTopLeft.y() + 4, y, parentBottom - toastH - 4);
+    x = qBound(parentTopLeft.x() + 4, x, qMax(parentTopLeft.x() + 4, parentRight - toastW - 4));
+    y = qBound(parentTopLeft.y() + 4, y, qMax(parentTopLeft.y() + 4, parentBottom - toastH - 4));
 
     m_view->setPosition(x, y);
 }

@@ -107,6 +107,7 @@ private:
     QPointer<QQuickView> m_view;
     QPointer<QQuickItem> m_rootItem;
     QPointer<QWidget> m_parentWidget;
+    quint64 m_generation = 0;
     bool m_shutdownCleanupStarted = false;
 
     // Layout constants (matching UnifiedToast)
