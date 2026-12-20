@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Det gick inte att starta skärmdumpen. Försök igen.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Historik</translation>
     </message>
@@ -2029,13 +2033,13 @@ Storlek: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Pausad</translation>
+        <source>Paused</source>
+        <translation>Pausad</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Live</translation>
+        <source>Live</source>
+        <translation>Live</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

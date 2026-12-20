@@ -17,7 +17,10 @@ Row {
     id: root
 
     property string label: ""
-    property int labelWidth: 140
+    readonly property int controlReserve: 260
+    readonly property int preferredLabelWidth: Math.max(0, Math.min(220,
+        Math.max(140, Math.floor(width * 0.32)), Math.max(140, width - controlReserve), width))
+    property int labelWidth: preferredLabelWidth
     property real maxLabelFraction: 0.45
     property string resetKey: ""
     // Brief accent highlight when search opens this row.
@@ -39,7 +42,8 @@ Row {
 
     readonly property int effectiveLabelWidth: Math.min(
         Math.max(root.labelWidth, longestWordWidth() + labelText.rightPadding + 1),
-        Math.max(root.labelWidth, Math.floor(root.width * root.maxLabelFraction)))
+        Math.max(root.labelWidth, Math.min(root.width - root.controlReserve,
+            Math.floor(root.width * root.maxLabelFraction))))
 
     width: parent ? parent.width - parent.leftPadding - parent.rightPadding : 0
     height: Math.max(36, labelText.implicitHeight + SemanticTokens.spacing8)

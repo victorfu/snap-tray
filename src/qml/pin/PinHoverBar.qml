@@ -16,12 +16,19 @@ GlassSurface {
     // whether it fits the pin.
     readonly property real fullWidth: 2 * SemanticTokens.spacing4
         + zoomButton.implicitWidth + opacityButton.implicitWidth
-        + (root.viewModel.status !== 0 ? statusButton.implicitWidth + row.spacing : 0)
+        + (root.viewModel.status !== 0 ? statusButton.expandedWidth + row.spacing : 0)
         + annotateButton.width + moreButton.width + 3 * row.spacing
-    // The compact bar: the two values and More. (Bindings, so both are known
-    // before the Row re-lays out.)
-    readonly property real compactWidth: 2 * SemanticTokens.spacing4
+    // Measure independently of Row layout so changing mode cannot change its threshold.
+    property real availableWidth: Number.POSITIVE_INFINITY
+    readonly property bool iconsOnly: root.viewModel.compact && root.viewModel.status !== 0
+        && root.availableWidth < root.captionedCompactWidth
+    readonly property int compactSize: 24
+    readonly property real compactWidth: iconsOnly
+        ? 2 * SemanticTokens.spacing4 + 3 * compactSize + moreButton.width + 3 * row.spacing
+        : captionedCompactWidth
+    readonly property real captionedCompactWidth: 2 * SemanticTokens.spacing4
         + zoomButton.implicitWidth + opacityButton.implicitWidth + moreButton.width + 2 * row.spacing
+        + (root.viewModel.status !== 0 ? root.compactSize + row.spacing : 0)
 
     Accessible.role: Accessible.ToolBar
     Accessible.name: qsTr("Pin controls")
@@ -39,7 +46,8 @@ GlassSurface {
     }
     function focusButton(name) {
         const item = buttonFor(name)
-        if (item) item.forceActiveFocus(Qt.TabFocusReason)
+        if (item && item.visible) item.forceActiveFocus(Qt.TabFocusReason)
+        else moreButton.forceActiveFocus(Qt.TabFocusReason)
     }
     function buttonFor(name) {
         return ({ "pinHoverZoom": zoomButton, "pinHoverOpacity": opacityButton,
@@ -51,6 +59,8 @@ GlassSurface {
         id: button
         property string label: ""
         property bool active: false
+        property bool iconOnly: false
+        width: iconOnly ? root.compactSize : implicitWidth
         signal activated()
         implicitWidth: labelText.implicitWidth + 2 * SemanticTokens.spacing8
         implicitHeight: 24
@@ -70,6 +80,7 @@ GlassSurface {
         Text {
             id: labelText
             anchors.centerIn: parent
+            visible: !button.iconOnly
             text: button.label
             font.pixelSize: SemanticTokens.fontSizeSmall
             font.family: SemanticTokens.fontFamily
@@ -81,6 +92,11 @@ GlassSurface {
             hoverEnabled: true
             cursorShape: CursorTokens.toolbarControl
             onClicked: button.activated()
+            onEntered: if (button.iconOnly) {
+                const p = button.mapToItem(root, 0, 0)
+                root.iconHovered(button.label, p.x, p.y, button.width, button.height)
+            }
+            onExited: if (button.iconOnly) root.iconUnhovered()
         }
     }
 
@@ -92,6 +108,13 @@ GlassSurface {
             id: zoomButton
             objectName: "pinHoverZoom"
             label: qsTr("Zoom %1%").arg(root.viewModel.zoomPercent)
+            iconOnly: root.iconsOnly
+            SvgIcon {
+                visible: zoomButton.iconOnly
+                anchors.centerIn: parent
+                source: "qrc:/icons/icons/zoom-in.svg"
+                color: ComponentTokens.toolbarIcon
+            }
             active: root.viewModel.panel === 1
             anchors.verticalCenter: parent.verticalCenter
             KeyNavigation.right: opacityButton
@@ -101,6 +124,27 @@ GlassSurface {
             id: opacityButton
             objectName: "pinHoverOpacity"
             label: qsTr("Opacity %1%").arg(root.viewModel.opacityPercent)
+            iconOnly: root.iconsOnly
+            Rectangle {
+                visible: opacityButton.iconOnly
+                anchors.centerIn: parent
+                width: ComponentTokens.iconSizeToolbar
+                height: width
+                radius: width / 2
+                border.color: ComponentTokens.toolbarIcon
+                color: "transparent"
+                Item {
+                    width: parent.width / 2
+                    height: parent.height
+                    clip: true
+                    Rectangle {
+                        width: parent.height
+                        height: width
+                        radius: width / 2
+                        color: ComponentTokens.toolbarIcon
+                    }
+                }
+            }
             active: root.viewModel.panel === 2
             anchors.verticalCenter: parent.verticalCenter
             KeyNavigation.left: zoomButton
@@ -111,8 +155,41 @@ GlassSurface {
         ValueButton {
             id: statusButton
             objectName: "pinHoverStatus"
-            visible: !root.viewModel.compact && root.viewModel.status !== 0
-            label: root.viewModel.status === 2 ? qsTr("⏸ Paused") : qsTr("● Live")
+            visible: root.viewModel.status !== 0
+            onVisibleChanged: if (!visible && focus) moreButton.forceActiveFocus()
+            readonly property bool paused: root.viewModel.status === 2
+            readonly property real expandedWidth: root.compactSize + Math.ceil(Math.max(
+                metrics.advanceWidth(qsTr("Paused")), metrics.advanceWidth(qsTr("Live")))) + 8
+            implicitWidth: root.viewModel.compact ? root.compactSize : expandedWidth
+            FontMetrics {
+                id: metrics
+                font: caption.font
+            }
+            Text {
+                id: caption
+                visible: !root.viewModel.compact
+                x: root.compactSize
+                anchors.verticalCenter: parent.verticalCenter
+                text: statusButton.paused ? qsTr("Paused") : qsTr("Live")
+                font.pixelSize: SemanticTokens.fontSizeSmall
+                font.family: SemanticTokens.fontFamily
+                color: ComponentTokens.toolbarIcon
+            }
+            Rectangle {
+                x: 8
+                anchors.verticalCenter: parent.verticalCenter
+                width: statusButton.paused ? 3 : 8
+                height: 8
+                radius: statusButton.paused ? 0 : 4
+                color: ComponentTokens.toolbarIcon
+                Rectangle {
+                    visible: statusButton.paused
+                    x: 5
+                    width: 3
+                    height: 8
+                    color: parent.color
+                }
+            }
             Accessible.name: root.viewModel.status === 2 ? qsTr("Resume Live Update (P)")
                                                           : qsTr("Pause Live Update (P)")
             anchors.verticalCenter: parent.verticalCenter
@@ -124,6 +201,7 @@ GlassSurface {
             id: annotateButton
             objectName: "pinHoverAnnotate"
             visible: !root.viewModel.compact
+            onVisibleChanged: if (!visible && focus) moreButton.forceActiveFocus()
             iconSource: "qrc:/icons/icons/pencil.svg"
             tooltipText: qsTr("Annotate (Space)")
             activeFocusOnTab: true

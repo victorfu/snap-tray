@@ -65,6 +65,7 @@ private slots:
     void init();
     void cleanup();
     void sectionsAndCounts();
+    void emptyActions();
     void showSectionOpensRecordings();
     void screenshotActions();
     void recordingActions();
@@ -241,6 +242,42 @@ void tst_LibraryWindow::itemsAndSectionsReadTheirSelection()
     unselected->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
     QTRY_VERIFY(root()->property("selectedKey").toString() != listBefore);
     QTRY_VERIFY(unselected->state().checked);
+}
+
+void tst_LibraryWindow::emptyActions()
+{
+    QVERIFY(!item("libraryEmptyAction"));
+    QMetaObject::invokeMethod(root(), "showSmartFolder", Q_ARG(QVariant, 2));
+    QTRY_VERIFY(item("libraryEmptyAction"));
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QTRY_COMPARE(library()->source(), int(LibraryModel::AllCaptures));
+    QTRY_COMPARE(library()->rowCount(), 3);
+
+    m_window.reset();
+    qputenv("SNAPTRAY_HISTORY_DIR", m_dir->filePath("empty-history").toLocal8Bit());
+    SnapTray::RecordingProjects::setRootForTests(m_dir->filePath("empty-projects"));
+    RecordingSettingsManager::instance().setKeepProjects(false);
+    m_window = std::make_unique<QmlHistoryWindow>(nullptr, [](const QString&) { return false; });
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window->view()));
+    QSignalSpy capture(m_window.get(), &QmlHistoryWindow::captureRequested);
+    QSignalSpy settings(m_window.get(), &QmlHistoryWindow::recordingSettingsRequested);
+    QTRY_VERIFY(item("libraryEmptyAction"));
+    item("libraryEmptyAction")->forceActiveFocus();
+    QTest::keyClick(m_window->view(), Qt::Key_Return);
+    QCOMPARE(capture.size(), 1);
+    root()->setProperty("recordingSupported", true);
+    m_window->showSection(LibraryModel::Recordings);
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QCOMPARE(settings.size(), 1);
+    QVERIFY(!RecordingSettingsManager::instance().keepProjects());
+    root()->setProperty("recordingSupported", false);
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QCOMPARE(settings.size(), 1);
+    QCOMPARE(library()->source(), int(LibraryModel::AllCaptures));
 }
 
 void tst_LibraryWindow::sectionsAndCounts()

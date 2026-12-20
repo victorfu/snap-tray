@@ -43,6 +43,8 @@ public:
     LibraryModel* libraryModel() const { return m_library; }
 
 signals:
+    void captureRequested();
+    void recordingSettingsRequested();
     void openProjectRequested(const QString& projectDir);
 
 private:

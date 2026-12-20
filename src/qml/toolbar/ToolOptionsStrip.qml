@@ -9,6 +9,8 @@ import SnapTrayQml
  */
 Item {
     id: root
+    // The host constrains this to the available screen, not the selection.
+    property real maximumWidth: Number.POSITIVE_INFINITY
     property var viewModel: typeof pinToolOptionsViewModel !== "undefined"
         ? pinToolOptionsViewModel
         : null
@@ -17,6 +19,13 @@ Item {
     readonly property int targetLabelInset: 8
     readonly property int targetLabelPixelSize: 11
     Accessible.name: root.hasViewModel ? root.viewModel.targetLabel : ""
+    // Nonactivating hosts route navigation through this index.
+    property int paletteIndex: -1
+    onPaletteIndexChanged: {
+        if (paletteIndex >= 0)
+            viewport.reveal(colorPaletteSection.swatchAt(paletteIndex))
+    }
+
     // A control asks for a tooltip (the eyedropper #305, Snap to text #304).
     // QmlFloatingSubToolbar draws it outside this window, anchored to the
     // control it finds by controlName (its objectName).
@@ -71,7 +80,7 @@ Item {
 
     GlassSurface {
         id: glassBg
-        width: contentWidth + root.panelRightMargin
+        width: Math.min(root.maximumWidth, root.contentWidth + root.panelRightMargin)
         height: 36  // 28px content + 8px padding
         glassRadius: 6
     }
@@ -92,12 +101,40 @@ Item {
         }
     }
 
+    Flickable {
+        id: viewport
+        anchors.fill: parent
+        contentWidth: root.contentWidth + root.panelRightMargin
+        contentHeight: height
+        flickableDirection: Flickable.HorizontalFlick
+        interactive: contentWidth > width
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
+        onContentWidthChanged: returnToBounds()
+        onWidthChanged: returnToBounds()
+        function reveal(item) {
+            if (!interactive || !item) return
+            const x = item.mapToItem(sectionRow, 0, 0).x
+            contentX = Math.max(0, Math.min(contentWidth - width,
+                Math.min(x, Math.max(contentX, x + item.width - width))))
+        }
+        Connections {
+            target: root.Window.window
+            function onActiveFocusItemChanged() {
+                const item = root.Window.window.activeFocusItem
+                if (!viewport.interactive || !item) return
+                let ancestor = item
+                while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
+                if (!ancestor) return
+                viewport.reveal(item)
+            }
+        }
+    }
+
     Row {
         id: sectionRow
-        anchors.left: glassBg.left
-        anchors.leftMargin: 0
-        anchors.top: glassBg.top
-        anchors.topMargin: 4
+        parent: viewport.contentItem
+        y: 4
         spacing: 8
         height: 28
         z: 1
@@ -153,6 +190,8 @@ Item {
 
             ColorPaletteSection {
                 id: colorPaletteSection
+                hostFocusIndex: root.paletteIndex
+                onVisibleChanged: if (!visible) root.paletteIndex = -1
                 visible: root.hasViewModel && root.viewModel.showColorSection
                 viewModel: root.viewModel
                 anchors.verticalCenter: parent.verticalCenter
@@ -217,6 +256,22 @@ Item {
             }
         }
 
+        LineStyleSection {
+            id: lineStyleSection
+            visible: root.hasViewModel && root.viewModel.showLineStyleSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+            onMenuOpened: arrowStyleSection.closeMenu()
+        }
+
+        Rectangle {
+            visible: arrowStyleSection.visible
+            width: 1
+            height: 16
+            anchors.verticalCenter: parent.verticalCenter
+            color: ComponentTokens.toolbarSeparator
+        }
+
         ArrowStyleSection {
             id: arrowStyleSection
             visible: root.hasViewModel && root.viewModel.showArrowStyleSection
@@ -268,14 +323,6 @@ Item {
                 onEntered: root.controlTooltipRequested(arrowBindingToggle.objectName, arrowBindingToggle.tooltipText)
                 onExited: root.controlTooltipDismissed(arrowBindingToggle.objectName)
             }
-        }
-
-        LineStyleSection {
-            id: lineStyleSection
-            visible: root.hasViewModel && root.viewModel.showLineStyleSection
-            viewModel: root.viewModel
-            anchors.verticalCenter: parent.verticalCenter
-            onMenuOpened: arrowStyleSection.closeMenu()
         }
 
         TextFormattingSection {

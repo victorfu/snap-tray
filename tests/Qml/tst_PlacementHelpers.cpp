@@ -5,6 +5,7 @@
 #include "qml/QmlToast.h"
 
 #include <QGuiApplication>
+#include <QWidget>
 #include <QQuickItem>
 #include <QQuickView>
 
@@ -40,6 +41,24 @@ private slots:
     void testQmlToast_screenTopRightPositionForGeometry();
     void testQmlToast_screenToastDoesNotAcceptInputOrFocus();
     void testQmlToast_hidesNativeWindowAfterDisplayDuration();
+    void testQmlToast_narrowParent()
+    {
+        // Avoid the platform minimum size imposed by native title bars.
+        QWidget parent(nullptr, Qt::FramelessWindowHint);
+        parent.resize(48, 30);
+        parent.move(100, 100);
+        parent.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&parent));
+        SnapTray::QmlToast toast(&parent);
+        const QString title = QStringLiteral("Narrow parent");
+        toast.showNearRect(SnapTray::QmlToast::Level::Info, title, parent.rect());
+        QQuickView* view = nullptr;
+        QTRY_VERIFY((view = findToastViewWithTitle(title)) && view->isVisible());
+        QVERIFY(view->width() > parent.width());
+        const QPoint offset = parent.mapFromGlobal(view->position());
+        QVERIFY(qAbs(offset.x() - 4) <= 1);
+        QVERIFY(qAbs(offset.y() - 4) <= 1);
+    }
     void testQmlToast_screenToastCleanupForShutdown();
 };
 
@@ -164,6 +183,10 @@ void tst_PlacementHelpers::testQmlToast_hidesNativeWindowAfterDisplayDuration()
     QQuickView* view = nullptr;
     QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
     QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
+    toast.showToast(SnapTray::QmlToast::Level::Warning, title, QString(160, 'W'), 2000);
+    QTRY_VERIFY(view->height() > 60);
+    QTest::qWait(350);
+    QVERIFY(view->isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 3000);
 }
 

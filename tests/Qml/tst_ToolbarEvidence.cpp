@@ -87,6 +87,7 @@ Item {
     }
     ToolOptionsStrip {
         objectName: "evidenceStrip"
+        maximumWidth: scene.width - bar.x - 10
         viewModel: scene.optionsModel
         x: bar.x
         y: bar.y + bar.height + 6

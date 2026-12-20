@@ -226,7 +226,9 @@ void QmlSettingsWindow::showPage(const QString& pageKey)
     show();
     if (QQuickItem* root = m_view ? m_view->rootObject() : nullptr) {
         QVariant opened;
-        QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, pageKey));
+        if (!QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                       Q_ARG(QVariant, pageKey)) || !opened.toBool())
+            qWarning() << "QmlSettingsWindow: cannot open page" << pageKey;
     }
 }
 

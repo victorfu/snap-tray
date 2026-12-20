@@ -330,15 +330,10 @@ void TestOCRResultViewModel::buttonsStayInPlace()
     std::unique_ptr<QObject> root(component.createWithInitialProperties(
         {{QStringLiteral("viewModel"), QVariant::fromValue(&model)}}));
     QVERIFY2(root, qPrintable(component.errorString()));
-    QQuickItem* copy = nullptr;
-    for (auto* item : root->findChildren<QQuickItem*>()) {
-        if (item->property("text").toString() == QStringLiteral("Copy")
-            && item->property("style").isValid()) {
-            copy = item;
-            break;
-        }
-    }
+    auto* copy = root->findChild<QQuickItem*>("ocrCopy");
     QVERIFY(copy);
+    QCOMPARE(copy->property("style").toString(), QStringLiteral("primary"));
+    QVERIFY(copy->property("text").toString().startsWith("Copy"));
     QCoreApplication::processEvents();
     const QPointF position = copy->mapToScene(QPointF());
     const qreal width = copy->width();
@@ -528,15 +523,10 @@ void TestOCRResultViewModel::copyDisabledWhileTextEmpty()
     std::unique_ptr<QObject> root(component.createWithInitialProperties(
         {{QStringLiteral("viewModel"), QVariant::fromValue(&model)}}));
     QVERIFY2(root, qPrintable(component.errorString()));
-    QQuickItem* copy = nullptr;
-    for (auto* item : root->findChildren<QQuickItem*>()) {
-        if (item->property("text").toString() == QStringLiteral("Copy")
-            && item->property("style").isValid()) {
-            copy = item;
-            break;
-        }
-    }
+    auto* copy = root->findChild<QQuickItem*>("ocrCopy");
     QVERIFY(copy);
+    QCOMPARE(copy->property("style").toString(), QStringLiteral("primary"));
+    QVERIFY(copy->property("text").toString().startsWith("Copy"));
     QVERIFY(!copy->isEnabled());
 
     // A retry result (or a manual edit) supplies text and re-enables Copy.

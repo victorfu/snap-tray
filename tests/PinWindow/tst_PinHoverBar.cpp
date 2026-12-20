@@ -32,6 +32,48 @@ private slots:
     void tinyPinNeverShows();
     void barNeverWiderThanPin();
     void compactWhenFullBarDoesNotFit();
+    void narrowLiveControls()
+    {
+        m_vm->setStatus(PinHoverBarViewModel::Live);
+        m_bar->showNow();
+        auto* view = qobject_cast<QQuickView*>(m_bar->barWindow());
+        QVERIFY(view && view->rootObject());
+        auto* root = view->rootObject();
+        auto* annotate = root->findChild<QQuickItem*>("pinHoverAnnotate");
+        auto* more = root->findChild<QQuickItem*>("pinHoverMore");
+        auto* status = root->findChild<QQuickItem*>("pinHoverStatus");
+        QVERIFY(annotate && more && status);
+        annotate->forceActiveFocus();
+        const int threshold = qCeil(root->property("captionedCompactWidth").toReal());
+        for (int delta : {1, 0, -1, -25, -26, -27}) {
+            const int available = threshold + delta;
+            m_bar->setPinGeometry(QRect(pinRect().topLeft(),
+                QSize(available + 2 * PinHoverBar::kBottomInset, 200)));
+            QVERIFY(m_vm->compact());
+            QVERIFY(m_bar->isBarVisible());
+            QVERIFY(m_bar->barGeometry().width() <= available);
+            QVERIFY(more->hasFocus());
+            QVERIFY(status->isVisible());
+        }
+        QSignalSpy paused(m_vm.get(), &PinHoverBarViewModel::pauseRequested);
+        QSignalSpy menu(m_vm.get(), &PinHoverBarViewModel::moreRequested);
+        auto click = [view](QQuickItem* item) {
+            QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                              item->mapToScene(item->boundingRect().center()).toPoint());
+        };
+        QTRY_VERIFY(more->mapToScene(QPointF(more->width(), 0)).x() <= view->width());
+        auto* zoom = root->findChild<QQuickItem*>("pinHoverZoom");
+        auto* opacity = root->findChild<QQuickItem*>("pinHoverOpacity");
+        QVERIFY(zoom && opacity);
+        click(zoom);
+        QCOMPARE(m_vm->panel(), int(PinHoverBarViewModel::ZoomPanel));
+        click(opacity);
+        QCOMPARE(m_vm->panel(), int(PinHoverBarViewModel::OpacityPanel));
+        click(status);
+        QCOMPARE(paused.size(), 1);
+        click(more);
+        QCOMPARE(menu.size(), 1);
+    }
     void reappearsWhenSuppressionLifts();
     void shortWidePinNeverShows();
     void otherKeyClosesPanel();

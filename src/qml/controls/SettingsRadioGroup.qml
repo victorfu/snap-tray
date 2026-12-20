@@ -64,7 +64,7 @@ Rectangle {
                         border.width: 2
                         border.color: optionItem.isSelected
                             ? SemanticTokens.accentDefault
-                            : SemanticTokens.textTertiary
+                            : SemanticTokens.textSecondary
                         color: "transparent"
                         anchors.verticalCenter: parent.verticalCenter
 

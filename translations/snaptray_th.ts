@@ -771,6 +771,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>ไม่สามารถเริ่มจับภาพได้ โปรดลองอีกครั้ง</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>ประวัติ</translation>
     </message>
@@ -1891,13 +1895,13 @@ English is always included and cannot be removed.</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ หยุดชั่วคราว</translation>
+        <source>Paused</source>
+        <translation>หยุดชั่วคราว</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● สด</translation>
+        <source>Live</source>
+        <translation>สด</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

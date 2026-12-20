@@ -41,6 +41,11 @@
 #include "qml/QmlEmojiPickerPopup.h"
 #include "qml/QmlBeautifyPanel.h"
 #include "qml/QmlFloatingSubToolbar.h"
+#include "../ToolbarHostKeys.h"
+#include "qml/QmlToast.h"
+#include "detection/OCRTypes.h"
+#include "settings/OCRSettingsManager.h"
+#include <QAccessible>
 #include "qml/QmlWindowedToolbar.h"
 #include "annotations/PolylineAnnotation.h"
 #include "annotations/MosaicRectAnnotation.h"
@@ -177,6 +182,88 @@ private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
 
 private slots:
+    void testDirectOcrFeedback()
+    {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
+        const bool active = QAccessible::isActive();
+        QAccessible::setActive(true);
+        static QStringList announcements;
+        announcements.clear();
+        auto previous = QAccessible::installUpdateHandler([](QAccessibleEvent* event) {
+            if (event->type() == QAccessible::Announcement)
+                announcements << static_cast<QAccessibleAnnouncementEvent*>(event)->message();
+        });
+        auto& settings = OCRSettingsManager::instance();
+        const auto behavior = settings.behavior();
+        auto restore = qScopeGuard([&] {
+            settings.setBehavior(behavior);
+            QAccessible::installUpdateHandler(previous);
+            QAccessible::setActive(active);
+        });
+        if (!QAccessible::isActive())
+            QSKIP("Platform plugin cannot activate accessibility");
+        settings.setBehavior(OCRBehavior::DirectCopy);
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        QSignalSpy completed(&window, &PinWindow::ocrCompleted);
+        // Mirror the screen-level notification provided by MainApplication.
+        connect(&window, &PinWindow::ocrCompleted, &window, [](bool ok, const QString& message) {
+            using Toast = SnapTray::QmlToast;
+            Toast::screenToast().showToast(ok ? Toast::Level::Success : Toast::Level::Error,
+                                           QStringLiteral("OCR"), message);
+        });
+        const QString secret = QStringLiteral("Private OCR input");
+        for (bool success : {true, false}) {
+            OCRResult result;
+            result.success = success;
+            if (success) result.text = secret;
+            else result.error = secret;
+            window.onOCRComplete(result);
+            QCOMPARE(completed.size(), 1);
+            const auto feedback = completed.takeFirst();
+            QCOMPARE(feedback.first().toBool(), success);
+            const QString message = feedback.last().toString();
+            QVERIFY(!message.isEmpty() && !message.contains(secret));
+            QTRY_COMPARE(announcements.size(), 1);
+            QVERIFY(announcements.takeFirst().contains(message));
+        }
+    }
+
+    void testMouseSelectionLeavesPaletteNavigation()
+    {
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        window.show();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Pencil));
+        auto& sub = *window.m_subToolbar;
+        sub.showForTool(static_cast<int>(ToolId::Pencil));
+        auto* view = qobject_cast<QQuickView*>(sub.window());
+        QVERIFY(view && view->rootObject());
+        QTRY_VERIFY(view->isExposed());
+        auto* root = view->rootObject();
+        QTest::keyClick(&window, Qt::Key_Tab);
+        QCOMPARE(root->property("paletteIndex").toInt(), 0);
+        auto* second = findPaletteSwatch(root, 1);
+        QVERIFY(second && second->isVisible());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                          second->mapToScene(second->boundingRect().center()).toPoint());
+        const QColor picked = sub.viewModel()->colorPalette().at(1).value<QColor>();
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QCOMPARE(root->property("paletteIndex").toInt(), -1);
+        QTest::keyClick(&window, Qt::Key_Space);
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QVERIFY(!window.m_toolbarVisible);
+    }
+
+    void testHostToolbarKeys()
+    {
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        window.show();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Pencil));
+        verifyToolbarHostKeys(window, *window.m_subToolbar, window.m_toolbar->viewModel(),
+                              window.m_textEditor, Qt::Key_Return);
+    }
+
     void closeChoiceBeforeWait();
     void cancelClosePreservesCroppedPinAndRemainder();
     void closeAllWithPendingRegionLayout();

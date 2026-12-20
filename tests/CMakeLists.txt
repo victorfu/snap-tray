@@ -207,6 +207,15 @@ target_sources(Qml_ToolbarOverflow PRIVATE ${CMAKE_SOURCE_DIR}/resources/resourc
 add_test(NAME Qml_ToolbarOverflow COMMAND Qml_ToolbarOverflow)
 set_tests_properties(Qml_ToolbarOverflow PROPERTIES TIMEOUT 60 LABELS "unit;integration")
 
+add_executable(Qml_VisualBaseline Qml/tst_VisualBaseline.cpp)
+add_dependencies(Qml_VisualBaseline SnapTray_lrelease)
+target_link_libraries(Qml_VisualBaseline PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
+target_sources(Qml_VisualBaseline PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
+target_compile_definitions(Qml_VisualBaseline PRIVATE BASELINE_BUILD="${CMAKE_BINARY_DIR}")
+add_test(NAME Qml_VisualBaseline COMMAND Qml_VisualBaseline)
+set_tests_properties(Qml_VisualBaseline PROPERTIES TIMEOUT 60 LABELS "unit;integration"
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
 add_executable(Qml_PinHoverBarQml Qml/tst_PinHoverBarQml.cpp)
 target_link_libraries(Qml_PinHoverBarQml PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Qml Qt6::Quick Qt6::Test)
 target_sources(Qml_PinHoverBarQml PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
@@ -748,6 +757,7 @@ list(TRANSFORM APP_MainApplicationTrayMenu_HEADERS PREPEND "${CMAKE_SOURCE_DIR}/
 
 add_executable(App_MainApplicationTrayMenu
     App/tst_MainApplicationTrayMenu.cpp
+    ${CMAKE_SOURCE_DIR}/resources/resources.qrc
     ${APP_MainApplicationTrayMenu_SOURCES}
     ${APP_MainApplicationTrayMenu_HEADERS}
 )
@@ -1026,6 +1036,7 @@ add_test(NAME PinWindow_PinExportJob COMMAND PinWindow_PinExportJob)
 set_tests_properties(PinWindow_PinExportJob PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(PinWindow_StyleSync PinWindow/tst_StyleSync.cpp)
+target_sources(PinWindow_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 target_link_libraries(PinWindow_StyleSync PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 if(TARGET Platform_LinuxClipboardProbe)
     target_compile_definitions(PinWindow_StyleSync PRIVATE
@@ -1034,6 +1045,9 @@ if(TARGET Platform_LinuxClipboardProbe)
 endif()
 add_test(NAME PinWindow_StyleSync COMMAND PinWindow_StyleSync)
 set_tests_properties(PinWindow_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+# Direct OCR writes the Qt clipboard. Exercise it even on a developer desktop.
+add_test(NAME PinWindow_DirectOcrFeedback COMMAND PinWindow_StyleSync -platform offscreen testDirectOcrFeedback)
+set_tests_properties(PinWindow_DirectOcrFeedback PROPERTIES TIMEOUT 30 LABELS "unit")
 
 add_executable(PinWindow_ContextMenuTranslations PinWindow/tst_ContextMenuTranslations.cpp)
 target_link_libraries(PinWindow_ContextMenuTranslations PRIVATE Qt6::Core Qt6::Test)

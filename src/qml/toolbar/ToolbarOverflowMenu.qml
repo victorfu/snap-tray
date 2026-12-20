@@ -12,7 +12,7 @@ Item {
     property int selectedIndex: -1
     readonly property int rowHeight: 34
     readonly property int separatorHeight: 8
-    readonly property string suggestionHint: qsTranslate("SnapTray::QmlFloatingToolbar", "Right-click for actions")
+    readonly property string suggestionHint: qsTranslate("SnapTray::QmlFloatingToolbar", "Right-click for actions") + " (Shift+F10)"
     readonly property int menuContentHeight: buttons.reduce(function(total, button, index) {
         return total + rowHeight + (index > 0 && button.separatorBefore ? separatorHeight : 0)
     }, 0)
@@ -33,6 +33,14 @@ Item {
                 list.positionViewAtIndex(next, ListView.Contain)
                 return
             }
+        }
+    }
+    function showSelectedSuggestions() {
+        if (selectedIndex < 0 || selectedIndex >= buttons.length) return
+        const button = buttons[selectedIndex]
+        if (!ButtonState.isDisabled(button, viewModel) && ButtonState.hasSuggestions(button.id, viewModel)) {
+            dismissRequested()
+            viewModel.suggestionsRequested()
         }
     }
     function activateSelected() {
@@ -99,14 +107,13 @@ Item {
                     source: row.modelData.iconSource
                     color: row.active ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
                 }
-                Rectangle {
+                SvgIcon {
                     objectName: "suggestionDot_" + row.modelData.id
                     visible: row.hasSuggestions
                     x: 20
-                    y: 5
-                    width: 6
-                    height: 6
-                    radius: 3
+                    y: 18
+                    iconSize: 10
+                    source: "qrc:/icons/icons/chevron-down.svg"
                     color: SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault
                 }
                 Text {

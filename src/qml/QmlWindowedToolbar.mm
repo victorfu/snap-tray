@@ -216,6 +216,7 @@ void QmlWindowedToolbar::setupConnections()
                   "dragMoved");
     connectOrWarn(SIGNAL(overflowRequested(double,double,double,double)),
                   SLOT(onOverflowRequested(double,double,double,double)), "overflowRequested");
+    connect(m_viewModel, &ToolbarViewModelBase::suggestionsRequested, this, &QmlWindowedToolbar::hideTooltip);
     connect(m_viewModel, &ToolbarViewModelBase::buttonsChanged,
             this, &QmlWindowedToolbar::refreshScreenGeometry, Qt::UniqueConnection);
     connect(m_viewModel, &ToolbarViewModelBase::ocrAvailableChanged,
@@ -698,7 +699,7 @@ void QmlWindowedToolbar::onButtonHovered(int buttonId, double anchorX, double an
         if (map["id"].toInt() == buttonId) {
             tip = map["tooltip"].toString();
             if (m_viewModel->suggestedTools().contains(buttonId))
-                tip += QStringLiteral(" · ") + tr("Right-click for actions");
+                tip += QStringLiteral(" · ") + tr("Right-click for actions") + QStringLiteral(" (Shift+F10)");
             break;
         }
     }

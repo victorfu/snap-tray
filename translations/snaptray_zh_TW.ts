@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>無法開始截圖，請再試一次。</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>歷程</translation>
     </message>
@@ -2068,13 +2072,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ 已暫停</translation>
+        <source>Paused</source>
+        <translation>已暫停</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● 即時</translation>
+        <source>Live</source>
+        <translation>即時</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

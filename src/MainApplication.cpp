@@ -62,6 +62,7 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QApplication>
+#include <QQuickItem>
 #include <QScreen>
 #include <QTimer>
 #include <QDebug>
@@ -1154,6 +1155,31 @@ void MainApplication::onHistoryWindow()
         },
         this);
     m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::captureRequested, this, [this] {
+        // Keep feedback inside the Library, including while recording.
+        const auto blocked = [this] {
+            return !canStartRegionCapture() || m_captureManager->isActive();
+        };
+        auto* view = m_historyWindow->view();
+        if (blocked()) {
+            view->rootObject()->setProperty("captureBlocked", true);
+            return;
+        }
+        view->hide();
+        QTimer::singleShot(0, view, [this, view, blocked] {
+            if (!blocked()) {
+                onRegionCapture();
+                if (m_captureManager->isActive()) return;
+            }
+            view->rootObject()->setProperty("captureBlocked", true);
+            m_historyWindow->show();
+        });
+    });
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::recordingSettingsRequested, this, [this] {
+        if (!PlatformFeatures::instance().capabilities().supportsRecording) return;
+        if (auto* settings = ensureSettingsWindow())
+            settings->showPage(QStringLiteral("recording"));
+    });
     connect(m_historyWindow, &SnapTray::QmlHistoryWindow::openProjectRequested, this,
             &MainApplication::openRecordingProject);
     m_historyWindow->show();

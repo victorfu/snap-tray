@@ -38,6 +38,9 @@ class QmlToast : public QObject
 public:
     enum class Level { Success = 0, Error = 1, Warning = 2, Info = 3 };
 
+    static constexpr int kDefaultDurationMs = 2500;
+    enum class Announcement { Default, Assertive };
+
     enum class AnchorMode {
         ScreenTopRight,    ///< Floating top-level window, top-right of screen
         ParentTopCenter,   ///< Centered at top of parent widget
@@ -62,13 +65,14 @@ public:
      * @brief Show a toast message.
      */
     void showToast(Level level, const QString& title,
-                   const QString& message = QString(), int durationMs = 2500);
+                   const QString& message = QString(), int durationMs = kDefaultDurationMs,
+                   Announcement announcement = Announcement::Default);
 
     /**
      * @brief Show a toast anchored near a specific rect.
      */
     void showNearRect(Level level, const QString& title,
-                      const QRect& anchorRect, int durationMs = 2500);
+                      const QRect& anchorRect, int durationMs = kDefaultDurationMs);
 
     void setShadowMargin(int margin) { m_shadowMargin = margin; }
 
@@ -91,7 +95,7 @@ private:
     void ensureView();
     void destroyView();
     void setQmlProperties(Level level, const QString& title, const QString& message, int durationMs);
-    void positionAndShow();
+    void positionAndShow(Announcement announcement = Announcement::Default);
     void positionScreenTopRight();
     void positionParentTopCenter();
     void positionNearRect();
@@ -107,6 +111,7 @@ private:
     QPointer<QQuickView> m_view;
     QPointer<QQuickItem> m_rootItem;
     QPointer<QWidget> m_parentWidget;
+    quint64 m_generation = 0;
     bool m_shutdownCleanupStarted = false;
 
     // Layout constants (matching UnifiedToast)

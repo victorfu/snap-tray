@@ -8,6 +8,7 @@
 #include <QQuickItem>
 #include <QQmlContext>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QScreen>
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -174,6 +175,47 @@ void QmlFloatingSubToolbar::applyPlatformWindowFlags()
 
 // ── Show / Hide / Close ──
 
+void QmlFloatingSubToolbar::clearPaletteFocus()
+{
+    if (m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0)
+        m_rootItem->setProperty("paletteIndex", -1);
+}
+
+bool QmlFloatingSubToolbar::handlePaletteKey(QKeyEvent* event)
+{
+    if (!isVisible() || !m_rootItem || !m_viewModel->showColorSection())
+        return false;
+
+    const int key = event->key();
+    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
+    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
+    const int index = m_rootItem->property("paletteIndex").toInt();
+    const int count = m_viewModel->colorPalette().size();
+    if (!count || (!tab && (index < 0 || mods != Qt::NoModifier)))
+        return false;
+
+    if (tab || key == Qt::Key_Left || key == Qt::Key_Right) {
+        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
+        const int next = index < 0 ? (backwards ? count - 1 : 0)
+                                   : index + (backwards ? -1 : 1);
+        // The popup cannot take focus. Tab enters or leaves palette navigation
+        // without moving widget focus. While inside, arrows navigate swatches
+        // instead of nudging the selection. Escape or a click exits this mode.
+        m_rootItem->setProperty("paletteIndex", tab && (next < 0 || next >= count)
+            ? -1 : (next + count) % count);
+    } else if (key == Qt::Key_Escape) {
+        clearPaletteFocus();
+    } else if (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) {
+        if (!event->isAutoRepeat()) m_viewModel->handleColorClicked(index);
+    } else {
+        clearPaletteFocus();
+        return false;
+    }
+    event->accept();
+    return true;
+}
+
 void QmlFloatingSubToolbar::show()
 {
     ensureView();
@@ -191,6 +233,7 @@ void QmlFloatingSubToolbar::show()
 
 void QmlFloatingSubToolbar::hide()
 {
+    clearPaletteFocus();
     const bool wasVisible = isVisible();
     hideControlTooltip();
     if (m_view) {
@@ -339,6 +382,9 @@ void QmlFloatingSubToolbar::attemptParentCursorRestore(quint64 token, int remain
 bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (obj == m_view) {
+        // A click in this nonactivating window never reaches PinWindow::event.
+        if (event->type() == QEvent::MouseButtonPress)
+            clearPaletteFocus();
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
@@ -379,6 +425,7 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 
 void QmlFloatingSubToolbar::showForTool(int toolId)
 {
+    clearPaletteFocus();
     m_viewModel->showForTool(toolId);
 
     if (m_viewModel->hasContent()) {
@@ -491,11 +538,13 @@ void QmlFloatingSubToolbar::positionBelow(const QRect& toolbarRect)
     const QRect screenGeom = screen->availableGeometry().isValid()
         ? screen->availableGeometry()
         : screen->geometry();
+    constexpr int kMargin = 4;
+    constexpr int kScreenInset = 10;
+    if (m_rootItem)
+        m_rootItem->setProperty("maximumWidth", qMax(1, screenGeom.width() - 2 * kScreenInset));
     const QSize viewSize = resolvedViewSize(m_view, m_rootItem);
     const int w = viewSize.width();
     const int h = viewSize.height();
-    constexpr int kMargin = 4;
-    constexpr int kScreenInset = 10;
 
     int x = toolbarRect.left();
     int y = toolbarRect.bottom() + kMargin;

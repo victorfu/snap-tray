@@ -7,6 +7,10 @@
 #include <cstring>
 
 namespace {
+constexpr int kReadoutPixels = 13;
+constexpr int kMinimumCoordinatePixels = 9;
+constexpr int kCoordinateSideInset = 2;
+constexpr int kHintPixels = 11;
 constexpr qint64 kSlowToImageWarningThresholdMs = 8;
 constexpr qreal kBytesPerMiB = 1024.0 * 1024.0;
 }
@@ -317,10 +321,17 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     // 1. Coordinate info (centered)
     painter.setPen(Qt::white);
     QFont font = painter.font();
-    font.setPointSize(11);
+    font.setPixelSize(kReadoutPixels);
+    font.setFeature(QFont::Tag("tnum"), 1);
+    const QString coordinates = coordinateString();
+    while (font.pixelSize() > kMinimumCoordinatePixels && QFontMetrics(font).horizontalAdvance(coordinates) > panelWidth - 2 * kCoordinateSideInset)
+        font.setPixelSize(font.pixelSize() - 1);
     painter.setFont(font);
 
-    painter.drawText(panelX, infoY, panelWidth, 20, Qt::AlignCenter, coordinateString());
+    painter.drawText(panelX, infoY, panelWidth, 20, Qt::AlignCenter, coordinates);
+    font.setPixelSize(kReadoutPixels);
+    font.setBold(true);
+    painter.setFont(font);
 
     // 2. Color preview + RGB/HEX (centered)
     infoY += 20;
@@ -330,7 +341,9 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     // Calculate total width of color swatch + gap + text to center them
     QFontMetrics fm(font);
     QString colorText = colorString();
-    int textWidth = fm.horizontalAdvance(colorText);
+    const int textWidth = qMin(panelWidth - colorBoxSize - colorTextGap,
+        qMax(fm.horizontalAdvance(tr("RGB: %1,%2,%3").arg(255).arg(255).arg(255)),
+             fm.horizontalAdvance(QStringLiteral("#FFFFFF"))));
     int totalColorWidth = colorBoxSize + colorTextGap + textWidth;
     int colorStartX = panelX + (panelWidth - totalColorWidth) / 2;
 
@@ -349,7 +362,8 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     // 3. Hotkey instructions (centered, smaller font)
     infoY += 18;
     QFont smallFont = font;
-    smallFont.setPointSize(9);
+    smallFont.setBold(false);
+    smallFont.setPixelSize(kHintPixels);
     painter.setFont(smallFont);
     painter.setPen(QColor(200, 200, 200));
 

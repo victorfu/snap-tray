@@ -129,6 +129,7 @@ QFont panelFont(const QFont& baseFont)
 {
     QFont font(baseFont);
     font.setPointSize(kDimensionPanelFontPointSize);
+    font.setFeature(QFont::Tag("tnum"), 1);
     font.setBold(true);
     return font;
 }

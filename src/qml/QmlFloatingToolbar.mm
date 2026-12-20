@@ -463,6 +463,7 @@ void QmlFloatingToolbar::setupConnections()
     connectOrWarn(SIGNAL(overflowRequested(double,double,double,double)),
                   SLOT(onOverflowRequested(double,double,double,double)), "overflowRequested");
     if (auto* vm = qobject_cast<ToolbarViewModelBase*>(m_viewModel)) {
+        connect(vm, &ToolbarViewModelBase::suggestionsRequested, this, &QmlFloatingToolbar::hideTooltip);
         // Recompute overflow when the active tool or available buttons change.
         auto relayout = [this] {
             if (!m_overflowBounds.isEmpty()) applyOverflowLayout(m_overflowBounds);
@@ -1147,7 +1148,7 @@ void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double an
         if (map["id"].toInt() == buttonId) {
             tip = map["tooltip"].toString();
             if (m_viewModel->property("suggestedTools").toList().contains(buttonId))
-                tip += QStringLiteral(" · ") + tr("Right-click for actions");
+                tip += QStringLiteral(" · ") + tr("Right-click for actions") + QStringLiteral(" (Shift+F10)");
             break;
         }
     }

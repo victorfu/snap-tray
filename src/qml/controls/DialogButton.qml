@@ -75,6 +75,9 @@ Rectangle {
 
     Text {
         id: label
+        width: Math.max(0, root.width - 12)
+        horizontalAlignment: Text.AlignHCenter
+        elide: Text.ElideRight
         anchors.centerIn: parent
         text: root.feedbackActive ? root.feedbackText : root.text
         color: {

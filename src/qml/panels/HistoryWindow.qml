@@ -8,6 +8,16 @@ import SnapTrayQml
 // libraryModel; each row's sourceRow addresses its own backend.
 Item {
     id: root
+    property bool recordingSupported: false
+    property bool captureBlocked: false
+    onCaptureBlockedChanged: if (captureBlocked) captureFeedbackTimer.restart()
+    Timer {
+        id: captureFeedbackTimer
+        interval: ComponentTokens.toastDisplayDuration
+        onTriggered: root.captureBlocked = false
+    }
+    signal captureRequested()
+    signal recordingSettingsRequested()
 
     readonly property var modelObject: typeof historyModel !== "undefined" ? historyModel : null
     readonly property var backend: typeof historyBackend !== "undefined" ? historyBackend : null
@@ -871,6 +881,9 @@ Item {
     }
 
     component EmptyState: Item {
+        id: empty
+        property string actionText: ""
+        signal triggered()
         property string title: ""
         property string message: ""
 
@@ -899,6 +912,15 @@ Item {
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
             }
+            DialogButton {
+                objectName: "libraryEmptyAction"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: empty.actionText.length > 0
+                text: empty.actionText
+                style: "primary"
+                width: Math.min(parent.width, implicitWidth)
+                onClicked: empty.triggered()
+            }
         }
     }
 
@@ -907,14 +929,33 @@ Item {
 
         EmptyState {
             objectName: "libraryEmpty"
+            readonly property bool projects: root.currentSource === root.sourceRecordings
+            readonly property bool filtered: root.hasAnything || (root.modelObject && root.modelObject.activeFilter !== 0)
+            actionText: projects && root.recordingSupported
+                ? qsTranslate("MainApplication", "Settings") + " › " + qsTranslate("MainApplication", "Recording")
+                : filtered || projects ? qsTr("All Captures") : qsTranslate("MainApplication", "Region Capture")
+            onTriggered: {
+                if (projects && root.recordingSupported)
+                    root.recordingSettingsRequested()
+                else if (filtered || projects) {
+                    root.forceActiveFocus()
+                    root.showSection(root.sourceAll)
+                } else {
+                    root.captureBlocked = false
+                    root.captureRequested()
+                }
+            }
             anchors.fill: parent
             title: root.currentSource === root.sourceRecordings
                 ? qsTr("No editable projects")
                 : !root.hasAnything
                     ? qsTr("Nothing here yet")
                     : qsTr("No results")
-            message: root.currentSource === root.sourceRecordings
-                ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")
+            message: root.captureBlocked && !projects && !filtered
+                ? qsTr("Could not start capture. Try again.")
+                : projects && (!root.recordingSupported || (root.recordings && root.recordings.keepProjects))
+                ? qsTr("Try a different section or smart folder.")
+                : projects ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")
                 : !root.hasAnything
                     ? qsTr("Screenshots you capture in SnapTray, and recordings you keep as editable projects, will appear here.")
                     : qsTr("Try a different section or smart folder.")
@@ -1601,7 +1642,7 @@ Item {
 
                         Loader {
                             anchors.fill: parent
-                            sourceComponent: !root.hasVisibleResults
+                            sourceComponent: !root.library ? null : !root.hasVisibleResults
                                 ? emptyResultsComponent
                                 : root.listMode
                                     ? listResultsComponent

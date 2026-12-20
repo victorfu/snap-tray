@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Nepavyko pradėti fiksavimo. Bandykite dar kartą.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Istorija</translation>
     </message>
@@ -2030,13 +2034,13 @@ Dydis: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Pristabdyta</translation>
+        <source>Paused</source>
+        <translation>Pristabdyta</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Tiesiogiai</translation>
+        <source>Live</source>
+        <translation>Tiesiogiai</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />

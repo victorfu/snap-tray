@@ -69,6 +69,7 @@ private slots:
     void searchFindsSettingsSectionsAndHotkeys();
     void searchResultRevealsTheRow();
     void longLabelWordWidensTheLabelColumn();
+    void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
     void recordingModeFollowsTheSetup();
     void recordingAudioFollowsTheSetup();
@@ -679,6 +680,45 @@ void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
     QVERIFY(!ok.toBool());
 }
 
+void tst_SettingsWindowFeatureGating::populatedHotkeysFitPage()
+{
+    QQmlEngine engine;
+    QQmlComponent fake(&engine);
+    fake.setData(R"(
+        import QtQuick
+        QtObject {
+            signal hotkeysChanged()
+            function checkWindowsPrintScreenSnippingConflict() {}
+            function hotkeyCategories() { return [{name: "Capture", category: 0}] }
+            function hotkeysForCategory(category) {
+                return [{name: "Bildschirmbereich aufnehmen", action: 42,
+                         keySequence: "Ctrl+Shift+F12", status: 1}]
+            }
+        }
+    )", QUrl());
+    std::unique_ptr<QObject> backend(fake.create());
+    QVERIFY2(backend, qPrintable(fake.errorString()));
+    engine.rootContext()->setContextProperty("settingsBackend", backend.get());
+    QQuickView view(&engine, nullptr);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(640, 520);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/HotkeySettings.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* row = findItem(view.rootObject(), "hotkeyRow_42");
+    QVERIFY(row);
+    for (int width : {640, 960}) {
+        view.resize(width, 520);
+        QTRY_COMPARE(view.rootObject()->width(), width);
+        QTRY_VERIFY(!row->childItems().isEmpty());
+        QTRY_VERIFY(row->isVisible());
+        QVERIFY(row->width() > 0 && row->width() <= width);
+        for (auto* child : row->childItems())
+            QVERIFY(child->x() + child->width() <= row->width() + 1);
+    }
+}
+
 void tst_SettingsWindowFeatureGating::longLabelWordWidensTheLabelColumn()
 {
     // #227: a single long word (German compounds) widens the label column
@@ -703,10 +743,13 @@ void tst_SettingsWindowFeatureGating::longLabelWordWidensTheLabelColumn()
     auto* shortRow = root->property("shortRow").value<QObject*>();
     auto* longRow = root->property("longRow").value<QObject*>();
     auto* hugeRow = root->property("hugeRow").value<QObject*>();
-    QCOMPARE(shortRow->property("effectiveLabelWidth").toInt(), 140);
+    QCOMPARE(shortRow->property("effectiveLabelWidth").toInt(), 220);
     QVERIFY(longRow->property("effectiveLabelWidth").toInt() > 140);
     QVERIFY(longRow->property("effectiveLabelWidth").toInt() < 700 * 0.45);
     QCOMPARE(hugeRow->property("effectiveLabelWidth").toInt(), int(700 * 0.45)); // capped; then it wraps
+    root->setProperty("width", 480);
+    QCOMPARE(shortRow->property("effectiveLabelWidth").toInt(), 153);
+    QVERIFY(hugeRow->property("effectiveLabelWidth").toInt() <= 480 - 260);
 }
 
 void tst_SettingsWindowFeatureGating::filesPageShowsRememberLastFolderOnAllPlatforms()

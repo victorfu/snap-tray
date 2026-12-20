@@ -45,6 +45,7 @@ const char* const kTooltipWithHotkeyText =
 enum ControlBarButton {
     kStopButton = 0,
     kPauseResumeButton = 1,
+    kPreparingLabel = 2,
 };
 
 QString translateRecordingControlBar(const char* sourceText)
@@ -535,6 +536,8 @@ QString QmlRecordingControlBar::tooltipForButton(int buttonId) const
     QString label;
     QString hotkey;
     switch (buttonId) {
+    case kPreparingLabel:
+        return m_rootItem ? m_rootItem->property("preparingStatus").toString() : QString();
     case kStopButton:
         label = translateRecordingControlBar(m_stopOpensPreview ? kStopAndReviewText : kStopRecordingText);
         hotkey = m_stopHotkey;
