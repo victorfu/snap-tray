@@ -48,6 +48,8 @@ void RegionToolbarViewModel::buildButtonList()
                             || toolId == ToolId::SendToDevice);
         options.isCancel = (toolId == ToolId::Cancel);
         auto button = buildToolButtonEntry(toolId, options);
+        if (toolId == ToolId::Copy)
+            button[QStringLiteral("primaryOutput")] = true;
         if (toolId == ToolId::DelayedCapture)
             button[QStringLiteral("isDelayedCapture")] = true;
         buttons.append(button);

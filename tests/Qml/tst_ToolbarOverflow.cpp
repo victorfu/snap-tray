@@ -321,6 +321,9 @@ void TestToolbarOverflow::finishGroupHasNoTint()
     for (int width : {1900, 300}) {
         toolbar.applyOverflowLayout(QRect(0, 0, width, 1000));
         QCoreApplication::processEvents();
+        QCOMPARE(toolbar.m_rootItem->height(), 36);
+        QCOMPARE(toolbar.m_rootItem->property("buttonWidth").toInt(), 28);
+        QCOMPARE(toolbar.m_rootItem->property("buttonHeight").toInt(), 28);
         check(toolbar.m_rootItem);
     }
 }

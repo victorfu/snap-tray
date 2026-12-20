@@ -12,9 +12,11 @@
 class RegionToolbarViewModel : public ToolbarViewModelBase
 {
     Q_OBJECT
+    Q_PROPERTY(bool captureToolbar READ captureToolbar CONSTANT)
     Q_PROPERTY(bool canDelayCapture READ canDelayCapture NOTIFY canDelayCaptureChanged)
 
 public:
+    bool captureToolbar() const { return true; }
     explicit RegionToolbarViewModel(QObject* parent = nullptr);
 
     RegionToolbarViewModel(QObject* parent, bool ocrAvailable);

@@ -24,6 +24,21 @@ Item {
     property string iconSource: ""
     property string textLabel: ""
     property bool isAction: false
+    property bool primaryOutput: false
+    property bool underlineSelection: false
+    readonly property bool filled: primaryOutput || (isActive && !underlineSelection)
+    activeFocusOnTab: enabled
+    Keys.onPressed: event => {
+        if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
+            event.accepted = true
+            if (!event.isAutoRepeat && enabled)
+                clicked(buttonId)
+        }
+    }
+    FocusFrame {
+        showFocus: root.activeFocus
+        extraRadius: root.buttonRadius
+    }
     property bool isCancel: false
     property bool isActive: false
     property bool isDisabled: false
@@ -73,7 +88,18 @@ Item {
         anchors.margins: 2
         radius: root.buttonRadius
         color: root.activeBgColor
-        visible: root.isActive && !root.isDisabled
+        visible: root.filled && !root.isDisabled
+        opacity: mouseArea.pressed ? 0.78 : mouseArea.containsMouse ? 0.9 : 1
+    }
+
+    Rectangle {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: root.iconSize
+        height: 2
+        radius: 1
+        visible: root.underlineSelection && root.isActive && !root.isDisabled
+        color: root.iconActionColor
     }
 
     // Hover background (only when not active)
@@ -82,7 +108,8 @@ Item {
         anchors.margins: 2
         radius: root.buttonRadius
         color: root.hoverBgColor
-        visible: mouseArea.containsMouse && !root.isActive && !root.isDisabled
+        visible: mouseArea.containsMouse && !root.filled && !root.isDisabled
+        opacity: mouseArea.pressed ? 1 : 0.8
     }
 
     // Icon
@@ -92,7 +119,7 @@ Item {
         source: root.iconSource
         iconSize: root.iconSize
         color: {
-            if (root.isActive)
+            if (root.filled)
                 return root.iconActiveColor;
             if (root.isCancel)
                 return root.iconCancelColor;

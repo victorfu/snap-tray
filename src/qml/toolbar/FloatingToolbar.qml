@@ -48,9 +48,10 @@ Item {
     signal overflowRequested(real anchorX, real anchorY, real anchorW, real anchorH)
 
     // ── Layout constants (match WindowedToolbar dimensions) ──
-    readonly property int barHeight: 32
+    readonly property bool capture: hasViewModel && viewModel.captureToolbar === true
+    readonly property int barHeight: capture ? 36 : 32
     readonly property int buttonWidth: 28
-    readonly property int buttonHeight: 24
+    readonly property int buttonHeight: capture ? 28 : 24
     readonly property int buttonSpacing: 2
     readonly property int separatorWidth: 8
     readonly property int groupGap: 4
@@ -65,7 +66,7 @@ Item {
     // ── Glass background ──
     GlassSurface {
         anchors.fill: parent
-        glassRadius: 8
+        glassRadius: root.capture ? 10 : 8
     }
 
     Item {
@@ -191,7 +192,10 @@ Item {
                             buttonId: delegateLoader.buttonId
                             iconSource: delegateLoader.buttonData.iconSource
                             tooltipText: delegateLoader.buttonData.tooltip
-                            isAction: delegateLoader.buttonData.isAction || false
+                            isAction: !root.capture && (delegateLoader.buttonData.isAction || false)
+                            primaryOutput: delegateLoader.buttonData.primaryOutput === true
+                            underlineSelection: root.capture
+                            buttonRadius: root.capture ? 6 : 4
                             isCancel: delegateLoader.buttonData.isCancel || false
                             isActive: root.hasViewModel
                                       && root.viewModel.activeTool === delegateLoader.buttonId
