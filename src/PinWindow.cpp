@@ -3884,6 +3884,15 @@ void PinWindow::refreshContextMenuState()
 
 void PinWindow::keyPressEvent(QKeyEvent* event)
 {
+    // The floating toolbar doesn't take focus. Route its menu key through the host.
+    if (event->key() == Qt::Key_F10 && event->modifiers() == Qt::ShiftModifier
+        && m_toolbarVisible && m_toolbar && !m_toolbar->viewModel()->suggestedTools().isEmpty()
+        && !(m_textEditor && m_textEditor->isEditing())) {
+        event->accept();
+        if (!event->isAutoRepeat())
+            emit m_toolbar->viewModel()->suggestionsRequested();
+        return;
+    }
     if (event->key() == Qt::Key_Alt && m_annotationLayer && m_annotationLayer->snapController().active()) {
         m_annotationLayer->snapController().setSuspended(true);
         update();

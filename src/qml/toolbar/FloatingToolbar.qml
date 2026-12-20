@@ -219,13 +219,24 @@ Item {
 
                             onUnhovered: root.buttonUnhovered()
 
-                            Rectangle {
+                            Accessible.description: hasSuggestions
+                                ? qsTranslate("SnapTray::QmlFloatingToolbar", "Right-click for actions") + " (Shift+F10)" : ""
+                            Keys.onPressed: event => {
+                                if (hasSuggestions && event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier
+                                        && !event.isAutoRepeat) {
+                                    event.accepted = true
+                                    root.viewModel.suggestionsRequested()
+                                }
+                            }
+                            SvgIcon {
                                 objectName: "suggestionDot_" + toolbarButton.buttonId
                                 visible: toolbarButton.hasSuggestions
-                                width: 6
-                                height: 6
-                                radius: 3
-                                anchors.top: parent.top
+                                width: 10
+                                height: 10
+                                iconSize: 10
+                                source: "qrc:/icons/icons/chevron-down.svg"
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: -1
                                 anchors.right: parent.right
                                 color: toolbarButton.iconActionColor
                             }

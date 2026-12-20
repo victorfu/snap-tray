@@ -231,6 +231,14 @@ void TestToolbarOverflow::recognitionSuggestions()
         QCOMPARE(qr.count(), int(id == int(ToolId::QRCode)));
         QCOMPARE(suggestions.count(), 1);
         QVERIFY(!popup.isVisible());
+
+        open();
+        QTRY_VERIFY(popup.window()->isExposed());
+        popup.m_rootItem->setProperty("selectedIndex", 0);
+        QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+        QVERIFY(popup.handleKey(&actions));
+        QCOMPARE(suggestions.count(), 2);
+        QVERIFY(!popup.isVisible());
     }
 }
 

@@ -4716,6 +4716,15 @@ void RegionSelector::keyReleaseEvent(QKeyEvent* event)
 
 void RegionSelector::keyPressEvent(QKeyEvent* event)
 {
+    // The floating toolbar doesn't take focus. Route its menu key through the host.
+    if (event->key() == Qt::Key_F10 && event->modifiers() == Qt::ShiftModifier
+        && m_qmlToolbar && m_qmlToolbar->isVisible() && !m_toolbarViewModel->suggestedTools().isEmpty()
+        && !(m_textEditor && m_textEditor->isEditing())) {
+        event->accept();
+        if (!event->isAutoRepeat())
+            emit m_toolbarViewModel->suggestionsRequested();
+        return;
+    }
     // Quick OCR has one outcome, so the capture shortcuts (Enter, Ctrl+C,
     // arrows...) must not copy an image or pin over it. Escape still cancels
     // and F6 still cycles the detection target on Windows.
