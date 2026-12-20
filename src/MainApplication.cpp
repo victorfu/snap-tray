@@ -1154,6 +1154,16 @@ void MainApplication::onHistoryWindow()
         },
         this);
     m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::captureRequested, this, [this] {
+        if (!canStartRegionCapture()) return;
+        m_historyWindow->view()->hide();
+        QTimer::singleShot(0, this, &MainApplication::onRegionCapture);
+    });
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::recordingSettingsRequested, this, [this] {
+        if (!PlatformFeatures::instance().capabilities().supportsRecording) return;
+        if (auto* settings = ensureSettingsWindow())
+            settings->showPage(QStringLiteral("recording"));
+    });
     connect(m_historyWindow, &SnapTray::QmlHistoryWindow::openProjectRequested, this,
             &MainApplication::openRecordingProject);
     m_historyWindow->show();

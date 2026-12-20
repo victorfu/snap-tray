@@ -1,4 +1,5 @@
 #include "qml/QmlHistoryWindow.h"
+#include "PlatformFeatures.h"
 
 #include "cursor/CursorSurfaceSupport.h"
 #include "qml/HistoryBackend.h"
@@ -143,7 +144,12 @@ void QmlHistoryWindow::ensureView()
     m_view->rootContext()->setContextProperty(QStringLiteral("historyBackend"), m_backend);
     m_view->rootContext()->setContextProperty(QStringLiteral("libraryModel"), m_library);
     m_view->rootContext()->setContextProperty(QStringLiteral("recordingLibrary"), m_recordings);
+    m_view->setInitialProperties({{"recordingSupported", PlatformFeatures::instance().capabilities().supportsRecording}});
     m_view->setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/panels/HistoryWindow.qml")));
+    if (auto* root = m_view->rootObject()) {
+        connect(root, SIGNAL(captureRequested()), this, SIGNAL(captureRequested()));
+        connect(root, SIGNAL(recordingSettingsRequested()), this, SIGNAL(recordingSettingsRequested()));
+    }
     m_view->installEventFilter(this);
     m_cursorSurfaceId = CursorSurfaceSupport::registerManagedSurface(
         m_view, QStringLiteral("QmlHistoryWindow"));
