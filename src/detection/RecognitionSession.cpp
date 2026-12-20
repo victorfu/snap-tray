@@ -1,5 +1,6 @@
 #include "detection/RecognitionSession.h"
 #include "detection/TableDetector.h"
+#include "platform/WindowLevel.h"
 #include "qml/ToolbarViewModelBase.h"
 #include "qml/QmlToast.h"
 
@@ -290,4 +291,8 @@ void RecognitionSession::showMenu()
         });
     }
     menu->popup(QCursor::pos());
+    // Cocoa can reset the menu to the host's level while mapping the popup.
+    QTimer::singleShot(0, menu, [menu] {
+        if (menu->isVisible()) raiseWindowAboveOverlays(menu);
+    });
 }
