@@ -305,7 +305,7 @@ QColor DesignSystem::backgroundOverlay() const  { return m_isDark ? darkSurfaceO
 // Semantic: Text
 // ============================================================================
 QColor DesignSystem::textPrimary() const   { return m_isDark ? gray200() : gray900(); }
-QColor DesignSystem::textSecondary() const { return m_isDark ? gray500() : gray600(); }
+QColor DesignSystem::textSecondary() const { return m_isDark ? gray500() : gray700(); }
 QColor DesignSystem::textTertiary() const  { return m_isDark ? gray600() : gray500(); }
 QColor DesignSystem::textInverse() const   { return m_isDark ? gray900() : white(); }
 QColor DesignSystem::textOnAccent() const  { return white(); }
@@ -604,7 +604,7 @@ int DesignSystem::settingsToastTopMargin() const   { return spacing12(); }
 // Component: Form controls
 // ============================================================================
 QColor DesignSystem::toggleTrackOn() const  { return accentDefault(); }
-QColor DesignSystem::toggleTrackOff() const { return m_isDark ? gray700() : gray300(); }
+QColor DesignSystem::toggleTrackOff() const { return gray600(); }
 QColor DesignSystem::toggleKnob() const     { return white(); }
 int DesignSystem::toggleWidth() const       { return 36; }
 int DesignSystem::toggleHeight() const      { return 20; }

@@ -70,6 +70,25 @@ private slots:
             int(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light));
         DesignSystem::instance().refreshTheme();
         QCOMPARE(DesignSystem::instance().isDarkMode(), dark);
+        const auto luminance = [](QColor color) {
+            auto linear = [](double c) {
+                return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+            };
+            return 0.2126 * linear(color.redF()) + 0.7152 * linear(color.greenF())
+                   + 0.0722 * linear(color.blueF());
+        };
+        const auto contrast = [&](QColor foreground, QColor background) {
+            const double a = luminance(foreground);
+            const double b = luminance(background);
+            return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
+        };
+        const auto& theme = DesignSystem::instance();
+        QVERIFY(contrast(theme.textSecondary(), theme.backgroundPrimary()) >= 4.5);
+        QVERIFY(contrast(theme.textSecondary(), theme.backgroundElevated()) >= 4.5);
+        QVERIFY(contrast(theme.infoPanelText(), theme.infoPanelBg()) >= 4.5);
+        QVERIFY(contrast(theme.toggleTrackOff(), theme.backgroundPrimary()) >= 3);
+        QVERIFY(contrast(theme.toggleKnob(), theme.toggleTrackOff()) >= 3);
+
         auto engine = SnapTray::QmlOverlayManager::instance().engine();
         engine->retranslate();
         const QString output = qEnvironmentVariable("SNAPTRAY_BASELINE_DIR");

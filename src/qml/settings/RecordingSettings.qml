@@ -136,7 +136,7 @@ Flickable {
             wrapMode: Text.WordWrap
             visible: settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0
             text: qsTr("Quality of the saved video. With preview on, recordings are captured at high quality and converted to this quality when you save.")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -286,7 +286,7 @@ Flickable {
                 ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.") + " "
                   + qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data.")
                 : qsTr("Not available on this system yet")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -313,7 +313,7 @@ Flickable {
             text: settingsBackend.recordingShowPreview
                 ? qsTr("Edit mode: trim, crop and add effects in the preview, then save. Preview recordings are always captured as MP4 first.")
                 : qsTr("Quick mode: the file is saved in its final format as soon as you stop, with no preview and no editing tracks.")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault

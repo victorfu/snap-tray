@@ -51,7 +51,7 @@ Column {
     // Permission description
     Text {
         text: root.description
-        color: SemanticTokens.textTertiary
+        color: SemanticTokens.textSecondary
         font.pixelSize: SemanticTokens.fontSizeCaption
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault

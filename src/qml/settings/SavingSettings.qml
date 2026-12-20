@@ -85,7 +85,7 @@ Flickable {
         Text {
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
             text: qsTr("Tokens: {prefix} {type} {w} {h} {monitor} {windowTitle} {appName} {regionIndex} {ext} {#}\nDate tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -234,7 +234,7 @@ Flickable {
                     Text {
                         anchors.centerIn: parent
                         text: qsTr("No image")
-                        color: SemanticTokens.textTertiary
+                        color: SemanticTokens.textSecondary
                         font.pixelSize: SemanticTokens.fontSizeCaption
                         font.family: SemanticTokens.fontFamily
                         font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -259,7 +259,7 @@ Flickable {
         Text {
             width: parent.width - 2 * ComponentTokens.settingsContentPadding
             text: qsTr("When there are more, the oldest are removed from the Library. Files you saved stay where they are.")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
