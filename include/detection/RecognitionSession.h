@@ -45,6 +45,7 @@ public:
     void schedule();
     void invalidate();
     void requestText(TextReady done);
+    void startLiveText(QRect area = {});
     void requestCode(CodeReady done);
     QFuture<TableDetectionResult> analysisFor(const OCRResult& result) const;
     QList<Suggestion> suggestions() const;

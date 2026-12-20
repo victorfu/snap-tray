@@ -33,6 +33,7 @@
 #include "settings/OCRSettingsManager.h"
 #include "detection/OCRTypes.h"
 #include "detection/RecognitionSession.h"
+#include "detection/LiveTextOverlay.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotation/AnnotationSelectionController.h"
 #include "settings/RegionCaptureSettingsManager.h"
@@ -177,6 +178,7 @@ private slots:
 #endif
     void testCopySamplesLatestPointBeforePaint();
     void testRecognitionUsesVisiblePixels();
+    void testLiveTextSelection();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -2068,6 +2070,36 @@ void TestRegionSelectorStyleSync::testInitializeForScreen_MagnifierStylePrewarms
              RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier);
     QCursor::setPos(originalCursorPos);
     QCOMPARE(selector.m_magnifierPanel->currentColor(), QColor(Qt::magenta));
+}
+
+void TestRegionSelectorStyleSync::testLiveTextSelection()
+{
+    RegionSelector selector;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QPixmap image(screen->size() * screen->devicePixelRatio());
+    image.setDevicePixelRatio(screen->devicePixelRatio());
+    image.fill(Qt::white);
+    selector.initializeForScreen(screen, image);
+    selector.show();
+    const QRect area(20, 30, 200, 100);
+    selector.m_selectionManager->setFromDetectedWindow(area);
+    selector.m_ocrRunnerOverride = [](const QPixmap&, const auto& done) {
+        done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+    };
+    const auto before = selector.capturePlainSelectionPixmap().toImage();
+    selector.m_toolbarViewModel->setOCRAvailable(true);
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::LiveText));
+    auto* overlay = selector.findChild<LiveTextOverlay*>();
+    QVERIFY(overlay && overlay->isVisible());
+    QCOMPARE(overlay->geometry(), area);
+    QTest::mouseClick(overlay, Qt::LeftButton, {}, {50, 20});
+    QCOMPARE(overlay->selectedText(), QStringLiteral("price"));
+    QCOMPARE(selector.capturePlainSelectionPixmap().toImage(), before);
+    QTest::keyClick(overlay, Qt::Key_Escape);
+    QVERIFY(!overlay->isVisible());
+    QVERIFY(selector.isVisible());
+    QCOMPARE(selector.m_selectionManager->selectionRect(), area);
 }
 
 void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()

@@ -1,4 +1,5 @@
 #include "detection/RecognitionSession.h"
+#include "detection/LiveTextOverlay.h"
 #include "detection/TableDetector.h"
 #include "platform/WindowLevel.h"
 #include "qml/ToolbarViewModelBase.h"
@@ -164,6 +165,16 @@ QFuture<TableDetectionResult> RecognitionSession::analysisFor(const OCRResult& r
     if (m_text.result && m_text.result->blocks.constData() == result.blocks.constData())
         return m_analysis;
     return {};
+}
+
+void RecognitionSession::startLiveText(QRect area)
+{
+    if (!m_toolbar || !m_toolbar->ocrAvailable() || !m_textRunner ||
+        m_toolbar->activeTool() == static_cast<int>(ToolId::LiveText)) return;
+    // Retire a different snapshot before the overlay subscribes to invalidation.
+    if (m_key && !(*m_key == m_readKey())) invalidate();
+    auto* overlay = new LiveTextOverlay(m_host, m_toolbar, area);
+    overlay->start(this);
 }
 
 void RecognitionSession::requestText(TextReady done)

@@ -8319,7 +8319,26 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>LiveTextOverlay</name>
+    <message>
+        <source>Select Text in Image</source>
+        <translation>選取圖片中的文字</translation>
+    </message>
+    <message>
+        <source>Drag to select text. Press %1 to copy or Esc to exit.</source>
+        <translation>拖曳選取文字，按 %1 複製或按 Esc 離開。</translation>
+    </message>
+    <message>
+        <source>No selectable text found</source>
+        <translation>找不到可選取的文字</translation>
+    </message>
+</context>
+<context>
     <name>ToolRegistry</name>
+    <message>
+        <source>Select Text in Image</source>
+        <translation>選取圖片中的文字</translation>
+    </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>

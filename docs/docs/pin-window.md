@@ -103,6 +103,10 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 ## Annotation in pin window
 
+Use [Select Text in Image](./region-capture.md#select-text-in-an-image)
+to copy words directly from a pin. This pauses a live pin. You can zoom a
+static image while selecting. Changing its content ends the selection.
+
 The OCR editor offers the same [copy formats](./region-capture.md#choose-a-copy-format)
 as region capture, including editable code and spreadsheet tables.
 

@@ -459,6 +459,13 @@ RegionSelector::RegionSelector(QWidget* parent)
         this, [this]() { handleToolbarClick(ToolId::Copy); });
     connect(m_toolbarViewModel, &RegionToolbarViewModel::ocrClicked,
         this, [this]() { handleToolbarClick(ToolId::OCR); });
+    connect(m_toolbarViewModel, &ToolbarViewModelBase::liveTextRequested, this, [this] {
+        if (m_isClosing || m_exportInProgress || m_quickPinMode || m_quickOCRMode ||
+            !isSelectionComplete() || m_textEditor->isEditing() || m_ocrInProgress ||
+            m_qrCodeInProgress || hasBlockingTransientUiOpen()) return;
+        finalizePolylineForToolbarInteraction();
+        m_recognition->startLiveText(m_selectionManager->selectionRect());
+    });
     connect(m_toolbarViewModel, &RegionToolbarViewModel::qrCodeClicked,
         this, [this]() { handleToolbarClick(ToolId::QRCode); });
 

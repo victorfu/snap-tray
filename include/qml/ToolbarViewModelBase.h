@@ -70,6 +70,9 @@ public:
     void setOCRAvailable(bool value);
 
 signals:
+    void liveTextRequested();
+    void liveTextDismissed();
+    void liveTextCopyRequested();
     void suggestedToolsChanged();
     void suggestionsRequested();
     void buttonsChanged();
@@ -80,6 +83,7 @@ signals:
     void ocrAvailableChanged();
 
 protected:
+    bool handleLiveTextButton(int buttonId);
     ToolButtonOptions defaultToolButtonOptions(ToolId toolId) const;
     QVariantMap buildToolButtonEntry(ToolId toolId,
                                      const ToolButtonOptions& options,

@@ -307,6 +307,8 @@ void TestToolRegistry::testGetToolsForToolbar_HidesOcrWhenUnsupported()
     const QVector<ToolId> regionTools = registry().getToolsForToolbar(ToolbarType::RegionSelector);
     const QVector<ToolId> pinTools = registry().getToolsForToolbar(ToolbarType::PinWindow);
 
+    QCOMPARE(regionTools.contains(ToolId::LiveText), regionTools.contains(ToolId::OCR));
+    QCOMPARE(pinTools.contains(ToolId::LiveText), pinTools.contains(ToolId::OCR));
 #if defined(Q_OS_LINUX)
     QVERIFY(!regionTools.contains(ToolId::OCR));
     QVERIFY(!pinTools.contains(ToolId::OCR));

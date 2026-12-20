@@ -10,7 +10,7 @@ namespace {
 bool isToolSupportedOnCurrentPlatform(ToolId id)
 {
     const auto caps = SnapTray::currentPlatformCapabilities();
-    if (id == ToolId::OCR) {
+    if (id == ToolId::OCR || id == ToolId::LiveText) {
         return caps.supportsOCR;
     }
     return true;
@@ -277,6 +277,17 @@ void ToolRegistry::registerTools() {
     });
 
     registerTool({
+        ToolId::LiveText,
+        "live-text",
+        QCoreApplication::translate("ToolRegistry", "Select Text in Image"),
+        "",
+        ToolCategory::Action,
+        false, false, false, false, false, false,
+        false, false, false,
+        false, QColor()
+    });
+
+    registerTool({
         ToolId::QRCode,
         "qrcode",
         QCoreApplication::translate("ToolRegistry", "QR Code Scan"),
@@ -421,6 +432,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Undo,
             ToolId::Redo,
             ToolId::OCR,
+            ToolId::LiveText,
             ToolId::QRCode,
             ToolId::DelayedCapture,
             ToolId::SendToDevice,
@@ -471,6 +483,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Undo,
             ToolId::Redo,
             ToolId::OCR,
+            ToolId::LiveText,
             ToolId::QRCode,
             ToolId::SendToDevice,
             ToolId::Save,

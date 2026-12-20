@@ -50,6 +50,7 @@ enum class ToolId {
     DelayedCapture,
 
     SendToDevice,       // Send the result to another device over the local network
+    LiveText,           // Select recognized text directly on the image
 
     Count
 };

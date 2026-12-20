@@ -1387,6 +1387,11 @@ target_link_libraries(ColorWidgets_ColorDialog PRIVATE snaptray_colorwidgets Qt6
 add_test(NAME ColorWidgets_ColorDialog COMMAND ColorWidgets_ColorDialog)
 set_tests_properties(ColorWidgets_ColorDialog PROPERTIES TIMEOUT 60 LABELS "unit")
 
+add_executable(Detection_LiveText Detection/tst_LiveText.cpp)
+target_link_libraries(Detection_LiveText PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
+add_test(NAME Detection_LiveText COMMAND Detection_LiveText -platform offscreen)
+set_tests_properties(Detection_LiveText PROPERTIES TIMEOUT 60 LABELS "unit")
+
 add_executable(Detection_RecognitionSession Detection/tst_RecognitionSession.cpp)
 target_link_libraries(Detection_RecognitionSession PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME Detection_RecognitionSession COMMAND Detection_RecognitionSession -platform offscreen)
