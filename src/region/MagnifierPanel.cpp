@@ -221,9 +221,15 @@ void MagnifierPanel::updateMagnifierCache(const QPoint& devicePos, const QPixmap
         m_currentColor = Qt::black;
     }
 
-    m_magnifierPixmapCache = QPixmap::fromImage(sampleImage).scaled(kWidth, kHeight,
-        Qt::IgnoreAspectRatio,
-        Qt::FastTransformation);
+    // Scale directly into a reusable raster target. Replace transparent pixels
+    // as well, so no part of the previous sample survives a move.
+    if (m_magnifierPixmapCache.isNull()) {
+        m_magnifierPixmapCache = QPixmap(kWidth, kHeight);
+        m_magnifierPixmapCache.fill(Qt::transparent);
+    }
+    QPainter magnified(&m_magnifierPixmapCache);
+    magnified.setCompositionMode(QPainter::CompositionMode_Source);
+    magnified.drawImage(m_magnifierPixmapCache.rect(), sampleImage);
 
     m_cachedDevicePosition = currentDevicePos;
     m_cacheValid = true;

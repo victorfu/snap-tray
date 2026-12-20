@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 
 async function collect(lines, samples) {
     const seen = new Set();
+    const captures = new Map();
+    function append(key, value) {
+        if (!samples.has(key)) samples.set(key, []);
+        samples.get(key).push(value);
+    }
     for await (const line of lines) {
         const scope = line.match(/\bCapturePerf(?:Scope)? ([\w.]+) elapsedMs=(\d+(?:\.\d+)?)(?=\s|$)/);
         const toolbar = line.match(/\bToolbarTiming id=(\d+) elapsedMs=(\d+(?:\.\d+)?) stage=([\w.]+)/);
@@ -16,8 +21,19 @@ async function collect(lines, samples) {
         }
         const value = Number((scope ?? toolbar)[2]);
         if (!Number.isFinite(value)) continue;
-        if (!samples.has(key)) samples.set(key, []);
-        samples.get(key).push(value);
+        const capture = line.match(/\bcapture=(\d+)\b/);
+        if (capture && key.startsWith('Capture.')) {
+            const id = capture[1];
+            if (!captures.has(id)) captures.set(id, new Map());
+            const stages = captures.get(id);
+            if (stages.has(key)) continue;
+            stages.set(key, value);
+            const required = ['Capture.revealed', 'Capture.showReturned', 'Capture.backgroundPainted'];
+            if (required.includes(key) && required.every(stage => stages.has(stage))) {
+                append('Capture.showAndPaint', Math.max(...required.map(stage => stages.get(stage))));
+            }
+        }
+        append(key, value);
     }
 }
 
@@ -36,6 +52,15 @@ if (process.argv[2] === '--self-test') {
     assert.equal(samples.size, 2);
     assert.deepEqual(stats(samples.get('A')), [2, 0, 0.125, 0.125]);
     assert.deepEqual(stats(samples.get('Toolbar.firstFrameSwapped')), [2, 4.75, 5.125, 5.125]);
+    await collect(['CapturePerf Capture.revealed elapsedMs=3 capture=1',
+        'CapturePerf Capture.showReturned elapsedMs=4 capture=1',
+        'CapturePerf Capture.backgroundPainted elapsedMs=12 capture=2',
+        'CapturePerf Capture.backgroundPainted elapsedMs=6 capture=1',
+        'CapturePerf Capture.backgroundPainted elapsedMs=9 capture=1',
+        'CapturePerf Capture.revealed elapsedMs=2 capture=2',
+        'CapturePerf Capture.showReturned elapsedMs=15 capture=2',
+        'CapturePerf Capture.revealed elapsedMs=50 capture=3'], samples);
+    assert.deepEqual(samples.get('Capture.showAndPaint'), [6, 15]);
     assert.deepEqual(stats(Array.from({length: 100}, (_, i) => 100 - i)), [100, 50, 95, 100]);
     console.log('Capture performance parser checks passed.');
 } else {

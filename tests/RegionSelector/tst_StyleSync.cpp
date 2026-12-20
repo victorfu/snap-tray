@@ -42,6 +42,7 @@
 #include "region/RegionToolbarHandler.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/CaptureShortcutHintsOverlay.h"
+#include "region/CaptureChromeWindow.h"
 #include "region/MagnifierOverlay.h"
 #include "region/MagnifierPanel.h"
 #include "region/SelectionDimensionLabel.h"
@@ -174,6 +175,11 @@ private slots:
     void testSmartFocusKeepsWindowWhileMoving();
 #ifdef Q_OS_WIN
     void testCycleCaptureTargetBeforeSelection();
+    void testElementMoveSchedulesOneProbe();
+    void testPendingDetectorDoesNotBlockDrag();
+    void testInitialHitWhileChildrenArePending();
+    void profileRegionDrag();
+    void testVirtualScreenSwitchDuringDetection();
 #endif
     void testCopySamplesLatestPointBeforePaint();
     void testRecognitionUsesVisiblePixels();
@@ -2349,6 +2355,172 @@ void TestRegionSelectorStyleSync::testSmartFocusDwellAndDrag()
 }
 
 #ifdef Q_OS_WIN
+void TestRegionSelectorStyleSync::testVirtualScreenSwitchDuringDetection()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != QStringLiteral("offscreen") || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+
+    WindowDetector detector;
+    RegionSelector selector;
+    selector.setWindowDetector(&detector);
+    auto* first = screens.first();
+    QCursor::setPos(first->geometry().center());
+    detector.setScreen(first);
+    QPixmap background(first->size() * first->devicePixelRatio());
+    background.setDevicePixelRatio(first->devicePixelRatio());
+    background.fill(Qt::darkCyan);
+    selector.initializeForScreen(first, background);
+    selector.show();
+    QCoreApplication::processEvents();
+    for (auto* target : {screens.at(1), first, screens.at(1)}) {
+        detector.refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);
+        QCursor::setPos(target->geometry().center());
+        selector.handleCursorScreenSwitch();
+        QCOMPARE(selector.m_currentScreen.data(), target);
+        QCOMPARE(selector.m_devicePixelRatio, target->devicePixelRatio());
+        QVERIFY(!selector.m_inputState.hasDetectedWindow);
+    }
+    QTRY_VERIFY(detector.isRefreshComplete());
+    QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+    selector.close();
+}
+
+void TestRegionSelectorStyleSync::profileRegionDrag()
+{
+#ifdef QT_DEBUG
+    QSKIP("Use a Release build for timing");
+#endif
+    if (!qEnvironmentVariableIntValue("SNAPTRAY_PROFILE_REGION_DRAG") ||
+        QGuiApplication::platformName() != QStringLiteral("offscreen")) {
+        QSKIP("Opt-in virtual cursor test, offscreen only");
+    }
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    RegionSelector selector;
+    QPixmap background(screen->size() * screen->devicePixelRatio());
+    background.setDevicePixelRatio(screen->devicePixelRatio());
+    background.fill(Qt::darkCyan);
+    selector.initializeForScreen(screen, background);
+    selector.show();
+    QCoreApplication::processEvents();
+    QVERIFY(selector.usesDetachedCaptureWindows());
+    const QPoint anchor(50, 50);
+    QCursor::setPos(selector.mapToGlobal(anchor));
+    RegionSelectorTestAccess::dispatchWidgetMousePress(selector, anchor);
+    QVERIFY(selector.m_selectionManager->isSelecting());
+
+    constexpr int moves = 120;
+    constexpr int intervalMs = 16;
+    QElapsedTimer clock;
+    QList<qint64> latencies;
+    QList<qint64> intervals;
+    qint64 previousPaint = 0;
+    qint64 pending = -1;
+    QEventLoop loop;
+    connect(selector.m_captureChromeWindow.get(), &CaptureChromeWindow::framePainted,
+            &loop, [&] {
+        if (pending < 0) return;
+        const auto now = clock.nsecsElapsed();
+        latencies.append(now - pending);
+        if (previousPaint) intervals.append(now - previousPaint);
+        previousPaint = now;
+        pending = -1;
+    });
+    QTimer tick;
+    tick.setTimerType(Qt::PreciseTimer);
+    int step = 0;
+    connect(&tick, &QTimer::timeout, &loop, [&] {
+        if (step == moves) {
+            loop.quit();
+            return;
+        }
+        const QPoint pos(150 + step * (selector.width() - 200) / moves,
+                         150 + step * (selector.height() - 200) / moves);
+        ++step;
+        QCursor::setPos(selector.mapToGlobal(pos));
+        pending = clock.nsecsElapsed();
+        RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, pos, Qt::LeftButton);
+    });
+    clock.start();
+    tick.start(intervalMs);
+    loop.exec();
+    tick.stop();
+    selector.close();
+    QVERIFY(!intervals.isEmpty());
+    qInfo() << "Drag moves without a chrome paint before the next tick" << moves - latencies.size();
+    for (auto ns : latencies)
+        qInfo().noquote() << QStringLiteral("CapturePerf Drag.moveToPaint elapsedMs=%1").arg(ns / 1e6, 0, 'f', 3);
+    for (auto ns : intervals)
+        qInfo().noquote() << QStringLiteral("CapturePerf Drag.paintInterval elapsedMs=%1").arg(ns / 1e6, 0, 'f', 3);
+}
+
+void TestRegionSelectorStyleSync::testInitialHitWhileChildrenArePending()
+{
+    WindowDetector detector;
+    RegionSelector selector;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    detector.setScreen(screen);
+    detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+    selector.setWindowDetector(&detector);
+    selector.m_targetMode = RegionSelector::TargetMode::Element;
+    QPixmap background(screen->size());
+    background.fill(Qt::darkBlue);
+    selector.initializeForScreen(screen, background);
+    detector.refreshWindowListAsync(WindowDetector::QueryMode::IncludeChildControls);
+    QVERIFY(detector.isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
+    QVERIFY(!detector.isRefreshComplete());
+    selector.show();
+    QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(selector));
+    // The initial cached lookup schedules element refinement without
+    // waiting for the worker to publish its child snapshot.
+    QVERIFY(selector.m_elementTimer->isActive());
+    selector.close();
+}
+
+void TestRegionSelectorStyleSync::testPendingDetectorDoesNotBlockDrag()
+{
+    WindowDetector detector;
+    RegionSelector selector;
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    detector.setScreen(screen);
+    selector.setWindowDetector(&detector);
+    QPixmap background(screen->size());
+    background.fill(Qt::darkBlue);
+    detector.refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);
+    selector.initializeForScreen(screen, background);
+    selector.show();
+    QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(selector));
+    RegionSelectorTestAccess::dispatchWidgetMousePress(selector, QPoint(50, 50));
+    RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, QPoint(260, 180), Qt::LeftButton);
+    QVERIFY(selector.m_selectionManager->isSelecting());
+    const QRect drag = selector.m_selectionManager->selectionRect();
+    QVERIFY(drag.isValid());
+    // Deliver the ready notification before the next live cursor poll can
+    // replace our synthetic drag coordinates with the desktop pointer.
+    selector.handleInitialRevealDetectorReady();
+    QCOMPARE(selector.m_selectionManager->selectionRect(), drag);
+    QVERIFY(!selector.m_inputState.hasDetectedWindow);
+    selector.close();
+}
+
+void TestRegionSelectorStyleSync::testElementMoveSchedulesOneProbe()
+{
+    WindowDetector detector;
+    RegionSelector selector;
+    selector.m_currentScreen = QGuiApplication::primaryScreen();
+    selector.setWindowDetector(&detector);
+    selector.m_targetMode = RegionSelector::TargetMode::Element;
+    for (const QPoint pos : {QPoint(120, 100), QPoint(121, 100), QPoint(350, 210)}) {
+        const auto generation = selector.m_elementGeneration;
+        RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, pos);
+        QCOMPARE(selector.m_elementGeneration, generation + 1);
+        QVERIFY(selector.m_elementTimer->isActive());
+    }
+}
+
 void TestRegionSelectorStyleSync::testCycleCaptureTargetBeforeSelection()
 {
     WindowDetector detector;

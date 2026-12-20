@@ -98,6 +98,8 @@ void StaticCaptureBackgroundWindow::paintEvent(QPaintEvent* event)
     painter.setClipRegion(dirtyRegion);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
     painter.drawPixmap(QRect(QPoint(0, 0), size()), m_backgroundPixmap);
+    m_timeline.mark("Capture.backgroundPainted");
+    m_timeline = {};
 }
 
 void StaticCaptureBackgroundWindow::showEvent(QShowEvent* event)

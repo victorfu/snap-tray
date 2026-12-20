@@ -9,6 +9,19 @@ class QRegion;
 
 namespace snaptray::region {
 
+// Copied into the selector and its detached background. Late paints keep
+// their own capture's time origin even after cancellation and recapture.
+class CaptureTimeline
+{
+public:
+    static CaptureTimeline start();
+    void mark(const char* stage) const;
+
+private:
+    QElapsedTimer m_timer;
+    quint64 m_id = 0;
+};
+
 class CapturePerfRecorder
 {
 public:

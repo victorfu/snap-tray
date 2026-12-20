@@ -1,7 +1,8 @@
 # Region capture performance checks
 
-Set `SNAPTRAY_CAPTURE_PERF=1` before starting a Windows or macOS build with
-Qt debug output enabled. On Windows also set `SNAPTRAY_TOOLBAR_TIMING=1`.
+Use **Release** for comparisons. Set `SNAPTRAY_CAPTURE_PERF=1` before starting
+SnapTray to enable Qt info-level diagnostics on Windows, macOS or X11.
+On Windows also set `SNAPTRAY_TOOLBAR_TIMING=1` for the separate toolbar clock.
 Save Qt diagnostic output for one process per file, separating cold and warm
 runs. From the repository root run the following commands.
 
@@ -14,8 +15,22 @@ The output gives counts, nearest-rank p50 and p95, and maxima in milliseconds.
 Missing stages have no row. A toolbar ID and stage pair counts once. Scopes can
 nest, so do not sum them.
 
+For direct region, Quick Pin and Quick OCR captures, `Capture.*` milestones
+share a monotonic clock and a process-local `capture` number. Zero is the
+accepted CaptureManager request, after hotkey routing. Timings include
+logging overhead. The parser joins only matching IDs and uses the first
+occurrence of each stage. Cancelled runs with incomplete data do not
+contribute to `Capture.showAndPaint`.
+
 | Stage | Measurement |
 | --- | --- |
+| Capture.detectorReturned | Initial detector call returned, including any synchronous enumeration |
+| Capture.snapshotReturned | Snapshot call returned, before closing transient windows |
+| Capture.revealed | Selector entered the revealed state |
+| Capture.showReturned | Show, activation and cursor setup returned |
+| Capture.hostPaintStarted | First revealed selector paint entry |
+| Capture.backgroundPainted | First background draw issued on the host or detached surface |
+| Capture.showAndPaint | Latest of revealed, show returned and background drawn, a software proxy only |
 | CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows and macOS, dispatch only on Linux |
 | CaptureManager.captureScreenSnapshot | Snapshot acquisition |
 | RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
@@ -40,7 +55,157 @@ not guarantee presentation.
 5. Cancel and immediately recapture. Check a window without accessible
    controls and verify that cached outlines remain usable.
 
-## Windows measurements for #500
+## Reproducing the Release checks for #500
+
+Build `App_DelayedCapture`, `RegionSelector_MagnifierPanel` and
+`RegionSelector_StyleSync` in Release. Use the matching Qt bin directory on
+PATH. The startup fixture substitutes a solid pixmap for the real desktop grab
+and leaves the native detector enabled. Offscreen Qt has no native window
+handles, so capture exclusion warnings are expected. Use a fresh process per
+screen size and keep the first sample separate.
+
+```powershell
+$env:PATH = "$env:QT_PATH\bin;$env:PATH"
+$env:QT_QPA_FONTDIR = "$env:WINDIR/Fonts"
+$env:SNAPTRAY_PROFILE_MAGNIFIER = '1'
+release/tests/RegionSelector_MagnifierPanel.exe -platform offscreen profileMovingSample -o release/magnifier.txt,txt | Out-Null
+Get-Content release/magnifier.txt
+$env:SNAPTRAY_CAPTURE_PERF = '1'
+$env:SNAPTRAY_PROFILE_REGION_STARTUP = '1'
+$cases = @('profileRegionStartup') * 31
+foreach ($width in 1920,3840) {
+    $file = "release/screen-$width.json"
+    $screen = @{name='synthetic'; x=0; y=0; width=$width; height=($width*9/16); logicalDpi=96; logicalBaseDpi=96; dpr=1}
+    @{screens=@($screen)} | ConvertTo-Json | Set-Content $file -Encoding ascii
+    $log = "release/start-$width.txt"
+    release/tests/App_DelayedCapture.exe -platform "offscreen:configfile=$file" @cases -maxwarnings 10000 -o "$log,txt" | Out-Null
+    if ($LASTEXITCODE) { throw "Check $log" }
+    Get-Content $log | Select-String 'CapturePerf Capture\..*capture=1$'
+    Get-Content $log | Where-Object { $_ -match ' capture=\d+$' -and $_ -notmatch ' capture=1$' } | node scripts/capture-perf.mjs
+}
+Remove-Item Env:SNAPTRAY_CAPTURE_PERF, Env:SNAPTRAY_PROFILE_REGION_STARTUP, Env:SNAPTRAY_PROFILE_MAGNIFIER
+```
+
+### Drag results
+
+Windows 11, Intel family 6 model 165, Qt 6.12.0, MSVC x64 Release.
+The offscreen test uses the same synthetic background and diagonal path
+in both builds. The baseline links the `b788017e` selector, chrome, painter
+and magnifier with the new test harness. Run baseline, candidate, candidate,
+baseline. Each process schedules 120 moves with a 16 ms precise timer.
+Regression tests ran concurrently.
+
+Numbers below are **before / after**, in milliseconds. Latency starts at
+widget move dispatch and ends at the first detached chrome `framePainted`
+signal before the next tick. A missed tick means there was no matching paint
+within that window. Exclude missed ticks from latency percentiles. Intervals
+measure successive matched paints within each run. Offscreen Qt has no
+physical refresh rate. The counts measure software paints, not display drops.
+
+| Primary display | Missed of 240 | Move p50 | Move p95 | Move max | Paint interval p95 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1080p 100% | 0 / 0 | 5.44 / 1.64 | 9.82 / 2.72 | 14.55 / 8.40 | 19.34 / 16.81 |
+| 4K 100% | 7 / 0 | 17.22 / 2.19 | 26.46 / 3.95 | 34.92 / 6.84 | 27.07 / 17.07 |
+| 1080p 125%, secondary 4K 150% | 0 / 0 | 5.57 / 1.73 | 10.12 / 2.51 | 17.07 / 3.83 | 18.96 / 16.97 |
+| 4K 150%, secondary 1080p 125% | 4 / 0 | 17.20 / 2.48 | 28.58 / 4.68 | 43.56 / 8.08 | 28.88 / 17.99 |
+
+The detached window used to clear the whole display during selection.
+Reusing the host's drag region confines painting to the changed dimming,
+handles, borders and dimension labels. Keep conservative clears for other
+scene changes, large corner radii and annotation work. A separate trial
+changing just the dimming blend mode left 4K p95 above 23 ms and was dropped.
+Both mixed-DPI paths stay on the primary display. Crossing a physical
+boundary and verifying sustained 60 Hz presentation still require a desktop trace.
+
+For a Windows ghosting check, run `RegionSelector_RegionPainterChrome.exe
+-platform windows testCoalescedDragLeavesNoStalePixels` in fresh processes
+with `QT_SCALE_FACTOR` set to 1, 1.25, 1.5 and 2. The test queues bursts
+of eight updates before flushing the actual detached window. It compares
+the backing store at each stop against a forced full repaint, including
+shrinking, reversing direction, reaching an edge and clearing the selection.
+It also requires a partial paint during each drag burst so a full repaint
+cannot silently mask a regression.
+
+Use the screen files above, or supply two screens named `panelA` and
+`panelB`, with the secondary x origin equal to the primary pixel width.
+Use logical DPI 120 and 144 respectively for 125% and 150%, with base DPI 96.
+The separate `testVirtualScreenSwitchDuringDetection` case passed in both
+orders. It switches screens three times with enumeration in flight and
+checks the selected screen, scale and removal of the old highlight.
+
+```powershell
+$env:SNAPTRAY_PROFILE_REGION_DRAG = '1'
+release/tests/RegionSelector_StyleSync.exe -platform offscreen:configfile=release/screen-3840.json profileRegionDrag -maxwarnings 10000 -o release/drag.txt,txt | Out-Null
+Get-Content release/drag.txt | Select-String 'Drag moves without'
+Get-Content release/drag.txt | node scripts/capture-perf.mjs
+Remove-Item Env:SNAPTRAY_PROFILE_REGION_DRAG
+```
+
+### Cached window hits
+
+Run `Detection_WindowDetectorQueryMode.exe -platform offscreen testWindowsRapidCachedCrossings`
+in Release. A synthetic cache contains four adjacent windows with 50 child
+rows each. The path changes windows every query, visiting each row 25 times.
+All 5,000 top-level and 5,000 child results matched the expected bounds.
+
+| Mode | p50 (µs) | p95 (µs) | Max (µs) |
+| --- | ---: | ---: | ---: |
+| Top level | 0.2 | 0.4 | 16.2 |
+| Child controls | 0.6 | 0.9 | 14.0 |
+
+These samples include uncontended cache locking. They exclude enumeration,
+accessibility probes and painting. Keep cached hits immediate and the
+existing 25 ms dwell for native probes. The selector now schedules only
+once per move, including one-pixel moves below the normal lookup threshold.
+
+### Startup and toolbar results
+
+Windows 11, MSVC x64, Qt 6.12.0 Release, offscreen. Each row uses one
+first call and 30 warm calls in one process. All values are milliseconds.
+Startup compares the instrumented selector before and after removing two
+redundant top-level lookups. The toolbar comparison uses `b788017e` and
+the final selector with only toolbar timing enabled.
+
+| Stage | First before / after | Warm p50 before / after | Warm p95 before / after | Warm max before / after |
+| --- | ---: | ---: | ---: | ---: |
+| 1080p show and paint | 186.58 / 385.71 | 19.98 / 12.54 | 26.34 / 20.70 | 26.70 / 43.23 |
+| 4K show and paint | 262.00 / 195.32 | 42.84 / 32.30 | 58.92 / 50.13 | 62.14 / 51.23 |
+| Toolbar first swap | 52.24 / 62.99 | 13.18 / 13.76 | 14.43 / 17.71 | 14.43 / 18.12 |
+
+The initial hit count fell from three to one before reveal. Keep the
+synchronous top-level snapshot on Windows and macOS to preserve transient
+menus. Child enumeration stays asynchronous. A concurrent build affected
+these runs, including the 1080p cold outlier. The individual lookup p95
+was below 0.07 ms, so the larger timing differences cannot reliably be
+attributed to this change. The warm toolbar figure stayed below 50 ms,
+while the first call exceeded it in both runs. Keep recognition off that
+path. Desktop grab cost, hotkey delivery and physical presentation are
+outside these measurements.
+
+### Magnifier results
+
+Windows 11, MSVC x64, Qt 6.12.0 Release, offscreen. The baseline was
+`b788017e` with the same fixture. Each row times one first sample after
+cache invalidation and 5,000 moves on the same two-color image. The path
+advances by 37 × 17 logical pixels, wrapping at each edge. The fixture
+checks each sampled color outside the timer. Values are **microseconds**.
+
+| Source | Scale | First before / after | p50 before / after | p95 before / after | Max before / after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1080p | 100% | 91.8 / 67.2 | 22.7 / 12.1 | 54.3 / 12.6 | 253.9 / 89.4 |
+| 1080p | 125% | 21.4 / 18.7 | 15.9 / 11.9 | 33.8 / 12.3 | 74.8 / 631.9 |
+| 1080p | 150% | 49.1 / 65.9 | 16.0 / 12.3 | 34.4 / 12.7 | 138.5 / 49.3 |
+| 4K | 100% | 192.1 / 53.2 | 15.7 / 12.2 | 39.5 / 14.0 | 348.4 / 78.1 |
+| 4K | 125% | 20.6 / 16.7 | 15.9 / 12.4 | 37.8 / 16.6 | 482.9 / 73.7 |
+| 4K | 150% | 19.9 / 16.8 | 16.0 / 12.5 | 38.7 / 13.0 | 105.8 / 734.9 |
+
+Scaling into a reusable pixmap reduced median and p95 sample time in this
+run. Two maxima increased. The absolute savings are small, so keep immediate
+sampling and the existing on-demand copy path. These results cover sample
+construction only. They exclude text layout, the compositor and physical
+monitor transitions.
+
+## Earlier Windows measurements for #500
 
 The following microbenchmarks used MSVC /O2, Qt 6.12.0, the offscreen Qt
 platform, and a separate Win32 fixture with 200 buttons. The test suite
@@ -114,7 +279,7 @@ user input, toast and native clipboard overhead.
 
 Both images contain the same single line. Text density, language packs and
 CPU load can change the results. For interactive diagnostics, set
-`SNAPTRAY_CAPTURE_PERF=1` in a Debug build as described at the top of this
+`SNAPTRAY_CAPTURE_PERF=1` as described at the top of this
 page. The stages `QuickOCR.revealed`, `QuickOCR.selectionFinished`,
 `QuickOCR.recognitionStarted`, `QuickOCR.copied` and `QuickOCR.editorShown`
 share one timer. It starts when CaptureManager puts the selector into Quick

@@ -83,6 +83,7 @@ class tst_WindowDetectorQueryMode : public QObject
 private slots:
 #ifdef Q_OS_WIN
     void testWindowsRefreshPublishesOnlyLatestSnapshot();
+    void testWindowsRapidCachedCrossings();
     void testWindowsScreenChangeInvalidatesRefresh();
     void testWindowsInvalidElementTargetFallsBack();
 #endif
@@ -103,6 +104,53 @@ private slots:
 };
 
 #ifdef Q_OS_WIN
+void tst_WindowDetectorQueryMode::testWindowsRapidCachedCrossings()
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    WindowDetector detector;
+    detector.setScreen(screen);
+    detector.m_cacheScreen = screen;
+    detector.m_cacheReady = true;
+    detector.m_cacheQueryMode = WindowDetector::QueryMode::IncludeChildControls;
+    constexpr int windows = 4;
+    constexpr int children = 50;
+    const QSize cell(screen->geometry().width() / windows, screen->geometry().height() / children);
+    QVERIFY(!cell.isEmpty());
+    const auto origin = screen->geometry().topLeft();
+    for (int i = 0; i < windows; ++i) {
+        const QRect parent(origin + QPoint(i * cell.width(), 0), QSize(cell.width(), children * cell.height()));
+        detector.m_windowCache.push_back(makeElement(parent));
+        for (int j = 0; j < children; ++j) {
+            detector.m_windowCache.push_back(makeElement(QRect(parent.topLeft() + QPoint(0, j * cell.height()), cell), 1));
+        }
+    }
+    using Mode = WindowDetector::QueryMode;
+    for (auto mode : {Mode::TopLevelOnly, Mode::IncludeChildControls}) {
+        QList<qint64> times;
+        constexpr int samples = 5000;
+        times.reserve(samples);
+        for (int i = 0; i < samples; ++i) {
+            const int column = i % windows;
+            const int row = (i / windows) % children;
+            const auto point = origin + QPoint(column * cell.width(), row * cell.height());
+            QElapsedTimer timer;
+            timer.start();
+            const auto hit = detector.detectWindowAt(point, mode);
+            times.append(timer.nsecsElapsed());
+            QVERIFY(hit);
+            const int index = column * (children + 1) + (mode == Mode::TopLevelOnly ? 0 : row + 1);
+            QCOMPARE(hit->bounds, detector.m_windowCache[index].bounds);
+        }
+#ifndef QT_DEBUG
+        std::sort(times.begin(), times.end());
+        qInfo() << (mode == Mode::TopLevelOnly ? "window" : "child")
+                << "cached lookup ns n p50 p95 max" << samples << times[samples / 2 - 1]
+                << times[samples * 95 / 100 - 1] << times.last();
+#endif
+    }
+}
+
 void tst_WindowDetectorQueryMode::testWindowsRefreshPublishesOnlyLatestSnapshot()
 {
     WindowDetector detector;
