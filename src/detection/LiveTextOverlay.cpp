@@ -1,4 +1,5 @@
 #include "detection/LiveTextOverlay.h"
+#include "cursor/CursorManager.h"
 #include "detection/RecognitionSession.h"
 #include "qml/ToolbarViewModelBase.h"
 #include "qml/QmlToast.h"
@@ -20,7 +21,7 @@ LiveTextOverlay::LiveTextOverlay(QWidget* host, ToolbarViewModelBase* toolbar, Q
     setGeometry(m_followSize ? host->rect() : area);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
-    setCursor(Qt::BusyCursor);
+    CursorManager::instance().pushCursorForWidget(this, CursorContext::Tool, Qt::BusyCursor);
     setAccessibleName(tr("Select Text in Image"));
     setToolTip(tr("Drag to select text. Press %1 to copy or Esc to exit.")
                    .arg(QKeySequence(QKeySequence::Copy).toString(QKeySequence::NativeText)));
@@ -48,7 +49,7 @@ void LiveTextOverlay::start(RecognitionSession* session)
                 tr("No selectable text found"));
             return;
         }
-        self->setCursor(Qt::IBeamCursor);
+        CursorManager::instance().pushCursorForWidget(self, CursorContext::Tool, Qt::IBeamCursor);
         self->hover(self->hit(self->mapFromGlobal(QCursor::pos())));
     });
 }
@@ -60,6 +61,7 @@ void LiveTextOverlay::dismiss()
     qApp->removeEventFilter(this);
     const bool restoreFocus = hasFocus();
     hide();
+    CursorManager::instance().popCursorForWidget(this, CursorContext::Tool);
     if (m_toolbar && m_toolbar->activeTool() == kLiveText)
         m_toolbar->setActiveTool(m_previousTool);
     if (restoreFocus && parentWidget()->isVisible()) parentWidget()->setFocus();

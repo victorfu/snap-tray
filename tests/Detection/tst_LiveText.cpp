@@ -103,8 +103,10 @@ void TestLiveText::sessionAndOverlay()
     toolbar.handleButtonClicked(int(ToolId::LiveText));
     auto* overlay = host.findChild<LiveTextOverlay*>();
     QVERIFY(overlay && overlay->isVisible());
+    QCOMPARE(overlay->cursor().shape(), Qt::BusyCursor);
     QCOMPARE(requests.size(), 1);
     requests.first()(sample());
+    QCOMPARE(overlay->cursor().shape(), Qt::IBeamCursor);
     QTest::mousePress(overlay, Qt::LeftButton, {}, {280, 140});
     QTest::mouseMove(overlay, {80, 40});
     QTest::mouseRelease(overlay, Qt::LeftButton, {}, {80, 40});
@@ -122,6 +124,7 @@ void TestLiveText::sessionAndOverlay()
     }
     QTest::keyClick(overlay, Qt::Key_Escape);
     QVERIFY(!overlay->isVisible());
+    QCOMPARE(host.cursor().shape(), Qt::ArrowCursor);
     QCOMPARE(toolbar.activeTool(), int(ToolId::Arrow));
     session.startLiveText();
     QCOMPARE(requests.size(), 1);
