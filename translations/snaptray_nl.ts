@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>De opname kon niet worden gestart. Probeer het opnieuw.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Geschiedenis</translation>
     </message>

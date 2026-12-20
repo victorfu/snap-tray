@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>تعذر بدء الالتقاط. حاول مرة أخرى.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>السجل</translation>
     </message>

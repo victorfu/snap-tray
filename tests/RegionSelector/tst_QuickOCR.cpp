@@ -16,6 +16,7 @@
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 #include "RegionSelector.h"
+#include "qml/QmlToast.h"
 #include "RegionSelectorTestAccess.h"
 #include "detection/OCRTypes.h"
 #include "region/RegionInputHandler.h"
@@ -285,6 +286,15 @@ void tst_RegionSelectorQuickOCR::testAnnouncesStatusNotText()
         QAccessible::installUpdateHandler(previousHandler);
         QAccessible::setActive(false);
     });
+
+    // Both shows are queued for the same event-loop turn. Only the newest
+    // generation may announce, even though both callbacks share one view.
+    using Toast = SnapTray::QmlToast;
+    auto& toast = Toast::screenToast();
+    toast.showToast(Toast::Level::Error, QStringLiteral("Superseded"));
+    toast.showToast(Toast::Level::Error, QStringLiteral("Replacement"));
+    QTRY_COMPARE(g_announcements, QStringList{QStringLiteral("Replacement")});
+    g_announcements.clear();
 
     const QString secret = QStringLiteral("Private recognized words");
     for (const bool success : {true, false}) {

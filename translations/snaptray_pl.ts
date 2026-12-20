@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Nie udało się rozpocząć przechwytywania. Spróbuj ponownie.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Historia</translation>
     </message>

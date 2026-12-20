@@ -10,6 +10,12 @@ Item {
     id: root
     property bool recordingSupported: false
     property bool captureBlocked: false
+    onCaptureBlockedChanged: if (captureBlocked) captureFeedbackTimer.restart()
+    Timer {
+        id: captureFeedbackTimer
+        interval: ComponentTokens.toastDisplayDuration
+        onTriggered: root.captureBlocked = false
+    }
     signal captureRequested()
     signal recordingSettingsRequested()
 
@@ -946,7 +952,7 @@ Item {
                     ? qsTr("Nothing here yet")
                     : qsTr("No results")
             message: root.captureBlocked && !projects && !filtered
-                ? qsTranslate("SnapTray::DeviceSyncController", "%1 is busy. Try again in a moment.").arg("SnapTray")
+                ? qsTr("Could not start capture. Try again.")
                 : projects && (!root.recordingSupported || (root.recordings && root.recordings.keepProjects))
                 ? qsTr("Try a different section or smart folder.")
                 : projects ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")

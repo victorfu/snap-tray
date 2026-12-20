@@ -9,6 +9,7 @@
 namespace {
 constexpr int kReadoutPixels = 13;
 constexpr int kMinimumCoordinatePixels = 9;
+constexpr int kCoordinateSideInset = 2;
 constexpr int kHintPixels = 11;
 constexpr qint64 kSlowToImageWarningThresholdMs = 8;
 constexpr qreal kBytesPerMiB = 1024.0 * 1024.0;
@@ -323,7 +324,7 @@ void MagnifierPanel::drawInfoPanel(QPainter& painter, int panelX, int infoY, int
     font.setPixelSize(kReadoutPixels);
     font.setFeature(QFont::Tag("tnum"), 1);
     const QString coordinates = coordinateString();
-    while (font.pixelSize() > kMinimumCoordinatePixels && QFontMetrics(font).horizontalAdvance(coordinates) > panelWidth - 4)
+    while (font.pixelSize() > kMinimumCoordinatePixels && QFontMetrics(font).horizontalAdvance(coordinates) > panelWidth - 2 * kCoordinateSideInset)
         font.setPixelSize(font.pixelSize() - 1);
     painter.setFont(font);
 

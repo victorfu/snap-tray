@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>캡처를 시작할 수 없습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>기록</translation>
     </message>

@@ -59,7 +59,7 @@ Item {
         if (root.message.length > 0) {
             textW = Math.max(textW, messageMetrics.advanceWidth)
         }
-        return ComponentTokens.toastIconLeftMargin + markerSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + 4
+        return ComponentTokens.toastIconLeftMargin + markerSize + ComponentTokens.toastIconTextGap + textW + ComponentTokens.toastPaddingH + SemanticTokens.spacing4
     }
 
     TextMetrics {
@@ -118,7 +118,7 @@ Item {
                     anchors.centerIn: parent
                     text: ["✓", "×", "!", "i"][root.level] || "i"
                     color: root.titleColor
-                    font.pixelSize: 12
+                    font.pixelSize: ComponentTokens.toastMessageFontSize
                     font.bold: true
                 }
             }

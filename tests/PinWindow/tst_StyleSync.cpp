@@ -200,6 +200,8 @@ private slots:
             QAccessible::installUpdateHandler(previous);
             QAccessible::setActive(active);
         });
+        if (!QAccessible::isActive())
+            QSKIP("Platform plugin cannot activate accessibility");
         settings.setBehavior(OCRBehavior::DirectCopy);
         PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
         QSignalSpy completed(&window, &PinWindow::ocrCompleted);
@@ -221,11 +223,35 @@ private slots:
             QCOMPARE(feedback.first().toBool(), success);
             const QString message = feedback.last().toString();
             QVERIFY(!message.isEmpty() && !message.contains(secret));
-            if (QAccessible::isActive()) {
-                QTRY_COMPARE(announcements.size(), 1);
-                QVERIFY(announcements.takeFirst().contains(message));
-            }
+            QTRY_COMPARE(announcements.size(), 1);
+            QVERIFY(announcements.takeFirst().contains(message));
         }
+    }
+
+    void testMouseSelectionLeavesPaletteNavigation()
+    {
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        window.show();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Pencil));
+        auto& sub = *window.m_subToolbar;
+        sub.showForTool(static_cast<int>(ToolId::Pencil));
+        auto* view = qobject_cast<QQuickView*>(sub.window());
+        QVERIFY(view && view->rootObject());
+        QTRY_VERIFY(view->isExposed());
+        auto* root = view->rootObject();
+        QTest::keyClick(&window, Qt::Key_Tab);
+        QCOMPARE(root->property("paletteIndex").toInt(), 0);
+        auto* second = findPaletteSwatch(root, 1);
+        QVERIFY(second && second->isVisible());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                          second->mapToScene(second->boundingRect().center()).toPoint());
+        const QColor picked = sub.viewModel()->colorPalette().at(1).value<QColor>();
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QCOMPARE(root->property("paletteIndex").toInt(), -1);
+        QTest::keyClick(&window, Qt::Key_Space);
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QVERIFY(!window.m_toolbarVisible);
     }
 
     void testHostToolbarKeys()

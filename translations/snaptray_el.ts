@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Δεν ήταν δυνατή η έναρξη της λήψης. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Ιστορικό</translation>
     </message>

@@ -287,6 +287,7 @@ private slots:
         QCOMPARE(started.size(), 0);
         app.m_captureManager->m_delayedCapturePending = false;
 
+        QTRY_VERIFY(!view->rootObject()->property("captureBlocked").toBool());
         emit history->recordingSettingsRequested();
         const bool supported = PlatformFeatures::instance().capabilities().supportsRecording;
         QCOMPARE(bool(app.m_settingsWindow && app.m_settingsWindow->isVisible()), supported);

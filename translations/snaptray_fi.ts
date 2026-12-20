@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Kaappausta ei voitu aloittaa. Yritä uudelleen.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Historia</translation>
     </message>

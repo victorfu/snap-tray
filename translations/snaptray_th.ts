@@ -771,6 +771,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>ไม่สามารถเริ่มจับภาพได้ โปรดลองอีกครั้ง</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>ประวัติ</translation>
     </message>

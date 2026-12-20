@@ -199,7 +199,9 @@ bool QmlFloatingSubToolbar::handlePaletteKey(QKeyEvent* event)
         const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
         const int next = index < 0 ? (backwards ? count - 1 : 0)
                                    : index + (backwards ? -1 : 1);
-        // Tab past either end returns control to the host.
+        // The popup cannot take focus. Tab enters or leaves palette navigation
+        // without moving widget focus. While inside, arrows navigate swatches
+        // instead of nudging the selection. Escape or a click exits this mode.
         m_rootItem->setProperty("paletteIndex", tab && (next < 0 || next >= count)
             ? -1 : (next + count) % count);
     } else if (key == Qt::Key_Escape) {
@@ -380,6 +382,9 @@ void QmlFloatingSubToolbar::attemptParentCursorRestore(quint64 token, int remain
 bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (obj == m_view) {
+        // A click in this nonactivating window never reaches PinWindow::event.
+        if (event->type() == QEvent::MouseButtonPress)
+            clearPaletteFocus();
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:

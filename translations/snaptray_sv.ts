@@ -823,6 +823,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Det gick inte att starta skärmdumpen. Försök igen.</translation>
+    </message>
+    <message>
         <source>History</source>
         <translation>Historik</translation>
     </message>

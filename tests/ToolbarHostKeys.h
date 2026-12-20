@@ -9,6 +9,18 @@
 #include "qml/ToolbarViewModelBase.h"
 #include "tools/ToolId.h"
 
+inline QQuickItem* findPaletteSwatch(QQuickItem* root, int index)
+{
+    const auto name = QStringLiteral("colorSwatch_%1").arg(index);
+    QList<QQuickItem*> pending{root};
+    while (!pending.isEmpty()) {
+        auto* item = pending.takeLast();
+        if (item->objectName() == name) return item;
+        pending.append(item->childItems());
+    }
+    return nullptr;
+}
+
 // Send every key to the widget that actually owns keyboard focus.
 inline void verifyToolbarHostKeys(QWidget& host, SnapTray::QmlFloatingSubToolbar& sub,
                                   ToolbarViewModelBase* toolbar, InlineTextEditor* editor,
@@ -27,16 +39,7 @@ inline void verifyToolbarHostKeys(QWidget& host, SnapTray::QmlFloatingSubToolbar
     const auto palette = sub.viewModel()->colorPalette();
     const int last = palette.size() - 1;
     QCOMPARE(root->property("paletteIndex").toInt(), last);
-    QList<QQuickItem*> pending{root};
-    QQuickItem* swatch = nullptr;
-    while (!pending.isEmpty()) {
-        auto* item = pending.takeLast();
-        if (item->objectName() == QStringLiteral("colorSwatch_%1").arg(last)) {
-            swatch = item;
-            break;
-        }
-        pending.append(item->childItems());
-    }
+    auto* swatch = findPaletteSwatch(root, last);
     QVERIFY(swatch);
     QTRY_VERIFY(swatch->mapToScene(QPointF(swatch->width(), 0)).x() <= narrowWidth);
     QVERIFY(swatch->mapToScene(QPointF()).x() >= 0);

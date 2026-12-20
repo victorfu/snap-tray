@@ -215,6 +215,12 @@ void TestToolbarOverflow::recognitionSuggestions()
         QVERIFY(popup.isVisible());
         QVERIFY(suggestions.isEmpty());
 
+        QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+        popup.m_rootItem->setProperty("selectedIndex", 0);
+        QVERIFY(popup.handleKey(&actions));
+        QVERIFY(popup.isVisible());
+        QVERIFY(suggestions.isEmpty());
+
         // Recognition may finish while More is already open.
         vm.setSuggestedTools({id});
         QTRY_VERIFY(dot->isVisible());
@@ -235,10 +241,22 @@ void TestToolbarOverflow::recognitionSuggestions()
         open();
         QTRY_VERIFY(popup.window()->isExposed());
         popup.m_rootItem->setProperty("selectedIndex", 0);
-        QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
         QVERIFY(popup.handleKey(&actions));
         QCOMPARE(suggestions.count(), 2);
         QVERIFY(!popup.isVisible());
+
+        // Give the suggested row the same disabled predicate as an empty Undo.
+        auto disabled = buttons.first().toMap();
+        disabled.insert("isUndo", true);
+        buttons[0] = disabled;
+        vm.setCanUndo(false);
+        open();
+        QTRY_VERIFY(popup.window()->isExposed());
+        popup.m_rootItem->setProperty("selectedIndex", 0);
+        QVERIFY(popup.handleKey(&actions));
+        QCOMPARE(suggestions.count(), 2);
+        QVERIFY(popup.isVisible());
+        popup.hide();
     }
 }
 
