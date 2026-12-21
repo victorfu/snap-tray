@@ -183,6 +183,7 @@ private slots:
     void testLiveTextSelection();
     void testLiveTextReturnsToPreviousTool();
     void testLiveTextOutsideClickKeepsSelection();
+    void testLiveTextHostKeysCopyAndExit();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -2176,6 +2177,31 @@ void TestRegionSelectorStyleSync::testLiveTextOutsideClickKeepsSelection()
     QCOMPARE(selector.m_selectionManager->selectionRect(), area);
     QVERIFY(selector.m_annotationLayer->isEmpty());
     QVERIFY(selector.isVisible());
+}
+
+void TestRegionSelectorStyleSync::testLiveTextHostKeysCopyAndExit()
+{
+    RegionSelector selector;
+    const QRect area(20, 30, 200, 100);
+    prepareLiveTextSelector(selector, area);
+    if (QTest::currentTestFailed()) return;
+    QPointer<LiveTextOverlay> overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    QTest::mouseClick(overlay, Qt::LeftButton, {}, {50, 20});
+    QCOMPARE(overlay->selectedText(), QStringLiteral("price"));
+    QApplication::clipboard()->setText(QStringLiteral("before"));
+
+    // Keys addressed to the capture itself would copy the image and close
+    // it. While text is selected they belong to the selection.
+    QTest::keySequence(&selector, QKeySequence::Copy);
+    QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("price"));
+    QVERIFY(selector.isVisible());
+    QVERIFY(overlay && overlay->isVisible());
+
+    QTest::keyClick(&selector, Qt::Key_Escape);
+    QVERIFY(!overlay || !overlay->isVisible());
+    QVERIFY(selector.isVisible());
+    QCOMPARE(selector.m_selectionManager->selectionRect(), area);
 }
 
 void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()
