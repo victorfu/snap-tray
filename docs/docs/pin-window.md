@@ -103,10 +103,6 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 ## Annotation in pin window
 
-Use [Select Text in Image](./region-capture.md#select-text-in-an-image)
-to copy words directly from a pin. This pauses a live pin. You can zoom a
-static image while selecting. Changing its content ends the selection.
-
 The OCR editor offers the same [copy formats](./region-capture.md#choose-a-copy-format)
 as region capture, including editable code and spreadsheet tables.
 
@@ -121,7 +117,12 @@ Press `Space`, or click **Annotate** on the hover bar, to open a lightweight ann
 
 - Drawing tools: Pencil, Marker, Arrow, Shape, Text, Mosaic, Step Badge, Emoji, Eraser
 - Utility tools: Crop, Cut Out, Measure
-- Action tools: OCR (macOS/Windows only; hidden in Linux beta), QR Code Scan, Save, Copy
+- Action tools: OCR and Select Text in Image (macOS/Windows only; hidden in Linux beta), QR Code Scan, Save, Copy
+
+Use [Select Text in Image](./region-capture.md#select-text-in-an-image)
+to copy words directly from a pin. This pauses a live pin. You can zoom a pin
+without annotations while selecting. Zooming or resizing a pin that has
+annotations, or changing the image, ends the selection.
 
 ### Crop
 

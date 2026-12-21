@@ -66,7 +66,8 @@ LiveTextSelection::LiveTextSelection(const QVector<OCRTextBlock>& blocks)
         int end = first + 1;
         while (end < m_blocks.size()) {
             const auto& next = m_blocks[end].boundingRect;
-            // Group words sharing at least half the shorter box's height.
+            // A block joins the row of its first block when they overlap
+            // vertically by at least half the shorter block's height.
             const auto overlap = qMin(reference.bottom(), next.bottom()) - qMax(reference.top(), next.top());
             if (overlap < qMin(reference.height(), next.height()) / 2) break;
             ++end;
