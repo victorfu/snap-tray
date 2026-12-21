@@ -136,6 +136,37 @@ private slots:
         QCOMPARE(toolbar->activeTool(), int(ToolId::Arrow));
     }
 
+    void testLiveTextHostKeysCopyAndExit() {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.show();
+        PinToolbarViewModel toolbar;
+        toolbar.setOCRAvailable(true);
+        QVERIFY(!window.m_recognition);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [](const QPixmap&, const OCRCallback& done) {
+                done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+            }, {});
+        window.m_recognition->attach(&toolbar, [] { return true; });
+        window.m_recognition->startLiveText();
+        QPointer<LiveTextOverlay> overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+        QTest::mouseClick(overlay, Qt::LeftButton, {}, QPoint(overlay->width() * 3 / 10, overlay->height() * 3 / 10));
+        QCOMPARE(overlay->selectedText(), QStringLiteral("price"));
+        QApplication::clipboard()->setText(QStringLiteral("before"));
+
+        // Keys addressed to the pin itself would copy the image or close
+        // the pin. While text is selected they belong to the selection.
+        QTest::keySequence(&window, QKeySequence::Copy);
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("price"));
+        QVERIFY(window.isVisible());
+        QVERIFY(overlay && overlay->isVisible());
+
+        QTest::keyClick(&window, Qt::Key_Escape);
+        QVERIFY(!overlay || !overlay->isVisible());
+        QVERIFY(window.isVisible());
+    }
+
     // #225: keyboard zoom and resets.
     void testKeyboardZoomAndReset() {
         PinWindow window(createTestPixmap(200, 150), QPoint(), nullptr, false, false);
