@@ -94,8 +94,8 @@ across lines. Right-to-left lines, such as Arabic or Hebrew, keep their
 reading order. Where the system only provides a text block, SnapTray selects
 the whole block. `Ctrl/Cmd` + `A` selects all recognized text.
 
-Use **Copy** or `Ctrl/Cmd` + `C` to copy the selected text. While this tool
-is active, **Copy** copies only the selected text and keeps the capture open.
+Use **Copy** or `Ctrl/Cmd` + `C` to copy the selected text. A notice shows
+how many characters were copied. While this tool is active, **Copy** copies only the selected text and keeps the capture open.
 With nothing selected it shows **Select text to copy** instead of copying the
 screenshot.
 

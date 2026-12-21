@@ -87,15 +87,18 @@ QString LiveTextOverlay::selectedText() const
 
 void LiveTextOverlay::copy()
 {
+    using Toast = SnapTray::QmlToast;
     const auto text = selectedText();
     if (!text.isEmpty()) {
         QApplication::clipboard()->setText(text);
+        // Same confirmation as the other copy paths.
+        Toast::screenToast().showToast(Toast::Level::Success,
+            QCoreApplication::translate("RegionSelector", "Copied %1 characters").arg(text.length()));
         return;
     }
     // Copy is held for text while this tool is active. Say so instead of
     // silently leaving the clipboard as it was.
-    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Info,
-        tr("Select text to copy"));
+    Toast::screenToast().showToast(Toast::Level::Info, tr("Select text to copy"));
 }
 
 bool LiveTextOverlay::eventFilter(QObject* watched, QEvent* event)

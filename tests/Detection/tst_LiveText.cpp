@@ -84,6 +84,7 @@ private slots:
     void ocrFailureIsReported();
     void noTextIsNotAFailure();
     void copyWithoutSelectionHints();
+    void copyConfirmsCharacterCount();
 };
 
 void TestLiveText::nativeRangesAndOrder()
@@ -351,6 +352,27 @@ void TestLiveText::copyWithoutSelectionHints()
     QTRY_VERIFY(toastVisibleWithTitle(hint));
     QVERIFY(overlay && overlay->isVisible());
     if (ownsClipboard) QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("before"));
+}
+
+void TestLiveText::copyConfirmsCharacterCount()
+{
+    LiveTextFixture fixture;
+    QPointer<LiveTextOverlay> overlay = fixture.start();
+    QVERIFY(overlay && overlay->isVisible());
+    fixture.requests.first()(sample());
+    QTest::keySequence(overlay, QKeySequence::SelectAll);
+    const QString text = overlay->selectedText();
+    QCOMPARE(text, sample().text);
+    const QString confirmation =
+        QCoreApplication::translate("RegionSelector", "Copied %1 characters").arg(text.length());
+    QVERIFY(!toastVisibleWithTitle(confirmation));
+
+    // Like every other copy path, a successful copy says what was copied.
+    fixture.toolbar.handleButtonClicked(int(ToolId::Copy));
+    QTRY_VERIFY(toastVisibleWithTitle(confirmation));
+    QVERIFY(overlay && overlay->isVisible());
+    if (QGuiApplication::platformName() == QStringLiteral("offscreen"))
+        QCOMPARE(QApplication::clipboard()->text(), text);
 }
 
 QTEST_MAIN(TestLiveText)
