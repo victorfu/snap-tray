@@ -28,6 +28,28 @@ bool hasCompleteRanges(const OCRTextBlock& block)
     }
     return QStringView(block.text).mid(previous).trimmed().isEmpty();
 }
+
+// +1 when the first strong character reads left to right, -1 when it reads
+// right to left, 0 when there is none (digits, punctuation).
+int strongDirection(const QString& text)
+{
+    for (const char32_t c : text.toUcs4()) {
+        const auto direction = QChar::direction(c);
+        if (direction == QChar::DirL) return 1;
+        if (direction == QChar::DirR || direction == QChar::DirAL) return -1;
+    }
+    return 0;
+}
+
+// A row reads right to left when its right-to-left words outnumber its
+// left-to-right ones. Words without a direction of their own follow the row.
+template <typename It>
+bool readsRightToLeft(It first, It last)
+{
+    int balance = 0;
+    for (auto it = first; it != last; ++it) balance += strongDirection(it->text);
+    return balance < 0;
+}
 }
 
 LiveTextSelection::LiveTextSelection(const QVector<OCRTextBlock>& blocks)
@@ -49,9 +71,19 @@ LiveTextSelection::LiveTextSelection(const QVector<OCRTextBlock>& blocks)
             if (overlap < qMin(reference.height(), next.height()) / 2) break;
             ++end;
         }
-        std::stable_sort(m_blocks.begin() + first, m_blocks.begin() + end, [](const auto& a, const auto& b) {
-            return a.boundingRect.left() < b.boundingRect.left();
-        });
+        // Order the row in reading order: an engine that reports one block
+        // per word (Windows) gives no line text to keep that order from.
+        const auto rowBegin = m_blocks.begin() + first;
+        const auto rowEnd = m_blocks.begin() + end;
+        if (readsRightToLeft(rowBegin, rowEnd)) {
+            std::stable_sort(rowBegin, rowEnd, [](const auto& a, const auto& b) {
+                return a.boundingRect.right() > b.boundingRect.right();
+            });
+        } else {
+            std::stable_sort(rowBegin, rowEnd, [](const auto& a, const auto& b) {
+                return a.boundingRect.left() < b.boundingRect.left();
+            });
+        }
         const int offset = m_words.size();
         QRectF bounds;
         for (int i = first; i < end; ++i) {

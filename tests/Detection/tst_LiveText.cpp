@@ -76,6 +76,7 @@ class TestLiveText : public QObject
 private slots:
     void nativeRangesAndOrder();
     void incompleteRangesFallBack();
+    void rightToLeftRowKeepsReadingOrder();
     void sessionAndOverlay();
     void clearsPaintedHighlights();
     void disabledToolbar();
@@ -123,6 +124,31 @@ void TestLiveText::incompleteRangesFallBack()
     QCOMPARE(LiveTextSelection({block}).text(0, 0), block.text);
     block.boundingRect = {};
     QCOMPARE(LiveTextSelection({block}).count(), 0);
+}
+
+void TestLiveText::rightToLeftRowKeepsReadingOrder()
+{
+    // Windows reports one block per word in reading order. A Hebrew row
+    // reads from the right, so its first word is the rightmost box.
+    const QString shalom = QStringLiteral("\u05E9\u05DC\u05D5\u05DD");
+    const QString olam = QStringLiteral("\u05E2\u05D5\u05DC\u05DD");
+    const QString price = QStringLiteral("\u05DE\u05D7\u05D9\u05E8");
+    const LiveTextSelection selection({
+        {shalom, {0.6, 0.1, 0.3, 0.2}},
+        {olam, {0.1, 0.1, 0.3, 0.2}},
+        {price, {0.6, 0.5, 0.3, 0.2}},
+        {QStringLiteral("42"), {0.1, 0.5, 0.2, 0.2}},
+        {QStringLiteral("Next"), {0.1, 0.8, 0.3, 0.1}},
+        {QStringLiteral("item"), {0.5, 0.8, 0.3, 0.1}},
+    });
+    QCOMPARE(selection.count(), 6);
+    QCOMPARE(selection.hit({0.75, 0.2}), 0);
+    QCOMPARE(selection.text(0, 1), shalom + QLatin1Char(' ') + olam);
+    // A number has no direction of its own; the row's Hebrew decides.
+    QCOMPARE(selection.text(2, 3), price + QStringLiteral(" 42"));
+    QCOMPARE(selection.text(0, selection.count() - 1),
+        shalom + QLatin1Char(' ') + olam + QLatin1Char('\n') + price +
+        QStringLiteral(" 42\nNext item"));
 }
 
 void TestLiveText::sessionAndOverlay()
