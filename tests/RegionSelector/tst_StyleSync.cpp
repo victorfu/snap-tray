@@ -114,6 +114,8 @@ private:
     static QRect showToolbarForTool(RegionSelector& selector, ToolId tool);
     static void mouse(RegionSelector& selector, QEvent::Type type, QPoint pos,
                       Qt::MouseButton button = Qt::LeftButton);
+    static void prepareLiveTextSelector(RegionSelector& selector, const QRect& area);
+    static LiveTextOverlay* startLiveText(RegionSelector& selector);
 
 private slots:
     void testHostToolbarKeys()
@@ -179,6 +181,8 @@ private slots:
     void testCopySamplesLatestPointBeforePaint();
     void testRecognitionUsesVisiblePixels();
     void testLiveTextSelection();
+    void testLiveTextReturnsToPreviousTool();
+    void testLiveTextOutsideClickKeepsSelection();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -2100,6 +2104,78 @@ void TestRegionSelectorStyleSync::testLiveTextSelection()
     QVERIFY(!overlay->isVisible());
     QVERIFY(selector.isVisible());
     QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+}
+
+void TestRegionSelectorStyleSync::prepareLiveTextSelector(RegionSelector& selector, const QRect& area)
+{
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    QPixmap image(screen->size() * screen->devicePixelRatio());
+    image.setDevicePixelRatio(screen->devicePixelRatio());
+    image.fill(Qt::white);
+    selector.initializeForScreen(screen, image);
+    selector.show();
+    selector.m_selectionManager->setFromDetectedWindow(area);
+    selector.m_ocrRunnerOverride = [](const QPixmap&, const auto& done) {
+        done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+    };
+    selector.m_toolbarViewModel->setOCRAvailable(true);
+}
+
+LiveTextOverlay* TestRegionSelectorStyleSync::startLiveText(RegionSelector& selector)
+{
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::LiveText));
+    // A dismissed overlay stays a hidden child until its deferred delete runs.
+    const auto overlays = selector.findChildren<LiveTextOverlay*>();
+    const auto visible = std::find_if(overlays.begin(), overlays.end(),
+        [](const LiveTextOverlay* overlay) { return overlay->isVisible(); });
+    return visible == overlays.end() ? nullptr : *visible;
+}
+
+void TestRegionSelectorStyleSync::testLiveTextReturnsToPreviousTool()
+{
+    RegionSelector selector;
+    prepareLiveTextSelector(selector, QRect(20, 30, 200, 100));
+    if (QTest::currentTestFailed()) return;
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Arrow));
+    QCOMPARE(selector.m_inputState.currentTool, ToolId::Arrow);
+    QPointer<LiveTextOverlay> overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    QCOMPARE(selector.m_inputState.currentTool, ToolId::Arrow);
+
+    // The highlight moved to Live Text, so clicking Arrow means "back to
+    // Arrow", not "toggle Arrow off".
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Arrow));
+    QVERIFY(!overlay || !overlay->isVisible());
+    QCOMPARE(selector.m_inputState.currentTool, ToolId::Arrow);
+    QCOMPARE(selector.m_toolManager->currentTool(), ToolId::Arrow);
+    QCOMPARE(selector.m_toolbarViewModel->activeTool(), int(ToolId::Arrow));
+
+    // A different tool still switches normally.
+    overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Pencil));
+    QVERIFY(!overlay || !overlay->isVisible());
+    QCOMPARE(selector.m_inputState.currentTool, ToolId::Pencil);
+}
+
+void TestRegionSelectorStyleSync::testLiveTextOutsideClickKeepsSelection()
+{
+    RegionSelector selector;
+    const QRect area(20, 30, 200, 100);
+    prepareLiveTextSelector(selector, area);
+    if (QTest::currentTestFailed()) return;
+    QPointer<LiveTextOverlay> overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    const QPoint outside = area.bottomRight() + QPoint(80, 60);
+    QVERIFY(selector.rect().contains(outside));
+
+    // The click only leaves text selection; it must not move an edge.
+    QTest::mouseClick(&selector, Qt::LeftButton, {}, outside);
+    QVERIFY(!overlay || !overlay->isVisible());
+    QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+    QVERIFY(selector.m_annotationLayer->isEmpty());
+    QVERIFY(selector.isVisible());
 }
 
 void TestRegionSelectorStyleSync::testRecognitionUsesVisiblePixels()

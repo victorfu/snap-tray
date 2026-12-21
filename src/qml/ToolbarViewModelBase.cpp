@@ -98,8 +98,11 @@ bool ToolbarViewModelBase::handleLiveTextButton(int buttonId)
             emit liveTextCopyRequested();
             return true;
         }
+        // Dismissal restores the tool that was active before. Clicking that
+        // tool only leaves text selection; passing the click on would toggle
+        // the tool off.
         emit liveTextDismissed();
-        return buttonId == static_cast<int>(ToolId::LiveText);
+        return buttonId == static_cast<int>(ToolId::LiveText) || buttonId == activeTool();
     }
     if (buttonId != static_cast<int>(ToolId::LiveText)) return false;
     if (ocrAvailable()) emit liveTextRequested();

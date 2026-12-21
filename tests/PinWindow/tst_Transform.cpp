@@ -12,6 +12,7 @@
 #include "detection/RecognitionSession.h"
 #include "detection/LiveTextOverlay.h"
 #include "qml/PinToolbarViewModel.h"
+#include "qml/QmlWindowedToolbar.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "PinWindowManager.h"
 #include "PlatformFeatures.h"
@@ -104,6 +105,35 @@ private slots:
         QCOMPARE(requests, 1);
         window.flipVertical();
         QVERIFY(!overlay->isVisible());
+    }
+
+    void testLiveTextReturnsToPreviousTool() {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        QVERIFY(!window.m_recognition);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [](const QPixmap&, const OCRCallback& done) {
+                done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+            }, {});
+        window.show();
+        window.showToolbar();
+        auto* toolbar = window.m_toolbar->viewModel();
+        toolbar->setOCRAvailable(true);
+        toolbar->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(window.m_annotationMode);
+        QCOMPARE(window.m_currentToolId, ToolId::Arrow);
+
+        toolbar->handleButtonClicked(int(ToolId::LiveText));
+        QPointer<LiveTextOverlay> overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+
+        // The highlight moved to Live Text, so clicking Arrow means "back to
+        // Arrow", not "leave annotation mode".
+        toolbar->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(!overlay || !overlay->isVisible());
+        QVERIFY(window.m_annotationMode);
+        QCOMPARE(window.m_currentToolId, ToolId::Arrow);
+        QCOMPARE(toolbar->activeTool(), int(ToolId::Arrow));
     }
 
     // #225: keyboard zoom and resets.

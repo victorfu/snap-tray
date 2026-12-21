@@ -84,10 +84,15 @@ bool LiveTextOverlay::eventFilter(QObject* watched, QEvent* event)
     auto* host = parentWidget();
     if (!host) return false;
     if (watched == host) {
-        if (event->type() == QEvent::Hide || event->type() == QEvent::Close ||
-            event->type() == QEvent::MouseButtonPress) {
+        if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
             dismiss();
             return false;
+        }
+        // A click outside the selection only leaves text selection. Passing
+        // it on would move a selection edge or start an annotation.
+        if (event->type() == QEvent::MouseButtonPress) {
+            dismiss();
+            return true;
         }
         if (m_followSize && event->type() == QEvent::Resize) setGeometry(host->rect());
     }
