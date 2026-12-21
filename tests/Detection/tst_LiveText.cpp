@@ -6,6 +6,8 @@
 #include "detection/RecognitionSession.h"
 #include "qml/PinToolbarViewModel.h"
 #include "qml/RegionToolbarViewModel.h"
+#include <QQuickItem>
+#include <QQuickView>
 
 namespace {
 class PaintProbe : public QObject
@@ -30,6 +32,42 @@ OCRResult sample()
         {QStringLiteral("單"), {0.1, 0.1, 0.2, 0.2}}
     }};
 }
+
+bool toastVisibleWithTitle(const QString& title)
+{
+    const auto windows = QGuiApplication::topLevelWindows();
+    return std::any_of(windows.begin(), windows.end(), [&](QWindow* window) {
+        auto* view = qobject_cast<QQuickView*>(window);
+        return view && view->isVisible() && view->rootObject() &&
+            view->rootObject()->property("title").toString() == title;
+    });
+}
+
+// A host, a toolbar and a session whose OCR requests the test answers.
+struct LiveTextFixture
+{
+    QWidget host;
+    PinToolbarViewModel toolbar;
+    QList<OCRCallback> requests;
+    RecognitionSession session{&host, [] { return RecognitionSession::Key{}; },
+        [] { return QPixmap(400, 200); },
+        [this](const QPixmap&, const OCRCallback& done) { requests.append(done); }, {}};
+
+    LiveTextFixture()
+    {
+        host.resize(400, 200);
+        host.show();
+        toolbar.setOCRAvailable(true);
+        toolbar.setActiveTool(int(ToolId::Arrow));
+        session.attach(&toolbar, [] { return true; });
+    }
+
+    LiveTextOverlay* start()
+    {
+        session.startLiveText();
+        return host.findChild<LiveTextOverlay*>();
+    }
+};
 }
 
 class TestLiveText : public QObject
@@ -42,6 +80,9 @@ private slots:
     void clearsPaintedHighlights();
     void disabledToolbar();
     void denseDrag();
+    void ocrFailureIsReported();
+    void noTextIsNotAFailure();
+    void copyWithoutSelectionHints();
 };
 
 void TestLiveText::nativeRangesAndOrder()
@@ -234,6 +275,56 @@ void TestLiveText::denseDrag()
             << samples[samples.size()/2] << samples[samples.size()*95/100] << samples.last()
             << "mean dirty pixels" << dirtyPixels / samples.size();
 #endif
+}
+
+void TestLiveText::ocrFailureIsReported()
+{
+    LiveTextFixture fixture;
+    QPointer<LiveTextOverlay> overlay = fixture.start();
+    QVERIFY(overlay && overlay->isVisible());
+    QCOMPARE(fixture.requests.size(), 1);
+    OCRResult timedOut;
+    timedOut.error = QStringLiteral("Recognition timed out");
+    // The engine's error text can quote recognized content, so it stays out
+    // of the log.
+    QTest::ignoreMessage(QtWarningMsg, "LiveTextOverlay: OCR engine failure");
+    fixture.requests.first()(timedOut);
+    QVERIFY(!overlay || !overlay->isVisible());
+    QCOMPARE(fixture.toolbar.activeTool(), int(ToolId::Arrow));
+    QTRY_VERIFY(toastVisibleWithTitle(
+        QCoreApplication::translate("RegionSelector", "Failed to process selected region")));
+}
+
+void TestLiveText::noTextIsNotAFailure()
+{
+    LiveTextFixture fixture;
+    QPointer<LiveTextOverlay> overlay = fixture.start();
+    QVERIFY(overlay && overlay->isVisible());
+    OCRResult empty;
+    empty.error = ocrNoTextDetectedError();
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("LiveTextOverlay")));
+    fixture.requests.first()(empty);
+    QVERIFY(!overlay || !overlay->isVisible());
+    QTRY_VERIFY(toastVisibleWithTitle(QStringLiteral("No selectable text found")));
+}
+
+void TestLiveText::copyWithoutSelectionHints()
+{
+    LiveTextFixture fixture;
+    QPointer<LiveTextOverlay> overlay = fixture.start();
+    QVERIFY(overlay && overlay->isVisible());
+    fixture.requests.first()(sample());
+    QVERIFY(overlay->selectedText().isEmpty());
+    const QString hint = QStringLiteral("Select text to copy");
+    QVERIFY(!toastVisibleWithTitle(hint));
+    const bool ownsClipboard = QGuiApplication::platformName() == QStringLiteral("offscreen");
+    if (ownsClipboard) QApplication::clipboard()->setText(QStringLiteral("before"));
+
+    // Nothing selected: Copy keeps the capture and the clipboard, and says why.
+    fixture.toolbar.handleButtonClicked(int(ToolId::Copy));
+    QTRY_VERIFY(toastVisibleWithTitle(hint));
+    QVERIFY(overlay && overlay->isVisible());
+    if (ownsClipboard) QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("before"));
 }
 
 QTEST_MAIN(TestLiveText)

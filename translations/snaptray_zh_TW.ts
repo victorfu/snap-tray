@@ -8336,6 +8336,10 @@ It may be in use by another application.</source>
         <source>No selectable text found</source>
         <translation>找不到可選取的文字</translation>
     </message>
+    <message>
+        <source>Select text to copy</source>
+        <translation>請先選取要複製的文字</translation>
+    </message>
 </context>
 <context>
     <name>ToolRegistry</name>

@@ -45,8 +45,16 @@ void LiveTextOverlay::start(RecognitionSession* session)
         if (result.success) self->m_selection = LiveTextSelection(result.blocks);
         if (!self->m_selection.count()) {
             self->dismiss();
-            SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Info,
-                tr("No selectable text found"));
+            using Toast = SnapTray::QmlToast;
+            // An engine failure (a timeout, a missing language pack) must not
+            // read as "this image has no text". Its error text can quote
+            // recognized content, so it stays out of the log.
+            const bool noText = result.success || result.error.isEmpty() ||
+                result.error == ocrNoTextDetectedError();
+            if (!noText) qWarning() << "LiveTextOverlay: OCR engine failure";
+            Toast::screenToast().showToast(noText ? Toast::Level::Info : Toast::Level::Error,
+                noText ? tr("No selectable text found")
+                       : QCoreApplication::translate("RegionSelector", "Failed to process selected region"));
             return;
         }
         CursorManager::instance().pushCursorForWidget(self, CursorContext::Tool, Qt::IBeamCursor);
@@ -76,7 +84,14 @@ QString LiveTextOverlay::selectedText() const
 void LiveTextOverlay::copy()
 {
     const auto text = selectedText();
-    if (!text.isEmpty()) QApplication::clipboard()->setText(text);
+    if (!text.isEmpty()) {
+        QApplication::clipboard()->setText(text);
+        return;
+    }
+    // Copy is held for text while this tool is active. Say so instead of
+    // silently leaving the clipboard as it was.
+    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Info,
+        tr("Select text to copy"));
 }
 
 bool LiveTextOverlay::eventFilter(QObject* watched, QEvent* event)
