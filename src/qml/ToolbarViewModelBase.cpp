@@ -113,7 +113,7 @@ ToolbarViewModelBase::ToolButtonOptions ToolbarViewModelBase::defaultToolButtonO
 {
     ToolButtonOptions options;
     options.isDrawing = ToolTraits::isAnnotationTool(toolId);
-    options.isOCR = (toolId == ToolId::OCR || toolId == ToolId::LiveText);
+    options.isOCR = ToolTraits::requiresOCR(toolId);
     options.isUndo = (toolId == ToolId::Undo);
     options.isRedo = (toolId == ToolId::Redo);
     options.isExportAction = isExportActionTool(toolId);

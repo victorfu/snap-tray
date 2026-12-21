@@ -13,6 +13,10 @@
 
 namespace {
 constexpr int kLiveText = static_cast<int>(ToolId::LiveText);
+// Selected words are tinted so the text stays readable; the hover underline
+// is stronger so a single word under the pointer stands out.
+constexpr int kSelectionAlpha = 100;
+constexpr int kHoverUnderlineAlpha = 200;
 }
 
 LiveTextOverlay::LiveTextOverlay(QWidget* host, ToolbarViewModelBase* toolbar, QRect area)
@@ -194,10 +198,10 @@ void LiveTextOverlay::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
     QColor accent = palette().highlight().color();
-    accent.setAlpha(100);
+    accent.setAlpha(kSelectionAlpha);
     for (const auto& rect : m_highlight) painter.fillRect(rect, accent);
     if (m_hover >= 0) {
-        accent.setAlpha(200);
+        accent.setAlpha(kHoverUnderlineAlpha);
         const auto word = m_selection.region(m_hover, m_hover, size()).boundingRect();
         painter.setPen(accent);
         painter.drawLine(word.bottomLeft(), word.bottomRight());

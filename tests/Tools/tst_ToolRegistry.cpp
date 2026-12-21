@@ -2,6 +2,7 @@
 #include "tools/ToolRegistry.h"
 #include "tools/ToolId.h"
 #include "tools/ToolDefinition.h"
+#include "tools/ToolTraits.h"
 
 /**
  * @brief Tests for ToolRegistry singleton class
@@ -40,6 +41,7 @@ private slots:
     void testGetToolsForToolbar_ScreenCanvas();
     void testGetToolsForToolbar_PinWindow();
     void testGetToolsForToolbar_HidesOcrWhenUnsupported();
+    void testRequiresOCR_OnlyTextRecognitionTools();
 
     // Icon and tooltip tests
     void testGetIconKey_AllToolsHaveIcons();
@@ -300,6 +302,18 @@ void TestToolRegistry::testGetToolsForToolbar_PinWindow()
     QVERIFY(cropIndex >= 0);
     QVERIFY2(beautifyIndex < cropIndex, "Beautify should appear to the left of Crop in PinWindow toolbar");
     QCOMPARE(registry().getIconKey(ToolId::Beautify), QString("beautify"));
+}
+
+void TestToolRegistry::testRequiresOCR_OnlyTextRecognitionTools()
+{
+    // One capability gates every tool that needs text recognition, so a new
+    // one is hidden wherever OCR is unavailable without further edits.
+    for (int i = 0; i < static_cast<int>(ToolId::Count); ++i) {
+        const auto id = static_cast<ToolId>(i);
+        const bool expected = id == ToolId::OCR || id == ToolId::LiveText;
+        QCOMPARE(registry().requiresOCR(id), expected);
+        QCOMPARE(ToolTraits::requiresOCR(id), expected);
+    }
 }
 
 void TestToolRegistry::testGetToolsForToolbar_HidesOcrWhenUnsupported()

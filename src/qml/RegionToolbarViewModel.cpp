@@ -31,7 +31,7 @@ void RegionToolbarViewModel::buildButtonList()
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector);
 
     for (ToolId toolId : tools) {
-        if ((toolId == ToolId::OCR || toolId == ToolId::LiveText) && !ocrAvailable()) {
+        if (ToolTraits::requiresOCR(toolId) && !ocrAvailable()) {
             continue;
         }
         if (toolId == ToolId::SendToDevice && !SnapTray::DeviceSyncSettingsManager::instance().isEnabled()) {
