@@ -40,55 +40,61 @@ int strongDirection(const QString& text)
     }
     return 0;
 }
-
-// A row reads right to left when its right-to-left words outnumber its
-// left-to-right ones. Words without a direction of their own follow the row.
-template <typename It>
-bool readsRightToLeft(It first, It last)
-{
-    int balance = 0;
-    for (auto it = first; it != last; ++it) balance += strongDirection(it->text);
-    return balance < 0;
-}
 }
 
 LiveTextSelection::LiveTextSelection(const QVector<OCRTextBlock>& blocks)
+    : m_blocks(blocks)
 {
-    for (const auto& block : blocks) {
+    // Keep native indices through row grouping. Even a small baseline
+    // difference can change the order of words during the vertical sort.
+    QVector<int> order;
+    order.reserve(blocks.size());
+    for (int i = 0; i < blocks.size(); ++i) {
+        const auto& block = blocks[i];
         if (block.boundingRect.intersects(kImage) && !block.text.trimmed().isEmpty())
-            m_blocks.append(block);
+            order.append(i);
     }
-    std::stable_sort(m_blocks.begin(), m_blocks.end(), [](const auto& a, const auto& b) {
-        return a.boundingRect.center().y() < b.boundingRect.center().y();
+    std::stable_sort(order.begin(), order.end(), [&](int a, int b) {
+        return blocks[a].boundingRect.center().y() < blocks[b].boundingRect.center().y();
     });
-    for (int first = 0; first < m_blocks.size();) {
-        const QRectF reference = m_blocks[first].boundingRect;
+    for (int first = 0; first < order.size();) {
+        const QRectF reference = blocks[order[first]].boundingRect;
         int end = first + 1;
-        while (end < m_blocks.size()) {
-            const auto& next = m_blocks[end].boundingRect;
+        while (end < order.size()) {
+            const auto& next = blocks[order[end]].boundingRect;
             // A block joins the row of its first block when they overlap
             // vertically by at least half the shorter block's height.
             const auto overlap = qMin(reference.bottom(), next.bottom()) - qMax(reference.top(), next.top());
             if (overlap < qMin(reference.height(), next.height()) / 2) break;
             ++end;
         }
-        // Order the row in reading order: an engine that reports one block
-        // per word (Windows) gives no line text to keep that order from.
-        const auto rowBegin = m_blocks.begin() + first;
-        const auto rowEnd = m_blocks.begin() + end;
-        if (readsRightToLeft(rowBegin, rowEnd)) {
-            std::stable_sort(rowBegin, rowEnd, [](const auto& a, const auto& b) {
-                return a.boundingRect.right() > b.boundingRect.right();
+        bool hasRTL = false;
+        bool hasLTR = false;
+        for (int j = first; j < end; ++j) {
+            const int direction = strongDirection(blocks[order[j]].text);
+            hasRTL |= direction < 0;
+            hasLTR |= direction > 0;
+        }
+        const auto rowBegin = order.begin() + first;
+        const auto rowEnd = order.begin() + end;
+        if (hasRTL && hasLTR) {
+            // A single visual sort would reverse embedded runs. Keep the
+            // logical order supplied by OCR (e.g. Windows line.Words()).
+            std::sort(rowBegin, rowEnd);
+        } else if (hasRTL) {
+            std::stable_sort(rowBegin, rowEnd, [&](int a, int b) {
+                return blocks[a].boundingRect.right() > blocks[b].boundingRect.right();
             });
         } else {
-            std::stable_sort(rowBegin, rowEnd, [](const auto& a, const auto& b) {
-                return a.boundingRect.left() < b.boundingRect.left();
+            std::stable_sort(rowBegin, rowEnd, [&](int a, int b) {
+                return blocks[a].boundingRect.left() < blocks[b].boundingRect.left();
             });
         }
         const int offset = m_words.size();
         QRectF bounds;
-        for (int i = first; i < end; ++i) {
-            const auto& block = m_blocks[i];
+        for (int j = first; j < end; ++j) {
+            const int i = order[j];
+            const auto& block = blocks[i];
             if (hasCompleteRanges(block)) {
                 for (const auto& r : block.textRanges) {
                     m_words.append({r.boundingRect.intersected(kImage), i, r.start, r.length});

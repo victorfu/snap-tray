@@ -1,4 +1,5 @@
 #include "detection/LiveTextOverlay.h"
+#include "annotations/AnnotationZOrderCommands.h"
 #include "cursor/CursorManager.h"
 #include "detection/RecognitionSession.h"
 #include "qml/ToolbarViewModelBase.h"
@@ -87,15 +88,18 @@ QString LiveTextOverlay::selectedText() const
 
 void LiveTextOverlay::copy()
 {
+    using Toast = SnapTray::QmlToast;
     const auto text = selectedText();
     if (!text.isEmpty()) {
         QApplication::clipboard()->setText(text);
+        // Same confirmation as the other copy paths.
+        Toast::screenToast().showToast(Toast::Level::Success,
+            QCoreApplication::translate("RegionSelector", "Copied %1 characters").arg(text.length()));
         return;
     }
     // Copy is held for text while this tool is active. Say so instead of
     // silently leaving the clipboard as it was.
-    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Info,
-        tr("Select text to copy"));
+    Toast::screenToast().showToast(Toast::Level::Info, tr("Select text to copy"));
 }
 
 bool LiveTextOverlay::eventFilter(QObject* watched, QEvent* event)
@@ -121,12 +125,19 @@ bool LiveTextOverlay::eventFilter(QObject* watched, QEvent* event)
     const bool escape = key->key() == Qt::Key_Escape;
     const bool copyText = key->matches(QKeySequence::Copy);
     const bool selectAll = key->matches(QKeySequence::SelectAll);
-    if (!escape && !copyText && !selectAll) return false;
+    // The host retains its annotation selection while Live Text has focus.
+    // Swallow edits on both ShortcutOverride and KeyPress, but allow pin zoom.
+    const bool editsHost = key->key() == Qt::Key_Delete || key->key() == Qt::Key_Backspace ||
+        key->key() == Qt::Key_Left || key->key() == Qt::Key_Right ||
+        key->key() == Qt::Key_Up || key->key() == Qt::Key_Down ||
+        key->matches(QKeySequence::Undo) || key->matches(QKeySequence::Redo) ||
+        AnnotationZOrderCommands::moveForKeyEvent(key).has_value();
+    if (!escape && !copyText && !selectAll && !editsHost) return false;
     key->accept();
     if (event->type() == QEvent::KeyPress && !key->isAutoRepeat()) {
         if (escape) dismiss();
         else if (copyText) copy();
-        else if (m_selection.count()) select(0, m_selection.count() - 1);
+        else if (selectAll && m_selection.count()) select(0, m_selection.count() - 1);
     }
     return true;
 }
