@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <memory>
 
+#include <QBackingStore>
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QSettings>
@@ -173,11 +174,13 @@ private slots:
     void testSmartFocusIgnoresColorShortcuts();
     void testSmartFocusSelectionLifecycle();
     void testSmartFocusKeepsWindowWhileMoving();
+    void testPresetRegionSurvivesReadyDetector();
+    void testInitialHitWhileChildrenArePending();
 #ifdef Q_OS_WIN
     void testCycleCaptureTargetBeforeSelection();
     void testElementMoveSchedulesOneProbe();
     void testPendingDetectorDoesNotBlockDrag();
-    void testInitialHitWhileChildrenArePending();
+    void testCompletedDragMatchesFullRepaint();
     void profileRegionDrag();
     void testVirtualScreenSwitchDuringDetection();
 #endif
@@ -2455,30 +2458,93 @@ void TestRegionSelectorStyleSync::profileRegionDrag()
         qInfo().noquote() << QStringLiteral("CapturePerf Drag.paintInterval elapsedMs=%1").arg(ns / 1e6, 0, 'f', 3);
 }
 
-void TestRegionSelectorStyleSync::testInitialHitWhileChildrenArePending()
+#endif
+
+void TestRegionSelectorStyleSync::testPresetRegionSurvivesReadyDetector()
 {
-    WindowDetector detector;
-    RegionSelector selector;
-    auto* screen = QGuiApplication::primaryScreen();
+    auto* screen = QGuiApplication::screenAt(QCursor::pos());
     QVERIFY(screen);
+    WindowDetector detector;
     detector.setScreen(screen);
-    detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+    RegionSelector selector;
     selector.setWindowDetector(&detector);
-    selector.m_targetMode = RegionSelector::TargetMode::Element;
     QPixmap background(screen->size());
     background.fill(Qt::darkBlue);
-    selector.initializeForScreen(screen, background);
-    detector.refreshWindowListAsync(WindowDetector::QueryMode::IncludeChildControls);
-    QVERIFY(detector.isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
-    QVERIFY(!detector.isRefreshComplete());
+    selector.initializeWithRegion(screen, kSelectionRect.translated(screen->geometry().topLeft()), background);
+
+    DetectedElement window{};
+    window.bounds = screen->geometry();
+    detector.m_cacheScreen = screen;
+    detector.m_cacheReady = true;
+    detector.m_windowCache = {window};
+    QVERIFY(detector.detectWindowAt(QCursor::pos(), WindowDetector::QueryMode::TopLevelOnly));
     selector.show();
     QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(selector));
-    // The initial cached lookup schedules element refinement without
-    // waiting for the worker to publish its child snapshot.
-    QVERIFY(selector.m_elementTimer->isActive());
+    QCOMPARE(selector.m_selectionManager->selectionRect(), kSelectionRect);
+    QVERIFY(!selector.m_inputState.hasDetectedWindow);
     selector.close();
 }
 
+void TestRegionSelectorStyleSync::testInitialHitWhileChildrenArePending()
+{
+    auto* screen = QGuiApplication::screenAt(QCursor::pos());
+    QVERIFY(screen);
+    WindowDetector detector;
+    detector.setScreen(screen);
+    RegionSelector selector;
+    selector.setWindowDetector(&detector);
+#ifdef Q_OS_WIN
+    selector.m_targetMode = RegionSelector::TargetMode::Element;
+#endif
+    QPixmap background(screen->size());
+    background.fill(Qt::darkBlue);
+    selector.initializeForScreen(screen, background);
+
+    // Publish both snapshots synchronously so no native worker or live window
+    // can change the hit between showEvent and the ready notification.
+    DetectedElement window{};
+    window.bounds = screen->geometry();
+    detector.m_cacheScreen = screen;
+    detector.m_cacheReady = true;
+    detector.m_windowCache = {window};
+#ifndef Q_OS_LINUX
+    detector.m_refreshComplete = false;
+    QVERIFY(!detector.isRefreshComplete());
+#endif
+    selector.show();
+    QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(selector));
+    QVERIFY(selector.m_inputState.hasDetectedWindow);
+    QCOMPARE(selector.m_inputState.highlightedWindowRect, selector.rect());
+
+    DetectedElement refined{};
+    refined.bounds = QRect(QCursor::pos() - QPoint(40, 30), QSize(80, 60));
+#ifdef Q_OS_WIN
+    refined.windowLayer = 1;
+    detector.m_windowCache.push_back(refined);
+    QVERIFY(selector.m_elementTimer->isActive());
+    selector.m_elementTimer->stop();
+#else
+    // macOS resolves child hits through native accessibility. Change the
+    // cached window bounds to observe the second lookup without native IPC.
+    detector.m_windowCache = {refined};
+#endif
+    detector.m_cacheQueryMode = WindowDetector::QueryMode::IncludeChildControls;
+    detector.m_refreshComplete = true;
+#ifdef Q_OS_LINUX
+    // X11 refreshes synchronously. Run the refinement queued by commitInitialReveal.
+    QCoreApplication::sendPostedEvents(&selector, QEvent::MetaCall);
+#else
+    emit detector.windowListReady();
+#endif
+    QCOMPARE(selector.m_inputState.highlightedWindowRect,
+             selector.globalToLocal(refined.bounds).intersected(selector.rect()));
+#ifdef Q_OS_WIN
+    QVERIFY(selector.m_elementTimer->isActive());
+#endif
+    selector.close();
+}
+
+#ifdef Q_OS_WIN
 void TestRegionSelectorStyleSync::testPendingDetectorDoesNotBlockDrag()
 {
     WindowDetector detector;
@@ -2503,6 +2569,48 @@ void TestRegionSelectorStyleSync::testPendingDetectorDoesNotBlockDrag()
     selector.handleInitialRevealDetectorReady();
     QCOMPARE(selector.m_selectionManager->selectionRect(), drag);
     QVERIFY(!selector.m_inputState.hasDetectedWindow);
+
+    selector.close();
+}
+
+void TestRegionSelectorStyleSync::testCompletedDragMatchesFullRepaint()
+{
+    auto* screen = QGuiApplication::screenAt(QCursor::pos());
+    QVERIFY(screen);
+    RegionSelector selector;
+    QPixmap background(screen->size());
+    background.fill(Qt::darkBlue);
+    selector.initializeForScreen(screen, background);
+    selector.m_cursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle::None;
+    selector.show();
+    auto* chrome = selector.m_captureChromeWindow.get();
+    QVERIFY(chrome && chrome->isVisible());
+    QVERIFY(QTest::qWaitForWindowExposed(chrome));
+
+    // Read during paint, before the backing store is flushed. Keep the first
+    // frame after release so a later repaint cannot mask stale drag pixels.
+    QImage frame;
+    QObject observer;
+    connect(chrome, &CaptureChromeWindow::framePainted, &observer, [&] {
+        if (frame.isNull()) {
+            if (auto* image = dynamic_cast<QImage*>(chrome->backingStore()->paintDevice()))
+                frame = image->copy();
+        }
+    });
+    const QPoint end(260, 180);
+    RegionSelectorTestAccess::dispatchWidgetMousePress(selector, QPoint(50, 50));
+    RegionSelectorTestAccess::dispatchWidgetMouseMove(selector, end, Qt::LeftButton);
+    QVERIFY(selector.m_selectionManager->isSelecting());
+    chrome->repaint();
+    QVERIFY(!frame.isNull());
+    frame = {};
+    RegionSelectorTestAccess::dispatchWidgetMouseRelease(selector, end);
+    QVERIFY(selector.m_selectionManager->isComplete());
+    QTRY_VERIFY(!frame.isNull());
+    const auto completed = frame;
+    frame = {};
+    chrome->repaint();
+    QCOMPARE(frame, completed);
     selector.close();
 }
 

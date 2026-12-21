@@ -291,7 +291,7 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
         shortcutHintsChanged || broadRenderStateChanged;
 
     // During an uninterrupted initial drag the shared interior is transparent
-    // in both frames. Reuse the host's border, dimming delta and label plan.
+    // in both frames. Run the host's planner with the chrome window's geometry.
     // Keep full compositing for transitions, annotations and large radii.
     const bool boundedDrag = !forceFullRepaint &&
         previousHasActiveSelection && m_hasActiveSelection && m_selectionManager->isSelecting() &&

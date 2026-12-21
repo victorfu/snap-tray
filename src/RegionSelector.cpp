@@ -4573,8 +4573,9 @@ void RegionSelector::mouseMoveEvent(QMouseEvent* event)
 #endif
     m_inputHandler->handleMouseMove(event);
 #ifdef Q_OS_WIN
-    // The synchronous detection signal already reschedules the probe on
-    // larger moves. Only handle moves below its distance threshold here.
+    // windowDetectionRequested calls updateWindowDetection synchronously,
+    // advancing the generation. If it didn't run (e.g. below the distance
+    // threshold), even a one-pixel move across an edge must supersede the hit.
     if (m_targetMode == TargetMode::Element && generationBeforeMove == m_elementGeneration &&
         !m_selectionManager->hasActiveSelection() &&
         event->buttons() == Qt::NoButton) {

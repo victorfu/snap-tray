@@ -9,8 +9,9 @@ class QRegion;
 
 namespace snaptray::region {
 
-// Copied into the selector and its detached background. Late paints keep
-// their own capture's time origin even after cancellation and recapture.
+// mark() is a no-op unless SNAPTRAY_CAPTURE_PERF was enabled at start.
+// Each selector keeps its capture's time origin through late paints. On
+// Windows the detached background resets its copy after its first paint.
 class CaptureTimeline
 {
 public:

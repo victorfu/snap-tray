@@ -222,6 +222,7 @@ private:
 #endif
 
     friend class tst_WindowDetectorQueryMode;
+    friend class TestRegionSelectorStyleSync;
 };
 
 #endif // WINDOWDETECTOR_H

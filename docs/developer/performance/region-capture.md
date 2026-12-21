@@ -16,8 +16,9 @@ Missing stages have no row. A toolbar ID and stage pair counts once. Scopes can
 nest, so do not sum them.
 
 For direct region, Quick Pin and Quick OCR captures, `Capture.*` milestones
-share a monotonic clock and a process-local `capture` number. Zero is the
-accepted CaptureManager request, after hotkey routing. Timings include
+share a monotonic clock and a process-local `capture` number starting at 1.
+Time zero (`elapsedMs=0`) is when CaptureManager accepts the request after
+hotkey routing. Timings include
 logging overhead. The parser joins only matching IDs and uses the first
 occurrence of each stage. Cancelled runs with incomplete data do not
 contribute to `Capture.showAndPaint`.
@@ -57,8 +58,9 @@ not guarantee presentation.
 
 ## Reproducing the Release checks for #500
 
-Build `App_DelayedCapture`, `RegionSelector_MagnifierPanel` and
-`RegionSelector_StyleSync` in Release. Use the matching Qt bin directory on
+Build `App_DelayedCapture`, `RegionSelector_MagnifierPanel`,
+`RegionSelector_StyleSync`, `RegionSelector_RegionPainterChrome` and
+`Detection_WindowDetectorQueryMode` in Release. Use the matching Qt bin directory on
 PATH. The startup fixture substitutes a solid pixmap for the real desktop grab
 and leaves the native detector enabled. Offscreen Qt has no native window
 handles, so capture exclusion warnings are expected. Use a fresh process per
@@ -80,6 +82,10 @@ foreach ($width in 1920,3840) {
     $log = "release/start-$width.txt"
     release/tests/App_DelayedCapture.exe -platform "offscreen:configfile=$file" @cases -maxwarnings 10000 -o "$log,txt" | Out-Null
     if ($LASTEXITCODE) { throw "Check $log" }
+    # The fixture times the entire call separately without a capture ID.
+    $calls = Get-Content $log | Select-String 'CapturePerf Synthetic\.startReturned ' | ForEach-Object { $_.Line }
+    $calls[0]
+    $calls | Select-Object -Skip 1 | node scripts/capture-perf.mjs
     Get-Content $log | Select-String 'CapturePerf Capture\..*capture=1$'
     Get-Content $log | Where-Object { $_ -match ' capture=\d+$' -and $_ -notmatch ' capture=1$' } | node scripts/capture-perf.mjs
 }
@@ -110,8 +116,9 @@ physical refresh rate. The counts measure software paints, not display drops.
 | 4K 150%, secondary 1080p 125% | 4 / 0 | 17.20 / 2.48 | 28.58 / 4.68 | 43.56 / 8.08 | 28.88 / 17.99 |
 
 The detached window used to clear the whole display during selection.
-Reusing the host's drag region confines painting to the changed dimming,
-handles, borders and dimension labels. Keep conservative clears for other
+The detached window now runs the same planner as the host with its own
+geometry. It repaints only the changed dimming, handles, borders and
+dimension labels. Keep conservative clears for other
 scene changes, large corner radii and annotation work. A separate trial
 changing just the dimming blend mode left 4K p95 above 23 ms and was dropped.
 Both mixed-DPI paths stay on the primary display. Crossing a physical
@@ -120,14 +127,17 @@ boundary and verifying sustained 60 Hz presentation still require a desktop trac
 For a Windows ghosting check, run `RegionSelector_RegionPainterChrome.exe
 -platform windows testCoalescedDragLeavesNoStalePixels` in fresh processes
 with `QT_SCALE_FACTOR` set to 1, 1.25, 1.5 and 2. The test queues bursts
-of eight updates before flushing the actual detached window. It compares
+of eight updates for both free and ratio-locked selections before flushing
+the actual detached window. It compares
 the backing store at each stop against a forced full repaint, including
 shrinking, reversing direction, reaching an edge and clearing the selection.
 It also requires a partial paint during each drag burst so a full repaint
 cannot silently mask a regression.
 
-Use the screen files above, or supply two screens named `panelA` and
-`panelB`, with the secondary x origin equal to the primary pixel width.
+On Windows, run `ctest --test-dir release -C Release -R '^RegionSelector_VirtualScreenSwitch$'`
+to use `tests/RegionSelector/two-screens.json`. For a custom configuration,
+supply two screens named `panelA` and `panelB`, with the secondary x origin
+equal to the primary pixel width.
 Use logical DPI 120 and 144 respectively for 125% and 150%, with base DPI 96.
 The separate `testVirtualScreenSwitchDuringDetection` case passed in both
 orders. It switches screens three times with enumeration in flight and
@@ -186,7 +196,10 @@ outside these measurements.
 
 Windows 11, MSVC x64, Qt 6.12.0 Release, offscreen. The baseline was
 `b788017e` with the same fixture. Each row times one first sample after
-cache invalidation and 5,000 moves on the same two-color image. The path
+cache invalidation and 5,000 moves on the same two-color image. In the
+updated build, invalidation retains the output pixmap. Only the first row
+includes its initial allocation, so the “First” values across rows measure
+different startup costs. The path
 advances by 37 × 17 logical pixels, wrapping at each edge. The fixture
 checks each sampled color outside the timer. Values are **microseconds**.
 

@@ -10,6 +10,7 @@
 
 #include <memory>
 
+#include "LoadingSpinnerRenderer.h"
 #include "region/RegionPainter.h"
 #include "region/CaptureChromeWindow.h"
 #include "region/SelectionDimensionLabel.h"
@@ -172,9 +173,9 @@ private slots:
     void testDetectedWindowChromeMatchesSelectionChrome();
     void testPartialHoverRepaintMatchesFullChrome();
     void testPartialDragMatchesFullChrome();
-#ifdef Q_OS_WIN
+    void testCoalescedDragLeavesNoStalePixels_data();
     void testCoalescedDragLeavesNoStalePixels();
-#endif
+    void testDragFallbacks();
     void testSelectionDimensionLabelUsesPlatformUnits();
     void testWindowHighlightVisualRectIncludesHandlesAndPanel();
     void testCompactSelectionDimensionLabelStaysOutsideSelection();
@@ -475,9 +476,20 @@ void tst_RegionPainterChrome::testPartialDragMatchesFullChrome()
     }
 }
 
-#ifdef Q_OS_WIN
+void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels_data()
+{
+    QTest::addColumn<qreal>("ratio");
+    QTest::newRow("free") << qreal(0);
+    QTest::newRow("locked") << qreal(16.0 / 9.0);
+}
+
 void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
 {
+#ifndef Q_OS_WIN
+    if (QGuiApplication::platformName() != QStringLiteral("offscreen"))
+        QSKIP("Requires Windows or the offscreen raster backing store");
+#endif
+    QFETCH(qreal, ratio);
     // Observe the real paint before Qt flushes it. QWidget::grab would
     // force a fresh paint and hide any pixels left by an earlier frame.
     struct Chrome : CaptureChromeWindow {
@@ -496,6 +508,7 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     host.show();
     SelectionStateManager selection;
     selection.setBounds(host.rect());
+    selection.setAspectRatio(ratio);
     Chrome chrome;
     chrome.setSelectionManager(&selection);
     const auto sync = [&] {
@@ -511,14 +524,11 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     const auto flush = [&] {
         chrome.dirty = {};
         QCoreApplication::sendPostedEvents(nullptr, QEvent::UpdateRequest);
-        QVERIFY(!chrome.dirty.isEmpty());
+        return !chrome.dirty.isEmpty();
     };
-    const auto compareWithFullPaint = [&] {
-        const auto stopped = chrome.frame;
+    const auto fullRepaint = [&] {
         chrome.update();
-        flush();
-        QCOMPARE(chrome.dirty, QRegion(chrome.rect()));
-        QCOMPARE(stopped, chrome.frame);
+        return flush() && chrome.dirty == QRegion(chrome.rect());
     };
     for (const QPoint end : {QPoint(511, 381), QPoint(639, 479), QPoint(415, 202),
                              QPoint(221, 166), QPoint(0, 0), QPoint(590, 5)}) {
@@ -528,16 +538,77 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
             sync();
         }
         start = end;
-        flush();
+        QVERIFY(flush());
         QVERIFY(chrome.dirty != QRegion(chrome.rect()));
-        compareWithFullPaint();
+        const auto stopped = chrome.frame;
+        QVERIFY(fullRepaint());
+        QCOMPARE(stopped, chrome.frame);
     }
     selection.clearSelection();
     sync();
-    flush();
-    compareWithFullPaint();
+    QVERIFY(flush());
+    const auto cleared = chrome.frame;
+    QVERIFY(fullRepaint());
+    QCOMPARE(cleared, chrome.frame);
 }
-#endif
+
+void tst_RegionPainterChrome::testDragFallbacks()
+{
+    using Reason = snaptray::region::CaptureChromeDirtyReason;
+    struct Chrome : CaptureChromeWindow {
+        QRegion dirty;
+        void paintEvent(QPaintEvent* event) override
+        {
+            CaptureChromeWindow::paintEvent(event);
+            dirty = event->region();
+        }
+    };
+    QWidget host;
+    host.resize(640, 480);
+    host.show();
+    SelectionStateManager selection;
+    selection.setBounds(host.rect());
+    AnnotationLayer layer;
+    LoadingSpinnerRenderer spinner;
+    Chrome chrome;
+    chrome.setSelectionManager(&selection);
+    chrome.setAnnotationLayer(&layer);
+    selection.startSelection(QPoint(80, 80));
+    QPoint end(480, 360);
+    const auto sync = [&](int radius, bool busy) {
+        selection.updateSelection(end);
+        chrome.syncToHost(&host, selection.selectionRect(), true, {}, host.devicePixelRatioF(),
+                          radius, static_cast<int>(ToolId::Selection), false, &spinner,
+                          busy, selection.selectionRect().center(), true);
+    };
+    sync(0, false);
+    QTRY_VERIFY(!chrome.dirty.isEmpty());
+
+    // Only the conservative path repaints the unchanged selection interior.
+    const auto repaintsInterior = [&](int radius = 0, bool busy = false) {
+        chrome.dirty = {};
+        end += QPoint(1, 1);
+        sync(radius, busy);
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::UpdateRequest);
+        return chrome.dirty.contains(selection.selectionRect().center());
+    };
+    QVERIFY(!repaintsInterior());
+    for (const auto reason : {Reason::Scene, Reason::PencilPreview, Reason::BusySpinner}) {
+        chrome.markDirtyRegion(QRect(10, 10, 20, 20), reason);
+        QVERIFY(repaintsInterior());
+    }
+    constexpr int largeRadius = SelectionDirtyRegionPlanner::kSelectionHandleMargin + 1;
+    QVERIFY(repaintsInterior(largeRadius));
+    QVERIFY(repaintsInterior(largeRadius)); // Same radius in both frames.
+    QVERIFY(repaintsInterior());
+    QVERIFY(repaintsInterior(0, true));
+    QVERIFY(repaintsInterior(0, true));
+    QVERIFY(repaintsInterior());
+    QVERIFY(!repaintsInterior());
+    layer.addItem(std::make_unique<ShapeAnnotation>(QRect(110, 110, 30, 30),
+                                                   ShapeType::Rectangle, Qt::red, 3, true));
+    QVERIFY(repaintsInterior());
+}
 
 void tst_RegionPainterChrome::testSelectionDimensionLabelUsesPlatformUnits()
 {
