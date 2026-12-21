@@ -127,6 +127,7 @@ signals:
     void autoCopyToClipboardChanged();
     void receivedFolderChanged();
     void devicesChanged();
+    void latestFromOwnDeviceChanged();
     void pairingStateChanged();
     void pairingMessageChanged();
     void receiveModeChanged();

@@ -230,6 +230,7 @@ private slots:
 
     void trayMenu_groupsPinActions();
     void deviceSyncMenu_opensSettingsWhenOff();
+    void deviceSyncMenu_preservesActionsWhenOpened();
     void updateTrayMenuHotkeyText_updatesPasteAction();
     void updateTrayMenuHotkeyText_updatesFullScreenCaptureAction();
     void fullScreenCapture_usesTranslatedHotkeyAndTrayLabels();
@@ -351,10 +352,33 @@ void tst_MainApplicationTrayMenu::deviceSyncMenu_opensSettingsWhenOff()
     QMenu menu;
     application.m_deviceSyncMenu = &menu;
     application.populateDeviceSyncMenu();
-    QCOMPARE(menu.actions().size(), 1);
-    QCOMPARE(menu.actions().first()->text(), QStringLiteral("裝置同步設定…"));
-    QVERIFY(menu.actions().first()->isEnabled());
+    QList<QAction*> visible;
+    for (auto* action : menu.actions()) {
+        if (action->isVisible()) {
+            visible.append(action);
+        }
+    }
+    QCOMPARE(visible.size(), 1);
+    QCOMPARE(visible.first()->text(), QStringLiteral("裝置同步設定…"));
+    QVERIFY(visible.first()->isEnabled());
     QCoreApplication::removeTranslator(&translator);
+}
+
+void tst_MainApplicationTrayMenu::deviceSyncMenu_preservesActionsWhenOpened()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+
+    auto* menu = application.m_deviceSyncMenu;
+    QVERIFY(menu);
+    QVERIFY(!menu->actions().isEmpty());
+    QPointer<QAction> settings = menu->actions().last();
+    emit menu->aboutToShow();
+    QVERIFY(settings);
+    QCOMPARE(menu->actions().last(), settings.data());
+    QVERIFY(settings->isVisible());
+    QVERIFY(settings->isEnabled());
 }
 
 void tst_MainApplicationTrayMenu::trayMenu_groupsPinActions()

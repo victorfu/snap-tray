@@ -705,6 +705,7 @@ void DeviceSyncController::onImageReceived(const Sync::ReceivedImage& received)
     const Sync::ReceivedHandling handling = Sync::handlingFor(received, autoCopyToClipboard());
     if (received.fromOwnDevice) {
         m_latestFromOwnDevice = received.image;
+        emit latestFromOwnDeviceChanged();
         recordInHistory(received.image);
         if (handling == Sync::ReceivedHandling::CopyToClipboard) {
             copyToClipboard(received.image, [this, sender = received.senderName] {

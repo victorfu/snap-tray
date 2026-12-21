@@ -727,9 +727,7 @@ void MainApplication::initialize()
     m_historyAction = m_trayMenu->addAction(tr("Library"));
     connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
 
-    // Device Sync: filled when opened, since its state changes in the background.
     m_deviceSyncMenu = m_trayMenu->addMenu(SnapTray::DeviceSyncController::tr("Device Sync"));
-    connect(m_deviceSyncMenu, &QMenu::aboutToShow, this, &MainApplication::populateDeviceSyncMenu);
     populateDeviceSyncMenu();
 
     m_trayMenu->addSeparator();
@@ -1258,62 +1256,71 @@ void MainApplication::populateDeviceSyncMenu()
 {
     using SnapTray::DeviceSyncController;
     auto& sync = DeviceSyncController::instance();
-    // clear() deletes only the actions; submenus from an earlier fill are
-    // children of the menu and must go too.
-    qDeleteAll(m_deviceSyncMenu->findChildren<QMenu*>(Qt::FindDirectChildrenOnly));
-    m_deviceSyncMenu->clear();
-
-    if (!sync.isRunning()) {
-        if (sync.isEnabled()) {
-            m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync could not start"))->setEnabled(false);
-        }
-        QAction* open = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync Settings…"));
-        connect(open, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
-        return;
-    }
+    // Desktop tray hosts can cache menu IDs and may never send aboutToShow.
+    // Create the actions once and keep the exported state current.
+    auto* failed = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync could not start"));
+    failed->setEnabled(false);
 
     // Receive from others: Off or one of the preset durations.
     QMenu* receiveMenu = m_deviceSyncMenu->addMenu(DeviceSyncController::tr("Receive Images from Nearby Devices"));
     auto* receiveGroup = new QActionGroup(receiveMenu);
     receiveGroup->setExclusive(true);
-    const int remaining = sync.receiveSecondsRemaining();
-    auto addReceiveChoice = [&](const QString& text, int minutes, bool checked) {
+    auto addReceiveChoice = [&](const QString& text, int minutes) {
         QAction* choice = receiveMenu->addAction(text);
         choice->setCheckable(true);
-        choice->setChecked(checked);
         choice->setData(minutes);
         receiveGroup->addAction(choice);
         connect(choice, &QAction::triggered, this, [minutes] {
             SnapTray::DeviceSyncController::instance().setReceiveMinutes(minutes);
         });
     };
-    addReceiveChoice(DeviceSyncController::tr("Off"), 0, remaining == 0);
+    addReceiveChoice(DeviceSyncController::tr("Off"), 0);
     for (int minutes : SnapTray::DeviceSyncSettingsManager::kReceiveMinuteChoices) {
-        addReceiveChoice(DeviceSyncController::tr("%n minute(s)", nullptr, minutes), minutes,
-                         sync.receiveMinutes() == minutes);
+        addReceiveChoice(DeviceSyncController::tr("%n minute(s)", nullptr, minutes), minutes);
     }
-    if (remaining > 0) {
-        QAction* status = receiveMenu->addAction(DeviceSyncController::tr("Receiving, %n minute(s) left", nullptr,
-                                                                          (remaining + 59) / 60));
-        status->setEnabled(false);
-    }
+    auto* status = receiveMenu->addAction(QString());
+    status->setEnabled(false);
 
-    m_deviceSyncMenu->addSeparator();
+    auto* beforeClipboard = m_deviceSyncMenu->addSeparator();
     QAction* sendClipboard = m_deviceSyncMenu->addAction(
         DeviceSyncController::tr("Send Clipboard Image to My Online Devices"));
-    sendClipboard->setEnabled(sync.hasOtherDevices());
     connect(sendClipboard, &QAction::triggered, this, [] {
         SnapTray::DeviceSyncController::instance().sendClipboardToOwnDevices();
     });
     QAction* copyLatest = m_deviceSyncMenu->addAction(
         DeviceSyncController::tr("Copy Last Image Received from My Devices"));
-    copyLatest->setEnabled(sync.hasLatestFromOwnDevice());
     connect(copyLatest, &QAction::triggered, this, [] {
         SnapTray::DeviceSyncController::instance().pasteLatestFromOwnDevice();
     });
-    m_deviceSyncMenu->addSeparator();
+    auto* afterClipboard = m_deviceSyncMenu->addSeparator();
     QAction* settings = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync Settings…"));
     connect(settings, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
+
+    auto refresh = [=, &sync] {
+        const bool running = sync.isRunning();
+        failed->setVisible(!running && sync.isEnabled());
+        for (auto* action : {receiveMenu->menuAction(), beforeClipboard, sendClipboard, copyLatest, afterClipboard}) {
+            action->setVisible(running);
+        }
+        sendClipboard->setEnabled(sync.hasOtherDevices());
+        copyLatest->setEnabled(sync.hasLatestFromOwnDevice());
+
+        const int minutes = sync.receiveMinutes();
+        for (auto* choice : receiveGroup->actions()) {
+            choice->setChecked(choice->data().toInt() == minutes);
+        }
+        const int remaining = sync.receiveSecondsRemaining();
+        if (remaining > 0) {
+            status->setText(DeviceSyncController::tr("Receiving, %n minute(s) left", nullptr, (remaining + 59) / 60));
+        }
+        status->setVisible(remaining > 0);
+    };
+    connect(&sync, &DeviceSyncController::enabledChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::runningChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::devicesChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::latestFromOwnDeviceChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::receiveModeChanged, m_deviceSyncMenu, refresh);
+    refresh();
 }
 
 void MainApplication::onCheckForUpdates()
