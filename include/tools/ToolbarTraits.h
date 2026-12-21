@@ -29,6 +29,7 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
     set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);
+    set(ToolId::LiveText, ToolbarGroup::Assist, 19);
     set(ToolId::Measure, ToolbarGroup::Assist, 35);
     set(ToolId::Crop, ToolbarGroup::Assist, 36);
     set(ToolId::CutOut, ToolbarGroup::Assist, 34);

@@ -91,11 +91,29 @@ void ToolbarViewModelBase::setOCRAvailable(bool value)
     }
 }
 
+bool ToolbarViewModelBase::handleLiveTextButton(int buttonId)
+{
+    if (activeTool() == static_cast<int>(ToolId::LiveText)) {
+        if (buttonId == static_cast<int>(ToolId::Copy)) {
+            emit liveTextCopyRequested();
+            return true;
+        }
+        // Dismissal restores the tool that was active before. Clicking that
+        // tool only leaves text selection; passing the click on would toggle
+        // the tool off.
+        emit liveTextDismissed();
+        return buttonId == static_cast<int>(ToolId::LiveText) || buttonId == activeTool();
+    }
+    if (buttonId != static_cast<int>(ToolId::LiveText)) return false;
+    if (ocrAvailable()) emit liveTextRequested();
+    return true;
+}
+
 ToolbarViewModelBase::ToolButtonOptions ToolbarViewModelBase::defaultToolButtonOptions(ToolId toolId) const
 {
     ToolButtonOptions options;
     options.isDrawing = ToolTraits::isAnnotationTool(toolId);
-    options.isOCR = (toolId == ToolId::OCR);
+    options.isOCR = ToolTraits::requiresOCR(toolId);
     options.isUndo = (toolId == ToolId::Undo);
     options.isRedo = (toolId == ToolId::Redo);
     options.isExportAction = isExportActionTool(toolId);

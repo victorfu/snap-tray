@@ -728,7 +728,12 @@ void PinWindow::setZoomLevel(qreal zoom)
         return;
     }
 
+    const auto previousZoom = m_zoomLevel;
     m_zoomLevel = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), zoom, 5.0);
+    // Annotations are in view coordinates, so a zoom can move a mask
+    // relative to the native source. A plain image retains its OCR geometry.
+    if (!qFuzzyCompare(previousZoom, m_zoomLevel) && m_annotationLayer && !m_annotationLayer->isEmpty())
+        recognitionSourceChanged();
     if (m_currentZoomAction) {
         m_currentZoomAction->setText(QString("%1%").arg(qRound(m_zoomLevel * 100)));
     }
@@ -1151,6 +1156,8 @@ void PinWindow::onResizeFinished()
         // Perform high-quality scaling after resize is complete
         m_displayPixmap = buildDisplayPixmap(size(), Qt::SmoothTransformation);
         refreshMosaicSources();
+        if (m_annotationLayer && !m_annotationLayer->isEmpty())
+            recognitionSourceChanged();
 
         m_pendingHighQualityUpdate = false;
         update();
@@ -4479,6 +4486,13 @@ void PinWindow::initializeAnnotationComponents()
             dismissBeautifyPanelIfVisible();
             handleToolbarRedo();
         });
+    connect(vm, &ToolbarViewModelBase::liveTextRequested, this, [this] {
+        if (isRegionLayoutMode() || m_ocrInProgress || m_qrCodeInProgress ||
+            m_backgroundRemovalInProgress || (m_textEditor && m_textEditor->isEditing())) return;
+        dismissBeautifyPanelIfVisible();
+        if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
+        recognition()->startLiveText();
+    });
     connect(vm, &PinToolbarViewModel::ocrClicked,
         this, [this]() {
             dismissBeautifyPanelIfVisible();
@@ -4752,6 +4766,7 @@ void PinWindow::showToolbar()
 
 void PinWindow::hideToolbar()
 {
+    if (m_toolbar) emit m_toolbar->viewModel()->liveTextDismissed();
     dismissBeautifyPanelIfVisible();
     if (m_toolbar) {
         m_toolbar->hide();
@@ -4763,6 +4778,7 @@ void PinWindow::hideToolbar()
 
 void PinWindow::hideToolbarPreservingToolState()
 {
+    if (m_toolbar) emit m_toolbar->viewModel()->liveTextDismissed();
     dismissBeautifyPanelIfVisible();
     if (m_toolbar) {
         m_toolbar->hide();

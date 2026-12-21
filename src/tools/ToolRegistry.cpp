@@ -6,17 +6,6 @@
 
 #include <algorithm>
 
-namespace {
-bool isToolSupportedOnCurrentPlatform(ToolId id)
-{
-    const auto caps = SnapTray::currentPlatformCapabilities();
-    if (id == ToolId::OCR) {
-        return caps.supportsOCR;
-    }
-    return true;
-}
-}
-
 ToolRegistry& ToolRegistry::instance() {
     static ToolRegistry registry;
     return registry;
@@ -273,7 +262,20 @@ void ToolRegistry::registerTools() {
         ToolCategory::Action,
         false, false, false, false, false, false,
         false, false, false,  // UI visibility: none
-        false, QColor()
+        false, QColor(),
+        true  // requires OCR
+    });
+
+    registerTool({
+        ToolId::LiveText,
+        "live-text",
+        QCoreApplication::translate("ToolRegistry", "Select Text in Image"),
+        "",
+        ToolCategory::Action,
+        false, false, false, false, false, false,
+        false, false, false,
+        false, QColor(),
+        true  // requires OCR
     });
 
     registerTool({
@@ -421,6 +423,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Undo,
             ToolId::Redo,
             ToolId::OCR,
+            ToolId::LiveText,
             ToolId::QRCode,
             ToolId::DelayedCapture,
             ToolId::SendToDevice,
@@ -471,6 +474,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::Undo,
             ToolId::Redo,
             ToolId::OCR,
+            ToolId::LiveText,
             ToolId::QRCode,
             ToolId::SendToDevice,
             ToolId::Save,
@@ -479,8 +483,9 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
         break;
     }
 
-    tools.erase(std::remove_if(tools.begin(), tools.end(), [](ToolId id) {
-        return !isToolSupportedOnCurrentPlatform(id);
+    const bool supportsOCR = SnapTray::currentPlatformCapabilities().supportsOCR;
+    tools.erase(std::remove_if(tools.begin(), tools.end(), [this, supportsOCR](ToolId id) {
+        return requiresOCR(id) && !supportsOCR;
     }), tools.end());
 
     return tools;
@@ -502,6 +507,10 @@ bool ToolRegistry::isAnnotationTool(ToolId id) const {
     const auto& def = get(id);
     // Annotation tools are drawing tools that create persistent annotations.
     return def.category == ToolCategory::Drawing;
+}
+
+bool ToolRegistry::requiresOCR(ToolId id) const {
+    return get(id).requiresOCR;
 }
 
 QString ToolRegistry::getIconKey(ToolId id) const {

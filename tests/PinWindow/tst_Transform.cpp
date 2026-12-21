@@ -9,6 +9,10 @@
 #include <QClipboard>
 
 #include "PinWindow.h"
+#include "detection/RecognitionSession.h"
+#include "detection/LiveTextOverlay.h"
+#include "qml/PinToolbarViewModel.h"
+#include "qml/QmlWindowedToolbar.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "PinWindowManager.h"
 #include "PlatformFeatures.h"
@@ -52,6 +56,86 @@ private:
     }
 
 private slots:
+    void testLiveTextOnTransformedCrop() {
+        QPixmap source(400, 300);
+        source.fill(Qt::white);
+        QPainter painter(&source);
+        painter.fillRect(QRect(80, 90, 40, 30), Qt::red);
+        painter.end();
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.applyCrop(QRect(40, 30, 300, 200));
+        window.rotateRight();
+        window.flipHorizontal();
+        window.show();
+        const auto before = window.exportPixmapForMerge().toImage();
+        PinToolbarViewModel toolbar;
+        toolbar.setOCRAvailable(true);
+        int requests = 0;
+        QVERIFY(!window.m_recognition);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [&](const QPixmap& pixels, const OCRCallback& done) {
+                ++requests;
+                const auto image = pixels.toImage();
+                QRect box;
+                for (int y = 0; y < image.height(); ++y)
+                    for (int x = 0; x < image.width(); ++x)
+                        if (image.pixelColor(x, y) == Qt::red) box |= QRect(x, y, 1, 1);
+                QVERIFY(!box.isEmpty());
+                const auto normalize = QTransform::fromScale(1.0 / image.width(), 1.0 / image.height());
+                done({true, "red", {}, {{"red", normalize.mapRect(QRectF(box))}}});
+            }, {});
+        window.m_recognition->attach(&toolbar, [] { return true; });
+        window.m_recognition->startLiveText();
+        auto* overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+        for (double scale : {1.0, 1.25, 1.5, 2.0}) {
+            window.setZoomLevel(scale);
+            QCOMPARE(overlay->size(), window.size());
+            // The pin mirrors in source axes before rotating clockwise.
+            const QPoint center = QPoint(200 - 75, 300 - 60) * scale;
+            QTest::mouseClick(overlay, Qt::LeftButton, {}, {10, 10});
+            QVERIFY(overlay->selectedText().isEmpty());
+            const auto displayed = window.grab().toImage();
+            QCOMPARE(displayed.pixelColor(center * displayed.devicePixelRatio()), QColor(Qt::red));
+            QTest::mouseClick(overlay, Qt::LeftButton, {}, center);
+            QCOMPARE(overlay->selectedText(), QStringLiteral("red"));
+            QCOMPARE(window.exportPixmapForMerge().toImage(), before);
+        }
+        QCOMPARE(requests, 1);
+        window.flipVertical();
+        QVERIFY(!overlay->isVisible());
+    }
+
+    void testLiveTextReturnsToPreviousTool() {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        QVERIFY(!window.m_recognition);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [](const QPixmap&, const OCRCallback& done) {
+                done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+            }, {});
+        window.show();
+        window.showToolbar();
+        auto* toolbar = window.m_toolbar->viewModel();
+        toolbar->setOCRAvailable(true);
+        toolbar->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(window.m_annotationMode);
+        QCOMPARE(window.m_currentToolId, ToolId::Arrow);
+
+        toolbar->handleButtonClicked(int(ToolId::LiveText));
+        QPointer<LiveTextOverlay> overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+
+        // The highlight moved to Live Text, so clicking Arrow means "back to
+        // Arrow", not "leave annotation mode".
+        toolbar->handleButtonClicked(int(ToolId::Arrow));
+        QVERIFY(!overlay || !overlay->isVisible());
+        QVERIFY(window.m_annotationMode);
+        QCOMPARE(window.m_currentToolId, ToolId::Arrow);
+        QCOMPARE(toolbar->activeTool(), int(ToolId::Arrow));
+    }
+
     // #225: keyboard zoom and resets.
     void testKeyboardZoomAndReset() {
         PinWindow window(createTestPixmap(200, 150), QPoint(), nullptr, false, false);

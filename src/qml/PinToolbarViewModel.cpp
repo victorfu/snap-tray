@@ -49,6 +49,7 @@ void PinToolbarViewModel::buildButtonList()
 
 void PinToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (handleLiveTextButton(buttonId)) return;
     // Drawing tools → toolSelected
     if (buttonId >= 0 && buttonId < static_cast<int>(ToolId::Count)) {
         auto id = static_cast<ToolId>(buttonId);

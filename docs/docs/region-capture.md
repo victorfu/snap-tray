@@ -86,6 +86,18 @@ Changing the selection or its annotations clears old suggestions. Recognition
 uses the image with annotations applied. A blur or mosaic may still leave
 readable characters. Use an opaque fill when you need to cover text.
 
+## Select text in an image
+
+On Windows and macOS with OCR available, choose **Select Text in Image**
+on the capture or pin toolbar. Click a word or drag in either direction
+across lines. Where the system only provides a text block, SnapTray selects
+the whole block. Use **Copy** or Ctrl+C (Command+C on macOS) to copy the
+selection. Ctrl+A or Command+A selects all recognized text.
+
+Press Esc or click the same tool again to resume your previous tool.
+Highlights stay out of saved images. Choose **OCR** to use the full OCR
+workflow, including the editor when enabled.
+
 ## Quick OCR
 
 On Windows and macOS, assign **Quick OCR** under **Settings → Hotkeys → Capture**.

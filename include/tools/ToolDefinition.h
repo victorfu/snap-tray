@@ -45,6 +45,9 @@ struct ToolDefinition {
     bool showSeparatorBefore = false;
     QColor iconColorOverride;  // Empty = use default
 
+    // Hidden where text recognition is unavailable
+    bool requiresOCR = false;
+
     /**
      * @brief Check if this is a drawing tool that creates annotations.
      */

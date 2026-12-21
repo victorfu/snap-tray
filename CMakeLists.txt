@@ -923,6 +923,10 @@ add_library(snaptray_ui STATIC
     src/RegionSelector.cpp
     src/detection/RecognitionSession.cpp
     include/detection/RecognitionSession.h
+    src/detection/LiveTextSelection.cpp
+    include/detection/LiveTextSelection.h
+    src/detection/LiveTextOverlay.cpp
+    include/detection/LiveTextOverlay.h
     src/region/BoundarySnapController.cpp
     src/region/SelectionStateManager.cpp
     src/region/MagnifierPanel.cpp
