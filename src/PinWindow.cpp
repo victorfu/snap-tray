@@ -1432,7 +1432,13 @@ void PinWindow::createContextMenu()
     QAction* copyAction = m_contextMenu->addAction(tr("Copy to Clipboard"));
     copyAction->setObjectName(QStringLiteral("pinMenuCopy"));
     copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, &PinWindow::copyToClipboard);
+    connect(copyAction, &QAction::triggered, this, [this] {
+        if (m_toolbar && m_toolbar->viewModel()->activeTool() == static_cast<int>(ToolId::LiveText)) {
+            m_toolbar->viewModel()->handleButtonClicked(static_cast<int>(ToolId::Copy));
+            return;
+        }
+        copyToClipboard();
+    });
 
     QAction* saveAction = m_contextMenu->addAction(tr("Save to file"));
     saveAction->setObjectName(QStringLiteral("pinMenuSave"));

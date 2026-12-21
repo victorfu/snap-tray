@@ -193,6 +193,7 @@ private slots:
     void testLiveTextReturnsToPreviousTool();
     void testLiveTextOutsideClickKeepsSelection();
     void testLiveTextHostKeysCopyAndExit();
+    void testLiveTextProtectsAnnotations();
     void testDisabledMagnifierIgnoresShiftAndCopyShortcuts();
     void testBeaverStyleIgnoresShiftAndCopyShortcuts();
     void testHostFallbackPaintsAboveShortcutHints();
@@ -2188,8 +2189,43 @@ void TestRegionSelectorStyleSync::testLiveTextOutsideClickKeepsSelection()
     QVERIFY(selector.isVisible());
 }
 
+void TestRegionSelectorStyleSync::testLiveTextProtectsAnnotations()
+{
+    RegionSelector selector;
+    prepareLiveTextSelector(selector, QRect(20, 30, 200, 100));
+    if (QTest::currentTestFailed()) return;
+    auto* layer = selector.m_annotationLayer;
+    for (int x : {60, 120})
+        layer->addItem(std::make_unique<ArrowAnnotation>(QPoint(x, 60), QPoint(x + 30, 90), Qt::red, 3));
+    layer->setSelectedIndex(0);
+    QPointer<LiveTextOverlay> overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    QTest::mouseClick(overlay, Qt::LeftButton, {}, {50, 20});
+    const auto revision = layer->revision();
+    QTest::keyClick(overlay, Qt::Key_Delete);
+    QCOMPARE(layer->revision(), revision);
+    QTest::keyClick(&selector, Qt::Key_BracketRight, Qt::ControlModifier);
+    QTest::keySequence(overlay, QKeySequence::Undo);
+    QCOMPARE(layer->revision(), revision);
+    QCOMPARE(overlay->selectedText(), QStringLiteral("price"));
+    QTest::keyClick(overlay, Qt::Key_Escape);
+
+    layer->selectAll();
+    const auto bounds = layer->selectionBoundingRect();
+    overlay = startLiveText(selector);
+    QVERIFY(overlay && overlay->isVisible());
+    QTest::keyClick(&selector, Qt::Key_Right, Qt::ShiftModifier);
+    QCOMPARE(layer->selectionBoundingRect(), bounds);
+    QTest::keyClick(overlay, Qt::Key_Backspace);
+    QCOMPARE(layer->selectionCount(), 2);
+    QTest::keyClick(overlay, Qt::Key_Escape);
+    QTest::keyClick(&selector, Qt::Key_Backspace);
+    QVERIFY(layer->isEmpty());
+}
+
 void TestRegionSelectorStyleSync::testLiveTextHostKeysCopyAndExit()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     RegionSelector selector;
     const QRect area(20, 30, 200, 100);
     prepareLiveTextSelector(selector, area);

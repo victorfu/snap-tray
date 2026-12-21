@@ -136,7 +136,38 @@ private slots:
         QCOMPARE(toolbar->activeTool(), int(ToolId::Arrow));
     }
 
+    void testLiveTextContextMenuCopy() {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.show();
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [](const QPixmap&, const OCRCallback& done) {
+                done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+            }, {});
+        window.initializeAnnotationComponents();
+        window.createContextMenu();
+        auto* action = window.m_contextMenu->findChild<QAction*>(QStringLiteral("pinMenuCopy"));
+        QVERIFY(action);
+        auto* toolbar = window.m_toolbar->viewModel();
+        toolbar->setOCRAvailable(true);
+        toolbar->handleButtonClicked(int(ToolId::LiveText));
+        auto* overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+        QSignalSpy copies(toolbar, &ToolbarViewModelBase::liveTextCopyRequested);
+        QApplication::clipboard()->setText(QStringLiteral("before"));
+        action->trigger();
+        QCOMPARE(copies.count(), 1);
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("before"));
+        QTest::keySequence(overlay, QKeySequence::SelectAll);
+        action->trigger();
+        QCOMPARE(copies.count(), 2);
+        QCOMPARE(QApplication::clipboard()->text(), QStringLiteral("price"));
+        QVERIFY(overlay->isVisible());
+    }
+
     void testLiveTextHostKeysCopyAndExit() {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
         window.show();
         PinToolbarViewModel toolbar;

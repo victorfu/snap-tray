@@ -95,7 +95,8 @@ reading order. Where the system only provides a text block, SnapTray selects
 the whole block. `Ctrl/Cmd` + `A` selects all recognized text.
 
 Use **Copy** or `Ctrl/Cmd` + `C` to copy the selected text. A notice shows
-how many characters were copied. While this tool is active, **Copy** copies only the selected text and keeps the capture open.
+how many characters were copied. While this tool is active, **Copy** copies
+only the selected text and keeps the capture open.
 With nothing selected it shows **Select text to copy** instead of copying the
 screenshot.
 
@@ -104,7 +105,9 @@ found**. If OCR fails, for example when a Windows OCR language pack is
 missing, it shows **Failed to process selected region** instead.
 
 Press `Esc`, click outside the selection, or click **Select Text in Image** or
-your previous tool to resume that tool. Highlights stay out of saved images.
+your previous tool to resume that tool. While selecting text, Delete,
+Backspace and arrow keys leave existing annotations in place.
+Highlights stay out of saved images.
 Choose **OCR** to use the full OCR workflow, including the editor when enabled.
 
 ## Quick OCR

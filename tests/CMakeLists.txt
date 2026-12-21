@@ -1235,6 +1235,11 @@ if(WIN32)
     set_tests_properties(RegionSelector_VirtualScreenSwitch PROPERTIES TIMEOUT 60 LABELS "integration"
         FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 endif()
+add_test(NAME PinWindow_LiveTextClipboard COMMAND PinWindow_Transform -platform offscreen
+    testLiveTextHostKeysCopyAndExit testLiveTextContextMenuCopy)
+add_test(NAME RegionSelector_LiveTextClipboard COMMAND RegionSelector_StyleSync -platform offscreen
+    testLiveTextHostKeysCopyAndExit)
+set_tests_properties(PinWindow_LiveTextClipboard RegionSelector_LiveTextClipboard PROPERTIES TIMEOUT 30 LABELS "unit")
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
         testCopySamplesLatestPointBeforePaint

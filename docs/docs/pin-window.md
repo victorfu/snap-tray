@@ -120,7 +120,11 @@ Press `Space`, or click **Annotate** on the hover bar, to open a lightweight ann
 - Action tools: OCR and Select Text in Image (macOS/Windows only; hidden in Linux beta), QR Code Scan, Save, Copy
 
 Use [Select Text in Image](./region-capture.md#select-text-in-an-image)
-to copy words directly from a pin. This pauses a live pin. You can zoom a pin
+to copy words directly from a pin. While selecting text, **Copy to Clipboard**
+in the pin’s context menu copies only the selected text. Press `Esc` to return
+to image copying.
+
+Selecting text pauses a live pin. You can zoom a pin
 without annotations while selecting. Zooming or resizing a pin that has
 annotations, or changing the image, ends the selection.
 

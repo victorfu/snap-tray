@@ -77,6 +77,7 @@ private slots:
     void nativeRangesAndOrder();
     void incompleteRangesFallBack();
     void rightToLeftRowKeepsReadingOrder();
+    void mixedDirectionKeepsNativeOrder();
     void sessionAndOverlay();
     void clearsPaintedHighlights();
     void disabledToolbar();
@@ -150,6 +151,23 @@ void TestLiveText::rightToLeftRowKeepsReadingOrder()
     QCOMPARE(selection.text(0, selection.count() - 1),
         shalom + QLatin1Char(' ') + olam + QLatin1Char('\n') + price +
         QStringLiteral(" 42\nNext item"));
+}
+
+void TestLiveText::mixedDirectionKeepsNativeOrder()
+{
+    // Native OCR order, with small baseline differences and an embedded LTR run.
+    const LiveTextSelection selection({
+        {QStringLiteral("هذا"), {0.85, 0.11, 0.1, 0.1}},
+        {QStringLiteral("هو"), {0.74, 0.10, 0.1, 0.1}},
+        {QStringLiteral("Visual"), {0.30, 0.12, 0.1, 0.1}},
+        {QStringLiteral("Studio"), {0.42, 0.10, 0.1, 0.1}},
+        {QStringLiteral("Code"), {0.54, 0.11, 0.1, 0.1}},
+        {QStringLiteral("على"), {0.17, 0.10, 0.1, 0.1}},
+        {QStringLiteral("جهازي"), {0.05, 0.11, 0.1, 0.1}}
+    });
+    QCOMPARE(selection.text(0, 6), QStringLiteral("هذا هو Visual Studio Code على جهازي"));
+    QCOMPARE(selection.text(selection.hit({0.59, 0.15}), selection.hit({0.35, 0.15})),
+             QStringLiteral("Visual Studio Code"));
 }
 
 void TestLiveText::sessionAndOverlay()
