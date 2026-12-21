@@ -192,8 +192,7 @@ Item {
                             buttonId: delegateLoader.buttonId
                             iconSource: delegateLoader.buttonData.iconSource
                             tooltipText: delegateLoader.buttonData.tooltip
-                            isAction: !root.capture && (delegateLoader.buttonData.isAction || false)
-                            primaryOutput: delegateLoader.buttonData.primaryOutput === true
+                            isAction: delegateLoader.buttonData.isAction || false
                             underlineSelection: root.capture
                             buttonRadius: root.capture ? 6 : 4
                             isCancel: delegateLoader.buttonData.isCancel || false
