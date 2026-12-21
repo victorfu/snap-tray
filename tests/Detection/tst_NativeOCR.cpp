@@ -46,6 +46,10 @@ void TestNativeOCR::nativeChineseSpacing()
     });
     QTRY_VERIFY_WITH_TIMEOUT(*complete, 60000);
     QVERIFY2(result->success, qPrintable(result->error));
+#ifdef Q_OS_MACOS
+    QVERIFY(!OCRManager::needsModelWarmup({language}));
+    QVERIFY(OCRManager::needsModelWarmup({QStringLiteral("en-US")}));
+#endif
     QVERIFY2(result->text.contains(QStringLiteral("你好世界")), qPrintable(result->text));
     QVERIFY2(result->text.contains(QStringLiteral("vision api XD"), Qt::CaseInsensitive), qPrintable(result->text));
     QVERIFY2(result->text.contains(QStringLiteral("19:52")), qPrintable(result->text));

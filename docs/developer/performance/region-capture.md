@@ -260,7 +260,7 @@ and sustained drag frame rates remain unverified.
 
 ## Quick OCR on Windows
 
-Build the Release target `RegionSelector_StyleSync` and put Qt's bin directory
+Build the Release target `RegionSelector_QuickOCR` and put Qt's bin directory
 on PATH. Use the offscreen platform to isolate the clipboard. The benchmark
 draws synthetic text, invokes native OCR and verifies the digits in the result.
 Run each size in a fresh process. The font directory must contain usable fonts.
@@ -301,6 +301,28 @@ not durations, and every stage after `QuickOCR.revealed` includes the time
 you take to select, so do not compare their percentiles. The editor timestamp
 records the show request.
 
+## Quick OCR on macOS (#522)
+
+Build `RegionSelector_QuickOCR` in Release and run the same synthetic inputs
+with an isolated Qt clipboard. Each process checks one first call and 30
+subsequent calls. A fresh process can still reuse models cached by macOS.
+
+```sh
+for size in small 4K; do
+    SNAPTRAY_CAPTURE_PERF=1 SNAPTRAY_PROFILE_QUICK_OCR="$size" \
+        release/tests/RegionSelector_QuickOCR -platform offscreen profileQuickOCR \
+        -o "release/quick-$size.txt,txt" || exit 1
+    node scripts/capture-perf.mjs < "release/quick-$size.txt"
+done
+```
+
+`Vision.native` measures request setup, worker scheduling, Vision processing
+and result conversion. Vision can compile models during this interval. Use
+Instruments or a process sample to identify compilation stalls.
+`Vision.mainQueue` measures delivery to the Qt application thread. The
+offscreen event loop can add polling delay. `QuickOCR.*.cold` and
+`QuickOCR.*.warm` include both intervals and end at the clipboard change.
+
 ## Recognition suggestions (#495)
 
 On Windows 11 with Qt 6.12.0 Release, two offscreen processes ran the toolbar
@@ -318,9 +340,11 @@ concurrently, so these values do not predict when both suggestions appear.
 `Detection_RecognitionSession` uses controlled callbacks. Overlapping requests
 for a stable selection use one snapshot, one OCR invocation and one barcode
 invocation in either completion order. Ten changes during a pending OCR call
-produce one replacement call. Cancellation discards results locally. A
-15-second deadline releases a waiting caller but cannot stop a native engine
-that is already running.
+produce one replacement call. Cancellation discards results locally. The
+session deadline is 15 seconds, except that macOS OCR allows 60 seconds
+until Vision completes a scan for the requested language list in this
+process. An empty scan counts as completion. A deadline releases the caller
+but cannot stop a native engine that is already running.
 
 ## OCR copy formats (#493)
 

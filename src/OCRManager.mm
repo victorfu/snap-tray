@@ -1,6 +1,8 @@
 #include "OCRManager.h"
 
+#include <QCoreApplication>
 #include <QDebug>
+#include <QElapsedTimer>
 #include <QImage>
 #include <QMutex>
 #include <QMutexLocker>
@@ -17,6 +19,14 @@
 #endif
 
 namespace {
+
+// Only accessed on the Qt application thread. A different language list
+// can cause Vision to compile another model even after an English scan.
+QSet<QStringList>& warmedLanguages()
+{
+    static QSet<QStringList> languages;
+    return languages;
+}
 
 // Language code to display name mapping
 NSDictionary<NSString*, NSArray<NSString*>*>* getLanguageNameMap()
@@ -225,6 +235,11 @@ bool OCRManager::isAvailable()
     return false;
 }
 
+bool OCRManager::needsModelWarmup(const QStringList& languages)
+{
+    return !warmedLanguages().contains(languages);
+}
+
 void OCRManager::recognizeText(const QPixmap &pixmap, const OCRCallback &callback)
 {
     if (pixmap.isNull()) {
@@ -250,11 +265,34 @@ void OCRManager::recognizeText(const QPixmap &pixmap, const OCRCallback &callbac
             return;
         }
 
-        // Prevent OCRManager from being destroyed while async operation is in progress
-        QPointer<OCRManager> weakThis = this;
+        QElapsedTimer timer;
+        if (qEnvironmentVariableIntValue("SNAPTRAY_CAPTURE_PERF") > 0) {
+            timer.start();
+        }
 
-        // Copy callback for use in block
-        OCRCallback callbackCopy = callback;
+        // Qt's offscreen dispatcher does not drain the Cocoa main queue.
+        // Deliver on the application thread even if the selector has closed.
+        auto deliver = [weakThis = QPointer<OCRManager>(this), callback, timer,
+                        languages = m_languages](OCRResult result) {
+            const auto nativeNs = timer.isValid() ? timer.nsecsElapsed() : -1;
+            QMetaObject::invokeMethod(QCoreApplication::instance(),
+                [weakThis, callback, timer, nativeNs, languages, result = std::move(result)] {
+                    if (nativeNs >= 0) {
+                        const auto queueNs = timer.nsecsElapsed() - nativeNs;
+                        qInfo().nospace() << "CapturePerf Vision.native elapsedMs=" << nativeNs / 1e6;
+                        qInfo().nospace() << "CapturePerf Vision.mainQueue elapsedMs=" << queueNs / 1e6;
+                    }
+                    if (result.success || result.error == ocrNoTextDetectedError()) {
+                        warmedLanguages().insert(languages);
+                    }
+                    if (callback) {
+                        callback(result);
+                    }
+                    if (weakThis) {
+                        emit weakThis->recognitionComplete(result);
+                    }
+                }, Qt::QueuedConnection);
+        };
 
         // Create request handler
         VNImageRequestHandler *handler = [[VNImageRequestHandler alloc]
@@ -341,15 +379,7 @@ void OCRManager::recognizeText(const QPixmap &pixmap, const OCRCallback &callbac
                              << observations.count << "text observations";
                 }
 
-                // Dispatch result to main thread
-                dispatch_async(dispatch_get_main_queue(), ^{
-                    if (callbackCopy) {
-                        callbackCopy(result);
-                    }
-                    if (weakThis) {
-                        emit weakThis->recognitionComplete(result);
-                    }
-                });
+                deliver(std::move(result));
             }];
 
         // Configure request for accurate recognition
@@ -378,14 +408,7 @@ void OCRManager::recognizeText(const QPixmap &pixmap, const OCRCallback &callbac
                     result.success = false;
                     result.error = QString::fromNSString([performError localizedDescription]);
                     qDebug() << "OCRManager: Failed to perform request:" << result.error;
-                    dispatch_async(dispatch_get_main_queue(), ^{
-                        if (callbackCopy) {
-                            callbackCopy(result);
-                        }
-                        if (weakThis) {
-                            emit weakThis->recognitionComplete(result);
-                        }
-                    });
+                    deliver(std::move(result));
                 }
             }
         });

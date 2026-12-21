@@ -29,6 +29,7 @@ private slots:
     void actions();
     void explicitCopyOnly();
     void timeoutAndRetry();
+    void ocrDeadlineAndLateResult();
 };
 
 void TestRecognitionSession::sharedJobs()
@@ -182,6 +183,38 @@ void TestRecognitionSession::timeoutAndRetry()
     f.codes.last()({false, {}, {}, "engine failure"});
     f.session.requestCode({});
     QCOMPARE(f.codes.size(), 3);
+}
+
+void TestRecognitionSession::ocrDeadlineAndLateResult()
+{
+    Fixture f;
+    QStringList delivered;
+    auto ready = [&](const OCRResult& result, const QPixmap&) {
+        delivered << (result.success ? result.text : result.error);
+    };
+    f.session.requestText(ready);
+    f.session.requestCode({});
+    QCOMPARE(f.session.m_code.timeout.interval(), 15000);
+#ifdef Q_OS_MACOS
+    // This process only uses fake runners. Vision has not completed a scan.
+    QCOMPARE(f.session.m_text.timeout.interval(), 60000);
+#else
+    QCOMPARE(f.session.m_text.timeout.interval(), 15000);
+#endif
+    const auto late = f.text.first();
+    f.session.m_text.timeout.start(1);
+    QTRY_COMPARE(delivered, QStringList{RecognitionSession::tr("Recognition timed out")});
+
+    f.session.requestText(ready);
+    QCOMPARE(f.text.size(), 2);
+    late({true, "obsolete"});
+    QVERIFY(f.session.m_text.timeout.isActive());
+    QVERIFY(f.session.suggestions().isEmpty());
+    QCOMPARE(delivered.size(), 1);
+    f.text.last()({true, "retry"});
+    QCOMPARE(delivered.size(), 2);
+    QCOMPARE(delivered.last(), QStringLiteral("retry"));
+    QVERIFY(!f.session.m_text.timeout.isActive());
 }
 
 QTEST_MAIN(TestRecognitionSession)

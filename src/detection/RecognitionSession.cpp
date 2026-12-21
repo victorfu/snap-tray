@@ -20,6 +20,8 @@
 namespace {
 constexpr int kSettleMs = 450;
 constexpr int kTimeoutMs = 15000;
+// A cold Vision request took over 32 seconds on an M3 Pro (#522).
+constexpr int kModelWarmupTimeoutMs = 60000;
 }
 
 bool RecognitionSession::Key::operator==(const Key& other) const
@@ -154,7 +156,9 @@ void RecognitionSession::dispatch(Lane<Result>& lane, const Runner& runner)
         result.error = tr("Recognition timed out");
         finish(result);
     }, Qt::SingleShotConnection);
-    lane.timeout.start(kTimeoutMs);
+    const bool warmingUp = std::is_same_v<Result, OCRResult>
+        && OCRManager::needsModelWarmup(m_key->languages);
+    lane.timeout.start(warmingUp ? kModelWarmupTimeoutMs : kTimeoutMs);
     runner(m_pixels, finish);
 }
 

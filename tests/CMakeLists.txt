@@ -1221,6 +1221,10 @@ target_sources(RegionSelector_QuickOCR PRIVATE ${CMAKE_SOURCE_DIR}/resources/res
 # Offscreen keeps the Qt clipboard isolated from the developer's own.
 add_test(NAME RegionSelector_QuickOCR COMMAND RegionSelector_QuickOCR -platform offscreen)
 set_tests_properties(RegionSelector_QuickOCR PROPERTIES TIMEOUT 30 LABELS "unit")
+if(APPLE)
+    # The opt-in profile can include a 60 s Vision cold start plus 30 warm scans.
+    set_tests_properties(RegionSelector_QuickOCR PROPERTIES TIMEOUT 120)
+endif()
 
 add_executable(RegionSelector_StyleSync RegionSelector/tst_StyleSync.cpp)
 target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)

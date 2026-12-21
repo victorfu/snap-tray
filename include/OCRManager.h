@@ -75,6 +75,13 @@ public:
      */
     static bool isAvailable();
 
+    // Vision can compile its models on the first request for a language list.
+#ifdef Q_OS_MACOS
+    static bool needsModelWarmup(const QStringList& languages);
+#else
+    static constexpr bool needsModelWarmup(const QStringList&) { return false; }
+#endif
+
 signals:
     void recognitionComplete(const OCRResult &result);
 

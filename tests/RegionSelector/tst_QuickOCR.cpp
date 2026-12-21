@@ -16,6 +16,7 @@
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 #include "RegionSelector.h"
+#include "OCRManager.h"
 #include "qml/QmlToast.h"
 #include "RegionSelectorTestAccess.h"
 #include "detection/OCRTypes.h"
@@ -366,8 +367,10 @@ void tst_RegionSelectorQuickOCR::profileQuickOCR()
         });
         timer.start();
         selector.performOCR();
-        QTRY_VERIFY_WITH_TIMEOUT(selector.m_isClosing, 15000);
+        // Allow the session's cold Vision deadline to expire before the test's.
+        QTRY_VERIFY_WITH_TIMEOUT(selector.m_isClosing, 65000);
         QVERIFY(clipboard->text().contains(QStringLiteral("2026")));
+        QVERIFY(!OCRManager::needsModelWarmup(settings.languages()));
         QVERIFY(elapsed > 0);
         qInfo().noquote() << QStringLiteral("CapturePerf QuickOCR.%1.%2 elapsedMs=%3")
             .arg(large ? "4K" : "small", i == 0 ? "cold" : "warm")
