@@ -14,6 +14,7 @@
 #include "settings/RegionCaptureSettingsManager.h"
 #include "PlatformFeatures.h"
 #include "capture/ScreenshotOrigin.h"
+#include "region/CapturePerfRecorder.h"
 
 class PostCaptureCard;
 class RegionSelector;
@@ -116,7 +117,8 @@ private:
     void initializeRegionSelector(QScreen *targetScreen,
                                   const QPixmap &preCapture,
                                   CaptureEntryMode mode,
-                                  bool showShortcutHintsOnEntry);
+                                  bool showShortcutHintsOnEntry,
+                                  snaptray::region::CaptureTimeline timeline = {});
     void showPreparedRegionSelector(QScreen *targetScreen);
     void refreshWindowDetectorForCapture(QScreen *screen);
     void refreshWindowDetectorAsync(QScreen *screen);

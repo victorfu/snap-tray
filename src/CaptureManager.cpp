@@ -276,13 +276,13 @@ void CaptureManager::startQuickOCRCapture()
 
 void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry)
 {
-    snaptray::region::CapturePerfScope capturePerfScope("CaptureManager.startCaptureInternal");
-
     // Skip if already in capture mode
     if (isActive()) {
         return;
     }
 
+    const auto timeline = snaptray::region::CaptureTimeline::start();
+    snaptray::region::CapturePerfScope capturePerfScope("CaptureManager.startCaptureInternal");
     // Clean up any existing selector (QPointer auto-nulls when deleted)
     if (m_regionSelector) {
         m_regionSelector->close();
@@ -309,6 +309,7 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
             "CaptureManager.refreshWindowDetectorForCapture");
         refreshWindowDetectorForCapture(targetScreen);
     }
+    timeline.mark("Capture.detectorReturned");
 
     // 3. Capture screenshot while popup/modal is still visible
     QWidget *popup = QApplication::activePopupWidget();
@@ -320,6 +321,7 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
             "CaptureManager.captureScreenSnapshot");
         preCapture = captureSnapshot(targetScreen);
     }
+    timeline.mark("Capture.snapshotReturned");
 
     // 4. Close popup/modal AFTER screenshot
     closeTransientWindows(popup, modal);
@@ -327,7 +329,7 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     {
         snaptray::region::CapturePerfScope selectorPerfScope(
             "CaptureManager.initializeRegionSelector");
-        initializeRegionSelector(targetScreen, preCapture, mode, showShortcutHintsOnEntry);
+        initializeRegionSelector(targetScreen, preCapture, mode, showShortcutHintsOnEntry, timeline);
     }
 }
 
@@ -854,9 +856,11 @@ void CaptureManager::finishFullScreenExport()
 void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
                                               const QPixmap &preCapture,
                                               CaptureEntryMode mode,
-                                              bool showShortcutHintsOnEntry)
+                                              bool showShortcutHintsOnEntry,
+                                              snaptray::region::CaptureTimeline timeline)
 {
     m_regionSelector = createRegionSelector(showShortcutHintsOnEntry);
+    m_regionSelector->setCaptureTimeline(timeline);
 
     if (mode == CaptureEntryMode::QuickOCR) {
         m_regionSelector->setQuickOCRMode();
@@ -885,6 +889,7 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
     }
 
     showPreparedRegionSelector(targetScreen);
+    timeline.mark("Capture.showReturned");
 }
 
 void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)

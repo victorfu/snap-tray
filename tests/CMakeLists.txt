@@ -1227,6 +1227,14 @@ target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlp
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+if(WIN32)
+    add_test(NAME RegionSelector_VirtualScreenSwitch
+        COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
+            testVirtualScreenSwitchDuringDetection
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+    set_tests_properties(RegionSelector_VirtualScreenSwitch PROPERTIES TIMEOUT 60 LABELS "integration"
+        FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
+endif()
 add_test(NAME RegionSelector_MagnifierClipboardShortcuts
     COMMAND RegionSelector_StyleSync -platform offscreen
         testCopySamplesLatestPointBeforePaint

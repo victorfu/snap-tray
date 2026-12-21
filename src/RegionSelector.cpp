@@ -2045,6 +2045,14 @@ bool RegionSelector::isSelectionComplete() const
     return m_selectionManager && m_selectionManager->isComplete();
 }
 
+void RegionSelector::setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline)
+{
+    m_captureTimeline = timeline;
+    if (m_staticCaptureBackgroundWindow) {
+        m_staticCaptureBackgroundWindow->setCaptureTimeline(timeline);
+    }
+}
+
 void RegionSelector::setWindowDetector(WindowDetector* detector)
 {
     m_windowDetector = detector;
@@ -2349,20 +2357,13 @@ void RegionSelector::beginInitialRevealPreparation(WindowDetector::QueryMode ini
 
     refreshMagnifierContext(m_initialRevealCursorPos);
 
-    const bool skipInitialWindowDetection =
-        m_historyReplayActive ||
-        (m_selectionManager && m_selectionManager->hasSelection()) ||
-        !m_windowDetector ||
-        !m_windowDetector->isEnabled();
-
-    if (!skipInitialWindowDetection &&
-        (m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly) ||
-         m_windowDetector->isRefreshComplete())) {
-        applyInitialWindowDetection(initialQueryMode);
-    }
-
     m_initialRevealState = InitialRevealState::ReadyToReveal;
-    maybeStartInitialRevealWait();
+    // A hidden selector will check readiness in showEvent with the latest
+    // cursor position. Checking here too repeats the same cached hit.
+    if (isVisible()) {
+        maybeStartInitialRevealWait();
+        commitInitialReveal();
+    }
 }
 
 void RegionSelector::maybeStartInitialRevealWait()
@@ -2389,7 +2390,12 @@ void RegionSelector::maybeStartInitialRevealWait()
                 handleInitialRevealDetectorReady();
             },
             Qt::SingleShotConnection);
-        if (m_initialRevealTimer) {
+        // A child refresh keeps the top-level snapshot usable. Show its
+        // outline now and keep the connection for the later refinement.
+        if (m_initialRevealState == InitialRevealState::ReadyToReveal &&
+            m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly)) {
+            handleInitialRevealDetectorReady();
+        } else if (m_initialRevealTimer) {
             m_initialRevealTimer->start(kInitialRevealTimeoutMs);
         }
         return;
@@ -2413,7 +2419,9 @@ void RegionSelector::handleInitialRevealDetectorReady()
     if (m_initialRevealState == InitialRevealState::Preparing ||
         m_initialRevealState == InitialRevealState::ReadyToReveal) {
         syncCurrentPointToLiveCursor(true);
-        applyInitialWindowDetection(m_initialWindowDetectionMode);
+        if (!m_selectionManager->hasActiveSelection()) {
+            applyInitialWindowDetection(m_initialWindowDetectionMode);
+        }
         m_initialRevealState = InitialRevealState::ReadyToReveal;
         commitInitialReveal();
         return;
@@ -2563,6 +2571,7 @@ void RegionSelector::commitInitialReveal()
     syncCurrentPointToLiveCursor(true);
     setWindowOpacity(1.0);
     m_initialRevealState = InitialRevealState::Revealed;
+    m_captureTimeline.mark("Capture.revealed");
     syncStaticCaptureBackgroundWindow();
     syncCaptureChromeWindow();
     syncMagnifierOverlay();
@@ -3262,7 +3271,9 @@ void RegionSelector::syncRegionControlPanelDuringPaint()
 void RegionSelector::paintEvent(QPaintEvent* event)
 {
     snaptray::region::CapturePerfScope perfScope("RegionSelector.paintEvent");
-    if (m_firstPaintTimer.isValid() && m_initialRevealState == InitialRevealState::Revealed) {
+    const bool firstPaint = m_firstPaintTimer.isValid() && m_initialRevealState == InitialRevealState::Revealed;
+    if (firstPaint) {
+        m_captureTimeline.mark("Capture.hostPaintStarted");
         snaptray::region::CapturePerfRecorder::recordValue("RegionSelector.initializeToFirstPaint",
             QStringLiteral("elapsedMs=%1").arg(m_firstPaintTimer.nsecsElapsed() / 1'000'000.0, 0, 'f', 3));
         m_firstPaintTimer.invalidate();
@@ -3310,6 +3321,9 @@ void RegionSelector::paintEvent(QPaintEvent* event)
         painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
     } else {
         paintSelectorScene(painter, dirtyRegion);
+        if (firstPaint) {
+            m_captureTimeline.mark("Capture.backgroundPainted");
+        }
     }
 
     syncDetachedSelectionUiDuringPaint();
@@ -4554,11 +4568,16 @@ void RegionSelector::mouseMoveEvent(QMouseEvent* event)
     if (m_inputState.currentTool == ToolId::Marker && !m_toolManager->isDrawing()) {
         m_toolManager->handleMouseMove(event->position(), event->modifiers());
     }
+#ifdef Q_OS_WIN
+    const auto generationBeforeMove = m_elementGeneration;
+#endif
     m_inputHandler->handleMouseMove(event);
 #ifdef Q_OS_WIN
-    // Cached window detection has a distance threshold. Even a one-pixel
-    // move across an element edge must supersede the pending native hit.
-    if (m_targetMode == TargetMode::Element && !m_selectionManager->hasActiveSelection() &&
+    // windowDetectionRequested calls updateWindowDetection synchronously,
+    // advancing the generation. If it didn't run (e.g. below the distance
+    // threshold), even a one-pixel move across an edge must supersede the hit.
+    if (m_targetMode == TargetMode::Element && generationBeforeMove == m_elementGeneration &&
+        !m_selectionManager->hasActiveSelection() &&
         event->buttons() == Qt::NoButton) {
         if (!m_inputState.highlightedWindowRect.contains(event->pos())) {
             updateWindowDetection(event->pos());

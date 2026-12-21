@@ -24,6 +24,7 @@
 #include "tools/ToolId.h"
 #include "InlineTextEditor.h"
 #include "WindowDetector.h"
+#include "region/CapturePerfRecorder.h"
 #include "LoadingSpinnerRenderer.h"
 #include "TransformationGizmo.h"
 #include "TextFormattingState.h"
@@ -139,6 +140,7 @@ public:
     void setPausedForSettings(bool paused);
 
     void setWindowDetector(WindowDetector *detector);
+    void setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline);
     void refreshWindowDetectionAtCursor();
 
     // Restore the region selection crosshair (called after show and on focus/enter events)
@@ -519,6 +521,7 @@ private:
     quint64 m_initialRevealToken = 0;
     QTimer* m_initialRevealTimer = nullptr;
     QElapsedTimer m_firstPaintTimer;
+    snaptray::region::CaptureTimeline m_captureTimeline;
     QTimer* m_focusTimer = nullptr;
     std::optional<QPoint> m_focusAnchor;
     QVector<QRect> m_focusLevels;

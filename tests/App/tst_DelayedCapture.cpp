@@ -56,6 +56,7 @@ class tst_DelayedCapture : public QObject
 
 private slots:
     void testCaptureStartCollectsTopLevelTargetsBeforeReveal();
+    void profileRegionStartup();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
 
@@ -411,6 +412,29 @@ void tst_DelayedCapture::indicator_fitsContentAcrossScreens()
         }
         indicator.hide();
     }
+}
+
+void tst_DelayedCapture::profileRegionStartup()
+{
+#ifdef QT_DEBUG
+    QSKIP("Use a Release build for timing");
+#endif
+    if (!qEnvironmentVariableIntValue("SNAPTRAY_PROFILE_REGION_STARTUP"))
+        QSKIP("Opt-in synthetic capture");
+
+    CaptureManager manager(nullptr);
+    manager.m_snapshotOverride = solidSnapshot;
+    QElapsedTimer timer;
+    timer.start();
+    manager.startRegionCapture(true);
+    const auto ns = timer.nsecsElapsed();
+    QVERIFY(manager.m_regionSelector);
+    QVERIFY(manager.m_regionSelector->isVisible());
+    QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(*manager.m_regionSelector));
+    qInfo().noquote() << QStringLiteral("CapturePerf Synthetic.startReturned elapsedMs=%1")
+                            .arg(ns / 1'000'000.0, 0, 'f', 3);
+    QCoreApplication::processEvents();
+    closeSelector(manager);
 }
 
 void tst_DelayedCapture::testCaptureStartCollectsTopLevelTargetsBeforeReveal()
