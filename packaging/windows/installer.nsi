@@ -45,6 +45,25 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "TradChinese"
 
+; Earlier releases created the shortcuts in the installing user's own folders
+; instead of the all-users ones. Best effort: a leftover that cannot be removed
+; must not fail setup or uninstall.
+!macro RemovePerUserShortcut prefix root kind path
+    StrCpy $ownedRoot "${root}"
+    StrCpy $ownedKind "${kind}"
+    StrCpy $ownedPath "${path}"
+    Call ${prefix}RemoveOwnedEntry
+    ClearErrors
+!macroend
+
+!macro RemovePerUserShortcuts prefix
+    SetShellVarContext current
+    !insertmacro RemovePerUserShortcut "${prefix}" "$SMPROGRAMS" F "${APP_NAME}\${APP_NAME}.lnk"
+    !insertmacro RemovePerUserShortcut "${prefix}" "$SMPROGRAMS" F "${APP_NAME}\Uninstall.lnk"
+    !insertmacro RemovePerUserShortcut "${prefix}" "$SMPROGRAMS" D "${APP_NAME}"
+    !insertmacro RemovePerUserShortcut "${prefix}" "$DESKTOP" F "${APP_NAME}.lnk"
+!macroend
+
 ; Installation section
 Section "Install"
     !insertmacro LockPayload
@@ -89,6 +108,7 @@ Section "Install"
     nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP_NAME} Device Sync"'
     nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${APP_NAME} Device Sync" dir=in action=allow program="$INSTDIR\${APP_NAME}.exe" profile=private enable=yes'
 
+    !insertmacro RemovePerUserShortcuts ""
     SetShellVarContext all
     ; Create Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\${APP_NAME}"
@@ -152,6 +172,7 @@ Section "Uninstall"
     StrCpy $ownedRoot "$INSTDIR"
     !insertmacro ForEachPayloadEntry UninstallEntry
 
+    !insertmacro RemovePerUserShortcuts "un."
     SetShellVarContext all
     ; Remove Start Menu items
     StrCpy $ownedRoot "$SMPROGRAMS"

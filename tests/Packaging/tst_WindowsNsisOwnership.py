@@ -32,8 +32,12 @@ class OwnershipTests(unittest.TestCase):
             # fixture's own install, desktop and Start Menu directories.
             menu = work / "menu"
             desktop = work / "desktop"
-            menu.mkdir()
-            desktop.mkdir()
+            # Releases before the all-users shortcuts used the installing
+            # user's own folders.
+            user_menu = work / "user menu"
+            user_desktop = work / "user desktop"
+            for folder in (menu, desktop, user_menu, user_desktop):
+                folder.mkdir()
             # Silent NSIS normally reports only exit status 2. Capture the
             # actual abort text at the point of failure, inside the fixture.
             log = work / "abort.txt"
@@ -51,8 +55,15 @@ class OwnershipTests(unittest.TestCase):
             installer = installer.replace("RequestExecutionLevel admin", "RequestExecutionLevel user")
             installer = installer.replace(" HKLM ", " HKCU ")
             # A cross-compiler also requires syntactically valid Windows destinations.
-            installer = installer.replace("$SMPROGRAMS", str(menu) if os.name == "nt" else r"C:\fixture\menu")
-            installer = installer.replace("$DESKTOP", str(desktop) if os.name == "nt" else r"C:\fixture\desktop")
+            # Like the real constants, these follow the shell context.
+            installer = installer.replace("$SMPROGRAMS", "$fixtureMenu").replace("$DESKTOP", "$fixtureDesktop")
+            for context, folders in (("all", (menu, desktop)), ("current", (user_menu, user_desktop))):
+                paths = folders if os.name == "nt" else [rf"C:\fixture\{folder.name}" for folder in folders]
+                installer = installer.replace(
+                    f"SetShellVarContext {context}\n",
+                    f'StrCpy $fixtureMenu "{paths[0]}"\n    StrCpy $fixtureDesktop "{paths[1]}"\n')
+            self.assertNotIn("SetShellVarContext", installer)
+            installer = "Var fixtureMenu\nVar fixtureDesktop\n" + installer
             (work / "installer.nsi").write_text(installer)
 
             ownership = capture_abort((PACKAGING / "payload-ownership.nsh").read_text())
@@ -110,12 +121,31 @@ class OwnershipTests(unittest.TestCase):
                     self.fail(f"{exe.name} {destination} returned {result.returncode}; "
                               f"{reason}; resolved installation: {install.resolve()}; files: {state}")
 
+            shortcuts = [app + ".lnk", "Uninstall.lnk"]
+
+            def add_legacy_shortcuts():
+                (user_menu / app).mkdir(exist_ok=True)
+                for name in shortcuts:
+                    (user_menu / app / name).write_text("legacy")
+                (user_desktop / (app + ".lnk")).write_text("legacy")
+
+            def assert_no_legacy_shortcuts():
+                self.assertFalse((user_menu / app).exists())
+                self.assertFalse((user_desktop / (app + ".lnk")).exists())
+
             try:
                 install.mkdir()
+                add_legacy_shortcuts()
+                unrelated_shortcut = user_desktop / "Other.lnk"
+                unrelated_shortcut.write_text("keep")
                 unrelated = install / "shared-note.txt"
                 unrelated.write_text("before install")
                 run(setups["A"], f"/D={short_install}")
                 self.assertEqual((install / "common.dll").read_text(), "A")
+                assert_no_legacy_shortcuts()
+                for name in shortcuts:
+                    self.assertTrue((menu / app / name).is_file())
+                self.assertTrue((desktop / (app + ".lnk")).is_file())
                 foreign = install / "mixed/user.png"
                 foreign.write_text("keep")
                 (install / "redirected/retired.dll").unlink()
@@ -151,7 +181,13 @@ class OwnershipTests(unittest.TestCase):
                 self.assertTrue(uninstaller.is_file())
                 self.assertTrue(uninstaller.samefile(registered(arp_key, "UninstallString").strip('"')))
                 shutil.copyfile(uninstaller, runner)
+                # Setup could not remove them, for example because they were open.
+                add_legacy_shortcuts()
                 run(runner, f"_?={short_install}")
+                assert_no_legacy_shortcuts()
+                self.assertFalse((menu / app).exists())
+                self.assertFalse((desktop / (app + ".lnk")).exists())
+                self.assertEqual(unrelated_shortcut.read_text(), "keep")
                 self.assertFalse(uninstaller.exists())
                 self.assertFalse((install / "new").exists())
                 self.assertFalse((install / "common.dll").exists())
