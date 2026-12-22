@@ -113,6 +113,11 @@ void setWindowFloatingWithoutFocus(QWidget* widget)
     Q_UNUSED(widget);
 }
 
+void paintShownWindowNow(QWidget*)
+{
+    // The detached capture background that needs this exists only on Windows.
+}
+
 void setWindowExcludedFromCapture(QWidget* widget, bool excluded)
 {
     Q_UNUSED(widget);

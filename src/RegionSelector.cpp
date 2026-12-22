@@ -1068,6 +1068,9 @@ RegionSelector::~RegionSelector()
 
 void RegionSelector::onScreenRemoved(QScreen* screen)
 {
+    if (m_awaitingFrame) {
+        return; // No screen yet. The caller checks its target after the copy.
+    }
     // Check if our current screen was removed
     if (m_currentScreen == screen || m_currentScreen.isNull()) {
         qWarning() << "RegionSelector: Current screen disconnected, closing gracefully";
@@ -1433,8 +1436,35 @@ void RegionSelector::refreshMagnifierContext(const QPoint& cursorPos,
     }
 }
 
+void RegionSelector::prepareHiddenWindows(QScreen* screen, bool includeToolbar,
+                                          const std::function<bool()>& keepGoing)
+{
+    m_awaitingFrame = true;
+    if (!screen || !usesDetachedCaptureWindows()) {
+        return;
+    }
+    // Place the host first: the toolbar goes by it to find the target screen.
+    const QRect geometry = screen->geometry();
+    setGeometry(geometry);
+    // The desktop copy holds up the first native window for most of its
+    // duration, but not QML, so load the toolbar before creating windows.
+    if (includeToolbar && keepGoing()) {
+        m_qmlToolbar->prewarm();
+    }
+    // In the order they appear. winId() creates a hidden window in place.
+    for (QWidget* window : std::initializer_list<QWidget*>{
+             this, m_staticCaptureBackgroundWindow.get(), m_captureChromeWindow.get()}) {
+        if (!keepGoing()) {
+            return;
+        }
+        window->setGeometry(geometry);
+        window->winId();
+    }
+}
+
 void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapture)
 {
+    m_awaitingFrame = false;
     if (snaptray::region::CapturePerfRecorder::enabled()) {
         m_firstPaintTimer.start();
     }
@@ -2598,6 +2628,13 @@ void RegionSelector::commitInitialReveal()
                 QRect(width() / 2, height() / kQuickOCRHintVerticalDivisor, 1, 1),
                 kQuickOCRHintDurationMs);
         });
+    }
+}
+
+void RegionSelector::paintShownWindowsNow()
+{
+    if (m_staticCaptureBackgroundWindow && m_staticCaptureBackgroundWindow->isVisible()) {
+        paintShownWindowNow(m_staticCaptureBackgroundWindow.get());
     }
 }
 
@@ -5116,7 +5153,7 @@ void RegionSelector::ensureCrossCursor()
 
 bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 {
-    if (m_isClosing) {
+    if (m_isClosing || m_awaitingFrame) {
         return QWidget::eventFilter(obj, event);
     }
 

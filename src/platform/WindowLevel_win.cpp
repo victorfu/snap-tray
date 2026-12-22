@@ -395,6 +395,21 @@ void setWindowFloatingWithoutFocus(QWidget *widget)
 #endif
 }
 
+void paintShownWindowNow(QWidget *widget)
+{
+#ifdef Q_OS_WIN
+    if (!widget) {
+        return;
+    }
+    HWND hwnd = reinterpret_cast<HWND>(widget->winId());
+    if (hwnd) {
+        RedrawWindow(hwnd, nullptr, nullptr, RDW_INVALIDATE | RDW_UPDATENOW);
+    }
+#else
+    Q_UNUSED(widget)
+#endif
+}
+
 void setWindowExcludedFromCapture(QWidget *widget, bool excluded)
 {
 #ifdef Q_OS_WIN

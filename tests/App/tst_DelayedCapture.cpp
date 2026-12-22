@@ -12,6 +12,10 @@
 #include <QSignalSpy>
 #include <QtMath>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
 #include "../RegionSelector/RegionSelectorTestAccess.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "region/RegionSettingsHelper.h"
@@ -56,6 +60,8 @@ class tst_DelayedCapture : public QObject
 
 private slots:
     void testCaptureStartCollectsTopLevelTargetsBeforeReveal();
+    void captureOverModal_ignoresEventsFromClosingIt();
+    void selectorTakesClicksAsSoonAsItIsShown();
     void profileRegionStartup();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
@@ -451,6 +457,77 @@ void tst_DelayedCapture::testCaptureStartCollectsTopLevelTargetsBeforeReveal()
     QVERIFY(manager.m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
 #else
     QSKIP("Checked on Windows and macOS only. Linux also collects targets synchronously");
+#endif
+}
+
+void tst_DelayedCapture::captureOverModal_ignoresEventsFromClosingIt()
+{
+    // Closing the window in the frame moves the focus. The selector exists by
+    // then, but must not take that for losing the focus itself.
+    class FocusMovingModal : public QWidget
+    {
+    public:
+        bool closed = false;
+
+    protected:
+        void hideEvent(QHideEvent* event) override
+        {
+            QWidget::hideEvent(event);
+            closed = true;
+            QEvent activate(QEvent::WindowActivate);
+            QCoreApplication::sendEvent(this, &activate);
+            QEvent deactivate(QEvent::ApplicationDeactivate);
+            QCoreApplication::sendEvent(qApp, &deactivate);
+        }
+    };
+
+    FocusMovingModal modal;
+    modal.setWindowModality(Qt::ApplicationModal);
+    modal.resize(120, 80);
+    modal.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&modal));
+    QCOMPARE(QApplication::activeModalWidget(), &modal);
+
+    CaptureManager manager(nullptr);
+    bool visibleInFrame = false;
+    manager.m_snapshotOverride = [&](QScreen* screen) {
+        visibleInFrame = modal.isVisible();
+        return solidSnapshot(screen);
+    };
+    QSignalSpy cancelled(&manager, &CaptureManager::captureCancelled);
+    manager.startRegionCapture(false);
+
+    QVERIFY(visibleInFrame);
+    QVERIFY(modal.closed);
+    // A selector that closed itself is only deleted by the event loop.
+    QCoreApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(cancelled.count(), 0);
+    QVERIFY(manager.m_regionSelector && manager.m_regionSelector->isVisible());
+    QVERIFY(manager.isActive());
+
+    closeSelector(manager);
+}
+
+void tst_DelayedCapture::selectorTakesClicksAsSoonAsItIsShown()
+{
+#ifdef Q_OS_WIN
+    // Checked before the event loop runs again: clicks pass through a
+    // translucent window that has not painted yet.
+    CaptureManager manager(nullptr);
+    manager.m_snapshotOverride = solidSnapshot;
+    manager.startRegionCapture(false);
+    QVERIFY(manager.m_regionSelector && manager.m_regionSelector->isVisible());
+
+    RECT bounds;
+    const HWND selector = reinterpret_cast<HWND>(manager.m_regionSelector->winId());
+    QVERIFY(GetWindowRect(selector, &bounds));
+    const POINT center{(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2};
+    QCOMPARE(WindowFromPoint(center), selector);
+
+    closeSelector(manager);
+#else
+    QSKIP("Only Windows lets clicks through unpainted translucent windows");
 #endif
 }
 

@@ -8,6 +8,7 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ### Changed
 
+- On Windows, Region Capture opens faster and its toolbar appears sooner after you finish a selection.
 - On macOS, Device Sync now keeps device keys in owner-only files without additional encryption. Device Sync never accesses Keychain. Pair previously encrypted devices again.
 
 ## [1.0.75] - 2026-12-18

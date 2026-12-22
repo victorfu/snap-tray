@@ -1228,6 +1228,7 @@ set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
     src/qml/QmlOverlayManager.mm
+    src/qml/OverlayViewPool.cpp
     src/qml/RecordingPrompter.mm
     src/qml/QmlRecordingBoundary.mm
     src/qml/QmlRecordingControlBar.mm
@@ -1353,6 +1354,7 @@ qt_add_qml_module(snaptray_qml
         include/qml/EmojiPickerBackend.h
         ${SNAPTRAY_QML_NATIVE_SOURCES}
         include/qml/QmlOverlayManager.h
+        include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
         src/qml/QmlBeautifyPanel.cpp
         include/qml/QmlBeautifyPanel.h

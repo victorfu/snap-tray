@@ -114,10 +114,11 @@ private:
     };
 
     void startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry);
+    void createRegionSelectorForMode(CaptureEntryMode mode, bool showShortcutHintsOnEntry,
+                                     snaptray::region::CaptureTimeline timeline = {});
     void initializeRegionSelector(QScreen *targetScreen,
                                   const QPixmap &preCapture,
                                   CaptureEntryMode mode,
-                                  bool showShortcutHintsOnEntry,
                                   snaptray::region::CaptureTimeline timeline = {});
     void showPreparedRegionSelector(QScreen *targetScreen);
     void refreshWindowDetectorForCapture(QScreen *screen);

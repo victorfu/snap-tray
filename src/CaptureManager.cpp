@@ -240,7 +240,8 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
     const QPixmap preCapture = snaptray::capture::captureScreenSnapshot(targetScreen);
     closeTransientWindows(popup, modal);
 
-    initializeRegionSelector(targetScreen, preCapture, CaptureEntryMode::Region, false);
+    createRegionSelectorForMode(CaptureEntryMode::Region, false);
+    initializeRegionSelector(targetScreen, preCapture, CaptureEntryMode::Region);
     if (!m_regionSelector || !m_regionSelector->beginHistoryReplay(entryId)) {
         if (m_regionSelector) {
             m_regionSelector->close();
@@ -312,25 +313,42 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     }
     timeline.mark("Capture.detectorReturned");
 
-    // 3. Capture screenshot while popup/modal is still visible
+    // 3. Capture screenshot while popup/modal is still visible. The selector
+    //    and its native windows are created hidden while the frame is copied.
     QWidget *popup = QApplication::activePopupWidget();
     QWidget *modal = QApplication::activeModalWidget();
 
     QPixmap preCapture;
+    const QPointer<QScreen> capturedScreen(targetScreen);
     {
         snaptray::region::CapturePerfScope snapshotPerfScope(
             "CaptureManager.captureScreenSnapshot");
-        preCapture = captureSnapshot(targetScreen);
+        auto snapshot = m_snapshotOverride
+            ? snaptray::capture::PendingScreenSnapshot(m_snapshotOverride(targetScreen))
+            : snaptray::capture::PendingScreenSnapshot(targetScreen);
+        createRegionSelectorForMode(mode, showShortcutHintsOnEntry, timeline);
+        m_regionSelector->prepareHiddenWindows(targetScreen, mode == CaptureEntryMode::Region,
+                                               [&snapshot] { return !snapshot.isReady(); });
+        timeline.mark("Capture.windowsPrepared");
+        preCapture = snapshot.take();
     }
     timeline.mark("Capture.snapshotReturned");
 
     // 4. Close popup/modal AFTER screenshot
     closeTransientWindows(popup, modal);
 
+    if (!capturedScreen) {
+        // Creating windows can deliver a display removal.
+        qWarning() << "CaptureManager: Target screen disconnected during capture";
+        m_regionSelector->close();
+        emit captureCancelled();
+        return;
+    }
+
     {
         snaptray::region::CapturePerfScope selectorPerfScope(
             "CaptureManager.initializeRegionSelector");
-        initializeRegionSelector(targetScreen, preCapture, mode, showShortcutHintsOnEntry, timeline);
+        initializeRegionSelector(targetScreen, preCapture, mode, timeline);
     }
 }
 
@@ -854,11 +872,9 @@ void CaptureManager::finishFullScreenExport()
     }
 }
 
-void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
-                                              const QPixmap &preCapture,
-                                              CaptureEntryMode mode,
-                                              bool showShortcutHintsOnEntry,
-                                              snaptray::region::CaptureTimeline timeline)
+void CaptureManager::createRegionSelectorForMode(CaptureEntryMode mode,
+                                                 bool showShortcutHintsOnEntry,
+                                                 snaptray::region::CaptureTimeline timeline)
 {
     m_regionSelector = createRegionSelector(showShortcutHintsOnEntry);
     m_regionSelector->setCaptureTimeline(timeline);
@@ -872,7 +888,13 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
     if (m_windowDetector) {
         m_regionSelector->setWindowDetector(m_windowDetector);
     }
+}
 
+void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
+                                              const QPixmap &preCapture,
+                                              CaptureEntryMode mode,
+                                              snaptray::region::CaptureTimeline timeline)
+{
     m_regionSelector->initializeForScreen(targetScreen, preCapture);
 
     // Core signals (always connected)
@@ -909,6 +931,10 @@ void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
 #else
     m_regionSelector->show();
 #endif
+    m_regionSelector->paintShownWindowsNow();
+    if (!m_regionSelector || !m_regionSelector->isVisible()) {
+        return; // Painting can deliver a display removal, which cancels.
+    }
     raiseWindowAboveMenuBar(m_regionSelector);
 
     m_regionSelector->activateWindow();

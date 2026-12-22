@@ -21,6 +21,14 @@ void setWindowClickThrough(QWidget *widget, bool enabled);
 // On Windows: Uses WS_EX_NOACTIVATE
 void setWindowFloatingWithoutFocus(QWidget *widget);
 
+// Paints an opaque window that was just shown before returning, instead of on
+// the next event loop pass. Qt only paints once a window is reported exposed.
+// On Windows: delivers WM_PAINT. Qt answers by delivering all queued window
+// events except user input, so windows shown just before it paint as well. That
+// includes translucent ones, which never receive WM_PAINT themselves.
+// Elsewhere: no-op, the window paints on the next event loop pass.
+void paintShownWindowNow(QWidget *widget);
+
 // Excludes a window from screen capture
 // On Windows: Uses SetWindowDisplayAffinity with WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+)
 //   - Older Windows keeps the window visible instead of producing a blank capture placeholder.

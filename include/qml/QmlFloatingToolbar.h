@@ -76,6 +76,9 @@ public:
     void close();
     void prewarm();
 
+    /** Prepare the view that successive toolbars share (see OverlayViewPool). */
+    static void prewarmSharedView();
+
     // Opt-in Windows diagnostics; no-op on other platforms.
     void beginSelectionTiming();
     void recordSelectionTiming(const char* stage) const;
@@ -165,6 +168,7 @@ private:
     QList<QMetaObject::Connection> m_timingConnections;
 
     void ensureView();
+    void releaseView();
     void ensureTooltipView();
     void setupConnections();
     void applyAppearance();
