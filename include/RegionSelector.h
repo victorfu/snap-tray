@@ -136,6 +136,7 @@ public:
 
     // Check if selection is complete (for external queries)
     bool isSelectionComplete() const;
+    bool isSaveDialogOpen() const { return m_saveDialogOpen; }
     bool isPausedForSettings() const { return m_pausedForSettings; }
     void setPausedForSettings(bool paused);
 
@@ -261,6 +262,7 @@ private:
     void sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target);
     void saveToFile();
     void finishSelection();
+    void finishPendingTextEdit();
     void finalizePolylineForToolbarInteraction();
 
     // Cursor helpers

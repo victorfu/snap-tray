@@ -7826,6 +7826,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>Сохранённый файл перемещён или удалён</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Проект не читается</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Открыть запись без правок, показать папку или удалить её.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Показать папку проекта или удалить его.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Восстановлено из предыдущего сохранения</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7867,6 +7883,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Открыт в предпросмотре</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Проект не читается</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Восстановлено из предыдущего сохранения</translation>
     </message>
 </context>
 <context>
@@ -8974,40 +8998,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Вывод: %1 × %2 пикселей</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Проект не читается</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Открыть запись без правок, показать папку или удалить её.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Показать папку проекта или удалить его.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Восстановлено из предыдущего сохранения</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Проект не читается</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Открыт в предпросмотре</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Восстановлено из предыдущего сохранения</translation>
     </message>
 </context>
 <context>

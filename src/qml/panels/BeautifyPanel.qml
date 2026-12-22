@@ -666,8 +666,8 @@ Item {
                 visible: root.backend && root.backend.imageBackground
                 label: root.backend ? root.backend.imageStatus : ""
                 SettingsButton {
+                    objectName: "beautifyChooseImage"
                     activeFocusOnTab: true
-                    Accessible.onPressAction: clicked()
                     text: qsTr("Choose image…")
                     onClicked: root.backend.pickBackgroundImage()
                 }
@@ -813,7 +813,6 @@ Item {
                             height: 24
                             text: ["↖", "↑", "↗", "←", "•", "→", "↙", "↓", "↘"][index]
                             activeFocusOnTab: true
-                            Accessible.onPressAction: clicked()
                             Accessible.name: modelData
                             Accessible.checkable: true
                             Accessible.checked: primary

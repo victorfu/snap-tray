@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QtConcurrent>
 #include <QPointer>
+#include <algorithm>
 #include <memory>
 
 // ZXing-CPP headers
@@ -89,6 +90,18 @@ int maxEncodableBytesForEccLevel(int eccLevel)
         case 2: return 1663; // Q
         case 3: return 1273; // H
         default: return 2331;
+    }
+}
+
+// ZXing adds an ECI header whenever an encoding is set. Some scanners cannot
+// read one, so request UTF-8 only for text that plain ASCII cannot hold.
+void setEncodingForText(ZXing::MultiFormatWriter &writer, const QString &text)
+{
+    constexpr char16_t kLastAscii = 0x7F;
+    const bool ascii = std::all_of(text.cbegin(), text.cend(),
+                                   [](QChar c) { return c.unicode() <= kLastAscii; });
+    if (!ascii) {
+        writer.setEncoding(ZXing::CharacterSet::UTF8);
     }
 }
 
@@ -275,6 +288,7 @@ QImage QRCodeManager::encode(const QString &text, const QREncodeOptions &options
         // Create MultiFormatWriter for QR Code
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(options.margin);
+        setEncodingForText(writer, text);
         writer.setEccLevel(toZXingEccLevel(options.eccLevel));
 
         // Generate BitMatrix
@@ -314,6 +328,7 @@ bool QRCodeManager::canEncode(const QString &text, int eccLevel)
     try {
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(0);
+        setEncodingForText(writer, text);
         writer.setEccLevel(toZXingEccLevel(eccLevel));
         (void)writer.encode(text.toStdString(), 0, 0);
         return true;

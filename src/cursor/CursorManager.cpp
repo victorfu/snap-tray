@@ -607,7 +607,9 @@ CursorManager::AnnotationHitResult CursorManager::hitTestAnnotations(
             // Hit a vertex - can drag to reshape
             result.hit = true;
             result.target = HoverTarget::GizmoHandle;
-            result.handleIndex = vertexIndex;
+            // The hover resolver expects a GizmoHandle. Drag code hit-tests
+            // the vertex separately, just as it does for an arrow endpoint.
+            result.handleIndex = static_cast<int>(GizmoHandle::ArrowStart);
             result.cursor = Qt::CrossCursor;
             return result;
         } else if (vertexIndex == -1) {

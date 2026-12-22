@@ -22,7 +22,7 @@ SnapTray supports macOS, Windows, and Ubuntu 22.04 X11 AppImage beta. It is a fr
 
 ## Platform Support
 
-- macOS 14+ (Apple Silicon and Intel)
+- macOS 14+ (Apple Silicon only)
 - Windows 10+ (x64)
 - Ubuntu 22.04 X11 AppImage beta
 

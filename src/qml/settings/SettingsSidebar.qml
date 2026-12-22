@@ -115,7 +115,6 @@ Rectangle {
             entries = entries.concat([
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Frame rate"), "recordingFrameRate"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Default output format"), "recordingOutputFormat"),
-                e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Show setup before recording"), "recordingShowSetup"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Record keys"), "settingsRecordingKeys"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Automatically add zooms to new recordings"), "recordingAutoZoomOnOpen"),
@@ -130,13 +129,18 @@ Rectangle {
                 entries = entries.concat([
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Record audio"), "recordingAudioEnabled", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Source"), "recordingAudioSource", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
-                    e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Input device"), "settingsInputDevice", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After recording"), "recordingShowPreview"),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Keep editable projects"), "recordingKeepProjects"),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Delete projects not changed for"), "recordingProjectCleanupDays")
                 ])
             }
-            entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After saving"), "settingsQuickSaveAction"))
+            if (!settingsBackend.recordingDirectMp4Only && settingsBackend.recordingAudioSource !== 1
+                    && (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0))
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Input device"), "settingsInputDevice", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")))
+            if (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0)
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"))
+            if (!settingsBackend.recordingShowPreview)
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After saving"), "settingsQuickSaveAction"))
         }
         if (settingsBackend.deviceSync) {
             entries = entries.concat([

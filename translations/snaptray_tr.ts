@@ -7818,6 +7818,22 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Kaydedilen dosya taşındı veya silindi</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Okunamayan proje</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Kaydı düzenlemeler olmadan açın, klasörünü gösterin veya silin.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Proje klasörünü gösterin veya projeyi silin.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Önceki kayıttan geri yüklendi</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7859,6 +7875,14 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Önizlemede açık</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Okunamayan proje</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Önceki kayıttan geri yüklendi</translation>
     </message>
 </context>
 <context>
@@ -8966,40 +8990,6 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Çıktı: %1 × %2 piksel</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Okunamayan proje</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Kaydı düzenlemeler olmadan açın, klasörünü gösterin veya silin.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Proje klasörünü gösterin veya projeyi silin.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Önceki kayıttan geri yüklendi</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Okunamayan proje</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Önizlemede açık</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Önceki kayıttan geri yüklendi</translation>
     </message>
 </context>
 <context>

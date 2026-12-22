@@ -7818,6 +7818,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>저장한 파일이 이동되었거나 삭제됨</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>읽을 수 없는 프로젝트</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>편집 없이 녹화를 열거나 폴더를 표시하거나 삭제합니다.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>프로젝트 폴더를 표시하거나 삭제합니다.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>이전 저장본에서 복구됨</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7859,6 +7875,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>미리보기에서 열려 있음</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>읽을 수 없는 프로젝트</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>이전 저장본에서 복구됨</translation>
     </message>
 </context>
 <context>
@@ -8966,40 +8990,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>출력: %1 × %2 픽셀</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>읽을 수 없는 프로젝트</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>편집 없이 녹화를 열거나 폴더를 표시하거나 삭제합니다.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>프로젝트 폴더를 표시하거나 삭제합니다.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>이전 저장본에서 복구됨</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>읽을 수 없는 프로젝트</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>미리보기에서 열려 있음</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>이전 저장본에서 복구됨</translation>
     </message>
 </context>
 <context>

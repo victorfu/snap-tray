@@ -909,7 +909,8 @@ void ScreenCanvasSession::requestLocalizedToolRepaint()
         m_toolManager,
         kToolPreviewRepaintMargin);
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        updateSurfacesForAnnotationRect(previewRect);
+        updateSurfacesForAnnotationRect(previewRect.united(m_lastAnnotationInteractionRect));
+        m_lastAnnotationInteractionRect = previewRect;
         return;
     }
 
@@ -1472,6 +1473,14 @@ void ScreenCanvasSession::handleClearAction(ToolId)
 
 void ScreenCanvasSession::handleCopyAction(ToolId)
 {
+    if (auto* editing = editingSurface()) {
+        auto* editor = editing->inlineTextEditor();
+        if (editor->textEdit()->toPlainText().trimmed().isEmpty()) {
+            editor->cancelEditing();
+        } else {
+            editor->finishEditing();
+        }
+    }
     finalizePolylineForToolbarInteraction();
 
     QScreen* targetScreen = resolveCopyTargetScreen();
@@ -1974,10 +1983,10 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
         return;
     }
 
-    if (m_toolManager &&
-        (m_toolManager->isDrawing() ||
-         m_currentToolId == ToolId::StepBadge ||
-         m_currentToolId == ToolId::EmojiSticker)) {
+    const bool placeOnRelease = (m_currentToolId == ToolId::StepBadge ||
+                                 m_currentToolId == ToolId::EmojiSticker)
+        && !isGlobalPosOverFloatingUi(event->globalPosition().toPoint());
+    if (m_toolManager && (m_toolManager->isDrawing() || placeOnRelease)) {
         m_toolManager->handleMouseRelease(annotationPosF, event->modifiers());
     }
 
@@ -1986,7 +1995,7 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
 
 void ScreenCanvasSession::handleSurfaceMouseDoubleClick(ScreenCanvas* surface, QMouseEvent* event)
 {
-    if (!surface || !event || event->button() != Qt::LeftButton) {
+    if (m_laserPointerActive || !surface || !event || event->button() != Qt::LeftButton) {
         return;
     }
 
@@ -2019,7 +2028,7 @@ void ScreenCanvasSession::handleSurfaceWheel(ScreenCanvas* surface, QWheelEvent*
         return;
     }
 
-    if (m_currentToolId == ToolId::StepBadge) {
+    if (!m_laserPointerActive && m_currentToolId == ToolId::StepBadge) {
         m_toolOptionsViewModel->handleStepBadgeSizeWheelDelta(delta);
         event->accept();
         return;

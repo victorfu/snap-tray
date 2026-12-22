@@ -313,6 +313,10 @@ void tst_SyncService::pairsAndSyncsBothWays()
     QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
     QVERIFY(sent.first().at(1).toBool());
 
+    // The receiving session must pick up a roster rename without reconnecting.
+    m_b->setDeviceName(QStringLiteral("Renamed laptop"));
+    QTRY_COMPARE_WITH_TIMEOUT(m_a->devices().last().name, QStringLiteral("Renamed laptop"), kTimeoutMs);
+
     // A large image exercises chunking and flow control.
     QSignalSpy receivedByA(m_a.get(), &SyncService::imageReceived);
     QImage large(2400, 1600, QImage::Format_ARGB32);
@@ -324,6 +328,7 @@ void tst_SyncService::pairsAndSyncsBothWays()
     }
     QCOMPARE(m_b->sendToOwnDevices(large), 1);
     QTRY_COMPARE_WITH_TIMEOUT(receivedByA.size(), 1, kTimeoutMs * 2);
+    QCOMPARE(receivedByA.first().at(0).value<ReceivedImage>().senderName, QStringLiteral("Renamed laptop"));
     QCOMPARE(receivedByA.first().at(0).value<ReceivedImage>().image.convertToFormat(QImage::Format_ARGB32), large);
 }
 
@@ -660,8 +665,16 @@ void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
     const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
     asking.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
     QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
-    QTest::qWait(1200);  // several idle intervals
+    QTest::qWait(450);  // one idle check while waiting for the user
     QVERIFY(asking.isConnected());
+    m_b->respondToIncoming(requests.first().first().value<IncomingRequest>().id, true);
+    const auto reply = asking.receive();
+    QVERIFY(reply.has_value());
+    QCOMPARE(reply->type, MessageType::Accept);
+    // The previous timer would expire here. The sender still has time.
+    QTest::qWait(210);
+    QVERIFY(asking.isConnected());
+    QVERIFY(asking.waitClosed(3000));
 }
 
 void tst_SyncService::fourthOfferFromOneHostIsBusy()

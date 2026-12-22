@@ -198,12 +198,20 @@ Item {
         inspectorOpen = true
         return true
     }
+    function hasPendingNumber(item) {
+        if (!item || !item.visible) return false
+        if (item.numericEditor === true) return item.hasPendingInput()
+        for (let i = 0; i < item.children.length; ++i)
+            if (hasPendingNumber(item.children[i])) return true
+        return false
+    }
     function prepareEffectInteraction(kind, index) {
         // Committing a range rebuilds Repeater delegates. Select through this
         // stable root, then let the replacement delegate handle the next drag.
         const pending = [zoomStartField, zoomEndField, maskStartField, maskEndField,
             overlayStartField, overlayEndField, pointerHideStartField, pointerHideEndField, audioClipStartField, audioClipEndField, shapeStartField, shapeEndField]
             .some(field => field.visible && field.hasPendingText())
+            || hasPendingNumber(shapePanel) || hasPendingNumber(audioClipPanel)
         if (!commitInspector()) return false
         if (pending) { selectEffect(kind, index); return false }
         return true
@@ -261,10 +269,27 @@ Item {
     property bool comparingOriginal: false
     Connections {
         target: backend
+        function onTrimRangeChanged() {
+            if (!backend.hasTrim) root.discardPendingTrim()
+        }
         function onSelectedZoomChanged() { if (backend.selectedZoom >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedMaskChanged() { if (backend.selectedMask >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
-        function onSelectedShapeChanged() { if (backend.selectedShape >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
-        function onSelectedAudioClipChanged() { if (backend.selectedAudioClip >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
+        function onSelectedShapeChanged() {
+            shapeStartField.discardEdit()
+            shapeEndField.discardEdit()
+            if (backend.selectedShape >= 0) {
+                root.selectedPart = -1
+                root.inspectorOpen = true
+            }
+        }
+        function onSelectedAudioClipChanged() {
+            audioClipStartField.discardEdit()
+            audioClipEndField.discardEdit()
+            if (backend.selectedAudioClip >= 0) {
+                root.selectedPart = -1
+                root.inspectorOpen = true
+            }
+        }
         function onSelectedOverlayChanged() { if (backend.selectedOverlay >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedPointerHideChanged() { if (backend.selectedPointerHide >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onTimelineChanged() { root.selectedPart = -1 }
@@ -546,6 +571,10 @@ Item {
 
     // Apply Crop and Save do not take focus: typed X/Y/W/H not yet confirmed
     // is applied first (#167 review); invalid input keeps the editor open.
+    function discardPendingTrim() {
+        trimStartField.discardEdit()
+        trimEndField.discardEdit()
+    }
     function applyCropWithPendingInput() {
         for (let i = 0; i < cropFieldRepeater.count; ++i) {
             const field = cropFieldRepeater.itemAt(i).field
@@ -555,6 +584,7 @@ Item {
             }
         }
         cropOverlay.apply()
+        root.forceActiveFocus()
         return true
     }
 
@@ -1455,7 +1485,10 @@ Item {
                     iconSource: root.iconUrl("arrow-both")
                     highlighted: backend.hasTrim
                     tooltipText: backend.hasTrim ? qsTr("Clear Trim Selection") : qsTr("Trim Recording")
-                    onClicked: backend.toggleTrim()
+                    onClicked: {
+                        root.discardPendingTrim()
+                        backend.toggleTrim()
+                    }
                 }
 
                 IconButton {
@@ -1479,6 +1512,7 @@ Item {
                     tooltipText: qsTr("Reset Crop and Trim")
                     onClicked: {
                         cropOverlay.cancel()
+                        root.discardPendingTrim()
                         backend.resetEdits()
                     }
                 }
@@ -1615,133 +1649,132 @@ Item {
                 }
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
                 background: Rectangle { color: root.bgPanel; border.color: root.borderColor; radius: 8 }
-                contentItem: Column {
+                contentItem: Grid {
+                    columns: 2
                     spacing: 4
-                SegmentButton {
-                    objectName: "previewAutoZoom"
-                    visible: backend.zoomAvailable
-                    enabled: backend.autoZoomAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Auto Zoom")
-                    tooltipText: backend.autoZoomAvailable
-                        ? qsTr("Zoom in on clicks automatically. Zooms you added or changed are kept.")
-                        : qsTr("Auto zoom needs recorded clicks; add zooms by hand instead")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        const count = backend.generateAutoZoom()
-                        effectMenu.close()
-                        // Say what happened right at the button.
-                        root.showButtonTooltip(backend.autoZoomResult, this, true)
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddZoom"
-                    visible: backend.zoomAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Zoom")
-                    tooltipText: qsTr("Add a zoom at the playhead")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        // Existing zooms are never changed to make room.
-                        if (backend.addZoomAt(videoPlayer.position) < 0)
-                            root.showButtonTooltip(qsTr("No room for a new zoom here"), this, true)
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddMask"
-                    enabled: backend.masksAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Mask")
-                    tooltipText: backend.masksAvailable
-                        ? qsTr("Cover a sensitive area in the exported file")
-                        : qsTr("Masks need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedPointerHide = -1
-                        backend.addMask()
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddText"
-                    enabled: backend.overlaysAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Text")
-                    tooltipText: backend.overlaysAvailable
-                        ? qsTr("A title or caption at the playhead")
-                        : qsTr("Overlays need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedMask = -1
-                        backend.selectedPointerHide = -1
-                        // Shown past its fade-in, so the new title is visible
-                        // while it is edited (PR #201 review).
-                        root.showOverlay(backend.addTextOverlay(videoPlayer.position))
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddImage"
-                    enabled: backend.overlaysAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Image")
-                    tooltipText: backend.overlaysAvailable
-                        ? qsTr("An image such as a logo, for the whole recording")
-                        : qsTr("Overlays need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedMask = -1
-                        backend.selectedPointerHide = -1
-                        backend.chooseOverlayImage()
-                    }
-                Repeater {
-                    model: root.shapeNames
                     SegmentButton {
-                        required property int index
-                        required property string modelData
-                        objectName: "previewAddShape" + index
-                        width: parent.width
+                        objectName: "previewAutoZoom"
+                        visible: backend.zoomAvailable
+                        enabled: backend.autoZoomAvailable
                         minimumButtonWidth: 0
-                        text: modelData
-                        enabled: backend.overlaysAvailable
-                        tooltipText: qsTr("Drag on the preview to draw this shape")
+                        text: qsTr("Auto Zoom")
+                        tooltipText: backend.autoZoomAvailable
+                            ? qsTr("Zoom in on clicks automatically. Zooms you added or changed are kept.")
+                            : qsTr("Auto zoom needs recorded clicks; add zooms by hand instead")
                         onClicked: {
                             if (!root.prepareNewEffect()) return
-                            effectMenu.close(); videoPlayer.pause()
-                            root.clearSelection(); root.drawingShape = index
-                            root.forceActiveFocus()
+                            const count = backend.generateAutoZoom()
+                            effectMenu.close()
+                            // Say what happened right at the button.
+                            root.showButtonTooltip(backend.autoZoomResult, this, true)
                         }
                     }
-                }
-                SegmentButton {
-                    objectName: "previewAddAudioClip"
-                    width: parent.width
-                    minimumButtonWidth: 0
-                    enabled: backend.audioClipsAvailable && !backend.importingAudio
-                    text: qsTr("Add Audio…")
-                    tooltipText: backend.audioClipsAvailable ? qsTr("Import music or narration (up to 30 minutes and 512 MB)")
-                        : qsTr("GIF and WebP do not contain audio. Choose MP4 to add audio.")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        videoPlayer.pause()
-                        backend.chooseAudioClip()
+                    SegmentButton {
+                        objectName: "previewAddZoom"
+                        visible: backend.zoomAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Zoom")
+                        tooltipText: qsTr("Add a zoom at the playhead")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            // Existing zooms are never changed to make room.
+                            if (backend.addZoomAt(videoPlayer.position) < 0)
+                                root.showButtonTooltip(qsTr("No room for a new zoom here"), this, true)
+                        }
                     }
-                }
-                }
+                    SegmentButton {
+                        objectName: "previewAddMask"
+                        enabled: backend.masksAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Mask")
+                        tooltipText: backend.masksAvailable
+                            ? qsTr("Cover a sensitive area in the exported file")
+                            : qsTr("Masks need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedPointerHide = -1
+                            backend.addMask()
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddText"
+                        enabled: backend.overlaysAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Text")
+                        tooltipText: backend.overlaysAvailable
+                            ? qsTr("A title or caption at the playhead")
+                            : qsTr("Overlays need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedMask = -1
+                            backend.selectedPointerHide = -1
+                            // Shown past its fade-in, so the new title is visible
+                            // while it is edited (PR #201 review).
+                            root.showOverlay(backend.addTextOverlay(videoPlayer.position))
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddImage"
+                        enabled: backend.overlaysAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Image")
+                        tooltipText: backend.overlaysAvailable
+                            ? qsTr("An image such as a logo, for the whole recording")
+                            : qsTr("Overlays need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedMask = -1
+                            backend.selectedPointerHide = -1
+                            backend.chooseOverlayImage()
+                        }
+                    }
+                    Repeater {
+                        model: root.shapeNames
+                        SegmentButton {
+                            required property int index
+                            required property string modelData
+                            objectName: "previewAddShape" + index
+                            minimumButtonWidth: 0
+                            text: modelData
+                            enabled: backend.overlaysAvailable
+                            tooltipText: qsTr("Drag on the preview to draw this shape")
+                            onClicked: {
+                                if (!root.prepareNewEffect()) return
+                                effectMenu.close(); videoPlayer.pause()
+                                root.clearSelection(); root.drawingShape = index
+                                root.forceActiveFocus()
+                            }
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddAudioClip"
+                        minimumButtonWidth: 0
+                        enabled: backend.audioClipsAvailable && !backend.importingAudio
+                        text: qsTr("Add Audio…")
+                        tooltipText: backend.audioClipsAvailable ? qsTr("Import music or narration (up to 30 minutes and 512 MB)")
+                            : qsTr("GIF and WebP do not contain audio. Choose MP4 to add audio.")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            videoPlayer.pause()
+                            backend.chooseAudioClip()
+                        }
+                    }
                 }
             }
         }
@@ -2209,8 +2242,10 @@ Item {
                             const active = root.splitDragItem === parent
                             parent.dragMs = -1
                             if (active) root.splitDragItem = null
-                            if (active && target >= 0 && backend.moveSplit(parent.index, target))
-                                backend.commitTimelineEdit()
+                            // moveSplit rebuilds the marker and invalidates its QML context.
+                            const editor = backend
+                            if (active && target >= 0 && editor.moveSplit(parent.index, target))
+                                editor.commitTimelineEdit()
                         }
                         onReleased: finishDrag()
                         onCanceled: {
@@ -3540,6 +3575,7 @@ Item {
                                 return
                         }
                         naming = false
+                        root.forceActiveFocus()
                         renamingIndex = -1
                         renamingName = ""
                     }
@@ -4104,6 +4140,7 @@ Item {
                             onCommitted: function(ms) {
                                 invalid = !backend.setPointerHideRange(backend.selectedPointerHide, ms,
                                                                        root.selectedPointerHideData.end)
+                                if (!invalid) discardEdit()
                             }
                         }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "–"; color: root.textSecondary }
@@ -4116,6 +4153,7 @@ Item {
                             onCommitted: function(ms) {
                                 invalid = !backend.setPointerHideRange(backend.selectedPointerHide,
                                                                        root.selectedPointerHideData.start, ms)
+                                if (!invalid) discardEdit()
                             }
                         }
                     }
@@ -4827,7 +4865,6 @@ Item {
                                                                            : ComponentTokens.buttonSecondaryBorder
                         Accessible.role: Accessible.Button
                         Accessible.name: text
-                        Accessible.onPressAction: backend.cancelDiscard()
                         onClicked: backend.cancelDiscard()
                     }
 
@@ -4840,7 +4877,6 @@ Item {
                         border.color: root.textPrimary
                         Accessible.role: Accessible.Button
                         Accessible.name: text
-                        Accessible.onPressAction: backend.discard()
                         onClicked: backend.discard()
                     }
                 }
@@ -5237,7 +5273,7 @@ Item {
             if (!invalid && ms !== timeMs) {
                 committed(ms)
                 // The backend rejects out-of-range or too-short ranges and keeps its value.
-                invalid = timeMs !== ms
+                invalid = edited && timeMs !== ms
             }
             if (!invalid) {
                 edited = false

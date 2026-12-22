@@ -3,6 +3,7 @@
 
 #include <QDialog>
 
+class QLabel;
 class QSpinBox;
 class QPushButton;
 
@@ -80,6 +81,7 @@ private:
     QSpinBox* m_blueSpin = nullptr;
 
     // Alpha slider and spinbox
+    QLabel* m_alphaLabel = nullptr;
     GradientSlider* m_alphaSlider = nullptr;
     QSpinBox* m_alphaSpin = nullptr;
 

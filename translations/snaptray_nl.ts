@@ -7822,6 +7822,22 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Opgeslagen bestand is verplaatst of verwijderd</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Onleesbaar project</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Open de opname zonder bewerkingen, toon de map of verwijder deze.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Toon de projectmap of verwijder het project.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Hersteld vanuit de vorige opslag</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Geopend in het voorbeeld</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Onleesbaar project</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Hersteld vanuit de vorige opslag</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Uitvoer: %1 × %2 pixels</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Onleesbaar project</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Open de opname zonder bewerkingen, toon de map of verwijder deze.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Toon de projectmap of verwijder het project.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Hersteld vanuit de vorige opslag</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Onleesbaar project</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Geopend in het voorbeeld</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Hersteld vanuit de vorige opslag</translation>
     </message>
 </context>
 <context>

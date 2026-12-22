@@ -261,6 +261,15 @@ void tst_HistoryStore::testRetentionTrimsOldestEntries()
         return entry.createdAt >= QDateTime(QDate(2026, 1, 1), QTime(12, 0, 1, 0));
     }));
 
+    SnapTray::CaptureSessionWriteRequest earlier;
+    earlier.canvasImage = makeImage(QSize(80, 60), Qt::blue);
+    earlier.resultImage = earlier.canvasImage;
+    earlier.selectionRect = earlier.canvasImage.rect();
+    earlier.maxEntries = 2;
+    earlier.createdAt = QDateTime(QDate(2026, 1, 1), QTime(11, 59, 52));
+    QVERIFY(SnapTray::HistoryStore::writeCaptureSession(earlier).has_value());
+    QCOMPARE(SnapTray::HistoryStore::loadEntries().size(), 2);
+
     qunsetenv("SNAPTRAY_HISTORY_DIR");
 }
 

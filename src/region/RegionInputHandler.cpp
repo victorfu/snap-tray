@@ -815,6 +815,10 @@ void RegionInputHandler::handleRightButtonPress()
             emit updateRequested();
             return;
         }
+        if (m_textEditor && m_textEditor->isEditing()) {
+            m_textEditor->cancelEditing();
+            releaseTextEditorMoveCursor();
+        }
         clearSelectionDrag();
         m_selectionManager->clearSelection();
         m_annotationLayer->clear();

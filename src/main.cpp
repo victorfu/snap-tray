@@ -19,6 +19,11 @@
 #include "platform/LinuxRecordingSmokeCheck.h"
 #endif
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <shellapi.h>
+#endif
+
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
@@ -63,9 +68,23 @@ int main(int argc, char* argv[])
 
     // Check for CLI arguments before creating QApplication
     QStringList arguments;
+#ifdef Q_OS_WIN
+    // The CRT's narrow argv may already have lost characters in a file path.
+    int count = 0;
+    auto** wideArgs = CommandLineToArgvW(GetCommandLineW(), &count);
+    if (!wideArgs) {
+        qCritical() << "Could not read the Windows command line";
+        return 1;
+    }
+    for (int i = 0; i < count; ++i) {
+        arguments.append(QString::fromWCharArray(wideArgs[i]));
+    }
+    LocalFree(wideArgs);
+#else
     for (int i = 0; i < argc; ++i) {
         arguments.append(QString::fromLocal8Bit(argv[i]));
     }
+#endif
 
 #if defined(Q_OS_LINUX)
     // Exercise the deployed Qt Quick runtime without starting the tray app or

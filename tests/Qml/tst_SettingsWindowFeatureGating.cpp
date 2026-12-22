@@ -67,6 +67,7 @@ private slots:
     void resetSettingRestoresManagerDefault();
     void resetButtonShowsOnlyWhenChanged();
     void searchFindsSettingsSectionsAndHotkeys();
+    void searchFindsInputDeviceBeforeRecordingLoads();
     void searchResultRevealsTheRow();
     void longLabelWordWidensTheLabelColumn();
     void populatedHotkeysFitPage();
@@ -642,6 +643,52 @@ void tst_SettingsWindowFeatureGating::searchFindsSettingsSectionsAndHotkeys()
     QCOMPARE(requested.at(0).at(0).toString(), QStringLiteral("capture"));
     QCOMPARE(requested.at(0).at(1).toString(), QStringLiteral("cursorCompanionStyle"));
     QCOMPARE(root->property("currentKey").toString(), QStringLiteral("capture"));
+}
+
+void tst_SettingsWindowFeatureGating::searchFindsInputDeviceBeforeRecordingLoads()
+{
+    SnapTray::SettingsBackend backend;
+    if (!backend.recordingSupported() || backend.recordingDirectMp4Only())
+        QSKIP("No recording input devices on this platform");
+    const int source = backend.recordingAudioSource();
+    const bool preview = backend.recordingShowPreview();
+    const auto restore = qScopeGuard([&] {
+        backend.setRecordingAudioSource(source);
+        backend.setRecordingShowPreview(preview);
+    });
+    backend.setRecordingShowPreview(true);
+    backend.setRecordingAudioSource(1); // system audio only
+    QQuickView view;
+    view.rootContext()->setContextProperty("settingsBackend", &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(900, 560);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* root = view.rootObject();
+    auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
+    auto* results = root->findChild<QQuickItem*>("settingsSearchResults");
+    auto* loader = root->findChild<QObject*>("settingsPageLoader_recording");
+    QVERIFY(input && results && loader);
+    input->setProperty("text", "Input device");
+    QCOMPARE(results->property("count").toInt(), 0);
+    backend.setRecordingAudioSource(0); // microphone
+    input->setProperty("text", "input device");
+    QCOMPARE(results->property("count").toInt(), 1);
+    QVERIFY(!loader->property("active").toBool());
+    QVERIFY(!backend.recordingAudioDevicesLoading());
+    QVERIFY(!backend.recordingAudioDevicesLoaded());
+
+    QQmlExpression open(view.engine()->contextForObject(root), root, "sidebar.openResult(0)");
+    open.evaluate();
+    QVERIFY2(!open.hasError(), qPrintable(open.error().toString()));
+    QTRY_VERIFY(backend.recordingAudioDevicesLoaded());
+    auto* row = loader->findChild<QQuickItem*>("settingsInputDevice");
+    QVERIFY(row);
+    QTRY_VERIFY(row->isVisible() && row->property("searchHighlight").toBool());
+    const qreal y = row->mapToScene(QPointF()).y();
+    QVERIFY(y >= 0 && y + row->height() <= view.height());
 }
 
 void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()

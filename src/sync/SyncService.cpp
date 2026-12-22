@@ -907,9 +907,14 @@ void SyncService::handleRoster(SyncSession* session, const QCborMap& body)
     // the roster on: it may carry a discovery key they must not learn.
     QList<SyncSession*> stale;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
-        if (it.key()->mode() == SessionMode::Member && !(*it)->deviceId.isEmpty()
-            && !m_group.isActiveMember((*it)->deviceId)) {
+        if (it.key()->mode() != SessionMode::Member || (*it)->deviceId.isEmpty()) {
+            continue;
+        }
+        const auto member = m_group.device((*it)->deviceId);
+        if (!member || member->removed) {
             stale.append(it.key());
+        } else {
+            (*it)->peerName = member->name;
         }
     }
     for (SyncSession* staleSession : stale) {
@@ -1595,7 +1600,7 @@ SyncService::Prepared SyncService::prepareOutgoing(const QImage& image)
     if (image.isNull()) {
         return {std::nullopt, SendError::EncodingFailed};
     }
-    if (!ImageCodec::isAcceptableDimensions(image.size())) {
+    if (!ImageCodec::isAcceptableDimensions(image.size(), image.depth() > 32)) {
         return {std::nullopt, SendError::TooLarge};
     }
     Outgoing outgoing;
@@ -1952,6 +1957,11 @@ void SyncService::respond(const QString& requestId, std::optional<RejectReason> 
     }
     if (!rejection) {
         state->incoming->accepted = true;
+        if (state->strangerTimer) {
+            // Give the sender a full idle interval starting at acceptance.
+            state->strangerProgress = 0;
+            state->strangerTimer->start();
+        }
         // Reserve only now: a stranger's offer alone must not claim memory.
         state->incoming->data.reserve(state->incoming->size);
         session->send(MessageType::Accept, idBody(state->incoming->id));

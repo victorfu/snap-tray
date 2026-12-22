@@ -720,7 +720,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     m_regionControlViewModel->setLockedRatio(savedRatioWidth, savedRatioHeight);
 
     m_cornerRadius = settings.loadCornerRadius();
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_regionControlViewModel->setRadiusEnabled(settings.loadCornerRadiusEnabled());
 
     m_regionControlPanel = std::make_unique<SnapTray::QmlOverlayPanel>(
@@ -1726,7 +1726,7 @@ void RegionSelector::restoreLiveReplaySlot()
     refreshMagnifierContext(m_inputState.currentPoint);
 
     m_cornerRadius = m_historyLiveSlot.cornerRadius;
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_painter->setCornerRadius(m_cornerRadius);
 
     if (m_historyLiveSlot.selectionRect.isValid()) {
@@ -1796,7 +1796,7 @@ void RegionSelector::commitHistoryReplayEntry(const SnapTray::HistoryEntry& entr
     refreshMagnifierContext(m_inputState.currentPoint);
 
     m_cornerRadius = entry.captureRegions.isEmpty() ? entry.cornerRadius : 0;
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_painter->setCornerRadius(m_cornerRadius);
 
     m_selectionManager->setFromDetectedWindow(document.selectionRect);
@@ -4287,6 +4287,16 @@ void RegionSelector::syncRegionSubToolbar(bool refreshContent)
     }
 }
 
+void RegionSelector::finishPendingTextEdit()
+{
+    if (!m_textEditor || !m_textEditor->isEditing()) return;
+    if (m_textEditor->textEdit()->toPlainText().trimmed().isEmpty()) {
+        m_textEditor->cancelEditing();
+    } else {
+        m_textEditor->finishEditing();
+    }
+}
+
 void RegionSelector::finalizePolylineForToolbarInteraction()
 {
     if (!m_toolManager ||
@@ -4305,6 +4315,8 @@ void RegionSelector::copyToClipboard()
     if (m_exportInProgress) {
         return;
     }
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
         m_selectionManager->selectionRect(), effectiveCornerRadius());
@@ -4416,6 +4428,8 @@ void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController:
     if (m_exportInProgress) {
         return;
     }
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
     const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
         m_selectionManager->selectionRect(), effectiveCornerRadius());
     if (!prepared.isValid()) {
@@ -4435,6 +4449,8 @@ void RegionSelector::saveToFile()
     if (m_exportInProgress) {
         return;
     }
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     if (m_exportManager) {
         m_exportManager->setWindowMetadata(m_selectionWindowTitle, m_selectionOwnerApp);
@@ -4449,8 +4465,11 @@ void RegionSelector::saveToFile()
         hide();
     }
 
+    // A nested file dialog can process screen removal and delete this selector.
+    const QPointer<RegionSelector> guard(this);
     const RegionExportManager::SaveRequest saveRequest =
         m_exportManager->createSaveRequest(selectionRect, nullptr, autoSave);
+    if (!guard || m_isClosing) return;
 
     if (usesDialog) {
         m_saveDialogOpen = false;
@@ -4498,6 +4517,8 @@ void RegionSelector::finishSelection()
     if (m_isClosing || m_exportInProgress) {
         return;
     }
+    finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     // Claim completion before emitting signals, which can synchronously reenter
     // this method. Quick Pin's full-screen fallback also emits two input signals.

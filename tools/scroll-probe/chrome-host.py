@@ -1,11 +1,13 @@
 #!/usr/bin/python3
 """One-shot development bridge for macOS. Chrome relays geometry, CDP or visible viewport evidence."""
 import base64
+import fcntl
 import json
 import os
 from pathlib import Path
 import re
 import select
+import signal
 import socket
 import struct
 import subprocess
@@ -245,13 +247,23 @@ def capture_browser(connection, mode, preload=False):
         return saved
 
 
+def terminate(signum, _frame):
+    raise SystemExit(128 + signum)
+
+
 def listen(mode='geometry', preload=False):
+    signal.signal(signal.SIGTERM, terminate)
     os.umask(0o077)
     BRIDGE.mkdir(mode=0o700, exist_ok=True)
     info = BRIDGE.lstat()
     if BRIDGE.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise ValueError('private bridge directory required')
-    with socket.socket(socket.AF_UNIX) as listener:
+    # Connecting to test liveness would consume the one-shot listener.
+    with (BRIDGE / 'session.lock').open('a') as lock, socket.socket(socket.AF_UNIX) as listener:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        address = Path(ADDRESS)
+        if not address.is_symlink() and address.is_socket():
+            address.unlink()  # left by an interrupted invocation
         listener.bind(ADDRESS)
         try:
             listener.listen(1)

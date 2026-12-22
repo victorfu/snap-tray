@@ -12,12 +12,12 @@
 
 namespace {
 
-void paintSource(QPainter& painter, const QRect& target, const QPixmap& source)
+void paintSource(QPainter& painter, const QPointF& target, const QPixmap& source)
 {
     painter.drawPixmap(target, source);
 }
 
-void paintSource(QPainter& painter, const QRect& target, const QImage& source)
+void paintSource(QPainter& painter, const QPointF& target, const QImage& source)
 {
     painter.drawImage(target, source);
 }
@@ -51,15 +51,18 @@ template <typename Source>
 bool drawScreenshot(QPainter& painter, const QRect& insetRect,
                     const Source& source, const BeautifySettings& settings)
 {
+    // Source and output share a DPR. Painting at a point preserves the source
+    // pixels even when its logical dimensions are fractional.
+    const qreal dpr = source.devicePixelRatio();
+    const QPointF origin(qRound(insetRect.x() * dpr) / dpr, qRound(insetRect.y() * dpr) / dpr);
     if (settings.cornerRadius <= 0) {
-        paintSource(painter, insetRect, source);
+        paintSource(painter, origin, source);
         return true;
     }
 
     // Use CompositionMode_DestinationIn with alpha mask for high-quality anti-aliased corners
     // (matches RegionExportManager::applyRoundedCorners pattern)
-    const qreal dpr = source.devicePixelRatio() > 0.0 ? source.devicePixelRatio() : 1.0;
-    const QSize deviceSize = CoordinateHelper::toPhysical(insetRect.size(), dpr);
+    const QSize deviceSize = source.size();
 
     QImage screenshotImage(deviceSize, QImage::Format_ARGB32_Premultiplied);
     QImage alphaMask(deviceSize, QImage::Format_ARGB32_Premultiplied);
@@ -71,14 +74,14 @@ bool drawScreenshot(QPainter& painter, const QRect& insetRect,
 
     QPainter imgPainter(&screenshotImage);
     imgPainter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    paintSource(imgPainter, QRect(0, 0, insetRect.width(), insetRect.height()), source);
+    paintSource(imgPainter, QPointF(), source);
 
     alphaMask.setDevicePixelRatio(dpr);
     alphaMask.fill(Qt::transparent);
     QPainter maskPainter(&alphaMask);
     maskPainter.setRenderHint(QPainter::Antialiasing, true);
     QPainterPath maskPath;
-    maskPath.addRoundedRect(QRectF(0, 0, insetRect.width(), insetRect.height()),
+    maskPath.addRoundedRect(QRectF(QPointF(), source.deviceIndependentSize()),
                             settings.cornerRadius, settings.cornerRadius);
     maskPainter.fillPath(maskPath, Qt::white);
     maskPainter.end();
@@ -87,7 +90,7 @@ bool drawScreenshot(QPainter& painter, const QRect& insetRect,
     imgPainter.drawImage(0, 0, alphaMask);
     imgPainter.end();
 
-    painter.drawImage(insetRect, screenshotImage);
+    painter.drawImage(origin, screenshotImage);
     return true;
 }
 

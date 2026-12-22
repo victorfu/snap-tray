@@ -272,7 +272,6 @@ DialogBase {
                             style: "secondary"
                             Accessible.role: Accessible.Button
                             Accessible.name: text
-                            Accessible.onPressAction: root.viewModel.toggleMicrophoneTest()
                             onClicked: root.viewModel.toggleMicrophoneTest()
                         }
 

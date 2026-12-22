@@ -7910,6 +7910,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>已儲存的檔案已被移動或刪除</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>無法讀取的專案</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>開啟未套用編輯的錄影、顯示資料夾或刪除。</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>顯示專案資料夾或刪除。</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>已從上次儲存還原</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7951,6 +7967,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>已在預覽中開啟</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>無法讀取的專案</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>已從上次儲存還原</translation>
     </message>
 </context>
 <context>
@@ -9081,40 +9105,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>輸出：%1 × %2 像素</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>無法讀取的專案</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>開啟未套用編輯的錄影、顯示資料夾或刪除。</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>顯示專案資料夾或刪除。</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>已從上次儲存還原</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>無法讀取的專案</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>已在預覽中開啟</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>已從上次儲存還原</translation>
     </message>
 </context>
 <context>

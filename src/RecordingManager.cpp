@@ -2524,29 +2524,34 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
         }
     } else {
         setState(State::Idle);
-        // Say what was kept: a crash-safe recording may leave a playable part
-        // (offered for recovery); otherwise nothing usable remains.
-        const QString nothingKept = errorMsg + QLatin1Char(' ') + tr("Nothing usable could be kept.");
-        if (!crashSafeOutput || QFileInfo(outputPath).size() <= 0) {
-            emit recordingError(nothingKept);
-            return;
-        }
-        // A non-empty file is not yet a playable one (headers only, a torn
-        // first fragment): ask the probe the recovery scan uses, off the GUI
-        // thread, before promising recovery (#173 review).
-        const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
-                                    "recover it from the tray menu.");
-        const auto playable = m_isRecordingPlayable;
-        const QPointer<RecordingManager> guard(this);
-        (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
-            const bool kept = playable && playable(outputPath);
-            QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
-                if (!guard) return;
-                emit guard->recordingError(kept ? partKept : nothingKept);
-                if (kept) guard->scanForRecoveries();
-            }, Qt::QueuedConnection);
-        });
+        reportEncodingFailure(outputPath, crashSafeOutput, errorMsg);
     }
+}
+
+void RecordingManager::reportEncodingFailure(const QString& outputPath, bool crashSafeOutput, const QString& errorMsg)
+{
+    // Say what was kept: a crash-safe recording may leave a playable part
+    // (offered for recovery); otherwise nothing usable remains.
+    const QString nothingKept = errorMsg + QLatin1Char(' ') + tr("Nothing usable could be kept.");
+    if (!crashSafeOutput || QFileInfo(outputPath).size() <= 0) {
+        emit recordingError(nothingKept);
+        return;
+    }
+    // A non-empty file is not yet a playable one (headers only, a torn
+    // first fragment): ask the probe the recovery scan uses, off the GUI
+    // thread, before promising recovery (#173 review).
+    const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
+                                "recover it from the tray menu.");
+    const auto playable = m_isRecordingPlayable;
+    const QPointer<RecordingManager> guard(this);
+    (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
+        const bool kept = playable && playable(outputPath);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
+            if (!guard) return;
+            emit guard->recordingError(kept ? partKept : nothingKept);
+            if (kept) guard->scanForRecoveries();
+        }, Qt::QueuedConnection);
+    });
 }
 
 void RecordingManager::onPreviewClosed(bool saved)
@@ -2765,10 +2770,17 @@ void RecordingManager::onEncodingError(const QString &error)
     }
     m_usingNativeEncoder = false;
     m_windowTimelineRecorder.reset();
-    dropRecordingSidecars(true);
-
+    const QString outputPath = m_session.videoPath;
+    const bool keepPart = m_session.fragmented && QFileInfo(outputPath).size() > 0;
+    dropRecordingSidecars(!keepPart);
+    // Release this session before another recording can remove its manifest.
+    endSession(!keepPart);
     setState(State::Idle);
-    emit recordingError(error);
+    if (keepPart) {
+        reportEncodingFailure(outputPath, true, error);
+    } else {
+        emit recordingError(error);
+    }
 }
 
 QString RecordingManager::generateOutputPath() const

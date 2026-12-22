@@ -7822,6 +7822,22 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Gespeicherte Datei wurde verschoben oder gelöscht</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekt nicht lesbar</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Aufnahme ohne Bearbeitungen öffnen, Ordner anzeigen oder löschen.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Projektordner anzeigen oder löschen.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Aus dem vorherigen Speicherstand wiederhergestellt</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>In der Vorschau geöffnet</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekt nicht lesbar</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Aus dem vorherigen Speicherstand wiederhergestellt</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Ausgabe: %1 × %2 Pixel</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projekt nicht lesbar</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Aufnahme ohne Bearbeitungen öffnen, Ordner anzeigen oder löschen.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Projektordner anzeigen oder löschen.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Aus dem vorherigen Speicherstand wiederhergestellt</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projekt nicht lesbar</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>In der Vorschau geöffnet</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Aus dem vorherigen Speicherstand wiederhergestellt</translation>
     </message>
 </context>
 <context>

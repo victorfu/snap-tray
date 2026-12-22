@@ -7822,6 +7822,22 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Tallennettu tiedosto on siirretty tai poistettu</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekti ei ole luettavissa</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Avaa tallenne ilman muokkauksia, näytä kansio tai poista se.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Näytä projektikansio tai poista projekti.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Palautettu edellisestä tallennuksesta</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Auki esikatselussa</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekti ei ole luettavissa</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Palautettu edellisestä tallennuksesta</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Tuloste: %1 × %2 pikseliä</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projekti ei ole luettavissa</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Avaa tallenne ilman muokkauksia, näytä kansio tai poista se.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Näytä projektikansio tai poista projekti.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Palautettu edellisestä tallennuksesta</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projekti ei ole luettavissa</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Auki esikatselussa</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Palautettu edellisestä tallennuksesta</translation>
     </message>
 </context>
 <context>

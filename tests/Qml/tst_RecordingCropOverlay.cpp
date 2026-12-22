@@ -1273,6 +1273,14 @@ void tst_RecordingCropOverlay::previewIconButtonsAreAccessible()
     QVERIFY(discard->actionInterface()->actionNames().contains(QAccessibleActionInterface::pressAction()));
     discard->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
     QCOMPARE(m_backend->requestDiscardCount, 1);
+    m_backend->setDiscardPending(true);
+    for (const char* name : {"discardKeepButton", "discardConfirmButton"}) {
+        QAccessibleInterface* answer = accessible(name);
+        QVERIFY2(answer && answer->actionInterface(), name);
+        answer->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    }
+    QCOMPARE(m_backend->cancelDiscardCount, 1);
+    QCOMPARE(m_backend->discardCount, 1);
     QAccessibleInterface* crop = accessible("previewCropButton");
     QVERIFY(crop);
     QVERIFY(!crop->text(QAccessible::Name).isEmpty());

@@ -10,6 +10,36 @@ class tst_QRCodeManager : public QObject
 
 private slots:
     void decodesRgb888UsingRgbChannelOrder();
+    void unicodeRoundTrip()
+    {
+        const QString text = QStringLiteral("你好 日本語 \U0001F603");
+        QVERIFY(QRCodeManager::canEncode(text));
+        QRCodeManager manager;
+        const auto image = manager.encode(text, QREncodeOptions{});
+        QVERIFY(!image.isNull());
+        QCOMPARE(manager.decodeSync(QPixmap::fromImage(image)).text, text);
+    }
+    // An ECI header costs 12 bits, and scanners without ECI support reject it.
+    // ASCII text needs none, so it must still use the symbol's whole capacity.
+    void asciiTextHasNoEciHeader()
+    {
+        constexpr int kLowEccLevel = 0;
+        constexpr int kVersion1Modules = 21;
+        constexpr int kVersion1LowEccBytes = 17;
+        constexpr int kVersion40LowEccBytes = 2953;
+
+        QREncodeOptions options;
+        options.width = 0; // one pixel per module
+        options.height = 0;
+        options.margin = 0;
+        options.eccLevel = kLowEccLevel;
+        QRCodeManager manager;
+        const QImage image = manager.encode(QString(kVersion1LowEccBytes, QLatin1Char('a')), options);
+        QCOMPARE(image.width(), kVersion1Modules);
+
+        QVERIFY(QRCodeManager::canEncode(QString(kVersion40LowEccBytes, QLatin1Char('a')), kLowEccLevel));
+        QVERIFY(!QRCodeManager::canEncode(QString(kVersion40LowEccBytes + 1, QLatin1Char('a')), kLowEccLevel));
+    }
     void preservesMicroQrFormat();
 };
 

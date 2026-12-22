@@ -33,7 +33,7 @@ inline constexpr int kPairingCodeValiditySeconds = 120;
 inline constexpr int kPairingSessionIdSize = 16;
 inline constexpr int kMaxPairingAttempts = 5;  // guesses per shown code, counted when answered
 inline constexpr int kMaxImageDimension = 20000;
-inline constexpr qint64 kMaxImagePixels = 200LL * 1000 * 1000;
+inline constexpr qint64 kMaxImagePixels = 64LL * 1024 * 1024; // 256 MiB at 32 bits per pixel
 
 // ---------------------------------------------------------------------------
 // Discovery datagrams: magic | version | type | body

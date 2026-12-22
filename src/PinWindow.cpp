@@ -718,7 +718,8 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
 void PinWindow::setZoomLevel(qreal zoom)
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     // Annotation geometry uses the zoom that was active when layout mode
@@ -815,7 +816,8 @@ void PinWindow::adjustOpacityByStep(int direction)
 void PinWindow::rotateRight()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -831,7 +833,8 @@ void PinWindow::rotateRight()
 void PinWindow::rotateLeft()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -847,7 +850,8 @@ void PinWindow::rotateLeft()
 void PinWindow::flipHorizontal()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -863,7 +867,8 @@ void PinWindow::flipHorizontal()
 void PinWindow::flipVertical()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -994,7 +999,8 @@ bool PinWindow::requestLocalizedToolRepaint()
     const QRect previewRect = mappedAnnotationRect(
         snaptray::tools::previewRepaintRect(m_toolManager, kToolPreviewRepaintMargin));
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        update(previewRect);
+        update(previewRect.united(m_lastAnnotationInteractionVisualRect));
+        m_lastAnnotationInteractionVisualRect = previewRect;
         return true;
     }
 
@@ -1154,7 +1160,7 @@ void PinWindow::onResizeFinished()
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
         // Perform high-quality scaling after resize is complete
-        m_displayPixmap = buildDisplayPixmap(size(), Qt::SmoothTransformation);
+        m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
         refreshMosaicSources();
         if (m_annotationLayer && !m_annotationLayer->isEmpty())
             recognitionSourceChanged();
@@ -1274,13 +1280,18 @@ void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logical
     }
 
     painter.save();
+    const bool native = nativeResolution || m_nativeResolutionExport;
+    // Map the displayed rectangle into the export before applying orientation.
+    // A one-edge resize can stretch only one axis.
+    const QSize displaySize = native && !size().isEmpty() ? size() : logicalSize;
+    painter.scale(qreal(logicalSize.width()) / displaySize.width(),
+                  qreal(logicalSize.height()) / displaySize.height());
     if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
-        const QRectF pixmapRect(QPointF(0, 0), QSizeF(logicalSize));
+        const QRectF pixmapRect(QPointF(0, 0), QSizeF(displaySize));
         QTransform transform = buildPinWindowTransform(
             pixmapRect, m_rotationAngle, m_flipHorizontal, m_flipVertical);
         painter.setTransform(transform, true);
     }
-    if (nativeResolution || m_nativeResolutionExport) painter.scale(1.0 / m_zoomLevel, 1.0 / m_zoomLevel);
     m_annotationLayer->draw(painter);
     painter.restore();
 }
@@ -1665,6 +1676,8 @@ void PinWindow::refreshSendToDeviceMenu()
 
 void PinWindow::showSendToDeviceMenu()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     QPointer<PinWindow> safeThis(this);
@@ -1947,6 +1960,8 @@ void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixma
 
 void PinWindow::saveToFile()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     if (m_choosingSavePath) {
         return;
     }
@@ -2032,6 +2047,8 @@ void PinWindow::saveToFile()
 
 void PinWindow::exportImage()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
 }
 
@@ -2086,6 +2103,8 @@ SnapTray::ImageExportDialogController* PinWindow::imageExportController()
 
 void PinWindow::copyToClipboard()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
     if (pixmapToCopy.isNull()) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
@@ -3551,6 +3570,7 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
         // Use FastTransformation during resize for responsiveness.
         // Rebuild mosaic sources and annotation caches only when resize finishes.
+        if (newSize != size()) closeStaleImageExport();
         m_displayPixmap = buildDisplayPixmap(newSize, Qt::FastTransformation);
 
         // Schedule high-quality update after resize ends
@@ -3778,6 +3798,7 @@ void PinWindow::mouseDoubleClickEvent(QMouseEvent* event)
             int hitIndex = m_annotationLayer->hitTestText(mapToOriginalCoords(event->pos()));
             if (hitIndex >= 0) {
                 m_annotationLayer->setSelectedIndex(hitIndex);
+                m_consumeNextToolRelease = true;
                 m_textAnnotationEditor->startReEditing(hitIndex, m_annotationColor);
                 update();
                 return;
@@ -4201,6 +4222,13 @@ PinWindow::FileSaveOutcome PinWindow::waitForActiveExport()
         finishPendingTextEdit();
     }
     return outcome;
+}
+
+void PinWindow::finishPendingPolyline()
+{
+    if (m_toolManager && m_toolManager->currentTool() == ToolId::Arrow && m_toolManager->isDrawing()) {
+        m_toolManager->handleDoubleClick(mapToOriginalCoords(mapFromGlobal(QCursor::pos())));
+    }
 }
 
 void PinWindow::finishPendingTextEdit()
@@ -4837,10 +4865,15 @@ void PinWindow::updateCursorForTool()
 
 void PinWindow::exitAnnotationMode(bool clearActiveTool)
 {
+    finishPendingPolyline();
     if (!m_annotationMode) {
         return;
     }
 
+    if (m_toolManager && m_toolManager->isDrawing()) {
+        m_toolManager->cancelDrawing();
+        update();
+    }
     m_annotationMode = false;
     // A group selection belongs to the annotation tools (#370).
     if (m_multiSelection) m_multiSelection->cancel();
@@ -4940,6 +4973,7 @@ void PinWindow::clearSelectedToolForBeautify()
 
 void PinWindow::handleToolbarToolSelected(int toolId)
 {
+    finishPendingPolyline();
     if (toolId < 0 || toolId >= static_cast<int>(ToolId::Count)) {
         return;
     }
@@ -5782,6 +5816,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+        m_liveSourceOffset += annotationOffsetDisplay;
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
@@ -5982,6 +6017,7 @@ void PinWindow::undoCrop()
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
         } else {
+            m_liveSourceOffset -= entry.annotationOffsetDisplay;
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
@@ -6034,6 +6070,7 @@ void PinWindow::redoCrop()
                     return delta;
                 });
         } else {
+            m_liveSourceOffset += entry.annotationOffsetDisplay;
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
@@ -7112,6 +7149,7 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
     m_sourceRegion = region;
+    m_liveSourceOffset = {};
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
         setContentLogicalSize(region.size());
@@ -7319,6 +7357,11 @@ void PinWindow::updateLiveFrame()
 
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
+        // Only undo the crop translation once a full source frame has arrived.
+        if (m_annotationLayer && !m_liveSourceOffset.isNull()) {
+            m_annotationLayer->translateAll(m_liveSourceOffset);
+            m_liveSourceOffset = {};
+        }
         m_originalPixmap = QPixmap::fromImage(frame);
         recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());
@@ -7830,6 +7873,8 @@ bool PinWindow::isRegionLayoutMode() const
 
 void PinWindow::showBeautifyPanel()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     clearSelectedToolForBeautify();
 
     if (!m_beautifyPanel) {

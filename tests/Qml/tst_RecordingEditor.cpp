@@ -53,6 +53,7 @@ private slots:
     void exportSummaryShowsSavedSize();
     void startOnlyEditKeepsOpenEnd();
     void switchKeepsToggleAccessibility();
+    void splitDragCommitsOneUndoStep();
     void escapeCancelsTimelineDrags();
     void escapeLeavesCategory();
     void categoryFollowsFormat();
@@ -69,6 +70,7 @@ private slots:
     void splitMarkerKeepsKeyboard();
     void exportProgressSitsOnPanel();
     void exportPanelIsNamed();
+    void resetDropsUnsubmittedTrim();
     void effectMenuFitsTheWindow();
     void designEvidence_data();
     void designEvidence();
@@ -1108,6 +1110,40 @@ void tst_RecordingEditor::switchKeepsToggleAccessibility()
     backend.requestDiscard();
 }
 
+void tst_RecordingEditor::splitDragCommitsOneUndoStep()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    view->resize(1200, 800);
+    // X11 applies the resize later. Measure the marker in the final layout,
+    // or the pointer lands left of a marker that moved with the wider timeline.
+    QTRY_COMPARE(view->rootObject()->size().toSize(), view->size());
+    QTRY_VERIFY(backend.duration() > 0);
+    QVERIFY(backend.splitAt(1000));
+    const auto before = backend.timelineSplits();
+    QQuickItem* marker = nullptr;
+    QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) && marker->isVisible()
+                && marker->height() > 0);
+    const QPoint start = marker->mapToScene(marker->boundingRect().center()).toPoint();
+    const QPoint end = start + QPoint(60, 0);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(view, end, 30);
+    QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+    const auto after = backend.timelineSplits();
+    QCOMPARE(after.size(), 1);
+    QVERIFY(after.first().toLongLong() > before.first().toLongLong());
+    backend.undo();
+    QCOMPARE(backend.timelineSplits(), before);
+    backend.redo();
+    QCOMPARE(backend.timelineSplits(), after);
+}
+
 // #219: Escape during a split or trim drag drops the drag: nothing changes,
 // no undo step, and the editor does not ask to close.
 void tst_RecordingEditor::escapeCancelsTimelineDrags()
@@ -1555,6 +1591,28 @@ void tst_RecordingEditor::exportPanelKeepsTheEditorOutOfReach()
 
 // #253: at the default editor size on Ubuntu the Add effect menu ran past
 // the window's bottom edge, cutting "Add Image" in half.
+void tst_RecordingEditor::resetDropsUnsubmittedTrim()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    QTRY_VERIFY(backend.duration() > 0);
+    backend.setTrimStart(300);
+    backend.commitTrimEdit();
+    auto* field = item(view, "previewTrimStartField");
+    QVERIFY(field);
+    field->setProperty("edited", true);
+    field->setProperty("text", QStringLiteral("0:00.500"));
+    backend.resetEdits();
+    QVERIFY(!field->property("edited").toBool());
+    QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
+    QCOMPARE(backend.trimStart(), 0);
+}
+
 void tst_RecordingEditor::effectMenuFitsTheWindow()
 {
     QTemporaryDir dir;
@@ -1576,14 +1634,29 @@ void tst_RecordingEditor::effectMenuFitsTheWindow()
         QVERIFY(QMetaObject::invokeMethod(item(view, "previewAddEffect"), "clicked"));
         QQuickItem* addImage = nullptr;
         QTRY_VERIFY((addImage = delegate(view, QStringLiteral("previewAddImage"))) && addImage->isVisible());
-        // Add Image -> menu column -> the menu's popup item.
+        // Add Image -> menu grid -> the menu's popup item.
         QQuickItem* menuItem = addImage->parentItem()->parentItem();
         QTRY_COMPARE(menuItem->opacity(), 1.0);
         const auto sceneRect = [](QQuickItem* target) {
             return target->mapRectToScene(QRectF(0, 0, target->width(), target->height()));
         };
         const QRectF window(QPointF(0, 0), QSizeF(size));
+        // Repeater delegates are positioned during the next polish.
+        auto* grid = addImage->parentItem();
+        grid->ensurePolished();
         const QRectF imageRect = sceneRect(addImage);
+        QList<QRectF> rows{imageRect};
+        for (int i = 0; i <= 6; ++i) {
+            const QString name = i == 6 ? QStringLiteral("previewAddAudioClip")
+                                        : QStringLiteral("previewAddShape%1").arg(i);
+            auto* entry = delegate(view, name);
+            QVERIFY(entry);
+            const QRectF row = sceneRect(entry);
+            QVERIFY(!row.isEmpty());
+            QVERIFY(window.contains(row));
+            for (const auto& previous : rows) QVERIFY(!row.intersects(previous));
+            rows.append(row);
+        }
         QVERIFY2(window.contains(imageRect),
                  qPrintable(QStringLiteral("%1x%2: Add Image at %3,%4 %5x%6")
                                 .arg(size.width()).arg(size.height())

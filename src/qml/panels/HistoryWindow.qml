@@ -161,8 +161,7 @@ Item {
         selectKey(key)
         contextMenu.model = selectedKind === kindRecording ? recordingMenuModel() : screenshotMenuModel()
         var localPoint = root.mapFromGlobal(globalX, globalY)
-        contextMenu.x = Math.min(localPoint.x, root.width - contextMenu.width - 8)
-        contextMenu.y = Math.min(localPoint.y, root.height - contextMenu.height - 8)
+        contextMenu.anchorPoint = localPoint
         contextMenu.open()
     }
 
@@ -1656,6 +1655,10 @@ Item {
 
     ContextActionMenu {
         id: contextMenu
+        property point anchorPoint
+        readonly property int edgeGap: 8
+        x: Math.max(0, Math.min(anchorPoint.x, root.width - width - edgeGap))
+        y: Math.max(0, Math.min(anchorPoint.y, root.height - height - edgeGap))
         model: []
 
         onActionTriggered: function(actionId) {

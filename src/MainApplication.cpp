@@ -461,6 +461,9 @@ void MainApplication::initialize()
 
     // Create recording manager
     m_recordingManager = new RecordingManager(this);
+    if (auto* app = dynamic_cast<SnapTrayApplication*>(qApp)) {
+        app->setRecordingManager(m_recordingManager);
+    }
     // Projects (#191) not changed for the chosen number of days.
     SnapTray::RecordingProjects::removeOlderThan(RecordingSettingsManager::instance().projectCleanupDays());
 

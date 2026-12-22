@@ -6,6 +6,9 @@
 
 #include <QBackingStore>
 #include <QClipboard>
+#include <QTextEdit>
+#include "InlineTextEditor.h"
+#include "region/TextAnnotationEditor.h"
 #include <QGuiApplication>
 #include <QSettings>
 #include <QScreen>
@@ -141,6 +144,7 @@ private slots:
     void groupDragOwnsArrowKeys();
     void selectAllDuringSingleDragPreservesMoveUndo();
     void polylineVertexDragIsUndoable();
+    void toolbarCopyCommitsInlineText();
     void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
@@ -839,6 +843,27 @@ void TestRegionSelectorStyleSync::selectAllDuringSingleDragPreservesMoveUndo()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(layer->itemCount(), size_t(2));
     QCOMPARE(firstRect(), original);
+}
+
+void TestRegionSelectorStyleSync::toolbarCopyCommitsInlineText()
+{
+    RegionSelector selector;
+    auto* screen = QGuiApplication::primaryScreen();
+    QPixmap background(screen->size());
+    background.fill(Qt::white);
+    selector.initializeForScreen(screen, background);
+    selector.m_selectionManager->setFromDetectedWindow(kSelectionRect);
+    selector.m_inputState.currentTool = ToolId::Text;
+    selector.m_toolManager->setCurrentTool(ToolId::Text);
+    selector.m_inputState.annotationColor = Qt::black;
+    selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
+    selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("Hello"));
+    QImage copy;
+    selector.m_guiClipboardWriter = [&](const QImage& image, auto) { copy = image; };
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Copy));
+    QVERIFY(!copy.isNull());
+    QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));
+    QVERIFY(!selector.m_textEditor->isEditing());
 }
 
 void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()

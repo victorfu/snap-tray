@@ -7826,6 +7826,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>Сачувана датотека је премештена или обрисана</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Нечитљив пројекат</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Отворите снимак без измена, прикажите фасциклу или га обришите.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Прикажите фасциклу пројекта или га обришите.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Враћено из претходног чувања</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7867,6 +7883,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Отворено у прегледу</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Нечитљив пројекат</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Враћено из претходног чувања</translation>
     </message>
 </context>
 <context>
@@ -8974,40 +8998,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Излаз: %1 × %2 пиксела</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Нечитљив пројекат</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Отворите снимак без измена, прикажите фасциклу или га обришите.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Прикажите фасциклу пројекта или га обришите.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Враћено из претходног чувања</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Нечитљив пројекат</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Отворено у прегледу</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Враћено из претходног чувања</translation>
     </message>
 </context>
 <context>
