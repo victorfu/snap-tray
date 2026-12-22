@@ -261,6 +261,9 @@ Item {
     property bool comparingOriginal: false
     Connections {
         target: backend
+        function onTrimRangeChanged() {
+            if (!backend.hasTrim) root.discardPendingTrim()
+        }
         function onSelectedZoomChanged() { if (backend.selectedZoom >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedMaskChanged() { if (backend.selectedMask >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedShapeChanged() { if (backend.selectedShape >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
@@ -546,6 +549,10 @@ Item {
 
     // Apply Crop and Save do not take focus: typed X/Y/W/H not yet confirmed
     // is applied first (#167 review); invalid input keeps the editor open.
+    function discardPendingTrim() {
+        trimStartField.discardEdit()
+        trimEndField.discardEdit()
+    }
     function applyCropWithPendingInput() {
         for (let i = 0; i < cropFieldRepeater.count; ++i) {
             const field = cropFieldRepeater.itemAt(i).field
@@ -1455,7 +1462,10 @@ Item {
                     iconSource: root.iconUrl("arrow-both")
                     highlighted: backend.hasTrim
                     tooltipText: backend.hasTrim ? qsTr("Clear Trim Selection") : qsTr("Trim Recording")
-                    onClicked: backend.toggleTrim()
+                    onClicked: {
+                        root.discardPendingTrim()
+                        backend.toggleTrim()
+                    }
                 }
 
                 IconButton {
@@ -1479,6 +1489,7 @@ Item {
                     tooltipText: qsTr("Reset Crop and Trim")
                     onClicked: {
                         cropOverlay.cancel()
+                        root.discardPendingTrim()
                         backend.resetEdits()
                     }
                 }

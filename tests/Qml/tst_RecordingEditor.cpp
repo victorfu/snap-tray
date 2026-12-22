@@ -69,6 +69,7 @@ private slots:
     void splitMarkerKeepsKeyboard();
     void exportProgressSitsOnPanel();
     void exportPanelIsNamed();
+    void resetDropsUnsubmittedTrim();
     void effectMenuFitsTheWindow();
     void designEvidence_data();
     void designEvidence();
@@ -1555,6 +1556,28 @@ void tst_RecordingEditor::exportPanelKeepsTheEditorOutOfReach()
 
 // #253: at the default editor size on Ubuntu the Add effect menu ran past
 // the window's bottom edge, cutting "Add Image" in half.
+void tst_RecordingEditor::resetDropsUnsubmittedTrim()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    QTRY_VERIFY(backend.duration() > 0);
+    backend.setTrimStart(300);
+    backend.commitTrimEdit();
+    auto* field = item(view, "previewTrimStartField");
+    QVERIFY(field);
+    field->setProperty("edited", true);
+    field->setProperty("text", QStringLiteral("0:00.500"));
+    backend.resetEdits();
+    QVERIFY(!field->property("edited").toBool());
+    QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
+    QCOMPARE(backend.trimStart(), 0);
+}
+
 void tst_RecordingEditor::effectMenuFitsTheWindow()
 {
     QTemporaryDir dir;
