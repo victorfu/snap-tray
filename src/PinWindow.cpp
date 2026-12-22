@@ -3570,6 +3570,7 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
         // Use FastTransformation during resize for responsiveness.
         // Rebuild mosaic sources and annotation caches only when resize finishes.
+        if (newSize != size()) closeStaleImageExport();
         m_displayPixmap = buildDisplayPixmap(newSize, Qt::FastTransformation);
 
         // Schedule high-quality update after resize ends
