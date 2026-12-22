@@ -198,12 +198,20 @@ Item {
         inspectorOpen = true
         return true
     }
+    function hasPendingNumber(item) {
+        if (!item || !item.visible) return false
+        if (item.numericEditor === true) return item.hasPendingInput()
+        for (let i = 0; i < item.children.length; ++i)
+            if (hasPendingNumber(item.children[i])) return true
+        return false
+    }
     function prepareEffectInteraction(kind, index) {
         // Committing a range rebuilds Repeater delegates. Select through this
         // stable root, then let the replacement delegate handle the next drag.
         const pending = [zoomStartField, zoomEndField, maskStartField, maskEndField,
             overlayStartField, overlayEndField, pointerHideStartField, pointerHideEndField, audioClipStartField, audioClipEndField, shapeStartField, shapeEndField]
             .some(field => field.visible && field.hasPendingText())
+            || hasPendingNumber(shapePanel) || hasPendingNumber(audioClipPanel)
         if (!commitInspector()) return false
         if (pending) { selectEffect(kind, index); return false }
         return true
