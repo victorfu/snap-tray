@@ -909,7 +909,8 @@ void ScreenCanvasSession::requestLocalizedToolRepaint()
         m_toolManager,
         kToolPreviewRepaintMargin);
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        updateSurfacesForAnnotationRect(previewRect);
+        updateSurfacesForAnnotationRect(previewRect.united(m_lastAnnotationInteractionRect));
+        m_lastAnnotationInteractionRect = previewRect;
         return;
     }
 

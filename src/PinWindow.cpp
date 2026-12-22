@@ -994,7 +994,8 @@ bool PinWindow::requestLocalizedToolRepaint()
     const QRect previewRect = mappedAnnotationRect(
         snaptray::tools::previewRepaintRect(m_toolManager, kToolPreviewRepaintMargin));
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        update(previewRect);
+        update(previewRect.united(m_lastAnnotationInteractionVisualRect));
+        m_lastAnnotationInteractionVisualRect = previewRect;
         return true;
     }
 
