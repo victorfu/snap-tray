@@ -1,7 +1,7 @@
 #include "cli/IPCProtocol.h"
 #include "version.h"
 
-#include <QCryptographicHash>
+#include "InstanceServerName.h"
 #include <QDataStream>
 #include <QElapsedTimer>
 #include <QJsonDocument>
@@ -119,10 +119,7 @@ IPCProtocol::~IPCProtocol() = default;
 
 QString IPCProtocol::getServerName()
 {
-    // Must match SingleInstanceGuard server name generation
-    const QString appId = SNAPTRAY_APP_BUNDLE_ID;
-    return QString("snaptray-%1")
-        .arg(QString(QCryptographicHash::hash(appId.toUtf8(), QCryptographicHash::Md5).toHex()));
+    return SnapTray::instanceServerName(SNAPTRAY_APP_BUNDLE_ID);
 }
 
 bool IPCProtocol::isMainInstanceRunning() const

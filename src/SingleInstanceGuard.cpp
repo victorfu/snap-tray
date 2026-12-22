@@ -1,6 +1,6 @@
 #include "SingleInstanceGuard.h"
 
-#include <QCryptographicHash>
+#include "InstanceServerName.h"
 #include <QDataStream>
 #include <QDebug>
 #include <QDir>
@@ -25,10 +25,7 @@ constexpr int kServerListenMaxAttempts = 3;
 SingleInstanceGuard::SingleInstanceGuard(const QString &appId, QObject *parent)
     : QObject(parent)
 {
-    // Use hash to avoid special character issues in server name
-    m_serverName = QString("snaptray-%1")
-        .arg(QString(QCryptographicHash::hash(appId.toUtf8(),
-             QCryptographicHash::Md5).toHex()));
+    m_serverName = SnapTray::instanceServerName(appId);
 
     const QString tempDirPath = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
     const QString baseDir = tempDirPath.isEmpty() ? QDir::tempPath() : tempDirPath;
