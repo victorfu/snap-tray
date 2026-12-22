@@ -124,6 +124,7 @@ public:
             const bool ok = [m_pixels appendPixelBuffer:buffer withPresentationTime:CMTimeMake(timeUs, 1000000)];
             CVPixelBufferRelease(buffer);
             if (!ok) return fail(m_writer.error, "Cannot encode edited video frame.");
+            ++m_writes;
             // The exporter writes the remaining audio after this last picture.
             // Tell AVAssetWriter the video has ended now: otherwise its audio
             // input can wait for more video to interleave, while finish() is
@@ -152,6 +153,7 @@ public:
             if (sample) CFRelease(sample);
             if (block) CFRelease(block);
             if (!ok) return fail(m_writer.error, "Cannot encode edited audio.");
+            ++m_writes;
             if (startFrame + pcm.size() / 4 >= m_format.durationMs * 48) {
                 [m_audio markAsFinished];
                 m_audioFinished = true;
@@ -198,8 +200,19 @@ private:
     bool ready(AVAssetWriterInput* input)
     {
         QElapsedTimer timeout; timeout.start();
-        while (!m_cancelled && input && !input.readyForMoreMediaData && m_writer.status == AVAssetWriterStatusWriting
-               && timeout.elapsed() < 10000) QThread::msleep(1);
+        // Interleaving can block one input while the other is still writing.
+        constexpr qint64 stallTimeoutMs = 10000;
+        auto progress = m_writes.load();
+        while (!m_cancelled && input && !input.readyForMoreMediaData && m_writer.status == AVAssetWriterStatusWriting) {
+            const auto writes = m_writes.load();
+            if (writes != progress) {
+                progress = writes;
+                timeout.restart();
+            } else if (timeout.elapsed() >= stallTimeoutMs) {
+                break;
+            }
+            QThread::msleep(1);
+        }
         if (!m_cancelled && input && input.readyForMoreMediaData && m_writer.status == AVAssetWriterStatusWriting) return true;
         QMutexLocker lock(&m_errorMutex);
         fail(m_writer.error, "Edited MP4 writer stopped accepting data.");
@@ -231,6 +244,7 @@ private:
     NativeEditFormat m_format;
     mutable QRecursiveMutex m_errorMutex;
     std::atomic_bool m_cancelled{false};
+    std::atomic<quint64> m_writes{0};
     bool m_videoFinished = false;
     bool m_audioFinished = false;
     AVAssetWriter* m_writer = nil;
