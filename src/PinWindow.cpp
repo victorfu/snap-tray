@@ -1154,7 +1154,7 @@ void PinWindow::onResizeFinished()
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
         // Perform high-quality scaling after resize is complete
-        m_displayPixmap = buildDisplayPixmap(size(), Qt::SmoothTransformation);
+        m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
         refreshMosaicSources();
         if (m_annotationLayer && !m_annotationLayer->isEmpty())
             recognitionSourceChanged();
