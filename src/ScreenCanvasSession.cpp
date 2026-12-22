@@ -1983,10 +1983,10 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
         return;
     }
 
-    if (m_toolManager &&
-        (m_toolManager->isDrawing() ||
-         m_currentToolId == ToolId::StepBadge ||
-         m_currentToolId == ToolId::EmojiSticker)) {
+    const bool placeOnRelease = (m_currentToolId == ToolId::StepBadge ||
+                                 m_currentToolId == ToolId::EmojiSticker)
+        && !isGlobalPosOverFloatingUi(event->globalPosition().toPoint());
+    if (m_toolManager && (m_toolManager->isDrawing() || placeOnRelease)) {
         m_toolManager->handleMouseRelease(annotationPosF, event->modifiers());
     }
 
