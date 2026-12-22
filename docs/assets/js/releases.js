@@ -224,53 +224,26 @@ function setDownloadVisibility(element, shouldShow) {
 
 async function populateDownloadButtons() {
   const releases = await fetchReleases();
-  const latest = releases.find((release) => !release.prerelease) || releases[0];
+  const stable = releases.filter((release) => !release.prerelease && !release.draft);
+  const candidates = stable.length ? stable : releases.filter((release) => !release.draft);
 
-  const macButton = document.getElementById('download-macos');
-  const macFallback = document.getElementById('no-macos-release');
-  const windowsButton = document.getElementById('download-windows');
-  const windowsFallback = document.getElementById('no-windows-release');
-  const linuxButton = document.getElementById('download-linux');
-  const linuxFallback = document.getElementById('no-linux-release');
-
-  if (!latest) {
-    if (macFallback) macFallback.textContent = STRINGS.noReleaseAvailable;
-    if (windowsFallback) windowsFallback.textContent = STRINGS.browseReleases;
-    if (linuxFallback) linuxFallback.textContent = STRINGS.browseReleases;
-    return;
-  }
-
-  const links = getDownloadLinks(latest);
-  const version = latest.tag_name || '';
-  const latestLinux = links.linux ? latest : releases.find((release) => getDownloadLinks(release).linux);
-  const linuxLinks = latestLinux ? getDownloadLinks(latestLinux) : {};
-  const linuxVersion = latestLinux?.tag_name || '';
-
-  const macSourceLink = document.getElementById('macos-source-link');
-
-  if (macButton && links.macos) {
-    macButton.href = links.macos;
-    const versionNode = macButton.querySelector('.version');
-    if (versionNode) versionNode.textContent = version;
-    setDownloadVisibility(macButton, true);
-    if (macFallback) macFallback.hidden = true;
-    if (macSourceLink) macSourceLink.hidden = true;
-  }
-
-  if (windowsButton && links.windows) {
-    windowsButton.href = links.windows;
-    const versionNode = windowsButton.querySelector('.version');
-    if (versionNode) versionNode.textContent = version;
-    setDownloadVisibility(windowsButton, true);
-    if (windowsFallback) windowsFallback.hidden = true;
-  }
-
-  if (linuxButton && linuxLinks.linux) {
-    linuxButton.href = linuxLinks.linux;
-    const versionNode = linuxButton.querySelector('.version');
-    if (versionNode) versionNode.textContent = linuxVersion;
-    setDownloadVisibility(linuxButton, true);
-    if (linuxFallback) linuxFallback.hidden = true;
+  for (const platform of ['macos', 'windows', 'linux']) {
+    const button = document.getElementById('download-' + platform);
+    const fallback = document.getElementById('no-' + platform + '-release');
+    const release = candidates.find((entry) => getDownloadLinks(entry)[platform]);
+    if (!release) {
+      if (fallback && !candidates.length) {
+        fallback.textContent = platform === 'macos' ? STRINGS.noReleaseAvailable : STRINGS.browseReleases;
+      }
+      continue;
+    }
+    if (!button) continue;
+    button.href = getDownloadLinks(release)[platform];
+    const version = button.querySelector('.version');
+    if (version) version.textContent = release.tag_name || '';
+    setDownloadVisibility(button, true);
+    setDownloadVisibility(fallback, false);
+    if (platform === 'macos') setDownloadVisibility(document.getElementById('macos-source-link'), false);
   }
 }
 
