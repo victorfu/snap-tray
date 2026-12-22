@@ -751,6 +751,8 @@ private:
 
     // Live capture mode
     QRect m_sourceRegion;
+    // Cumulative crop translation survives undo-history eviction and rotation.
+    QPointF m_liveSourceOffset;
     QPointer<QScreen> m_sourceScreen;
     bool m_isDestructing = false;
     bool m_isLiveMode = false;

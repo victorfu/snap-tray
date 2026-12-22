@@ -5800,6 +5800,7 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+        m_liveSourceOffset += annotationOffsetDisplay;
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
@@ -6000,6 +6001,7 @@ void PinWindow::undoCrop()
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
         } else {
+            m_liveSourceOffset -= entry.annotationOffsetDisplay;
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
@@ -6052,6 +6054,7 @@ void PinWindow::redoCrop()
                     return delta;
                 });
         } else {
+            m_liveSourceOffset += entry.annotationOffsetDisplay;
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
@@ -7130,6 +7133,7 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
     m_sourceRegion = region;
+    m_liveSourceOffset = {};
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
         setContentLogicalSize(region.size());
@@ -7337,6 +7341,11 @@ void PinWindow::updateLiveFrame()
 
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
+        // Only undo the crop translation once a full source frame has arrived.
+        if (m_annotationLayer && !m_liveSourceOffset.isNull()) {
+            m_annotationLayer->translateAll(m_liveSourceOffset);
+            m_liveSourceOffset = {};
+        }
         m_originalPixmap = QPixmap::fromImage(frame);
         recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());
