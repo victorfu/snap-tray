@@ -26,6 +26,7 @@ public:
 
     int currentRadius() const { return m_currentRadius; }
     void setCurrentRadius(int radius);
+    void restoreRadius(int radius);
 
     int maxRadius() const { return 100; }
 

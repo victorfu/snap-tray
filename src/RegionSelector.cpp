@@ -720,7 +720,7 @@ RegionSelector::RegionSelector(QWidget* parent)
     m_regionControlViewModel->setLockedRatio(savedRatioWidth, savedRatioHeight);
 
     m_cornerRadius = settings.loadCornerRadius();
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_regionControlViewModel->setRadiusEnabled(settings.loadCornerRadiusEnabled());
 
     m_regionControlPanel = std::make_unique<SnapTray::QmlOverlayPanel>(
@@ -1726,7 +1726,7 @@ void RegionSelector::restoreLiveReplaySlot()
     refreshMagnifierContext(m_inputState.currentPoint);
 
     m_cornerRadius = m_historyLiveSlot.cornerRadius;
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_painter->setCornerRadius(m_cornerRadius);
 
     if (m_historyLiveSlot.selectionRect.isValid()) {
@@ -1796,7 +1796,7 @@ void RegionSelector::commitHistoryReplayEntry(const SnapTray::HistoryEntry& entr
     refreshMagnifierContext(m_inputState.currentPoint);
 
     m_cornerRadius = entry.captureRegions.isEmpty() ? entry.cornerRadius : 0;
-    m_regionControlViewModel->setCurrentRadius(m_cornerRadius);
+    m_regionControlViewModel->restoreRadius(m_cornerRadius);
     m_painter->setCornerRadius(m_cornerRadius);
 
     m_selectionManager->setFromDetectedWindow(document.selectionRect);
