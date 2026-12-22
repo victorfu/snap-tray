@@ -340,6 +340,7 @@ private:
     SnapTray::RecordingSessionInfo makeSessionInfo(const QString& videoPath, const QSize& frameSize, bool audioRequired) const;
     void updateSession(SnapTray::RecordingSessionInfo::State state);
     void endSession(bool removeManifest);
+    void reportEncodingFailure(const QString& outputPath, bool crashSafeOutput, const QString& errorMsg);
     SnapTray::RecordingHealth::ClockCounters clockCountersLocked() const;
 
     // Pause tracking

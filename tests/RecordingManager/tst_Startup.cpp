@@ -1527,11 +1527,13 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept_data()
     QTest::addColumn<bool>("fragmented");
     QTest::addColumn<bool>("playable");
     QTest::addColumn<bool>("partKept");
-    QTest::newRow("crash-safe, playable") << true << true << true;
+    QTest::addColumn<bool>("workerError");
+    QTest::newRow("crash-safe, playable") << true << true << true << false;
+    QTest::newRow("worker error") << true << true << true << true;
     // PR #173 review: a non-empty but unplayable file (headers only) is not
     // a kept part: recovery would refuse it.
-    QTest::newRow("crash-safe, unplayable") << true << false << false;
-    QTest::newRow("unfinished regular file") << false << true << false;
+    QTest::newRow("crash-safe, unplayable") << true << false << false << false;
+    QTest::newRow("unfinished regular file") << false << true << false << false;
 }
 
 void TestRecordingStartup::failedFinishSaysWhatWasKept()
@@ -1539,6 +1541,7 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     QFETCH(bool, fragmented);
     QFETCH(bool, playable);
     QFETCH(bool, partKept);
+    QFETCH(bool, workerError);
     QTemporaryDir dir;
     const QString output = dir.filePath(QStringLiteral("SnapTray_Recording_f.mp4"));
     {
@@ -1552,7 +1555,12 @@ void TestRecordingStartup::failedFinishSaysWhatWasKept()
     manager.m_session.videoPath = output;
     manager.m_state = RecordingManager::State::Encoding;
     QSignalSpy errors(&manager, &RecordingManager::recordingError);
-    manager.onEncodingFinished(false, output);
+    if (workerError) {
+        manager.onEncodingError(QStringLiteral("Video encoding failed"));
+        QVERIFY(manager.m_session.videoPath.isEmpty());
+    } else {
+        manager.onEncodingFinished(false, output);
+    }
     QCOMPARE(manager.state(), RecordingManager::State::Idle);
     QTRY_COMPARE(errors.count(), 1);
     const QString message = errors.first().first().toString();
