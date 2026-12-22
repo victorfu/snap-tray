@@ -4863,6 +4863,10 @@ void PinWindow::exitAnnotationMode(bool clearActiveTool)
         return;
     }
 
+    if (m_toolManager && m_toolManager->isDrawing()) {
+        m_toolManager->cancelDrawing();
+        update();
+    }
     m_annotationMode = false;
     // A group selection belongs to the annotation tools (#370).
     if (m_multiSelection) m_multiSelection->cancel();
