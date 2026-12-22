@@ -50,6 +50,23 @@ Section "Install"
     !insertmacro LockPayload
     CreateDirectory "$INSTDIR"
 
+    ; Only run the prerequisite packaged at build time. Never execute
+    ; a pre-existing file in the destination directory.
+    !if /FileExists "${STAGING_DIR}\vc_redist.x64.exe"
+        InitPluginsDir
+        File /oname=$PLUGINSDIR\vc_redist.x64.exe "${STAGING_DIR}\vc_redist.x64.exe"
+        ClearErrors
+        ExecWait '"$PLUGINSDIR\vc_redist.x64.exe" /install /quiet /norestart' $0
+        ${If} ${Errors}
+            Abort "Could not start the Visual C++ runtime installer."
+        ${ElseIf} $0 == 3010
+            SetRebootFlag true
+        ${ElseIf} $0 != 0
+        ${AndIf} $0 != 1638 ; another version is already installed
+            Abort "Visual C++ runtime installation failed ($0)."
+        ${EndIf}
+    !endif
+
     ; Close any running instance before overwriting files
     nsExec::ExecToLog '"$SYSDIR\taskkill.exe" /F /IM ${APP_NAME}.exe'
 
