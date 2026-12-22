@@ -41,6 +41,7 @@ public:
     int frameRate = 30;
     qint64 framesWritten = 0;
     qint64 frameNumber = 0;
+    CMTime lastVideoTime = kCMTimeInvalid;
     bool running = false;
     int quality = 55;  // 0-100
     SnapTray::VideoRateControl requestedRateControl = SnapTray::VideoRateControl::Bitrate;
@@ -149,10 +150,16 @@ public:
 
     // Appends one frame to the writer and counts it; false if refused.
     bool appendPixelBuffer(CVPixelBufferRef pixelBuffer, qint64 timestampMs) {
-        if (![adaptor appendPixelBuffer:pixelBuffer withPresentationTime:presentationTime(timestampMs)]) {
+        CMTime time = presentationTime(timestampMs);
+        // Distinct capture timestamps can round to the same millisecond.
+        if (CMTIME_IS_VALID(lastVideoTime) && CMTimeCompare(time, lastVideoTime) <= 0) {
+            time = CMTimeAdd(lastVideoTime, CMTimeMake(1, 1000));
+        }
+        if (![adaptor appendPixelBuffer:pixelBuffer withPresentationTime:time]) {
             qWarning() << "AVFoundationEncoder: Failed to append pixel buffer";
             return false;
         }
+        lastVideoTime = time;
         framesWritten++;
         frameNumber++;
         return true;
@@ -256,6 +263,7 @@ bool AVFoundationEncoder::start(const QString &outputPath, const QSize &frameSiz
     d->frameRate = frameRate;
     d->framesWritten = 0;
     d->frameNumber = 0;
+    d->lastVideoTime = kCMTimeInvalid;
 
     // Remove existing file
     QFile::remove(outputPath);
@@ -305,6 +313,7 @@ bool AVFoundationEncoder::start(const QString &outputPath, const QSize &frameSiz
     d->videoInput = [[AVAssetWriterInput alloc] initWithMediaType:AVMediaTypeVideo
                                                    outputSettings:videoSettings];
     d->videoInput.expectsMediaDataInRealTime = YES;
+    d->videoInput.mediaTimeScale = 60000; // Preserve millisecond steps in the track.
 
     NSDictionary *sourcePixelBufferAttributes = @{
         (NSString *)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),

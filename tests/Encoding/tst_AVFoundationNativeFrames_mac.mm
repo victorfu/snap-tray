@@ -204,6 +204,7 @@ class tst_AVFoundationNativeFrames : public QObject
 private slots:
     void nativeSurfacesEncodeColorBars();
     void imagePathStillEncodesColorBars();
+    void roundedTimestampsStayMonotonic();
     void mismatchedSurfaceIsDeclined_data();
     void mismatchedSurfaceIsDeclined();
 };
@@ -238,6 +239,22 @@ void tst_AVFoundationNativeFrames::nativeSurfacesEncodeColorBars()
     QCOMPARE(encoder->framesWritten(), qint64(kFrameCount));
     const QString colors = compareBars(decodeMiddleFrame(path));
     QVERIFY2(colors.isEmpty(), qPrintable(colors));
+}
+
+void tst_AVFoundationNativeFrames::roundedTimestampsStayMonotonic()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto encoder = startEncoder(dir.filePath(QStringLiteral("rounded.mp4")));
+    QVERIFY(encoder);
+    const QImage bars = colorBars();
+    for (qint64 timeNs : {0LL, 33333333LL, 66666666LL, 99999999LL, 100200000LL, 166666666LL}) {
+        const QString error = writeUntilAccepted(*encoder, [&] { encoder->writeFrameNs(bars, timeNs); });
+        QVERIFY2(error.isEmpty(), qPrintable(error));
+    }
+    QCOMPARE(encoder->framesWritten(), 6);
+    const QString finishError = finish(*encoder);
+    QVERIFY2(finishError.isEmpty(), qPrintable(finishError));
 }
 
 void tst_AVFoundationNativeFrames::imagePathStillEncodesColorBars()
