@@ -716,6 +716,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           name: ${{ env.APP_NAME }} ${{ needs.prepare.outputs.version }}
           draft: false
           prerelease: false
