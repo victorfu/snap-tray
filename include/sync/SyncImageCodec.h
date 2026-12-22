@@ -18,6 +18,6 @@ QByteArray sha256(const QByteArray& data);
 std::optional<QImage> decodeReceivedPng(const QByteArray& png);
 std::optional<QImage> decodeThumbnail(const QByteArray& jpeg);
 
-bool isAcceptableDimensions(const QSize& size);
+bool isAcceptableDimensions(const QSize& size, bool highDepth = false);
 
 } // namespace SnapTray::Sync::ImageCodec

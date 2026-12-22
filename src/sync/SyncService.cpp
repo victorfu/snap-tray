@@ -1600,7 +1600,7 @@ SyncService::Prepared SyncService::prepareOutgoing(const QImage& image)
     if (image.isNull()) {
         return {std::nullopt, SendError::EncodingFailed};
     }
-    if (!ImageCodec::isAcceptableDimensions(image.size())) {
+    if (!ImageCodec::isAcceptableDimensions(image.size(), image.depth() > 32)) {
         return {std::nullopt, SendError::TooLarge};
     }
     Outgoing outgoing;

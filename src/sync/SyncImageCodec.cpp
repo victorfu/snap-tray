@@ -62,10 +62,14 @@ QByteArray sha256(const QByteArray& data)
     return QCryptographicHash::hash(data, QCryptographicHash::Sha256);
 }
 
-bool isAcceptableDimensions(const QSize& size)
+bool isAcceptableDimensions(const QSize& size, bool highDepth)
 {
+    const qint64 pixels = qint64(size.width()) * size.height();
+    const qint64 bytesPerPixel = highDepth ? 8 : 4;
+    const qint64 limitMiB = QImageReader::allocationLimit();
     return size.width() > 0 && size.height() > 0 && size.width() <= kMaxImageDimension
-        && size.height() <= kMaxImageDimension && qint64(size.width()) * size.height() <= kMaxImagePixels;
+        && size.height() <= kMaxImageDimension && pixels <= kMaxImagePixels * 4 / bytesPerPixel
+        && (limitMiB <= 0 || pixels <= limitMiB * 1024 * 1024 / bytesPerPixel);
 }
 
 std::optional<QImage> decodeReceivedPng(const QByteArray& png)
@@ -79,7 +83,9 @@ std::optional<QImage> decodeReceivedPng(const QByteArray& png)
     buffer.open(QIODevice::ReadOnly);
     QImageReader reader(&buffer, "png");
     reader.setDecideFormatFromContent(false);
-    if (!isAcceptableDimensions(reader.size())) {
+    // IHDR bit depth follows the signature, chunk header, width and height.
+    constexpr int depthOffset = 24;
+    if (png.size() <= depthOffset || !isAcceptableDimensions(reader.size(), png.at(depthOffset) == 16)) {
         return std::nullopt;
     }
     QImage image = reader.read();

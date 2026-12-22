@@ -98,9 +98,9 @@ void tst_SyncImageCodec::acceptableDimensions()
     QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(1, kMaxImageDimension + 1)));
     QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(0, 10)));
     QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(10, -1)));
-    // Each side is allowed, the area is not.
-    QVERIFY(ImageCodec::isAcceptableDimensions(QSize(20000, 10000)));
-    QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(20000, 10001)));
+    QVERIFY(ImageCodec::isAcceptableDimensions(QSize(8192, 8192)));
+    QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(8192, 8193)));
+    QVERIFY(!ImageCodec::isAcceptableDimensions(QSize(8192, 8192), true));
 }
 
 void tst_SyncImageCodec::thumbnailIsSmallAndDecodes()
