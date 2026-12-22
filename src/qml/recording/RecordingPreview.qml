@@ -576,6 +576,7 @@ Item {
             }
         }
         cropOverlay.apply()
+        root.forceActiveFocus()
         return true
     }
 
@@ -3564,6 +3565,7 @@ Item {
                                 return
                         }
                         naming = false
+                        root.forceActiveFocus()
                         renamingIndex = -1
                         renamingName = ""
                     }
