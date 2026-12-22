@@ -132,7 +132,7 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             visible: settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0
             text: qsTr("Quality of the saved video. With preview on, recordings are captured at high quality and converted to this quality when you save.")
@@ -279,7 +279,7 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             text: settingsBackend.recordingKeysSupported
                 ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.") + " "
@@ -306,7 +306,7 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             visible: !settingsBackend.recordingDirectMp4Only
             text: settingsBackend.recordingShowPreview
