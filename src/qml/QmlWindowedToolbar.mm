@@ -634,6 +634,10 @@ bool QmlWindowedToolbar::eventFilter(QObject* obj, QEvent* event)
     auto* mouseEvent = static_cast<QMouseEvent*>(event);
     QPoint globalPos = mouseEvent->globalPosition().toPoint();
 
+    // Quick also dispatches the press to the menu item, not just its window.
+    if (m_overflow && m_overflow->isVisible() && m_overflow->window()->geometry().contains(globalPos))
+        return false;
+
     // Check if click is inside the toolbar itself
     if (m_view) {
         QRect viewRect(m_view->position(), m_view->size());
