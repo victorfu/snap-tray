@@ -354,16 +354,28 @@ For Microsoft Store submission, Microsoft signs the package during certification
 
 ## Local MSIX testing
 
-Install an unsigned MSIX locally:
+On Windows 11, build a separate local test package from a developer command
+prompt with no MSIX signing certificate configured. The test build uses
+`SnapTray.Dev` and the [unsigned publisher OID required by Windows](https://learn.microsoft.com/windows/msix/package/unsigned-package).
+Keep this option unset for signed builds and Microsoft Store submissions.
 
-```powershell
-Add-AppPackage -Path "dist\SnapTray-<version>.msix" -AllowUnsigned
+```batch
+set SNAPTRAY_MSIX_UNSIGNED_TEST=1
+packaging\windows\package.bat msix
+set SNAPTRAY_MSIX_UNSIGNED_TEST=
 ```
 
-Uninstall:
+From an elevated PowerShell window, substitute the built version and install
+the test package. Administrator privileges are required for executable content.
 
 ```powershell
-Get-AppPackage SnapTray* | Remove-AppPackage
+Add-AppxPackage -Path "dist\SnapTray-<version>-unsigned-test.msix" -AllowUnsigned
+```
+
+Remove the test package with the following command.
+
+```powershell
+Get-AppxPackage -Name SnapTray.Dev | Remove-AppxPackage
 ```
 
 ## Microsoft Store submission

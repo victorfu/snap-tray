@@ -15,8 +15,9 @@ REM   - Visual Studio Build Tools or Visual Studio
 REM
 REM Environment variables:
 REM   QT_PATH              - Path to Qt installation (e.g., C:\Qt\6.12.0\msvc2022_64)
-REM   IDENTITY_NAME        - MSIX Identity Name (default: SnapTray.Dev)
-REM   PUBLISHER_ID         - MSIX Publisher ID (default: CN=SnapTray Dev)
+REM   IDENTITY_NAME        - MSIX Identity Name (defaults to Store identity)
+REM   PUBLISHER_ID         - MSIX Publisher ID (defaults to Store publisher)
+REM   SNAPTRAY_MSIX_UNSIGNED_TEST - Set to 1 for a local Windows 11 test package
 REM   MSIX_SIGN_CERT       - Path to .pfx certificate file (optional)
 REM   MSIX_SIGN_PASSWORD   - Certificate password (optional)
 
@@ -38,6 +39,14 @@ set APP_NAME=SnapTray
 REM Default MSIX identity values for Microsoft Store
 if "%IDENTITY_NAME%"=="" set IDENTITY_NAME=VictorFu.3115791294772
 if "%PUBLISHER_ID%"=="" set PUBLISHER_ID=CN=88BB68F4-693F-45D9-BF2F-3CF9C709619F
+if "%SNAPTRAY_MSIX_UNSIGNED_TEST%"=="1" (
+    if defined MSIX_SIGN_CERT (
+        echo ERROR: Unsigned testing cannot be combined with MSIX_SIGN_CERT.
+        exit /b 1
+    )
+    set "IDENTITY_NAME=SnapTray.Dev"
+    set "PUBLISHER_ID=CN=SnapTray Dev, OID.2.25.311729368913984317654407730594956997722=1"
+)
 
 echo =======================================
 echo   SnapTray MSIX Packager
@@ -166,6 +175,7 @@ echo [6/7] Creating MSIX package...
 if not exist "%OUTPUT_DIR%" mkdir "%OUTPUT_DIR%"
 
 set MSIX_OUTPUT=%OUTPUT_DIR%\%APP_NAME%-%VERSION%.msix
+if "%SNAPTRAY_MSIX_UNSIGNED_TEST%"=="1" set "MSIX_OUTPUT=%OUTPUT_DIR%\%APP_NAME%-%VERSION%-unsigned-test.msix"
 "%SDK_BIN%\makeappx.exe" pack /d "%STAGING_DIR%" /p "%MSIX_OUTPUT%" /o
 if errorlevel 1 (
     echo ERROR: MakeAppx failed
@@ -195,8 +205,11 @@ echo   Build Complete
 echo =======================================
 echo Package: %MSIX_OUTPUT%
 echo.
-echo For local testing (unsigned):
-echo   Add-AppPackage -Path "%MSIX_OUTPUT%" -AllowUnsigned
+if "%SNAPTRAY_MSIX_UNSIGNED_TEST%"=="1" (
+    echo For local testing only, run in elevated Windows 11 PowerShell:
+    echo   Add-AppxPackage -Path "%MSIX_OUTPUT%" -AllowUnsigned
+    exit /b 0
+)
 echo.
 echo For Microsoft Store submission:
 echo   1. Sign in to Partner Center (https://partner.microsoft.com)
