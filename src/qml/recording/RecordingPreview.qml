@@ -266,8 +266,22 @@ Item {
         }
         function onSelectedZoomChanged() { if (backend.selectedZoom >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedMaskChanged() { if (backend.selectedMask >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
-        function onSelectedShapeChanged() { if (backend.selectedShape >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
-        function onSelectedAudioClipChanged() { if (backend.selectedAudioClip >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
+        function onSelectedShapeChanged() {
+            shapeStartField.discardEdit()
+            shapeEndField.discardEdit()
+            if (backend.selectedShape >= 0) {
+                root.selectedPart = -1
+                root.inspectorOpen = true
+            }
+        }
+        function onSelectedAudioClipChanged() {
+            audioClipStartField.discardEdit()
+            audioClipEndField.discardEdit()
+            if (backend.selectedAudioClip >= 0) {
+                root.selectedPart = -1
+                root.inspectorOpen = true
+            }
+        }
         function onSelectedOverlayChanged() { if (backend.selectedOverlay >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onSelectedPointerHideChanged() { if (backend.selectedPointerHide >= 0) { root.selectedPart = -1; root.inspectorOpen = true } }
         function onTimelineChanged() { root.selectedPart = -1 }
