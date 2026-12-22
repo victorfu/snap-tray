@@ -123,6 +123,8 @@ void AudioLevelMonitor::openEngine(quint64 generation)
         setLevel(0.0f);
         setState(state);
     };
+    connect(m_engine.get(), &IAudioCaptureEngine::startCompleted, this,
+            [fail](bool success) { if (!success) fail(State::Unavailable); }, Qt::QueuedConnection);
     connect(m_engine.get(), &IAudioCaptureEngine::deviceLost, this,
             [fail](IAudioCaptureEngine::AudioSource) { fail(State::DeviceMissing); }, Qt::QueuedConnection);
     connect(m_engine.get(), &IAudioCaptureEngine::activeSourceChanged, this,

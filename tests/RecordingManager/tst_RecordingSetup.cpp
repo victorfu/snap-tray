@@ -958,16 +958,17 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
 
 void TestRecordingSetup::lostMicrophoneEndsTheTest_data()
 {
-    QTest::addColumn<bool>("viaDeviceLost");
+    QTest::addColumn<int>("failure");
     QTest::addColumn<int>("expected");
     // Windows reports deviceLost; macOS and PulseAudio report no active source.
-    QTest::newRow("deviceLost") << true << int(AudioLevelMonitor::State::DeviceMissing);
-    QTest::newRow("no active source") << false << int(AudioLevelMonitor::State::Unavailable);
+    QTest::newRow("deviceLost") << 0 << int(AudioLevelMonitor::State::DeviceMissing);
+    QTest::newRow("async startup") << 1 << int(AudioLevelMonitor::State::Unavailable);
+    QTest::newRow("no active source") << 2 << int(AudioLevelMonitor::State::Unavailable);
 }
 
 void TestRecordingSetup::lostMicrophoneEndsTheTest()
 {
-    QFETCH(bool, viaDeviceLost);
+    QFETCH(int, failure);
     QFETCH(int, expected);
     AudioLevelMonitor monitor;
     FakeLevelEngine* engine = nullptr;
@@ -976,7 +977,9 @@ void TestRecordingSetup::lostMicrophoneEndsTheTest()
     monitor.setPermissionFunctions([] { return Permission::Authorized; }, {});
     monitor.start(QString());
     QCOMPARE(monitor.state(), AudioLevelMonitor::State::Listening);
-    if (viaDeviceLost) {
+    if (failure == 1) {
+        emit engine->startCompleted(false);
+    } else if (failure == 0) {
         emit engine->deviceLost(IAudioCaptureEngine::AudioSource::Microphone);
     } else {
         emit engine->activeSourceChanged(IAudioCaptureEngine::AudioSource::None);
