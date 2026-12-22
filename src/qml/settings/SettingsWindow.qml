@@ -55,7 +55,6 @@ Item {
         if (!selectPage(page))
             return false
         pendingReveal = { page: page, target: target || "" }
-        revealTimer.restart()
         return true
     }
 
@@ -64,10 +63,8 @@ Item {
             return
         var loader = pageLoader(pendingReveal.page)
         var flick = loader ? loader.item : null
-        if (!flick) {
-            revealTimer.restart() // the page is still loading
+        if (!flick)
             return
-        }
         var target = pendingReveal.target
         pendingReveal = null
         if (target.length === 0) {
@@ -98,7 +95,11 @@ Item {
     }
 
     Timer {
-        id: revealTimer
+        // Recording starts device discovery on first visit. Wait until the
+        // input row replaces the loading panel before measuring its position.
+        running: root.pendingReveal !== null
+            && (root.pendingReveal.target !== "settingsInputDevice" || settingsBackend.recordingAudioDevicesLoaded)
+        repeat: true
         interval: 16
         onTriggered: root.finishReveal()
     }
@@ -120,6 +121,7 @@ Item {
 
     Connections {
         target: sidebar
+        function onCurrentKeyChanged() { root.pendingReveal = null }
         function onSettingRequested(page, target) { root.revealSetting(page, target) }
     }
 

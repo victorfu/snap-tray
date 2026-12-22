@@ -135,8 +135,7 @@ Rectangle {
                 ])
             }
             if (!settingsBackend.recordingDirectMp4Only && settingsBackend.recordingAudioSource !== 1
-                    && (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0)
-                    && settingsBackend.recordingAudioDevicesLoaded)
+                    && (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0))
                 entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Input device"), "settingsInputDevice", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")))
             if (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0)
                 entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"))
