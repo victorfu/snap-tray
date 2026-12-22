@@ -1995,7 +1995,7 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
 
 void ScreenCanvasSession::handleSurfaceMouseDoubleClick(ScreenCanvas* surface, QMouseEvent* event)
 {
-    if (!surface || !event || event->button() != Qt::LeftButton) {
+    if (m_laserPointerActive || !surface || !event || event->button() != Qt::LeftButton) {
         return;
     }
 
@@ -2028,7 +2028,7 @@ void ScreenCanvasSession::handleSurfaceWheel(ScreenCanvas* surface, QWheelEvent*
         return;
     }
 
-    if (m_currentToolId == ToolId::StepBadge) {
+    if (!m_laserPointerActive && m_currentToolId == ToolId::StepBadge) {
         m_toolOptionsViewModel->handleStepBadgeSizeWheelDelta(delta);
         event->accept();
         return;
