@@ -233,6 +233,9 @@ Flickable {
                 SettingsButton {
                     text: "\u2190"
                     width: SemanticTokens.spacing40
+                    enabled: selectedList.selectedIndex >= 0
+                        && selectedList.selectedIndex < root.selectedLangs.length
+                        && root.selectedLangs[selectedList.selectedIndex].code !== "en-US"
                     Accessible.name: qsTr("Remove selected language")
                     Accessible.role: Accessible.Button
                     onClicked: {
