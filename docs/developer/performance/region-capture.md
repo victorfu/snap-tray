@@ -32,7 +32,7 @@ contribute to `Capture.showAndPaint`.
 | Capture.hostPaintStarted | First revealed selector paint entry |
 | Capture.backgroundPainted | First background draw issued on the host or detached surface |
 | Capture.showAndPaint | Latest of revealed, show returned and background drawn, a software proxy only |
-| CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows and macOS, dispatch only on Linux |
+| CaptureManager.refreshWindowDetectorForCapture | Synchronous top-level enumeration on Windows, macOS and Linux |
 | CaptureManager.captureScreenSnapshot | Snapshot acquisition |
 | RegionSelector.initializeToFirstPaint | Selector initialization to entry into the first revealed host paint event |
 | RegionSelector.mouseMoveEvent | Event handler including synchronous callbacks |
@@ -47,7 +47,9 @@ not guarantee presentation.
 
 1. Compare 1080p, 4K, 125% and 150%. Cross a mixed-DPI display boundary.
 2. In Automatic, move between windows and menus. Select both immediately and
-   after child enumeration. A pending refresh must not change a drag.
+   after child enumeration. A pending refresh must not change a drag. On Linux
+   `refreshWindowListAsync` enumerates synchronously on the calling thread, so
+   there is no pending refresh to test.
 3. Before selection press F6 on Windows. Pause on a nested control and move
    one pixel past its edge. Switch modes mid-query. Check that Window ignores
    controls, Manual clears the outline, and Automatic restores Smart Focus.
