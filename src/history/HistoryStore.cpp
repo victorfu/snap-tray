@@ -223,14 +223,16 @@ void removeStaleStagingDirectories(const QDir& root)
     }
 }
 
-void trimEntriesToLimit(int maxEntries)
+void trimEntriesToLimit(int maxEntries, const QString& committedId)
 {
     if (maxEntries <= 0) {
         return;
     }
 
     QList<SnapTray::HistoryEntry> entries = SnapTray::HistoryStore::loadEntries();
-    while (entries.size() > maxEntries) {
+    // The wall clock may have moved backwards since the last capture.
+    entries.removeIf([&](const auto& entry) { return entry.id == committedId; });
+    while (entries.size() >= maxEntries) {
         const SnapTray::HistoryEntry oldest = entries.takeLast();
         SnapTray::HistoryStore::deleteEntry(oldest);
     }
@@ -418,7 +420,7 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
         return abandon();
     }
 
-    trimEntriesToLimit(request.maxEntries);
+    trimEntriesToLimit(request.maxEntries, id);
     return loadEntry(id);
 }
 
