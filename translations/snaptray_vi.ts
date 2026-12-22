@@ -7818,6 +7818,22 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <source>Saved file was moved or deleted</source>
         <translation>Tệp đã lưu đã bị di chuyển hoặc xóa</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Dự án không đọc được</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Mở bản ghi không có chỉnh sửa, hiện thư mục hoặc xóa.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Hiện thư mục dự án hoặc xóa dự án.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Đã khôi phục từ lần lưu trước</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7859,6 +7875,14 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Đang mở trong bản xem trước</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Dự án không đọc được</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Đã khôi phục từ lần lưu trước</translation>
     </message>
 </context>
 <context>
@@ -8966,40 +8990,6 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Đầu ra: %1 × %2 điểm ảnh</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Dự án không đọc được</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Mở bản ghi không có chỉnh sửa, hiện thư mục hoặc xóa.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Hiện thư mục dự án hoặc xóa dự án.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Đã khôi phục từ lần lưu trước</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Dự án không đọc được</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Đang mở trong bản xem trước</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Đã khôi phục từ lần lưu trước</translation>
     </message>
 </context>
 <context>

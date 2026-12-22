@@ -7503,6 +7503,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Saved file was moved or deleted</source>
         <translation>ไฟล์ที่บันทึกไว้ถูกย้ายหรือลบแล้ว</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>เปิดการบันทึกโดยไม่ใช้การแก้ไข แสดงโฟลเดอร์ หรือลบ</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>แสดงโฟลเดอร์โปรเจกต์หรือลบโปรเจกต์</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7547,6 +7563,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>เปิดอยู่ในหน้าตัวอย่าง</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
     </message>
 </context>
 <context>
@@ -8663,40 +8687,6 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>เอาต์พุต: %1 × %2 พิกเซล</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>เปิดการบันทึกโดยไม่ใช้การแก้ไข แสดงโฟลเดอร์ หรือลบ</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>แสดงโฟลเดอร์โปรเจกต์หรือลบโปรเจกต์</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>เปิดอยู่ในหน้าตัวอย่าง</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
     </message>
 </context>
 <context>

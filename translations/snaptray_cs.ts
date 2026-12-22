@@ -7826,6 +7826,22 @@ Může být používána jinou aplikací.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Uložený soubor byl přesunut nebo smazán</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nečitelný projekt</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Otevřít záznam bez úprav, zobrazit složku nebo jej smazat.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Zobrazit složku projektu nebo jej smazat.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Obnoveno z předchozího uložení</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7867,6 +7883,14 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Otevřeno v náhledu</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nečitelný projekt</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Obnoveno z předchozího uložení</translation>
     </message>
 </context>
 <context>
@@ -8974,40 +8998,6 @@ Může být používána jinou aplikací.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Výstup: %1 × %2 pixelů</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Nečitelný projekt</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Otevřít záznam bez úprav, zobrazit složku nebo jej smazat.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Zobrazit složku projektu nebo jej smazat.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Obnoveno z předchozího uložení</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Nečitelný projekt</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Otevřeno v náhledu</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Obnoveno z předchozího uložení</translation>
     </message>
 </context>
 <context>

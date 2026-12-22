@@ -7818,6 +7818,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>保存したファイルは移動または削除されました</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>読み込めないプロジェクト</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>編集なしで録画を開く、フォルダーを表示する、または削除します。</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>プロジェクトのフォルダーを表示するか削除します。</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>前回の保存から復元しました</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7859,6 +7875,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>プレビューで開いています</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>読み込めないプロジェクト</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>前回の保存から復元しました</translation>
     </message>
 </context>
 <context>
@@ -8966,40 +8990,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>出力：%1 × %2 ピクセル</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>読み込めないプロジェクト</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>編集なしで録画を開く、フォルダーを表示する、または削除します。</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>プロジェクトのフォルダーを表示するか削除します。</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>前回の保存から復元しました</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>読み込めないプロジェクト</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>プレビューで開いています</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>前回の保存から復元しました</translation>
     </message>
 </context>
 <context>

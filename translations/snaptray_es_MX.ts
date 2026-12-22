@@ -7822,6 +7822,22 @@ Puede estar en uso por otra aplicación.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>El archivo guardado se movió o se eliminó</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Proyecto ilegible</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Abre la grabación sin ediciones, muestra su carpeta o elimínala.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Muestra la carpeta del proyecto o elimínalo.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Restaurado desde el guardado anterior</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Puede estar en uso por otra aplicación.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Abierto en la vista previa</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Proyecto ilegible</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Restaurado desde el guardado anterior</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Puede estar en uso por otra aplicación.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Salida: %1 × %2 píxeles</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Proyecto ilegible</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Abre la grabación sin ediciones, muestra su carpeta o elimínala.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Muestra la carpeta del proyecto o elimínalo.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Restaurado desde el guardado anterior</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Proyecto ilegible</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Abierto en la vista previa</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Restaurado desde el guardado anterior</translation>
     </message>
 </context>
 <context>

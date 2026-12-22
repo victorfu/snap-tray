@@ -7822,6 +7822,22 @@ Il est peut-être utilisé par une autre application.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Le fichier enregistré a été déplacé ou supprimé</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projet illisible</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Ouvrir l’enregistrement sans modifications, afficher son dossier ou le supprimer.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Afficher le dossier du projet ou le supprimer.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Restauré depuis la sauvegarde précédente</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Il est peut-être utilisé par une autre application.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Ouvert dans l'aperçu</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projet illisible</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Restauré depuis la sauvegarde précédente</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Il est peut-être utilisé par une autre application.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Sortie : %1 × %2 pixels</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projet illisible</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Ouvrir l’enregistrement sans modifications, afficher son dossier ou le supprimer.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Afficher le dossier du projet ou le supprimer.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Restauré depuis la sauvegarde précédente</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Projet illisible</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Ouvert dans l'aperçu</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Restauré depuis la sauvegarde précédente</translation>
     </message>
 </context>
 <context>

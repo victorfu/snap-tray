@@ -7838,6 +7838,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>تم نقل الملف المحفوظ أو حذفه</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>مشروع غير قابل للقراءة</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>افتح التسجيل دون تعديلات، أو اعرض مجلده، أو احذفه.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>اعرض مجلد المشروع أو احذفه.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>تمت الاستعادة من الحفظ السابق</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7879,6 +7895,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>مفتوح في المعاينة</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>مشروع غير قابل للقراءة</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>تمت الاستعادة من الحفظ السابق</translation>
     </message>
 </context>
 <context>
@@ -8986,40 +9010,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>الإخراج: %1 × %2 بكسل</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>مشروع غير قابل للقراءة</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>افتح التسجيل دون تعديلات، أو اعرض مجلده، أو احذفه.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>اعرض مجلد المشروع أو احذفه.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>تمت الاستعادة من الحفظ السابق</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>مشروع غير قابل للقراءة</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>مفتوح في المعاينة</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>تمت الاستعادة من الحفظ السابق</translation>
     </message>
 </context>
 <context>

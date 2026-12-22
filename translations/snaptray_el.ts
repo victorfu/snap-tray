@@ -7822,6 +7822,22 @@ It may be in use by another application.</source>
         <source>Saved file was moved or deleted</source>
         <translation>Το αποθηκευμένο αρχείο μετακινήθηκε ή διαγράφηκε</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Μη αναγνώσιμο έργο</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Άνοιγμα εγγραφής χωρίς αλλαγές, εμφάνιση φακέλου ή διαγραφή.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Εμφάνιση φακέλου έργου ή διαγραφή.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Ανοιχτό στην προεπισκόπηση</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Μη αναγνώσιμο έργο</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ It may be in use by another application.</source>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Έξοδος: %1 × %2 pixel</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Μη αναγνώσιμο έργο</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Άνοιγμα εγγραφής χωρίς αλλαγές, εμφάνιση φακέλου ή διαγραφή.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Εμφάνιση φακέλου έργου ή διαγραφή.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Μη αναγνώσιμο έργο</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Ανοιχτό στην προεπισκόπηση</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
     </message>
 </context>
 <context>

@@ -7826,6 +7826,22 @@ Jį gali naudoti kita programa.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Išsaugotas failas perkeltas arba ištrintas</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Neįskaitomas projektas</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Atverti įrašą be pakeitimų, rodyti aplanką arba jį ištrinti.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Rodyti projekto aplanką arba jį ištrinti.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7867,6 +7883,14 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Atidaryta peržiūroje</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Neįskaitomas projektas</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
     </message>
 </context>
 <context>
@@ -8974,40 +8998,6 @@ Jį gali naudoti kita programa.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Išvestis: %1 × %2 pikselių</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Neįskaitomas projektas</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Atverti įrašą be pakeitimų, rodyti aplanką arba jį ištrinti.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Rodyti projekto aplanką arba jį ištrinti.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Neįskaitomas projektas</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Atidaryta peržiūroje</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
     </message>
 </context>
 <context>

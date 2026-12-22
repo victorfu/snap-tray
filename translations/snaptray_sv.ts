@@ -7822,6 +7822,22 @@ Den kan användas av ett annat program.</translation>
         <source>Saved file was moved or deleted</source>
         <translation>Den sparade filen har flyttats eller tagits bort</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Oläsbart projekt</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Öppna inspelningen utan ändringar, visa mappen eller radera den.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Visa projektmappen eller radera projektet.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Återställd från föregående sparning</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::QmlHistoryWindow</name>
@@ -7863,6 +7879,14 @@ Den kan användas av ett annat program.</translation>
         <location filename="../src/qml/RecordingLibraryViewModel.cpp" line="63" />
         <source>Open in the preview</source>
         <translation>Öppet i förhandsvisningen</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Oläsbart projekt</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Återställd från föregående sparning</translation>
     </message>
 </context>
 <context>
@@ -8970,40 +8994,6 @@ Den kan användas av ett annat program.</translation>
     <message>
         <source>Output: %1 × %2 pixels</source>
         <translation>Utdata: %1 × %2 pixlar</translation>
-    </message>
-</context>
-<context>
-    <name>LibraryModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Oläsbart projekt</translation>
-    </message>
-    <message>
-        <source>Open the recording without edits, show its folder, or delete it.</source>
-        <translation>Öppna inspelningen utan ändringar, visa mappen eller radera den.</translation>
-    </message>
-    <message>
-        <source>Show the project folder or delete it.</source>
-        <translation>Visa projektmappen eller radera projektet.</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Återställd från föregående sparning</translation>
-    </message>
-</context>
-<context>
-    <name>RecordingLibraryViewModel</name>
-    <message>
-        <source>Unreadable project</source>
-        <translation>Oläsbart projekt</translation>
-    </message>
-    <message>
-        <source>Open in the preview</source>
-        <translation>Öppet i förhandsvisningen</translation>
-    </message>
-    <message>
-        <source>Recovered from the previous save</source>
-        <translation>Återställd från föregående sparning</translation>
     </message>
 </context>
 <context>
