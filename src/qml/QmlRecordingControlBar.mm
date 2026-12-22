@@ -268,6 +268,7 @@ void QmlRecordingControlBar::show()
 
 void QmlRecordingControlBar::hide()
 {
+    if (m_escShortcut) m_escShortcut->setEnabled(false);
     hideTooltip();
     if (m_view) {
         m_view->hide();
