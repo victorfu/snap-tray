@@ -2242,8 +2242,10 @@ Item {
                             const active = root.splitDragItem === parent
                             parent.dragMs = -1
                             if (active) root.splitDragItem = null
-                            if (active && target >= 0 && backend.moveSplit(parent.index, target))
-                                backend.commitTimelineEdit()
+                            // moveSplit rebuilds the marker and invalidates its QML context.
+                            const editor = backend
+                            if (active && target >= 0 && editor.moveSplit(parent.index, target))
+                                editor.commitTimelineEdit()
                         }
                         onReleased: finishDrag()
                         onCanceled: {

@@ -53,6 +53,7 @@ private slots:
     void exportSummaryShowsSavedSize();
     void startOnlyEditKeepsOpenEnd();
     void switchKeepsToggleAccessibility();
+    void splitDragCommitsOneUndoStep();
     void escapeCancelsTimelineDrags();
     void escapeLeavesCategory();
     void categoryFollowsFormat();
@@ -1107,6 +1108,37 @@ void tst_RecordingEditor::switchKeepsToggleAccessibility()
     backend.undo();
     QTRY_COMPARE(toggle->property("checked").toBool(), before);
     backend.requestDiscard();
+}
+
+void tst_RecordingEditor::splitDragCommitsOneUndoStep()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    view->resize(1200, 800);
+    QTRY_VERIFY(backend.duration() > 0);
+    QVERIFY(backend.splitAt(1000));
+    const auto before = backend.timelineSplits();
+    QQuickItem* marker = nullptr;
+    QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) && marker->isVisible()
+                && marker->height() > 0);
+    const QPoint start = marker->mapToScene(marker->boundingRect().center()).toPoint();
+    const QPoint end = start + QPoint(60, 0);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(view, end, 30);
+    QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+    const auto after = backend.timelineSplits();
+    QCOMPARE(after.size(), 1);
+    QVERIFY(after.first().toLongLong() > before.first().toLongLong());
+    backend.undo();
+    QCOMPARE(backend.timelineSplits(), before);
+    backend.redo();
+    QCOMPARE(backend.timelineSplits(), after);
 }
 
 // #219: Escape during a split or trim drag drops the drag: nothing changes,
