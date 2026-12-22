@@ -1274,13 +1274,18 @@ void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logical
     }
 
     painter.save();
+    const bool native = nativeResolution || m_nativeResolutionExport;
+    // Map the displayed rectangle into the export before applying orientation.
+    // A one-edge resize can stretch only one axis.
+    const QSize displaySize = native && !size().isEmpty() ? size() : logicalSize;
+    painter.scale(qreal(logicalSize.width()) / displaySize.width(),
+                  qreal(logicalSize.height()) / displaySize.height());
     if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
-        const QRectF pixmapRect(QPointF(0, 0), QSizeF(logicalSize));
+        const QRectF pixmapRect(QPointF(0, 0), QSizeF(displaySize));
         QTransform transform = buildPinWindowTransform(
             pixmapRect, m_rotationAngle, m_flipHorizontal, m_flipVertical);
         painter.setTransform(transform, true);
     }
-    if (nativeResolution || m_nativeResolutionExport) painter.scale(1.0 / m_zoomLevel, 1.0 / m_zoomLevel);
     m_annotationLayer->draw(painter);
     painter.restore();
 }
