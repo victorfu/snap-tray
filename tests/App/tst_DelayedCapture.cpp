@@ -450,7 +450,7 @@ void tst_DelayedCapture::testCaptureStartCollectsTopLevelTargetsBeforeReveal()
     QVERIFY(manager.m_windowDetector->isRefreshComplete());
     QVERIFY(manager.m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
 #else
-    QSKIP("Top-level targets are collected asynchronously on this platform");
+    QSKIP("Checked on Windows and macOS only. Linux also collects targets synchronously");
 #endif
 }
 
