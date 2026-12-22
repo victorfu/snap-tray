@@ -4128,6 +4128,7 @@ Item {
                             onCommitted: function(ms) {
                                 invalid = !backend.setPointerHideRange(backend.selectedPointerHide, ms,
                                                                        root.selectedPointerHideData.end)
+                                if (!invalid) discardEdit()
                             }
                         }
                         Text { anchors.verticalCenter: parent.verticalCenter; text: "–"; color: root.textSecondary }
@@ -4140,6 +4141,7 @@ Item {
                             onCommitted: function(ms) {
                                 invalid = !backend.setPointerHideRange(backend.selectedPointerHide,
                                                                        root.selectedPointerHideData.start, ms)
+                                if (!invalid) discardEdit()
                             }
                         }
                     }
@@ -5261,7 +5263,7 @@ Item {
             if (!invalid && ms !== timeMs) {
                 committed(ms)
                 // The backend rejects out-of-range or too-short ranges and keeps its value.
-                invalid = timeMs !== ms
+                invalid = edited && timeMs !== ms
             }
             if (!invalid) {
                 edited = false
