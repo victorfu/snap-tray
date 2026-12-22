@@ -19,6 +19,7 @@ Rectangle {
 
     Accessible.role: Accessible.Button
     Accessible.name: root.text
+    Accessible.onPressAction: if (root.enabled) root.clicked()
 
     width: buttonText.implicitWidth + 32
     height: 32
