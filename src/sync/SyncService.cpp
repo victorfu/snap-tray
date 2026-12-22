@@ -907,9 +907,14 @@ void SyncService::handleRoster(SyncSession* session, const QCborMap& body)
     // the roster on: it may carry a discovery key they must not learn.
     QList<SyncSession*> stale;
     for (auto it = m_sessions.cbegin(); it != m_sessions.cend(); ++it) {
-        if (it.key()->mode() == SessionMode::Member && !(*it)->deviceId.isEmpty()
-            && !m_group.isActiveMember((*it)->deviceId)) {
+        if (it.key()->mode() != SessionMode::Member || (*it)->deviceId.isEmpty()) {
+            continue;
+        }
+        const auto member = m_group.device((*it)->deviceId);
+        if (!member || member->removed) {
             stale.append(it.key());
+        } else {
+            (*it)->peerName = member->name;
         }
     }
     for (SyncSession* staleSession : stale) {

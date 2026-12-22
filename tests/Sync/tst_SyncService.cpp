@@ -313,6 +313,10 @@ void tst_SyncService::pairsAndSyncsBothWays()
     QTRY_COMPARE_WITH_TIMEOUT(sent.size(), 1, kTimeoutMs);
     QVERIFY(sent.first().at(1).toBool());
 
+    // The receiving session must pick up a roster rename without reconnecting.
+    m_b->setDeviceName(QStringLiteral("Renamed laptop"));
+    QTRY_COMPARE_WITH_TIMEOUT(m_a->devices().last().name, QStringLiteral("Renamed laptop"), kTimeoutMs);
+
     // A large image exercises chunking and flow control.
     QSignalSpy receivedByA(m_a.get(), &SyncService::imageReceived);
     QImage large(2400, 1600, QImage::Format_ARGB32);
@@ -324,6 +328,7 @@ void tst_SyncService::pairsAndSyncsBothWays()
     }
     QCOMPARE(m_b->sendToOwnDevices(large), 1);
     QTRY_COMPARE_WITH_TIMEOUT(receivedByA.size(), 1, kTimeoutMs * 2);
+    QCOMPARE(receivedByA.first().at(0).value<ReceivedImage>().senderName, QStringLiteral("Renamed laptop"));
     QCOMPARE(receivedByA.first().at(0).value<ReceivedImage>().image.convertToFormat(QImage::Format_ARGB32), large);
 }
 
