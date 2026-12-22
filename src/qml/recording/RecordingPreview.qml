@@ -1615,133 +1615,132 @@ Item {
                 }
                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
                 background: Rectangle { color: root.bgPanel; border.color: root.borderColor; radius: 8 }
-                contentItem: Column {
+                contentItem: Grid {
+                    columns: 2
                     spacing: 4
-                SegmentButton {
-                    objectName: "previewAutoZoom"
-                    visible: backend.zoomAvailable
-                    enabled: backend.autoZoomAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Auto Zoom")
-                    tooltipText: backend.autoZoomAvailable
-                        ? qsTr("Zoom in on clicks automatically. Zooms you added or changed are kept.")
-                        : qsTr("Auto zoom needs recorded clicks; add zooms by hand instead")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        const count = backend.generateAutoZoom()
-                        effectMenu.close()
-                        // Say what happened right at the button.
-                        root.showButtonTooltip(backend.autoZoomResult, this, true)
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddZoom"
-                    visible: backend.zoomAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Zoom")
-                    tooltipText: qsTr("Add a zoom at the playhead")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        // Existing zooms are never changed to make room.
-                        if (backend.addZoomAt(videoPlayer.position) < 0)
-                            root.showButtonTooltip(qsTr("No room for a new zoom here"), this, true)
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddMask"
-                    enabled: backend.masksAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Mask")
-                    tooltipText: backend.masksAvailable
-                        ? qsTr("Cover a sensitive area in the exported file")
-                        : qsTr("Masks need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedPointerHide = -1
-                        backend.addMask()
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddText"
-                    enabled: backend.overlaysAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Text")
-                    tooltipText: backend.overlaysAvailable
-                        ? qsTr("A title or caption at the playhead")
-                        : qsTr("Overlays need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedMask = -1
-                        backend.selectedPointerHide = -1
-                        // Shown past its fade-in, so the new title is visible
-                        // while it is edited (PR #201 review).
-                        root.showOverlay(backend.addTextOverlay(videoPlayer.position))
-                    }
-                }
-                SegmentButton {
-                    objectName: "previewAddImage"
-                    enabled: backend.overlaysAvailable
-                    minimumButtonWidth: 0
-                    text: qsTr("Add Image")
-                    tooltipText: backend.overlaysAvailable
-                        ? qsTr("An image such as a logo, for the whole recording")
-                        : qsTr("Overlays need GIF or WebP on this system")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        root.inspectorOpen = true
-                        videoPlayer.pause()
-                        backend.selectedZoom = -1
-                        backend.selectedMask = -1
-                        backend.selectedPointerHide = -1
-                        backend.chooseOverlayImage()
-                    }
-                Repeater {
-                    model: root.shapeNames
                     SegmentButton {
-                        required property int index
-                        required property string modelData
-                        objectName: "previewAddShape" + index
-                        width: parent.width
+                        objectName: "previewAutoZoom"
+                        visible: backend.zoomAvailable
+                        enabled: backend.autoZoomAvailable
                         minimumButtonWidth: 0
-                        text: modelData
-                        enabled: backend.overlaysAvailable
-                        tooltipText: qsTr("Drag on the preview to draw this shape")
+                        text: qsTr("Auto Zoom")
+                        tooltipText: backend.autoZoomAvailable
+                            ? qsTr("Zoom in on clicks automatically. Zooms you added or changed are kept.")
+                            : qsTr("Auto zoom needs recorded clicks; add zooms by hand instead")
                         onClicked: {
                             if (!root.prepareNewEffect()) return
-                            effectMenu.close(); videoPlayer.pause()
-                            root.clearSelection(); root.drawingShape = index
-                            root.forceActiveFocus()
+                            const count = backend.generateAutoZoom()
+                            effectMenu.close()
+                            // Say what happened right at the button.
+                            root.showButtonTooltip(backend.autoZoomResult, this, true)
                         }
                     }
-                }
-                SegmentButton {
-                    objectName: "previewAddAudioClip"
-                    width: parent.width
-                    minimumButtonWidth: 0
-                    enabled: backend.audioClipsAvailable && !backend.importingAudio
-                    text: qsTr("Add Audio…")
-                    tooltipText: backend.audioClipsAvailable ? qsTr("Import music or narration (up to 30 minutes and 512 MB)")
-                        : qsTr("GIF and WebP do not contain audio. Choose MP4 to add audio.")
-                    onClicked: {
-                        if (!root.prepareNewEffect()) return
-                        effectMenu.close()
-                        videoPlayer.pause()
-                        backend.chooseAudioClip()
+                    SegmentButton {
+                        objectName: "previewAddZoom"
+                        visible: backend.zoomAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Zoom")
+                        tooltipText: qsTr("Add a zoom at the playhead")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            // Existing zooms are never changed to make room.
+                            if (backend.addZoomAt(videoPlayer.position) < 0)
+                                root.showButtonTooltip(qsTr("No room for a new zoom here"), this, true)
+                        }
                     }
-                }
-                }
+                    SegmentButton {
+                        objectName: "previewAddMask"
+                        enabled: backend.masksAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Mask")
+                        tooltipText: backend.masksAvailable
+                            ? qsTr("Cover a sensitive area in the exported file")
+                            : qsTr("Masks need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedPointerHide = -1
+                            backend.addMask()
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddText"
+                        enabled: backend.overlaysAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Text")
+                        tooltipText: backend.overlaysAvailable
+                            ? qsTr("A title or caption at the playhead")
+                            : qsTr("Overlays need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedMask = -1
+                            backend.selectedPointerHide = -1
+                            // Shown past its fade-in, so the new title is visible
+                            // while it is edited (PR #201 review).
+                            root.showOverlay(backend.addTextOverlay(videoPlayer.position))
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddImage"
+                        enabled: backend.overlaysAvailable
+                        minimumButtonWidth: 0
+                        text: qsTr("Add Image")
+                        tooltipText: backend.overlaysAvailable
+                            ? qsTr("An image such as a logo, for the whole recording")
+                            : qsTr("Overlays need GIF or WebP on this system")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            root.inspectorOpen = true
+                            videoPlayer.pause()
+                            backend.selectedZoom = -1
+                            backend.selectedMask = -1
+                            backend.selectedPointerHide = -1
+                            backend.chooseOverlayImage()
+                        }
+                    }
+                    Repeater {
+                        model: root.shapeNames
+                        SegmentButton {
+                            required property int index
+                            required property string modelData
+                            objectName: "previewAddShape" + index
+                            minimumButtonWidth: 0
+                            text: modelData
+                            enabled: backend.overlaysAvailable
+                            tooltipText: qsTr("Drag on the preview to draw this shape")
+                            onClicked: {
+                                if (!root.prepareNewEffect()) return
+                                effectMenu.close(); videoPlayer.pause()
+                                root.clearSelection(); root.drawingShape = index
+                                root.forceActiveFocus()
+                            }
+                        }
+                    }
+                    SegmentButton {
+                        objectName: "previewAddAudioClip"
+                        minimumButtonWidth: 0
+                        enabled: backend.audioClipsAvailable && !backend.importingAudio
+                        text: qsTr("Add Audio…")
+                        tooltipText: backend.audioClipsAvailable ? qsTr("Import music or narration (up to 30 minutes and 512 MB)")
+                            : qsTr("GIF and WebP do not contain audio. Choose MP4 to add audio.")
+                        onClicked: {
+                            if (!root.prepareNewEffect()) return
+                            effectMenu.close()
+                            videoPlayer.pause()
+                            backend.chooseAudioClip()
+                        }
+                    }
                 }
             }
         }

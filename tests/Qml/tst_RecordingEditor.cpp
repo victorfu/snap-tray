@@ -1576,14 +1576,29 @@ void tst_RecordingEditor::effectMenuFitsTheWindow()
         QVERIFY(QMetaObject::invokeMethod(item(view, "previewAddEffect"), "clicked"));
         QQuickItem* addImage = nullptr;
         QTRY_VERIFY((addImage = delegate(view, QStringLiteral("previewAddImage"))) && addImage->isVisible());
-        // Add Image -> menu column -> the menu's popup item.
+        // Add Image -> menu grid -> the menu's popup item.
         QQuickItem* menuItem = addImage->parentItem()->parentItem();
         QTRY_COMPARE(menuItem->opacity(), 1.0);
         const auto sceneRect = [](QQuickItem* target) {
             return target->mapRectToScene(QRectF(0, 0, target->width(), target->height()));
         };
         const QRectF window(QPointF(0, 0), QSizeF(size));
+        // Repeater delegates are positioned during the next polish.
+        auto* grid = addImage->parentItem();
+        grid->ensurePolished();
         const QRectF imageRect = sceneRect(addImage);
+        QList<QRectF> rows{imageRect};
+        for (int i = 0; i <= 6; ++i) {
+            const QString name = i == 6 ? QStringLiteral("previewAddAudioClip")
+                                        : QStringLiteral("previewAddShape%1").arg(i);
+            auto* entry = delegate(view, name);
+            QVERIFY(entry);
+            const QRectF row = sceneRect(entry);
+            QVERIFY(!row.isEmpty());
+            QVERIFY(window.contains(row));
+            for (const auto& previous : rows) QVERIFY(!row.intersects(previous));
+            rows.append(row);
+        }
         QVERIFY2(window.contains(imageRect),
                  qPrintable(QStringLiteral("%1x%2: Add Image at %3,%4 %5x%6")
                                 .arg(size.width()).arg(size.height())
