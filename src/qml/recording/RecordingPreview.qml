@@ -4863,7 +4863,6 @@ Item {
                                                                            : ComponentTokens.buttonSecondaryBorder
                         Accessible.role: Accessible.Button
                         Accessible.name: text
-                        Accessible.onPressAction: backend.cancelDiscard()
                         onClicked: backend.cancelDiscard()
                     }
 
@@ -4876,7 +4875,6 @@ Item {
                         border.color: root.textPrimary
                         Accessible.role: Accessible.Button
                         Accessible.name: text
-                        Accessible.onPressAction: backend.discard()
                         onClicked: backend.discard()
                     }
                 }

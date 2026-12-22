@@ -536,7 +536,11 @@ void TestRecordingSetup::dialogShowsSetup()
     QTRY_VERIFY(viewModel->devicesLoaded());
     QVERIFY(find("setupMicrophoneTest")->isVisible());
 
-    viewModel->toggleMicrophoneTest();
+    // One accessible press starts the test; a second handler would stop it again.
+    QAccessibleInterface* testButton = QAccessible::queryAccessibleInterface(find("setupMicrophoneTestButton"));
+    QVERIFY(testButton && testButton->actionInterface());
+    testButton->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QVERIFY(viewModel->microphoneTestActive());
     QTRY_VERIFY(find("setupMicrophoneLevel")->isVisible());
     viewModel->cancel();
     QVERIFY(!viewModel->microphoneTestActive());

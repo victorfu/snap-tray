@@ -37,6 +37,16 @@ QQuickItem* findItem(QQuickItem* node, const QString& name)
     return nullptr;
 }
 
+// Counts picks instead of opening the file dialog.
+class PickCountingBackend final : public SnapTray::BeautifyPanelBackend
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void pickBackgroundImage() { ++pickCount; }
+    int pickCount = 0;
+};
+
 } // namespace
 
 class tst_BeautifyPanelQml : public QObject
@@ -54,6 +64,7 @@ private slots:
     void testPositionNearRightEdge();
     void testStyleCardAndShadowToggle();
     void testCustomizeAlignmentAndImageExportState();
+    void testAccessiblePressActivatesOnce();
     void testTallPanelScrollsOnShortScreen();
     void testCustomizeNearScreenBottomStaysOnScreen();
     void testSaveStyleByName();
@@ -377,6 +388,40 @@ void tst_BeautifyPanelQml::testCustomizeAlignmentAndImageExportState()
     QVERIFY(!exportButton->isEnabled());
     backend->setBackgroundType(int(BeautifyBackgroundType::Transparent));
     QVERIFY(exportButton->isEnabled());
+}
+
+// SettingsButton answers accessible presses itself. A second handler on the
+// instance runs as well, which opened the image picker twice.
+void tst_BeautifyPanelQml::testAccessiblePressActivatesOnce()
+{
+    PickCountingBackend backend;
+    QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+    view.rootContext()->setContextProperty(QStringLiteral("beautifyBackend"), &backend);
+    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/panels/BeautifyPanel.qml")));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    QQuickItem* root = view.rootObject();
+    QVERIFY(root);
+    root->setProperty("customizeExpanded", true);
+    const auto press = [](QQuickItem* item) {
+        QAccessibleInterface* iface = QAccessible::queryAccessibleInterface(item);
+        if (!iface || !iface->actionInterface())
+            return false;
+        iface->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        return true;
+    };
+
+    QQuickItem* anchor = findItem(root, QStringLiteral("beautifyAnchor8"));
+    QVERIFY(anchor);
+    QSignalSpy anchorClicked(anchor, SIGNAL(clicked()));
+    QVERIFY(press(anchor));
+    QCOMPARE(anchorClicked.count(), 1);
+    QCOMPARE(backend.alignment(), int(BeautifyAlignment::BottomRight));
+
+    backend.setBackgroundType(int(BeautifyBackgroundType::Image));
+    QQuickItem* chooseImage = findItem(root, QStringLiteral("beautifyChooseImage"));
+    QVERIFY(chooseImage);
+    QVERIFY(press(chooseImage));
+    QCOMPARE(backend.pickCount, 1);
 }
 
 void tst_BeautifyPanelQml::testTallPanelScrollsOnShortScreen()
