@@ -547,6 +547,7 @@ private:
     EditSnapshot editSnapshot() const;
     bool hasUnsavedEdits() const;
     void finishPendingTextEdit();
+    void finishPendingPolyline();
     bool confirmClose();
     enum class FileSaveOutcome { NoFileSave, Saved, Failed };
     FileSaveOutcome waitForActiveExport();

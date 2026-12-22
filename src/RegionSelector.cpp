@@ -4316,6 +4316,7 @@ void RegionSelector::copyToClipboard()
         return;
     }
     finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
         m_selectionManager->selectionRect(), effectiveCornerRadius());
@@ -4428,6 +4429,7 @@ void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController:
         return;
     }
     finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
     const RegionExportManager::PreparedExport prepared = m_exportManager->prepareExport(
         m_selectionManager->selectionRect(), effectiveCornerRadius());
     if (!prepared.isValid()) {
@@ -4448,6 +4450,7 @@ void RegionSelector::saveToFile()
         return;
     }
     finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     if (m_exportManager) {
         m_exportManager->setWindowMetadata(m_selectionWindowTitle, m_selectionOwnerApp);
@@ -4515,6 +4518,7 @@ void RegionSelector::finishSelection()
         return;
     }
     finishPendingTextEdit();
+    finalizePolylineForToolbarInteraction();
 
     // Claim completion before emitting signals, which can synchronously reenter
     // this method. Quick Pin's full-screen fallback also emits two input signals.

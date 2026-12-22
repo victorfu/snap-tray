@@ -1665,6 +1665,7 @@ void PinWindow::refreshSendToDeviceMenu()
 
 void PinWindow::showSendToDeviceMenu()
 {
+    finishPendingPolyline();
     finishPendingTextEdit();
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -1948,6 +1949,7 @@ void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixma
 
 void PinWindow::saveToFile()
 {
+    finishPendingPolyline();
     finishPendingTextEdit();
     if (m_choosingSavePath) {
         return;
@@ -2034,6 +2036,7 @@ void PinWindow::saveToFile()
 
 void PinWindow::exportImage()
 {
+    finishPendingPolyline();
     finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
 }
@@ -2089,6 +2092,7 @@ SnapTray::ImageExportDialogController* PinWindow::imageExportController()
 
 void PinWindow::copyToClipboard()
 {
+    finishPendingPolyline();
     finishPendingTextEdit();
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
     if (pixmapToCopy.isNull()) {
@@ -4207,6 +4211,13 @@ PinWindow::FileSaveOutcome PinWindow::waitForActiveExport()
     return outcome;
 }
 
+void PinWindow::finishPendingPolyline()
+{
+    if (m_toolManager && m_toolManager->currentTool() == ToolId::Arrow && m_toolManager->isDrawing()) {
+        m_toolManager->handleDoubleClick(mapToOriginalCoords(mapFromGlobal(QCursor::pos())));
+    }
+}
+
 void PinWindow::finishPendingTextEdit()
 {
     if (!m_textEditor || !m_textEditor->isEditing()) {
@@ -4841,6 +4852,7 @@ void PinWindow::updateCursorForTool()
 
 void PinWindow::exitAnnotationMode(bool clearActiveTool)
 {
+    finishPendingPolyline();
     if (!m_annotationMode) {
         return;
     }
@@ -4944,6 +4956,7 @@ void PinWindow::clearSelectedToolForBeautify()
 
 void PinWindow::handleToolbarToolSelected(int toolId)
 {
+    finishPendingPolyline();
     if (toolId < 0 || toolId >= static_cast<int>(ToolId::Count)) {
         return;
     }
@@ -7834,6 +7847,7 @@ bool PinWindow::isRegionLayoutMode() const
 
 void PinWindow::showBeautifyPanel()
 {
+    finishPendingPolyline();
     finishPendingTextEdit();
     clearSelectedToolForBeautify();
 
