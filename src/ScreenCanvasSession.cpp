@@ -1472,6 +1472,14 @@ void ScreenCanvasSession::handleClearAction(ToolId)
 
 void ScreenCanvasSession::handleCopyAction(ToolId)
 {
+    if (auto* editing = editingSurface()) {
+        auto* editor = editing->inlineTextEditor();
+        if (editor->textEdit()->toPlainText().trimmed().isEmpty()) {
+            editor->cancelEditing();
+        } else {
+            editor->finishEditing();
+        }
+    }
     finalizePolylineForToolbarInteraction();
 
     QScreen* targetScreen = resolveCopyTargetScreen();

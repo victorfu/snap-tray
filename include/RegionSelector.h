@@ -261,6 +261,7 @@ private:
     void sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target);
     void saveToFile();
     void finishSelection();
+    void finishPendingTextEdit();
     void finalizePolylineForToolbarInteraction();
 
     // Cursor helpers

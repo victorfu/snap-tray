@@ -1665,6 +1665,7 @@ void PinWindow::refreshSendToDeviceMenu()
 
 void PinWindow::showSendToDeviceMenu()
 {
+    finishPendingTextEdit();
     auto* menu = new QMenu(this);
     menu->setAttribute(Qt::WA_DeleteOnClose);
     QPointer<PinWindow> safeThis(this);
@@ -1947,6 +1948,7 @@ void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixma
 
 void PinWindow::saveToFile()
 {
+    finishPendingTextEdit();
     if (m_choosingSavePath) {
         return;
     }
@@ -2032,6 +2034,7 @@ void PinWindow::saveToFile()
 
 void PinWindow::exportImage()
 {
+    finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
 }
 
@@ -2086,6 +2089,7 @@ SnapTray::ImageExportDialogController* PinWindow::imageExportController()
 
 void PinWindow::copyToClipboard()
 {
+    finishPendingTextEdit();
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
     if (pixmapToCopy.isNull()) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
@@ -7830,6 +7834,7 @@ bool PinWindow::isRegionLayoutMode() const
 
 void PinWindow::showBeautifyPanel()
 {
+    finishPendingTextEdit();
     clearSelectedToolForBeautify();
 
     if (!m_beautifyPanel) {
