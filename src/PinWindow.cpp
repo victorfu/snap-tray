@@ -718,7 +718,8 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
 void PinWindow::setZoomLevel(qreal zoom)
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     // Annotation geometry uses the zoom that was active when layout mode
@@ -815,7 +816,8 @@ void PinWindow::adjustOpacityByStep(int direction)
 void PinWindow::rotateRight()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -831,7 +833,8 @@ void PinWindow::rotateRight()
 void PinWindow::rotateLeft()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -847,7 +850,8 @@ void PinWindow::rotateLeft()
 void PinWindow::flipHorizontal()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
@@ -863,7 +867,8 @@ void PinWindow::flipHorizontal()
 void PinWindow::flipVertical()
 {
     // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
-    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
                               || (m_multiSelection && m_multiSelection->isActive())))
         cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
