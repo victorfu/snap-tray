@@ -572,7 +572,7 @@ void tst_RecordingPreviewZoom::zoomedPictureStaysInItsFrame()
     QVERIFY(stage);
     const auto pixelAt = [view, stage](const QPointF& stagePoint) {
         const QImage shot = view->grabWindow();
-        const qreal dpr = shot.devicePixelRatio();
+        const qreal dpr = view->width() > 0 ? qreal(shot.width()) / view->width() : shot.devicePixelRatio();
         const QPointF p = stage->mapToScene(stagePoint) * dpr;
         return shot.pixel(int(p.x()), int(p.y()));
     };
