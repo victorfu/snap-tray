@@ -1957,6 +1957,11 @@ void SyncService::respond(const QString& requestId, std::optional<RejectReason> 
     }
     if (!rejection) {
         state->incoming->accepted = true;
+        if (state->strangerTimer) {
+            // Give the sender a full idle interval starting at acceptance.
+            state->strangerProgress = 0;
+            state->strangerTimer->start();
+        }
         // Reserve only now: a stranger's offer alone must not claim memory.
         state->incoming->data.reserve(state->incoming->size);
         session->send(MessageType::Accept, idBody(state->incoming->id));

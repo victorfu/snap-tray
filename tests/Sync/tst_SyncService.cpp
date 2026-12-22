@@ -665,8 +665,16 @@ void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
     const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
     asking.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
     QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
-    QTest::qWait(1200);  // several idle intervals
+    QTest::qWait(450);  // one idle check while waiting for the user
     QVERIFY(asking.isConnected());
+    m_b->respondToIncoming(requests.first().first().value<IncomingRequest>().id, true);
+    const auto reply = asking.receive();
+    QVERIFY(reply.has_value());
+    QCOMPARE(reply->type, MessageType::Accept);
+    // The previous timer would expire here. The sender still has time.
+    QTest::qWait(210);
+    QVERIFY(asking.isConnected());
+    QVERIFY(asking.waitClosed(3000));
 }
 
 void tst_SyncService::fourthOfferFromOneHostIsBusy()
