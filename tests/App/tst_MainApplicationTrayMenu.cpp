@@ -1,5 +1,6 @@
 #include "../ClipboardTestIsolation.h"
 #include "MainApplication.h"
+#include "SnapTrayApplication.h"
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
 #include "WindowScrollCapture.h"
 #ifdef Q_OS_MACOS
@@ -295,6 +296,7 @@ private slots:
     }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void quitPreservesActiveRecording();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
     void cliClipboardPinPosition_data();
@@ -2105,7 +2107,24 @@ void tst_MainApplicationTrayMenu::trayDisableClickThroughItem()
     application.m_pinWindowManager->closeAllWindows();
 }
 
-QTEST_MAIN(tst_MainApplicationTrayMenu)
+void tst_MainApplicationTrayMenu::quitPreservesActiveRecording()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    using State = RecordingManager::State;
+    auto* recording = application.m_recordingManager;
+    for (const auto state : {State::Recording, State::Paused, State::Encoding}) {
+        recording->m_state = state;
+        QEvent quit(QEvent::Quit);
+        QApplication::sendEvent(qApp, &quit);
+        QVERIFY(!quit.isAccepted());
+        QCOMPARE(recording->state(), State::Encoding);
+    }
+    recording->m_state = State::Idle;
+}
+
+QTEST_MAIN_WRAPPER(tst_MainApplicationTrayMenu, QTEST_QAPP_SETUP(SnapTrayApplication))
 #include "tst_MainApplicationTrayMenu.moc"
 
 void tst_MainApplicationTrayMenu::previewCloseDiscardsTemporaryFile_data()
