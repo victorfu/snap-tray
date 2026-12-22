@@ -131,9 +131,22 @@ public:
         return pixelBuffer;
     }
 
+    bool writerStopped() {
+        const auto status = assetWriter.status;
+        if (status != AVAssetWriterStatusFailed && status != AVAssetWriterStatusCancelled) {
+            return false;
+        }
+        lastError = QString::fromNSString(assetWriter.error.localizedDescription);
+        if (lastError.isEmpty()) {
+            lastError = QStringLiteral("Video writer stopped accepting frames");
+        }
+        return true;
+    }
+
     // Counts and (throttled) logs a video frame dropped because the writer
     // input is busy. Frames are dropped, never waited for.
     void dropVideoFrame() {
+        if (writerStopped()) return;
         droppedFrames++;
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         if (now - lastDropLogTime >= DROP_LOG_INTERVAL_MS) {
@@ -156,7 +169,8 @@ public:
             time = CMTimeAdd(lastVideoTime, CMTimeMake(1, 1000));
         }
         if (![adaptor appendPixelBuffer:pixelBuffer withPresentationTime:time]) {
-            qWarning() << "AVFoundationEncoder: Failed to append pixel buffer";
+            writerStopped();
+            qWarning() << "AVFoundationEncoder: Failed to append pixel buffer" << lastError;
             return false;
         }
         lastVideoTime = time;
@@ -262,6 +276,7 @@ bool AVFoundationEncoder::start(const QString &outputPath, const QSize &frameSiz
     d->frameSize = adjustedSize;
     d->frameRate = frameRate;
     d->framesWritten = 0;
+    d->lastError.clear();
     d->frameNumber = 0;
     d->lastVideoTime = kCMTimeInvalid;
 
