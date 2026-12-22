@@ -13,6 +13,7 @@
 #include <QFileSystemWatcher>
 #include <QFutureWatcher>
 #include <QtConcurrentRun>
+#include <QPointer>
 #include <QTimer>
 #include <QVariantMap>
 
@@ -175,9 +176,10 @@ void BeautifyPanelBackend::setAlignment(int anchor)
 
 void BeautifyPanelBackend::pickBackgroundImage()
 {
+    const QPointer<BeautifyPanelBackend> guard(this);
     const QString path = QFileDialog::getOpenFileName(nullptr, beautifyText("Select Background Image"),
         m_settings.backgroundImagePath, beautifyText("Images") + QStringLiteral(" (*.png *.jpg *.jpeg *.jfif)"));
-    if (path.isEmpty()) return;
+    if (!guard || path.isEmpty()) return;
     m_settings.historyBackgroundPath.clear();
     m_historyBackground.clear();
     m_settings.backgroundImagePath = path;
@@ -516,13 +518,14 @@ bool BeautifyPanelBackend::renameCustomStyle(int index, const QString& name)
 
 void BeautifyPanelBackend::pickPrimaryColor()
 {
+    const QPointer<BeautifyPanelBackend> guard(this);
     const QColor initial = primaryColor();
     const QColor selected = QColorDialog::getColor(
         initial,
         nullptr,
         beautifyText("Select Color"),
         QColorDialog::ShowAlphaChannel);
-    if (!selected.isValid()) {
+    if (!guard || !selected.isValid()) {
         return;
     }
 
@@ -536,12 +539,13 @@ void BeautifyPanelBackend::pickPrimaryColor()
 
 void BeautifyPanelBackend::pickSecondaryColor()
 {
+    const QPointer<BeautifyPanelBackend> guard(this);
     const QColor selected = QColorDialog::getColor(
         m_settings.gradientEndColor,
         nullptr,
         beautifyText("Select Color"),
         QColorDialog::ShowAlphaChannel);
-    if (!selected.isValid()) {
+    if (!guard || !selected.isValid()) {
         return;
     }
 
