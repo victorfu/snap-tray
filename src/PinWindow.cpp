@@ -3786,6 +3786,7 @@ void PinWindow::mouseDoubleClickEvent(QMouseEvent* event)
             int hitIndex = m_annotationLayer->hitTestText(mapToOriginalCoords(event->pos()));
             if (hitIndex >= 0) {
                 m_annotationLayer->setSelectedIndex(hitIndex);
+                m_consumeNextToolRelease = true;
                 m_textAnnotationEditor->startReEditing(hitIndex, m_annotationColor);
                 update();
                 return;
