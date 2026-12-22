@@ -10,6 +10,15 @@ class tst_QRCodeManager : public QObject
 
 private slots:
     void decodesRgb888UsingRgbChannelOrder();
+    void unicodeRoundTrip()
+    {
+        const QString text = QStringLiteral("你好 日本語 \U0001F603");
+        QVERIFY(QRCodeManager::canEncode(text));
+        QRCodeManager manager;
+        const auto image = manager.encode(text, QREncodeOptions{});
+        QVERIFY(!image.isNull());
+        QCOMPARE(manager.decodeSync(QPixmap::fromImage(image)).text, text);
+    }
     void preservesMicroQrFormat();
 };
 

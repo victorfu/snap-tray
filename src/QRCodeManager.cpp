@@ -275,6 +275,7 @@ QImage QRCodeManager::encode(const QString &text, const QREncodeOptions &options
         // Create MultiFormatWriter for QR Code
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(options.margin);
+        writer.setEncoding(ZXing::CharacterSet::UTF8);
         writer.setEccLevel(toZXingEccLevel(options.eccLevel));
 
         // Generate BitMatrix
@@ -314,6 +315,7 @@ bool QRCodeManager::canEncode(const QString &text, int eccLevel)
     try {
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(0);
+        writer.setEncoding(ZXing::CharacterSet::UTF8);
         writer.setEccLevel(toZXingEccLevel(eccLevel));
         (void)writer.encode(text.toStdString(), 0, 0);
         return true;
