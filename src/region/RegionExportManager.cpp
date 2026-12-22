@@ -226,7 +226,9 @@ RegionExportManager::SaveRequest RegionExportManager::createSaveRequest(
     context.outputDir = manualSaveDirectory;
     const QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
         manualSaveDirectory, templateValue, context, 1);
-    request.filePath = m_saveFileDialog(
+    // Keep the callable alive even if the dialog outlives this manager.
+    const auto dialog = m_saveFileDialog;
+    request.filePath = dialog(
         parentWidget,
         tr("Save Screenshot"),
         defaultName,

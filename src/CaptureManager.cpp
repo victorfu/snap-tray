@@ -131,7 +131,8 @@ bool CaptureManager::isActive() const
     // A full-screen capture owns the screen until it is grabbed and exported, and
     // a delayed capture owns it while counting down, so other capture, canvas and
     // recording entry points must stay out.
-    return (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings()))
+    return (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings()
+                                 || m_regionSelector->isSaveDialogOpen()))
         || isFullScreenCaptureInProgress()
         || m_delayedCapturePending;
 }
@@ -199,7 +200,7 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 bool CaptureManager::startHistoryReplay(const QString& entryId)
 {
     if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending
-        || (m_regionSelector && m_regionSelector->isPausedForSettings())) {
+        || (m_regionSelector && (m_regionSelector->isPausedForSettings() || m_regionSelector->isSaveDialogOpen()))) {
         return false;
     }
 

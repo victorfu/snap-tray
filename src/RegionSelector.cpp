@@ -4462,8 +4462,11 @@ void RegionSelector::saveToFile()
         hide();
     }
 
+    // A nested file dialog can process screen removal and delete this selector.
+    const QPointer<RegionSelector> guard(this);
     const RegionExportManager::SaveRequest saveRequest =
         m_exportManager->createSaveRequest(selectionRect, nullptr, autoSave);
+    if (!guard || m_isClosing) return;
 
     if (usesDialog) {
         m_saveDialogOpen = false;
