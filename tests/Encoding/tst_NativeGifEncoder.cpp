@@ -969,7 +969,12 @@ void TestNativeGifEncoder::gifWriteFailure()
     QSignalSpy finished(&gif, &NativeGifEncoder::finished);
     const auto frame = createTestFrame(QSize(64, 48));
     gif.writeFrame(frame, 0);
-    if (!atFinish) gif.writeFrame(frame, 100);
+    if (!atFinish) {
+        gif.writeFrame(createTestFrame(frame.size(), qRgb(0, 0, 255)), 100);
+        QCOMPARE(errors.count(), 1);
+    } else {
+        QCOMPARE(errors.count(), 0);
+    }
     gif.finish();
     gif.finish();
     QCOMPARE(errors.count(), 1);
