@@ -1120,6 +1120,9 @@ void tst_RecordingEditor::splitDragCommitsOneUndoStep()
     QVERIFY(view);
     const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
     view->resize(1200, 800);
+    // X11 applies the resize later. Measure the marker in the final layout,
+    // or the pointer lands left of a marker that moved with the wider timeline.
+    QTRY_COMPARE(view->rootObject()->size().toSize(), view->size());
     QTRY_VERIFY(backend.duration() > 0);
     QVERIFY(backend.splitAt(1000));
     const auto before = backend.timelineSplits();
