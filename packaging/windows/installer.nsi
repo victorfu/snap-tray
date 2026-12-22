@@ -89,6 +89,7 @@ Section "Install"
     nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${APP_NAME} Device Sync"'
     nsExec::ExecToLog '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${APP_NAME} Device Sync" dir=in action=allow program="$INSTDIR\${APP_NAME}.exe" profile=private enable=yes'
 
+    SetShellVarContext all
     ; Create Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\${APP_NAME}"
     CreateShortcut "$SMPROGRAMS\${APP_NAME}\${APP_NAME}.lnk" "$INSTDIR\${APP_NAME}.exe"
@@ -151,6 +152,7 @@ Section "Uninstall"
     StrCpy $ownedRoot "$INSTDIR"
     !insertmacro ForEachPayloadEntry UninstallEntry
 
+    SetShellVarContext all
     ; Remove Start Menu items
     StrCpy $ownedRoot "$SMPROGRAMS"
     !insertmacro UninstallEntry link F "${APP_NAME}\${APP_NAME}.lnk"
