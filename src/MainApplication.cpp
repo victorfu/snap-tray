@@ -13,6 +13,7 @@
 #include "recording/ScreenSourceService.h"
 #include "ScreenCanvasManager.h"
 #include "qml/QmlDialog.h"
+#include "qml/QmlFloatingToolbar.h"
 #include "qml/QmlHistoryWindow.h"
 #include "qml/ScreenPickerViewModel.h"
 #include "qml/RecordingRecoveryViewModel.h"
@@ -801,6 +802,7 @@ void MainApplication::initialize()
         }
         QMetaObject::invokeMethod(captureManager, "prewarmWindowDetector", Qt::DirectConnection);
     });
+    QTimer::singleShot(0, this, &SnapTray::QmlFloatingToolbar::prewarmSharedView);
 
     UpdateCoordinator::setShutdownHooks(
         [this]() { return canShutdownForUpdate(); },

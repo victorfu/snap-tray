@@ -26,6 +26,7 @@ contribute to `Capture.showAndPaint`.
 | Stage | Measurement |
 | --- | --- |
 | Capture.detectorReturned | Initial detector call returned, including any synchronous enumeration |
+| Capture.windowsPrepared | Windows: hidden selector windows created while the desktop copy runs on a worker |
 | Capture.snapshotReturned | Snapshot call returned, before closing transient windows |
 | Capture.revealed | Selector entered the revealed state |
 | Capture.showReturned | Show, activation and cursor setup returned |
@@ -39,6 +40,15 @@ contribute to `Capture.showAndPaint`.
 | MagnifierPanel.rebuildSample | Zoomed sample rebuild on cache miss |
 | RegionSelector.elementRoundTrip | Windows accessibility dispatch to GUI callback, including discarded hits, excluding the 25 ms dwell |
 | Toolbar.firstFrameSwapped | Mouse release to first toolbar frame swap |
+
+On Windows the first toolbar of a process is prepared shortly after startup.
+Later captures reuse that hidden window and its graphics device
+(`OverlayViewPool`), so `sceneGraphInitialized` has no row. All capture windows
+paint right after they are shown and before the selector is activated, so
+`Capture.backgroundPainted` and `Capture.hostPaintStarted` precede
+`Capture.showReturned`. Include the first capture of a process when you compare
+versions: its activation is much slower, and clicks pass through the selector
+until it has painted.
 
 Use the same synthetic content, pointer path and control count for each version.
 Repeat at least 30 warm captures per configuration. Measure actual input to visible

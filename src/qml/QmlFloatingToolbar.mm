@@ -4,6 +4,7 @@
 #include "qml/ToolbarViewModelBase.h"
 #include "cursor/CursorSurfaceSupport.h"
 #include "platform/WindowLevel.h"
+#include "qml/OverlayViewPool.h"
 #include "qml/QmlOverlayManager.h"
 
 #include <QQuickView>
@@ -24,6 +25,7 @@
 
 #include <array>
 #include <limits>
+#include <utility>
 
 #ifdef Q_OS_MACOS
 #import <Cocoa/Cocoa.h>
@@ -104,6 +106,7 @@ void QmlFloatingToolbar::connectSelectionTiming()
 }
 
 namespace {
+constexpr char kToolbarSource[] = "qrc:/SnapTrayQml/toolbar/FloatingToolbar.qml";
 constexpr int kParentCursorRestoreRetryDelayMs = 16;
 constexpr int kParentCursorRestoreMaxAttempts = 6;
 constexpr int kToolbarPlacementMargin = 8;
@@ -339,7 +342,24 @@ QmlFloatingToolbar::~QmlFloatingToolbar()
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         m_view->removeEventFilter(this);
     }
-    destroyQuickView(m_view, m_rootItem);
+    releaseView();
+}
+
+void QmlFloatingToolbar::prewarmSharedView()
+{
+    OverlayViewPool::instance().prewarm(
+        QUrl(QString::fromLatin1(kToolbarSource)),
+        {{QStringLiteral("viewModel"), QVariant::fromValue<QObject*>(nullptr)}});
+}
+
+void QmlFloatingToolbar::releaseView()
+{
+    for (const auto& connection : m_timingConnections) {
+        disconnect(connection);
+    }
+    m_timingConnections.clear();
+    m_rootItem = nullptr;
+    OverlayViewPool::instance().release(std::exchange(m_view, nullptr));
 }
 
 void QmlFloatingToolbar::ensureView()
@@ -348,7 +368,14 @@ void QmlFloatingToolbar::ensureView()
         return;
 
     recordSelectionTiming("createView.begin");
-    m_view = QmlOverlayManager::instance().createScreenOverlay();
+    // Go by position: QWidget::screen() is not reliable before the host exists.
+    const QScreen* screen = m_parentWidget
+        ? QGuiApplication::screenAt(m_parentWidget->mapToGlobal(m_parentWidget->rect().center()))
+        : nullptr;
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    m_view = OverlayViewPool::instance().acquire(screen ? screen->devicePixelRatio() : 1.0);
     recordSelectionTiming("createView.end");
     m_view->installEventFilter(this);
     connectSelectionTiming();
@@ -361,7 +388,7 @@ void QmlFloatingToolbar::ensureView()
     m_view->setInitialProperties(initialProperties);
     recordSelectionTiming("setSource.begin");
     m_view->setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/FloatingToolbar.qml")));
+        QUrl(QString::fromLatin1(kToolbarSource)));
     recordSelectionTiming("setSource.end");
 
     if (m_view->status() == QQuickView::Error) {
@@ -677,7 +704,7 @@ void QmlFloatingToolbar::close()
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_parentWidget);
         });
     }
-    destroyQuickView(m_view, m_rootItem);
+    releaseView();
     destroyQuickView(m_tooltipView, m_tooltipRootItem);
 }
 

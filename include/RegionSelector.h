@@ -103,6 +103,21 @@ public:
     explicit RegionSelector(QWidget *parent = nullptr);
     ~RegionSelector();
 
+    // Call while the frame for initializeForScreen() is still being copied.
+    // With detached capture windows, does work that show() and the first
+    // selection would otherwise wait for, one step at a time while keepGoing()
+    // is true. Nothing becomes visible and skipped steps happen on demand.
+    // Application events are ignored until initializeForScreen(): closing the
+    // popup that was captured must not count as this selector losing focus.
+    void prepareHiddenWindows(QScreen *screen, bool includeToolbar,
+                              const std::function<bool()> &keepGoing);
+
+    // Call right after show(), before activating. This window is translucent:
+    // until its first paint, clicks go through it to whatever is underneath,
+    // and the first activation in a process can take 100 ms. No-op without
+    // detached capture windows.
+    void paintShownWindowsNow();
+
     // 初始化指定螢幕的截圖 (由 CaptureManager 調用)
     void initializeForScreen(QScreen *screen, const QPixmap &preCapture = QPixmap());
 
@@ -491,6 +506,7 @@ private:
 
     // Startup protection - track window activation for robust deactivate handling
     int m_activationCount = 0;
+    bool m_awaitingFrame = false;
 
     // Magnifier panel component
     MagnifierPanel* m_magnifierPanel;
