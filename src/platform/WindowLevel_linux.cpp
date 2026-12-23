@@ -152,6 +152,11 @@ void raiseWindowAboveOverlays(QWidget* widget)
     Q_UNUSED(widget);
 }
 
+void keepWindowAboveOwnWindows(QWidget* widget)
+{
+    Q_UNUSED(widget);
+}
+
 void raiseTransientWindowAboveParent(QWindow* window, QWidget* parentWidget)
 {
     Q_UNUSED(window);

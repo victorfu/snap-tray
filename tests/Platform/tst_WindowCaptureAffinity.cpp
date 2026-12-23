@@ -58,6 +58,41 @@ private slots:
         QVERIFY(SnapTray::windowAcceptsPointerInput(window.windowHandle()));
     }
 
+    // The cursor companion is shown before the capture toolbar, which is then
+    // shown and raised within the same top-most band.
+    void overlayReturnsAboveWindowRaisedLater()
+    {
+        const auto isAbove = [](HWND upper, HWND lower) {
+            for (HWND window = GetWindow(lower, GW_HWNDPREV); window;
+                 window = GetWindow(window, GW_HWNDPREV)) {
+                if (window == upper) return true;
+            }
+            return false;
+        };
+        TranslucentOverlay overlay;
+        overlay.show();
+        QWidget toolbar(nullptr, Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        toolbar.setAttribute(Qt::WA_ShowWithoutActivating);
+        toolbar.resize(120, 40);
+        toolbar.show();
+        toolbar.raise();
+        const HWND overlayHandle = reinterpret_cast<HWND>(overlay.winId());
+        const HWND toolbarHandle = reinterpret_cast<HWND>(toolbar.winId());
+        QVERIFY(isAbove(toolbarHandle, overlayHandle));
+
+        keepWindowAboveOwnWindows(&overlay);
+        QVERIFY(isAbove(overlayHandle, toolbarHandle));
+        QCOMPARE(GetForegroundWindow() == overlayHandle, false);
+
+        // Hidden and not yet created windows are left alone.
+        overlay.hide();
+        keepWindowAboveOwnWindows(&overlay);
+        QVERIFY(!IsWindowVisible(overlayHandle));
+        QWidget unborn;
+        keepWindowAboveOwnWindows(&unborn);
+        QVERIFY(!unborn.testAttribute(Qt::WA_WState_Created));
+    }
+
     void translucentOverlay_data()
     {
         QTest::addColumn<bool>("alreadyPainted");

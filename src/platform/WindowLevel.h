@@ -59,6 +59,13 @@ void forceNativeCursor(const QCursor& cursor, QWidget *widget = nullptr);
 // On Windows: No-op (Qt::WindowStaysOnTopHint is sufficient)
 void raiseWindowAboveOverlays(QWidget *widget);
 
+// Moves a visible window back above this process's other visible windows, if
+// any of them has been stacked above it since it was shown.
+// On Windows: top-most windows share one band, so a floating toolbar shown or
+//   raised later, or an owner activated by a click, lands above the window.
+// Elsewhere: no-op (macOS orders by window level, Linux paints in the host).
+void keepWindowAboveOwnWindows(QWidget *widget);
+
 // Raises a transient QWindow above its parent widget's native window level.
 // On macOS: Sets NSWindow level to max(NSFloatingWindowLevel, parent + 1)
 // On Windows: No-op (Qt::WindowStaysOnTopHint is sufficient)

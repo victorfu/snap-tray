@@ -96,6 +96,9 @@ void MagnifierOverlay::syncToHost(QWidget* host,
     if (geometryChanged) {
         setGeometry(globalRect);
     }
+    // The toolbar is shown and raised after this window, and a click raises
+    // the host together with the toolbar it owns.
+    keepWindowAboveOwnWindows(this);
 
     const QRegion currentCompanionRegion = companionRegion();
     if (stableFocus && isVisible() && !geometryChanged &&

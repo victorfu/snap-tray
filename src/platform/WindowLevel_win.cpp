@@ -497,6 +497,37 @@ void raiseWindowAboveOverlays(QWidget *)
     // (dialogs are destroyed on hide and recreated on show to avoid z-order corruption)
 }
 
+void keepWindowAboveOwnWindows(QWidget *widget)
+{
+#ifdef Q_OS_WIN
+    // winId() would create the native window of a widget that has none yet.
+    if (!widget || !widget->isVisible() || !widget->testAttribute(Qt::WA_WState_Created)) {
+        return;
+    }
+    const HWND hwnd = reinterpret_cast<HWND>(widget->winId());
+    if (!hwnd) {
+        return;
+    }
+    // Other applications' top-most windows may sit above without limit, and
+    // the native stack can change while it is being read.
+    constexpr int kMaxWindowsAbove = 256;
+    const DWORD ownProcess = GetCurrentProcessId();
+    int remaining = kMaxWindowsAbove;
+    for (HWND above = GetWindow(hwnd, GW_HWNDPREV); above && remaining > 0;
+         above = GetWindow(above, GW_HWNDPREV), --remaining) {
+        DWORD process = 0;
+        GetWindowThreadProcessId(above, &process);
+        if (process == ownProcess && IsWindowVisible(above)) {
+            SetWindowPos(hwnd, HWND_TOP, 0, 0, 0, 0,
+                         SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+            return;
+        }
+    }
+#else
+    Q_UNUSED(widget)
+#endif
+}
+
 void raiseTransientWindowAboveParent(QWindow *, QWidget *)
 {
     // Windows doesn't need special handling for transient popup z-order here.
