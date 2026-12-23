@@ -346,6 +346,12 @@ void raiseWindowAboveOverlays(QWidget *widget)
     }
 }
 
+void keepWindowAboveOwnWindows(QWidget *widget)
+{
+    // The window level set by raiseWindowAboveOverlays() already orders it.
+    Q_UNUSED(widget)
+}
+
 void raiseTransientWindowAboveParent(QWindow *window, QWidget *parentWidget)
 {
     NSView *view = nsViewForWindow(window);
