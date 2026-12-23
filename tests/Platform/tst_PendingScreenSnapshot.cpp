@@ -7,13 +7,14 @@
 #include "capture/ScreenSnapshot.h"
 
 using snaptray::capture::PendingScreenSnapshot;
+using snaptray::capture::captureScreenSnapshot;
 
 class tst_PendingScreenSnapshot : public QObject
 {
     Q_OBJECT
 
 private slots:
-    void testMatchesTheScreenGrab();
+    void testMatchesTheSynchronousSnapshot();
     void testReadySnapshotIsReturnedUnchanged();
     void testMissingScreenGivesNoSnapshot();
 };
@@ -35,7 +36,7 @@ protected:
 };
 }
 
-void tst_PendingScreenSnapshot::testMatchesTheScreenGrab()
+void tst_PendingScreenSnapshot::testMatchesTheSynchronousSnapshot()
 {
     QScreen* screen = QGuiApplication::primaryScreen();
     Pattern pattern;
@@ -44,7 +45,7 @@ void tst_PendingScreenSnapshot::testMatchesTheScreenGrab()
     QVERIFY(QTest::qWaitForWindowExposed(&pattern));
     QTest::qWait(200); // Let the compositor present it.
 
-    const QPixmap expected = screen->grabWindow(0);
+    const QPixmap expected = captureScreenSnapshot(screen);
     if (expected.isNull()) {
         QSKIP("This platform cannot grab the screen.");
     }
