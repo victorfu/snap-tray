@@ -10,6 +10,7 @@
 #include <windows.h>
 #endif
 
+#include "platform/QtQuickBackendPolicy.h"
 #include "qml/OverlayViewPool.h"
 
 using SnapTray::OverlayViewPool;
@@ -33,18 +34,16 @@ private slots:
     void testOtherDisplayScaleStartsOver();
 
 private:
-    void requirePool();
+    static bool poolingExpected();
     static qreal scale() { return QGuiApplication::primaryScreen()->devicePixelRatio(); }
     static void loadAndShow(QQuickView* view);
 };
 
-void tst_OverlayViewPool::requirePool()
+bool tst_OverlayViewPool::poolingExpected()
 {
-    auto& pool = OverlayViewPool::instance();
-    pool.prewarm(kToolbarSource, kToolbarProperties);
-    if (!QTest::qWaitFor([&pool] { return pool.hasIdleView(); }, 5000)) {
-        QSKIP("Views are not pooled with this platform or Qt Quick backend.");
-    }
+    return QGuiApplication::platformName() == QStringLiteral("windows")
+        && SnapTray::currentQtQuickGraphicsBackendPolicy()
+            == SnapTray::QtQuickGraphicsBackendPolicy::PlatformDefault;
 }
 
 void tst_OverlayViewPool::loadAndShow(QQuickView* view)
@@ -68,8 +67,11 @@ void tst_OverlayViewPool::testNothingIsKeptBeforePrewarm()
 
 void tst_OverlayViewPool::testPrewarmLeavesOneHiddenEmptyView()
 {
-    requirePool();
+    if (!poolingExpected())
+        QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
+    pool.prewarm(kToolbarSource, kToolbarProperties);
+    QTRY_VERIFY(pool.hasIdleView());
     QQuickView* view = pool.acquire(scale());
     QVERIFY(!view->isVisible());
     QVERIFY(!view->rootObject());
@@ -79,8 +81,11 @@ void tst_OverlayViewPool::testPrewarmLeavesOneHiddenEmptyView()
 
 void tst_OverlayViewPool::testReusedViewSurvivesItsOwner()
 {
-    requirePool();
+    if (!poolingExpected())
+        QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
+    pool.prewarm(kToolbarSource, kToolbarProperties);
+    QTRY_VERIFY(pool.hasIdleView());
     QQuickView* view = pool.acquire(scale());
     const WId nativeWindow = view->winId();
 
@@ -118,8 +123,11 @@ void tst_OverlayViewPool::testReusedViewSurvivesItsOwner()
 
 void tst_OverlayViewPool::testOnlyOneViewIsKept()
 {
-    requirePool();
+    if (!poolingExpected())
+        QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
+    pool.prewarm(kToolbarSource, kToolbarProperties);
+    QTRY_VERIFY(pool.hasIdleView());
     QPointer<QQuickView> first = pool.acquire(scale());
     QPointer<QQuickView> second = pool.acquire(scale());
     QVERIFY(first != second);
@@ -133,8 +141,11 @@ void tst_OverlayViewPool::testOnlyOneViewIsKept()
 
 void tst_OverlayViewPool::testOtherDisplayScaleStartsOver()
 {
-    requirePool();
+    if (!poolingExpected())
+        QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
+    pool.prewarm(kToolbarSource, kToolbarProperties);
+    QTRY_VERIFY(pool.hasIdleView());
     QPointer<QQuickView> idle = pool.acquire(scale());
     pool.release(idle);
     QTRY_VERIFY(pool.hasIdleView());

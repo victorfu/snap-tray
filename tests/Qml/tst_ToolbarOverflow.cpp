@@ -10,6 +10,7 @@
 #include <QWidget>
 #include <QDir>
 #include <QtQml/qqmlextensionplugin.h>
+#include "ToolbarFrame.h"
 #include "platform/PlatformCapabilities.h"
 #include "qml/QmlWindowedToolbar.h"
 #include "qml/ToolbarOverflowLayout.h"
@@ -35,6 +36,7 @@ private slots:
     void layout();
     void safePositioning();
     void menuActionsAndLifetime();
+    void recognitionSuggestions_data();
     void recognitionSuggestions();
     void collapsesByPriority();
     void activeToolStaysVisible();
@@ -181,83 +183,88 @@ static QList<int> ids(const QVariantList& list)
     return r;
 }
 
+void TestToolbarOverflow::recognitionSuggestions_data()
+{
+    QTest::addColumn<int>("id");
+    QTest::addColumn<Qt::MouseButton>("button");
+    QTest::addColumn<bool>("disabled");
+    const auto addRows = [](const char* name, ToolId tool) {
+        QTest::addRow("%s-right", name) << int(tool) << Qt::RightButton << false;
+        QTest::addRow("%s-left", name) << int(tool) << Qt::LeftButton << false;
+        QTest::addRow("%s-shortcut", name) << int(tool) << Qt::NoButton << false;
+        QTest::addRow("%s-disabled", name) << int(tool) << Qt::NoButton << true;
+    };
+    if (currentPlatformCapabilities().supportsOCR)
+        addRows("ocr", ToolId::OCR);
+    addRows("qr-code", ToolId::QRCode);
+}
+
 void TestToolbarOverflow::recognitionSuggestions()
 {
+    QFETCH(int, id);
+    QFETCH(Qt::MouseButton, button);
+    QFETCH(bool, disabled);
     RegionToolbarViewModel vm(nullptr, true);
-    QWindow owner;
+    QQuickWindow owner;
+    QRect bounds(0, 0, 320, 400);
+    bounds.moveCenter(QGuiApplication::primaryScreen()->availableGeometry().center());
+    owner.setGeometry(bounds);
+    owner.show();
+    QVERIFY(Test::waitForToolbarFrame(&owner));
     ToolbarOverflowPopup popup(&vm, &owner);
-    for (int id : {int(ToolId::OCR), int(ToolId::QRCode)}) {
-        if (id == int(ToolId::OCR) && !currentPlatformCapabilities().supportsOCR)
-            continue;
-
-        QSignalSpy suggestions(&vm, &ToolbarViewModelBase::suggestionsRequested);
-        QSignalSpy ocr(&vm, &RegionToolbarViewModel::ocrClicked);
-        QSignalSpy qr(&vm, &RegionToolbarViewModel::qrCodeClicked);
-        QVariantList buttons;
-        for (const auto& button : vm.buttons()) {
-            if (button.toMap().value("id").toInt() == id)
-                buttons.append(button);
-        }
-        QCOMPARE(buttons.size(), 1);
-        auto open = [&] { popup.toggle(buttons, QRect(50, 50, 28, 24), QRect(0, 0, 320, 400)); };
-        vm.setSuggestedTools({});
-        open();
-        QVERIFY(popup.isVisible());
-        QTRY_VERIFY(popup.window()->isExposed());
-        auto* list = popup.m_rootItem->findChild<QQuickItem*>("toolbarOverflowList");
-        QVERIFY(list);
-        auto* row = list->property("currentItem").value<QQuickItem*>();
-        QVERIFY(row);
-        auto* dot = row->findChild<QQuickItem*>(QStringLiteral("suggestionDot_%1").arg(id));
-        QVERIFY(dot);
-        QVERIFY(!dot->isVisible());
-        QTest::mouseClick(popup.window(), Qt::RightButton);
-        QVERIFY(popup.isVisible());
-        QVERIFY(suggestions.isEmpty());
-
-        QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
-        popup.m_rootItem->setProperty("selectedIndex", 0);
-        QVERIFY(popup.handleKey(&actions));
-        QVERIFY(popup.isVisible());
-        QVERIFY(suggestions.isEmpty());
-
-        // Recognition may finish while More is already open.
-        vm.setSuggestedTools({id});
-        QTRY_VERIFY(dot->isVisible());
-        QTest::mouseClick(popup.window(), Qt::RightButton);
-        QCOMPARE(suggestions.count(), 1);
-        QVERIFY(!popup.isVisible());
-        QVERIFY(ocr.isEmpty());
-        QVERIFY(qr.isEmpty());
-
-        open();
-        QTRY_VERIFY(popup.window()->isExposed());
-        QTest::mouseClick(popup.window(), Qt::LeftButton);
-        QCOMPARE(ocr.count(), int(id == int(ToolId::OCR)));
-        QCOMPARE(qr.count(), int(id == int(ToolId::QRCode)));
-        QCOMPARE(suggestions.count(), 1);
-        QVERIFY(!popup.isVisible());
-
-        open();
-        QTRY_VERIFY(popup.window()->isExposed());
-        popup.m_rootItem->setProperty("selectedIndex", 0);
-        QVERIFY(popup.handleKey(&actions));
-        QCOMPARE(suggestions.count(), 2);
-        QVERIFY(!popup.isVisible());
-
-        // Give the suggested row the same disabled predicate as an empty Undo.
-        auto disabled = buttons.first().toMap();
-        disabled.insert("isUndo", true);
-        buttons[0] = disabled;
-        vm.setCanUndo(false);
-        open();
-        QTRY_VERIFY(popup.window()->isExposed());
-        popup.m_rootItem->setProperty("selectedIndex", 0);
-        QVERIFY(popup.handleKey(&actions));
-        QCOMPARE(suggestions.count(), 2);
-        QVERIFY(popup.isVisible());
-        popup.hide();
+    QSignalSpy suggestions(&vm, &ToolbarViewModelBase::suggestionsRequested);
+    QSignalSpy ocr(&vm, &RegionToolbarViewModel::ocrClicked);
+    QSignalSpy qr(&vm, &RegionToolbarViewModel::qrCodeClicked);
+    QVariantList buttons;
+    for (const auto& entry : vm.buttons()) {
+        if (entry.toMap().value("id").toInt() == id)
+            buttons.append(entry);
     }
+    QCOMPARE(buttons.size(), 1);
+    if (disabled) {
+        // Use the same disabled predicate as an empty Undo.
+        auto entry = buttons.first().toMap();
+        entry.insert("isUndo", true);
+        buttons[0] = entry;
+        vm.setCanUndo(false);
+    }
+
+    vm.setSuggestedTools({});
+    const QRect anchor(bounds.topLeft() + QPoint(50, 50), QSize(28, 24));
+    popup.toggle(buttons, anchor, bounds);
+    QVERIFY(popup.isVisible());
+    QVERIFY(Test::waitForToolbarFrame(popup.m_view));
+    auto* list = popup.m_rootItem->findChild<QQuickItem*>("toolbarOverflowList");
+    QVERIFY(list);
+    auto* row = list->property("currentItem").value<QQuickItem*>();
+    QVERIFY(row && row->isVisible());
+    QCOMPARE(row->objectName(), QStringLiteral("overflowButton_%1").arg(id));
+    auto* dot = row->findChild<QQuickItem*>(QStringLiteral("suggestionDot_%1").arg(id));
+    QVERIFY(dot);
+    QVERIFY(!dot->isVisible());
+    const QPoint center = row->mapToScene(row->boundingRect().center()).toPoint();
+    QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+    popup.m_rootItem->setProperty("selectedIndex", 0);
+    if (button == Qt::RightButton)
+        QTest::mouseClick(popup.window(), button, Qt::NoModifier, center);
+    else if (button == Qt::NoButton)
+        QVERIFY(popup.handleKey(&actions));
+    QVERIFY(popup.isVisible());
+    QVERIFY(suggestions.isEmpty());
+
+    // Recognition may finish while More is already open.
+    vm.setSuggestedTools({id});
+    QTRY_VERIFY(dot->isVisible());
+    if (button == Qt::NoButton)
+        QVERIFY(popup.handleKey(&actions));
+    else
+        QTest::mouseClick(popup.window(), button, Qt::NoModifier, center);
+
+    const bool primary = button == Qt::LeftButton;
+    QCOMPARE(ocr.count(), int(primary && id == int(ToolId::OCR)));
+    QCOMPARE(qr.count(), int(primary && id == int(ToolId::QRCode)));
+    QCOMPARE(suggestions.count(), int(!primary && !disabled));
+    QCOMPARE(popup.isVisible(), disabled);
 }
 
 void TestToolbarOverflow::collapsesByPriority()
@@ -498,12 +505,16 @@ void TestToolbarOverflow::buttonsAndMoreRowsAreNamedForScreenReaders()
 // tooltip on hover through the toolbar's hover layer.
 void TestToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips()
 {
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() != "cocoa")
+        QSKIP("QmlFloatingToolbar::show requires a native NSView.");
+#endif
     RegionToolbarViewModel vm;
     vm.setCanUndo(false);
     QmlFloatingToolbar toolbar(&vm);
     toolbar.applyOverflowLayout(QRect(0, 0, 1600, 400));
     toolbar.show();
-    QVERIFY(QTest::qWaitForWindowExposed(toolbar.m_view));
+    QVERIFY(Test::waitForToolbarFrame(toolbar.m_view));
 
     QQuickItem* undo = nullptr;
     QList<QQuickItem*> pending{toolbar.m_rootItem};
@@ -532,22 +543,27 @@ void TestToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips()
     QVERIFY(hover);
     QVERIFY(hover->property("enabled").toBool());
     QSignalSpy hovered(toolbar.m_rootItem, SIGNAL(buttonHovered(int,double,double,double,double)));
+    QSignalSpy unhovered(toolbar.m_rootItem, SIGNAL(buttonUnhovered()));
     QVERIFY(hovered.isValid());
-    const QPoint center = undo->mapToScene(QPointF(undo->width() / 2, undo->height() / 2)).toPoint();
-    QTest::mouseMove(toolbar.m_view, center + QPoint(0, 1));
+    QVERIFY(unhovered.isValid());
+    const QPoint center = hover->mapToScene(hover->boundingRect().center()).toPoint();
+    const QPoint outside(center.x(), 1);
+    // Start outside even when the real cursor was over Undo at show time.
+    QTest::mouseMove(toolbar.m_view, outside);
+    QTRY_VERIFY(!hover->property("containsMouse").toBool());
+    hovered.clear();
     QTest::mouseMove(toolbar.m_view, center);
-    QTRY_VERIFY(hovered.count() > 0);
+    QTRY_VERIFY(hover->property("containsMouse").toBool());
+    QTRY_VERIFY(!hovered.isEmpty());
     QCOMPARE(hovered.last().at(0).toInt(), int(ToolId::Undo));
 
     // Leaving the disabled button hides its tooltip.
-    QSignalSpy unhovered(toolbar.m_rootItem, SIGNAL(buttonUnhovered()));
-    QVERIFY(unhovered.isValid());
-    QTest::mouseMove(toolbar.m_view, QPoint(1, 1));
-    QTRY_VERIFY(unhovered.count() > 0);
+    unhovered.clear();
+    QTest::mouseMove(toolbar.m_view, outside);
     QTRY_VERIFY(!hover->property("containsMouse").toBool());
+    QVERIFY(!unhovered.isEmpty());
 
-    // Back on the button, then it becomes available with the pointer resting
-    // on it: the layer lets go and the button's own MouseArea takes the hover.
+    // Re-enable Undo while the pointer rests on it.
     QTest::mouseMove(toolbar.m_view, center);
     QTRY_VERIFY(hover->property("containsMouse").toBool());
     hovered.clear();

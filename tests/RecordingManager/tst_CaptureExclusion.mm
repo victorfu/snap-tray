@@ -85,10 +85,11 @@ void TestRecordingCaptureExclusion::sckFramesExcludeLateTooltip()
     background.setGeometry(QRect(available.topLeft() + QPoint(20, 20), QSize(660, 280)));
     background.show();
     background.raise();
-    QTest::qWait(100);
+    QVERIFY(QTest::qWaitForWindowExposed(&background));
     SnapTray::QmlRecordingControlBar bar;
     bar.show();
     bar.m_view->setPosition(background.pos() + QPoint(40, 60));
+    QVERIFY(QTest::qWaitForWindowExposed(bar.m_view));
     const auto ids = bar.prepareCaptureExclusions();
     QCOMPARE(ids.size(), 2);
     SCKCaptureEngine capture;
@@ -98,9 +99,24 @@ void TestRecordingCaptureExclusion::sckFramesExcludeLateTooltip()
     QSignalSpy errors(&capture, &ICaptureEngine::error);
     const auto stop = qScopeGuard([&] { capture.stop(); });
     QVERIFY2(capture.start(), errors.isEmpty() ? "SCK start failed" : qPrintable(errors.last()[0].toString()));
-    QTRY_VERIFY_WITH_TIMEOUT(!capture.captureFrame().isNull(), 5000);
-    QTest::qWait(100);
-    const QImage reference = capture.captureFrame().copy();
+    // SCK may initially deliver the desktop from before the backdrop was composited.
+    // Check a corner outside the bar, allowing for display color conversion.
+    QImage reference;
+    const QColor backdrop = palette.color(QPalette::Window);
+    const auto backdropVisible = [&] {
+        const QImage frame = capture.captureFrame();
+        if (frame.width() <= 40 || frame.height() <= 40)
+            return false;
+        const QColor sample = frame.pixelColor(frame.width() - 20, frame.height() - 20);
+        constexpr int channelTolerance = 24;
+        if (qAbs(sample.red() - backdrop.red()) > channelTolerance
+            || qAbs(sample.green() - backdrop.green()) > channelTolerance
+            || qAbs(sample.blue() - backdrop.blue()) > channelTolerance)
+            return false;
+        reference = frame.copy();
+        return true;
+    };
+    QVERIFY2(QTest::qWaitFor(backdropVisible, 5000), "SCK did not capture the test backdrop");
     const QColor backgroundColor = reference.pixelColor(reference.width() - 20, reference.height() - 20);
     for (int y = 20; y < reference.height() - 20; y += 10) {
         for (int x = 20; x < reference.width() - 20; x += 10) {

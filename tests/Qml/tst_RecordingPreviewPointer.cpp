@@ -10,6 +10,7 @@
 
 #include <functional>
 
+#include "PreviewKeyboard.h"
 #include "qml/RecordingPreviewBackend.h"
 #include "qml/RecordingCursorOverlay.h"
 #include "recording/CursorTimeline.h"
@@ -371,8 +372,7 @@ void tst_RecordingPreviewPointer::overlayPanelEditsText()
     QVERIFY(field && field->isVisible());
     QCOMPARE(field->property("text").toString(), backend.overlayTrack().segments[0].text);
     // Typing: the field is a text entry, so preview shortcuts stay off.
-    view->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(view));
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
     field->forceActiveFocus();
     QTRY_VERIFY(field->hasActiveFocus());
     QTest::keyClick(view, Qt::Key_A, Qt::ControlModifier); // select all

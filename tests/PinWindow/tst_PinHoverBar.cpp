@@ -7,6 +7,7 @@
 #include <QWindow>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include "../Qml/ToolbarFrame.h"
 #include "pinwindow/PinHoverBar.h"
 #include "qml/PinHoverBarViewModel.h"
 
@@ -342,12 +343,18 @@ void tst_PinHoverBar::iconButtonHoverShowsTooltip()
     QVERIFY(m_bar->isBarVisible());
     auto* view = qobject_cast<QQuickView*>(m_bar->barWindow());
     QVERIFY(view);
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QVERIFY(SnapTray::Test::waitForToolbarFrame(view));
+    const auto moveCursor = [&](QPoint position) {
+        m_cursor = view->mapToGlobal(position);
+        QTest::mouseMove(view, position);
+    };
+    const QPoint outsideButtons(1, 1);
+    moveCursor(outsideButtons);
     for (const QString& name : {QStringLiteral("pinHoverAnnotate"), QStringLiteral("pinHoverMore")}) {
         auto* button = view->rootObject()->findChild<QQuickItem*>(name);
         QVERIFY(button);
         const QPoint center = button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint();
-        QTest::mouseMove(view, center);
+        moveCursor(center);
         QTRY_VERIFY(m_bar->tooltipWindow() && m_bar->tooltipWindow()->isVisible());
         auto* tooltip = qobject_cast<QQuickView*>(m_bar->tooltipWindow());
         QVERIFY(tooltip);
@@ -365,7 +372,7 @@ void tst_PinHoverBar::iconButtonHoverShowsTooltip()
         QCOMPARE(affinity, expected);
 #endif
         // Leaving the button hides content without changing a prepared window's ID.
-        QTest::mouseMove(view, QPoint(1, 1));
+        moveCursor(outsideButtons);
         QTRY_VERIFY(!tooltip->isVisible() || !tooltip->rootObject()->isVisible());
         if (prepareCapture) {
             QVERIFY(tooltip->isVisible());

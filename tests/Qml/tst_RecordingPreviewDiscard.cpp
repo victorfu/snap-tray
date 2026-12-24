@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QWindow>
 
+#include "PreviewKeyboard.h"
 #include "qml/RecordingPreviewBackend.h"
 
 // User-facing discard paths (trash button, Esc, title-bar close) must ask
@@ -127,9 +128,7 @@ void tst_RecordingPreviewDiscard::keyboardFlow()
     QQuickView* view = nullptr;
     QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
     QVERIFY(QTest::qWaitForWindowExposed(view));
-    view->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(view));
-    QTRY_VERIFY(view->activeFocusItem());
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
 
     // Esc asks; Esc again keeps the recording.
     QTest::keyClick(view, Qt::Key_Escape);

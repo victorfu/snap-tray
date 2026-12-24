@@ -21,6 +21,7 @@
 #include "ui/DesignSystem.h"
 #include "IVideoEncoder.h"
 #include "video/IVideoTranscoder.h"
+#include "PreviewKeyboard.h"
 #include "qml/RecordingPreviewBackend.h"
 #include "recording/AudioTracks.h"
 #include "recording/PreviewEditHistory.h"
@@ -392,12 +393,7 @@ void tst_RecordingEditor::stableLayoutAndExport()
     QCOMPARE(backend.selectedMask(), mask); // opening export does not lose the selection
     QCOMPARE(player->size(), size);
     evidence(view, "editor-export");
-    // Invoking clicked above does not activate the first preview on Windows.
-    // Keyboard input must reach an active window, as it does after a user click.
-#ifdef Q_OS_WIN
-    view->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(view));
-#endif
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
     QTest::keyClick(view, Qt::Key_Escape);
     QTRY_VERIFY(!popup->property("opened").toBool());
     view->resize(640, 480);
@@ -735,6 +731,7 @@ void tst_RecordingEditor::customChoicesAndFrameRate()
     QVERIFY(QMetaObject::invokeMethod(fps, "activated", Q_ARG(int, 1)));
     QCOMPARE(backend.mp4FrameRate(), 15);
     QCOMPARE(backend.mp4OutputFrameRate(), 15);
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
     QTest::keyClick(view, Qt::Key_Escape);
     QTRY_VERIFY(!popup->property("opened").toBool());
     backend.requestDiscard();
