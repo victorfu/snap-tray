@@ -392,6 +392,10 @@ impact and release preparation. Run the application build separately if the
 selected tests do not compile your changes. Open the app for manual UI checks
 when needed.
 
+On macOS, start native UI and capture tests with the display awake and the
+desktop unlocked. `run-tests.sh` uses `caffeinate -d` to prevent idle display
+sleep during the build and test run. A dry run leaves display sleep unchanged.
+
 Use `scripts/run-tests.sh --affected --dry-run` or
 `scripts\run-tests.bat --affected --dry-run` to preview the selection for
 local changes. Omit `--dry-run` to build and test it. The preview may configure

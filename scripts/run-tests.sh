@@ -90,6 +90,12 @@ repair_ninja_metadata_if_needed() {
     fi
 }
 
+# Cocoa focus, window stacking and ScreenCaptureKit need an awake display.
+# The module runner below uses exec, so its PID stays the same until tests end.
+if [[ "$OSTYPE" == darwin* && " $* " != *" --dry-run "* ]]; then
+    /usr/bin/caffeinate -d -w "$$" &
+fi
+
 configure_build_dir "$BUILD_DIR" "$(basename "$BUILD_DIR")" "Debug"
 repair_ninja_metadata_if_needed "$BUILD_DIR"
 
