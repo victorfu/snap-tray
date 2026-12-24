@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-12-19
+last_modified_at: 2026-12-24
 layout: docs
 title: Device Sync
 seo_title: "SnapTray Device Sync: Send Screenshots Between Computers on Your Network"
@@ -39,7 +39,7 @@ To add a third computer, choose **Pair device** on the new computer, then **Pair
 
 Each device shows a short four-character code next to its name, such as `Work Laptop · 3F9A`. Use it to tell devices with the same name apart.
 
-To remove a device, choose **⋯ → Remove** next to it. To leave the group, expand **Advanced**, then choose **⋯ → Leave** on this device.
+To remove a device, choose **Remove** next to it. Check the name and fingerprint, then confirm with **Remove**. To leave the group, expand **Advanced**, then choose **Leave** on this device.
 
 ## Send a screenshot
 

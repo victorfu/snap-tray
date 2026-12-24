@@ -429,8 +429,8 @@ bool DeviceSyncController::canCancelAdding() const
 
 void DeviceSyncController::removeDevice(const QString& deviceIdHex)
 {
-    if (isRunning()) {
-        m_service->removeDevice(QByteArray::fromHex(deviceIdHex.toLatin1()));
+    if (isRunning() && m_service->removeDevice(QByteArray::fromHex(deviceIdHex.toLatin1()))) {
+        setPairingMessage({}, false);
     }
 }
 

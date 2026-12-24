@@ -55,9 +55,6 @@ Flickable {
                 root.recheck()
         }
     }
-    // Only one row at a time can expose a destructive action.
-    property string confirmingRemovalId: ""
-
     component FieldBox: Rectangle {
         id: box
         property alias text: editor.text
@@ -111,56 +108,48 @@ Flickable {
         visible: text.length > 0
     }
 
-    component DeviceRow: Column {
+    component DeviceRow: Rectangle {
         id: deviceRow
         required property var modelData
-        readonly property bool confirming: root.confirmingRemovalId === modelData.id
+        readonly property string displayName: modelData.isSelf ? qsTr("This device") : modelData.name
         width: content.width - 2 * ComponentTokens.settingsContentPadding
-        spacing: 6
-        Row {
-            width: parent.width
-            spacing: 10
-            Column {
-                width: parent.width - more.width - parent.spacing
-                Text {
-                    width: parent.width
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    text: deviceRow.modelData.isSelf ? qsTr("This device") : deviceRow.modelData.name
-                    color: SemanticTokens.textPrimary
-                    font.family: SemanticTokens.fontFamily
-                    font.pixelSize: SemanticTokens.fontSizeBody
-                    font.weight: Font.Medium
-                }
-                Note {
-                    width: parent.width
-                    text: (deviceRow.modelData.online ? "●  " + qsTr("Online") : "○  " + qsTr("Offline"))
-                        + "  ·  " + deviceRow.modelData.fingerprint
-                }
+        height: Math.max(details.implicitHeight, action.height) + 20
+        color: SemanticTokens.backgroundElevated
+        radius: SemanticTokens.radiusMedium
+        border.color: ComponentTokens.inputBorder
+
+        Column {
+            id: details
+            anchors.left: parent.left
+            anchors.right: action.left
+            anchors.margins: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            Text {
+                width: parent.width
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                text: deviceRow.displayName
+                color: SemanticTokens.textPrimary
+                font.family: SemanticTokens.fontFamily
+                font.pixelSize: SemanticTokens.fontSizeBody
+                font.weight: Font.Medium
             }
-            SettingsButton {
-                id: more
-                text: deviceRow.confirming ? qsTr("Cancel") : "⋯"
-                Accessible.name: deviceRow.confirming ? text
-                    : deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
-                onClicked: root.confirmingRemovalId = deviceRow.confirming ? "" : deviceRow.modelData.id
+            Note {
+                width: parent.width
+                text: (deviceRow.modelData.online ? "●  " + qsTr("Online") : "○  " + qsTr("Offline"))
+                    + "  ·  " + deviceRow.modelData.fingerprint
             }
-        }
-        Note {
-            width: parent.width
-            visible: deviceRow.confirming
-            color: SemanticTokens.statusError
-            text: deviceRow.modelData.isSelf ? qsTr("Leave? This device will need to pair again.")
-                                             : qsTr("Remove? It will need to pair again.")
         }
         SettingsButton {
-            visible: deviceRow.confirming
+            id: action
             objectName: "deviceSyncRemove_" + deviceRow.modelData.id
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
             text: deviceRow.modelData.isSelf ? qsTr("Leave") : qsTr("Remove")
-            onClicked: {
-                root.confirmingRemovalId = ""
-                root.sync.removeDevice(deviceRow.modelData.id)
-            }
+            Accessible.name: text + " · " + deviceRow.displayName + " · " + deviceRow.modelData.fingerprint
+            onClicked: removal.request(deviceRow.modelData.id)
         }
     }
 
@@ -405,10 +394,7 @@ Flickable {
             visible: root.on
             expanded: root.advanced
             text: qsTr("Advanced")
-            onClicked: {
-                root.advanced = !root.advanced
-                root.confirmingRemovalId = ""
-            }
+            onClicked: root.advanced = !root.advanced
         }
         Repeater {
             model: root.on && root.advanced && root.sync.hasOtherDevices
@@ -459,15 +445,81 @@ Flickable {
         Spacer {}
     }
 
-    Popup {
-        id: pairing
-        objectName: "deviceSyncPairingDialog"
+    component SyncPopup: Popup {
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(440, parent ? parent.width - 32 : 440)
         padding: 20
         modal: true
         focus: true
+        background: Rectangle {
+            color: SemanticTokens.backgroundElevated
+            border.color: ComponentTokens.inputBorder
+            radius: SemanticTokens.radiusMedium
+        }
+    }
+
+    SyncPopup {
+        id: removal
+        objectName: "deviceSyncRemovalDialog"
+        property string deviceId: ""
+        readonly property var device: root.on && deviceId && root.sync.hasOtherDevices
+            ? root.sync.devices.find(item => item.id === deviceId) : null
+
+        function request(id) {
+            deviceId = id
+            if (device) open()
+        }
+
+        // Closing clears deviceId, so wait until the device binding has settled.
+        onDeviceChanged: if (!device && visible) Qt.callLater(close)
+        onOpened: cancelRemoval.forceActiveFocus()
+        onClosed: deviceId = ""
+
+        contentItem: Column {
+            spacing: 12
+            Note {
+                objectName: "deviceSyncRemovalTarget"
+                width: parent.width
+                text: !removal.device ? "" : (removal.device.isSelf ? qsTr("This device") : removal.device.name)
+                    + "  ·  " + removal.device.fingerprint
+                color: SemanticTokens.textPrimary
+                font.pixelSize: SemanticTokens.fontSizeBody
+                font.weight: Font.DemiBold
+            }
+            Note {
+                width: parent.width
+                text: removal.device?.isSelf ? qsTr("Leave? This device will need to pair again.")
+                                             : qsTr("Remove? It will need to pair again.")
+                color: SemanticTokens.textPrimary
+                font.pixelSize: SemanticTokens.fontSizeBody
+            }
+            Row {
+                anchors.right: parent.right
+                spacing: 8
+                DialogButton {
+                    id: cancelRemoval
+                    text: qsTr("Cancel")
+                    onClicked: removal.close()
+                }
+                DialogButton {
+                    objectName: "deviceSyncConfirmRemoval"
+                    text: removal.device?.isSelf ? qsTr("Leave") : qsTr("Remove")
+                    border.color: SemanticTokens.statusError
+                    enabled: !!removal.device
+                    onClicked: {
+                        const id = removal.deviceId
+                        removal.close()
+                        root.sync.removeDevice(id)
+                    }
+                }
+            }
+        }
+    }
+
+    SyncPopup {
+        id: pairing
+        objectName: "deviceSyncPairingDialog"
         closePolicy: Popup.NoAutoClose
         property bool entering: false
         property bool useAddress: false
@@ -498,11 +550,6 @@ Flickable {
                 root.sync.addDevice(codeField.text.replace(/\s/g, ""), useAddress ? pairAddress.text : "")
         }
 
-        background: Rectangle {
-            color: SemanticTokens.backgroundElevated
-            border.color: ComponentTokens.inputBorder
-            radius: SemanticTokens.radiusMedium
-        }
         contentItem: Column {
             spacing: 14
             Keys.onEscapePressed: if (pairing.canDismiss) pairing.dismiss()
@@ -665,7 +712,6 @@ Flickable {
         function onRunningChanged() {
             connectTimeout.stop()
             addressResult.text = ""
-            root.confirmingRemovalId = ""
             root.settingsFailed = false
             root.returningFromSettings = false
             if (root.sync.running)

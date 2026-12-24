@@ -38,6 +38,19 @@ struct SettingSnapshot
     QVariant value;
 };
 
+QQuickItem* findItem(QQuickItem* node, const QString& name)
+{
+    if (!node)
+        return nullptr;
+    if (node->objectName() == name)
+        return node;
+    for (QQuickItem* child : node->childItems()) {
+        if (QQuickItem* found = findItem(child, name))
+            return found;
+    }
+    return nullptr;
+}
+
 } // namespace
 
 class tst_SettingsWindowFeatureGating : public QObject
@@ -373,6 +386,12 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
             property int receiveSecondsRemaining: 0
             property string receivedFolder: ""
             property int connectAnswerTimeoutMs: 100
+            property string removedId: ""
+            function removeDevice(id) {
+                removedId = id
+                devices = devices.filter(device => device.id !== id)
+                hasOtherDevices = devices.length > 1
+            }
             property string submission: ""
             property int attempts: 0
             function refresh() { discoveryAvailable = true }
@@ -442,6 +461,42 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
     QCOMPARE(backend->property("attempts").toInt(), 2);
     QVERIFY(QMetaObject::invokeMethod(popup, "dismiss"));
     QVERIFY(!backend->property("adding").toBool());
+
+    const QVariantMap laptop = {{"id", "1"}, {"name", "Laptop"}, {"fingerprint", "ABCD"},
+                                {"isSelf", true}, {"online", true}};
+    const QVariantMap desktop = {{"id", "2"}, {"name", "Desktop"}, {"fingerprint", "EFGH"},
+                                 {"isSelf", false}, {"online", false}};
+    backend->setProperty("devices", QVariantList{laptop, desktop});
+    auto* remove = findItem(page, "deviceSyncRemove_2");
+    QVERIFY(remove && remove->isVisible());
+    QCOMPARE(remove->property("text").toString(), QStringLiteral("Remove"));
+    auto* removal = page->findChild<QObject*>("deviceSyncRemovalDialog");
+    QVERIFY(removal);
+    auto* target = removal->findChild<QObject*>("deviceSyncRemovalTarget");
+    auto* confirm = removal->findChild<QObject*>("deviceSyncConfirmRemoval");
+    QVERIFY(target && confirm);
+    QVERIFY(QMetaObject::invokeMethod(remove, "clicked"));
+    QTRY_VERIFY(removal->property("opened").toBool());
+    QVERIFY(target->property("text").toString().contains("Desktop"));
+    QVERIFY(target->property("text").toString().contains("EFGH"));
+    QTest::keyClick(&view, Qt::Key_Escape);
+    QTRY_VERIFY(!removal->property("visible").toBool());
+    QVERIFY(backend->property("removedId").toString().isEmpty());
+
+    QVERIFY(QMetaObject::invokeMethod(remove, "clicked"));
+    QTRY_VERIFY(removal->property("opened").toBool());
+    backend->setProperty("devices", QVariantList{laptop});
+    QTRY_VERIFY(!removal->property("visible").toBool());
+    QVERIFY(backend->property("removedId").toString().isEmpty());
+
+    backend->setProperty("devices", QVariantList{laptop, desktop});
+    remove = findItem(page, "deviceSyncRemove_2");
+    QVERIFY(remove);
+    QVERIFY(QMetaObject::invokeMethod(remove, "clicked"));
+    QTRY_VERIFY(removal->property("opened").toBool());
+    QVERIFY(QMetaObject::invokeMethod(confirm, "clicked"));
+    QCOMPARE(backend->property("removedId").toString(), QStringLiteral("2"));
+    QTRY_VERIFY(!findItem(page, "deviceSyncRemove_2"));
     view.setSource(QUrl());
 }
 
@@ -489,23 +544,6 @@ void tst_SettingsWindowFeatureGating::deviceSyncPageFollowsRegistration()
     QVERIFY(!addButton->property("visible").toBool());
     QVERIFY(!controller.isRunning());
 }
-
-namespace {
-
-QQuickItem* findItem(QQuickItem* node, const QString& name)
-{
-    if (!node)
-        return nullptr;
-    if (node->objectName() == name)
-        return node;
-    for (QQuickItem* child : node->childItems()) {
-        if (QQuickItem* found = findItem(child, name))
-            return found;
-    }
-    return nullptr;
-}
-
-} // namespace
 
 void tst_SettingsWindowFeatureGating::resetSettingRestoresManagerDefault()
 {
