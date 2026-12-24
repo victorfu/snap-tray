@@ -58,7 +58,6 @@ private slots:
     void testSupportsLineStyle();
 
     // State tests
-    void testInitialState();
     void testIsDrawing_BeforeDraw();
     void testIsDrawing_DuringDrag();
 
@@ -165,11 +164,6 @@ void TestArrowToolHandler::testSupportsLineStyle()
 // ============================================================================
 // State Tests
 // ============================================================================
-
-void TestArrowToolHandler::testInitialState()
-{
-    QVERIFY(!m_handler->isDrawing());
-}
 
 void TestArrowToolHandler::testIsDrawing_BeforeDraw()
 {

@@ -16,7 +16,7 @@ Use the [developer guide](docs/developer/index.md) for setup and the [user guide
 
 ## Verification
 
-Add Qt Test cases under `tests/<Component>/tst_<Name>.cpp` using `QCOMPARE` and `QVERIFY`.
+Before adding or changing tests, check existing coverage and follow the [test maintenance rules](tests/AGENTS.md).
 
 - For documentation-only edits, check the changed docs and links. Skip unrelated builds and tests.
 - For code changes, use the [build and test scripts](docs/developer/build-from-source.md#local-verification) from the repo root. On Windows use the MSVC developer environment and the corresponding `.bat` scripts.
