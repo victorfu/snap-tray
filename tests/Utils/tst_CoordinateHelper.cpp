@@ -25,50 +25,35 @@ private slots:
     void testGetDevicePixelRatio_ValidScreen();
 
     // toPhysical(QPoint) tests
-    void testToPhysicalPoint_DPR1();
-    void testToPhysicalPoint_DPR2();
-    void testToPhysicalPoint_DPR1_5();
+    void testToPhysicalPoint_data();
+    void testToPhysicalPoint();
     void testToPhysicalPointF_DPR1_25();
-    void testToPhysicalPoint_NegativeCoordinates();
-    void testToPhysicalPoint_ZeroCoordinates();
-    void testToPhysicalPoint_LargeCoordinates();
 
     // toPhysical(QRect) tests
-    void testToPhysicalRect_DPR1();
-    void testToPhysicalRect_DPR2();
-    void testToPhysicalRect_DPR1_5();
-    void testToPhysicalRect_DPR1_25();
+    void testToPhysicalRect_data();
+    void testToPhysicalRect();
     void testToPhysicalCoveringRect_DPR1_5();
     void testToPhysicalCoveringRect_FractionalLeftEdgePreventsPartialRepaintGap();
     void testToPhysicalCoveringRect_RightEdgeFractionalDpr();
-    void testToPhysicalRect_NegativePosition();
     void testToPhysicalScreenRect_MixedDpiSecondaryRight();
     void testToPhysicalScreenRect_MixedDpiSecondaryLeft();
     void testToPhysicalScreenRect_FullScreenRoundingClampsToPhysicalBounds();
 
     // toPhysical(QSize) tests
-    void testToPhysicalSize_DPR1();
-    void testToPhysicalSize_DPR2();
-    void testToPhysicalSize_DPR1_5();
-    void testToPhysicalSize_ZeroSize();
+    void testToPhysicalSize_data();
+    void testToPhysicalSize();
 
     // toLogical(QPoint) tests
-    void testToLogicalPoint_DPR1();
-    void testToLogicalPoint_DPR2();
-    void testToLogicalPoint_DPR1_5();
-    void testToLogicalPoint_DPR0_ReturnsOriginal();
-    void testToLogicalPoint_NegativeCoordinates();
+    void testToLogicalPoint_data();
+    void testToLogicalPoint();
 
     // toLogical(QRect) tests
-    void testToLogicalRect_DPR1();
-    void testToLogicalRect_DPR2();
-    void testToLogicalRect_DPR1_25();
-    void testToLogicalRect_DPR0_ReturnsOriginal();
+    void testToLogicalRect_data();
+    void testToLogicalRect();
 
     // toLogical(QSize) tests
-    void testToLogicalSize_DPR1();
-    void testToLogicalSize_DPR2();
-    void testToLogicalSize_DPR0_ReturnsOriginal();
+    void testToLogicalSize_data();
+    void testToLogicalSize();
 
     // Roundtrip tests
     void testPhysicalLogicalRoundtrip_Point_DPR1();
@@ -119,31 +104,26 @@ void tst_CoordinateHelper::testGetDevicePixelRatio_ValidScreen()
 // toPhysical(QPoint) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToPhysicalPoint_DPR1()
+void tst_CoordinateHelper::testToPhysicalPoint_data()
 {
-    QPoint logical(100, 200);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 1.0);
-    QCOMPARE(physical, QPoint(100, 200));
+    QTest::addColumn<QPoint>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QPoint>("expected");
+    QTest::newRow("DPR1") << QPoint(100, 200) << 1.0 << QPoint(100, 200);
+    QTest::newRow("DPR2") << QPoint(100, 200) << 2.0 << QPoint(200, 400);
+    QTest::newRow("DPR1_5") << QPoint(100, 200) << 1.5 << QPoint(150, 300);
+    QTest::newRow("DPR1_5-rounding") << QPoint(101, 201) << 1.5 << QPoint(152, 302);
+    QTest::newRow("NegativeCoordinates") << QPoint(-100, -200) << 2.0 << QPoint(-200, -400);
+    QTest::newRow("ZeroCoordinates") << QPoint(0, 0) << 2.0 << QPoint(0, 0);
+    QTest::newRow("LargeCoordinates") << QPoint(10000, 20000) << 2.0 << QPoint(20000, 40000);
 }
 
-void tst_CoordinateHelper::testToPhysicalPoint_DPR2()
+void tst_CoordinateHelper::testToPhysicalPoint()
 {
-    QPoint logical(100, 200);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QPoint(200, 400));
-}
-
-void tst_CoordinateHelper::testToPhysicalPoint_DPR1_5()
-{
-    QPoint logical(100, 200);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 1.5);
-    // 100 * 1.5 = 150, 200 * 1.5 = 300
-    QCOMPARE(physical, QPoint(150, 300));
-
-    // Test rounding: 101 * 1.5 = 151.5 -> rounds to 152
-    QPoint logical2(101, 201);
-    QPoint physical2 = CoordinateHelper::toPhysical(logical2, 1.5);
-    QCOMPARE(physical2, QPoint(152, 302));  // qRound(151.5)=152, qRound(301.5)=302
+    QFETCH(QPoint, input);
+    QFETCH(double, dpr);
+    QFETCH(QPoint, expected);
+    QCOMPARE(CoordinateHelper::toPhysical(input, dpr), expected);
 }
 
 void tst_CoordinateHelper::testToPhysicalPointF_DPR1_25()
@@ -153,57 +133,28 @@ void tst_CoordinateHelper::testToPhysicalPointF_DPR1_25()
     QCOMPARE(physical, QPoint(13, 26));
 }
 
-void tst_CoordinateHelper::testToPhysicalPoint_NegativeCoordinates()
-{
-    QPoint logical(-100, -200);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QPoint(-200, -400));
-}
-
-void tst_CoordinateHelper::testToPhysicalPoint_ZeroCoordinates()
-{
-    QPoint logical(0, 0);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QPoint(0, 0));
-}
-
-void tst_CoordinateHelper::testToPhysicalPoint_LargeCoordinates()
-{
-    QPoint logical(10000, 20000);
-    QPoint physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QPoint(20000, 40000));
-}
-
 // ============================================================================
 // toPhysical(QRect) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToPhysicalRect_DPR1()
+void tst_CoordinateHelper::testToPhysicalRect_data()
 {
-    QRect logical(10, 20, 100, 200);
-    QRect physical = CoordinateHelper::toPhysical(logical, 1.0);
-    QCOMPARE(physical, QRect(10, 20, 100, 200));
+    QTest::addColumn<QRect>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QRect>("expected");
+    QTest::newRow("DPR1") << QRect(10, 20, 100, 200) << 1.0 << QRect(10, 20, 100, 200);
+    QTest::newRow("DPR2") << QRect(10, 20, 100, 200) << 2.0 << QRect(20, 40, 200, 400);
+    QTest::newRow("DPR1_5") << QRect(10, 20, 100, 200) << 1.5 << QRect(15, 30, 150, 300);
+    QTest::newRow("DPR1_25") << QRect(3, 5, 7, 9) << 1.25 << QRect(4, 6, 9, 11);
+    QTest::newRow("NegativePosition") << QRect(-50, -100, 100, 200) << 2.0 << QRect(-100, -200, 200, 400);
 }
 
-void tst_CoordinateHelper::testToPhysicalRect_DPR2()
+void tst_CoordinateHelper::testToPhysicalRect()
 {
-    QRect logical(10, 20, 100, 200);
-    QRect physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QRect(20, 40, 200, 400));
-}
-
-void tst_CoordinateHelper::testToPhysicalRect_DPR1_5()
-{
-    QRect logical(10, 20, 100, 200);
-    QRect physical = CoordinateHelper::toPhysical(logical, 1.5);
-    QCOMPARE(physical, QRect(15, 30, 150, 300));
-}
-
-void tst_CoordinateHelper::testToPhysicalRect_DPR1_25()
-{
-    QRect logical(3, 5, 7, 9);
-    QRect physical = CoordinateHelper::toPhysical(logical, 1.25);
-    QCOMPARE(physical, QRect(4, 6, 9, 11));
+    QFETCH(QRect, input);
+    QFETCH(double, dpr);
+    QFETCH(QRect, expected);
+    QCOMPARE(CoordinateHelper::toPhysical(input, dpr), expected);
 }
 
 void tst_CoordinateHelper::testToPhysicalCoveringRect_DPR1_5()
@@ -240,13 +191,6 @@ void tst_CoordinateHelper::testToPhysicalCoveringRect_RightEdgeFractionalDpr()
 
     QCOMPARE(covering, QRect(2878, 150, 2, 2));
     QVERIFY(physicalScreenRect.contains(covering));
-}
-
-void tst_CoordinateHelper::testToPhysicalRect_NegativePosition()
-{
-    QRect logical(-50, -100, 100, 200);
-    QRect physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QRect(-100, -200, 200, 400));
 }
 
 void tst_CoordinateHelper::testToPhysicalScreenRect_MixedDpiSecondaryRight()
@@ -292,133 +236,93 @@ void tst_CoordinateHelper::testToPhysicalScreenRect_FullScreenRoundingClampsToPh
 // toPhysical(QSize) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToPhysicalSize_DPR1()
+void tst_CoordinateHelper::testToPhysicalSize_data()
 {
-    QSize logical(100, 200);
-    QSize physical = CoordinateHelper::toPhysical(logical, 1.0);
-    QCOMPARE(physical, QSize(100, 200));
+    QTest::addColumn<QSize>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QSize>("expected");
+    QTest::newRow("DPR1") << QSize(100, 200) << 1.0 << QSize(100, 200);
+    QTest::newRow("DPR2") << QSize(100, 200) << 2.0 << QSize(200, 400);
+    QTest::newRow("DPR1_5") << QSize(100, 200) << 1.5 << QSize(150, 300);
+    QTest::newRow("ZeroSize") << QSize(0, 0) << 2.0 << QSize(0, 0);
 }
 
-void tst_CoordinateHelper::testToPhysicalSize_DPR2()
+void tst_CoordinateHelper::testToPhysicalSize()
 {
-    QSize logical(100, 200);
-    QSize physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QSize(200, 400));
-}
-
-void tst_CoordinateHelper::testToPhysicalSize_DPR1_5()
-{
-    QSize logical(100, 200);
-    QSize physical = CoordinateHelper::toPhysical(logical, 1.5);
-    QCOMPARE(physical, QSize(150, 300));
-}
-
-void tst_CoordinateHelper::testToPhysicalSize_ZeroSize()
-{
-    QSize logical(0, 0);
-    QSize physical = CoordinateHelper::toPhysical(logical, 2.0);
-    QCOMPARE(physical, QSize(0, 0));
+    QFETCH(QSize, input);
+    QFETCH(double, dpr);
+    QFETCH(QSize, expected);
+    QCOMPARE(CoordinateHelper::toPhysical(input, dpr), expected);
 }
 
 // ============================================================================
 // toLogical(QPoint) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToLogicalPoint_DPR1()
+void tst_CoordinateHelper::testToLogicalPoint_data()
 {
-    QPoint physical(100, 200);
-    QPoint logical = CoordinateHelper::toLogical(physical, 1.0);
-    QCOMPARE(logical, QPoint(100, 200));
+    QTest::addColumn<QPoint>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QPoint>("expected");
+    QTest::newRow("DPR1") << QPoint(100, 200) << 1.0 << QPoint(100, 200);
+    QTest::newRow("DPR2") << QPoint(200, 400) << 2.0 << QPoint(100, 200);
+    QTest::newRow("DPR1_5") << QPoint(150, 300) << 1.5 << QPoint(100, 200);
+    QTest::newRow("DPR1_5-rounding") << QPoint(151, 301) << 1.5 << QPoint(101, 201);
+    QTest::newRow("DPR0_ReturnsOriginal") << QPoint(100, 200) << 0.0 << QPoint(100, 200);
+    QTest::newRow("NegativeCoordinates") << QPoint(-200, -400) << 2.0 << QPoint(-100, -200);
 }
 
-void tst_CoordinateHelper::testToLogicalPoint_DPR2()
+void tst_CoordinateHelper::testToLogicalPoint()
 {
-    QPoint physical(200, 400);
-    QPoint logical = CoordinateHelper::toLogical(physical, 2.0);
-    QCOMPARE(logical, QPoint(100, 200));
-}
-
-void tst_CoordinateHelper::testToLogicalPoint_DPR1_5()
-{
-    QPoint physical(150, 300);
-    QPoint logical = CoordinateHelper::toLogical(physical, 1.5);
-    QCOMPARE(logical, QPoint(100, 200));
-
-    // Test rounding: 151 / 1.5 = 100.67 -> rounds to 101
-    QPoint physical2(151, 301);
-    QPoint logical2 = CoordinateHelper::toLogical(physical2, 1.5);
-    QCOMPARE(logical2, QPoint(101, 201));  // qRound(100.67)=101, qRound(200.67)=201
-}
-
-void tst_CoordinateHelper::testToLogicalPoint_DPR0_ReturnsOriginal()
-{
-    QPoint physical(100, 200);
-    QPoint logical = CoordinateHelper::toLogical(physical, 0.0);
-    QCOMPARE(logical, QPoint(100, 200));  // qFuzzyIsNull check
-}
-
-void tst_CoordinateHelper::testToLogicalPoint_NegativeCoordinates()
-{
-    QPoint physical(-200, -400);
-    QPoint logical = CoordinateHelper::toLogical(physical, 2.0);
-    QCOMPARE(logical, QPoint(-100, -200));
+    QFETCH(QPoint, input);
+    QFETCH(double, dpr);
+    QFETCH(QPoint, expected);
+    QCOMPARE(CoordinateHelper::toLogical(input, dpr), expected);
 }
 
 // ============================================================================
 // toLogical(QRect) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToLogicalRect_DPR1()
+void tst_CoordinateHelper::testToLogicalRect_data()
 {
-    QRect physical(10, 20, 100, 200);
-    QRect logical = CoordinateHelper::toLogical(physical, 1.0);
-    QCOMPARE(logical, QRect(10, 20, 100, 200));
+    QTest::addColumn<QRect>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QRect>("expected");
+    QTest::newRow("DPR1") << QRect(10, 20, 100, 200) << 1.0 << QRect(10, 20, 100, 200);
+    QTest::newRow("DPR2") << QRect(20, 40, 200, 400) << 2.0 << QRect(10, 20, 100, 200);
+    QTest::newRow("DPR1_25") << QRect(4, 6, 9, 11) << 1.25 << QRect(3, 5, 7, 9);
+    QTest::newRow("DPR0_ReturnsOriginal") << QRect(10, 20, 100, 200) << 0.0 << QRect(10, 20, 100, 200);
 }
 
-void tst_CoordinateHelper::testToLogicalRect_DPR2()
+void tst_CoordinateHelper::testToLogicalRect()
 {
-    QRect physical(20, 40, 200, 400);
-    QRect logical = CoordinateHelper::toLogical(physical, 2.0);
-    QCOMPARE(logical, QRect(10, 20, 100, 200));
-}
-
-void tst_CoordinateHelper::testToLogicalRect_DPR1_25()
-{
-    QRect physical(4, 6, 9, 11);
-    QRect logical = CoordinateHelper::toLogical(physical, 1.25);
-    QCOMPARE(logical, QRect(3, 5, 7, 9));
-}
-
-void tst_CoordinateHelper::testToLogicalRect_DPR0_ReturnsOriginal()
-{
-    QRect physical(10, 20, 100, 200);
-    QRect logical = CoordinateHelper::toLogical(physical, 0.0);
-    QCOMPARE(logical, QRect(10, 20, 100, 200));
+    QFETCH(QRect, input);
+    QFETCH(double, dpr);
+    QFETCH(QRect, expected);
+    QCOMPARE(CoordinateHelper::toLogical(input, dpr), expected);
 }
 
 // ============================================================================
 // toLogical(QSize) tests
 // ============================================================================
 
-void tst_CoordinateHelper::testToLogicalSize_DPR1()
+void tst_CoordinateHelper::testToLogicalSize_data()
 {
-    QSize physical(100, 200);
-    QSize logical = CoordinateHelper::toLogical(physical, 1.0);
-    QCOMPARE(logical, QSize(100, 200));
+    QTest::addColumn<QSize>("input");
+    QTest::addColumn<double>("dpr");
+    QTest::addColumn<QSize>("expected");
+    QTest::newRow("DPR1") << QSize(100, 200) << 1.0 << QSize(100, 200);
+    QTest::newRow("DPR2") << QSize(200, 400) << 2.0 << QSize(100, 200);
+    QTest::newRow("DPR0_ReturnsOriginal") << QSize(100, 200) << 0.0 << QSize(100, 200);
 }
 
-void tst_CoordinateHelper::testToLogicalSize_DPR2()
+void tst_CoordinateHelper::testToLogicalSize()
 {
-    QSize physical(200, 400);
-    QSize logical = CoordinateHelper::toLogical(physical, 2.0);
-    QCOMPARE(logical, QSize(100, 200));
-}
-
-void tst_CoordinateHelper::testToLogicalSize_DPR0_ReturnsOriginal()
-{
-    QSize physical(100, 200);
-    QSize logical = CoordinateHelper::toLogical(physical, 0.0);
-    QCOMPARE(logical, QSize(100, 200));
+    QFETCH(QSize, input);
+    QFETCH(double, dpr);
+    QFETCH(QSize, expected);
+    QCOMPARE(CoordinateHelper::toLogical(input, dpr), expected);
 }
 
 // ============================================================================

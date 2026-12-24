@@ -88,6 +88,7 @@ class TestStepBadgeAnnotation : public QObject
 private slots:
     // Construction tests
     void testConstruction_Default();
+    void testConstruction_WithNumber_data();
     void testConstruction_WithNumber();
     void testConstruction_WithColor();
     void testConstruction_WithRadius();
@@ -95,9 +96,6 @@ private slots:
 
     // Number tests
     void testSetNumber();
-    void testNumber_SingleDigit();
-    void testNumber_MultiDigit();
-    void testNumber_LargeNumber();
 
     // Radius tests
     void testRadius_Small();
@@ -148,11 +146,20 @@ void TestStepBadgeAnnotation::testConstruction_Default()
     QVERIFY(!badge.boundingRect().isEmpty());
 }
 
+void TestStepBadgeAnnotation::testConstruction_WithNumber_data()
+{
+    QTest::addColumn<int>("number");
+    QTest::newRow("five") << 5;
+    QTest::newRow("seven") << 7;
+    QTest::newRow("two-digits") << 42;
+    QTest::newRow("three-digits") << 999;
+}
+
 void TestStepBadgeAnnotation::testConstruction_WithNumber()
 {
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 5);
-
-    QCOMPARE(badge.number(), 5);
+    QFETCH(int, number);
+    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, number);
+    QCOMPARE(badge.number(), number);
 }
 
 void TestStepBadgeAnnotation::testConstruction_WithColor()
@@ -208,24 +215,6 @@ void TestStepBadgeAnnotation::testSetNumber()
 
     badge.setNumber(10);
     QCOMPARE(badge.number(), 10);
-}
-
-void TestStepBadgeAnnotation::testNumber_SingleDigit()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 7);
-    QCOMPARE(badge.number(), 7);
-}
-
-void TestStepBadgeAnnotation::testNumber_MultiDigit()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 42);
-    QCOMPARE(badge.number(), 42);
-}
-
-void TestStepBadgeAnnotation::testNumber_LargeNumber()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 999);
-    QCOMPARE(badge.number(), 999);
 }
 
 // ============================================================================

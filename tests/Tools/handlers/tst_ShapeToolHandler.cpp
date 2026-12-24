@@ -35,7 +35,6 @@ private slots:
     void testSupportsFillMode();
 
     // State tests
-    void testInitialState();
     void testIsDrawing_BeforePress();
     void testIsDrawing_DuringDraw();
     void testIsDrawing_AfterRelease();
@@ -130,11 +129,6 @@ void TestShapeToolHandler::testSupportsFillMode()
 // ============================================================================
 // State Tests
 // ============================================================================
-
-void TestShapeToolHandler::testInitialState()
-{
-    QVERIFY(!m_handler->isDrawing());
-}
 
 void TestShapeToolHandler::testIsDrawing_BeforePress()
 {

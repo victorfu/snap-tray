@@ -478,6 +478,21 @@ private slots:
     void pointerMovesOverAStillPicture();
     void zoomMatchesAcrossPreviewAndOutputs_data();
     void zoomMatchesAcrossPreviewAndOutputs();
+
+private:
+    [[nodiscard]] static auto trackTranscodes(std::shared_ptr<FakeTranscodeLog> log, int quality)
+    {
+        auto restore = qScopeGuard([factory = RecordingPreviewBackend::transcoderFactoryOverride(),
+                                    previous = RecordingPreviewBackend::outputQualityOverride()] {
+            RecordingPreviewBackend::transcoderFactoryOverride() = factory;
+            RecordingPreviewBackend::outputQualityOverride() = previous;
+        });
+        RecordingPreviewBackend::transcoderFactoryOverride() = [log] {
+            return std::make_unique<FakeTranscoder>(FakeTranscodeOutcome::Real, QString(), log);
+        };
+        RecordingPreviewBackend::outputQualityOverride() = [quality] { return quality; };
+        return restore;
+    }
 };
 
 void tst_RecordingPreviewExport::animatedOptionsReachOutputAndStayIndependent()
@@ -1112,15 +1127,8 @@ void tst_RecordingPreviewExport::saveMp4EditsUseOutputQuality()
     const QString fixtureError = createRecording(inputPath, 0, sourceSize, false);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = [quality]() { return quality; };
+    auto restore = trackTranscodes(log, quality);
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
@@ -1152,15 +1160,8 @@ void tst_RecordingPreviewExport::smartSaveMovesLowBitrateRecording()
     const QString fixtureError = createRecording(inputPath, 0, sourceSize, true);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+    auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
@@ -1233,15 +1234,8 @@ void tst_RecordingPreviewExport::smartSaveReencodesHighBitrateRecording()
     const qint64 actual = SnapTray::IntermediateQuality::averageBitrate(QFileInfo(inputPath).size(), sourceProbe.durationMs);
     QVERIFY2(actual > target, qPrintable(QStringLiteral("fixture %1 bps is not above target %2").arg(actual).arg(target)));
 
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+    auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
@@ -1281,15 +1275,8 @@ void tst_RecordingPreviewExport::smartSaveMovesRecordingNotRecordedAsIntermediat
     const QString fixtureError = createNoiseRecording(noiseInputPath);
     QVERIFY2(fixtureError.isEmpty(), qPrintable(fixtureError));
 
-    auto restore = qScopeGuard([]() {
-        RecordingPreviewBackend::transcoderFactoryOverride() = {};
-        RecordingPreviewBackend::outputQualityOverride() = {};
-    });
     const auto log = std::make_shared<FakeTranscodeLog>();
-    RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
-    };
-    RecordingPreviewBackend::outputQualityOverride() = []() { return 0; };
+    auto restore = trackTranscodes(log, 0);
 
     RecordingPreviewBackend backend(noiseInputPath, /*recordedAsIntermediate*/ false);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);

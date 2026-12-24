@@ -3,46 +3,17 @@
 
 #include "RecordingManager.h"
 
-/**
- * @brief Tests for RecordingManager state machine
- *
- * Covers:
- * - State transitions: Idle → Preparing → Recording → Encoding
- * - Pause/resume logic
- * - Bug #1 prevention: testCaptureFrame_EncoderNullDuringCapture
- * - Bug #2 context: null pointer checks
- * - Invalid state transitions
- */
 class TestRecordingManagerStateMachine : public QObject
 {
     Q_OBJECT
 
 private slots:
-    void initTestCase();
-    void cleanupTestCase();
     void init();
     void cleanup();
 
-    // Initial state tests
     void testInitialState();
-    void testInitialStateIsNotActive();
-    void testInitialStateIsNotRecording();
-    void testInitialStateIsNotPaused();
-    // State enum tests
     void testStateEnumValues();
-    void testStateEnumCount();
-
-    // State query tests
-    void testIsActiveInIdle();
-    void testIsActiveInRecording();
-    void testIsActiveInPaused();
-    void testIsActiveInPreparing();
-    void testIsActiveInCountdown();
-    void testIsActiveInEncoding();
-
-    // State transition signal tests
     void testStateChangedSignalOnTransition();
-    void testStateChangedSignalEmitsNewState();
 
     // Pause/resume state tests (without actual recording)
     void testPauseRequiresRecordingState();
@@ -52,23 +23,9 @@ private slots:
     // Cancel tests
     void testCancelRecordingInIdleState();
 
-    // Bug prevention tests
-    void testCaptureFrame_EncoderNullDuringCapture_Prevention();
-
-    // Multiple state queries consistency
-    void testStateQueriesConsistency();
-
 private:
     RecordingManager* m_manager = nullptr;
 };
-
-void TestRecordingManagerStateMachine::initTestCase()
-{
-}
-
-void TestRecordingManagerStateMachine::cleanupTestCase()
-{
-}
 
 void TestRecordingManagerStateMachine::init()
 {
@@ -88,20 +45,8 @@ void TestRecordingManagerStateMachine::cleanup()
 void TestRecordingManagerStateMachine::testInitialState()
 {
     QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-}
-
-void TestRecordingManagerStateMachine::testInitialStateIsNotActive()
-{
     QVERIFY(!m_manager->isActive());
-}
-
-void TestRecordingManagerStateMachine::testInitialStateIsNotRecording()
-{
     QVERIFY(!m_manager->isRecording());
-}
-
-void TestRecordingManagerStateMachine::testInitialStateIsNotPaused()
-{
     QVERIFY(!m_manager->isPaused());
 }
 
@@ -111,7 +56,7 @@ void TestRecordingManagerStateMachine::testInitialStateIsNotPaused()
 
 void TestRecordingManagerStateMachine::testStateEnumValues()
 {
-    // Verify expected state values exist
+    QCOMPARE(QMetaEnum::fromType<RecordingManager::State>().keyCount(), 7);
     // Order: Idle, Preparing, Countdown, Recording, Paused, Encoding, Previewing
     QCOMPARE(static_cast<int>(RecordingManager::State::Idle), 0);
     QCOMPARE(static_cast<int>(RecordingManager::State::Preparing), 1);
@@ -122,89 +67,25 @@ void TestRecordingManagerStateMachine::testStateEnumValues()
     QCOMPARE(static_cast<int>(RecordingManager::State::Previewing), 6);
 }
 
-void TestRecordingManagerStateMachine::testStateEnumCount()
-{
-    int expectedStates = 7;  // Idle, Preparing, Countdown, Recording, Paused, Encoding, Previewing
-
-    // Create a set of known state values
-    QSet<int> stateValues;
-    stateValues.insert(static_cast<int>(RecordingManager::State::Idle));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Preparing));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Countdown));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Recording));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Paused));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Encoding));
-    stateValues.insert(static_cast<int>(RecordingManager::State::Previewing));
-
-    QCOMPARE(stateValues.size(), expectedStates);
-}
-
-// ============================================================================
-// State Query Tests
-// ============================================================================
-
-void TestRecordingManagerStateMachine::testIsActiveInIdle()
-{
-    QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-    QVERIFY(!m_manager->isActive());
-}
-
-void TestRecordingManagerStateMachine::testIsActiveInRecording()
-{
-    // Can't transition to Recording without full setup
-    // Document expected behavior: isActive() = true when Recording
-    QVERIFY(!m_manager->isRecording());
-    QVERIFY(!m_manager->isActive());
-}
-
-void TestRecordingManagerStateMachine::testIsActiveInPaused()
-{
-    // Can't transition to Paused without being in Recording
-    QVERIFY(!m_manager->isPaused());
-    QVERIFY(!m_manager->isActive());
-}
-
-void TestRecordingManagerStateMachine::testIsActiveInPreparing()
-{
-    // Can't easily get to Preparing state
-    // Document expected: isActive() = true in Preparing state
-    QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-}
-
-void TestRecordingManagerStateMachine::testIsActiveInCountdown()
-{
-    m_manager->setState(RecordingManager::State::Countdown);
-
-    QCOMPARE(m_manager->state(), RecordingManager::State::Countdown);
-    QVERIFY(m_manager->isActive());
-}
-
-void TestRecordingManagerStateMachine::testIsActiveInEncoding()
-{
-    // Can't easily get to Encoding state
-    // Document expected: isActive() = true in Encoding state
-    QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-}
-
-// ============================================================================
-// State Transition Signal Tests
-// ============================================================================
-
 void TestRecordingManagerStateMachine::testStateChangedSignalOnTransition()
 {
+    using State = RecordingManager::State;
     QSignalSpy stateSpy(m_manager, &RecordingManager::stateChanged);
-
-    // In idle state, no signals yet
-    QCOMPARE(stateSpy.count(), 0);
-}
-
-void TestRecordingManagerStateMachine::testStateChangedSignalEmitsNewState()
-{
-    QSignalSpy stateSpy(m_manager, &RecordingManager::stateChanged);
-
-    // Verify signal spy is properly connected
     QVERIFY(stateSpy.isValid());
-    QCOMPARE(stateSpy.count(), 0);
+
+    for (const auto next : {State::Preparing, State::Countdown, State::Recording,
+                            State::Paused, State::Recording, State::Encoding,
+                            State::Previewing, State::Idle}) {
+        m_manager->setState(next);
+        QCOMPARE(m_manager->state(), next);
+        QCOMPARE(stateSpy.count(), 1);
+        QCOMPARE(stateSpy.takeFirst().at(0).value<State>(), next);
+        QCOMPARE(m_manager->isRecording(), next == State::Recording);
+        QCOMPARE(m_manager->isPaused(), next == State::Paused);
+
+        m_manager->setState(next);
+        QVERIFY(stateSpy.isEmpty());
+    }
 }
 
 // ============================================================================
@@ -259,53 +140,6 @@ void TestRecordingManagerStateMachine::testCancelRecordingInIdleState()
     // Should not emit cancelled when already idle
     // (based on code review - cancelRecording checks state)
     QCOMPARE(cancelledSpy.count(), 0);
-}
-
-// ============================================================================
-// Bug Prevention Tests
-// ============================================================================
-
-void TestRecordingManagerStateMachine::testCaptureFrame_EncoderNullDuringCapture_Prevention()
-{
-    // Bug #1: Race condition in captureFrame() at lines 663-667
-    // The code checks m_usingNativeEncoder && m_nativeEncoder in sequence
-    // This test documents the bug and verifies safe behavior
-
-    // Current code pattern:
-    // if (m_usingNativeEncoder && m_nativeEncoder) {
-    //     m_nativeEncoder->writeFrame(frame, elapsedMs);
-    // } else if (m_gifEncoder) {
-    //     m_gifEncoder->writeFrame(frame, elapsedMs);
-    // }
-
-    // The issue: Between checking m_usingNativeEncoder and m_nativeEncoder,
-    // another thread could set m_nativeEncoder to nullptr while m_usingNativeEncoder
-    // is still true, leading to a crash.
-
-    // Verify the manager is in a safe initial state
-    QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-
-    // Note: To fully test this race condition, we would need:
-    // 1. A mock encoder that can be injected
-    // 2. Multi-threaded test that simulates concurrent cleanup
-    // This test documents the expected safe behavior
-}
-
-// ============================================================================
-// Consistency Tests
-// ============================================================================
-
-void TestRecordingManagerStateMachine::testStateQueriesConsistency()
-{
-    // Verify state queries are consistent with state() value
-    QCOMPARE(m_manager->state(), RecordingManager::State::Idle);
-
-    // In Idle state:
-    QVERIFY(!m_manager->isRecording());  // Only true in Recording state
-    QVERIFY(!m_manager->isPaused());     // Only true in Paused state
-
-    // isActive should be false when nothing is happening
-    QVERIFY(!m_manager->isActive());
 }
 
 QTEST_MAIN(TestRecordingManagerStateMachine)

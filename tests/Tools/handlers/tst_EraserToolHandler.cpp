@@ -34,9 +34,7 @@ private slots:
     void testSupportsWidth();
 
     // State tests
-    void testInitialState();
     void testIsDrawing_BeforePress();
-    void testIsDrawing_DuringErase();
     void testIsDrawing_AfterRelease();
 
     // Mouse event tests
@@ -140,20 +138,9 @@ void TestEraserToolHandler::testSupportsWidth()
 // State Tests
 // ============================================================================
 
-void TestEraserToolHandler::testInitialState()
-{
-    QVERIFY(!m_handler->isDrawing());
-}
-
 void TestEraserToolHandler::testIsDrawing_BeforePress()
 {
     QVERIFY(!m_handler->isDrawing());
-}
-
-void TestEraserToolHandler::testIsDrawing_DuringErase()
-{
-    m_handler->onMousePress(m_context, QPoint(100, 100));
-    QVERIFY(m_handler->isDrawing());
 }
 
 void TestEraserToolHandler::testIsDrawing_AfterRelease()

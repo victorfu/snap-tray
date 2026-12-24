@@ -19,6 +19,15 @@
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 namespace {
+// In the 1600 x 400 preview fixture, the window spans x 25–50% and y 25–75%.
+const QRect kWindowRect(400, 100, 400, 200);
+
+QRectF expectedWindowRect(const QRectF& content)
+{
+    return QRectF(content.x() + content.width() / 4, content.y() + content.height() / 4,
+                  content.width() / 4, content.height() / 2);
+}
+
 
 constexpr int kEdgeLeft = 1;
 constexpr int kEdgeRight = 2;
@@ -1638,7 +1647,7 @@ void tst_RecordingCropOverlay::snapToRectClampsAndGrows()
 void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     QQuickItem* frame = previewItem("cropHoverFrame");
     QQuickItem* label = previewItem("cropHoverLabel");
     QVERIFY(frame && label);
@@ -1660,8 +1669,7 @@ void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
     const QRectF content = previewContentRect();
     const QPointF inside(content.x() + content.width() * 0.3,
                          content.y() + content.height() * 0.4);
-    const QRectF expected = m_backend->windowRectInViewAt(
-        inside, content, 0);
+    const QRectF expected = expectedWindowRect(content);
     QVERIFY(!expected.isEmpty());
 
     QVERIFY(updateHover(inside));
@@ -1683,12 +1691,11 @@ void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
 void tst_RecordingCropOverlay::previewClickSnapsToWindow()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     const QPoint inside = overlayPoint(content.x() + content.width() * 0.3, content.y() + content.height() * 0.4);
-    const QRectF expected = m_backend->windowRectInViewAt(
-        QPointF(content.x() + content.width() * 0.3, content.y() + content.height() * 0.4), content, 0);
+    const QRectF expected = expectedWindowRect(content);
 
     QTest::mouseMove(m_view.get(), inside);
     QTest::mouseClick(m_view.get(), Qt::LeftButton, Qt::NoModifier, inside);
@@ -1707,7 +1714,7 @@ void tst_RecordingCropOverlay::previewClickSnapsToWindow()
 void tst_RecordingCropOverlay::previewDragStillDrawsFreeRect()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     // Start inside the window, drag well outside it: a free rect, not the window.
@@ -1738,12 +1745,11 @@ void tst_RecordingCropOverlay::previewNoTimelineNoHoverNoHint()
 void tst_RecordingCropOverlay::previewDragAndReturnDoesNotSnap()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     const QPoint start = overlayPoint(content.x() + content.width() * 0.3, content.y() + content.height() * 0.4);
-    const QRectF window = m_backend->windowRectInViewAt(
-        QPointF(content.x() + content.width() * 0.3, content.y() + content.height() * 0.4), content, 0);
+    const QRectF window = expectedWindowRect(content);
     QTest::mouseMove(m_view.get(), start);
     QTest::mousePress(m_view.get(), Qt::LeftButton, Qt::NoModifier, start);
     QTest::mouseMove(m_view.get(), start + QPoint(30, 20));
@@ -1755,7 +1761,7 @@ void tst_RecordingCropOverlay::previewDragAndReturnDoesNotSnap()
 void tst_RecordingCropOverlay::previewClickInsideDraftKeepsDraft()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     // A draft well inside the stub window (x 25%-50%, y 25%-75% of the content).
@@ -1775,7 +1781,7 @@ void tst_RecordingCropOverlay::previewClickInsideDraftKeepsDraft()
 void tst_RecordingCropOverlay::previewNoHighlightOverExistingDraft()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     // A draft well inside the stub window (x 30%-45%, y 35%-65% of the content).
@@ -1809,7 +1815,7 @@ void tst_RecordingCropOverlay::previewNoHighlightOverExistingDraft()
 void tst_RecordingCropOverlay::previewEndEditingClearsHover()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
-    m_backend->setStubWindow(QRect(400, 100, 400, 200), QStringLiteral("Code"));
+    m_backend->setStubWindow(kWindowRect, QStringLiteral("Code"));
     click(previewItem("previewCropButton"));
     const QRectF content = previewContentRect();
     QTest::mouseMove(m_view.get(), overlayPoint(content.x() + content.width() * 0.3, content.y() + content.height() * 0.4));

@@ -70,7 +70,14 @@ public:
     bool start() override { return true; }
     void stop() override {}
     bool isRunning() const override { return true; }
-    QImage captureFrame() override { QImage image(16,16,QImage::Format_RGB32); image.fill(Qt::black); return image; }
+    int framesRequested = 0;
+    QImage captureFrame() override
+    {
+        ++framesRequested;
+        QImage image(16, 16, QImage::Format_RGB32);
+        image.fill(Qt::black);
+        return image;
+    }
     QString engineName() const override { return "test"; }
 };
 }
@@ -80,6 +87,7 @@ class TestRecordingStartup : public QObject
     Q_OBJECT
 private slots:
     void init();
+    void captureSkipsPollingWithoutEncodingWorker();
     void sessionClockFollowsRecordingLifecycle();
 #ifdef Q_OS_WIN
     void liveWindowsStartupUnderLoad();
@@ -366,6 +374,23 @@ void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone()
     manager.cancelRecording();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QTRY_COMPARE(encoderState->destroyed.load(), 1);
+}
+
+void TestRecordingStartup::captureSkipsPollingWithoutEncodingWorker()
+{
+    RecordingManager manager;
+    manager.m_targetScreen = QGuiApplication::primaryScreen();
+    QVERIFY(manager.m_targetScreen);
+    auto* capture = new FakeStartupCapture;
+    manager.m_captureEngine.reset(capture);
+    QVERIFY(!manager.m_encodingWorker);
+    manager.setState(RecordingManager::State::Recording);
+
+    manager.captureFrame();
+
+    QCOMPARE(manager.state(), RecordingManager::State::Recording);
+    QCOMPARE(capture->framesRequested, 0);
+    manager.setState(RecordingManager::State::Idle);
 }
 
 void TestRecordingStartup::bufferedAnimationCountsTowardTheDiskGuard()
