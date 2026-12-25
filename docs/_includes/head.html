@@ -19,6 +19,10 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{% comment %}
+  Runs before the stylesheet so the first paint never uses the no-JS layout.
+{% endcomment %}
+<script>document.documentElement.classList.remove('no-js');</script>
 {% assign tagline = site.data.i18n[lang].site.tagline %}
 {% assign title_suffix = site.data.i18n[lang].site.title_suffix %}
 {% capture document_title %}{% if page.seo_title %}{{ page.seo_title }}{% elsif page.title %}{{ page.title }} | {{ site.title }}{% if title_suffix %} {{ title_suffix }}{% endif %}{% elsif tagline %}{{ site.title }} — {{ tagline }}{% else %}{{ site.title }}{% endif %}{% endcapture %}
@@ -58,6 +62,27 @@
 <meta name="twitter:image" content="{{ '/assets/images/og-image.jpg' | absolute_url }}">
 
 <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
+
+{% comment %}
+  Prefetch the page behind a same-site link once the pointer rests on it.
+  Browsers without speculation rules ignore this block. Update feeds, downloads
+  and static assets are left out.
+{% endcomment %}
+<script type="speculationrules">
+{
+  "prefetch": [{
+    "where": {
+      "and": [
+        { "href_matches": "/*" },
+        { "not": { "href_matches": "/assets/*" } },
+        { "not": { "href_matches": "/updates/*" } },
+        { "not": { "selector_matches": "[download]" } }
+      ]
+    },
+    "eagerness": "moderate"
+  }]
+}
+</script>
 
 {% if page.route_key == 'home' or page.layout == 'landing' %}
 <script type="application/ld+json">

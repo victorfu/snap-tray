@@ -84,15 +84,31 @@ function initNav() {
   });
 }
 
+// Fallback for the scroll reveal. Where CSS scroll-driven animations exist the
+// stylesheet does all of it, and visitors who ask for reduced motion get no
+// reveal, so in both cases this leaves the page alone.
 function initReveal() {
   const items = document.querySelectorAll('[data-reveal]');
-  if (!items.length || !('IntersectionObserver' in window)) {
-    items.forEach((item) => item.classList.add('is-visible'));
+  const nativeReveal = typeof CSS !== 'undefined' && typeof CSS.supports === 'function'
+    && CSS.supports('(animation-timeline: view()) and (animation-range: entry)');
+  const motionOk = typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: no-preference)').matches;
+
+  if (!items.length || nativeReveal || !motionOk || !('IntersectionObserver' in window)) {
     return;
   }
 
   let observer;
   try {
+    // Whatever is already on screen stays visible, so the first paint is final.
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    items.forEach((item) => {
+      const rect = item.getBoundingClientRect();
+      if (rect.top < viewportHeight && rect.bottom > 0) {
+        item.classList.add('is-visible');
+      }
+    });
+
     observer = new IntersectionObserver((entries, obs) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting) {
@@ -106,12 +122,15 @@ function initReveal() {
       rootMargin: '0px 0px -40px 0px'
     });
 
-    items.forEach((item) => observer.observe(item));
+    items.forEach((item) => {
+      if (!item.classList.contains('is-visible')) {
+        observer.observe(item);
+      }
+    });
     document.documentElement.classList.add('reveal-ready');
   } catch (error) {
     if (observer) observer.disconnect();
     document.documentElement.classList.remove('reveal-ready');
-    items.forEach((item) => item.classList.add('is-visible'));
   }
 }
 
@@ -310,7 +329,6 @@ function initLanguageSwitcher() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  document.documentElement.classList.remove('no-js');
   initNav();
   initReveal();
   initYear();
