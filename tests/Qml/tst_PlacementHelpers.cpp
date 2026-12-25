@@ -218,12 +218,19 @@ void tst_PlacementHelpers::testQmlToast_keptOutOfCapture()
     QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
     QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
 
+    // Stands for a queued capture hotkey or CLI request. Dispatching it here
+    // would start a second capture inside the one that is still starting.
+    bool queuedRequestRan = false;
+    QMetaObject::invokeMethod(this, [&queuedRequestRan]() { queuedRequestRan = true; },
+                              Qt::QueuedConnection);
+
     QElapsedTimer timer;
     timer.start();
     SnapTray::QmlToast::keepScreenToastOutOfCapture(platformExcludesToast);
     const qint64 elapsedMs = timer.elapsed();
 
     // Checked without running the event loop: the caller copies the screen next.
+    QVERIFY(!queuedRequestRan);
     QCOMPARE(view->isVisible(), platformExcludesToast);
     if (platformExcludesToast) {
         QVERIFY2(elapsedMs < SnapTray::QmlToast::kCaptureSettleDelayMs, qPrintable(QString::number(elapsedMs)));

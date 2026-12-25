@@ -116,10 +116,10 @@ void QmlToast::keepScreenToastOutOfCapture(bool platformExcludesToast)
     if (platformExcludesToast || !screenToast().closeNow()) {
         return;
     }
-    // Send the hide to the window system, then leave the compositor time to
-    // present a frame without the toast. No event loop runs meanwhile, so
-    // nothing else can appear or change before the caller copies the screen.
-    QGuiApplication::sync();
+    // Leave the compositor time to present a frame without the toast. Hiding
+    // already sent the request to the window system. No application events
+    // are dispatched here (so no QGuiApplication::sync()): a queued capture
+    // hotkey would otherwise start a second capture inside this one.
     QThread::msleep(kCaptureSettleDelayMs);
 }
 
