@@ -187,6 +187,47 @@ pair had an exact 158 px displacement and failed the position check.
 Investigate provider rounding, changing spellcheck rendering and caret
 timing before considering support. No position tolerance changed.
 
+### Notepad follow-up
+
+2026-12-25, `273cb21b`, no product code change. Notepad 11.2609.11.0
+with the same 70-line file, native window (495,1480,1350,990) on a
+125% display beside a 150% primary. A standalone UIA script, not
+SnapTray, set ScrollPattern percentages with the app's step formula,
+waited 700 ms and captured the window. Image position is the exact
+vertical match of the app's 1294 × 845 crop against the top capture.
+Treat this as one session, not a reliability estimate.
+
+- **W13.** The stored desktop captures show the content 1 px lower
+  after the refusal, 378 → 377 px. The app stopped before sending any
+  input. The shift did not recur here across a wait and a focus change.
+
+- **Position.** The Document rectangle measured 1334 × 849 px and the
+  view size 69.1446%. That derives 378.86 px of travel. The image moved
+  378 px. Across 11 distinct percentages the image position minus the
+  UIA-derived position ranged from −1.00 to +0.14 px. Each percentage
+  gave the same pixel position from either direction.
+- **Steps.** Down measured 159, 160 and 59 px against W12's 160, 160
+  and 58. Up from 100% measured 159, 160 and 59 px. The first 160 px
+  step from either endpoint missed UIA by 1.00 px and fails the
+  half-pixel gate. W14's 158 px equals 377 → 219, the same landing
+  position. The refusal follows position and session, not direction.
+- **Keyboard end.** Ctrl+End rested at 394 px, 16 px beyond the 378 px
+  reached by SetPercent 100, while UIA still reported 100%. The next
+  upward step moved 175 px against 160 px by UIA. An upward capture
+  started after Ctrl+End must stop under the current gate.
+- **Spelling underline.** Consecutive pairs matched at every pixel in
+  both directions. The top view after one round trip differed from the
+  first top capture at 272 pixels in x=83–151 on 15 lines, 263 of them
+  reddish. Notepad repaints the underline of the flagged fixture word
+  at a different intensity. All 399 W12 pixels sit in the same columns
+  on two rows of each underline. The W12 end reference was captured
+  after the run. This points to reference timing, not a seam.
+
+W12 stays unverified until a rerun compares exactly. Use a fixture
+without flagged words and capture the end reference before focus moves.
+Repeat at 100% and 150%. Decide whether Notepad stays unsupported at
+fractional scales. No tolerance changed.
+
 ### Chromium at 100 and 150
 
 2026-12-14, working tree on `fe87802f`, Debug application harness,
@@ -1300,6 +1341,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` |
 |---|---|
+| [Notepad follow-up](#notepad-follow-up) | `note-uia-20261225/` with `probe.ps1`, window captures, `positions.log` and the comparison scripts |
 | [Maximized edges and refusals](#windows-maximized-browser-edges) | `maxcheck-*`, `maxinfo-*`, `maxproof-*`, `maxproof2-*`, `maxwarn-*`, `reject-*`, `reject2-*`, `outer-*.log`, `warn.log`, `last-tests.log`, `finaltray.log`, `finalkey.log` |
 | [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
 | [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
