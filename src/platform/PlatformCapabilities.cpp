@@ -87,8 +87,10 @@ PlatformCapabilities capabilitiesForPlatform(PlatformKind platform,
         caps.supportsWindowDetection = true;
         caps.supportsClickThrough = true;
         caps.supportsLiveCapture = true;
+        caps.supportsCaptureExclusion = true;
         if (platform == PlatformKind::Windows && windowsCaptureAffinity(true, version) == 0) {
             caps.supportsLiveCapture = false;
+            caps.supportsCaptureExclusion = false;
             caps.liveCaptureUnavailableReason = QCoreApplication::translate(
                 "PlatformCapabilities", "Live Update requires Windows 10 version 2004 or later.");
         }

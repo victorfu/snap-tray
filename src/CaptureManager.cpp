@@ -237,6 +237,7 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
 
     QWidget* popup = QApplication::activePopupWidget();
     QWidget* modal = QApplication::activeModalWidget();
+    SnapTray::QmlToast::keepScreenToastOutOfCapture();
     const QPixmap preCapture = snaptray::capture::captureScreenSnapshot(targetScreen);
     closeTransientWindows(popup, modal);
 
@@ -320,6 +321,8 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
 
     QPixmap preCapture;
     const QPointer<QScreen> capturedScreen(targetScreen);
+    // A toast from the previous action may still be on screen.
+    SnapTray::QmlToast::keepScreenToastOutOfCapture();
     {
         snaptray::region::CapturePerfScope snapshotPerfScope(
             "CaptureManager.captureScreenSnapshot");
@@ -458,6 +461,7 @@ void CaptureManager::finishDelayedCaptureCountdown()
             emit captureCancelled();
             return;
         }
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
         const auto snapshot = captureSnapshot(screen);
         if (snapshot.isNull() || !screen) {
             emit captureCancelled();
@@ -576,6 +580,7 @@ bool CaptureManager::startScriptedRegionCapture(const ScriptedCaptureOptions& op
         emit captureStarted();
         QWidget* popup = QApplication::activePopupWidget();
         QWidget* modal = QApplication::activeModalWidget();
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
         const QPixmap preCapture = captureSnapshot(screen);
         closeTransientWindows(popup, modal);
         startPresetRegionCapture(screen,

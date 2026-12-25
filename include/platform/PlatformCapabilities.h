@@ -35,6 +35,10 @@ struct PlatformCapabilities {
     // Live pin capture is safe only when the platform can exclude the pin
     // window itself from the captured desktop.
     bool supportsLiveCapture = false;
+    // The platform can keep one of SnapTray's own windows out of a screen
+    // copy while the window stays visible. Without it the window has to be
+    // hidden before the copy.
+    bool supportsCaptureExclusion = false;
     bool supportsInAppUpdates = false;
     // Long screenshots of system-reported scroll areas (#265). Stays off on
     // every platform until real-application measurements validate the

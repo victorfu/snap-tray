@@ -1499,6 +1499,7 @@ void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapt
         applyCaptureContext({preCapture, m_devicePixelRatio, m_currentScreen});
     }
     else {
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
         applyCaptureContext({m_currentScreen->grabWindow(0), m_devicePixelRatio, m_currentScreen});
     }
 
@@ -1575,6 +1576,7 @@ void RegionSelector::initializeWithRegion(QScreen* screen,
         applyCaptureContext({preCapture, m_devicePixelRatio, m_currentScreen});
     }
     else {
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
         applyCaptureContext({m_currentScreen->grabWindow(0), m_devicePixelRatio, m_currentScreen});
     }
 
@@ -2119,6 +2121,7 @@ void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelec
     }
 
     // Grab the target screen before moving this top-level overlay window.
+    SnapTray::QmlToast::keepScreenToastOutOfCapture();
     QPixmap newBackground = targetScreen->grabWindow(0);
     if (newBackground.isNull()) {
         qWarning() << "RegionSelector: Failed to capture target screen";

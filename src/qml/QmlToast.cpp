@@ -1,5 +1,7 @@
 #include "qml/QmlToast.h"
 #include "qml/QmlOverlayManager.h"
+#include "platform/PlatformCapabilities.h"
+#include "platform/WindowLevel.h"
 
 #include <QApplication>
 #include <QAccessible>
@@ -9,6 +11,7 @@
 #include <QQuickItem>
 #include <QQuickView>
 #include <QScreen>
+#include <QThread>
 #include <QTimer>
 #include <QWindow>
 #include <QWidget>
@@ -92,6 +95,32 @@ void QmlToast::hideNativeWindow()
     if (m_view) {
         m_view->hide();
     }
+}
+
+bool QmlToast::closeNow()
+{
+    if (!m_view || !m_view->isVisible()) {
+        return false;
+    }
+    m_view->hide();
+    return true;
+}
+
+void QmlToast::keepScreenToastOutOfCapture()
+{
+    keepScreenToastOutOfCapture(currentPlatformCapabilities().supportsCaptureExclusion);
+}
+
+void QmlToast::keepScreenToastOutOfCapture(bool platformExcludesToast)
+{
+    if (platformExcludesToast || !screenToast().closeNow()) {
+        return;
+    }
+    // Leave the compositor time to present a frame without the toast. Hiding
+    // already sent the request to the window system. No application events
+    // are dispatched here (so no QGuiApplication::sync()): a queued capture
+    // hotkey would otherwise start a second capture inside this one.
+    QThread::msleep(kCaptureSettleDelayMs);
 }
 
 void QmlToast::destroyView()
@@ -254,6 +283,10 @@ void QmlToast::positionAndShow(Announcement announcement)
 
         m_view->resize(toastW, toastH);
         m_view->show();
+        if (m_isScreenLevel) {
+            // Needs the native window, which a hidden view may not have yet.
+            setWindowExcludedFromCapture(m_view, true);
+        }
         QmlOverlayManager::enableNativeShadow(m_view);
         m_view->raise();
 
