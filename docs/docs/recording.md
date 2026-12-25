@@ -99,7 +99,7 @@ While cropping, the row under the timeline offers:
 
 With a trim range, the start and end times under the timeline can be typed as `m:ss.mmm` (for example `0:07.250`).
 
-Every applied crop and trim change can be undone (**Ctrl+Z**) and redone (**Ctrl+Shift+Z** or **Ctrl+Y**). Use ⟲ to go back to the unedited recording (also undoable), and ◧ or **\\** to compare with the original frame. The line under the timeline shows the original and output pixel sizes, the kept duration, and whether the chosen format has audio.
+Every applied crop and trim change can be undone (**Ctrl/Cmd+Z**) and redone (**Ctrl/Cmd+Shift+Z** or **Ctrl/Cmd+Y**). Use ⟲ to go back to the unedited recording (also undoable), and ◧ or **\\** to compare with the original frame. The line under the timeline shows the original and output pixel sizes, the kept duration, and whether the chosen format has audio.
 
 ## Cut parts out and change their speed
 

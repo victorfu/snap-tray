@@ -25,6 +25,7 @@ private slots:
     void saveAppliesATypedTrimTime_data();
     void saveAppliesATypedTrimTime();
     void undoRefreshesAConfirmedTrimTime();
+    void shortcutHintsNameThePlatformModifier_data();
     void shortcutHintsNameThePlatformModifier();
 
 private:
@@ -265,13 +266,21 @@ void tst_RecordingPreviewDiscard::undoRefreshesAConfirmedTrimTime()
     backend.requestDiscard();
 }
 
-// The handlers test ControlModifier, which is the Command key on macOS.
+void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier_data()
+{
+    QTest::addColumn<QString>("button");
+    QTest::addColumn<QString>("key");
+    QTest::newRow("undo") << QStringLiteral("previewUndoButton") << QStringLiteral("Z");
+    QTest::newRow("redo") << QStringLiteral("previewRedoButton") << QStringLiteral("Shift+Z");
+    QTest::newRow("export") << QStringLiteral("previewExportOptions") << QStringLiteral("S");
+}
+
+// The tooltips must name the key that works: the preview's key handlers test
+// ControlModifier, which is the Command key on macOS.
 void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier()
 {
-    RecordingPreviewBackend backend(QStringLiteral("temporary.mp4"));
-    backend.show();
-    QQuickView* view = nullptr;
-    QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
+    QFETCH(QString, button);
+    QFETCH(QString, key);
 #ifdef Q_OS_MACOS
     const QString modifier = QStringLiteral("Cmd+");
     const QString other = QStringLiteral("Ctrl+");
@@ -279,18 +288,17 @@ void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier()
     const QString modifier = QStringLiteral("Ctrl+");
     const QString other = QStringLiteral("Cmd+");
 #endif
-    const QList<QPair<QString, QString>> hints = {
-        {QStringLiteral("previewUndoButton"), QStringLiteral("Z")},
-        {QStringLiteral("previewRedoButton"), QStringLiteral("Shift+Z")},
-        {QStringLiteral("previewExportOptions"), QStringLiteral("S")},
-    };
-    for (const auto& [name, key] : hints) {
-        auto* button = view->rootObject()->findChild<QQuickItem*>(name);
-        QVERIFY2(button, qPrintable(name));
-        const QString hint = button->property("tooltipText").toString();
-        QVERIFY2(hint.contains(modifier + key), qPrintable(hint));
-        QVERIFY2(!hint.contains(other), qPrintable(hint));
-    }
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    RecordingPreviewBackend backend(dir.filePath(QStringLiteral("missing.mp4")));
+    backend.show();
+    QQuickView* view = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
+    auto* item = view->rootObject()->findChild<QQuickItem*>(button);
+    QVERIFY(item);
+    const QString hint = item->property("tooltipText").toString();
+    QVERIFY2(hint.contains(modifier + key), qPrintable(hint));
+    QVERIFY2(!hint.contains(other), qPrintable(hint));
     backend.requestDiscard();
 }
 

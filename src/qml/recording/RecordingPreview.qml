@@ -131,6 +131,7 @@ Item {
     }
     function iconUrl(name) { return "qrc:/icons/icons/" + name + ".svg" }
     // The key handlers test ControlModifier, which is the Command key on macOS.
+    // Runs on the translated text, so translations must keep the literal "Ctrl+".
     function shortcutHint(text) {
         return Qt.platform.os === "osx" ? text.replace(/Ctrl\+/g, "Cmd+") : text
     }
