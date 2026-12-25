@@ -3035,6 +3035,31 @@ Rozmiar: %2</translation>
         <source>Dark</source>
         <translation>Ciemny</translation>
     </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Przechwytywanie</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Płótno</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Schowek</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Przypnij</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Nagrywanie</translation>
+    </message>
 </context>
 <context>
     <name>QRCodeManager</name>

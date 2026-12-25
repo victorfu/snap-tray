@@ -3034,6 +3034,31 @@ Size: %2</source>
         <source>No barcode found in image</source>
         <translation>Δεν βρέθηκε γραμμωτός κώδικας στην εικόνα</translation>
     </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Λήψη</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Καμβάς</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Καρφίτσωμα</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Εγγραφή</translation>
+    </message>
 </context>
 <context>
     <name>QRCodeManager</name>

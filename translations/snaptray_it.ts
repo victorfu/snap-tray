@@ -3034,6 +3034,31 @@ Dimensione: %2</translation>
         <source>Dark</source>
         <translation>Scuro</translation>
     </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Cattura</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Tela</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Appunti</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Fissa</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Registrazione</translation>
+    </message>
 </context>
 <context>
     <name>QRCodeManager</name>

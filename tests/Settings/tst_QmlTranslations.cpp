@@ -39,6 +39,7 @@ private slots:
     void testRecordingAudioWarningsTranslatedForAllLocales();
     void testRecoveryDiscardTranslatedForAllLocales();
     void testDeviceSyncTranslatedForAllLocales();
+    void testHotkeyCategoryNamesTranslatedForAllLocales();
 
 private:
     QTranslator m_translator;
@@ -793,6 +794,32 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
             const auto minutes = translator.translate("SnapTray::DeviceSyncController",
                                                       "Receiving, %n minute(s) left", nullptr, n);
             QVERIFY2(!minutes.isEmpty(), qPrintable(file));
+        }
+    }
+}
+
+// The Hotkeys page headers come from getCategoryDisplayName(), which
+// translates in the QObject context.
+void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
+{
+    const QList<QByteArray> sources = {
+        QByteArray("Capture"), QByteArray("Canvas"), QByteArray("Clipboard"),
+        QByteArray("Pin"), QByteArray("Recording"),
+    };
+
+    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const QStringList qmFiles = translationsDir.entryList(
+        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QCOMPARE(qmFiles.size(), 24);
+
+    for (const QString& qmFile : qmFiles) {
+        QTranslator translator;
+        QVERIFY2(translator.load(translationsDir.filePath(qmFile)), qPrintable(qmFile));
+        for (const QByteArray& source : sources) {
+            // Some languages spell a name as English does, so only a missing entry fails.
+            QVERIFY2(!translator.translate("QObject", source.constData()).isEmpty(),
+                     qPrintable(QStringLiteral("%1 is missing the hotkey category: %2")
+                                    .arg(qmFile, QString::fromUtf8(source))));
         }
     }
 }
