@@ -1739,6 +1739,9 @@ set_tests_properties(Hotkey_HotkeyHoldFilter PROPERTIES TIMEOUT 30 LABELS "unit"
 
 add_executable(Hotkey_HotkeyManager Hotkey/tst_HotkeyManager.cpp)
 target_link_libraries(Hotkey_HotkeyManager PRIVATE snaptray_ui Qt6::Test)
+if(UNIX AND NOT APPLE)
+    target_link_libraries(Hotkey_HotkeyManager PRIVATE X11::X11)
+endif()
 add_test(NAME Hotkey_HotkeyManager COMMAND Hotkey_HotkeyManager)
 set_tests_properties(Hotkey_HotkeyManager PROPERTIES TIMEOUT 60 LABELS "unit")
 

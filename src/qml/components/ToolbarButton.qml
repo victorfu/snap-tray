@@ -24,9 +24,10 @@ Item {
     property string iconSource: ""
     property string textLabel: ""
     property bool isAction: false
-    property bool primaryOutput: false
     property bool underlineSelection: false
-    readonly property bool filled: primaryOutput || (isActive && !underlineSelection)
+    readonly property bool filled: isActive && !underlineSelection
+    // Set by hosts whose window cannot take focus and that route keys themselves.
+    property bool keyboardFocused: false
     activeFocusOnTab: enabled
     Keys.onPressed: event => {
         if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
@@ -36,7 +37,7 @@ Item {
         }
     }
     FocusFrame {
-        showFocus: root.activeFocus
+        showFocus: root.activeFocus || root.keyboardFocused
         extraRadius: root.buttonRadius
     }
     property bool isCancel: false

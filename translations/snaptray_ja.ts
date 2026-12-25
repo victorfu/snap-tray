@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>起動、言語、テーマ、SnapTray に必要な権限。</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>注釈</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>注釈の整列アシスト</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>ドラッグ中にオブジェクトを整列し、等間隔に配置します。Alt/Option を押している間は一時停止します。ウィンドウマネージャーが Alt を使用する場合はオフにしてください。</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6919,6 +6934,19 @@ GIF録画では音声はサポートされていません。</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>エディターを開くと、記録されたクリックを拡大します。1 回の操作で元に戻せます。</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>角丸</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>縦横比を固定</translation>
     </message>
 </context>
 <context>

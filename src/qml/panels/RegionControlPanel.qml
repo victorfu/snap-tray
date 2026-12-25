@@ -53,7 +53,14 @@ Item {
         // Radius toggle button
         Item {
             id: radiusToggle
+            objectName: "regionRadiusToggle"
             width: 36; height: root.mainHeight
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Rounded corners")
+            Accessible.checkable: true
+            Accessible.checked: root.viewModel.radiusEnabled
+            Accessible.onToggleAction: root.viewModel.toggleRadius()
+            Accessible.onPressAction: root.viewModel.toggleRadius()
 
             Rectangle {
                 anchors.fill: parent
@@ -85,6 +92,14 @@ Item {
             id: ratioButton
             width: root.viewModel.ratioLocked ? 95 : 36
             height: root.mainHeight
+            objectName: "regionRatioButton"
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Lock aspect ratio")
+            Accessible.description: root.viewModel.ratioLocked ? root.viewModel.ratioText : ""
+            Accessible.checkable: true
+            Accessible.checked: root.viewModel.ratioLocked
+            Accessible.onToggleAction: root.viewModel.toggleLock()
+            Accessible.onPressAction: root.viewModel.toggleLock()
             Behavior on width { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
 
             Rectangle {
@@ -176,6 +191,13 @@ Item {
                 // Slider track
                 Item {
                     id: sliderTrack
+                    objectName: "regionRadiusSlider"
+                    readonly property real minimumValue: 0
+                    readonly property real maximumValue: root.viewModel.maxRadius
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Rounded corners") + ", " + root.viewModel.currentRadius
+                    Accessible.onIncreaseAction: root.viewModel.incrementRadius()
+                    Accessible.onDecreaseAction: root.viewModel.decrementRadius()
                     width: parent.width - 22 - 22 - 28 - 3 * 4
                     height: parent.height
 

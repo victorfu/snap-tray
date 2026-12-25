@@ -175,6 +175,11 @@ void QmlFloatingSubToolbar::applyPlatformWindowFlags()
 
 // ── Show / Hide / Close ──
 
+bool QmlFloatingSubToolbar::hasPaletteFocus() const
+{
+    return isVisible() && m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0;
+}
+
 void QmlFloatingSubToolbar::clearPaletteFocus()
 {
     if (m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0)

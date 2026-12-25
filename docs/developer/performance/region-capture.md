@@ -82,7 +82,7 @@ screen size and keep the first sample separate.
 $env:PATH = "$env:QT_PATH\bin;$env:PATH"
 $env:QT_QPA_FONTDIR = "$env:WINDIR/Fonts"
 $env:SNAPTRAY_PROFILE_MAGNIFIER = '1'
-release/tests/RegionSelector_MagnifierPanel.exe -platform offscreen profileMovingSample -o release/magnifier.txt,txt | Out-Null
+release/bin/RegionSelector_MagnifierPanel.exe -platform offscreen profileMovingSample -o release/magnifier.txt,txt | Out-Null
 Get-Content release/magnifier.txt
 $env:SNAPTRAY_CAPTURE_PERF = '1'
 $env:SNAPTRAY_PROFILE_REGION_STARTUP = '1'
@@ -92,7 +92,7 @@ foreach ($width in 1920,3840) {
     $screen = @{name='synthetic'; x=0; y=0; width=$width; height=($width*9/16); logicalDpi=96; logicalBaseDpi=96; dpr=1}
     @{screens=@($screen)} | ConvertTo-Json | Set-Content $file -Encoding ascii
     $log = "release/start-$width.txt"
-    release/tests/App_DelayedCapture.exe -platform "offscreen:configfile=$file" @cases -maxwarnings 10000 -o "$log,txt" | Out-Null
+    release/bin/App_DelayedCapture.exe -platform "offscreen:configfile=$file" @cases -maxwarnings 10000 -o "$log,txt" | Out-Null
     if ($LASTEXITCODE) { throw "Check $log" }
     # The fixture times the entire call separately without a capture ID.
     $calls = Get-Content $log | Select-String 'CapturePerf Synthetic\.startReturned ' | ForEach-Object { $_.Line }
@@ -157,7 +157,7 @@ checks the selected screen, scale and removal of the old highlight.
 
 ```powershell
 $env:SNAPTRAY_PROFILE_REGION_DRAG = '1'
-release/tests/RegionSelector_StyleSync.exe -platform offscreen:configfile=release/screen-3840.json profileRegionDrag -maxwarnings 10000 -o release/drag.txt,txt | Out-Null
+release/bin/RegionSelector_StyleSync.exe -platform offscreen:configfile=release/screen-3840.json profileRegionDrag -maxwarnings 10000 -o release/drag.txt,txt | Out-Null
 Get-Content release/drag.txt | Select-String 'Drag moves without'
 Get-Content release/drag.txt | node scripts/capture-perf.mjs
 Remove-Item Env:SNAPTRAY_PROFILE_REGION_DRAG
@@ -282,7 +282,7 @@ $env:QT_QPA_FONTDIR = "$env:WINDIR/Fonts"
 foreach ($size in 'small', '4K') {
     $env:SNAPTRAY_PROFILE_QUICK_OCR = $size
     $report = "release/quick-$size.txt"
-    release/tests/RegionSelector_QuickOCR.exe -platform offscreen profileQuickOCR -o "$report,txt" | Out-Null
+    release/bin/RegionSelector_QuickOCR.exe -platform offscreen profileQuickOCR -o "$report,txt" | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "Check $report" }
     Get-Content $report | node scripts/capture-perf.mjs
 }
@@ -366,7 +366,7 @@ on PATH. In PowerShell, run the opt-in format test in one process.
 ```powershell
 $env:SNAPTRAY_PROFILE_FORMATS = '1'
 $cases = @('profileFormats') * 30
-release/tests/Qml_OCRResultViewModel.exe @cases -o release/format-timings.txt,txt | Out-Null
+release/bin/Qml_OCRResultViewModel.exe @cases -o release/format-timings.txt,txt | Out-Null
 Remove-Item Env:SNAPTRAY_PROFILE_FORMATS
 ```
 

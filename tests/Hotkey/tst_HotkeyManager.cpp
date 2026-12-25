@@ -20,12 +20,24 @@
 #include "settings/Settings.h"
 #include "PlatformFeatures.h"
 
+#ifdef Q_OS_LINUX
+#include <QAbstractEventDispatcher>
+#include <QGuiApplication>
+#include <X11/Xlib.h>
+#include <X11/keysym.h>
+#include <xcb/xcb.h>
+#undef None // Xlib macro, also an enumerator below.
+#endif
+
 class tst_HotkeyManager : public QObject
 {
     Q_OBJECT
 
 private slots:
     void testSessionShortcutLifetime();
+#ifdef Q_OS_LINUX
+    void testX11HotkeyAfterAnotherKeyInSameMillisecond();
+#endif
     void init();
     void cleanup();
     void cleanupTestCase();
@@ -118,6 +130,47 @@ void tst_HotkeyManager::testSessionShortcutLifetime()
     // Re-registration proves destruction released the native shortcut.
     QVERIFY(SnapTray::HotkeyManager::registerSessionShortcut(sequence, &owner, [] {}));
 }
+
+#ifdef Q_OS_LINUX
+// #531: only a release of the same key marks the next press as auto-repeat.
+void tst_HotkeyManager::testX11HotkeyAfterAnotherKeyInSameMillisecond()
+{
+    auto* x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    if (!x11 || !x11->display()) QSKIP("Needs an X11 display");
+
+    QObject owner;
+    int activations = 0;
+    if (!SnapTray::HotkeyManager::registerSessionShortcut(
+            QStringLiteral("Ctrl+Shift+F9"), &owner, [&activations] { ++activations; })) {
+        QSKIP("Another client owns the test shortcut");
+    }
+
+    const xcb_keycode_t hotkey = XKeysymToKeycode(x11->display(), XK_F9);
+    const xcb_keycode_t escape = XKeysymToKeycode(x11->display(), XK_Escape);
+    const auto send = [](uint8_t type, xcb_keycode_t key, uint16_t state, xcb_timestamp_t time) {
+        xcb_key_press_event_t event{};
+        event.response_type = type;
+        event.detail = key;
+        event.state = state;
+        event.time = time;
+        qintptr result = 0;
+        QAbstractEventDispatcher::instance()->filterNativeEvent(
+            QByteArrayLiteral("xcb_generic_event_t"), &event, &result);
+    };
+    constexpr uint16_t kModifiers = XCB_MOD_MASK_CONTROL | XCB_MOD_MASK_SHIFT;
+    constexpr xcb_timestamp_t kTime = 1000;
+
+    send(XCB_KEY_RELEASE, escape, 0, kTime);
+    send(XCB_KEY_PRESS, hotkey, kModifiers, kTime);
+    QTRY_COMPARE(activations, 1);
+
+    // Auto-repeat of the hotkey itself is still one press.
+    send(XCB_KEY_RELEASE, hotkey, kModifiers, kTime + 1);
+    send(XCB_KEY_PRESS, hotkey, kModifiers, kTime + 1);
+    QCoreApplication::processEvents();
+    QCOMPARE(activations, 1);
+}
+#endif
 
 void tst_HotkeyManager::init()
 {

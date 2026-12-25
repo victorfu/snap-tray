@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Покретање, језик, тема и дозволе које су потребне SnapTray-у.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Белешке</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Помоћ при поравнавању белешки</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Поравнава објекте и распоређује их на једнаким размацима током превлачења. Држите Alt/Option за паузу или искључите ову опцију ако управљач прозорима користи Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6927,6 +6942,19 @@ Audio is not supported for GIF recordings.</source>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Увећај снимљене кликове при отварању уређивача. Ово можете поништити једним кораком.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Заобљени углови</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Закључај однос страница</translation>
     </message>
 </context>
 <context>

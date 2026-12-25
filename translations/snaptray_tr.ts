@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Başlangıç, dil, tema ve SnapTray'in ihtiyaç duyduğu izinler.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Açıklamalar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Açıklama hizalama yardımı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Sürüklerken nesneleri hizalar ve eşit aralıklarla yerleştirir. Duraklatmak için Alt/Option tuşunu basılı tutun veya pencere yöneticiniz Alt tuşunu kullanıyorsa bunu kapatın.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6919,6 +6934,19 @@ GIF kayıtlarında ses desteklenmez.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Düzenleyici açıldığında kaydedilen tıklamaları yakınlaştır. Tek adımda geri alabilirsiniz.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Yuvarlak köşeler</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>En boy oranını kilitle</translation>
     </message>
 </context>
 <context>

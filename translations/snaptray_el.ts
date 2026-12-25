@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Εκκίνηση, γλώσσα, θέμα και τα δικαιώματα που χρειάζεται το SnapTray.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Σχολιασμοί</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Βοήθεια στοίχισης σχολιασμών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Στοιχίζει τα αντικείμενα και τα τοποθετεί σε ίσες αποστάσεις κατά τη μεταφορά. Κρατήστε πατημένο το Alt/Option για παύση ή απενεργοποιήστε το αν ο διαχειριστής παραθύρων χρησιμοποιεί το Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6923,6 +6938,19 @@ Audio is not supported for GIF recordings.</source>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Μεγέθυνση στα καταγεγραμμένα κλικ όταν ανοίγει ο επεξεργαστής. Μπορείτε να το αναιρέσετε σε ένα βήμα.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Στρογγυλεμένες γωνίες</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Κλείδωμα αναλογίας διαστάσεων</translation>
     </message>
 </context>
 <context>

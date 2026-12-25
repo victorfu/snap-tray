@@ -189,6 +189,7 @@ protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
 
 private:
+    bool handleToolbarNavigationKey(QKeyEvent* event);
     bool cancelSelectionResizeGesture();
     // AnnotationHostAdapter implementation
     QWidget* annotationHostWidget() const override;

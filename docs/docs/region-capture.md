@@ -141,6 +141,8 @@ After the selection is complete, the toolbar supports:
 - `OCR` and `Select Text in Image` (macOS/Windows only; hidden on Linux beta), and `QR Code Scan`
 - `Pin`, `Save`, and `Copy`
 
+To use the toolbar from the keyboard, press `Tab`. If the tool options show colors, `Tab` goes through those first. Move between buttons with `Tab`, `Shift+Tab` or the left and right arrow keys, press `Enter` or `Space` to activate one, and press `Esc` to return to the selection. Until then, the left and right arrow keys do not move the selection.
+
 When OCR is set to show the editor, the result window also offers **Retry as Vertical Text** for one column of upright Chinese or Japanese characters read top to bottom. The window opens even when OCR finds no text, because that often happens with vertical text. SnapTray lays the characters out in one row and recognizes them again. **Show Original** brings back the first result, with any edits you made to it. A selection that is not a single vertical column, such as horizontal text, a list, code or several columns, is not retried, and the first result stays. The retry gives text only, so **Copy as TSV** is off while its result is shown. The same window opens from a pin's OCR.
 
 ### Choose a copy format

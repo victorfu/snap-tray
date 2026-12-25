@@ -44,6 +44,7 @@ public:
 
     // The nonactivating window relies on the owning widget for key events.
     bool handlePaletteKey(QKeyEvent* event);
+    bool hasPaletteFocus() const;
     void clearPaletteFocus();
     void show();
     void hide();

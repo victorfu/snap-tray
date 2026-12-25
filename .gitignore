@@ -17,6 +17,7 @@ Makefile
 !scripts/deploy-windows-qt.cmake
 !scripts/run-modules.cmake
 !scripts/affected-tests.cmake
+!cmake/PatchQHotkeyX11.cmake
 
 # Qt generated files
 *_autogen/

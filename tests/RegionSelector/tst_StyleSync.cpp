@@ -107,6 +107,19 @@ bool isSelectionBodyCursor(const QCursor& cursor)
 {
     return cursor.shape() == Qt::ArrowCursor;
 }
+
+// Repeater delegates are only reachable through the visual tree.
+QQuickItem* findToolbarButton(QQuickItem* node, ToolId tool)
+{
+    // The delegate's Loader has a buttonId too; only the button has a tooltip.
+    if (node->property("tooltipText").isValid()
+        && node->property("buttonId").toInt() == static_cast<int>(tool)) {
+        return node;
+    }
+    for (auto* child : node->childItems())
+        if (auto* found = findToolbarButton(child, tool)) return found;
+    return nullptr;
+}
 }  // namespace
 
 class TestRegionSelectorStyleSync : public QObject
@@ -132,6 +145,7 @@ private slots:
                               selector.m_textEditor, Qt::Key_Space);
     }
 
+    void toolbarIsReachableByKeyboard();
     void initTestCase();
     void testUsesAuthorityModeByDefault();
     void testStrokeAndMosaicWidthsRestoreIndependently();
@@ -1396,6 +1410,83 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCurs
     QCursor::setPos(originalCursorPos);
 }
 
+// #531: the toolbar window never takes focus, so the selector routes Tab to it.
+void TestRegionSelectorStyleSync::toolbarIsReachableByKeyboard()
+{
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false); // On the stack.
+    selector.show();
+    showToolbarForTool(selector, ToolId::Pencil);
+    auto& toolbar = *selector.m_qmlToolbar;
+    auto& sub = *selector.m_qmlSubToolbar;
+    sub.showForTool(static_cast<int>(ToolId::Pencil));
+    toolbar.show();
+    QVERIFY(toolbar.isVisible() && sub.isVisible());
+    auto* root = qobject_cast<QQuickView*>(toolbar.window())->rootObject();
+    QVERIFY(root);
+    const auto focused = [root] { return root->property("keyboardButton").toInt(); };
+    const int none = root->property("noKeyboardButton").toInt();
+    const int first = root->property("displayButtons").toList().constFirst().toMap().value("id").toInt();
+
+    // Forward: palette, toolbar, out. Backward: the same stops in reverse.
+    for (qsizetype i = 0; i < sub.viewModel()->colorPalette().size(); ++i) {
+        QTest::keyClick(&selector, Qt::Key_Tab);
+        QVERIFY(sub.hasPaletteFocus());
+        QVERIFY(!toolbar.hasKeyboardFocus());
+    }
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(!sub.hasPaletteFocus());
+    QCOMPARE(focused(), first);
+    auto* firstButton = findToolbarButton(root, static_cast<ToolId>(first));
+    auto* copyButton = findToolbarButton(root, ToolId::Copy);
+    QVERIFY(firstButton && firstButton->property("keyboardFocused").toBool());
+    QVERIFY(copyButton && !copyButton->property("keyboardFocused").toBool());
+    QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(!toolbar.hasKeyboardFocus());
+    QVERIFY(sub.hasPaletteFocus());
+    QTest::keyClick(&selector, Qt::Key_Escape);
+    QVERIFY(!sub.hasPaletteFocus());
+
+    // From outside, Shift+Tab enters at the end. Arrows wrap; Tab leaves.
+    QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
+    const int last = focused();
+    QVERIFY(toolbar.hasKeyboardFocus() && last != first);
+    QTest::keyClick(&selector, Qt::Key_Right);
+    QCOMPARE(focused(), first);
+    QTest::keyClick(&selector, Qt::Key_Left);
+    QCOMPARE(focused(), last);
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QCOMPARE(focused(), none);
+
+    // Enter activates the button instead of finishing the capture, and arrows
+    // move between buttons instead of nudging the selection.
+    QSignalSpy finished(&selector, &RegionSelector::regionSelected);
+    QSignalSpy tools(selector.m_toolbarViewModel, &RegionToolbarViewModel::toolSelected);
+    const QRect area = selector.m_selectionManager->selectionRect();
+    QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
+    QTest::keyClick(&selector, Qt::Key_Right);
+    QTest::keyClick(&selector, Qt::Key_Return);
+    QCOMPARE(tools.size(), 1);
+    QCOMPARE(tools.constFirst().constFirst().toInt(), first);
+    QCOMPARE(finished.size(), 0);
+    QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+
+    // Escape leaves the toolbar or the palette but keeps the capture open. Send
+    // it to the window: the application-wide Escape handler sees it there first.
+    QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+    QVERIFY(toolbar.hasKeyboardFocus());
+    QTest::keyClick(selector.windowHandle(), Qt::Key_Escape);
+    QVERIFY(!toolbar.hasKeyboardFocus());
+    QVERIFY(selector.isVisible());
+    sub.showForTool(static_cast<int>(ToolId::Pencil));
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(sub.hasPaletteFocus());
+    QTest::keyClick(selector.windowHandle(), Qt::Key_Escape);
+    QVERIFY(!sub.hasPaletteFocus());
+    QVERIFY(selector.isVisible());
+    QCOMPARE(cancelled.size(), 0);
+}
+
 void TestRegionSelectorStyleSync::testSelectionCompletionShowsToolbarBeforeChromePaint()
 {
     QScreen* screen = QGuiApplication::primaryScreen();
@@ -1459,13 +1550,7 @@ void TestRegionSelectorStyleSync::testSelectionCompletionShowsToolbarBeforeChrom
         connect(model, &RegionToolbarViewModel::copyClicked, &selector, [&releaseClock] {
             qInfo() << "ReleaseToCopyMs" << releaseClock.nsecsElapsed() / 1e6;
         });
-        std::function<QQuickItem*(QQuickItem*)> findCopy = [&](QQuickItem* node) -> QQuickItem* {
-            if (node->property("primaryOutput").toBool()) return node;
-            for (auto* child : node->childItems())
-                if (auto* found = findCopy(child)) return found;
-            return nullptr;
-        };
-        auto* copy = findCopy(toolbar->contentItem());
+        auto* copy = findToolbarButton(toolbar->contentItem(), ToolId::Copy);
         QVERIFY(copy && copy->isVisible() && copy->isEnabled());
         QTest::mouseClick(toolbar, Qt::LeftButton, Qt::NoModifier,
                           copy->mapToScene(copy->boundingRect().center()).toPoint(), 0);

@@ -12,6 +12,7 @@
 #include <QQmlContext>
 #include <QScreen>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QTimer>
 #include <QMouseEvent>
 #include <QCursor>
@@ -674,8 +675,66 @@ void QmlFloatingToolbar::prewarm()
 #endif
 }
 
+bool QmlFloatingToolbar::hasKeyboardFocus() const
+{
+    return isVisible() && m_rootItem && m_rootItem->property("keyboardActive").toBool();
+}
+
+void QmlFloatingToolbar::clearKeyboardFocus()
+{
+    if (m_rootItem)
+        m_rootItem->setProperty("keyboardButton", m_rootItem->property("noKeyboardButton"));
+}
+
+bool QmlFloatingToolbar::handleNavigationKey(QKeyEvent* event)
+{
+    if (!isVisible() || !m_rootItem) return false;
+
+    const int key = event->key();
+    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
+    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
+    if (!tab && (!hasKeyboardFocus() || mods != Qt::NoModifier)) return false;
+
+    switch (key) {
+    case Qt::Key_Tab:
+    case Qt::Key_Backtab:
+    case Qt::Key_Left:
+    case Qt::Key_Right: {
+        // Tab leaves at either end; arrows stay inside and wrap.
+        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
+        if (m_overflow) m_overflow->hide();
+        QMetaObject::invokeMethod(m_rootItem, "moveKeyboardFocus",
+                                  Q_ARG(QVariant, backwards ? -1 : 1), Q_ARG(QVariant, !tab));
+        break;
+    }
+    case Qt::Key_Escape:
+        clearKeyboardFocus();
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Space:
+        // Accept first: the action can close the host.
+        event->accept();
+        if (!event->isAutoRepeat())
+            QMetaObject::invokeMethod(m_rootItem, "activateKeyboardButton");
+        return true;
+    case Qt::Key_Shift:
+    case Qt::Key_Control:
+    case Qt::Key_Alt:
+    case Qt::Key_Meta:
+        return false; // Keep focus while a combination such as Shift+Tab starts.
+    default:
+        clearKeyboardFocus();
+        return false;
+    }
+    event->accept();
+    return true;
+}
+
 void QmlFloatingToolbar::hide()
 {
+    clearKeyboardFocus();
     if (m_overflow) m_overflow->hide();
     hideTooltip();
     if (m_view) {

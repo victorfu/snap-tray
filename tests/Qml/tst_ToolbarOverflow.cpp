@@ -48,6 +48,7 @@ private slots:
     void selectionPlacementStaysOnScreen();
     void overflowClosesOnRelayout();
     void overflowReturnsFocusToMore();
+    void keyboardSkipsDisabledButtonsAndOpensMore();
     void buttonsAndMoreRowsAreNamedForScreenReaders();
     void disabledButtonsReadAsUnavailableButKeepTooltips();
 };
@@ -361,6 +362,39 @@ void TestToolbarOverflow::finishGroupHasNoTint()
     }
 }
 
+
+// #531: hosts of nonactivating toolbars route keys through handleNavigationKey().
+void TestToolbarOverflow::keyboardSkipsDisabledButtonsAndOpensMore()
+{
+    RegionToolbarViewModel vm;
+    vm.setCanUndo(false);
+    vm.setCanRedo(false);
+    QmlFloatingToolbar toolbar(&vm);
+    const auto press = [&toolbar](int key) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+        return toolbar.handleNavigationKey(&event);
+    };
+    QVERIFY(!press(Qt::Key_Tab)); // Hidden toolbar.
+    toolbar.applyOverflowLayout(QRect(0, 0, 300, 400));
+    toolbar.show();
+    QVERIFY(!press(Qt::Key_Return)); // Tab must enter first.
+
+    QList<int> visited;
+    while (press(Qt::Key_Tab) && toolbar.hasKeyboardFocus())
+        visited << toolbar.m_rootItem->property("keyboardButton").toInt();
+    QVERIFY(visited.contains(int(ToolId::Copy)));
+    QVERIFY(!visited.contains(int(ToolId::Undo)));
+    QCOMPARE(visited.constLast(), toolbar.m_rootItem->property("moreKeyboardButton").toInt());
+
+    QKeyEvent back(QEvent::KeyPress, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(toolbar.handleNavigationKey(&back));
+    QVERIFY(press(Qt::Key_Return));
+    QVERIFY(toolbar.m_overflow->isVisible());
+    QVERIFY(press(Qt::Key_Left));
+    QVERIFY(!toolbar.m_overflow->isVisible());
+    toolbar.hide();
+    QVERIFY(!toolbar.hasKeyboardFocus());
+}
 
 void TestToolbarOverflow::captureToolbarOverflows()
 {

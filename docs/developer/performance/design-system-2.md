@@ -14,7 +14,7 @@ $env:QT_QUICK_BACKEND = "software"
 foreach ($scale in "1","1.25","1.5","2") {
     $env:QT_SCALE_FACTOR = $scale
     $env:SNAPTRAY_BASELINE_DIR = "$PWD\build\visual-$scale"
-    release\tests\Qml_VisualBaseline.exe -o "build/dpi-$scale.log,txt"
+    release\bin\Qml_VisualBaseline.exe -o "build/dpi-$scale.log,txt"
 }
 ```
 
@@ -53,7 +53,7 @@ $env:SNAPTRAY_TOOLBAR_TIMING = "1"
 $env:SNAPTRAY_PROBE_TOOLBAR_CLICK = "1"
 $cases = @("testSelectionCompletionShowsToolbarBeforeChromePaint") * 11
 foreach ($run in 1..5) {
-    release\tests\RegionSelector_StyleSync.exe @cases -o "build/toolbar-$run.log,txt"
+    release\bin\RegionSelector_StyleSync.exe @cases -o "build/toolbar-$run.log,txt"
 }
 ```
 

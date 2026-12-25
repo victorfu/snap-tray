@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>시작, 언어, 테마 및 SnapTray에 필요한 권한.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>주석</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>주석 정렬 도우미</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>드래그하는 동안 개체를 정렬하고 같은 간격으로 배치합니다. Alt/Option을 누르고 있으면 일시 중지됩니다. 창 관리자가 Alt를 사용하는 경우 이 옵션을 끄세요.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6919,6 +6934,19 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>편집기를 열 때 녹화된 클릭을 확대합니다. 한 번에 실행 취소할 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>둥근 모서리</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>비율 잠금</translation>
     </message>
 </context>
 <context>

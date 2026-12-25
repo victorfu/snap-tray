@@ -767,6 +767,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>การเริ่มต้น ภาษา ธีม และสิทธิ์ที่ SnapTray ต้องการ</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>คำอธิบายประกอบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>ตัวช่วยจัดแนวคำอธิบายประกอบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>จัดแนวและเว้นระยะวัตถุให้เท่ากันขณะลาก กด Alt/Option ค้างไว้เพื่อหยุดชั่วคราว หรือปิดตัวเลือกนี้หากตัวจัดการหน้าต่างของคุณใช้ Alt</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6647,6 +6662,19 @@ English is always included and cannot be removed.</source>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>ซูมการคลิกที่บันทึกไว้เมื่อเปิดตัวแก้ไข คุณสามารถเลิกทำได้ในขั้นตอนเดียว</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>มุมโค้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>ล็อกอัตราส่วน</translation>
     </message>
 </context>
 <context>
