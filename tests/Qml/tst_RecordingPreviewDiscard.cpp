@@ -25,6 +25,7 @@ private slots:
     void saveAppliesATypedTrimTime_data();
     void saveAppliesATypedTrimTime();
     void undoRefreshesAConfirmedTrimTime();
+    void shortcutHintsNameThePlatformModifier();
 
 private:
     static QQuickView* findPreviewWindow();
@@ -261,6 +262,35 @@ void tst_RecordingPreviewDiscard::undoRefreshesAConfirmedTrimTime()
     // Save must not bring the undone time back.
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "saveWithCrop"));
     QCOMPARE(backend.trimStart(), qint64(1000));
+    backend.requestDiscard();
+}
+
+// The handlers test ControlModifier, which is the Command key on macOS.
+void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier()
+{
+    RecordingPreviewBackend backend(QStringLiteral("temporary.mp4"));
+    backend.show();
+    QQuickView* view = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
+#ifdef Q_OS_MACOS
+    const QString modifier = QStringLiteral("Cmd+");
+    const QString other = QStringLiteral("Ctrl+");
+#else
+    const QString modifier = QStringLiteral("Ctrl+");
+    const QString other = QStringLiteral("Cmd+");
+#endif
+    const QList<QPair<QString, QString>> hints = {
+        {QStringLiteral("previewUndoButton"), QStringLiteral("Z")},
+        {QStringLiteral("previewRedoButton"), QStringLiteral("Shift+Z")},
+        {QStringLiteral("previewExportOptions"), QStringLiteral("S")},
+    };
+    for (const auto& [name, key] : hints) {
+        auto* button = view->rootObject()->findChild<QQuickItem*>(name);
+        QVERIFY2(button, qPrintable(name));
+        const QString hint = button->property("tooltipText").toString();
+        QVERIFY2(hint.contains(modifier + key), qPrintable(hint));
+        QVERIFY2(!hint.contains(other), qPrintable(hint));
+    }
     backend.requestDiscard();
 }
 
