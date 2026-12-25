@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Spuštění, jazyk, motiv a oprávnění, která SnapTray potřebuje.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Anotace</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Pomoc se zarovnáním anotací</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Při tažení zarovnává objekty a rozmisťuje je se stejnými mezerami. Podržením Alt/Option ji pozastavíte. Pokud Alt používá váš správce oken, vypněte ji.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6927,6 +6942,19 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Při otevření editoru přiblížit zaznamenaná kliknutí. Akci lze vrátit jedním krokem.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Zaoblené rohy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Uzamknout poměr stran</translation>
     </message>
 </context>
 <context>

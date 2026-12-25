@@ -13,6 +13,7 @@
 
 #include "cursor/CursorTypes.h"
 
+class QKeyEvent;
 class QQuickView;
 class QQuickItem;
 class QWidget;
@@ -84,6 +85,11 @@ public:
     void recordSelectionTiming(const char* stage) const;
 
     bool isVisible() const;
+
+    // The nonactivating window relies on the owning widget for key events.
+    bool handleNavigationKey(QKeyEvent* event);
+    bool hasKeyboardFocus() const;
+    void clearKeyboardFocus();
 
     /**
      * @brief Position toolbar below a selection rect with viewport boundary checks.

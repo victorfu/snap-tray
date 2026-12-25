@@ -82,6 +82,8 @@ Quick OCR 沿用你的 OCR 語言與「OCR 辨識後」設定。設為直接複�
 - `OCR`（僅 macOS/Windows；Linux beta 會隱藏）與 `QR Code Scan`
 - `Pin`、`Save`、`Copy`
 
+也可以用鍵盤操作工具列：按 `Tab` 進入（工具選項有顏色時會先經過色票），用 `Tab`、`Shift+Tab` 或左右方向鍵移動，按 `Enter` 或 `Space` 執行，按 `Esc` 回到選取區域。操作工具列時，左右方向鍵不會移動選取區域。
+
 ## 常用快捷鍵
 
 | 動作 | 快捷鍵 |

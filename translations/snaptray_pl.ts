@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Uruchamianie, język, motyw i uprawnienia potrzebne SnapTray.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Adnotacje</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Pomoc w wyrównywaniu adnotacji</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Wyrównuje obiekty i rozmieszcza je w równych odstępach podczas przeciągania. Przytrzymaj Alt/Option, aby wstrzymać, lub wyłącz tę opcję, jeśli menedżer okien używa klawisza Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6927,6 +6942,19 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Zbliżaj nagrane kliknięcia po otwarciu edytora. Można to cofnąć w jednym kroku.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Zaokrąglone rogi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Zablokuj proporcje</translation>
     </message>
 </context>
 <context>

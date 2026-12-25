@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Käynnistys, kieli, teema ja SnapTrayn tarvitsemat käyttöoikeudet.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Merkinnät</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Merkintöjen kohdistusapu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Kohdistaa objektit ja asettaa ne tasavälein vedettäessä. Keskeytä pitämällä Alt/Option painettuna, tai poista käytöstä, jos ikkunanhallinta käyttää Alt-näppäintä.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6923,6 +6938,19 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Zoomaa tallennettuihin napsautuksiin editorin avautuessa. Voit kumota tämän yhdellä toiminnolla.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Pyöristetyt kulmat</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Lukitse kuvasuhde</translation>
     </message>
 </context>
 <context>

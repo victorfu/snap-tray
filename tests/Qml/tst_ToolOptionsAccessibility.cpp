@@ -11,6 +11,7 @@
 #include "annotations/AnnotationZOrder.h"
 #include "annotations/ArrowAnnotation.h"
 #include "qml/PinToolOptionsViewModel.h"
+#include "qml/RegionControlViewModel.h"
 #include "tools/CropDraftModel.h"
 #include "tools/ToolId.h"
 
@@ -39,12 +40,40 @@ private slots:
     void cropControlsAreNamedAndFollowTheDraft();
     void cutOutControlsAreNamedAndFollowTheDraft();
     void measureModeIsNamedAndExplainsAutoValues();
+    void regionControlsAreNamedAndReadTheirState();
 
 private:
     std::unique_ptr<QQuickView> load(PinToolOptionsViewModel& viewModel);
     static QList<QAccessibleInterface*> accessibles(QQuickItem* root);
     static QAccessibleInterface* named(QQuickItem* root, const QString& name);
 };
+
+// #531: the panel beside the size label exposed no children to screen readers.
+void tst_ToolOptionsAccessibility::regionControlsAreNamedAndReadTheirState()
+{
+    RegionControlViewModel vm;
+    QQuickView view;
+    view.setInitialProperties({{QStringLiteral("viewModel"), QVariant::fromValue<QObject*>(&vm)}});
+    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/panels/RegionControlPanel.qml")));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    auto* radius = named(view.rootObject(), QStringLiteral("Rounded corners"));
+    auto* ratio = named(view.rootObject(), QStringLiteral("Lock aspect ratio"));
+    for (auto* control : {radius, ratio}) {
+        QVERIFY(control);
+        QCOMPARE(control->role(), QAccessible::CheckBox);
+        QVERIFY(control->state().checkable && !control->state().checked);
+        control->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        QVERIFY(control->state().checked);
+    }
+    QVERIFY(vm.isRadiusEnabled());
+    QVERIFY(vm.isRatioLocked());
+    QCOMPARE(ratio->text(QAccessible::Description), vm.ratioText());
+    ratio->actionInterface()->doAction(QAccessibleActionInterface::toggleAction());
+    QVERIFY(!vm.isRatioLocked());
+}
 
 void tst_ToolOptionsAccessibility::markerTextSnapIsHostGated()
 {

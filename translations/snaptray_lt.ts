@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Paleidimas, kalba, tema ir leidimai, kurių reikia „SnapTray“.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Anotacijos</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Anotacijų lygiavimo pagalba</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Velkant sulygiuoja objektus ir išdėsto juos vienodais tarpais. Laikykite nuspaudę Alt/Option, kad pristabdytumėte, arba išjunkite, jei langų tvarkytuvė naudoja Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6927,6 +6942,19 @@ GIF įrašuose garsas nepalaikomas.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Atvėrus redaktorių priartinti įrašytus spustelėjimus. Galite atšaukti vienu veiksmu.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Suapvalinti kampai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Užrakinti kraštinių santykį</translation>
     </message>
 </context>
 <context>

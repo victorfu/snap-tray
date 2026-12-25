@@ -38,6 +38,43 @@ Item {
         ? SemanticTokens.captureOverlaySelectionBorder
         : ComponentTokens.toolbarIconActive
 
+    // ── Keyboard navigation ──
+    // The capture toolbar window never takes focus, so its host routes keys
+    // here. Track the button by id: a relayout can move it into or out of More.
+    readonly property int noKeyboardButton: -1
+    readonly property int moreKeyboardButton: -2
+    property int keyboardButton: noKeyboardButton
+    readonly property bool keyboardActive: keyboardStops().indexOf(keyboardButton) >= 0
+
+    function keyboardStops() {
+        if (!hasViewModel) return []
+        var stops = displayButtons.filter(function(button) {
+            return !(button.isOCR && !viewModel.ocrAvailable)
+                && (button.id === keyboardButton || !ButtonState.isDisabled(button, viewModel))
+        }).map(function(button) { return button.id })
+        if (overflowButtons.length > 0) stops.push(moreKeyboardButton)
+        return stops
+    }
+    // Returns false when the move leaves the toolbar.
+    function moveKeyboardFocus(direction, wrap) {
+        var stops = keyboardStops()
+        var index = stops.indexOf(keyboardButton)
+        var next = index < 0 ? (direction > 0 ? 0 : stops.length - 1) : index + direction
+        if (wrap && stops.length > 0) next = (next + stops.length) % stops.length
+        var inside = next >= 0 && next < stops.length
+        keyboardButton = inside ? stops[next] : noKeyboardButton
+        return inside
+    }
+    function activateKeyboardButton() {
+        if (keyboardButton === moreKeyboardButton) {
+            moreButton.clicked(moreButton.buttonId)
+            return
+        }
+        var button = displayButtons.find(function(candidate) { return candidate.id === keyboardButton })
+        if (button && !ButtonState.isDisabled(button, viewModel))
+            viewModel.handleButtonClicked(keyboardButton)
+    }
+
     // ── Signals to C++ bridge ──
     signal buttonHovered(int buttonId, real anchorX, real anchorY,
                          real anchorW, real anchorH)
@@ -199,6 +236,7 @@ Item {
                             isActive: root.hasViewModel
                                       && root.viewModel.activeTool === delegateLoader.buttonId
                             accessibleCheckable: delegateLoader.buttonData.isDrawing || false
+                            keyboardFocused: root.keyboardButton === delegateLoader.buttonId
                             isDisabled: ButtonState.isDisabled(delegateLoader.buttonData, root.viewModel)
                             iconNormalColor: root.iconNormalColor
                             iconActionColor: root.iconActionColor
@@ -284,6 +322,7 @@ Item {
                 y: (root.barHeight - height) / 2
                 textLabel: "\u22ef"
                 tooltipText: qsTr("More")
+                keyboardFocused: root.keyboardButton === root.moreKeyboardButton
                 isActive: root.hasViewModel && root.overflowButtons.some(function(button) {
                     return button.id === root.viewModel.activeTool
                 })

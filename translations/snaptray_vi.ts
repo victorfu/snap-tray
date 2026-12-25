@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Khởi động, ngôn ngữ, chủ đề và các quyền SnapTray cần.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Chú thích</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Hỗ trợ căn chỉnh chú thích</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Căn chỉnh và giãn cách đều các đối tượng khi kéo. Giữ Alt/Option để tạm dừng, hoặc tắt tùy chọn này nếu trình quản lý cửa sổ của bạn dùng Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6919,6 +6934,19 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Phóng to các lần nhấp đã ghi khi mở trình chỉnh sửa. Bạn có thể hoàn tác bằng một bước.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Bo góc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Khóa tỷ lệ</translation>
     </message>
 </context>
 <context>

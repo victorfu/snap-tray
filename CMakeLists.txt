@@ -129,6 +129,10 @@ FetchContent_Declare(
 )
 set(QHOTKEY_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(QHotkey)
+if(UNIX AND NOT APPLE)
+    include("${CMAKE_SOURCE_DIR}/cmake/PatchQHotkeyX11.cmake")
+    snaptray_patch_qhotkey_x11("${qhotkey_SOURCE_DIR}")
+endif()
 
 # ============================================================================
 # ZXing-CPP for QR Code / Barcode processing

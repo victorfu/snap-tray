@@ -819,6 +819,21 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Start, Sprache, Design und die Berechtigungen, die SnapTray benötigt.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Anmerkungen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Ausrichtungshilfe für Anmerkungen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Richtet Objekte beim Ziehen aus und verteilt sie gleichmäßig. Zum Pausieren Alt/Option gedrückt halten oder ausschalten, wenn der Fenstermanager Alt verwendet.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
@@ -6923,6 +6938,19 @@ Audio wird bei GIF-Aufnahmen nicht unterstützt.</translation>
     <message>
         <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
         <translation>Beim Öffnen des Editors auf aufgezeichnete Klicks zoomen. Dies lässt sich in einem Schritt rückgängig machen.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Abgerundete Ecken</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Seitenverhältnis sperren</translation>
     </message>
 </context>
 <context>

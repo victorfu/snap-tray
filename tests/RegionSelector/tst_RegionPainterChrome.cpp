@@ -13,6 +13,7 @@
 #include "LoadingSpinnerRenderer.h"
 #include "region/RegionPainter.h"
 #include "region/CaptureChromeWindow.h"
+#include "region/StaticCaptureBackgroundWindow.h"
 #include "region/SelectionDimensionLabel.h"
 #include "region/SelectionDirtyRegionPlanner.h"
 #include "region/SelectionStateManager.h"
@@ -168,6 +169,8 @@ class tst_RegionPainterChrome : public QObject
     Q_OBJECT
 
 private slots:
+    void testFrozenFrameKeepsNativePixels_data();
+    void testFrozenFrameKeepsNativePixels();
     void testDirectDimmingMatchesCached_data();
     void testDirectDimmingMatchesCached();
     void testDetectedWindowChromeMatchesSelectionChrome();
@@ -219,6 +222,51 @@ void tst_RegionPainterChrome::testSnapGuidesAreLocalAndTransient()
     QVERIFY(bottomChanged);
     manager.clearSnapGuides();QCOMPARE(paint(),plain);
     manager.finishResize();QCOMPARE(paint(),plain);
+}
+
+// #531: at 150% a 2560 px screen is 1707 logical pixels wide, so its window is
+// 2561 px. The frame must stay pixel for pixel, not stretch to the window.
+void tst_RegionPainterChrome::testFrozenFrameKeepsNativePixels_data()
+{
+    QTest::addColumn<qreal>("dpr");
+    QTest::addColumn<QSize>("frameSize");
+    QTest::addColumn<QSize>("windowSize");
+    QTest::newRow("150% rounded up") << 1.5 << QSize(2560, 16) << QSize(1707, 11);
+    QTest::newRow("150% rounded down") << 1.5 << QSize(2560, 16) << QSize(1706, 10);
+    QTest::newRow("125% exact") << 1.25 << QSize(1920, 20) << QSize(1536, 16);
+    QTest::newRow("100%") << 1.0 << QSize(1920, 16) << QSize(1920, 16);
+}
+
+void tst_RegionPainterChrome::testFrozenFrameKeepsNativePixels()
+{
+    QFETCH(qreal, dpr);
+    QFETCH(QSize, frameSize);
+    QFETCH(QSize, windowSize);
+
+    QImage frame(frameSize, QImage::Format_RGB32);
+    for (int y = 0; y < frame.height(); ++y) {
+        for (int x = 0; x < frame.width(); ++x)
+            frame.setPixel(x, y, qRgb(x % 256, x / 256, y * 8));
+    }
+    QPixmap pixmap = QPixmap::fromImage(frame);
+    pixmap.setDevicePixelRatio(dpr);
+
+    const QColor unpainted(Qt::magenta);
+    QImage window(qCeil(windowSize.width() * dpr), qCeil(windowSize.height() * dpr),
+                  QImage::Format_RGB32);
+    window.setDevicePixelRatio(dpr);
+    window.fill(unpainted);
+    QPainter painter(&window);
+    StaticCaptureBackgroundWindow::paintFrame(painter, pixmap, windowSize, dpr);
+    painter.end();
+
+    window.setDevicePixelRatio(1.0);
+    const QRect shared = window.rect().intersected(frame.rect());
+    QCOMPARE(window.copy(shared), frame.copy(shared));
+    for (int y = 0; y < window.height(); ++y) {
+        for (int x = shared.width(); x < window.width(); ++x)
+            QVERIFY(window.pixelColor(x, y) != unpainted);
+    }
 }
 
 void tst_RegionPainterChrome::testDirectDimmingMatchesCached_data()

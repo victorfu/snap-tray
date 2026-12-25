@@ -14,6 +14,10 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 ### Fixed
 
 - On Windows, the Region Capture toolbar no longer covers the cursor companion, such as the Magnifier.
+- The Region Capture toolbar can be used from the keyboard. Press `Tab` to reach it, the arrow keys to move, `Enter` or `Space` to activate a button and `Esc` to leave it.
+- On Windows displays at 150% scale, the frozen screen no longer shifts by one pixel past the middle.
+- The annotation alignment setting is translated, and screen readers can use the rounded corner and aspect ratio buttons beside the size label.
+- On Linux, a global hotkey is no longer lost when another key is released in the same millisecond, such as `Esc` just before the capture hotkey.
 
 ## [1.0.75] - 2026-12-18
 

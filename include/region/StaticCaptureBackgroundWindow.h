@@ -15,6 +15,10 @@ public:
     void hideOverlay();
     void setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline) { m_timeline = timeline; }
 
+    // Paint the frame pixel for pixel in a window of windowSize logical pixels.
+    static void paintFrame(QPainter& painter, const QPixmap& frame,
+                           const QSize& windowSize, qreal devicePixelRatio);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
     void showEvent(QShowEvent* event) override;
