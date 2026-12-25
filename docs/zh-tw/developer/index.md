@@ -38,7 +38,7 @@ docs_copy_key: developer
 
 ## 驗收紀錄
 
-有日期的驗收證據。每份紀錄都會註明對應的 issue、版本與環境，以及尚未測試的項目。
+有日期的驗收證據。每份紀錄都會註明對應的 issue 與環境、已知的版本，以及尚未測試的項目。
 
 - [長截圖驗收](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/scroll-capture.md)：#265 的實測結果與待測項目
 - [Design System 2.0 驗收](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/design-system-2.md)：[#516](https://github.com/victorfu/snap-tray/issues/516) 的視覺檢查與 Windows 計時

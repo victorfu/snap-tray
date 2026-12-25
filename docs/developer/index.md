@@ -36,7 +36,7 @@ Design and verification notes for a single feature. They are plain Markdown and 
 
 ## Validation records
 
-Dated acceptance evidence. Each record names its issue, revision and environment, and says what remains untested.
+Dated acceptance evidence. Each record names its issue and environment, gives its revision where known, and says what remains untested.
 
 - [Scrolling capture acceptance](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/scroll-capture.md) tracks measured results and outstanding tests for #265.
 - [Design System 2.0 acceptance](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/design-system-2.md) holds the visual checks and Windows timing for [#516](https://github.com/victorfu/snap-tray/issues/516).
