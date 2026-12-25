@@ -41,6 +41,7 @@ void tst_PlatformCapabilities::linuxX11BetaCapabilities()
     QVERIFY(caps.supportsWindowDetection);
     QVERIFY(!caps.supportsClickThrough);
     QVERIFY(!caps.supportsLiveCapture);
+    QVERIFY(!caps.supportsCaptureExclusion);
     QVERIFY(!caps.supportsInAppUpdates);
     QCOMPARE(caps.displayServer, SnapTray::DisplayServerKind::X11);
     QVERIFY(caps.unsupportedRuntimeMessage.isEmpty());
@@ -83,6 +84,7 @@ void tst_PlatformCapabilities::macAndWindowsKeepRecordingAndOcrSupport()
     QVERIFY(macCaps.supportsWindowDetection);
     QVERIFY(macCaps.supportsClickThrough);
     QVERIFY(macCaps.supportsLiveCapture);
+    QVERIFY(macCaps.supportsCaptureExclusion);
     QVERIFY(macCaps.supportsInAppUpdates);
 
     const auto winCaps = SnapTray::capabilitiesForPlatform(
@@ -210,6 +212,7 @@ void tst_PlatformCapabilities::windowsCaptureExclusionVersionGate()
     const auto caps = SnapTray::capabilitiesForPlatform(
         SnapTray::PlatformKind::Windows, SnapTray::DisplayServerKind::Unknown, version);
     QCOMPARE(caps.supportsLiveCapture, supported);
+    QCOMPARE(caps.supportsCaptureExclusion, supported);
     QCOMPARE(caps.liveCaptureUnavailableReason.isEmpty(), supported);
     QVERIFY(caps.isRuntimeSupported);
     QVERIFY(caps.supportsRecording);

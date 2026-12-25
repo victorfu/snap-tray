@@ -76,6 +76,15 @@ public:
 
     void setShadowMargin(int margin) { m_shadowMargin = margin; }
 
+    // Call right before copying the screen for a capture. The screen toast is
+    // excluded from screen copies where the platform can do that. Elsewhere a
+    // toast still on screen is closed here, and the call then blocks for
+    // kCaptureSettleDelayMs so the compositor presents a frame without it.
+    // Returns at once when no toast is showing.
+    static constexpr int kCaptureSettleDelayMs = 100;
+    static void keepScreenToastOutOfCapture();
+    static void keepScreenToastOutOfCapture(bool platformExcludesToast);
+
     static QRect preferredScreenGeometryForScreenToast(const QRect& activeWindowGeometry,
                                                        const QRect& cursorScreenGeometry,
                                                        const QRect& primaryScreenGeometry);
@@ -93,6 +102,7 @@ private slots:
 
 private:
     void ensureView();
+    bool closeNow();
     void destroyView();
     void setQmlProperties(Level level, const QString& title, const QString& message, int durationMs);
     void positionAndShow(Announcement announcement = Announcement::Default);

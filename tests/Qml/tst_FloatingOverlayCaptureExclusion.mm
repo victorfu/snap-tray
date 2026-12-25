@@ -1,5 +1,7 @@
 #include <QtTest/QtTest>
 #include <QMenu>
+#include <QQuickItem>
+#include <QQuickView>
 #include <QWidget>
 
 #import <Cocoa/Cocoa.h>
@@ -16,6 +18,7 @@
 #include "qml/QmlEmojiPickerPopup.h"
 #include "qml/QmlFloatingSubToolbar.h"
 #include "qml/QmlFloatingToolbar.h"
+#include "qml/QmlToast.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "qml/ToolbarTooltipController.h"
 
@@ -47,6 +50,7 @@ private slots:
     void testOcrMenuAboveFloatingToolbar();
     void testSubToolbarWindowExcludedFromCapture();
     void testEmojiPickerWindowExcludedFromCapture();
+    void testScreenToastExcludedFromCapture();
     void testPinHoverWindowsExcludedFromCapture();
     void testPinTooltipDiscoverableBeforeHover_data();
     void testPinTooltipDiscoverableBeforeHover();
@@ -123,6 +127,30 @@ void tst_FloatingOverlayCaptureExclusion::testEmojiPickerWindowExcludedFromCaptu
     QTRY_VERIFY(popup.isVisible());
 
     NSWindow* window = nsWindowForQWindow(popup.window());
+    QVERIFY(window != nil);
+    QCOMPARE((NSInteger)[window sharingType], (NSInteger)NSWindowSharingNone);
+}
+
+// A toast still on screen when Region Capture starts must not be in its frame.
+void tst_FloatingOverlayCaptureExclusion::testScreenToastExcludedFromCapture()
+{
+    const QString title = QStringLiteral("Toast capture exclusion");
+    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Success, title);
+
+    const auto toastWindow = [&title]() -> QQuickView* {
+        const auto windows = QGuiApplication::topLevelWindows();
+        for (QWindow* window : windows) {
+            auto* view = qobject_cast<QQuickView*>(window);
+            if (view && view->isVisible() && view->rootObject()
+                && view->rootObject()->property("title").toString() == title) {
+                return view;
+            }
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY_WITH_TIMEOUT(toastWindow() != nullptr, 1000);
+
+    NSWindow* window = nsWindowForQWindow(toastWindow());
     QVERIFY(window != nil);
     QCOMPARE((NSInteger)[window sharingType], (NSInteger)NSWindowSharingNone);
 }
