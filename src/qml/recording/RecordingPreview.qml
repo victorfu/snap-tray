@@ -130,6 +130,11 @@ Item {
         }
     }
     function iconUrl(name) { return "qrc:/icons/icons/" + name + ".svg" }
+    // The key handlers test ControlModifier, which is the Command key on macOS.
+    // Runs on the translated text, so translations must keep the literal "Ctrl+".
+    function shortcutHint(text) {
+        return Qt.platform.os === "osx" ? text.replace(/Ctrl\+/g, "Cmd+") : text
+    }
 
     function commitNumericFields(item) {
         if (!item || !item.visible) return true
@@ -794,7 +799,7 @@ Item {
             enabled: backend.canUndo
             opacity: enabled ? 1.0 : root.disabledControlOpacity
             tooltipPreferredAbove: false
-            tooltipText: qsTr("Undo Edit (Ctrl+Z)")
+            tooltipText: root.shortcutHint(qsTr("Undo Edit (Ctrl+Z)"))
             Accessible.name: qsTr("Undo Edit")
             onClicked: root.undoEdit()
         }
@@ -805,7 +810,7 @@ Item {
             enabled: backend.canRedo
             opacity: enabled ? 1.0 : root.disabledControlOpacity
             tooltipPreferredAbove: false
-            tooltipText: qsTr("Redo Edit (Ctrl+Shift+Z)")
+            tooltipText: root.shortcutHint(qsTr("Redo Edit (Ctrl+Shift+Z)"))
             Accessible.name: qsTr("Redo Edit")
             onClicked: root.redoEdit()
         }
@@ -830,7 +835,7 @@ Item {
             iconSource: root.iconUrl("upload")
             primary: true
             tooltipPreferredAbove: false
-            tooltipText: qsTr("Choose a format and export (Ctrl+S)")
+            tooltipText: root.shortcutHint(qsTr("Choose a format and export (Ctrl+S)"))
             onClicked: root.openExport()
         }
         Rectangle {
