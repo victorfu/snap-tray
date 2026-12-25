@@ -70,6 +70,14 @@ void tst_QmlTranslations::testScrollingCaptureInChinese()
                  simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
         QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),
                  simplified ? QStringLiteral("已保存至 %1") : QStringLiteral("已儲存至 %1"));
+        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
+                                      "Stopped early. The bottom edge is the last verified frame. %1"),
+                 simplified ? QStringLiteral("已提前停止，片段底部是最后通过检查的画面。%1")
+                            : QStringLiteral("已提前停止，片段底端是最後核對通過的畫面。%1"));
+        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
+                                      "The view changed after the last verified frame. Check the top edge."),
+                 simplified ? QStringLiteral("最后一帧检查后画面又有变化，请检查片段顶部。")
+                            : QStringLiteral("最後一幀核對後畫面又有變動，請檢查片段頂端。"));
     }
 }
 

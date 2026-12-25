@@ -14,6 +14,7 @@
 #include <QCursor>
 #include <QColorSpace>
 #include <QFutureWatcher>
+#include <QGuiApplication>
 #include <QPainter>
 #include <QQuickView>
 #include <QScreen>
@@ -33,6 +34,9 @@ constexpr int kStableMs = 150;
 constexpr int kTimeoutMs = 2400;
 constexpr int kAttachTimeoutMs = 4500;
 constexpr int kNoMotionMs = 1400;
+// A rejected step is judged once more. An unchanged frame first gets this
+// long for a late repaint or position update.
+constexpr int kRetryMs = 900;
 constexpr int kActivateMs = 350;
 constexpr int kMaxSteps = 128;
 constexpr int kMargin = 14;
@@ -335,7 +339,8 @@ void WindowScrollCapture::resetFrames()
     m_busy = false;
     m_unsettled.invalidate();
     m_stable.invalidate();
-    m_result = m_previous = m_candidate = m_thumb = {};
+    m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
+    m_notice.clear();
     m_rows = 0;
     m_headerRows = 0;
 }
@@ -356,10 +361,18 @@ void WindowScrollCapture::retry()
     start(screen);
 }
 
-void WindowScrollCapture::fail(const QString& reason)
+void WindowScrollCapture::discard(const QString& reason)
 {
     resetFrames();
     setPhase(Failed, reason);
+}
+
+void WindowScrollCapture::fail(const QString& reason)
+{
+    // Joins that passed every check stay deliverable. Only the step that
+    // failed is dropped, and the preview states why the capture stopped.
+    if (m_phase == Capturing && m_rows > m_previous.height()) finalize(reason);
+    else discard(reason);
 }
 
 void WindowScrollCapture::dispatch()
@@ -449,7 +462,11 @@ void WindowScrollCapture::poll()
         dispatch();
         return;
     }
-    auto frame = grab();
+    observe(grab());
+}
+
+void WindowScrollCapture::observe(QImage frame)
+{
     if (frame.isNull()) {
         fail(tr("The window is obstructed, moved, or unreadable."));
         return;
@@ -466,6 +483,7 @@ void WindowScrollCapture::poll()
     }
     if (m_stable.elapsed() < kStableMs) return;
     if (m_sent && frame == m_previous && m_unsettled.elapsed() < kNoMotionMs) return;
+    if (frame == m_rejected && m_unsettled.elapsed() < kRetryMs) return;
     m_candidate = {};
     m_unsettled.invalidate();
     if (m_phase == Arming) {
@@ -535,32 +553,41 @@ void WindowScrollCapture::acceptFrame(QImage frame)
     }
     m_busy = true;
     emit changed();
-    struct Outcome { QString error; int shift; int headerRows; };
+    struct Outcome { QString error; int shift; int headerRows; std::shared_ptr<Stream> stream; };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
         if (!m_session.completeStep(*step)) return;
-        const auto [error, shift, headerRows] = watcher->result();
-        if (!error.isEmpty()) {
-            fail(error);
-            return;
-        }
+        m_busy = false;
+        auto [error, shift, headerRows, stream] = watcher->result();
         const auto after = m_backend->position();
         if (!after) {
             fail(tr("Scrolling stopped because the source changed."));
             return;
         }
         const int direction = m_upward ? -1 : 1;
-        if ((headerRows && !m_before.offset)
+        if (error.isEmpty() && ((headerRows && !m_before.offset)
             || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > 0.5))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) < 0))
-            || (m_before.contentHeight && after->contentHeight != m_before.contentHeight)) {
-            fail(tr("Scroll position does not match the capture."));
+            || (m_before.contentHeight && after->contentHeight != m_before.contentHeight)))
+            error = tr("Scroll position does not match the capture.");
+        if (!error.isEmpty()) {
+            // A second rejection ends the capture. Until then every check
+            // runs again from the last verified frame.
+            if (!m_rejected.isNull()) {
+                fail(error);
+                return;
+            }
+            m_rejected = frame;
+            m_unsettled.start();
+            setPhase(Capturing, tr("Checking this step again…"));
             return;
         }
-        m_busy = false;
         m_sent = false;
+        m_rejected = {};
+        m_message.clear();
+        m_stream = std::move(stream);
         m_headerRows = headerRows;
         m_rows += shift;
         m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
@@ -568,14 +595,17 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         emit changed();
     });
     const bool checkHeader = m_backend->supportsFixedHeader() && m_before.offset.has_value();
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, previous=m_previous, frame, checkHeader,
+    watcher->setFuture(QtConcurrent::run([verified=m_stream, previous=m_previous, frame, checkHeader,
                                          header=m_headerRows, upward=m_upward, rows=m_rows] {
+        // Judge the step on a copy. The verified joins must survive a
+        // rejected pixel or position check unchanged.
+        auto stream = std::make_shared<Stream>(*verified);
         int shift = 0;
         int fixed = header;
         auto error = append(*stream, previous, frame, shift, checkHeader ? &fixed : nullptr, upward);
         if (error.isEmpty() && qint64(rows + shift) * frame.width() > kDefaultMaxScrollContentPixels)
             error = tr("Cannot stitch images reliably (%1)").arg("pixel_budget_exceeded");
-        return Outcome{error, shift, fixed};
+        return Outcome{error, shift, fixed, std::move(stream)};
     }));
 }
 
@@ -587,25 +617,43 @@ void WindowScrollCapture::finish()
     if (!m_sent && !m_busy) stopAtBoundary();
 }
 
-void WindowScrollCapture::finalize()
+void WindowScrollCapture::finalize(const QString& reason)
 {
-    if (grab() != m_previous || !m_session.beginFinalization(m_attempt)) {
-        fail(tr("The final frame changed. No image was created."));
+    const auto unusable = tr("Final frame or overlap check failed. No image was created.");
+    if (!m_session.beginFinalization(m_attempt)) {
+        discard(reason.isEmpty() ? unusable : reason);
         return;
     }
+    // An early stop already names why the source cannot be compared again.
+    // Otherwise a view that moved on is reported, not discarded. Every
+    // delivered row still comes from frames that passed every check.
+    const bool early = !reason.isEmpty();
+    bool moved = !early && grab() != m_previous;
     m_timer.stop();
     setPhase(Checking);
     auto* watcher = new QFutureWatcher<QImage>(this);
-    connect(watcher, &QFutureWatcher<QImage>::finished, this, [this, watcher, attempt=m_attempt] {
+    connect(watcher, &QFutureWatcher<QImage>::finished, this,
+            [this, watcher, attempt=m_attempt, reason, early, moved, unusable]() mutable {
         watcher->deleteLater();
         if (attempt.cancelled()) return;
         auto image = watcher->result();
-        if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || grab() != m_previous) {
-            fail(tr("Final frame or overlap check failed. No image was created."));
+        // A removed display ends the capture but not the verified rows.
+        if (!m_screen) m_screen = QGuiApplication::primaryScreen();
+        if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || !m_screen) {
+            discard(unusable);
             return;
         }
+        if (!early && !moved) moved = grab() != m_previous;
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = std::move(image);
+        // Reading order: an upward capture grew from its top edge.
+        if (early) {
+            m_notice = (m_upward ? tr("Stopped early. The top edge is the last verified frame. %1")
+                                 : tr("Stopped early. The bottom edge is the last verified frame. %1")).arg(reason);
+        } else if (moved) {
+            m_notice = m_upward ? tr("The view changed after the last verified frame. Check the top edge.")
+                                : tr("The view changed after the last verified frame. Check the bottom edge.");
+        }
         const bool clipped = m_backend->hasClippedDocument();
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);

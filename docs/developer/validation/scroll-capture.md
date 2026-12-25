@@ -177,6 +177,11 @@ window externally after the first join. The positive smoke assertion
 failed as expected with a changed-source error. An earlier move trial
 started at the bottom and stopped before the planned movement.
 
+A later controller change keeps the joins verified before an interruption.
+`cover` and `focus` now require a preview of those rows with a stop
+notice, and a completed run requires no notice. These live expectations
+have not been rerun on Windows or macOS.
+
 Notepad 11.2609.11.0 used a 70-line numbered text file with matching
 END labels. UIA rectangle (88,133) to (1422,982), one lookup each.
 All labels appeared in order in W12. The initial 845 rows matched an
