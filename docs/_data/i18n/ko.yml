@@ -13,6 +13,11 @@ nav:
 language:
   label: 언어
 
+# Screen-reader text for the check and cross marks in comparison tables.
+compare_labels:
+  supported: 지원
+  unsupported: 미지원
+
 hero:
   eyebrow: 캡처. 주석. 녹화.
   title: Mac·Windows·Linux beta를 위한 빠른 스크린샷 도구

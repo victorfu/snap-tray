@@ -2,7 +2,7 @@
 
 Tracking: [#238](https://github.com/victorfu/snap-tray/issues/238).
 This is the single-monitor Windows 11 run, separate from the Windows 10 /
-two-monitor results in `ui-design-guidelines.md`. QTest-driven operations,
+two-monitor results in [`ui-design-guidelines.md`](../ui-design-guidelines.md). QTest-driven operations,
 render fixtures, native desktop input and Narrator speech are distinct evidence.
 
 ## Current revision and environment
@@ -82,9 +82,9 @@ RecordingPreviewMasks passed **4/4**, 166.36 s on `947bf3e7`
 (`nov09-final-focused.log`). The enhanced focus regression failed before the
 fix (`nov09-focus-before.txt`). This is not a second full 248-suite run.
 
-Native screenshots: [selected overlay](../assets/images/developer/windows-238/native-overlay.png),
-[cancel retained edits](../assets/images/developer/windows-238/native-export-cancel.png),
-[Delete/Undo/Redo](../assets/images/developer/windows-238/native-delete-undo-redo.png).
+Native screenshots: [selected overlay](../../assets/images/developer/windows-238/native-overlay.png),
+[cancel retained edits](../../assets/images/developer/windows-238/native-export-cancel.png),
+[Delete/Undo/Redo](../../assets/images/developer/windows-238/native-delete-undo-redo.png).
 Raw desktop recordings include the debug console and remain local under
 `build/qa238/native-nov09/`; they are not published as clean demos.
 
@@ -207,12 +207,12 @@ matching the documented shared limitation in `ui-design-guidelines.md`.
 
 | Fixture | Committed evidence |
 | --- | --- |
-| Editor 100%, light, wide/narrow | [Wide](../assets/images/developer/windows-238/editor-100-wide-light.png), [narrow](../assets/images/developer/windows-238/editor-100-narrow-light.png) |
-| Editor 150%, dark export | [Export](../assets/images/developer/windows-238/editor-150-export-dark.png) |
-| Editor 200%, dark, narrow | [Inspector](../assets/images/developer/windows-238/editor-200-narrow-dark.png) |
-| Native 125%, German/Finnish/Russian/Greek; 800 x 600 pixels | [de](../assets/images/developer/windows-238/editor-de-narrow.png), [fi](../assets/images/developer/windows-238/editor-fi-narrow.png), [ru](../assets/images/developer/windows-238/editor-ru-narrow.png), [el](../assets/images/developer/windows-238/editor-el-narrow.png) |
-| Shared toolbar, selected arrow / narrow More | [Selected](../assets/images/developer/windows-238/toolbar-selected-dark.png), [More](../assets/images/developer/windows-238/toolbar-more-light.png) |
-| Pin zoom panel / compact bar | [Zoom](../assets/images/developer/windows-238/pin-zoom-dark.png), [compact](../assets/images/developer/windows-238/pin-compact-light.png) |
+| Editor 100%, light, wide/narrow | [Wide](../../assets/images/developer/windows-238/editor-100-wide-light.png), [narrow](../../assets/images/developer/windows-238/editor-100-narrow-light.png) |
+| Editor 150%, dark export | [Export](../../assets/images/developer/windows-238/editor-150-export-dark.png) |
+| Editor 200%, dark, narrow | [Inspector](../../assets/images/developer/windows-238/editor-200-narrow-dark.png) |
+| Native 125%, German/Finnish/Russian/Greek; 800 x 600 pixels | [de](../../assets/images/developer/windows-238/editor-de-narrow.png), [fi](../../assets/images/developer/windows-238/editor-fi-narrow.png), [ru](../../assets/images/developer/windows-238/editor-ru-narrow.png), [el](../../assets/images/developer/windows-238/editor-el-narrow.png) |
+| Shared toolbar, selected arrow / narrow More | [Selected](../../assets/images/developer/windows-238/toolbar-selected-dark.png), [More](../../assets/images/developer/windows-238/toolbar-more-light.png) |
+| Pin zoom panel / compact bar | [Zoom](../../assets/images/developer/windows-238/pin-zoom-dark.png), [compact](../../assets/images/developer/windows-238/pin-compact-light.png) |
 
 ### Scripted operation results
 
@@ -232,9 +232,9 @@ The reopen flow exported, reopened the project, deleted a mask, undid/redid,
 exported again and verified the next reopen. File-dialog completion/project
 opening are controlled by the fixture, not native dialog/Library clicks.
 
-- [Completed flow](../assets/images/developer/windows-238/editor-flow-complete.png)
-- [Completed reopen](../assets/images/developer/windows-238/editor-reopen-complete.png)
-- Actual exports: [GIF](../assets/images/developer/windows-238/editor-flow-export.gif), [MP4](../assets/images/developer/windows-238/editor-flow-export.mp4)
+- [Completed flow](../../assets/images/developer/windows-238/editor-flow-complete.png)
+- [Completed reopen](../../assets/images/developer/windows-238/editor-reopen-complete.png)
+- Actual exports: [GIF](../../assets/images/developer/windows-238/editor-flow-export.gif), [MP4](../../assets/images/developer/windows-238/editor-flow-export.mp4)
 
 Full frame sequences and logs remain in `build/qa238/latest-fixtures/`; the
 runner summary is `build/qa238/latest-evidence.log`. The final editor rerun

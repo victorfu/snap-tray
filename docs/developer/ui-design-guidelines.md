@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-25
 layout: docs
 title: UI Design Guidelines
 description: Shared visual direction and interaction rules for SnapTray capture tools, editing windows, and libraries.
@@ -14,9 +14,9 @@ docs_copy_key: developer
 
 The agreed direction is **lightweight capture, focused editing, and one visual language**. SnapTray should feel quiet, precise, and fast. Floating desktop tools remain compact; editing and management windows use stable layouts and predominantly solid surfaces.
 
-This document records the design direction accepted on November 4, 2026. It is a target for incremental implementation, not a description of features already shipped. The generated concept board is illustrative: its labels, sample content, decorative details, and controls do not define backend capabilities. Existing behavior remains authoritative until a scoped change is implemented and verified.
+This document records the design direction accepted on November 4, 2026, followed by the contract, acceptance results and evidence for each surface built from it: the [recording editor](#recording-editor) ([#214](https://github.com/victorfu/snap-tray/issues/214)), the [capture toolbar](#capture-toolbar) (#224), the [pin window](#pin-window) (#225), the [Library](#library) (#226), and [Settings and Beautify](#settings-and-beautify) (#227). Those issues are closed. The direction sections state intent; each surface's **Contract** section describes shipped behavior. The generated concept board is illustrative: its labels, sample content, decorative details, and controls do not define backend capabilities. Existing behavior remains authoritative until a scoped change is implemented and verified.
 
-The recording editor rollout is tracked in [#214](https://github.com/victorfu/snap-tray/issues/214). Library consolidation and other product-wide improvements require their own implementation scope.
+Further product-wide changes require their own implementation scope.
 
 ## Surface families
 
@@ -108,7 +108,7 @@ Keep the user documentation aligned with actual platform capabilities and the de
 
 The first implementation introduces neutral editor surface tokens, a stable editor shell, a scrollable inspector, a separate export popup, explicit choices, mutually exclusive effect selection, named effect lanes, and release-to-commit range dragging. Shared dialog buttons gain keyboard activation and visible focus. This editor change does not claim to redesign other surfaces. The capture/annotation toolbars follow [Capture toolbar](#capture-toolbar) (#224), pins [Pin window](#pin-window) (#225), the Library [Library](#library) (#226), and settings and Beautify [Settings and Beautify](#settings-and-beautify) (#227).
 
-The remaining product work is tracked by [#221](https://github.com/victorfu/snap-tray/issues/221): capture/annotation action grouping and overflow; pin mode visibility and reset controls; library browsing and project/output distinction; settings information architecture; and shared Beautify presets. Follow-up implementation is tracked in [#224](https://github.com/victorfu/snap-tray/issues/224) (capture/annotation), [#225](https://github.com/victorfu/snap-tray/issues/225) (pin windows), [#226](https://github.com/victorfu/snap-tray/issues/226) (library), and [#227](https://github.com/victorfu/snap-tray/issues/227) (settings/Beautify). Search, favorites, renaming, and batch actions remain candidates.
+The remaining product work was tracked by [#221](https://github.com/victorfu/snap-tray/issues/221): capture/annotation action grouping and overflow; pin mode visibility and reset controls; library browsing and project/output distinction; settings information architecture; and shared Beautify presets. Follow-up implementation was delivered in [#224](https://github.com/victorfu/snap-tray/issues/224) (capture/annotation), [#225](https://github.com/victorfu/snap-tray/issues/225) (pin windows), [#226](https://github.com/victorfu/snap-tray/issues/226) (library), and [#227](https://github.com/victorfu/snap-tray/issues/227) (settings/Beautify). Search, favorites, renaming, and batch actions remain candidates.
 
 ### Editor interaction contract
 
@@ -126,7 +126,7 @@ Record actual environment, results, and evidence for each implementation; a blan
 
 | Check | macOS | Windows | Ubuntu 22.04 X11 beta |
 | --- | --- | --- | --- |
-| Build and repository tests | `scripts/run-tests.sh`, all suites (#214 follow-up PR) | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210; separate [Windows 11 rebased run](windows-ui-acceptance-238.md): November 9 rebase and unlocked-desktop rechecks; detailed full-suite and native results in the report | `scripts/run-tests.sh` on a 2× desktop: 231 of 233; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
+| Build and repository tests | `scripts/run-tests.sh`, all suites (#214 follow-up PR) | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210; separate [Windows 11 rebased run](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md): November 9 rebase and unlocked-desktop rechecks; detailed full-suite and native results in the report | `scripts/run-tests.sh` on a 2× desktop: 231 of 233; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
 | Wide/narrow, light/dark, selection/export | QML screenshot fixtures (below) | 1200x800/640x480 fixtures passed; representative images inspected (see Windows follow-up) | The same fixtures rendered on Ubuntu at 2×, light and dark |
 | Pending input, drag/undo, close/cancel | Automated preview suites; operation videos; exporting, close-while-exporting and cancelled screenshots (below) | Preview regression and operation scripts passed; QTest-driven | Preview suites and operation videos pass locally; closing during a real export asks Keep/Cancel, Keep finishes it |
 | New recording end-to-end (trim → split/speed → canvas → text/mask/zoom → export) | Scripted real-input session, `editor-220-flow` | Fresh native capture loaded into scripted editor; trim, 2x, canvas, text/mask/zoom, real GIF and H.264 outputs passed; tray handoff not exercised | Real-input session (XTest): split, 2×, mask, text, zoom, undo/redo, MP4 export; trim and canvas not exercised; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
@@ -186,7 +186,7 @@ and `SNAPTRAY_FOCUS_HELPER` for the controlled second-process focus check.
 
 ### Separate single-monitor Windows 11 session
 
-The [Windows 11 session record](windows-ui-acceptance-238.md) includes a
+The [Windows 11 session record](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md) includes a
 November 9 rebase to main `40357abb`, Qt 6.12.0, and native desktop input at
 125% on one monitor. The earlier four desktop-sensitive suites and the
 coordinate helper passed 5/5 after correcting the fractional-origin capture

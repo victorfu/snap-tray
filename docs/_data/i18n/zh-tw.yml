@@ -13,6 +13,11 @@ nav:
 language:
   label: 語言
 
+# Screen-reader text for the check and cross marks in comparison tables.
+compare_labels:
+  supported: 支援
+  unsupported: 不支援
+
 hero:
   eyebrow: 擷取・標註・錄影
   title: 快速截圖工具｜Mac、Windows 與 Linux beta

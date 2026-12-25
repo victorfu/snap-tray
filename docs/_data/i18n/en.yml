@@ -13,6 +13,11 @@ nav:
 language:
   label: Language
 
+# Screen-reader text for the check and cross marks in comparison tables.
+compare_labels:
+  supported: "Yes"
+  unsupported: "No"
+
 hero:
   eyebrow: Capture. Annotate. Record.
   title: Fast Screenshot Tool for Mac, Windows, and Linux beta

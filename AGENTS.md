@@ -2,7 +2,7 @@
 
 SnapTray uses Qt 6.12.0 on macOS, Windows and Ubuntu 22.04 X11 (beta). OCR is macOS/Windows only.
 
-Use the [developer guide](docs/developer/index.md) for setup and the [user guide](docs/docs/index.md) for feature behavior. When conventions change, review these rules, remove stale guidance and link to existing docs. Keep module-specific instructions in the nearest relevant `AGENTS.md`.
+Use the [developer guide](docs/developer/index.md) for setup and the [user guide](docs/docs/index.md) for feature behavior. When conventions change, review these rules, remove stale guidance and link to existing docs. Keep module-specific instructions in the nearest relevant `AGENTS.md`. Place new developer documents where the [document table](docs/developer/index.md#where-new-documents-go) says, and remove finished plans and one-off records as it describes.
 
 ## Implementation
 

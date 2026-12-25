@@ -6,8 +6,10 @@ for the article and filter list. Keep Windows and macOS acceptance and
 release decisions separate. Read the
 [100% and 150% matrix](validation/scroll-capture.md#chromium-at-100-and-150)
 before repeating the 125% runs. Prioritize round-corner outer windows,
-responsive layouts and independent whole-document references. Investigate the
-Notepad pixel differences and upward refusals in W12–W14. The shared
+responsive layouts and independent whole-document references. The
+[Notepad follow-up](validation/scroll-capture.md#notepad-follow-up) traced
+W12–W14 to Notepad's rendering and UIA range. Rerun W12 with a fixture
+free of flagged words before deciding on Notepad support. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
 already contains that work.

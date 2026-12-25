@@ -13,6 +13,11 @@ nav:
 language:
   label: ภาษา
 
+# Screen-reader text for the check and cross marks in comparison tables.
+compare_labels:
+  supported: รองรับ
+  unsupported: ไม่รองรับ
+
 hero:
   eyebrow: จับภาพ มาร์กอัป บันทึก
   title: เครื่องมือสกรีนช็อตที่รวดเร็วสำหรับ Mac, Windows และ Linux beta

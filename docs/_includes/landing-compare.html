@@ -5,24 +5,25 @@
   <div class="container">
     <div class="section-heading" data-reveal>
       <p class="eyebrow">{{ t.compare.eyebrow }}</p>
-      <h2>{{ t.compare.title }}</h2>
+      <h2 id="compare-title">{{ t.compare.title }}</h2>
     </div>
-    <div class="compare-table-wrap" data-reveal>
+    {% assign labels = site.data.i18n[lang].compare_labels %}
+    <div class="compare-table-wrap" role="region" aria-labelledby="compare-title" tabindex="0" data-reveal>
       <table class="compare-table">
         <thead>
           <tr>
-            <th>{{ t.compare.feature_label }}</th>
+            <th scope="col">{{ t.compare.feature_label }}</th>
             {% for tool in t.compare.tools %}
-            <th>{{ tool }}</th>
+            <th scope="col">{{ tool }}</th>
             {% endfor %}
           </tr>
         </thead>
         <tbody>
           {% for row in t.compare.rows %}
           <tr>
-            <td>{{ row.feature }}</td>
+            <th scope="row">{{ row.feature }}</th>
             {% for val in row.values %}
-            <td>{% if val == true %}<span class="compare-yes" aria-label="Yes">&#10003;</span>{% elsif val == false %}<span class="compare-no" aria-label="No">&#10005;</span>{% else %}{{ val }}{% endif %}</td>
+            <td>{% if val == true %}<span class="compare-yes"><span aria-hidden="true">&#10003;</span><span class="sr-only">{{ labels.supported | default: "Yes" }}</span></span>{% elsif val == false %}<span class="compare-no"><span aria-hidden="true">&#10005;</span><span class="sr-only">{{ labels.unsupported | default: "No" }}</span></span>{% else %}{{ val }}{% endif %}</td>
             {% endfor %}
           </tr>
           {% endfor %}
