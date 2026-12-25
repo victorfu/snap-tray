@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-03-26
+last_modified_at: 2026-12-25
 layout: docs
 title: Build from Source
 seo_title: "Build SnapTray from Source: macOS, Windows and Linux Beta Toolchain"
@@ -139,91 +139,6 @@ For validation, prefer `build.sh` / `build.bat` and the test scripts. Running th
 
 The build and test scripts default to four parallel build jobs to limit peak memory use. Set `CMAKE_BUILD_PARALLEL_LEVEL` to override the default, for example `CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh` on Linux or macOS, or `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` before running the script in PowerShell.
 
-## Windows capture toolbar timing
-
-Set `SNAPTRAY_TOOLBAR_TIMING=1` before launching SnapTray to trace single-region
-selection toolbar latency. This opt-in trace uses `qInfo`, so it works in both
-Debug and Release builds. Exit the existing instance first so the new process
-receives the environment variable. For a Debug build, run from PowerShell:
-
-```powershell
-$env:SNAPTRAY_TOOLBAR_TIMING = '1'
-$env:QT_FORCE_STDERR_LOGGING = '1'
-& .\build\bin\SnapTray-Debug.exe 2> toolbar-timing.log
-```
-
-For Release, use the same environment variables and run:
-
-```powershell
-Start-Process .\release\bin\SnapTray.exe -Wait -RedirectStandardError toolbar-timing.log
-```
-
-Unset the timing variable after collecting traces. Record the build configuration,
-GPU and driver version alongside the log, and compare the first capture after
-launch with several subsequent captures.
-
-`ToolbarTiming` records have a selection ID and monotonic `elapsedMs` measured
-from the canvas mouse-release handler. Subtract timestamps with the same ID:
-
-| Milestones | What the interval measures |
-|---|---|
-| `mouseRelease` → `selectionComplete.handoffPending` | Selection completion processing |
-| `selectionComplete.handoffPending` → `createView.begin` | Toolbar preparation starts immediately, without waiting for the selection-border paint |
-| `createView.begin` → `createView.end` | QQuickView creation, including shared QML engine initialization if needed |
-| `setSource.begin` → `setSource.end` | Loading and instantiating the toolbar QML |
-| `syncTransientParent.begin` → `syncTransientParent.end` | Native parent/style setup; `nativeSurface.created` marks surface creation |
-| `nativeShow.begin` → `nativeShow.end` | Native show call |
-| `nativeShow.end` → `show.end` | Window policy, shadow, raise and cursor setup |
-| `nativeShow.begin` → `firstBeforeRendering` → `firstAfterRendering` → `firstFrameSwapped` | First render and frame submission milestones |
-
-Render callbacks timestamp directly on the emitting thread; log lines may
-interleave with GUI-thread events. `firstFrameSwapped` is a Qt frame-submission
-milestone, **not proof that the desktop compositor has presented the pixels**.
-Likewise, `chromePaint.callback` is a paint-event callback, not presentation.
-Backend-dependent signals may be absent, and scene-graph initialization is absent
-when already initialized. The trace logs the Qt graphics API enum when initialized
-(Software = 1, Direct3D11 = 4, Direct3D12 = 8).
-Attempts cancelled before showing the toolbar can have incomplete traces.
-Logging itself adds some overhead; use this to locate large delays rather than
-as a precise benchmark. It does not enable prewarming or change display ordering.
-The toolbar is positioned and shown synchronously on selection completion.
-The detached chrome handoff still gates the control panel, but no longer gates
-the toolbar. Its later `chromePaint.callback` and `handoff.queuedCallback` stages
-normally fall after the toolbar's GUI-thread timing session has ended and are absent.
-
-### Profiling inside the toolbar QML load
-
-For a backend A/B comparison, the `RegionSelector_StyleSync` test executable
-accepts `SNAPTRAY_TEST_TOOLBAR_BACKEND=software` or `default`. Run the
-`testSelectionCompletionShowsToolbarBeforeChromePaint` test in a fresh process
-for each sample with `SNAPTRAY_TOOLBAR_TIMING=1`, alternate backend order, and
-check the logged `graphicsApi` rather than assuming the selected policy's result.
-Unset the override afterward. This override applies only to the test executable;
-it does not change the application's platform policy. `QSG_INFO=1` can additionally
-identify the graphics adapter in a separate diagnostic run.
-
-The `RegionSelector_StyleSync` test supports opt-in QML profiling without enabling
-debugging in the application. Build that target, then run the single handoff test
-in a fresh process to capture the first toolbar load:
-
-```powershell
-$env:PATH = "C:\Qt\6.12.0\msvc2022_64\bin;$env:PATH"
-$env:SNAPTRAY_TOOLBAR_TIMING = '1'
-$env:SNAPTRAY_PROFILE_TOOLBAR = '1'
-Start-Process C:\Qt\6.12.0\msvc2022_64\bin\qmlprofiler.exe -Wait -WindowStyle Hidden -ArgumentList '--include compiling,creating,binding -o build/toolbar-focused.qmltrace build/bin/RegionSelector_StyleSync.exe testSelectionCompletionShowsToolbarBeforeChromePaint -o build/toolbar-focused-test.txt,txt'
-Remove-Item Env:SNAPTRAY_PROFILE_TOOLBAR
-Remove-Item Env:SNAPTRAY_TOOLBAR_TIMING
-```
-
-Open the `.qmltrace` in Qt Creator's QML Profiler. The test enables only profiling
-services and explicitly ends recording before process exit because the shared
-overlay engine normally survives until process termination. Profiling mode adds
-a two-second flush wait; ordinary tests do not enable debugging or wait.
-Use the limited feature set above to reduce measurement overhead. Nested event
-durations overlap and must not be summed. The profiler's `Compiling` category is
-a QML loading/compilation interval, not proof that all that time is spent compiling
-source. Compare findings against unprofiled timing runs before drawing conclusions.
-
 ## PowerShell with MSVC
 
 The Windows build and test scripts load the x64 MSVC developer environment automatically using Visual Studio Installer's `vswhere`, preserving an existing x64 developer environment. This supplies the standard C++ headers and Windows SDK libraries even when CMake reuses a cached compiler path. Missing headers such as `optional` or `type_traits` usually indicate that this environment was not loaded.
@@ -276,7 +191,7 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 - `Debug` builds use the display name `SnapTray-Debug` and a debug bundle identifier on macOS
 - `Release` builds use the shipping app name `SnapTray`
 
-### Linux recording with system FFmpeg
+## Linux recording with system FFmpeg
 
 Linux X11 builds enable `SNAPTRAY_ENABLE_LINUX_RECORDING` by default. The backend
 links the distribution's FFmpeg and PulseAudio libraries directly; it does not
@@ -433,3 +348,4 @@ Replace the Qt path if your installation lives elsewhere.
 
 - Go to [Release & Packaging](release-packaging.md) when you need distributable artifacts
 - Go to [Architecture Overview](architecture.md) when you need repository structure or subsystem guidance
+- Go to [Region capture performance checks](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md) when you need capture or toolbar timing traces
