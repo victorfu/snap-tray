@@ -7401,6 +7401,11 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Super-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Esikatselun pikanäppäinvihjeitä varten: Control-, Option- tai Command-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Win-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>

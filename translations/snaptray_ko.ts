@@ -7397,6 +7397,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>미리보기의 단축키 표시용: Ctrl, Alt, Super와 함께 누른 키와 Enter, Esc 같은 키.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>미리보기의 단축키 표시용: Control, Option, Command와 함께 누른 키와 Enter, Esc 같은 키.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>미리보기의 단축키 표시용: Ctrl, Alt, Win과 함께 누른 키와 Enter, Esc 같은 키.</translation>

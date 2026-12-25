@@ -7401,6 +7401,11 @@ Tokens de fecha: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, o {date}</translation
         <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Super, y teclas como Enter o Esc.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Para indicaciones de atajos en la vista previa: teclas con Control, Option o Command, y teclas como Enter o Esc.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Para indicaciones de atajos en la vista previa: teclas con Ctrl, Alt o Win, y teclas como Enter o Esc.</translation>

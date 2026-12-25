@@ -7401,6 +7401,11 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Super och tangenter som Enter eller Esc.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>För kortkommandotips i förhandsvisningen: tangenter med Control, Option eller Command och tangenter som Enter eller Esc.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>För kortkommandotips i förhandsvisningen: tangenter med Ctrl, Alt eller Win och tangenter som Enter eller Esc.</translation>

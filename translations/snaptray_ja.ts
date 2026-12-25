@@ -7397,6 +7397,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Super と組み合わせたキーや Enter・Esc などのキーです。</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>プレビューでのショートカット表示用です。Control・Option・Command と組み合わせたキーや Enter・Esc などのキーです。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Win と組み合わせたキーや Enter・Esc などのキーです。</translation>
