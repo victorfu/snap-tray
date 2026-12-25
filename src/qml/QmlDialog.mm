@@ -65,6 +65,12 @@ QmlDialog::~QmlDialog()
     }
 }
 
+bool QmlDialog::prepare()
+{
+    ensureView();
+    return m_view && m_view->status() == QQuickView::Ready && m_view->rootObject();
+}
+
 void QmlDialog::ensureView()
 {
     if (m_view)
@@ -77,6 +83,8 @@ void QmlDialog::ensureView()
 
     m_view = QmlOverlayManager::instance().createScreenOverlay();
     m_view->setModality(m_modal ? Qt::ApplicationModal : Qt::NonModal);
+    if (!m_activatesOnShow)
+        m_view->setFlag(Qt::WindowDoesNotAcceptFocus, true);
 
     // Use initial properties so the viewModel QML property is set before component creation.
     // This avoids null-reference errors during initial binding evaluation.
@@ -145,7 +153,10 @@ void QmlDialog::applyPlatformWindowFlags()
             [nsWindow setOpaque:NO];
             [nsWindow setBackgroundColor:[NSColor clearColor]];
             [nsWindow setLevel:kCGScreenSaverWindowLevel + 2];
-            [nsWindow makeKeyAndOrderFront:nil];
+            if (m_activatesOnShow)
+                [nsWindow makeKeyAndOrderFront:nil];
+            else
+                [nsWindow orderFront:nil];
             if (m_modal) {
                 [nsWindow setHidesOnDeactivate:NO];
             }
@@ -208,13 +219,14 @@ void QmlDialog::showPreparedView()
     QmlOverlayManager::preventWindowHideOnDeactivate(m_view);
 
     m_view->raise();
-    m_view->requestActivate();
+    if (m_activatesOnShow)
+        m_view->requestActivate();
     syncCursorSurface();
 }
 
 void QmlDialog::close()
 {
-    if (m_view) {
+    if (m_view && m_view->isVisible()) {
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         m_view->close(); // triggers QQuickView::closing -> emit closed()
     } else {

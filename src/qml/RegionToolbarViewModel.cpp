@@ -1,14 +1,27 @@
 #include "qml/RegionToolbarViewModel.h"
+#include "settings/DeviceSyncSettingsManager.h"
 #include "tools/ToolRegistry.h"
 #include "tools/ToolTraits.h"
 #include "tools/ToolId.h"
 #include "PlatformFeatures.h"
 
 RegionToolbarViewModel::RegionToolbarViewModel(QObject* parent)
+    : RegionToolbarViewModel(parent, PlatformFeatures::instance().isOCRAvailable())
+{
+}
+
+RegionToolbarViewModel::RegionToolbarViewModel(QObject* parent, bool ocrAvailable)
     : ToolbarViewModelBase(parent)
 {
-    setOCRAvailable(PlatformFeatures::instance().isOCRAvailable());
+    setOCRAvailable(ocrAvailable);
     buildButtonList();
+}
+
+void RegionToolbarViewModel::setCanDelayCapture(bool enabled)
+{
+    if (m_canDelayCapture == enabled) return;
+    m_canDelayCapture = enabled;
+    emit canDelayCaptureChanged();
 }
 
 void RegionToolbarViewModel::buildButtonList()
@@ -18,55 +31,34 @@ void RegionToolbarViewModel::buildButtonList()
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector);
 
     for (ToolId toolId : tools) {
-        if (toolId == ToolId::OCR && !PlatformFeatures::instance().isOCRAvailable()) {
+        if (ToolTraits::requiresOCR(toolId) && !ocrAvailable()) {
+            continue;
+        }
+        if (toolId == ToolId::SendToDevice && !SnapTray::DeviceSyncSettingsManager::instance().isEnabled()) {
             continue;
         }
 
         auto options = defaultToolButtonOptions(toolId);
         // Group boundaries (ToolbarTraits) supply the separators; OCR keeps the
-        // sub-block break inside Assist (Undo/Redo | OCR/QR/Multi-Region).
+        // sub-block break inside Assist (Undo/Redo | OCR/QR).
         options.separatorBefore = (toolId == ToolId::OCR);
         options.isAction = (toolId == ToolId::Pin
                             || toolId == ToolId::Save
-                            || toolId == ToolId::Copy);
+                            || toolId == ToolId::Copy
+                            || toolId == ToolId::SendToDevice);
         options.isCancel = (toolId == ToolId::Cancel);
-        buttons.append(buildToolButtonEntry(toolId, options));
+        auto button = buildToolButtonEntry(toolId, options);
+        if (toolId == ToolId::DelayedCapture)
+            button[QStringLiteral("isDelayedCapture")] = true;
+        buttons.append(button);
     }
 
     setButtons(std::move(buttons));
-}
-
-void RegionToolbarViewModel::buildMultiRegionButtonList()
-{
-    QVariantList buttons;
-
-    // Multi-region mode: only Done and Cancel
-    ToolButtonOptions doneOptions;
-    doneOptions.isAction = true;
-    buttons.append(buildToolButtonEntry(ToolId::MultiRegionDone, doneOptions));
-
-    ToolButtonOptions cancelOptions;
-    cancelOptions.isCancel = true;
-    buttons.append(buildToolButtonEntry(ToolId::Cancel, cancelOptions));
-
-    setButtons(std::move(buttons));
-}
-
-void RegionToolbarViewModel::setMultiRegionMode(bool enabled)
-{
-    if (m_multiRegionMode == enabled) {
-        return;
-    }
-    m_multiRegionMode = enabled;
-    if (enabled) {
-        buildMultiRegionButtonList();
-    } else {
-        buildButtonList();
-    }
 }
 
 void RegionToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (handleLiveTextButton(buttonId)) return;
     // Drawing/annotation tools → toolSelected
     if (buttonId >= 0 && buttonId < static_cast<int>(ToolId::Count)) {
         auto id = static_cast<ToolId>(buttonId);
@@ -83,11 +75,13 @@ void RegionToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::Cancel):           emit cancelClicked(); break;
     case static_cast<int>(ToolId::OCR):              emit ocrClicked(); break;
     case static_cast<int>(ToolId::QRCode):           emit qrCodeClicked(); break;
+    case static_cast<int>(ToolId::DelayedCapture):
+        if (canDelayCapture()) emit delayedCaptureClicked();
+        break;
+    case static_cast<int>(ToolId::SendToDevice):     emit sendToDeviceClicked(); break;
     case static_cast<int>(ToolId::Pin):              emit pinClicked(); break;
     case static_cast<int>(ToolId::Save):             emit saveClicked(); break;
     case static_cast<int>(ToolId::Copy):             emit copyClicked(); break;
-    case static_cast<int>(ToolId::MultiRegion):      emit multiRegionToggled(); break;
-    case static_cast<int>(ToolId::MultiRegionDone):  emit multiRegionDoneClicked(); break;
     default: break;
     }
 }

@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Kenarlık</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Dışa aktar...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Saydam</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Görsel</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Arka plan görselini seç</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Görseller</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Bir görsel seçin</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Görsel yükleniyor…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Görsel kullanılamıyor. Başka bir görsel seçin.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Görsel seç…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Hizalama</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Sol üst</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Üst orta</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Sağ üst</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Sol orta</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Orta</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Sağ orta</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Sol alt</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Alt orta</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Sağ alt</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Kunduz</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Cetveller</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Akıllı odak</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Kısayol ipuçlarını göster</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Otomatik bulanıklaştırma</translation>
+        <source>Copy screenshots as</source>
+        <translation>Ekran görüntülerini şu biçimde kopyala</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Otomatik bulanıklaştırma kullanıldığında yüzlerin ve metinlerin nasıl gizlendiği.</translation>
+        <source>Image</source>
+        <translation>Görüntü</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Bulanıklık türü</translation>
+        <source>Image and PNG file</source>
+        <translation>Görüntü ve PNG dosyası</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pikselleştirme</translation>
+        <source>PNG file</source>
+        <translation>PNG dosyası</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gauss</translation>
+        <source>Show screenshot action card</source>
+        <translation>Ekran görüntüsü işlem kartını göster</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Bulanıklık yoğunluğu</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Her ekran görüntüsünü otomatik olarak kopyala</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Her ekran görüntüsünü otomatik olarak kaydet</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Odak alanını değiştirmek için kaydırın</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Yakalama geçmişini yeniden oynat</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Çok bölgeli modu değiştir</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Renk %1 olarak ayarlandı</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Kırpmayı iptal et</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Uygula</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Kırpmayı uygula</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Kesmeyi iptal et</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Uygula</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Kesmeyi uygula</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Başlangıç, dil, tema ve SnapTray'in ihtiyaç duyduğu izinler.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Açıklamalar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Açıklama hizalama yardımı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Sürüklerken nesneleri hizalar ve eşit aralıklarla yerleştirir. Duraklatmak için Alt/Option tuşunu basılı tutun veya pencere yöneticiniz Alt tuşunu kullanıyorsa bunu kapatın.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Yakalama başlatılamadı. Tekrar deneyin.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Geçmiş</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Çözünürlük: %2
 Dosya boyutu: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Dışa aktar...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Dosya boyutu: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Her görev için klavye kısayolları, işlevlerine göre gruplanmış.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Görüntüyü dışa aktar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Daha küçük bir kopya kaydedin. Özgün dosya olduğu gibi kalır.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Boyut</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Özgün boyut</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Yüzdeye göre ölçekle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Uzun kenarı sınırla</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Ölçek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Uzun kenar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Biçim</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (kayıpsız)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (kayıplı)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG kalitesi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Özgün: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Çıktı: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Dosya boyutu: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Dışa aktar...</translation>
     </message>
 </context>
 <context>
@@ -1463,6 +1702,38 @@ Dosya boyutu: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Gecikmeli Yakalamayı İptal Et</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Kayıt oturumları bulundu</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray, ilgilenilmesi gereken %1 kayıt oturumu buldu; %2 tanesi sistem tepsisi menüsünden kurtarılabilir.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Kayıt kullanılamıyor</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Kayıt kullanımda olabilir veya artık kurtarılamıyor olabilir. Listeyi yenilemek için «Kayıtları kurtar» penceresini yeniden açın.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Proje kurtarılamadı</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Kurtarma kopyası açılamadı. Boş disk alanını ve dosya izinlerini kontrol edin. Özgün proje korunuyor.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Kayıt kurtarıldı</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Ayrı kurtarma projesi açıldı. Özgün projenin düzenlemeleri okunamadı; özgün klasör korunuyor.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1476,30 +1747,16 @@ Dosya boyutu: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Bölgeler</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Dikdörtgeni ölçmek için sürüklemeye başlarken %1 tuşunu basılı tutun.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Bölge %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Değiştir</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Sil</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Ölçmek için işaretçiyi üzerine getirin. Değerler görüntüden tahmindir.</translation>
     </message>
 </context>
 <context>
@@ -1559,6 +1816,18 @@ Dosya boyutu: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (düzenlendi)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Dikey metin olarak yeniden dene</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Orijinali göster</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1576,6 +1845,22 @@ Dosya boyutu: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (düzenlendi)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Dikey metin olarak tanınıyor...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Dikey deneme için metin bulunamadı</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Tek sütunlu dikey metin değil</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Dikey deneme metin bulamadı</translation>
     </message>
 </context>
 <context>
@@ -1762,13 +2047,13 @@ Boyut: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Duraklatıldı</translation>
+        <source>Paused</source>
+        <translation>Duraklatıldı</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Canlı</translation>
+        <source>Live</source>
+        <translation>Canlı</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1799,11 +2084,6 @@ Boyut: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Yüzleri ve kimlik bilgilerini otomatik olarak algılayıp bulanıklaştırın</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1870,6 +2150,143 @@ Boyut: %2</translation>
         <source>White</source>
         <translation>Beyaz</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Kırp</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Serbest</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Serbest en boy oranı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Özgün</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Özgün en boy oranı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>En boy oranı %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Şerit kes</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Şeridi kaldır ve kalanı birleştir</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Saydam bir şerit ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Yatay</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Yatay şerit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Dikey</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Dikey şerit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Bir şerit kesmek için yakınlaştırmayı %100&apos;e sıfırlayın</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Seçili nesneler: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Seçili nesneler: %1 · Karışık: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Renk</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Kalınlık</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Çizgi uçları</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Çizgi stili</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Dolgu</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Yazı tipi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Elle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Çizgi sürükleyerek ölç</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>İşaretçinin çevresindeki aralıkları görüntüden tahmin et</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Ölçüm</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1929,6 +2346,26 @@ Boyut: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Sil</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Kaydet</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Bu sabitlenmiş görüntüyü kapatmadan önce değişiklikler kaydedilsin mi?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Sabitlenmiş görüntüde kaydedilmemiş değişiklikler</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2305,13 +2742,6 @@ Boyut: %2</translation>
         <translation>Panoya kopyalandı</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Lütfen otomatik bulanıklaştırmanın tamamlanmasını bekleyin</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2368,26 +2798,6 @@ Boyut: %2</translation>
         <translation>Canlı Güncelleme (durdurmak için L, duraklatmak için P)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Otomatik bulanıklaştırmadan önce canlı yakalamayı durdurun</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Geçerli görüntünün anlık görüntüsü alınamadı</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2425,9 +2835,102 @@ Boyut: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Güzelleştirilmiş Ekran Görüntüsünü Kaydet</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Şerit kesmeden önce Canlı Güncelleme’yi durdurun</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Bu şerit uygulanamıyor</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Bu şeridi kesen ek açıklamalar var. Önce bunları taşıyın veya silin.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Görsel çok büyük olacak</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Bir şerit kesmek için yakınlaştırmayı %100&apos;e sıfırlayın</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Bu seçim kırpılamıyor</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Kırpmak için canlı güncellemeyi duraklatın</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Farklı dışa aktar...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Önceki görüntü hâlâ dışa aktarılıyor</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Arka Planı Kaldır</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Arka planı kaldırma bu sistemde desteklenmiyor</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Görüntü, arka planı kaldırmak için çok büyük</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Korunacak bir nesne bulunamadı</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Kaldırılacak bir arka plan bulunamadı</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Arka plan kaldırılamadı</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Arka planı kaldırmadan önce Canlı Güncellemeyi durdurun</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Arka plan şu anda kaldırılamıyor</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Görüntü değişti, bu nedenle arka plan kaldırılmadı</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Düzenlenmiş sabit görüntüleri kapatmadan önce onay iste</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2529,6 +3032,31 @@ Boyut: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="186" />
         <source>No barcode found in image</source>
         <translation>Görüntüde barkod bulunamadı</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Yakalama</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Tuval</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Pano</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Sabitle</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Kayıt</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3866,14 @@ Boyut: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Tuş ipuçları kaydedilemedi. Kayıt bunlar olmadan devam edecek.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Ekran yakalama geçici olarak uyumluluk modunu kullanıyor</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Prompter için ayrı bir ekran gerekir.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3352,8 +3888,8 @@ Boyut: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maskeler: %1, dışa aktarıma işlendi; maskesiz geçici dosya kaydettikten sonra silinir</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maskeler: %1, dışa aktarıma işlendi</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5374,6 +5910,294 @@ Boyut: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>En fazla %1 kayıtlı stil tutabilirsiniz. Başka birini kaydetmek için birini silin.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Halka</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Dalga</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Spot ışığı</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Işınlar</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Tıklama rengi</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Sağ tıklama için farklı renk</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Sağ tıklama rengi</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Basınca sekme</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Otomatik olarak %1 yakınlaştırma eklendi</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Geri Al</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Bir daha otomatik ekleme</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Kapat</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Ok</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Dikdörtgen</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elips</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Çizgi</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Vurgulama</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Adım numarası</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Şekil</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Ses klibi</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Önizleme hızı (yaklaşık)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Önizleme 0,25×–2× ile sınırlıdır. Dışa aktarma tam klip hızını kullanır ve ses perdesini korur.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Bu şekli çizmek için önizleme üzerinde sürükleyin</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Ses ekle…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Müzik veya anlatım içe aktarın (en fazla 30 dakika ve 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF ve WebP ses içermez. Ses eklemek için MP4 seçin.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Şekiller</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Ses klibi %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Bu klibin dışa aktarılan dosyadaki oynatma hızı</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Sesi koru</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Klip hızını değiştirirken özgün ses perdesini koru</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>İşaretçi stili</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Keskin, büyütülen tanınmış standart işaretçileri yeniden çizer; özel işaretçiler kaydedilen görüntülerini korur</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Kaydedilen</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Keskin</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Yolu düzleştir</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Yumuşatmadan önce küçük kıvrımları azaltır. Tıklamalar ve sürüklemeler kaydedilen konumlarını korur.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Başa dön</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Başa dönüş, GIF ve WebP dışa aktarmalarında kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>İşaretçiyi ve kamerayı başa döndürür. İşaretçi yalnızca her iki uç kırpma alanında görünürse döner.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>İşaretçi şeklini sabitle</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Tıklama yakınları dışında kısa şekil değişikliklerini gizle</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF ve WebP ses içermez. Ses kliplerini düzenlemek için MP4 seçin.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Ses düzeyi</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Sesi döngüye al</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Klibin aralığını doldurmak için ses dosyasını yinele</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Kaynak kayması (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Yavaşça açılma (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Yavaşça kapanma (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Ses başlangıcı</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Ses sonu</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Ses klibini sil</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Koordinat alanı</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>İçerik — yakınlaştırmayı izler</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Ekran — sabit konum</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Çizgi kalınlığı</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Ok stili</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Dolu ok</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Anahat oku</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Açık ok</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Her iki uç</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Her iki uç, anahat</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Şekil başlangıcı</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Şekil sonu</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Şekli sil</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Özel genişlik</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Uzun kenarı sınırlayın veya genişlik ayarlayın. Görüntü asla büyütülmez.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Sonsuz yinele</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Daha küçük dosya (daha yavaş)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Bu seçenekler düzenleyicide geçerlidir. Hızlı mod doğrudan kayıt boyutunu ve kare hızını kullanır.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Kamera hareket bulanıklığı</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>İşaretçileri ve katmanları keskin tutarken kamera hareketini yumuşat</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5573,6 +6397,110 @@ Boyut: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>%1 konumuna kaydedildi ancak kayıt düzenlenebilir proje olarak saklanamadı. Hâlâ burada açık: yeniden kaydedin veya atmak için kapatın.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Gerçek dosya boyutu dışa aktardıktan sonra gösterilir.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Dışa aktarılan dosya: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 25 MB üzerinde; paylaşmak için boyutu veya kare hızını azaltın.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 10 MB üzerinde; paylaşmak için boyutu veya kare hızını azaltın.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Ses önizlemesi hazırlanıyor…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>İçe aktarılan sesin yardımcı dosyası eksik veya hasarlı.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Kaydedilmiş tıklama verisi yok.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Kırpma alanında ve korunan kliplerde görünür tıklama kalmadı.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Eklenen yakınlaştırmalar: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Önerilen tüm yakınlaştırmalar eklediğiniz veya değiştirdiğiniz yakınlaştırmalarla çakışıyor.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Önerilen büyütme, yakınlaştırma eklemek için çok küçük.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Ses ekle</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Ses dosyaları (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Tüm dosyalar (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Bir kayıt en fazla 128 ses klibi içerebilir.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Ses içe aktarılıyor…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Ses düzenlemeleri çökme sonrası kurtarma için kaydedilemedi.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Ses önizlemesi hazırlanamadı: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Ses içe aktarılamadı: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Kayıt düzenlemelerini kurtar</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Kaydedilmemiş düzenlemeler geri yüklensin mi?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Taslak bozuk, uyumsuz veya başka bir kayda ait.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Taslağı at son kaydedilen sürümü açar. İptal taslağı korur.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Geri yükle</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Taslağı at</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Taslak kaldırılamadı.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Taslak kaydedilemedi. Boş alanı ve dosya izinlerini kontrol edip yeniden deneyin.</translation>
     </message>
 </context>
 <context>
@@ -5894,11 +6822,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <translation>Yazılan metin dahil tüm tuşlar</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Önizlemedeki kısayol ipuçları için. Tuşlar geçici kayıtla kalır ve onunla birlikte silinir; kaydedilen dosyada asla bulunmaz.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Bu sistemde henüz kullanılamıyor</translation>
@@ -6029,6 +6952,27 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Ekran kayıtlarının nasıl başladığı, neleri yakaladığı ve durdurduğunuzda ne olacağı.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Yeni kayıtlara otomatik yakınlaştırmalar ekle</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Düzenleyici açıldığında kaydedilen tıklamaları yakınlaştır. Tek adımda geri alabilirsiniz.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Yuvarlak köşeler</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>En boy oranını kilitle</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6078,31 +7022,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 bölge</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 bölge</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Lütfen otomatik bulanıklaştırmanın bitmesini bekleyin</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Hata</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Bölgeler birleştirilemedi. Lütfen tekrar deneyin.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6135,41 +7054,6 @@ GIF kayıtlarında ses desteklenmez.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR kodu bulunamadı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Yüz algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Algılama kullanılamıyor</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>%1 yüz ve %2 kimlik bilgisi bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>%1 yüz bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>%1 kimlik bilgisi bulanıklaştırıldı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Yüz veya kimlik bilgisi algılanmadı</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Algılama başarısız</translation>
     </message>
 </context>
 <context>
@@ -6366,9 +7250,19 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Seçilen ekran eşleştirilemedi. Bunun yerine ana ekrandan kayıt yapılıyor.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Seçilen ekran tanımlanamadı. Lütfen tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Seçilen ekran artık yakalama için kullanılamıyor. Lütfen tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Seçilen ekranın konumu veya boyutu değişti. Lütfen tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6393,6 +7287,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Metni önizle</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6475,13 +7373,13 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Super ile basılan tuşlar ve Enter ya da Esc gibi tuşlar. Yalnızca geçici kayıtla saklanır.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Super ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Win ile basılan tuşlar ve Enter ya da Esc gibi tuşlar. Yalnızca geçici kayıtla saklanır.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Win ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6557,6 +7455,26 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Yalnızca alan kaydedilir.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Otomatik yakınlaştırmalar ekle</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Prompter ekranı</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Prompter için ayrı bir ekran gerekir.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Bu kaydın metnini yazın veya yapıştırın</translation>
     </message>
 </context>
 <context>
@@ -6684,6 +7602,11 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <source>No settings match “%1”</source>
         <translation>“%1” ile eşleşen ayar yok</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Cihaz Eşitleme</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6712,6 +7635,10 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Şununla çakışıyor: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Linux&apos;ta Ctrl+Alt+F1–F12 sanal terminali değiştirir ve kısayol olarak kullanılamaz.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Tam Ekran Yakalama</translation>
     </message>
@@ -6726,6 +7653,22 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Geri sayım başlat, ardından bir bölge yakala</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Cihazlarıma Gönder</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Panodaki resmi diğer cihazlarınıza gönder</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Cihazlarımdan Kopyala</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Diğer cihazlarınızdan gelen son resmi panoya koy</translation>
     </message>
 </context>
 <context>
@@ -6826,6 +7769,77 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG Görüntüsü (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG Görüntüsü (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Görüntüyü dışa aktar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 zaten var. .%2 ile biten bir ad seçin.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Görüntü dışa aktarılamadı: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 bayt)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Kodlanamadı: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Hesaplanıyor...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG kayıpsızdır: çıktı boyutundaki her piksel tam olarak korunur.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG kayıplıdır: metin ve ince çizgiler ayrıntı kaybeder ve daha küçük bir dosya aynı görüntü değildir.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Bu görüntüde JPEG&apos;in koruyamadığı saydam alanlar var.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Bilinmeyen hata</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Saydam alanlar beyazla doldurulur.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6856,6 +7870,22 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Kaydedilen dosya taşındı veya silindi</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Okunamayan proje</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Kaydı düzenlemeler olmadan açın, klasörünü gösterin veya silin.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Proje klasörünü gösterin veya projeyi silin.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Önceki kayıttan geri yüklendi</translation>
     </message>
 </context>
 <context>
@@ -6899,6 +7929,14 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <source>Open in the preview</source>
         <translation>Önizlemede açık</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Okunamayan proje</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Önceki kayıttan geri yüklendi</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6936,6 +7974,18 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>tüm ekran kaydedildi; seçilen alana kırpılmış olarak açılır</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Silme işlemi tamamlanmadı. Temizlemeyi yeniden denemek için «Sil» seçeneğini seçin.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Silme başarısız oldu. Dosya izinlerini kontrol edin ve yeniden denemek için «Sil» seçeneğini seçin.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Bu kayda erişilemiyor. Dosya izinlerini kontrol edip yeniden deneyin.</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +8049,10 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Mikrofon izni bekleniyor...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Metni girin ve kayıt için prompter ekranından farklı bir ekran seçin.</translation>
     </message>
 </context>
 <context>
@@ -7393,14 +8447,15 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <translation>Çıkış</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Çoklu Bölge Yakalama</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Şerit kes</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Çoklu Bölgeyi Tamamla</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Cihaza resim gönder</translation>
     </message>
 </context>
 <context>
@@ -7890,6 +8945,799 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Metne hizala: İşaretleyici çizgileri algılanan metin satırlarına hizalanır</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Nesneleri bağla</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Ok uçlarını şekillere veya metne bağlayın. Bağlantıyı kaldırmak için boş bir alana sürükleyin.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Görüntüleri Düzenle</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Uygulamadan önce düzeni önizleyin</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Düzen</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Elle</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Özgün boyutlar</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Yatay, eşit yükseklik</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Dikey, eşit genişlik</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Kaynak pikselleri büyütme</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Boyut sınırı olarak en küçük kaynağı kullan</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Aralık</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Görüntü sırası (numaralar tuvalle eşleşir)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Görüntü %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Önce</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Görüntü %1 öğesini öne taşı</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Sonra</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Görüntü %1 öğesini arkaya taşı</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Serbest düzeninizi geri yüklemek ve tuvalde görüntüleri taşımak için Elle seçeneğini seçin.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Uygula</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Düzen çıktı sınırlarını aşıyor veya geçersiz görüntüler içeriyor.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Çıktı: %1 × %2 piksel</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Prompter</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Metni küçült</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Metni büyüt</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Kopyalama tamamlanmadı. Pano değişmiş olabilir. Yeniden kopyalamayı deneyin.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Düzenlenebilir projeler özgün kaydı ve kaydedilen tuş vuruşlarını saklar.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Düzenlenebilir bir proje tutulmadığında, dosyayı kaydetmek geçici kaydı ve tuş verilerini siler.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Cihaz eşleştir</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Kodu göster</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Kodu gir</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>IP adresiyle eşleştir</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Diğer bilgisayarda Cihaz eşleştir → Kodu gir seçeneğini belirleyin.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Ağ denetleniyor…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Cihaz keşfi açık</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ağ ayarları</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ağ ayarlarını elle açın.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Keşif sınırlı. Ağı ve güvenlik duvarını kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Keşif sınırlı. Gizlilik ve Güvenlik → Yerel Ağ bölümünde SnapTray’e izin verin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Keşif sınırlı. Güvenlik duvarının özel ağlarda SnapTray’e izin verdiğini doğrulayın.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Cihaz Eşitlemeyi aç</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Cihazlarım</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Alma modu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Başkalarından Al</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Cihaz Eşitleme</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Ekran görüntülerini yerel ağınız üzerinden diğer bilgisayarlarınıza veya yakındaki birine gönderin.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray yalnızca bu açıkken yerel ağınızı dinler. Resimler şifrelenmiş olarak gönderilir ve ağınızın dışına asla çıkmaz.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Bu cihazın adı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Diğerleri bu cihazı “%1 · %2” olarak görür. Bir resmi kabul etmeden önce dört karakterin eşleştiğini kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Kendi bilgisayarlarınız. Aralarında gönderilen resimler onay sorulmadan gelir.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Bu cihaz</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Çevrimiçi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Çevrimdışı</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Ayrılınsın mı? Bu cihazın yeniden eşleştirilmesi gerekecek.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Kaldırılsın mı? Yeniden eşleştirilmesi gerekecek.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Ayrıl</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Kaldır</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Henüz başka cihaz yok. Bir bilgisayarda kod göstermek için Cihazlarıma Katıl'ı seçin, ardından diğerinde Cihaz Ekle'yi seçip kodu yazın.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Diğer cihazınızda Cihaz Ekle'yi seçin ve şunu yazın:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Kalan süre: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Diğer cihazdaki kod</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Eşleştiriliyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Eşleştir</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>İptal</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Cihaz Ekle…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Durdur</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Cihazlarıma Katıl…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Cihazlarımdan gelen resimleri panoya koy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Kapalı: Resim bir kartta gösterilir ve ne yapacağınızı siz seçersiniz. Her iki durumda da resim Kitaplık'a eklenir.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Yakındaki kişilerin bir süreliğine size resim göndermesine izin verin. Her birini siz kabul edersiniz; resimler aşağıdaki klasöre kaydedilir ve asla otomatik olarak kopyalanmaz.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n dakika</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Alma modu %1 daha açık. Diğerleri sizi “%2 · %3” olarak görür.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Alınan resimleri şuraya kaydet</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Gelişmiş</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Cihazlar birbirini bulamıyorsa (örneğin keşfi engelleyen ağlarda) diğer cihazın IP adresine bağlanın. Bu adresi diğer cihazın ağ ayarlarında bulabilirsiniz.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Adrese bağlan</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Bağlan</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Bağlanıyor… Cihaz yanıt verdiğinde görünür.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>192.168.1.20 gibi bir IPv4 adresi girin.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Yeniden Dene</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Bu adreste cihazlarınızdan hiçbiri yanıt vermedi. Adresi ve orada SnapTray'in Cihaz Eşitleme açık olarak çalıştığını kontrol edin.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Otomatik keşif sınırlı. Yerel ağ erişimini kontrol edin veya IP adresiyle eşleştirin.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Önizleme</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Reddet</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Kabul Et</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Klasörde göster</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Aç</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Sabitle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Cihazlarım'dan kaldırıldı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Diğer cihazlarınızdan biri bu cihazı kaldırdı. Eşitlemek için yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Cihaz Eşitleme başlatılamadı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray bir ağ bağlantı noktası açamadı. Güvenlik duvarı ayarlarınızı kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Bu cihaz zaten başka cihazlarla eşleştirilmiş. Yeni cihazı bunun yerine buradan ekleyin: Cihaz Ekle'yi seçin ve yeni cihazın gösterdiği kodu yazın.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Eşleştirme başlatılamadı.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Diğer cihazda gösterilen altı haneli kodu girin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Cihaz aranıyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Alınan Resimler İçin Klasör Seçin</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Cihaz Eşitleme kapalı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Eşleştirilmiş cihazlar</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Çevrimiçi cihaz yok</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Eşleştirilmiş cihaz yok</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Çevrimiçi tüm cihazlarıma gönder</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Yakındaki cihazlar</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Yakında resim kabul eden cihaz yok</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 çevrimdışı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 artık almıyor</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Onay bekleniyor: %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Ayarlar &gt; Cihaz Eşitleme bölümünden açın.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Panoda resim yok</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Diğer cihazlarınızın aynı ağda olduğundan ve SnapTray'in çalıştığından emin olun.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Henüz bir şey alınmadı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Panoya kopyalandı</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Gönderildi: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 resmi reddetti.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 meşgul. Biraz sonra tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 artık almıyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Resim göndermek için çok büyük.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 zamanında yanıt vermedi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>%1 ile bağlantı kurulamadı. İki cihazın da aynı ağda olduğunu kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Aktarım başarısız oldu: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Gönderilmedi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Eşleştirildi: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Eşleştirildi: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Kod eşleşmedi. Kontrol edip tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Eşleşmeyi bekleyen cihaz yok. Diğer cihazda Cihazlarıma Katıl'ı seçin ve tekrar deneyin. İki cihaz da aynı ağda olmalıdır.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Kodun süresi doldu. Tekrar denemek için yeni bir kod gösterin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Çok fazla yanlış kod girildi. Tekrar denemek için yeni bir kod gösterin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Eşleştirme başarısız oldu. Tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Gönderen: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Resim panonuzda.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Resim kaydedilemedi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Ayarlar &gt; Cihaz Eşitleme bölümünden klasörü kontrol edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2, cihazınızdan</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Kaydedildi: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 size bir resim göndermek istiyor</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Cihaz Eşitleme</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Yakındaki cihazlardan resim al</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n dakika</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Alınıyor, %n dakika kaldı</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Panodaki resmi çevrimiçi cihazlarıma gönder</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Cihazlarımdan son alınan resmi kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Cihaz eşzamanlama ayarları…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Resim alınamadı</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>%1 kaynağından gelen resim bozuk ulaştı. Yeniden göndermesini isteyin.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Cihaz Eşitleme baştan başladı</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray kayıtlı eşleştirmeyi okuyamadı, bu nedenle bu cihaz artık eşleştirilmiş değil. Cihazlarınızı yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Cihaz Eşitleme kaydedemedi</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray yeniden başlatıldığında cihazlarınızdaki değişiklikler kaybolacak. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Cihaz Eşitleme cihaz arayamıyor</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray cihaz anahtarlarını okuyamadı veya kaydedemedi. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin, ardından tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Resim gönderime hazırlanamadı.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1 doğrulanamadı. Sıfırlandıysa veya yeniden yüklendiyse yeniden eşleştirin.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray eşleştirmeyi kaydedemedi. SnapTray'in ayarlar klasörüne yazabildiğini kontrol edin, ardından tekrar deneyin.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray yerel ağınızı kullanamadı. Güvenlik duvarınızı kontrol edin ve macOS'te Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Yerel Ağ bölümünde SnapTray'e izin verin.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray, cihaz anahtarlarını koruyan sistem anahtar zincirine erişemedi. Anahtar zincirinizin kilidini açın (Linux'ta GNOME Keyring veya KWallet gibi bir anahtarlığın çalıştığından emin olun) ve yeniden deneyin.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Sistem anahtar zincirinde SnapTray cihaz anahtarlarını koruyan anahtar bozuk. Anahtar zincirinizden "SnapTray Device Sync" öğesini silin ve yeniden deneyin. Bu cihazı yeniden eşleştirmeniz gerekecek.</translation>
     </message>
 </context>
 </TS>

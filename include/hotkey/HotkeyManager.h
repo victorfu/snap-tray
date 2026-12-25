@@ -47,6 +47,12 @@ public:
      */
     static HotkeyManager& instance();
 
+    // Session-only shortcut for developer tools. Does not initialize product
+    // hotkeys or touch settings. The owner releases the registration on destruction.
+    // Returns nullptr on invalid input or an OS registration conflict.
+    static QObject* registerSessionShortcut(const QString& sequence, QObject* owner,
+                                             std::function<void()> activated);
+
     /**
      * @brief Initialize the manager and load all hotkeys from settings.
      *
@@ -163,7 +169,8 @@ public:
                                              std::optional<HotkeyAction> excludeAction = std::nullopt) const;
 
     /**
-     * @brief Get the display name of the conflicting hotkey, if any.
+     * @brief Describe why a hotkey cannot be used: a conflicting hotkey, or
+     *        a shortcut the desktop reserves. Empty when there is neither.
      */
     QString getConflictDescription(const QString& keySequence,
                                     std::optional<HotkeyAction> excludeAction = std::nullopt) const;

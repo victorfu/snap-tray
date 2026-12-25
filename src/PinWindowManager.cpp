@@ -1,7 +1,10 @@
 #include "PinWindowManager.h"
 #include "PinWindow.h"
+#include "settings/PinWindowSettingsManager.h"
 
 #include <QDebug>
+#include <QScopedValueRollback>
+#include <utility>
 
 PinWindowManager::PinWindowManager(QObject *parent)
     : QObject(parent)
@@ -10,7 +13,15 @@ PinWindowManager::PinWindowManager(QObject *parent)
 
 PinWindowManager::~PinWindowManager()
 {
-    closeAllWindows();
+    // On quit there is no event loop left to delete the closed pins, so their
+    // destructors would never wait for a save still being written (#353).
+    for (PinWindow* window : std::as_const(m_windows)) {
+        if (window) {
+            window->finishExportBeforeQuit();
+        }
+    }
+    const auto remaining = m_windows;
+    closeReplacedWindows(remaining);
 }
 
 PinWindow* PinWindowManager::createPinWindow(const QPixmap &screenshot,
@@ -44,17 +55,32 @@ PinWindow* PinWindowManager::createPinWindow(const QPixmap &screenshot,
     return window;
 }
 
-void PinWindowManager::closeAllWindows()
+bool PinWindowManager::closeAllWindows()
 {
     // Make a copy since window close events mutate m_windows.
     const QList<PinWindow*> windowsCopy = m_windows;
-    closeWindows(windowsCopy);
+    if (m_closingAll) {
+        return false;
+    }
+    QScopedValueRollback<bool> closing(m_closingAll, true);
+    for (PinWindow* window : windowsCopy) {
+        if (m_windows.contains(window) && (!window->close() || m_windows.contains(window))) {
+            return false;
+        }
+    }
+    return m_windows.isEmpty();
 }
 
-void PinWindowManager::closeWindows(const QList<PinWindow*>& windows)
+bool PinWindowManager::confirmApplicationQuit()
+{
+    return !PinWindowSettingsManager::instance().loadProtectUnsavedEdits() || closeAllWindows();
+}
+
+void PinWindowManager::closeReplacedWindows(const QList<PinWindow*>& windows)
 {
     for (PinWindow* window : windows) {
         if (window && m_windows.contains(window)) {
+            window->m_internalClose = true;
             window->close();
         }
     }

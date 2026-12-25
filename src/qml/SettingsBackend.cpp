@@ -7,7 +7,6 @@
 #include "hotkey/HotkeyManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "settings/AutoLaunchSettingsManager.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/LanguageManager.h"
 #include "settings/OCRSettingsManager.h"
@@ -86,18 +85,6 @@ QVariantList queryRecordingAudioDevices()
     return result;
 }
 
-int blurTypeToUiIndex(AutoBlurSettingsManager::BlurType type)
-{
-    return (type == AutoBlurSettingsManager::BlurType::Gaussian) ? 1 : 0;
-}
-
-AutoBlurSettingsManager::BlurType blurTypeFromUiIndex(int index)
-{
-    return (index == 1)
-        ? AutoBlurSettingsManager::BlurType::Gaussian
-        : AutoBlurSettingsManager::BlurType::Pixelate;
-}
-
 using CursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle;
 
 int cursorCompanionStyleToUiValue(CursorCompanionStyle style)
@@ -114,6 +101,10 @@ CursorCompanionStyle cursorCompanionStyleFromUiValue(int value)
         return CursorCompanionStyle::Magnifier;
     case static_cast<int>(CursorCompanionStyle::Beaver):
         return CursorCompanionStyle::Beaver;
+    case static_cast<int>(CursorCompanionStyle::Rulers):
+        return CursorCompanionStyle::Rulers;
+    case static_cast<int>(CursorCompanionStyle::SmartFocus):
+        return CursorCompanionStyle::SmartFocus;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }
@@ -130,14 +121,17 @@ struct ResettableSetting {
 
 const ResettableSetting kResettableSettings[] = {
     // Capture
+    {"clipboardImageMode", [] { return QVariant(int(FileSettingsManager::ClipboardImageMode::ImageOnly)); }},
+    {"postCaptureCard", [] { return QVariant(false); }},
+    {"postCaptureCopy", [] { return QVariant(false); }},
+    {"postCaptureSave", [] { return QVariant(false); }},
     {"fullScreenCaptureAction", [] { return QVariant(int(RegionCaptureSettingsManager::kDefaultFullScreenCaptureAction)); }},
     {"cursorCompanionStyle", [] { return QVariant(cursorCompanionStyleToUiValue(RegionCaptureSettingsManager::kDefaultCursorCompanionStyle)); }},
     {"shortcutHintsEnabled", [] { return QVariant(RegionCaptureSettingsManager::kDefaultShortcutHintsEnabled); }},
-    {"blurType", [] { return QVariant(blurTypeToUiIndex(AutoBlurSettingsManager::kDefaultBlurType)); }},
-    {"blurIntensity", [] { return QVariant(AutoBlurSettingsManager::kDefaultBlurIntensity); }},
     // Pin Windows and Library
     {"pinDefaultOpacity", [] { return QVariant(qRound(PinWindowSettingsManager::kDefaultOpacity * 100.0)); }},
     {"pinShowHoverControls", [] { return QVariant(PinWindowSettingsManager::kDefaultShowHoverControls); }},
+    {"pinProtectUnsavedEdits", [] { return QVariant(PinWindowSettingsManager::kDefaultProtectUnsavedEdits); }},
     {"pinOpacityStep", [] { return QVariant(qRound(PinWindowSettingsManager::kDefaultOpacityStep * 100.0)); }},
     {"pinZoomStep", [] { return QVariant(qRound(PinWindowSettingsManager::kDefaultZoomStep * 100.0)); }},
     {"pinMaxCacheFiles", [] { return QVariant(PinWindowSettingsManager::kDefaultMaxCacheFiles); }},
@@ -163,6 +157,7 @@ const ResettableSetting kResettableSettings[] = {
     {"recordingShowSetup", [] { return QVariant(RecordingSettingsManager::kDefaultShowSetupBeforeRecording); }},
     {"recordingShowPreview", [] { return QVariant(RecordingSettingsManager::kDefaultShowPreview); }},
     {"recordingPreselectArea", [] { return QVariant(RecordingSettingsManager::kDefaultPreselectArea); }},
+    {"recordingAutoZoomOnOpen", [] { return QVariant(RecordingSettingsManager::kDefaultAutoZoomOnOpen); }},
     {"recordingKeepProjects", [] { return QVariant(RecordingSettingsManager::kDefaultKeepProjects); }},
     {"recordingProjectCleanupDays", [] { return QVariant(RecordingSettingsManager::kDefaultProjectCleanupDays); }},
     {"countdownEnabled", [] { return QVariant(RecordingSettingsManager::kDefaultCountdownEnabled); }},
@@ -400,15 +395,12 @@ void SettingsBackend::loadAllSettings()
     m_fullScreenCaptureAction =
         static_cast<int>(RegionCaptureSettingsManager::instance().fullScreenCaptureAction());
 
-    auto blurOpts = AutoBlurSettingsManager::instance().load();
-    m_blurIntensity = blurOpts.blurIntensity;
-    m_blurType = blurTypeToUiIndex(blurOpts.blurType);
-
     auto& pinMgr = PinWindowSettingsManager::instance();
     m_pinDefaultOpacity = qRound(pinMgr.loadDefaultOpacity() * 100.0);
     m_pinOpacityStep = qRound(pinMgr.loadOpacityStep() * 100.0);
     m_pinZoomStep = qRound(pinMgr.loadZoomStep() * 100.0);
     m_pinShowHoverControls = pinMgr.loadShowHoverControls();
+    m_pinProtectUnsavedEdits = pinMgr.loadProtectUnsavedEdits();
     m_pinMaxCacheFiles = pinMgr.loadMaxCacheFiles();
 
     // Watermark
@@ -658,7 +650,7 @@ void SettingsBackend::setCursorCompanionStyle(int v)
     v = qBound(
         static_cast<int>(CursorCompanionStyle::None),
         v,
-        static_cast<int>(CursorCompanionStyle::Beaver));
+        static_cast<int>(CursorCompanionStyle::SmartFocus));
 
     if (m_cursorCompanionStyle == v) {
         return;
@@ -682,6 +674,59 @@ void SettingsBackend::setShortcutHintsEnabled(bool v) {
     }
 }
 
+int SettingsBackend::clipboardImageMode() const
+{
+    return int(FileSettingsManager::instance().clipboardImageMode());
+}
+
+void SettingsBackend::setClipboardImageMode(int value)
+{
+    using Mode = FileSettingsManager::ClipboardImageMode;
+    if (value < int(Mode::ImageOnly) || value > int(Mode::FileOnly) || value == clipboardImageMode())
+        return;
+    FileSettingsManager::instance().setClipboardImageMode(static_cast<Mode>(value));
+    emit clipboardImageModeChanged();
+}
+
+bool SettingsBackend::postCaptureCard() const
+{
+    return RegionCaptureSettingsManager::instance().postCaptureCard();
+}
+
+void SettingsBackend::setPostCaptureCard(bool enabled)
+{
+    if (enabled == postCaptureCard())
+        return;
+    RegionCaptureSettingsManager::instance().setPostCaptureCard(enabled);
+    emit postCaptureCardChanged();
+}
+
+bool SettingsBackend::postCaptureCopy() const
+{
+    return RegionCaptureSettingsManager::instance().postCaptureCopy();
+}
+
+void SettingsBackend::setPostCaptureCopy(bool enabled)
+{
+    if (enabled == postCaptureCopy())
+        return;
+    RegionCaptureSettingsManager::instance().setPostCaptureCopy(enabled);
+    emit postCaptureCopyChanged();
+}
+
+bool SettingsBackend::postCaptureSave() const
+{
+    return RegionCaptureSettingsManager::instance().postCaptureSave();
+}
+
+void SettingsBackend::setPostCaptureSave(bool enabled)
+{
+    if (enabled == postCaptureSave())
+        return;
+    RegionCaptureSettingsManager::instance().setPostCaptureSave(enabled);
+    emit postCaptureSaveChanged();
+}
+
 int SettingsBackend::fullScreenCaptureAction() const { return m_fullScreenCaptureAction; }
 
 void SettingsBackend::setFullScreenCaptureAction(int v)
@@ -700,25 +745,6 @@ void SettingsBackend::setFullScreenCaptureAction(int v)
     RegionCaptureSettingsManager::instance().setFullScreenCaptureAction(
         static_cast<FullScreenCaptureAction>(v));
     emit fullScreenCaptureActionChanged();
-}
-
-int SettingsBackend::blurIntensity() const { return m_blurIntensity; }
-void SettingsBackend::setBlurIntensity(int v) {
-    if (m_blurIntensity != v) {
-        m_blurIntensity = v;
-        AutoBlurSettingsManager::instance().saveBlurIntensity(v);
-        emit blurIntensityChanged();
-    }
-}
-
-int SettingsBackend::blurType() const { return m_blurType; }
-void SettingsBackend::setBlurType(int v) {
-    v = qBound(0, v, 1);
-    if (m_blurType != v) {
-        m_blurType = v;
-        AutoBlurSettingsManager::instance().saveBlurType(blurTypeFromUiIndex(v));
-        emit blurTypeChanged();
-    }
 }
 
 int SettingsBackend::pinDefaultOpacity() const { return m_pinDefaultOpacity; }
@@ -754,6 +780,15 @@ void SettingsBackend::setPinShowHoverControls(bool v) {
         m_pinShowHoverControls = v;
         PinWindowSettingsManager::instance().saveShowHoverControls(v);
         emit pinShowHoverControlsChanged();
+    }
+}
+
+bool SettingsBackend::pinProtectUnsavedEdits() const { return m_pinProtectUnsavedEdits; }
+void SettingsBackend::setPinProtectUnsavedEdits(bool v) {
+    if (m_pinProtectUnsavedEdits != v) {
+        m_pinProtectUnsavedEdits = v;
+        PinWindowSettingsManager::instance().saveProtectUnsavedEdits(v);
+        emit pinProtectUnsavedEditsChanged();
     }
 }
 
@@ -897,11 +932,23 @@ bool SettingsBackend::recordingPreselectArea() const
     return RecordingSettingsManager::instance().preselectArea();
 }
 
+bool SettingsBackend::recordingAutoZoomOnOpen() const
+{
+    return RecordingSettingsManager::instance().autoZoomOnOpen();
+}
+
 void SettingsBackend::setRecordingPreselectArea(bool value)
 {
     if (recordingPreselectArea() == value) return;
     RecordingSettingsManager::instance().setPreselectArea(value);
     emit recordingPreselectAreaChanged();
+}
+
+void SettingsBackend::setRecordingAutoZoomOnOpen(bool value)
+{
+    if (recordingAutoZoomOnOpen() == value) return;
+    RecordingSettingsManager::instance().setAutoZoomOnOpen(value);
+    emit recordingAutoZoomOnOpenChanged();
 }
 
 int SettingsBackend::recordingQuickSaveAction() const
@@ -936,6 +983,7 @@ void SettingsBackend::refreshRecordingMode()
     refresh(m_recordingShowSetup, settings.showSetupBeforeRecording(), [this] { emit recordingShowSetupChanged(); });
     emit recordingQuickSaveActionChanged();
     emit recordingPreselectAreaChanged();
+    emit recordingAutoZoomOnOpenChanged();
     emit recordingKeyModeChanged();
 }
 
@@ -1190,6 +1238,24 @@ bool SettingsBackend::recordingSupported() const
 bool SettingsBackend::recordingDirectMp4Only() const
 {
     return PlatformFeatures::instance().capabilities().recordingDirectMp4Only;
+}
+
+namespace {
+QPointer<QObject>& registeredDeviceSync()
+{
+    static QPointer<QObject> controller;
+    return controller;
+}
+} // namespace
+
+QObject* SettingsBackend::deviceSync() const
+{
+    return registeredDeviceSync().data();
+}
+
+void SettingsBackend::registerDeviceSync(QObject* controller)
+{
+    registeredDeviceSync() = controller;
 }
 
 bool SettingsBackend::ocrSettingsVisible() const
@@ -1501,6 +1567,12 @@ QVariantList SettingsBackend::hotkeysForCategory(int category) const
     auto& mgr = HotkeyManager::instance();
     const auto configs = mgr.getConfigsByCategory(static_cast<HotkeyCategory>(category));
     for (const auto& config : configs) {
+        // Without OCR the row is not offered, but a shortcut saved earlier
+        // stays listed so it can still be cleared.
+        if (config.action == HotkeyAction::QuickOCR && !ocrSupported()
+            && config.keySequence.isEmpty()) {
+            continue;
+        }
         QVariantMap entry;
         entry[QStringLiteral("action")] = static_cast<int>(config.action);
         entry[QStringLiteral("name")] = config.displayName;

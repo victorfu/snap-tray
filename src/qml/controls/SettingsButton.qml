@@ -15,8 +15,11 @@ Rectangle {
 
     signal clicked()
 
+    activeFocusOnTab: root.enabled
+
     Accessible.role: Accessible.Button
     Accessible.name: root.text
+    Accessible.onPressAction: if (root.enabled) root.clicked()
 
     width: buttonText.implicitWidth + 32
     height: 32

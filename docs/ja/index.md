@@ -1,7 +1,7 @@
 ---
 last_modified_at: 2026-06-13
 layout: default
-description: "macOS・Windows・Ubuntu 22.04 X11 Linux beta 対応のスクリーンショット・注釈・ピン留めツール。録画と OCR は macOS/Windows で利用可能。"
+description: "macOS、Windows、Ubuntu 22.04 X11 beta で画面をキャプチャし、注釈、ピン留め、録画ができます。OCR は macOS と Windows で利用できます。"
 permalink: /ja/
 lang: ja
 route_key: home

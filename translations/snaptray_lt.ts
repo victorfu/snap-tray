@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Rėmelis</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Eksportuoti...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Skaidrus</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Vaizdas</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Pasirinkti fono vaizdą</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Vaizdai</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Pasirinkite vaizdą</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Įkeliamas vaizdas…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Vaizdas nepasiekiamas. Pasirinkite kitą vaizdą.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Pasirinkti vaizdą…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Lygiavimas</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Viršuje kairėje</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Viršuje centre</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Viršuje dešinėje</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Viduryje kairėje</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Centre</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Viduryje dešinėje</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Apačioje kairėje</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Apačioje centre</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Apačioje dešinėje</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Bebras</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Liniuotės</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Išmanusis fokusavimas</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Rodyti sparčiųjų klavišų užuominas</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Automatinis suliejimas</translation>
+        <source>Copy screenshots as</source>
+        <translation>Kopijuoti ekrano nuotraukas kaip</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Kaip naudojant automatinį suliejimą paslepiami veidai ir tekstas.</translation>
+        <source>Image</source>
+        <translation>Paveikslas</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Suliejimo tipas</translation>
+        <source>Image and PNG file</source>
+        <translation>Paveikslas ir PNG failas</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pikselizavimas</translation>
+        <source>PNG file</source>
+        <translation>PNG failas</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gauso</translation>
+        <source>Show screenshot action card</source>
+        <translation>Rodyti ekrano kopijos veiksmų kortelę</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Suliejimo intensyvumas</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Automatiškai kopijuoti kiekvieną ekrano kopiją</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Automatiškai įrašyti kiekvieną ekrano kopiją</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Slinkite, kad pakeistumėte fokusavimo sritį</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Atkurti fiksavimo istoriją</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Perjungti kelių sričių režimą</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Spalva nustatyta: %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Atšaukti apkirpimą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Taikyti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Taikyti apkirpimą</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Atšaukti juostos iškirpimą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Taikyti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Taikyti juostos iškirpimą</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Paleidimas, kalba, tema ir leidimai, kurių reikia „SnapTray“.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Anotacijos</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Anotacijų lygiavimo pagalba</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Velkant sulygiuoja objektus ir išdėsto juos vienodais tarpais. Laikykite nuspaudę Alt/Option, kad pristabdytumėte, arba išjunkite, jei langų tvarkytuvė naudoja Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Nepavyko pradėti fiksavimo. Bandykite dar kartą.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Istorija</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Raiška: %2
 Failo dydis: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Eksportuoti...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Failo dydis: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Spartieji klavišai kiekvienai užduočiai, sugrupuoti pagal paskirtį.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Eksportuoti paveikslėlį</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Išsaugokite mažesnę kopiją. Originalas nepasikeis.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Dydis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Pradinis dydis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Keisti mastelį procentais</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Riboti ilgąją kraštinę</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Mastelis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Ilgoji kraštinė</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Formatas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (be nuostolių)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (su nuostoliais)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG kokybė</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Originalas: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Išvestis: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Failo dydis: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Eksportuoti...</translation>
     </message>
 </context>
 <context>
@@ -1465,6 +1704,38 @@ Failo dydis: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Atšaukti atidėtą fiksavimą</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Rastos įrašymo sesijos</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray rado %1 įrašymo sesijų, kurioms reikia dėmesio; %2 galima atkurti iš sistemos dėklo meniu.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Įrašas nepasiekiamas</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Įrašas gali būti naudojamas arba jo nebegalima atkurti. Iš naujo atidarykite „Atkurti įrašus“, kad atnaujintumėte sąrašą.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Projekto atkurti nepavyko</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Nepavyko atverti atkūrimo kopijos. Patikrinkite laisvą vietą diske ir failų leidimus. Pradinis projektas išsaugotas.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Įrašas atkurtas</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Atvertas atskiras atkūrimo projektas. Nepavyko perskaityti pradinio projekto pakeitimų; pradinis aplankas išsaugotas.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1478,30 +1749,16 @@ Failo dydis: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Regionai</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Norėdami išmatuoti stačiakampį, pradėkite vilkti laikydami nuspaudę %1.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Regionas %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Pakeisti</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Ištrinti</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Užveskite žymeklį, kad išmatuotumėte. Reikšmės yra vaizdo įverčiai.</translation>
     </message>
 </context>
 <context>
@@ -1561,6 +1818,18 @@ Failo dydis: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (redaguota)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Bandyti dar kartą kaip vertikalų tekstą</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Rodyti originalą</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1578,6 +1847,22 @@ Failo dydis: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (redaguota)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Atpažįstama kaip vertikalus tekstas...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Vertikaliam bandymui teksto nerasta</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Tai nėra vienas vertikalaus teksto stulpelis</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Vertikalus bandymas teksto nerado</translation>
     </message>
 </context>
 <context>
@@ -1764,13 +2049,13 @@ Dydis: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Pristabdyta</translation>
+        <source>Paused</source>
+        <translation>Pristabdyta</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Tiesiogiai</translation>
+        <source>Live</source>
+        <translation>Tiesiogiai</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1801,11 +2086,6 @@ Dydis: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Automatiškai aptikti ir sulieti veidus bei prisijungimo duomenis</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1872,6 +2152,143 @@ Dydis: %2</translation>
         <source>White</source>
         <translation>Balta</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Apkirpti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Laisvas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Laisvas kraštinių santykis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Originalas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Pradinis kraštinių santykis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Kraštinių santykis %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Iškirpti juostą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Pašalinti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Pašalinti juostą ir sujungti likusias dalis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Įterpti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Įterpti permatomą juostą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Horizontaliai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Horizontali juosta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Vertikaliai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Vertikali juosta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Norėdami iškirpti juostą, atkurkite 100 % mastelį</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Pasirinkti objektai: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Pasirinkti objektai: %1 · Mišrios reikšmės: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Spalva</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Plotis</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Linijos galai</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Linijos stilius</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Užpildas</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Šriftas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Rankinis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Matuoti tempiant liniją</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Automatinis</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Įvertinti atstumus aplink žymeklį pagal vaizdą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Matuoti</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1931,6 +2348,26 @@ Dydis: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Atmesti</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Išsaugoti</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Ar įrašyti pakeitimus prieš užveriant šį prisegtą vaizdą?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Neįrašyti prisegto vaizdo pakeitimai</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2307,13 +2744,6 @@ Dydis: %2</translation>
         <translation>Nukopijuota į iškarpinę</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Palaukite, kol bus baigtas automatinis suliejimas</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2370,26 +2800,6 @@ Dydis: %2</translation>
         <translation>Tiesioginis atnaujinimas (L – sustabdyti, P – pristabdyti)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Prieš paleisdami automatinį suliejimą, sustabdykite tiesioginį fiksavimą</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Veidų aptikimas nepasiekiamas</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Aptikimas nepasiekiamas</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Nepavyko užfiksuoti dabartinio vaizdo</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2427,9 +2837,102 @@ Dydis: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Išsaugoti pagražintą ekrano nuotrauką</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Prieš iškirpdami juostą sustabdykite tiesioginį atnaujinimą</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Šios juostos pritaikyti negalima</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Anotacijos kerta šią juostą. Pirmiausia jas perkelkite arba ištrinkite.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Vaizdas taptų per didelis</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Norėdami iškirpti juostą, atkurkite 100 % mastelį</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Šios srities apkirpti nepavyko</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Norėdami apkirpti, pristabdykite tiesioginį atnaujinimą</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Eksportuoti kaip...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Ankstesnis vaizdas dar eksportuojamas</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Pašalinti foną</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Fono šalinimas šioje sistemoje nepalaikomas</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Vaizdas per didelis, kad būtų galima pašalinti foną</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Nerasta objekto, kurį reikėtų išsaugoti</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Nerasta fono, kurį būtų galima pašalinti</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Nepavyko pašalinti fono</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Prieš šalindami foną sustabdykite tiesioginį atnaujinimą</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Šiuo metu fono pašalinti negalima</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Vaizdas pasikeitė, todėl fonas nebuvo pašalintas</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Klausti prieš užveriant redaguotus prisegtus vaizdus</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2531,6 +3034,31 @@ Dydis: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="186" />
         <source>No barcode found in image</source>
         <translation>Vaizde brūkšninio kodo nerasta</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Fiksavimas</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Drobė</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Iškarpinė</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Prisegti</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Įrašymas</translation>
     </message>
 </context>
 <context>
@@ -3340,6 +3868,14 @@ Dydis: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Nepavyko išsaugoti klavišų užuominų. Įrašymas bus tęsiamas be jų.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Ekrano fiksavimas laikinai naudoja suderinamumo režimą</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Sufleriui reikia atskiro ekrano.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3354,8 +3890,8 @@ Dydis: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>kaukės: %1, įrašytos į eksportą; laikinas failas be kaukių po išsaugojimo ištrinamas</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>kaukės: %1, įrašytos į eksportą</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5382,6 +5918,294 @@ Dydis: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Galite laikyti iki %1 išsaugotų stilių. Ištrinkite vieną, kad išsaugotumėte kitą.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Žiedas</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Raibuliai</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Prožektorius</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Spinduliai</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Spustelėjimo spalva</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Kita dešiniojo spustelėjimo spalva</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Dešiniojo spustelėjimo spalva</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Atšokimas paspaudus</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Automatiškai pridėta priartinimų: %1</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Daugiau nepridėti automatiškai</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Užverti</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Rodyklė</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Stačiakampis</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipsė</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linija</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Paryškinimas</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Žingsnio numeris</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Figūra</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Garso klipas</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Peržiūros greitis (apytikslis)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Peržiūra ribojama iki 0,25×–2×. Eksportuojant naudojamas tikslus klipo greitis ir išlaikomas garso aukštis.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Vilkite peržiūroje, kad nupieštumėte šią figūrą</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Pridėti garsą…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Importuoti muziką ar pasakojimą (iki 30 minučių ir 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF ir WebP neturi garso. Norėdami pridėti garsą, rinkitės MP4.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Figūros</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Garso klipas %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Šio klipo atkūrimo greitis eksportuotame faile</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Išlaikyti garsą</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Keičiant klipo greitį išlaikyti pradinį garso aukštį</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Žymeklio stilius</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Ryškus režimas padidinus perpiešia atpažintus standartinius žymeklius; pasirinktiniai žymekliai išlaiko įrašytą vaizdą</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Įrašytas</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Ryškus</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Ištiesinti trajektoriją</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Prieš glodinimą sumažina nedidelius vingius. Spustelėjimai ir vilkimas išlaiko įrašytas padėtis.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Grįžti į pradžią</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Grįžimas į pradžią galimas eksportuojant GIF ir WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Grąžinti žymeklį ir kamerą į pradžią. Žymeklis grįžta tik jei abu galai matomi apkirptoje srityje.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Stabilizuoti žymeklio formą</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Slėpti trumpus formos pokyčius, išskyrus šalia spustelėjimo</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF ir WebP neturi garso. Garso klipams redaguoti rinkitės MP4.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Garsumas</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Kartoti garsą</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Kartoti garso failą, kad užpildytų šio klipo intervalą</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Šaltinio poslinkis (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Garso stiprėjimas (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Garso silpnėjimas (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Garso pradžia</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Garso pabaiga</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Ištrinti garso klipą</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Koordinačių erdvė</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Turinys — seka mastelį</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Ekranas — fiksuota padėtis</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Linijos plotis</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Rodyklės stilius</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Užpildyta rodyklė</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Kontūrinė rodyklė</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Atvira rodyklė</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Abu galai</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Abu galai, kontūras</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Figūros pradžia</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Figūros pabaiga</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Ištrinti figūrą</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Pasirinktinis plotis</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Apribokite ilgiausią kraštinę arba nustatykite plotį. Vaizdas niekada nedidinamas.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Kartoti be galo</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Mažesnis failas (lėčiau)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Šios parinktys taikomos redaktoriuje. Greitasis režimas tiesiogiai naudoja įrašymo dydį ir kadrų dažnį.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Kameros judesio suliejimas</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Sušvelninti kameros judesį išlaikant ryškius žymeklius ir perdangas</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5581,6 +6405,110 @@ Dydis: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Išsaugota į %1, bet įrašo nepavyko išsaugoti kaip redaguojamo projekto. Jis vis dar atidarytas čia: išsaugokite dar kartą arba uždarykite, kad atmestumėte.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Tikrasis failo dydis rodomas po eksporto.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Eksportuotas failas: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Virš 25 MB; bendrinimui sumažinkite dydį arba kadrų dažnį.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Virš 10 MB; bendrinimui sumažinkite dydį arba kadrų dažnį.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Ruošiama garso peržiūra…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Trūksta importuoto garso pagalbinio failo arba jis sugadintas.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Nėra įrašytų spustelėjimų duomenų.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Apkirptoje srityje ir paliktuose klipuose nėra matomų spustelėjimų.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Pridėta priartinimų: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Visi siūlomi priartinimai persidengia su pridėtais ar pakeistais priartinimais.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Siūlomas padidinimas per mažas priartinimui pridėti.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Pridėti garsą</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Garso failai (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Visi failai (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Įraše gali būti iki 128 garso klipų.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Importuojamas garsas…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Nepavyko išsaugoti garso pakeitimų atkūrimui po strigties.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Nepavyksta paruošti garso peržiūros: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Nepavyksta importuoti garso: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Atkurti įrašo pakeitimus</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Atkurti neįrašytus įrašo pakeitimus?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Juodraštis sugadintas, nesuderinamas arba priklauso kitam įrašui.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Atmetus juodraštį atveriama paskutinė įrašyta versija. Atšaukus juodraštis išsaugomas.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Atkurti</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Atmesti juodraštį</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Nepavyko pašalinti juodraščio.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Nepavyko įrašyti juodraščio. Patikrinkite laisvą vietą bei failo leidimus ir bandykite dar kartą.</translation>
     </message>
 </context>
 <context>
@@ -5902,11 +6830,6 @@ GIF įrašuose garsas nepalaikomas.</translation>
         <translation>Visi klavišai, įskaitant rašomą tekstą</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje. Klavišai laikomi su laikinu įrašu ir ištrinami kartu su juo; jų niekada nėra išsaugotame faile.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Šioje sistemoje dar negalima</translation>
@@ -6037,6 +6960,27 @@ GIF įrašuose garsas nepalaikomas.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Kaip pradedami ekrano įrašai, ką jie fiksuoja ir kas vyksta juos sustabdžius.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Automatiškai pridėti priartinimus naujiems įrašams</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Atvėrus redaktorių priartinti įrašytus spustelėjimus. Galite atšaukti vienu veiksmu.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Suapvalinti kampai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Užrakinti kraštinių santykį</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6086,31 +7030,6 @@ GIF įrašuose garsas nepalaikomas.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 sritis</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 sritys</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Palaukite, kol bus baigtas automatinis suliejimas</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Klaida</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Nepavyko sujungti sričių. Bandykite dar kartą.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6143,41 +7062,6 @@ GIF įrašuose garsas nepalaikomas.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR kodas nerastas</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Veidų aptikimas nepasiekiamas</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Aptikimas nepasiekiamas</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Sulieta: %1 veidas(-ai), %2 kredencialas(-ai)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Sulieta %1 veidų</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Sulieta: %1 kredencialas(-ai)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Veidų ar kredencialų neaptikta</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Aptikimas nepavyko</translation>
     </message>
 </context>
 <context>
@@ -6374,9 +7258,19 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Nepavyko suderinti pasirinkto ekrano. Vietoje jo įrašoma iš pagrindinio ekrano.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Nepavyko atpažinti pasirinkto ekrano. Bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Pasirinkto ekrano vaizdo užfiksuoti nebegalima. Bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Pasikeitė pasirinkto ekrano padėtis arba dydis. Bandykite dar kartą.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6401,6 +7295,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Peržiūrėti tekstą</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6483,13 +7381,13 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Super ir tokie kaip Enter ar Esc. Laikomi tik su laikinu įrašu.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Super ir tokie kaip Enter ar Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Win ir tokie kaip Enter ar Esc. Laikomi tik su laikinu įrašu.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Sparčiųjų klavišų užuominoms peržiūroje: klavišai su Ctrl, Alt ar Win ir tokie kaip Enter ar Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6565,6 +7463,26 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Įrašoma tik sritis.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Automatiškai pridėti priartinimus</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Suflerio ekranas</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Išjungta</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Sufleriui reikia atskiro ekrano.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Įveskite arba įklijuokite šio įrašo tekstą</translation>
     </message>
 </context>
 <context>
@@ -6692,6 +7610,11 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <source>No settings match “%1”</source>
         <translation>Nėra nustatymų, atitinkančių „%1“</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Įrenginių sinchronizavimas</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6720,6 +7643,10 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
         <translation>Konfliktuoja su: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Linux sistemoje Ctrl+Alt+F1–F12 perjungia virtualųjį terminalą, todėl jų negalima naudoti kaip sparčiųjų klavišų.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Viso ekrano fiksavimas</translation>
     </message>
@@ -6734,6 +7661,22 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Pradėti atgalinę atskaitą ir tada užfiksuoti sritį</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Siųsti į Mano įrenginius</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Siųsti iškarpinėje esantį paveikslėlį į kitus savo įrenginius</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Kopijuoti iš Mano įrenginių</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Dėti paskutinį paveikslėlį iš kitų savo įrenginių į iškarpinę</translation>
     </message>
 </context>
 <context>
@@ -6834,6 +7777,77 @@ Jį gali naudoti kita programa.</translation>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG paveikslėlis (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG paveikslėlis (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Eksportuoti paveikslėlį</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 jau egzistuoja. Pasirinkite pavadinimą, besibaigiantį .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Nepavyko eksportuoti paveikslėlio: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 baitai)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Nepavyko užkoduoti: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Skaičiuojama...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG yra be nuostolių: kiekvienas išvesties dydžio pikselis išsaugomas tiksliai.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG yra su nuostoliais: tekstas ir plonos linijos praranda detales, o mažesnis failas nėra tas pats vaizdas.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Šiame paveikslėlyje yra skaidrių sričių, kurių JPEG negali išsaugoti.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Nežinoma klaida</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Skaidrios sritys užpildomos balta spalva.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6864,6 +7878,22 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Išsaugotas failas perkeltas arba ištrintas</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Neįskaitomas projektas</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Atverti įrašą be pakeitimų, rodyti aplanką arba jį ištrinti.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Rodyti projekto aplanką arba jį ištrinti.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
     </message>
 </context>
 <context>
@@ -6907,6 +7937,14 @@ Jį gali naudoti kita programa.</translation>
         <source>Open in the preview</source>
         <translation>Atidaryta peržiūroje</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Neįskaitomas projektas</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Atkurta iš ankstesnio išsaugojimo</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6944,6 +7982,18 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>įrašytas visas ekranas; atsivers apkirptas pagal pasirinktą sritį</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Atmetimas nebaigtas. Pasirinkite „Atmesti“, kad pakartotumėte valymą.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Atmesti nepavyko. Patikrinkite failų leidimus ir pasirinkite „Atmesti“, kad bandytumėte dar kartą.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Šis įrašas nepasiekiamas. Patikrinkite failų leidimus ir bandykite dar kartą.</translation>
     </message>
 </context>
 <context>
@@ -7007,6 +8057,10 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Laukiama mikrofono leidimo...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Įveskite tekstą ir įrašymui pasirinkite kitą ekraną nei sufleriui.</translation>
     </message>
 </context>
 <context>
@@ -7401,14 +8455,15 @@ Jį gali naudoti kita programa.</translation>
         <translation>Išeiti</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Kelių sričių fiksavimas</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Iškirpti juostą</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Užbaigti kelių sričių fiksavimą</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Siųsti vaizdą į įrenginį</translation>
     </message>
 </context>
 <context>
@@ -7898,6 +8953,805 @@ Jį gali naudoti kita programa.</translation>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Pritraukti prie teksto: žymeklio brūkšniai lygiuojami pagal aptiktas teksto eilutes</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Susieti objektus</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Susiekite rodyklių galus su figūromis arba tekstu. Norėdami atsieti, vilkite į tuščią vietą.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Išdėstyti vaizdus</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Peržiūrėti išdėstymą prieš taikant</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Išdėstymas</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Rankinis</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Pradiniai dydžiai</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Horizontaliai, vienodas aukštis</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Vertikaliai, vienodas plotis</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Nedidinti šaltinio pikselių</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Naudoti mažiausią šaltinį kaip dydžio ribą</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Tarpai</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Vaizdų tvarka (numeriai atitinka drobę)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Vaizdas %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Anksčiau</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Perkelti vaizdą %1 anksčiau</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Vėliau</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Perkelti vaizdą %1 vėliau</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Pasirinkite Rankinis, kad atkurtumėte laisvą išdėstymą ir perkeltumėte vaizdus drobėje.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Taikyti</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Išdėstymas viršija išvesties ribas arba jame yra netinkamų vaizdų.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Išvestis: %1 × %2 pikselių</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Sufleris</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Sumažinti tekstą</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Padidinti tekstą</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Kopijavimas nebaigtas. Iškarpinės turinys galėjo pasikeisti. Pabandykite kopijuoti dar kartą.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Redaguojamuose projektuose išsaugomas pradinis įrašas ir užfiksuoti klavišų paspaudimai.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Jei redaguojamas projektas nepaliekamas, išsaugant pašalinamas laikinas įrašas ir jo klavišų duomenys.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Susieti įrenginį</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Rodyti kodą</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Įvesti kodą</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Susieti pagal IP adresą</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Kitame kompiuteryje pasirinkite Susieti įrenginį → Įvesti kodą.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Tikrinamas tinklas…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Įrenginių aptikimas įjungtas</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Tinklo nuostatos</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Atverkite tinklo nuostatas rankiniu būdu.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Aptikimas ribotas. Patikrinkite tinklą ir užkardą.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Aptikimas ribotas. Leiskite „SnapTray“ skiltyje Privatumas ir sauga → Vietinis tinklas.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Aptikimas ribotas. Patikrinkite, ar užkarda leidžia „SnapTray“ privačiuose tinkluose.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Įjungti įrenginių sinchronizavimą</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Mano įrenginiai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Gavimo režimas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Gauti iš kitų</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Įrenginių sinchronizavimas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Siųskite ekrano kopijas į kitus savo kompiuterius arba netoliese esančiam žmogui per vietinį tinklą.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray klausosi vietiniame tinkle tik tada, kai ši parinktis įjungta. Paveikslėliai siunčiami užšifruoti ir niekada nepalieka jūsų tinklo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Šio įrenginio pavadinimas</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Kiti mato šį įrenginį kaip „%1 · %2“. Prieš priimdami paveikslėlį patikrinkite, ar sutampa keturi simboliai.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Jūsų pačių kompiuteriai. Tarp jų siunčiami paveikslėliai gaunami be patvirtinimo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Šis įrenginys</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Prisijungęs</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Atsijungęs</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Išeiti? Šį įrenginį reikės susieti iš naujo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Pašalinti? Jį reikės susieti iš naujo.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Išeiti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Pašalinti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Kitų įrenginių dar nėra. Viename kompiuteryje pasirinkite „Prisijungti prie Mano įrenginių“, kad būtų parodytas kodas, tada kitame pasirinkite „Pridėti įrenginį“ ir jį įveskite.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Kitame įrenginyje pasirinkite „Pridėti įrenginį“ ir įveskite:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Baigs galioti po %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Kodas iš kito įrenginio</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Susiejama…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Susieti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Atšaukti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Pridėti įrenginį…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Stabdyti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Prisijungti prie Mano įrenginių…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Dėti paveikslėlius iš mano įrenginių į iškarpinę</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Išjungta: kortelėje rodomas paveikslėlis, o jūs pasirenkate, ką daryti. Bet kuriuo atveju jis įtraukiamas į biblioteką.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Leiskite netoliese esantiems žmonėms kurį laiką siųsti jums paveikslėlius. Kiekvieną priimate patys; jis išsaugomas toliau nurodytame aplanke ir niekada nekopijuojamas automatiškai.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Išjungta</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minutė</numerusform>
+            <numerusform>%n minutės</numerusform>
+            <numerusform>%n minučių</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Gaunama dar %1. Kiti jus mato kaip „%2 · %3“.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Gautus paveikslėlius išsaugoti į</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Išplėstiniai</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Jei įrenginiai negali vienas kito rasti, pavyzdžiui, tinkluose, kurie blokuoja aptikimą, prisijunkite prie kito įrenginio IP adreso. Jį rasite kito įrenginio tinklo nustatymuose.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Prisijungti prie adreso</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Prisijungti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Jungiamasi… Įrenginys pasirodys, kai atsakys.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Įveskite IPv4 adresą, pavyzdžiui, 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Bandyti dar kartą</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Šiuo adresu neatsakė nė vienas jūsų įrenginys. Patikrinkite adresą ir ar ten veikia „SnapTray“ su įjungtu įrenginių sinchronizavimu.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatinis aptikimas ribotas. Patikrinkite prieigą prie vietinio tinklo arba susiekite pagal IP adresą.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Peržiūra</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Atmesti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Priimti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Rodyti aplanke</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Atidaryti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Prisegti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopijuoti</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Pašalinta iš Mano įrenginių</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Kitas jūsų įrenginys pašalino šį. Susiekite iš naujo, kad galėtumėte sinchronizuoti.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Nepavyko paleisti įrenginių sinchronizavimo</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray nepavyko atidaryti tinklo prievado. Patikrinkite užkardos nustatymus.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Šis įrenginys jau susietas su kitais. Naują įrenginį pridėkite iš čia: pasirinkite „Pridėti įrenginį“ ir įveskite jame rodomą kodą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Nepavyko pradėti susiejimo.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Įveskite šešių skaitmenų kodą, rodomą kitame įrenginyje.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Ieškoma įrenginio…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Pasirinkite aplanką gautiems paveikslėliams</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Įrenginių sinchronizavimas išjungtas</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Susieti įrenginiai</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Nėra prisijungusių įrenginių</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Nėra susietų įrenginių</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Siųsti į visus mano prisijungusius įrenginius</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Netoliese esantys įrenginiai</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Netoliese nėra vaizdus priimančių įrenginių</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 atsijungęs</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 nebegauna</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Laukiama, kol %1 priims…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Įjunkite tai skiltyje Nustatymai &gt; Įrenginių sinchronizavimas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Iškarpinėje nėra paveikslėlio</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Įsitikinkite, kad kiti jūsų įrenginiai yra tame pačiame tinkle ir juose veikia SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Dar nieko negauta</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Nukopijuota į iškarpinę</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Išsiųsta į %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 atmetė paveikslėlį.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 užimtas. Netrukus bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 nebegauna.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Paveikslėlis per didelis, kad būtų išsiųstas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 laiku neatsakė.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Nepavyko pasiekti %1. Patikrinkite, ar abu įrenginiai yra tame pačiame tinkle.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Perduoti į %1 nepavyko.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Neišsiųsta</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Susieta su %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Susieta su %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Kodas nesutampa. Patikrinkite jį ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Joks įrenginys nelaukia susiejimo. Kitame įrenginyje pasirinkite „Prisijungti prie Mano įrenginių“ ir bandykite dar kartą. Abu įrenginiai turi būti tame pačiame tinkle.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Kodo galiojimas baigėsi. Parodykite naują kodą ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Per daug neteisingų kodų. Parodykite naują kodą ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Susieti nepavyko. Bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Iš %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Paveikslėlis yra jūsų iškarpinėje.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Nepavyko išsaugoti paveikslėlio</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Patikrinkite aplanką skiltyje Nustatymai &gt; Įrenginių sinchronizavimas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 iš jūsų įrenginio</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Išsaugota į %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 nori jums atsiųsti paveikslėlį</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Įrenginių sinchronizavimas</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Priimti vaizdus iš netoliese esančių įrenginių</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Išjungta</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minutė</numerusform>
+            <numerusform>%n minutės</numerusform>
+            <numerusform>%n minučių</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Gaunama, liko %n minutė</numerusform>
+            <numerusform>Gaunama, liko %n minutės</numerusform>
+            <numerusform>Gaunama, liko %n minučių</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Siųsti iškarpinės vaizdą į mano prisijungusius įrenginius</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopijuoti paskutinį iš mano įrenginių gautą vaizdą</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Įrenginių sinchronizavimo nuostatos…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Paveikslėlis negautas</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Paveikslėlis iš %1 atkeliavo sugadintas. Paprašykite atsiųsti jį dar kartą.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Įrenginių sinchronizavimas pradėtas iš naujo</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray nepavyko nuskaityti išsaugoto susiejimo, todėl šis įrenginys nebėra susietas. Susiekite įrenginius dar kartą.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Įrenginių sinchronizavimui nepavyko išsaugoti</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Įrenginių pakeitimai bus prarasti iš naujo paleidus SnapTray. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Įrenginių sinchronizavimas negali ieškoti įrenginių</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nepavyko nuskaityti arba išsaugoti įrenginio raktų. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Nepavyko paruošti paveikslėlio siuntimui.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Nepavyko patvirtinti %1. Jei įrenginys buvo atstatytas ar įdiegtas iš naujo, susiekite jį dar kartą.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nepavyko išsaugoti susiejimo. Patikrinkite, ar SnapTray gali rašyti į savo nustatymų aplanką, ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray negali naudoti jūsų vietinio tinklo. Patikrinkite užkardą, o macOS sistemoje leiskite SnapTray skiltyje Sistemos nustatymai &gt; Privatumas ir sauga &gt; Vietinis tinklas.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray nepavyko pasiekti sistemos raktinės, kuri saugo įrenginio raktus. Atrakinkite raktinę („Linux“ sistemoje įsitikinkite, kad veikia raktinė, pvz., GNOME Keyring arba KWallet) ir bandykite dar kartą.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Raktas, saugantis „SnapTray“ įrenginio raktus sistemos raktinėje, sugadintas. Ištrinkite elementą "SnapTray Device Sync" iš raktinės ir bandykite dar kartą. Šį įrenginį reikės susieti iš naujo.</translation>
     </message>
 </context>
 </TS>

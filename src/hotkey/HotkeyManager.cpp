@@ -4,6 +4,7 @@
  */
 
 #include "hotkey/HotkeyManager.h"
+#include "PlatformFeatures.h"
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
@@ -17,6 +18,23 @@
 #include <optional>
 
 namespace SnapTray {
+
+QObject* HotkeyManager::registerSessionShortcut(const QString& sequence, QObject* owner,
+                                               std::function<void()> activated)
+{
+    const QKeySequence keys(sequence);
+    if (!owner || !activated || keys.isEmpty() || keys.count() != 1
+        || keys[0].key() == Qt::Key_unknown) {
+        return nullptr;
+    }
+    auto* hotkey = new QHotkey(keys, true, owner);
+    if (!hotkey->isRegistered()) {
+        delete hotkey;
+        return nullptr;
+    }
+    QObject::connect(hotkey, &QHotkey::activated, owner, std::move(activated));
+    return hotkey;
+}
 
 namespace {
 QString translateHotkeyText(const char* sourceText)
@@ -214,6 +232,15 @@ void HotkeyManager::loadFromSettings()
 
         // Load key sequence from settings, fallback to default
         QString storedValue = settings.value(config.settingsKey, config.defaultKeySequence).toString();
+        // Older shortcut dialogs wrote PageUp/PageDown, which Qt cannot parse.
+        const qsizetype keyStart = storedValue.lastIndexOf(QLatin1Char('+')) + 1;
+        const QString key = storedValue.mid(keyStart);
+        if (key == QLatin1String("PageUp") || key == QLatin1String("PageDown")) {
+            storedValue.replace(keyStart, key.size(),
+                QKeySequence(key == QLatin1String("PageUp") ? Qt::Key_PageUp : Qt::Key_PageDown)
+                    .toString(QKeySequence::PortableText));
+            settings.setValue(config.settingsKey, storedValue);
+        }
         config.keySequence = storedValue;
 
         // Load enabled state (stored as "<key>_enabled")
@@ -647,6 +674,10 @@ std::optional<HotkeyAction> HotkeyManager::hasConflict(const QString& keySequenc
 QString HotkeyManager::getConflictDescription(const QString& keySequence,
                                                std::optional<HotkeyAction> excludeAction) const
 {
+    if (PlatformFeatures::isShortcutReservedBySystem(QKeySequence(keySequence))) {
+        return tr("Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.");
+    }
+
     auto conflict = hasConflict(keySequence, excludeAction);
     if (!conflict) {
         return QString();
@@ -669,6 +700,12 @@ bool HotkeyManager::registerHotkey(HotkeyAction action)
 
     HotkeyConfig& config = configIt.value();
     if (config.keySequence.isEmpty()) {
+        return false;
+    }
+
+    // The desktop handles these itself; the hotkey would never fire (#425).
+    if (PlatformFeatures::isShortcutReservedBySystem(QKeySequence(config.keySequence))) {
+        unregisterHotkey(action);
         return false;
     }
 

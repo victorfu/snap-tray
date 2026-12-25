@@ -28,7 +28,8 @@ public:
     static constexpr int kFlushIntervalMs = 1000;
 
     CursorTimelineRecorder(std::unique_ptr<CursorProbe> probe, Clock clock, WindowFrameMapping mapping,
-                           const QString& sidecarPath, bool cursorInVideo, QObject* parent = nullptr);
+                           const QString& sidecarPath, bool cursorInVideo, QObject* parent = nullptr,
+                           Clock wallClock = {});
     ~CursorTimelineRecorder() override;
 
     // Opens the sidecar and records the initial pointer. False when the file
@@ -40,18 +41,50 @@ public:
     void stop();
     void sampleNow();
 
+    // Global Qt logical rectangles of visible, interactive SnapTray windows.
+    using ExcludedRects = std::function<QList<QRect>()>;
+    void setExcludedRectsProvider(ExcludedRects provider) { m_excludedRects = std::move(provider); }
+    // Native tray menus have no QWindow; remember their wall-clock intervals,
+    // including while paused and when an event arrives after the menu closes.
+    // Opening one also drops the click that opened it: the tray icon is not
+    // a SnapTray window either, and the press comes before the menu (#424).
+    void setMenuOpen(bool open);
+    // A sample writes clicks at least this old. Pause and stop write pending
+    // clicks immediately.
+    static constexpr qint64 kMenuOpenerGraceMs = 500;
+    int skippedUiClicks() const { return m_skippedUiClicks; }
+
     bool isRunning() const { return m_running && !m_paused; }
     CursorProbe::Capabilities capabilities() const { return m_capabilities; }
     QString probeName() const;
     bool truncated() const { return m_writer.truncated(); }
     bool failed() const { return m_writer.failed(); }
+    // How often the probe reported button events it could not deliver.
+    int buttonEventLosses() const { return m_buttonEventLosses; }
 
 private:
-    void onButtonChanged(Qt::MouseButton button, bool down, qint64 ageMs);
+    void onButtonChanged(Qt::MouseButton button, bool down, qint64 ageMs,
+                         std::optional<QPoint> physicalPosition, std::optional<QPoint> logicalPosition);
+    void onButtonEventsLost();
     quint32 currentShapeId();
     void releaseHeldButtons();
+    // Writes the held-back button events that happened at or before wallMs.
+    void writePendingButtons(qint64 wallMs);
+    void dropMenuOpeningClick(qint64 openedWallMs);
     void rememberSample(const CursorSample& sample);
     QPoint positionAt(qint64 tMs) const;
+
+    void rememberExcludedRects();
+    bool excludedAt(const QPoint& videoPosition, qint64 ageMs) const;
+    ExcludedRects m_excludedRects;
+    struct ExclusionSample { qint64 wallMs; QList<QRect> rects; };
+    std::deque<ExclusionSample> m_exclusionHistory;
+    struct MenuInterval { qint64 start; qint64 end; };
+    std::deque<MenuInterval> m_menuIntervals;
+    Clock m_wallClock; // monotonic milliseconds, including pauses
+    bool m_menuOpen = false;
+    Qt::MouseButtons m_ignored;
+    int m_skippedUiClicks = 0;
 
     std::unique_ptr<CursorProbe> m_probe;
     Clock m_clock;
@@ -73,6 +106,10 @@ private:
     QHash<QByteArray, quint32> m_shapeIds; // image + hotspot digest -> id
     quint32 m_nextShapeId = 1;
     Qt::MouseButtons m_held;
+    struct PendingButton { CursorButtonEvent event; qint64 wallMs; };
+    std::deque<PendingButton> m_pendingButtons; // in order, not yet written
+    qint64 m_lastSkippedPressWallMs = -1; // the latest press on SnapTray UI
+    int m_buttonEventLosses = 0;
     qint64 m_buttonFloorMs = 0; // button events stay in order and after start/resume
     qint64 m_activeSinceMs = 0; // last start/resume: earlier button events are dropped
     // Recent samples, for positioning events delivered late.

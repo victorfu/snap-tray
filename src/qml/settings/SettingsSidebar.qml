@@ -32,6 +32,9 @@ Rectangle {
         if (settingsBackend.ocrSettingsVisible) {
             result.push({ key: "ocr", label: qsTr("Text Recognition"), group: 0 })
         }
+        if (settingsBackend.deviceSync) {
+            result.push({ key: "devicesync", label: qsTr("Device Sync"), group: 0 })
+        }
         result.push({ key: "hotkeys", label: qsTr("Hotkeys"), group: 0 })
         result.push({ key: "updates", label: qsTr("Updates"), group: 1 })
         result.push({ key: "about", label: qsTr("About"), group: 1 })
@@ -78,13 +81,16 @@ Rectangle {
             e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "Display language"), "languageCombo", QT_TRANSLATE_NOOP("GeneralSettings", "Language")),
             e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "App theme"), "appThemeCombo", QT_TRANSLATE_NOOP("GeneralSettings", "Appearance")),
             e("general", "GeneralSettings", QT_TRANSLATE_NOOP("GeneralSettings", "CLI Status"), "cliInstallationRow", QT_TRANSLATE_NOOP("GeneralSettings", "Command Line")),
+            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Copy screenshots as"), "clipboardImageMode", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "After full screen capture"), "fullScreenCaptureAction", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
+            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Show screenshot action card"), "postCaptureCard", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
+            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Automatically copy each screenshot"), "postCaptureCopy", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
+            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Automatically save each screenshot"), "postCaptureSave", QT_TRANSLATE_NOOP("CaptureSettings", "After Capture")),
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Cursor companion"), "cursorCompanionStyle", QT_TRANSLATE_NOOP("CaptureSettings", "Region Selector")),
             e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Show shortcut hints"), "shortcutHintsEnabled", QT_TRANSLATE_NOOP("CaptureSettings", "Region Selector")),
-            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Blur type"), "blurType", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
-            e("capture", "CaptureSettings", QT_TRANSLATE_NOOP("CaptureSettings", "Blur intensity"), "blurIntensity", QT_TRANSLATE_NOOP("CaptureSettings", "Auto Blur")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Default opacity"), "pinDefaultOpacity", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Show controls on hover"), "pinShowHoverControls", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
+            e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Confirm before closing edited pins"), "pinProtectUnsavedEdits", QT_TRANSLATE_NOOP("PinWindowSettings", "Appearance")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Opacity step"), "pinOpacityStep", QT_TRANSLATE_NOOP("PinWindowSettings", "Steps")),
             e("pins", "PinWindowSettings", QT_TRANSLATE_NOOP("PinWindowSettings", "Zoom step"), "pinZoomStep", QT_TRANSLATE_NOOP("PinWindowSettings", "Steps")),
             e("saving", "SavingSettings", QT_TRANSLATE_NOOP("SavingSettings", "Screenshots"), "screenshotPath", QT_TRANSLATE_NOOP("SavingSettings", "Save Locations")),
@@ -109,9 +115,9 @@ Rectangle {
             entries = entries.concat([
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Frame rate"), "recordingFrameRate"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Default output format"), "recordingOutputFormat"),
-                e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Show setup before recording"), "recordingShowSetup"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Record keys"), "settingsRecordingKeys"),
+                e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Automatically add zooms to new recordings"), "recordingAutoZoomOnOpen"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Choose an area before recording"), "recordingPreselectArea"),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Show countdown"), "countdownEnabled", QT_TRANSLATE_NOOP("RecordingSettings", "Countdown")),
                 e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Duration"), "countdownSeconds", QT_TRANSLATE_NOOP("RecordingSettings", "Countdown")),
@@ -123,13 +129,25 @@ Rectangle {
                 entries = entries.concat([
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Record audio"), "recordingAudioEnabled", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Source"), "recordingAudioSource", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
-                    e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Input device"), "settingsInputDevice", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After recording"), "recordingShowPreview"),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Keep editable projects"), "recordingKeepProjects"),
                     e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Delete projects not changed for"), "recordingProjectCleanupDays")
                 ])
             }
-            entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After saving"), "settingsQuickSaveAction"))
+            if (!settingsBackend.recordingDirectMp4Only && settingsBackend.recordingAudioSource !== 1
+                    && (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0))
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Input device"), "settingsInputDevice", QT_TRANSLATE_NOOP("RecordingSettings", "Audio")))
+            if (settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0)
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "Recording quality"), "recordingQuality"))
+            if (!settingsBackend.recordingShowPreview)
+                entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After saving"), "settingsQuickSaveAction"))
+        }
+        if (settingsBackend.deviceSync) {
+            entries = entries.concat([
+                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Turn on Device Sync"), "deviceSyncEnabledToggle"),
+                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "My Devices"), "deviceSyncAddButton"),
+                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive mode"), "deviceSyncReceiveSection", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive from Others"))
+            ])
         }
         if (settingsBackend.ocrSettingsVisible) {
             entries.push(e("ocr", "OCRSettings", QT_TRANSLATE_NOOP("OCRSettings", "After OCR Recognition"), "ocrBehaviorGroup"))

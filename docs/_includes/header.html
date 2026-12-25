@@ -30,10 +30,10 @@
     </button>
 
     <nav id="primary-nav" class="site-nav" aria-label="{{ nav_aria_label }}" data-nav>
-      <a href="{{ site.data.routes.home[lang] | relative_url }}" {% if route_key == 'home' %}class="is-active"{% endif %}>{{ t.nav.home }}</a>
-      <a href="{{ site.data.routes.docs_home[lang] | relative_url }}" {% if is_docs_page %}class="is-active"{% endif %}>{{ t.nav.docs }}</a>
-      <a href="{{ site.data.routes.releases[lang] | relative_url }}" {% if route_key == 'releases' %}class="is-active"{% endif %}>{{ t.nav.releases }}</a>
-      <a href="{{ site.data.routes.privacy[lang] | relative_url }}" {% if route_key == 'privacy' %}class="is-active"{% endif %}>{{ t.nav.privacy }}</a>
+      <a href="{{ site.data.routes.home[lang] | relative_url }}" {% if route_key == 'home' %}class="is-active" aria-current="page"{% endif %}>{{ t.nav.home }}</a>
+      <a href="{{ site.data.routes.docs_home[lang] | relative_url }}" {% if route_key == 'docs_home' %}class="is-active" aria-current="page"{% elsif is_docs_page %}class="is-active" aria-current="true"{% endif %}>{{ t.nav.docs }}</a>
+      <a href="{{ site.data.routes.releases[lang] | relative_url }}" {% if route_key == 'releases' %}class="is-active" aria-current="page"{% endif %}>{{ t.nav.releases }}</a>
+      <a href="{{ site.data.routes.privacy[lang] | relative_url }}" {% if route_key == 'privacy' %}class="is-active" aria-current="page"{% endif %}>{{ t.nav.privacy }}</a>
       {% include language-switcher.html %}
       <a class="nav-github" href="https://github.com/{{ site.github.repo_owner }}/{{ site.github.repo_name }}" target="_blank" rel="noopener">{{ t.nav.github }}</a>
     </nav>

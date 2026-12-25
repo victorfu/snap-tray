@@ -121,6 +121,5 @@ QCursor SelectionToolHandler::cursor() const
         return Qt::ClosedHandCursor;
     }
 
-    // Default to cross cursor for selection tool to indicate selection capability
-    return Qt::CrossCursor;
+    return m_idleCursor;
 }

@@ -11,12 +11,14 @@
 #include "annotations/AnnotationZOrder.h"
 #include "annotations/ArrowAnnotation.h"
 #include "qml/PinToolOptionsViewModel.h"
+#include "qml/RegionControlViewModel.h"
+#include "tools/CropDraftModel.h"
 #include "tools/ToolId.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
 // #248: the style strip under the capture toolbar (sizes, colors, width, arrow
-// and line styles, shape, text formatting, Auto Blur) exposed no names or
+// and line styles, shape, text formatting) exposed no names or
 // states, so VoiceOver could neither tell what a control does nor which one is
 // chosen.
 class tst_ToolOptionsAccessibility : public QObject
@@ -35,12 +37,43 @@ private slots:
     void styleMenusReadTheCurrentStyle();
     void textAndShapeTogglesAreCheckboxes();
     void arrangeButtonsAreNamedAndRequestMoves();
+    void cropControlsAreNamedAndFollowTheDraft();
+    void cutOutControlsAreNamedAndFollowTheDraft();
+    void measureModeIsNamedAndExplainsAutoValues();
+    void regionControlsAreNamedAndReadTheirState();
 
 private:
     std::unique_ptr<QQuickView> load(PinToolOptionsViewModel& viewModel);
     static QList<QAccessibleInterface*> accessibles(QQuickItem* root);
     static QAccessibleInterface* named(QQuickItem* root, const QString& name);
 };
+
+// #531: the panel beside the size label exposed no children to screen readers.
+void tst_ToolOptionsAccessibility::regionControlsAreNamedAndReadTheirState()
+{
+    RegionControlViewModel vm;
+    QQuickView view;
+    view.setInitialProperties({{QStringLiteral("viewModel"), QVariant::fromValue<QObject*>(&vm)}});
+    view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/panels/RegionControlPanel.qml")));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+
+    auto* radius = named(view.rootObject(), QStringLiteral("Rounded corners"));
+    auto* ratio = named(view.rootObject(), QStringLiteral("Lock aspect ratio"));
+    for (auto* control : {radius, ratio}) {
+        QVERIFY(control);
+        QCOMPARE(control->role(), QAccessible::CheckBox);
+        QVERIFY(control->state().checkable && !control->state().checked);
+        control->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+        QVERIFY(control->state().checked);
+    }
+    QVERIFY(vm.isRadiusEnabled());
+    QVERIFY(vm.isRatioLocked());
+    QCOMPARE(ratio->text(QAccessible::Description), vm.ratioText());
+    ratio->actionInterface()->doAction(QAccessibleActionInterface::toggleAction());
+    QVERIFY(!vm.isRatioLocked());
+}
 
 void tst_ToolOptionsAccessibility::markerTextSnapIsHostGated()
 {
@@ -129,7 +162,6 @@ void tst_ToolOptionsAccessibility::everyStyleControlIsNamed()
 {
     QFETCH(int, tool);
     PinToolOptionsViewModel viewModel;
-    viewModel.setAutoBlurEnabled(true);
     viewModel.showForTool(tool);
     auto view = load(viewModel);
     QVERIFY(view);
@@ -252,11 +284,21 @@ void tst_ToolOptionsAccessibility::paletteNamesStayWithTheirColors()
 
     auto view = load(viewModel);
     QVERIFY(view);
+    constexpr int narrowWidth = 180;
+    view->rootObject()->setProperty("maximumWidth", narrowWidth);
+    QTRY_COMPARE(view->width(), narrowWidth);
     int swatches = 0;
     for (QAccessibleInterface* accessible : accessibles(view->rootObject())) {
         QObject* swatch = accessible->object();
         if (!swatch || !swatch->objectName().startsWith(QStringLiteral("colorSwatch_"))) continue;
         ++swatches;
+        auto* item = qobject_cast<QQuickItem*>(swatch);
+        QVERIFY(item && item->activeFocusOnTab());
+        item->forceActiveFocus();
+        QTRY_VERIFY(item->mapToScene(QPointF()).x() >= 0);
+        QTRY_VERIFY(item->mapToScene(QPointF(item->width(), 0)).x() <= narrowWidth);
+        QTest::keyClick(view.get(), Qt::Key_Space);
+        QCOMPARE(viewModel.currentColor().rgba(), swatch->property("color").value<QColor>().rgba());
         const QColor shown = swatch->property("color").value<QColor>();
         const QString name = accessible->text(QAccessible::Name);
         QVERIFY2(!colorFamily(shown).isEmpty(), qPrintable(shown.name()));
@@ -387,6 +429,193 @@ void tst_ToolOptionsAccessibility::arrangeButtonsAreNamedAndRequestMoves()
     forward->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
     QCOMPARE(requested.count(), 1);
     QCOMPARE(requested.first().first().toInt(), int(AnnotationZOrderMove::Forward));
+}
+
+// #358: the crop strip offers the aspect presets as named choices and only
+// lets Apply / Cancel act while there is a draft.
+void tst_ToolOptionsAccessibility::cropControlsAreNamedAndFollowTheDraft()
+{
+    PinToolOptionsViewModel vm;
+    vm.showForTool(static_cast<int>(ToolId::Crop));
+    auto view = load(vm);
+    QVERIFY(view);
+    QQuickItem* root = view->rootObject();
+    auto* section = root->findChild<QQuickItem*>("toolOptionsCropSection");
+    QVERIFY(section);
+    QVERIFY(section->isVisible());
+    QVERIFY(root->width() >= section->width());
+
+    for (const QVariant& option : vm.cropAspectOptions()) {
+        QAccessibleInterface* choice = named(root, option.toMap().value("name").toString());
+        QVERIFY2(choice, qPrintable(option.toMap().value("name").toString()));
+        QCOMPARE(choice->role(), QAccessible::RadioButton);
+        QCOMPARE(choice->state().checked, option.toMap().value("value").toInt() == vm.cropAspect());
+    }
+
+    QSignalSpy selected(&vm, &PinToolOptionsViewModel::cropAspectSelected);
+    QAccessibleInterface* wide = named(root, QStringLiteral("Aspect ratio 16:9"));
+    QVERIFY(wide);
+    wide->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(selected.count(), 1);
+    QCOMPARE(selected.first().first().toInt(), static_cast<int>(CropDraftModel::Aspect::Wide16x9));
+    vm.setCropAspect(static_cast<int>(CropDraftModel::Aspect::Wide16x9));
+    QTRY_VERIFY(wide->state().checked);
+
+    // Without a draft Apply and Cancel are disabled and do nothing.
+    QSignalSpy apply(&vm, &PinToolOptionsViewModel::cropApplyRequested);
+    QSignalSpy cancel(&vm, &PinToolOptionsViewModel::cropCancelRequested);
+    auto* applyButton = root->findChild<QQuickItem*>("cropApplyButton");
+    auto* cancelButton = root->findChild<QQuickItem*>("cropCancelButton");
+    auto* sizeLabel = root->findChild<QQuickItem*>("cropSizeLabel");
+    QVERIFY(applyButton && cancelButton && sizeLabel);
+    QVERIFY(!applyButton->isEnabled());
+    QVERIFY(!cancelButton->isEnabled());
+    QVERIFY(!sizeLabel->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(applyButton, "apply"));
+    QVERIFY(QMetaObject::invokeMethod(cancelButton, "cancel"));
+    QCOMPARE(apply.count(), 0);
+    QCOMPARE(cancel.count(), 0);
+
+    vm.setCropDraft(true, QSize(640, 360));
+    QTRY_VERIFY(applyButton->isEnabled());
+    QVERIFY(cancelButton->isEnabled());
+    QTRY_VERIFY(sizeLabel->isVisible());
+    QCOMPARE(sizeLabel->property("text").toString(), vm.cropSizeText());
+
+    QAccessibleInterface* applyAccessible = named(root, QStringLiteral("Apply crop"));
+    QAccessibleInterface* cancelAccessible = named(root, QStringLiteral("Cancel crop"));
+    QVERIFY(applyAccessible && cancelAccessible);
+    QCOMPARE(applyAccessible->role(), QAccessible::Button);
+    applyAccessible->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    cancelAccessible->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(apply.count(), 1);
+    QCOMPARE(cancel.count(), 1);
+
+    // A real click reaches the same handlers.
+    const QPointF applyCenter = applyButton->mapToScene(
+        QPointF(applyButton->width() / 2, applyButton->height() / 2));
+    QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, applyCenter.toPoint());
+    QCOMPARE(apply.count(), 2);
+
+    vm.showForTool(static_cast<int>(ToolId::Pencil));
+    QTRY_VERIFY(!section->isVisible());
+}
+
+// #371: the cut-out strip names its two choices and only lets Apply / Cancel
+// act while a band is marked.
+void tst_ToolOptionsAccessibility::cutOutControlsAreNamedAndFollowTheDraft()
+{
+    PinToolOptionsViewModel vm;
+    vm.showForTool(static_cast<int>(ToolId::CutOut));
+    auto view = load(vm);
+    QVERIFY(view);
+    QQuickItem* root = view->rootObject();
+    auto* section = root->findChild<QQuickItem*>("toolOptionsCutOutSection");
+    QVERIFY(section);
+    QVERIFY(section->isVisible());
+    QVERIFY(!root->findChild<QQuickItem*>("toolOptionsCropSection")->isVisible());
+    QVERIFY(root->width() >= section->width());
+
+    QAccessibleInterface* remove = named(root, QStringLiteral("Remove the strip and join the rest"));
+    QAccessibleInterface* insert = named(root, QStringLiteral("Insert a transparent strip"));
+    QAccessibleInterface* horizontal = named(root, QStringLiteral("Horizontal strip"));
+    QAccessibleInterface* vertical = named(root, QStringLiteral("Vertical strip"));
+    QVERIFY(remove && insert && horizontal && vertical);
+    QCOMPARE(remove->role(), QAccessible::RadioButton);
+    QVERIFY(remove->state().checked);
+    QVERIFY(!insert->state().checked);
+    QVERIFY(horizontal->state().checked);
+    QVERIFY(!vertical->state().checked);
+
+    QSignalSpy operation(&vm, &PinToolOptionsViewModel::cutOutOperationSelected);
+    QSignalSpy axis(&vm, &PinToolOptionsViewModel::cutOutAxisSelected);
+    insert->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    vertical->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(operation.count(), 1);
+    QCOMPARE(operation.first().first().toInt(), 1);
+    QCOMPARE(axis.count(), 1);
+    QCOMPARE(axis.first().first().toInt(), 1);
+    vm.setCutOutState(1, 1);
+    QTRY_VERIFY(insert->state().checked);
+    QVERIFY(vertical->state().checked);
+    QVERIFY(!remove->state().checked);
+
+    QSignalSpy apply(&vm, &PinToolOptionsViewModel::cutOutApplyRequested);
+    QSignalSpy cancel(&vm, &PinToolOptionsViewModel::cutOutCancelRequested);
+    auto* applyButton = root->findChild<QQuickItem*>("cutOutApplyButton");
+    auto* cancelButton = root->findChild<QQuickItem*>("cutOutCancelButton");
+    auto* sizeLabel = root->findChild<QQuickItem*>("cutOutSizeLabel");
+    QVERIFY(applyButton && cancelButton && sizeLabel);
+    QVERIFY(!applyButton->isEnabled());
+    QVERIFY(!cancelButton->isEnabled());
+    QVERIFY(!sizeLabel->isVisible());
+    QVERIFY(QMetaObject::invokeMethod(applyButton, "apply"));
+    QVERIFY(QMetaObject::invokeMethod(cancelButton, "cancel"));
+    QCOMPARE(apply.count(), 0);
+    QCOMPARE(cancel.count(), 0);
+
+    vm.setCutOutDraft(true, 60, QSize(660, 400));
+    QTRY_VERIFY(applyButton->isEnabled());
+    QTRY_VERIFY(sizeLabel->isVisible());
+    QCOMPARE(sizeLabel->property("text").toString(), vm.cutOutSizeText());
+    QAccessibleInterface* applyAccessible = named(root, QStringLiteral("Apply cut out"));
+    QAccessibleInterface* cancelAccessible = named(root, QStringLiteral("Cancel cut out"));
+    QVERIFY(applyAccessible && cancelAccessible);
+    QCOMPARE(applyAccessible->role(), QAccessible::Button);
+    applyAccessible->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    cancelAccessible->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(apply.count(), 1);
+    QCOMPARE(cancel.count(), 1);
+
+    vm.showForTool(static_cast<int>(ToolId::Pencil));
+    QTRY_VERIFY(!section->isVisible());
+}
+
+// #348: the Measure tool's two modes are radio buttons, and auto mode says
+// its values are image estimates.
+void tst_ToolOptionsAccessibility::measureModeIsNamedAndExplainsAutoValues()
+{
+    PinToolOptionsViewModel vm;
+    vm.showForTool(static_cast<int>(ToolId::Measure));
+    auto view = load(vm);
+    QVERIFY(view);
+    QQuickItem* root = view->rootObject();
+    auto* section = root->findChild<QQuickItem*>("toolOptionsMeasureSection");
+    QVERIFY(section);
+    QVERIFY(section->isVisible());
+    QVERIFY(!root->findChild<QQuickItem*>("toolOptionsCutOutSection")->isVisible());
+    QCOMPARE(vm.targetLabel(), QStringLiteral("Measure"));
+
+    QAccessibleInterface* manual = named(root, QStringLiteral("Measure by dragging a line"));
+    QAccessibleInterface* automatic =
+        named(root, QStringLiteral("Estimate the spans around the pointer from the image"));
+    QVERIFY(manual && automatic);
+    QCOMPARE(manual->role(), QAccessible::RadioButton);
+    QVERIFY(manual->state().checked);
+    QVERIFY(!automatic->state().checked);
+    auto* hint = root->findChild<QQuickItem*>("measureHintLabel");
+    QVERIFY(hint);
+    QVERIFY(!hint->isVisible());
+
+    QSignalSpy selected(&vm, &PinToolOptionsViewModel::measureModeSelected);
+    automatic->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(selected.count(), 1);
+    QCOMPARE(selected.first().first().toInt(), int(PinToolOptionsViewModel::MeasureAuto));
+    // The host decides; the strip follows what it pushes.
+    QVERIFY(!automatic->state().checked);
+    vm.setMeasureMode(PinToolOptionsViewModel::MeasureAuto);
+    QTRY_VERIFY(automatic->state().checked);
+    QVERIFY(!manual->state().checked);
+    QTRY_VERIFY(hint->isVisible());
+    const auto* hintAccessible = QAccessible::queryAccessibleInterface(hint);
+    QVERIFY(hintAccessible);
+    QVERIFY(!vm.measureBoxModifierText().isEmpty());
+    QCOMPARE(hintAccessible->text(QAccessible::Description),
+             QStringLiteral("Hold %1 when you start dragging to measure a box.").arg(vm.measureBoxModifierText()));
+    QVERIFY(root->width() >= section->width());
+
+    vm.showForTool(static_cast<int>(ToolId::Pencil));
+    QTRY_VERIFY(!section->isVisible());
 }
 
 QTEST_MAIN(tst_ToolOptionsAccessibility)

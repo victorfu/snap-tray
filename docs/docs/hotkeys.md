@@ -24,6 +24,7 @@ doc_order: 3
 
 - Full Screen Capture
 - Delayed Capture
+- Quick OCR (Windows and macOS)
 - Pin from Image
 - Library
 - Toggle Hide/Show All Pins
@@ -48,6 +49,8 @@ While you annotate (Region Capture, a pin, or Screen Canvas), these shortcuts ch
 | Bring to Front | `⌥⌘]` | `Ctrl+Shift+]` |
 | Send to Back | `⌥⌘[` | `Ctrl+Shift+[` |
 
+In Region Capture and a pin, selecting several annotations uses `Shift`-click, `Ctrl/Cmd + A`, the arrow keys, `Delete`, and `Esc` (not Screen Canvas). See [Annotation Tools](/docs/annotation-tools/#selecting-several-annotations).
+
 On a pin, `Ctrl/Cmd + ]` resets opacity when no annotation is selected. See [Annotation Tools](/docs/annotation-tools/#putting-one-annotation-above-another).
 
 ## Hotkey categories
@@ -67,6 +70,8 @@ If your keybinding conflicts with another app:
 1. Rebind action in Settings > Hotkeys.
 2. Test trigger immediately.
 3. Keep frequently used actions on single key combos.
+
+On Linux, Ctrl+Alt+F1 to F12 switch the virtual terminal before any app sees them, so SnapTray does not register them as hotkeys; Settings > Hotkeys marks the hotkey as Conflict.
 
 ## Team recommendation
 

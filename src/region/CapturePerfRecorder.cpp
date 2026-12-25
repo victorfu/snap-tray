@@ -1,9 +1,8 @@
 #include "region/CapturePerfRecorder.h"
 
-#include <QDateTime>
 #include <QDebug>
-#include <QElapsedTimer>
 #include <QRegion>
+#include <atomic>
 
 namespace snaptray::region {
 
@@ -11,12 +10,8 @@ namespace {
 
 bool capturePerfEnabled()
 {
-#if (defined(Q_OS_WIN) || defined(Q_OS_MACOS)) && !defined(QT_NO_DEBUG_OUTPUT)
     static const bool enabled = qEnvironmentVariableIntValue("SNAPTRAY_CAPTURE_PERF") > 0;
     return enabled;
-#else
-    return false;
-#endif
 }
 
 QString rectSummary(const QRect& rect)
@@ -34,6 +29,26 @@ QString rectSummary(const QRect& rect)
 }
 
 } // namespace
+
+CaptureTimeline CaptureTimeline::start()
+{
+    CaptureTimeline timeline;
+    if (capturePerfEnabled()) {
+        static std::atomic<quint64> nextId{0};
+        timeline.m_id = ++nextId;
+        timeline.m_timer.start();
+    }
+    return timeline;
+}
+
+void CaptureTimeline::mark(const char* stage) const
+{
+    if (m_timer.isValid()) {
+        const auto ns = m_timer.nsecsElapsed();
+        CapturePerfRecorder::recordValue(stage, QStringLiteral("elapsedMs=%1 capture=%2")
+            .arg(ns / 1'000'000.0, 0, 'f', 3).arg(m_id));
+    }
+}
 
 bool CapturePerfRecorder::enabled()
 {
@@ -57,7 +72,7 @@ void CapturePerfRecorder::recordEvent(const char* eventName,
     if (detail && *detail) {
         message += QStringLiteral(" detail=%1").arg(QString::fromUtf8(detail));
     }
-    qDebug().noquote() << message;
+    qInfo().noquote() << message;
 }
 
 void CapturePerfRecorder::recordRegion(const char* eventName,
@@ -74,7 +89,7 @@ void CapturePerfRecorder::recordValue(const char* eventName,
         return;
     }
 
-    qDebug().noquote() << QStringLiteral("CapturePerf %1 %2")
+    qInfo().noquote() << QStringLiteral("CapturePerf %1 %2")
         .arg(QString::fromUtf8(eventName), value);
 }
 
@@ -87,7 +102,7 @@ CapturePerfScope::CapturePerfScope(const char* scopeName, const char* detail)
         return;
     }
 
-    m_startedMs = QDateTime::currentMSecsSinceEpoch();
+    m_timer.start();
 }
 
 CapturePerfScope::~CapturePerfScope()
@@ -96,14 +111,14 @@ CapturePerfScope::~CapturePerfScope()
         return;
     }
 
-    const qint64 elapsedMs = QDateTime::currentMSecsSinceEpoch() - m_startedMs;
+    const double elapsedMs = m_timer.nsecsElapsed() / 1'000'000.0;
     QString message = QStringLiteral("CapturePerfScope %1 elapsedMs=%2")
         .arg(QString::fromUtf8(m_scopeName))
-        .arg(elapsedMs);
+        .arg(elapsedMs, 0, 'f', 3);
     if (m_detail && *m_detail) {
         message += QStringLiteral(" detail=%1").arg(QString::fromUtf8(m_detail));
     }
-    qDebug().noquote() << message;
+    qInfo().noquote() << message;
 }
 
 } // namespace snaptray::region

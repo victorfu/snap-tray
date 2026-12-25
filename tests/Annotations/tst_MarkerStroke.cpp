@@ -23,7 +23,6 @@ class TestMarkerStroke : public QObject
 
 private slots:
     // Construction tests
-    void testConstruction_EmptyPoints();
     void testConstruction_SinglePoint();
     void testConstruction_MultiplePoints();
     void testConstruction_WithColor();
@@ -208,12 +207,6 @@ bool imagesMatchWithinTolerance(const QImage& actual,
 // ============================================================================
 // Construction Tests
 // ============================================================================
-
-void TestMarkerStroke::testConstruction_EmptyPoints()
-{
-    MarkerStroke stroke(QVector<QPointF>(), Qt::yellow, 20);
-    QVERIFY(stroke.boundingRect().isEmpty());
-}
 
 void TestMarkerStroke::testConstruction_SinglePoint()
 {

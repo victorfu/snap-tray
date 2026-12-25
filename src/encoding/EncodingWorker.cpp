@@ -137,6 +137,7 @@ bool EncodingWorker::startOnWorkerThread()
     m_acceptingFrames = true;
     m_finishRequested = false;
     m_finishCalled = false;
+    m_endTimestampNs = -1;
     m_isProcessing = false;
     m_framesWritten = 0;
     m_wasNearFull = false;
@@ -155,6 +156,7 @@ void EncodingWorker::clearQueuesLocked()
     // The byte count belongs to the queued frames: dropping them drops it.
     m_frameQueue.clear();
     m_audioQueue.clear();
+    m_queuedAudioBytes = 0;
     m_queuedBytes = 0;
 }
 
@@ -348,7 +350,7 @@ void EncodingWorker::writeAudioSamples(const QByteArray& data, qint64 startFrame
 
     {
         QMutexLocker locker(&m_queueMutex);
-        if (m_audioQueue.size() >= MAX_AUDIO_QUEUE_SIZE) {
+        if (m_audioQueue.size() >= kMaxAudioPackets || data.size() > kMaxAudioQueueBytes - m_queuedAudioBytes) {
             // Drop rather than block the capture thread. Packets carry their
             // sample position, so the encoder leaves a gap instead of
             // compressing time.
@@ -356,6 +358,7 @@ void EncodingWorker::writeAudioSamples(const QByteArray& data, qint64 startFrame
             return;
         }
         m_audioQueue.enqueue({data, startFrame});
+        m_queuedAudioBytes += data.size();
         if (m_health) m_health->audioQueued();
     }
 
@@ -416,6 +419,7 @@ void EncodingWorker::processNextFrame()
                 return;
             } else if (!m_audioQueue.isEmpty()) {
                 audioData = m_audioQueue.dequeue();
+                m_queuedAudioBytes -= audioData.data.size();
                 hasAudio = true;
             } else if (!m_frameQueue.isEmpty()) {
                 frameData = m_frameQueue.dequeue();
@@ -510,7 +514,7 @@ void EncodingWorker::doProcessFrame(const FrameData& frameData)
             }
 
             if (m_encoderType == EncoderType::Video && m_videoEncoder) {
-                m_videoEncoder->writeFrame(frame, frameData.timestampMs);
+                m_videoEncoder->writeFrameNs(frame, frameData.timestampNs >= 0 ? frameData.timestampNs : frameData.timestampMs * 1000000);
             } else if (m_encoderType == EncoderType::Gif && m_gifEncoder) {
                 m_gifEncoder->writeFrame(frame, frameData.timestampMs);
                 if (!m_gifEncoder->isRunning()) {
@@ -520,6 +524,11 @@ void EncodingWorker::doProcessFrame(const FrameData& frameData)
             } else if (m_encoderType == EncoderType::WebP && m_webpEncoder) {
                 m_webpEncoder->writeFrame(frame, frameData.timestampMs);
             }
+        }
+        if (m_encoderType == EncoderType::Video && m_videoEncoder
+            && encoderFramesWritten() == writtenBefore && !m_videoEncoder->lastError().isEmpty()) {
+            handleProcessingFailure(QStringLiteral("Video encoding"), m_videoEncoder->lastError());
+            return;
         }
         if (m_health) {
             const qint64 nowNs = SnapTray::captureClockNowNs();
@@ -562,7 +571,7 @@ bool EncodingWorker::writeNativeFrame(const FrameData& frameData)
         imagePath = Path::Watermark;
     } else if (!m_nativeFramesEnabled.load()) {
         imagePath = Path::Disabled;
-    } else if (!m_videoEncoder->writeNativeFrame(frameData.nativeBuffer, frameData.timestampMs)) {
+    } else if (!m_videoEncoder->writeNativeFrameNs(frameData.nativeBuffer, frameData.timestampNs >= 0 ? frameData.timestampNs : frameData.timestampMs * 1000000)) {
         imagePath = Path::Incompatible;
     }
     if (m_health) {
@@ -651,7 +660,7 @@ void EncodingWorker::finishEncoder()
             emit finished(s, path);
         });
 
-        m_videoEncoder->finish();
+        m_videoEncoder->finishAtNs(m_endTimestampNs.load());
 
     } else if (m_encoderType == EncoderType::Gif && m_gifEncoder) {
         // Connect to encoder's finished signal before calling finish()
@@ -663,7 +672,7 @@ void EncodingWorker::finishEncoder()
             emit finished(s, path);
         });
 
-        m_gifEncoder->finish();
+        m_gifEncoder->finish(m_endTimestampNs >= 0 ? m_endTimestampNs.load() / 1000000 : -1);
 
     } else if (m_encoderType == EncoderType::WebP && m_webpEncoder) {
         // Connect to encoder's finished signal before calling finish()
@@ -675,7 +684,7 @@ void EncodingWorker::finishEncoder()
             emit finished(s, path);
         });
 
-        m_webpEncoder->finish();
+        m_webpEncoder->finish(m_endTimestampNs >= 0 ? m_endTimestampNs.load() / 1000000 : -1);
     } else {
         // No encoder, emit failure
         m_running = false;

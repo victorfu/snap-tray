@@ -10,6 +10,8 @@
 #include <QWidget>
 #include <QDir>
 #include <QtQml/qqmlextensionplugin.h>
+#include "ToolbarFrame.h"
+#include "platform/PlatformCapabilities.h"
 #include "qml/QmlWindowedToolbar.h"
 #include "qml/ToolbarOverflowLayout.h"
 #include "qml/ToolbarOverflowPopup.h"
@@ -34,17 +36,19 @@ private slots:
     void layout();
     void safePositioning();
     void menuActionsAndLifetime();
+    void recognitionSuggestions_data();
+    void recognitionSuggestions();
     void collapsesByPriority();
     void activeToolStaysVisible();
     void keepToolStaysVisibleBesideActiveTool();
     void groupGapCountsInWidth();
-    void finishGroupIsTinted();
-    void finishGroupFollowsVisibleButtons();
+    void finishGroupHasNoTint();
     void captureToolbarOverflows();
     void selectionPlacementStaysOnScreen_data();
     void selectionPlacementStaysOnScreen();
     void overflowClosesOnRelayout();
     void overflowReturnsFocusToMore();
+    void keyboardSkipsDisabledButtonsAndOpensMore();
     void buttonsAndMoreRowsAreNamedForScreenReaders();
     void disabledButtonsReadAsUnavailableButKeepTooltips();
 };
@@ -159,7 +163,7 @@ static QVariantList fakeButtons()
         {int(ToolId::Mosaic), 0, 70}, {int(ToolId::Eraser), 0, 60}, {int(ToolId::StepBadge), 0, 50},
         {int(ToolId::EmojiSticker), 0, 40}, {int(ToolId::Undo), 1, kNeverCollapse},
         {int(ToolId::Redo), 1, kNeverCollapse}, {int(ToolId::OCR), 1, 20},
-        {int(ToolId::QRCode), 1, 10}, {int(ToolId::MultiRegion), 1, 30},
+        {int(ToolId::QRCode), 1, 10},
         {int(ToolId::Pin), 2, kNeverCollapse}, {int(ToolId::Save), 2, kNeverCollapse},
         {int(ToolId::Copy), 2, kNeverCollapse}};
     QVariantList out;
@@ -180,6 +184,90 @@ static QList<int> ids(const QVariantList& list)
     return r;
 }
 
+void TestToolbarOverflow::recognitionSuggestions_data()
+{
+    QTest::addColumn<int>("id");
+    QTest::addColumn<Qt::MouseButton>("button");
+    QTest::addColumn<bool>("disabled");
+    const auto addRows = [](const char* name, ToolId tool) {
+        QTest::addRow("%s-right", name) << int(tool) << Qt::RightButton << false;
+        QTest::addRow("%s-left", name) << int(tool) << Qt::LeftButton << false;
+        QTest::addRow("%s-shortcut", name) << int(tool) << Qt::NoButton << false;
+        QTest::addRow("%s-disabled", name) << int(tool) << Qt::NoButton << true;
+    };
+    if (currentPlatformCapabilities().supportsOCR)
+        addRows("ocr", ToolId::OCR);
+    addRows("qr-code", ToolId::QRCode);
+}
+
+void TestToolbarOverflow::recognitionSuggestions()
+{
+    QFETCH(int, id);
+    QFETCH(Qt::MouseButton, button);
+    QFETCH(bool, disabled);
+    RegionToolbarViewModel vm(nullptr, true);
+    QQuickWindow owner;
+    QRect bounds(0, 0, 320, 400);
+    bounds.moveCenter(QGuiApplication::primaryScreen()->availableGeometry().center());
+    owner.setGeometry(bounds);
+    owner.show();
+    QVERIFY(Test::waitForToolbarFrame(&owner));
+    ToolbarOverflowPopup popup(&vm, &owner);
+    QSignalSpy suggestions(&vm, &ToolbarViewModelBase::suggestionsRequested);
+    QSignalSpy ocr(&vm, &RegionToolbarViewModel::ocrClicked);
+    QSignalSpy qr(&vm, &RegionToolbarViewModel::qrCodeClicked);
+    QVariantList buttons;
+    for (const auto& entry : vm.buttons()) {
+        if (entry.toMap().value("id").toInt() == id)
+            buttons.append(entry);
+    }
+    QCOMPARE(buttons.size(), 1);
+    if (disabled) {
+        // Use the same disabled predicate as an empty Undo.
+        auto entry = buttons.first().toMap();
+        entry.insert("isUndo", true);
+        buttons[0] = entry;
+        vm.setCanUndo(false);
+    }
+
+    vm.setSuggestedTools({});
+    const QRect anchor(bounds.topLeft() + QPoint(50, 50), QSize(28, 24));
+    popup.toggle(buttons, anchor, bounds);
+    QVERIFY(popup.isVisible());
+    QVERIFY(Test::waitForToolbarFrame(popup.m_view));
+    auto* list = popup.m_rootItem->findChild<QQuickItem*>("toolbarOverflowList");
+    QVERIFY(list);
+    auto* row = list->property("currentItem").value<QQuickItem*>();
+    QVERIFY(row && row->isVisible());
+    QCOMPARE(row->objectName(), QStringLiteral("overflowButton_%1").arg(id));
+    auto* dot = row->findChild<QQuickItem*>(QStringLiteral("suggestionDot_%1").arg(id));
+    QVERIFY(dot);
+    QVERIFY(!dot->isVisible());
+    const QPoint center = row->mapToScene(row->boundingRect().center()).toPoint();
+    QKeyEvent actions(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+    popup.m_rootItem->setProperty("selectedIndex", 0);
+    if (button == Qt::RightButton)
+        QTest::mouseClick(popup.window(), button, Qt::NoModifier, center);
+    else if (button == Qt::NoButton)
+        QVERIFY(popup.handleKey(&actions));
+    QVERIFY(popup.isVisible());
+    QVERIFY(suggestions.isEmpty());
+
+    // Recognition may finish while More is already open.
+    vm.setSuggestedTools({id});
+    QTRY_VERIFY(dot->isVisible());
+    if (button == Qt::NoButton)
+        QVERIFY(popup.handleKey(&actions));
+    else
+        QTest::mouseClick(popup.window(), button, Qt::NoModifier, center);
+
+    const bool primary = button == Qt::LeftButton;
+    QCOMPARE(ocr.count(), int(primary && id == int(ToolId::OCR)));
+    QCOMPARE(qr.count(), int(primary && id == int(ToolId::QRCode)));
+    QCOMPARE(suggestions.count(), int(!primary && !disabled));
+    QCOMPARE(popup.isVisible(), disabled);
+}
+
 void TestToolbarOverflow::collapsesByPriority()
 {
     const QVariantList buttons = fakeButtons();
@@ -187,19 +275,19 @@ void TestToolbarOverflow::collapsesByPriority()
     // not Copy and Save from the tail. Overflow keeps row order.
     auto layout = computeToolbarOverflow(buttons, toolbarContentWidth(buttons, true, false, {}) - 1, -1);
     QCOMPARE(ids(layout.overflowButtons), (QList<int>{int(ToolId::OCR), int(ToolId::QRCode)}));
-    // Exactly four collapse: QR, OCR, Multi-Region, Emoji. Overflow keeps row order.
+    // Exactly four collapse: QR, OCR, Emoji, Step Badge. Overflow keeps row order.
     QVariantList withoutFour;
     for (const auto& v : buttons) {
         const int id = v.toMap().value("id").toInt();
-        if (id != int(ToolId::QRCode) && id != int(ToolId::OCR) && id != int(ToolId::MultiRegion)
+        if (id != int(ToolId::QRCode) && id != int(ToolId::OCR) && id != int(ToolId::StepBadge)
             && id != int(ToolId::EmojiSticker))
             withoutFour.append(v);
     }
     const int width = toolbarContentWidth(restampGroupStarts(withoutFour), true, true, {});
     layout = computeToolbarOverflow(buttons, width, -1);
     QCOMPARE(ids(layout.overflowButtons),
-             (QList<int>{int(ToolId::EmojiSticker), int(ToolId::OCR), int(ToolId::QRCode),
-                         int(ToolId::MultiRegion)}));
+             (QList<int>{int(ToolId::StepBadge), int(ToolId::EmojiSticker), int(ToolId::OCR),
+                         int(ToolId::QRCode)}));
     for (int id : {int(ToolId::Pin), int(ToolId::Save), int(ToolId::Copy), int(ToolId::Undo),
                    int(ToolId::Redo)})
         QVERIFY(ids(layout.visibleButtons).contains(id));
@@ -222,9 +310,9 @@ void TestToolbarOverflow::keepToolStaysVisibleBesideActiveTool()
     // drawing tool in use is passed as keepToolId; neither may collapse.
     const QVariantList buttons = fakeButtons();
     const int width = toolbarContentWidth(buttons, true, false, {}) - 5 * 30;
-    const auto layout = computeToolbarOverflow(buttons, width, int(ToolId::MultiRegion), {},
+    const auto layout = computeToolbarOverflow(buttons, width, int(ToolId::StepBadge), {},
                                                int(ToolId::EmojiSticker));
-    for (int id : {int(ToolId::MultiRegion), int(ToolId::EmojiSticker)}) {
+    for (int id : {int(ToolId::StepBadge), int(ToolId::EmojiSticker)}) {
         QVERIFY(ids(layout.visibleButtons).contains(id));
         QVERIFY(!ids(layout.overflowButtons).contains(id));
     }
@@ -242,117 +330,71 @@ void TestToolbarOverflow::groupGapCountsInWidth()
 }
 
 
-void TestToolbarOverflow::finishGroupIsTinted()
+void TestToolbarOverflow::finishGroupHasNoTint()
 {
-    QmlWindowedToolbar toolbar;
-    toolbar.ensureView();
-    toolbar.applyOverflowLayout(QRect(10, 10, 1900, 1000));
-    QCoreApplication::processEvents();
-    QCOMPARE(toolbar.m_rootItem->property("groupGap").toInt(), ToolbarLayoutMetrics{}.groupGap);
-    auto find = [&](int id) -> QQuickItem* {
-        // Loader items live in the visual tree, which need not match QObject ownership.
-        const QString name = QStringLiteral("toolbarFinishTint_%1").arg(id);
-        QList<QQuickItem*> pending{toolbar.m_rootItem};
+    auto check = [](QQuickItem* root) {
+        QVERIFY(root);
+        QCOMPARE(root->property("groupGap").toInt(), ToolbarLayoutMetrics{}.groupGap);
+        // Loader delegates belong to the visual tree.
+        QList<QQuickItem*> pending{root};
         while (!pending.isEmpty()) {
             auto* item = pending.takeLast();
-            if (item->objectName() == name) return item;
+            QVERIFY(!item->objectName().startsWith(QStringLiteral("toolbarFinishTint_")));
             pending.append(item->childItems());
         }
-        return nullptr;
     };
-    QVERIFY(find(int(ToolId::Save)));
-    QVERIFY(find(int(ToolId::Save))->isVisible());
-    QVERIFY(find(int(ToolId::Arrow)));
-    QVERIFY(!find(int(ToolId::Arrow))->isVisible());
-    const auto* saveTint = find(int(ToolId::Save));
-    const auto* copyTint = find(int(ToolId::Copy));
-    QVERIFY(copyTint);
-    if (copyTint->isVisible()) {
-        const QRectF saveRect(saveTint->mapToItem(toolbar.m_rootItem, QPointF()), saveTint->size());
-        const QRectF copyRect(copyTint->mapToItem(toolbar.m_rootItem, QPointF()), copyTint->size());
-        QVERIFY2(!saveRect.intersects(copyRect), "Finish backgrounds must not composite twice at button seams");
+
+    QmlWindowedToolbar pinToolbar;
+    pinToolbar.ensureView();
+    pinToolbar.applyOverflowLayout(QRect(10, 10, 1900, 1000));
+    QCoreApplication::processEvents();
+    check(pinToolbar.m_rootItem);
+
+    RegionToolbarViewModel vm;
+    QmlFloatingToolbar toolbar(&vm);
+    for (int width : {1900, 300}) {
+        toolbar.applyOverflowLayout(QRect(0, 0, width, 1000));
+        QCoreApplication::processEvents();
+        QCOMPARE(toolbar.m_rootItem->height(), 36);
+        QCOMPARE(toolbar.m_rootItem->property("buttonWidth").toInt(), 28);
+        QCOMPARE(toolbar.m_rootItem->property("buttonHeight").toInt(), 28);
+        check(toolbar.m_rootItem);
     }
 }
 
 
-void TestToolbarOverflow::finishGroupFollowsVisibleButtons()
+// #531: hosts of nonactivating toolbars route keys through handleNavigationKey().
+void TestToolbarOverflow::keyboardSkipsDisabledButtonsAndOpensMore()
 {
     RegionToolbarViewModel vm;
+    vm.setCanUndo(false);
+    vm.setCanRedo(false);
     QmlFloatingToolbar toolbar(&vm);
-    toolbar.applyOverflowLayout(QRect(0, 0, 1900, 1000));
-    auto* root = toolbar.m_rootItem;
-    QVERIFY(root);
-    auto check = [&](int expectedBands) {
-        QCoreApplication::processEvents();
-        // These windows stay hidden; explicitly settle Row positioning after
-        // replacing delegates, before inspecting their scene coordinates.
-        QList<QQuickItem*> layoutPending{root};
-        while (!layoutPending.isEmpty()) {
-            auto* item = layoutPending.takeLast();
-            item->ensurePolished();
-            layoutPending.append(item->childItems());
-        }
-        QList<QRectF> bands;
-        QList<QQuickItem*> buttons;
-        QList<QQuickItem*> pending{root};
-        while (!pending.isEmpty()) {
-            auto* item = pending.takeLast();
-            pending.append(item->childItems());
-            if (!item->isVisible()) continue;
-            if (item->objectName().startsWith(QStringLiteral("toolbarFinishTint_")))
-                bands.append(QRectF(item->mapToItem(root, QPointF()), item->size()));
-            if (item->property("buttonId").isValid() && item->property("iconSource").isValid())
-                buttons.append(item);
-        }
-        QCOMPARE(bands.size(), expectedBands);
-        for (int i = 0; i < bands.size(); ++i) {
-            for (int j = i + 1; j < bands.size(); ++j)
-                QVERIFY(!bands[i].intersects(bands[j]));
-        }
-        const auto displayed = root->property("displayButtons").toList();
-        for (auto* button : buttons) {
-            const int id = button->property("buttonId").toInt();
-            if (id < 0) continue; // More has no finish-group membership.
-            bool finish = false;
-            for (const auto& value : displayed) {
-                const auto entry = value.toMap();
-                if (entry.value("id").toInt() == id)
-                    finish = entry.value("group").toInt() == int(ToolbarGroup::Finish);
-            }
-            const QRectF rect(button->mapToItem(root, QPointF()), button->size());
-            int coveringBands = 0;
-            for (const auto& band : bands) {
-                if (band.contains(rect)) ++coveringBands;
-                if (!finish) QVERIFY(!band.intersects(rect));
-            }
-            QCOMPARE(coveringBands, finish ? 1 : 0);
-        }
+    const auto press = [&toolbar](int key) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier);
+        return toolbar.handleNavigationKey(&event);
     };
-    check(1);
+    QVERIFY(!press(Qt::Key_Tab)); // Hidden toolbar.
     toolbar.applyOverflowLayout(QRect(0, 0, 300, 400));
-    check(1);
-    vm.setMultiRegionMode(true);
-    toolbar.applyOverflowLayout(QRect(0, 0, 300, 400));
-    check(1); // Done / Cancel, after replacing the model.
+    toolbar.show();
+    QVERIFY(!press(Qt::Key_Return)); // Tab must enter first.
 
-    CanvasToolbarViewModel canvas;
-    root->setProperty("displayButtons", canvas.buttons());
-    check(1);
-    PinToolbarViewModel pin;
-    root->setProperty("displayButtons", pin.buttons());
-    check(1);
+    QList<int> visited;
+    while (press(Qt::Key_Tab) && toolbar.hasKeyboardFocus())
+        visited << toolbar.m_rootItem->property("keyboardButton").toInt();
+    QVERIFY(visited.contains(int(ToolId::Copy)));
+    QVERIFY(!visited.contains(int(ToolId::Undo)));
+    QCOMPARE(visited.constLast(), toolbar.m_rootItem->property("moreKeyboardButton").toInt());
 
-    // A separator within Finish must split the band rather than tint the gap.
-    auto split = vm.buttons();
-    auto last = split.last().toMap();
-    last["separatorBefore"] = true;
-    split.last() = last;
-    root->setProperty("displayButtons", split);
-    check(2);
-    root->setProperty("displayButtons", QVariantList{});
-    check(0);
+    QKeyEvent back(QEvent::KeyPress, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(toolbar.handleNavigationKey(&back));
+    QVERIFY(press(Qt::Key_Return));
+    QVERIFY(toolbar.m_overflow->isVisible());
+    QVERIFY(press(Qt::Key_Left));
+    QVERIFY(!toolbar.m_overflow->isVisible());
+    toolbar.hide();
+    QVERIFY(!toolbar.hasKeyboardFocus());
 }
-
 
 void TestToolbarOverflow::captureToolbarOverflows()
 {
@@ -497,12 +539,16 @@ void TestToolbarOverflow::buttonsAndMoreRowsAreNamedForScreenReaders()
 // tooltip on hover through the toolbar's hover layer.
 void TestToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips()
 {
+#ifdef Q_OS_MACOS
+    if (QGuiApplication::platformName() != "cocoa")
+        QSKIP("QmlFloatingToolbar::show requires a native NSView.");
+#endif
     RegionToolbarViewModel vm;
     vm.setCanUndo(false);
     QmlFloatingToolbar toolbar(&vm);
     toolbar.applyOverflowLayout(QRect(0, 0, 1600, 400));
     toolbar.show();
-    QVERIFY(QTest::qWaitForWindowExposed(toolbar.m_view));
+    QVERIFY(Test::waitForToolbarFrame(toolbar.m_view));
 
     QQuickItem* undo = nullptr;
     QList<QQuickItem*> pending{toolbar.m_rootItem};
@@ -531,22 +577,27 @@ void TestToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips()
     QVERIFY(hover);
     QVERIFY(hover->property("enabled").toBool());
     QSignalSpy hovered(toolbar.m_rootItem, SIGNAL(buttonHovered(int,double,double,double,double)));
+    QSignalSpy unhovered(toolbar.m_rootItem, SIGNAL(buttonUnhovered()));
     QVERIFY(hovered.isValid());
-    const QPoint center = undo->mapToScene(QPointF(undo->width() / 2, undo->height() / 2)).toPoint();
-    QTest::mouseMove(toolbar.m_view, center + QPoint(0, 1));
+    QVERIFY(unhovered.isValid());
+    const QPoint center = hover->mapToScene(hover->boundingRect().center()).toPoint();
+    const QPoint outside(center.x(), 1);
+    // Start outside even when the real cursor was over Undo at show time.
+    QTest::mouseMove(toolbar.m_view, outside);
+    QTRY_VERIFY(!hover->property("containsMouse").toBool());
+    hovered.clear();
     QTest::mouseMove(toolbar.m_view, center);
-    QTRY_VERIFY(hovered.count() > 0);
+    QTRY_VERIFY(hover->property("containsMouse").toBool());
+    QTRY_VERIFY(!hovered.isEmpty());
     QCOMPARE(hovered.last().at(0).toInt(), int(ToolId::Undo));
 
     // Leaving the disabled button hides its tooltip.
-    QSignalSpy unhovered(toolbar.m_rootItem, SIGNAL(buttonUnhovered()));
-    QVERIFY(unhovered.isValid());
-    QTest::mouseMove(toolbar.m_view, QPoint(1, 1));
-    QTRY_VERIFY(unhovered.count() > 0);
+    unhovered.clear();
+    QTest::mouseMove(toolbar.m_view, outside);
     QTRY_VERIFY(!hover->property("containsMouse").toBool());
+    QVERIFY(!unhovered.isEmpty());
 
-    // Back on the button, then it becomes available with the pointer resting
-    // on it: the layer lets go and the button's own MouseArea takes the hover.
+    // Re-enable Undo while the pointer rests on it.
     QTest::mouseMove(toolbar.m_view, center);
     QTRY_VERIFY(hover->property("containsMouse").toBool());
     hovered.clear();

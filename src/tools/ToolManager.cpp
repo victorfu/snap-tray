@@ -27,9 +27,9 @@ void ToolManager::registerHandler(std::unique_ptr<IToolHandler> handler) {
     }
 }
 
-void ToolManager::registerDefaultHandlers() {
+void ToolManager::registerDefaultHandlers(const QCursor& selectionCursor) {
     // Register all default tool handlers
-    registerHandler(std::make_unique<SelectionToolHandler>());
+    registerHandler(std::make_unique<SelectionToolHandler>(selectionCursor));
     registerHandler(std::make_unique<PencilToolHandler>());
     registerHandler(std::make_unique<MarkerToolHandler>());
     registerHandler(std::make_unique<ArrowToolHandler>());
@@ -41,6 +41,7 @@ void ToolManager::registerDefaultHandlers() {
     registerHandler(std::make_unique<EmojiStickerToolHandler>());
     registerHandler(std::make_unique<TextToolHandler>());
     registerHandler(std::make_unique<CropToolHandler>());
+    registerHandler(std::make_unique<CutOutToolHandler>());
     registerHandler(std::make_unique<MeasureToolHandler>());
 }
 
@@ -82,6 +83,7 @@ void ToolManager::handleMousePress(const QPoint& pos, Qt::KeyboardModifiers modi
 
 void ToolManager::handleMousePress(const QPointF& pos, Qt::KeyboardModifiers modifiers) {
     m_context->shiftPressed = modifiers & Qt::ShiftModifier;
+    m_context->pressModifiers = modifiers;
     if (m_context->annotationLayer) m_context->annotationLayer->snapController().setInputModifiers(modifiers);
     if (auto* h = currentHandler()) {
         m_wasDrawing = h->isDrawing();

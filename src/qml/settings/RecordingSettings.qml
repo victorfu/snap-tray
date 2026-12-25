@@ -30,12 +30,12 @@ Flickable {
         && !root.audioDevicesLoaded
     readonly property var audioDeviceOptions: buildAudioDeviceOptions()
 
-    Component.onCompleted: {
-        Qt.callLater(function() {
-            if (!settingsBackend.recordingDirectMp4Only)
-                settingsBackend.loadRecordingAudioDevices()
-        })
+    // Bind the deferred call to this page so closing Settings cancels it.
+    function loadAudioDevices() {
+        if (!settingsBackend.recordingDirectMp4Only)
+            settingsBackend.loadRecordingAudioDevices()
     }
+    Component.onCompleted: Qt.callLater(root.loadAudioDevices)
 
     function frameRateToIndex(fps) {
         for (var i = 0; i < frameRates.length; i++) {
@@ -132,11 +132,11 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             visible: settingsBackend.recordingShowPreview || settingsBackend.recordingOutputFormat === 0
             text: qsTr("Quality of the saved video. With preview on, recordings are captured at high quality and converted to this quality when you save.")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -171,13 +171,12 @@ Flickable {
             label: qsTr("Record audio")
             visible: !settingsBackend.recordingDirectMp4Only
             description: root.audioCaptureSupported
-                ? (settingsBackend.recordingShowPreview
+                ? (settingsBackend.recordingShowPreview && settingsBackend.recordingOutputFormat !== 0
                     ? qsTr("Audio is captured in the temporary MP4 recording. Only MP4 export keeps audio.")
                     : "")
                 : qsTr("Audio is only available for direct MP4 recording, or when Show preview is enabled.")
             checked: settingsBackend.recordingAudioEnabled
             enabled: root.audioCaptureSupported
-            opacity: enabled ? 1.0 : 0.6
             onToggled: function(checked) { settingsBackend.recordingAudioEnabled = checked }
         }
 
@@ -280,12 +279,13 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             text: settingsBackend.recordingKeysSupported
-                ? qsTr("For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.")
+                ? qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.") + " "
+                  + qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data.")
                 : qsTr("Not available on this system yet")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -306,13 +306,13 @@ Flickable {
         }
 
         Text {
-            width: parent.width
+            width: parent.width - 2 * ComponentTokens.settingsContentPadding
             wrapMode: Text.WordWrap
             visible: !settingsBackend.recordingDirectMp4Only
             text: settingsBackend.recordingShowPreview
                 ? qsTr("Edit mode: trim, crop and add effects in the preview, then save. Preview recordings are always captured as MP4 first.")
                 : qsTr("Quick mode: the file is saved in its final format as soon as you stop, with no preview and no editing tracks.")
-            color: SemanticTokens.textTertiary
+            color: SemanticTokens.textSecondary
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             font.letterSpacing: SemanticTokens.letterSpacingDefault
@@ -329,6 +329,14 @@ Flickable {
             ]
             currentIndex: settingsBackend.recordingQuickSaveAction
             onActivated: function(index) { settingsBackend.recordingQuickSaveAction = index }
+        }
+
+        SettingsToggle {
+            resetKey: "recordingAutoZoomOnOpen"
+            label: qsTr("Automatically add zooms to new recordings")
+            description: qsTr("Zoom in on recorded clicks when the editor opens. You can undo this in one step.")
+            checked: settingsBackend.recordingAutoZoomOnOpen
+            onToggled: function(checked) { settingsBackend.recordingAutoZoomOnOpen = checked }
         }
 
         // An area chosen before recording (#194); off by default.

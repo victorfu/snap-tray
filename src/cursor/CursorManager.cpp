@@ -319,15 +319,16 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 1. Drag state has highest priority
     if (state.dragState != DragState::None) {
-        Qt::CursorShape dragCursor = Qt::CrossCursor;
+        QCursor dragCursor(Qt::CrossCursor);
         switch (state.dragState) {
         case DragState::ToolbarDrag:
-            dragCursor = Qt::ClosedHandCursor;
-            break;
         case DragState::AnnotationDrag:
-        case DragState::SelectionDrag:
         case DragState::WidgetDrag:
             dragCursor = Qt::ClosedHandCursor;
+            break;
+        case DragState::SelectionDrag:
+            // Keep the arrow shown while hovering the selection.
+            dragCursor = Qt::ArrowCursor;
             break;
         default:
             break;
@@ -340,7 +341,7 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 2. Hover target
     if (state.hoverTarget != HoverTarget::None) {
-        Qt::CursorShape hoverCursor = Qt::CrossCursor;
+        QCursor hoverCursor(Qt::CrossCursor);
         switch (state.hoverTarget) {
         case HoverTarget::Toolbar:
         case HoverTarget::ToolbarButton:
@@ -349,8 +350,10 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
             hoverCursor = Qt::ArrowCursor;
             break;
         case HoverTarget::Annotation:
-        case HoverTarget::SelectionBody:
             hoverCursor = Qt::SizeAllCursor;
+            break;
+        case HoverTarget::SelectionBody:
+            hoverCursor = Qt::ArrowCursor;
             break;
         case HoverTarget::ResizeHandle:
             if (state.hoverHandleIndex >= 0) {
@@ -379,10 +382,10 @@ void CursorManager::updateCursorFromStateForWidget(QWidget* widget)
 
     // 3. Input state
     if (state.inputState != InputState::Idle) {
-        Qt::CursorShape inputCursor = Qt::CrossCursor;
+        QCursor inputCursor(Qt::CrossCursor);
         switch (state.inputState) {
         case InputState::Selecting:
-            inputCursor = Qt::CrossCursor;
+            inputCursor = CursorStyleCatalog::instance().regionSelectionCursor();
             break;
         case InputState::Moving:
             inputCursor = Qt::SizeAllCursor;
@@ -604,7 +607,9 @@ CursorManager::AnnotationHitResult CursorManager::hitTestAnnotations(
             // Hit a vertex - can drag to reshape
             result.hit = true;
             result.target = HoverTarget::GizmoHandle;
-            result.handleIndex = vertexIndex;
+            // The hover resolver expects a GizmoHandle. Drag code hit-tests
+            // the vertex separately, just as it does for an arrow endpoint.
+            result.handleIndex = static_cast<int>(GizmoHandle::ArrowStart);
             result.cursor = Qt::CrossCursor;
             return result;
         } else if (vertexIndex == -1) {

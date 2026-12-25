@@ -1,0 +1,241 @@
+# Scrolling capture handoff
+
+**Windows browser handoff.** Chrome and Edge have independent full-pane
+proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
+for the article and filter list. Keep Windows and macOS acceptance and
+release decisions separate. Read the
+[100% and 150% matrix](validation/scroll-capture.md#chromium-at-100-and-150)
+before repeating the 125% runs. Prioritize round-corner outer windows,
+responsive layouts and independent whole-document references. The
+[Notepad follow-up](validation/scroll-capture.md#notepad-follow-up) traced
+W12–W14 to Notepad's rendering and UIA range. Rerun W12 with a fixture
+free of flagged words before deciding on Notepad support. The shared
+controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
+This is a minimum baseline. Continue from the current branch if it
+already contains that work.
+
+## Start a session on a new machine
+
+Read the checkout's `AGENTS.md`, [issue #265](https://github.com/victorfu/snap-tray/issues/265),
+the [acceptance record](validation/scroll-capture.md) and the
+[current interaction design](../superpowers/specs/2026-12-12-scrolling-capture-design.md).
+Check the repository, branch and local changes before editing.
+
+```bat
+git remote -v
+git status --short --branch
+git log -1 --oneline
+git merge-base --is-ancestor cdcadbd6 HEAD
+```
+
+Exit code 0 on the last command confirms ancestry. If the commit is
+missing, fetch the latest refs and inspect divergence or shallow history.
+On a clean tracking branch, fast-forward where appropriate. Preserve
+local commits and edits. Do not reset a checkout to the baseline.
+Check which milestones below are already present before implementing them.
+
+### Prompt for Windows Codex
+
+> 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
+> 核對目前分支及 100%、150% 實測紀錄，優先重測巢狀窗格、固定側欄和雙向像素一致性。
+> 優先驗證 Chrome、Edge 和記事本，使用原生自動捲動，保留所有安全檢查。
+> 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
+> 長圖位置、環境限制和下一步，並更新這兩份文件。
+
+## Platform status at handoff
+
+| Platform | Available now | Next work |
+|---|---|---|
+| macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Preserve behavior. Test other apps, display scales, focus changes and rendering differences. |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge tested at 100%, 125% and 150%. | Expand the [Windows matrix](validation/scroll-capture.md#windows). Verify edge content, nested identity and cold attachment. |
+| Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
+
+No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
+false. The experimental entry is gated separately. The historical HTML
+prototype and offline viewer still demonstrate manual rectangles. Neither
+defines the live product workflow.
+
+## Behavior to preserve
+
+- Start through the tray or an optional unassigned shortcut registered by
+  `HotkeyManager`. Respect mutually exclusive capture, canvas and recording work.
+- Highlight a window. Click its content to capture down from the current
+  position. Shift-click to capture up. Keep the final image in reading order.
+  No rectangle drawing, manual wheel timing, extension, browser debugger,
+  CDP or browser setting changes.
+- Bind to the clicked window and innermost scrollable pane. Confirm focus,
+  geometry, identity and visibility before input. Stop if the binding is
+  lost. Never redirect to another pane or interact with an elevated target.
+- Keep controls outside the capture. Advance one step at a time. Expose
+  accepted height, a thumbnail, early finish and cancellation. A stationary
+  frame can stop input but cannot prove the document end.
+- Recheck the live endpoint before and after assembly. Label results as
+  **segments**. Reject unsafe joins and do not deliver rejected pixels.
+  Copy, save and pin each require an explicit action. Keep Light/Dark support.
+
+## Code map
+
+All paths below are relative to the repository root.
+
+| Responsibility | Implementation |
+|---|---|
+| Interface and target identity | [WindowScrollBackend.h](../../src/scrollcapture/debug/WindowScrollBackend.h) |
+| Platform example | [WindowScrollBackend_mac.mm](../../src/scrollcapture/debug/WindowScrollBackend_mac.mm) |
+| Shared lifecycle and delivery | [WindowScrollCapture.cpp](../../src/scrollcapture/debug/WindowScrollCapture.cpp) and [ScrollCaptureSession](../../include/scrollcapture/ScrollCaptureSession.h) |
+| Windows primitives | [ScrollCapturePlatform_win.cpp](../../src/scrollcapture/ScrollCapturePlatform_win.cpp), [ScrollAreaLocator](../../include/scrollcapture/ScrollAreaLocator.h), [ScrollInjector](../../include/scrollcapture/ScrollInjector.h) |
+| Motion and assembly | [RowHashShiftEstimator](../../src/scrollcapture/RowHashShiftEstimator.cpp), [ScrollContentAssembler](../../src/scrollcapture/ScrollContentAssembler.cpp) |
+| Shared UI | [Select.qml](../../src/scrollcapture/debug/Select.qml), [Controls.qml](../../src/scrollcapture/debug/Controls.qml), [Preview.qml](../../src/scrollcapture/debug/Preview.qml) |
+| Entry and build gates | [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyTypes.h](../../include/hotkey/HotkeyTypes.h), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
+| Test entry points | [Tray and lifecycle](../../tests/App/tst_MainApplicationTrayMenu.cpp), [hotkey categories](../../tests/Hotkey/tst_HotkeyManager.cpp), [scroll tests](../../tests/ScrollCapture), [probe guide](../../tools/scroll-probe/README.md) |
+
+## Windows implementation sequence
+
+### 1. Establish a native baseline
+
+Use [Windows build instructions](build-from-source.md) and an interactive,
+unlocked test desktop. Run in `cmd.exe` from the repo root. Use the matching
+MSVC Qt installation. The batch scripts load the compiler environment.
+
+```bat
+scripts\build.bat
+cmake --build build --target SnapTrayScrollProbe
+build\bin\SnapTrayScrollProbe.exe inspect
+```
+
+Check the targeted pane before injection. Stop inspect with
+`Ctrl+Alt+Shift+Q`. For a first measurement, use a disposable long page
+and a fresh output folder. Focus the page and move the pointer over the
+body during the countdown. The following command scrolls the target.
+
+```bat
+mkdir build\scroll-win-01
+build\bin\SnapTrayScrollProbe.exe measure --delay 5 --scroll wheel-delta --amount 120 --repeats 10 --frames-dir build\scroll-win-01\frames --content-output build\scroll-win-01\content.png --output build\scroll-win-01\results.jsonl
+```
+
+Use fresh output names for delta 40 and UIA methods. Record failures
+and keep the original frames. The probe's
+`--auto-capture` flag is currently macOS-only. A successful probe export
+does not establish that the Windows tray command exists.
+
+### 2. Review the Windows backend
+
+[WindowScrollBackend_win.cpp](../../src/scrollcapture/debug/WindowScrollBackend_win.cpp)
+retains the original innermost UIA element on the GUI thread. Each input
+uses `PatternSetPercent` on that element, capped at 160 physical pixels
+and a quarter of the viewport. It neither moves the pointer nor falls
+back to the wheel. See [WinScrollTarget.h](../../src/scrollcapture/WinScrollTarget.h)
+for the shared integrity and hit checks. Preserve the distinction between
+cold discovery, invalid attachment and lost identity. Release the area
+before the locator uninitializes COM.
+
+Use raw UIA view for hit testing and the descendant veto. Edge can expose
+a scrollable Group with IsControlElement=false. Ordinary control queries
+missed it even after repeated lookups. Never send a trial scroll to learn
+which pane moves. Test both sides of the pane boundary.
+
+Windows opts into a stationary header check on the first pair with
+position data. The header must repeat exactly, and the remaining body
+must pass the same unique shift, overlap, UIA and endpoint checks.
+Reassemble once in reading order. A changing header or unidentified
+fixed sidebar can still cause refusal. Do not mask mismatching pixels.
+
+All four controlled inner crops now match. The four stationary header
+up/down pairs produced identical PNGs within each browser and scale.
+Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
+test the left pane at the top and after Page Down separately. At the
+top it can extend outside the browser. After Page Down, move the
+pointer to the HUD when prompted. The application retains the original
+hit and checks the filter header and list geometry. For the article,
+click inside the right margin of the main text column. A click above
+an embedded editor can lose the original hit when the editor scrolls
+under it. Never redirect to the editor. The
+[physical pane proof](validation/scroll-capture.md#windows-physical-pane-proof)
+now covers four edges, the complete 60-row reference and strict p95 on
+the two controlled browser panes at both scales. Use the updated logical
+crops there. All eight MDN article/list segment reruns matched independent
+wheel references at both scales. Run the two Python verifiers separately
+with Pillow. Keep the initial failures, early finish and full-pane
+results separate. Neither verifier authorizes a whole-site claim.
+
+The viewport height for UIA math comes from the physical rectangle before
+outward rounding. Keep Qt coordinates relative to the hit screen's origin.
+Test fractional scaling and negative origins. Retain the half-pixel check
+and the UIA NoScroll refusal. Investigate discrepancies with raw frames.
+The fixed pre-capture insets need further evaluation on edge-aligned text.
+
+#### Windows browser milestones
+
+Decide Windows browser delivery independently of macOS. M3 has full
+inner-pane proof at both scales in both browsers (`7ec0c1e3`). M4 has
+eight verified MDN segments (`5ac6b25e`) and eight post-input refusals.
+Keep both milestones open for general use. The
+[maximized browser checks](validation/scroll-capture.md#windows-maximized-browser-edges)
+explain why full documents still need work. At 150% maximized Chrome
+can hide the last physical row. Preserve the preview warning and segment
+label. Never invent pixels or include the taskbar. Measure rounded Edge
+and restored window edges against independent references before changing
+insets. Repeat on longer pages for ten equal steps. Validate dynamic
+layouts beyond MDN and retain the original hit throughout capture.
+
+### 3. Exercise the Debug application
+
+Launch `build\bin\SnapTray-Debug.exe` normally. Right-click the tray icon,
+choose **Scrolling Capture (Debug)** and click the article. Try Shift-click
+from the bottom. Leave space for the HUD outside the viewport. Select an
+address bar to exercise refusal, then retry on the article. The optional
+shortcut starts unassigned. Check both Debug gates, hotkey metadata and
+category counts when changing the build. Keep AppKit and ARC on Apple.
+
+The live test uses a disposable window covering logical (180,240,850,400),
+with the cursor on the same screen. Use the [Windows commands](validation/scroll-capture.md#windows)
+and keep native clipboard opt-in unset on a shared desktop.
+Use `SNAPTRAY_SCROLL_TEST_STOP=cover` or `focus` to test loss of the
+binding after a verified join. Confirm that the foreground actually
+changes for the focus control. The test requires a clean retry.
+
+### 4. Verify before handing off
+
+```bat
+scripts\build.bat
+scripts\run-tests.bat
+scripts\build-release.bat
+```
+
+When running CTest directly from the Debug build, first set `QT_PATH` to the matching Qt tree
+and prepend `%QT_PATH%\bin` to `PATH`. The scripts use local environments.
+
+```bat
+set "PATH=%QT_PATH%\bin;%PATH%"
+ctest --test-dir build -R "^(ScrollCapture_.*|App_MainApplicationTrayMenu|App_ScrollCaptureClipboard|Hotkey_HotkeyManager)$" --output-on-failure
+```
+
+Check which tests actually registered and which skipped. Exercise
+`build\bin\SnapTray-Debug.exe` from the tray, including both directions,
+early finish, cancellation, retry, target replacement, focus loss,
+moving windows, overlay exclusion and explicit delivery. Verify that
+`release\bin\SnapTray.exe` exposes neither command nor shortcut.
+Do not claim macOS runtime parity from a Windows build.
+
+### Completion criteria
+
+A Windows milestone is ready for review when a user can start from the
+Debug tray, select a real window, capture a checked segment, inspect and
+deliver it, then start again without a stale session. Demonstrate safe
+refusal on an unsuitable pane. Record unsupported cases, environment
+gaps and remaining failures even if the positive path works. Provide
+local artifact paths, build and test results, and commit IDs in the
+session summary. Keep the [platform decision](validation/scroll-capture.md#platform-decision)
+separate from this engineering milestone.
+
+## Keeping machines in sync
+
+1. Record the source revision, tested platform, commands, results, rejected
+   cases and untested environments in [the acceptance record](validation/scroll-capture.md#updating-this-document).
+   Keep raw images, logs, profiles and private data local. Use public or
+   controlled content and isolated settings and clipboard tests.
+2. Update this handoff's status table and next milestone when they change.
+   Preserve results from other platforms. If two machines worked in
+   parallel, reconcile their evidence by revision and platform.
+3. Stage explicit files and run `git diff --cached --check`. Commit verified
+   milestones locally. Do not push unless explicitly requested. The next
+   machine can fetch only published commits.

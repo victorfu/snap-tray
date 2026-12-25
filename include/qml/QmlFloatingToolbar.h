@@ -13,6 +13,7 @@
 
 #include "cursor/CursorTypes.h"
 
+class QKeyEvent;
 class QQuickView;
 class QQuickItem;
 class QWidget;
@@ -76,11 +77,19 @@ public:
     void close();
     void prewarm();
 
+    /** Prepare the view that successive toolbars share (see OverlayViewPool). */
+    static void prewarmSharedView();
+
     // Opt-in Windows diagnostics; no-op on other platforms.
     void beginSelectionTiming();
     void recordSelectionTiming(const char* stage) const;
 
     bool isVisible() const;
+
+    // The nonactivating window relies on the owning widget for key events.
+    bool handleNavigationKey(QKeyEvent* event);
+    bool hasKeyboardFocus() const;
+    void clearKeyboardFocus();
 
     /**
      * @brief Position toolbar below a selection rect with viewport boundary checks.
@@ -142,6 +151,7 @@ public:
     QRect overflowGeometry() const;
 
 signals:
+    void geometryChanged();
     void overflowVisibilityChanged();
     void dragStarted();
     void dragFinished();
@@ -164,6 +174,7 @@ private:
     QList<QMetaObject::Connection> m_timingConnections;
 
     void ensureView();
+    void releaseView();
     void ensureTooltipView();
     void setupConnections();
     void applyAppearance();

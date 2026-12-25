@@ -1,12 +1,11 @@
 #include "annotations/MosaicRectAnnotation.h"
-#include "utils/MatConverter.h"
+#include "utils/ImageBlur.h"
 #include <QPainter>
 #include <QDebug>
 #include <algorithm>
-#include <opencv2/imgproc.hpp>
 
 // ============================================================================
-// MosaicRectAnnotation Implementation (rectangular pixelation for auto-blur)
+// MosaicRectAnnotation Implementation (rectangular pixelation or blur)
 // ============================================================================
 
 MosaicRectAnnotation::MosaicRectAnnotation(const QRect& rect, SharedPixmap sourcePixmap,
@@ -203,7 +202,7 @@ QImage MosaicRectAnnotation::applyGaussianBlur(qreal dpr) const
     // For simplicity and correctness with existing logic, we use the intersection.
     QImage regionImage = m_sourcePixmap->copy(clampedRect).toImage();
     QImage rgb = regionImage.convertToFormat(QImage::Format_RGB32);
-    // Sampling, OpenCV and the destination canvas all use physical pixels.
+    // Sampling, the blur and the destination canvas all use physical pixels.
     // A copied pixmap retains its DPR; leaving it here makes drawImage below
     // shrink the blurred patch a second time. Restore the source DPR only on
     // the final cached pixmap in draw().
@@ -215,11 +214,7 @@ QImage MosaicRectAnnotation::applyGaussianBlur(qreal dpr) const
         sigma = 1.0;
     }
 
-    cv::Mat mat = MatConverter::toMat(rgb);
-    if (mat.empty()) {
-        return {};
-    }
-    cv::GaussianBlur(mat, mat, cv::Size(0, 0), sigma);
+    SnapTray::gaussianBlur(rgb, sigma);
 
     // Copy blurred result (detaches from original buffer)
     QImage blurred = rgb.copy();

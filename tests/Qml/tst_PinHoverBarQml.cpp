@@ -18,7 +18,7 @@ class tst_PinHoverBarQml : public QObject
 private slots:
     void init() { QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError).*")); }
     void barShowsValuesAndNames();
-    void compactHidesStatusAndAnnotate();
+    void compactKeepsStatus();
     void buttonsRaiseRequests();
     void zoomPanelPresetAndReset();
     void opacityPanelRangeAndReset();
@@ -78,7 +78,7 @@ void tst_PinHoverBarQml::barShowsValuesAndNames()
     QVERIFY(!find(view.get(), "pinHoverStatus")->isVisible());   // no Live
 }
 
-void tst_PinHoverBarQml::compactHidesStatusAndAnnotate()
+void tst_PinHoverBarQml::compactKeepsStatus()
 {
     PinHoverBarViewModel vm;
     vm.setStatus(PinHoverBarViewModel::Live);
@@ -86,8 +86,16 @@ void tst_PinHoverBarQml::compactHidesStatusAndAnnotate()
     QVERIFY(view);
     QVERIFY(find(view.get(), "pinHoverStatus")->isVisible());
     QVERIFY(find(view.get(), "pinHoverAnnotate")->isVisible());
+    auto* root = view->rootObject();
+    const auto full = root->property("fullWidth");
+    vm.setStatus(PinHoverBarViewModel::Paused);
+    QCOMPARE(root->property("fullWidth"), full);
     vm.setCompact(true);
-    QTRY_VERIFY(!find(view.get(), "pinHoverStatus")->isVisible());
+    QTRY_VERIFY(find(view.get(), "pinHoverStatus")->isVisible());
+    const auto compact = root->property("compactWidth");
+    vm.setStatus(PinHoverBarViewModel::Live);
+    QCOMPARE(root->property("compactWidth"), compact);
+    QCOMPARE(root->property("fullWidth"), full);
     QVERIFY(!find(view.get(), "pinHoverAnnotate")->isVisible());
     QVERIFY(find(view.get(), "pinHoverZoom")->isVisible());
     QVERIFY(find(view.get(), "pinHoverMore")->isVisible());

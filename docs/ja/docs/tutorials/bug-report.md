@@ -3,7 +3,7 @@ last_modified_at: 2026-02-24
 layout: docs
 title: バグ報告ワークフロー
 seo_title: "SnapTray バグ報告ワークフロー：明確な再現手順をキャプチャ"
-description: 明確なビジュアル、手順、オプションの macOS/Windows 録画で再現可能なバグ報告を作成。
+description: 明確なビジュアル、手順、オプションの 録画で再現可能なバグ報告を作成。
 permalink: /ja/docs/tutorials/bug-report/
 lang: ja
 route_key: docs_tutorial_bug_report
@@ -19,7 +19,7 @@ doc_order: 3
 
 - 注釈付きスクリーンショット 1 枚
 - 短い再現手順リスト 1 つ
-- オプション：10〜30秒の録画（macOS/Windows のみ；Linux beta ではスキップ）
+- オプション：10〜30秒の録画
 
 ## ワークフロー
 
@@ -50,7 +50,7 @@ doc_order: 3
 
 ### 5. オプション：短い証拠動画を録画
 
-問題がタイミングやアニメーションに依存する場合は、macOS/Windows でのみ録画します。Linux beta には録画が含まれていないため、このステップはスキップしてください。
+タイミングやアニメーションに依存する問題は短い動画に記録します。
 
 1. トレイメニューまたは設定済みの録画ホットキーからフルスクリーン録画を開始します。
 2. 10〜30秒録画します。
@@ -75,7 +75,7 @@ doc_order: 3
 
 添付ファイル：
 - screenshot.png
-- recording.mp4 (オプション、macOS/Windows のみ)
+- recording.mp4 (任意)
 ```
 
 ## 品質チェックリスト

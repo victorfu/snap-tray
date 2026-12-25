@@ -9,6 +9,7 @@
 #include "recording/KeyTimeline.h"
 #include "qml/QmlRecordingControlBar.h"
 #include "qml/QmlRecordingBoundary.h"
+#include "qml/RecordingPrompter.h"
 #include "recording/RecordingArea.h"
 #include "hotkey/HotkeyManager.h"
 #include "RecordingInitTask.h"
@@ -30,6 +31,8 @@
 #include "settings/RecordingSettingsManager.h"
 
 #include <QGuiApplication>
+#include <QWindow>
+#include "platform/WindowInput.h"
 #include <QCoreApplication>
 #include <QCursor>
 #include <QScreen>
@@ -80,6 +83,7 @@ constexpr int kDefaultAudioBitsPerSample = 16;
 constexpr int kOverlayRenderDelay = 100;  // ms, delay before capture to allow overlay render
 constexpr int kDurationUpdate = 100;      // ms, recording duration UI update interval
 constexpr int kDiskCheckIntervalMs = 2000;
+constexpr int kAudioStartTimeoutMs = 1000;
 constexpr int kMicrophoneSource = 0;
 constexpr int kSystemAudioSource = 1;
 constexpr int kBothAudioSources = 2;
@@ -235,23 +239,14 @@ static void syncFile(const QString &path)
 #endif
 }
 
-bool RecordingManager::chooseIntermediateQuality(const QString& outputDirectory, const QSize& frameSize)
+bool RecordingManager::decideIntermediateQuality(bool showPreview, qint64 freeBytes, const QSize& frameSize)
 {
-    const qint64 freeBytes = m_freeBytesForPath ? m_freeBytesForPath(outputDirectory) : -1;
-    if (SnapTray::IntermediateQuality::hasRoomForIntermediate(freeBytes, frameSize, m_frameRate)) {
-        return true;
+    m_recordedAsIntermediate = showPreview
+        && SnapTray::IntermediateQuality::hasRoomForIntermediate(freeBytes, frameSize, m_frameRate);
+    if (showPreview && !m_recordedAsIntermediate) {
+        qWarning() << "RecordingManager: insufficient space for intermediate recording:" << freeBytes;
+        emit recordingWarning(tr("Not enough free disk space for high-quality recording. Recording at the selected quality instead."));
     }
-    qWarning() << "RecordingManager: free space" << freeBytes << "bytes in" << outputDirectory
-               << "is below" << SnapTray::IntermediateQuality::kMinimumRecordingMinutes
-               << "minutes of intermediate recording; using the selected quality";
-    emit recordingWarning(tr("Not enough free disk space for high-quality recording. Recording at the selected quality instead."));
-    return false;
-}
-
-bool RecordingManager::decideIntermediateQuality(bool showPreview, const QString& outputDirectory,
-                                                 const QSize& frameSize)
-{
-    m_recordedAsIntermediate = showPreview && chooseIntermediateQuality(outputDirectory, frameSize);
     return m_recordedAsIntermediate;
 }
 
@@ -281,6 +276,13 @@ RecordingManager::RecordingManager(QObject *parent)
         return SnapTray::currentPlatformCapabilities().recordingDirectMp4Only;
     };
 
+    m_audioStartTimer.setSingleShot(true);
+    m_audioStartTimer.setInterval(kAudioStartTimeoutMs);
+    connect(&m_audioStartTimer, &QTimer::timeout, this, [this] {
+        if (!m_audioStartPending) return;
+        qWarning() << "RecordingManager: audio startup timed out";
+        finishAudioStart(false);
+    });
     cleanupStaleTempFiles();
 }
 
@@ -305,6 +307,12 @@ void RecordingManager::setState(State newState)
 {
     if (m_state != newState) {
         m_state = newState;
+        if (m_prompter) m_prompter->setReading(newState == State::Recording);
+        if (newState == State::Encoding || newState == State::Idle || newState == State::Previewing) {
+            m_prompter.reset();
+            m_promptScript.clear();
+            m_promptDisplay.clear();
+        }
         // The area's frame (#194) follows the recording, amber while paused.
         if (m_areaBoundary) {
             if (m_state == State::Recording) m_areaBoundary->setBorderMode(SnapTray::QmlRecordingBoundary::BorderMode::Recording);
@@ -425,7 +433,8 @@ QString RecordingManager::activeScreenSummary() const
         .arg(SnapTray::ScreenSourceService::resolutionText(screen));
 }
 
-void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area)
+void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
+                                            QScreen* promptDisplay, const QString& script, int fontSize)
 {
     if (m_state == State::Recording || m_state == State::Paused ||
         m_state == State::Encoding || m_state == State::Preparing ||
@@ -446,6 +455,13 @@ void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area)
         setState(State::Idle);
         return;
     }
+    if (!script.isEmpty() && !SnapTray::RecordingPrompter::separate(targetScreen, promptDisplay)) {
+        emit recordingError(tr("The teleprompter requires a separate display."));
+        return;
+    }
+    m_promptDisplay = promptDisplay;
+    m_promptScript = script;
+    m_promptFontSize = qBound(14, fontSize, 64);
     m_targetScreen = targetScreen;
     // An area chosen before recording (#194), kept on this screen.
     const QRect roundedArea(qRound(area.x()), qRound(area.y()), qRound(area.width()), qRound(area.height()));
@@ -540,6 +556,26 @@ void RecordingManager::teardownEncodingWorker(bool abortEncoding)
     m_encodingWorker.reset();
 }
 
+void RecordingManager::prewarmRecordingControls()
+{
+#ifdef Q_OS_WIN
+    if (m_state != State::Idle || m_standbyControlBar) return;
+    using Bar = SnapTray::QmlRecordingControlBar;
+    auto* bar = new Bar(this, Bar::LoadMode::Deferred);
+    m_standbyControlBar = bar;
+    connect(bar, &Bar::loadFinished, this, [this, bar](bool success) {
+        if (m_standbyControlBar != bar) return;
+        if (success) {
+            bar->setExcludedFromCapture(true);
+        } else {
+            m_standbyControlBar = nullptr;
+            bar->deleteLater();
+        }
+    });
+    bar->loadAsync();
+#endif
+}
+
 void RecordingManager::startFrameCapture()
 {
     if (m_initFuture.isRunning()) {
@@ -580,7 +616,34 @@ void RecordingManager::startFrameCapture()
         m_controlBar = nullptr;
     }
 
-    m_controlBar = new SnapTray::QmlRecordingControlBar();
+#ifdef Q_OS_WIN
+    using Bar = SnapTray::QmlRecordingControlBar;
+    const bool loadOnDemand = !m_standbyControlBar;
+    m_controlBar = loadOnDemand ? new Bar(this, Bar::LoadMode::Deferred) : m_standbyControlBar.data();
+    m_standbyControlBar = nullptr;
+    if (m_controlBar->isReady()) {
+        prepareRecordingControls();
+        return;
+    }
+    connect(m_controlBar, &Bar::loadFinished, this, [this, startGeneration](bool success) {
+        if (m_state != State::Preparing || startGeneration != m_startGeneration) return;
+        if (!success || !isScreenAvailable(m_targetScreen.data())) {
+            cancelRecording();
+            emit recordingError(success ? tr("Recording screen is no longer available.")
+                                        : tr("Failed to prepare recording controls for capture."));
+            return;
+        }
+        prepareRecordingControls();
+    });
+    if (loadOnDemand) m_controlBar->loadAsync();
+#else
+    m_controlBar = new SnapTray::QmlRecordingControlBar(this);
+    prepareRecordingControls();
+#endif
+}
+
+void RecordingManager::prepareRecordingControls()
+{
     connect(m_controlBar, &SnapTray::QmlRecordingControlBar::stopRequested,
             this, &RecordingManager::stopRecording);
     connect(m_controlBar, &SnapTray::QmlRecordingControlBar::cancelRequested,
@@ -765,6 +828,24 @@ void RecordingManager::beginAsyncInitialization()
         return;
     }
 
+    const QString outputPath = generateOutputPath();
+    const QString directory = QFileInfo(outputPath).absolutePath();
+    auto* watcher = new QFutureWatcher<qint64>(this);
+    const quint64 generation = m_startGeneration;
+    connect(watcher, &QFutureWatcher<qint64>::finished, this, [this, watcher, outputPath, generation] {
+        const qint64 freeBytes = watcher->result();
+        watcher->deleteLater();
+        if (m_state == State::Preparing && generation == m_startGeneration)
+            initializeWithFreeSpace(outputPath, freeBytes);
+    });
+    // Query once for both the minimum-space guard and preview quality.
+    watcher->setFuture(QtConcurrent::run([probe = m_freeBytesForPath, directory]() -> qint64 {
+        return probe ? probe(directory) : -1;
+    }));
+}
+
+void RecordingManager::initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes)
+{
     QScreen* targetScreen = m_targetScreen.data();
     if (!isScreenAvailable(targetScreen)) {
         qWarning() << "RecordingManager: Target screen is no longer available before initialization";
@@ -852,25 +933,23 @@ void RecordingManager::beginAsyncInitialization()
     config.audioSampleRate = audioSampleRate;
     config.audioChannels = audioChannels;
     config.audioBitsPerSample = audioBitsPerSample;
-    config.outputPath = generateOutputPath();
+    config.outputPath = outputPath;
     config.outputFormat = recordingFormat;
     config.frameSize = physicalSize;
     config.quality = m_startSettings.quality;
     config.preferGraphicsCapture = m_startSettings.windowsGraphicsCapture;
     config.gpuEncoding = m_startSettings.nativeFrameEncoding;
     config.intermediateQuality = decideIntermediateQuality(
-        showPreview, QFileInfo(config.outputPath).absolutePath(), physicalSize);
+        showPreview, freeBytes, physicalSize);
 
     // Too little room to record even the first seconds: say so instead of
     // starting a recording that stops (or fails) right away.
     {
-        const QString directory = QFileInfo(config.outputPath).absolutePath();
-        const qint64 freeBytes = m_freeBytesForPath ? m_freeBytesForPath(directory) : -1;
         SnapTray::DiskSpaceGuard::Input input;
         input.bytesPerSecond = SnapTray::IntermediateQuality::estimatedBytesPerMinute(
             SnapTray::IntermediateQuality::intermediateBitrate(physicalSize, m_frameRate)) / 60;
         if (freeBytes >= 0 && freeBytes <= SnapTray::DiskSpaceGuard::safeStopThreshold(input)) {
-            qWarning() << "RecordingManager: only" << freeBytes << "bytes free in" << directory;
+            qWarning() << "RecordingManager: only" << freeBytes << "bytes free for" << outputPath;
             cancelRecording();
             emit recordingError(tr("Not enough free disk space to start recording (%1 free).")
                                     .arg(QLocale().formattedDataSize(freeBytes)));
@@ -884,7 +963,8 @@ void RecordingManager::beginAsyncInitialization()
         ? SnapTray::RecordingArea::videoCrop(m_preselectedAreaExact, m_recordingRegion, physicalSize,
                                              screenInfo.devicePixelRatio)
         : QRect();
-    beginSession(config.outputPath, physicalSize, shouldConfigureAudio);
+    endSession(true);
+    config.session = makeSessionInfo(config.outputPath, physicalSize, shouldConfigureAudio);
 
     // Collect UI window IDs to exclude from capture.
     if (m_controlBar) {
@@ -900,6 +980,19 @@ void RecordingManager::beginAsyncInitialization()
     // leave it out; elsewhere (X11) it is drawn just outside the area.
     if (m_areaBoundary) {
         if (const quintptr id = m_areaBoundary->captureExclusionId()) config.excludedCaptureWindowIds.append(id);
+    }
+
+    if (!m_promptScript.isEmpty()) {
+        m_prompter = std::make_unique<SnapTray::RecordingPrompter>(targetScreen, m_promptDisplay,
+                                                                   std::exchange(m_promptScript, {}), m_promptFontSize);
+        const quintptr id = m_prompter->captureExclusionId();
+        if (!id) {
+            cancelRecording();
+            emit recordingError(tr("The teleprompter requires a separate display."));
+            return;
+        }
+        config.separateDisplayWindow = id;
+        config.excludedCaptureWindowIds.append(id);
     }
 
     const quint64 generation = ++m_initGeneration;
@@ -1022,6 +1115,11 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
         return;
     }
 
+    if (result.sessionLock) {
+        m_session = std::move(result.session);
+        m_sessionLock = std::move(result.sessionLock);
+        m_sessionHeartbeat = 0;
+    }
     applyEncoderAudioResult(result.audioEnabled, result.audioWarning);
 
     // Take ownership of created resources (already moved to main thread in worker)
@@ -1035,6 +1133,12 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
             qWarning() << "RecordingManager: Capture engine warning:" << msg;
         });
 
+        connect(m_captureEngine.get(), &ICaptureEngine::compatibilityModeChanged, this,
+                [this](bool active, const QString& detail) {
+            if (m_health) m_health->captureEvent(QStringLiteral("%1 ms: %2").arg(m_elapsedTimer.isValid() ? m_elapsedTimer.elapsed() : 0).arg(detail));
+            m_captureStatus = active ? tr("Screen capture temporarily uses compatibility mode") : QString();
+            emit captureStatusChanged();
+        });
         // Connect capture engine error signal
         connect(m_captureEngine.get(), &ICaptureEngine::stoppedByUser, this, [this] {
             interruptRecording(SnapTray::RecordingStopReason::SystemControl);
@@ -1047,13 +1151,16 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
 
     m_usingNativeEncoder = result.usingNativeEncoder;
     m_encoderAcceptsNativeFrames = result.nativeEncoder && result.nativeEncoder->acceptsNativeFrames();
-    m_session.fragmented = result.fragmentedOutput;
-    updateSession(SnapTray::RecordingSessionInfo::State::Recording);
 
     // Create encoding worker to offload encoding from main thread
     m_encodingWorker = std::make_unique<EncodingWorker>(nullptr);
     m_health = std::make_shared<SnapTray::RecordingHealth>();
     m_health->reset(m_captureEngine ? m_captureEngine->engineName() : QString(), m_startGeneration);
+    m_captureStatus = m_captureEngine && m_captureEngine->usesCompatibilityMode()
+        ? tr("Screen capture temporarily uses compatibility mode") : QString();
+    emit captureStatusChanged();
+    m_health->captureEvent(result.captureFallbackReason);
+    if (!m_captureStatus.isEmpty()) m_health->captureEvent(QStringLiteral("Capture started in compatibility mode"));
     m_encodingWorker->setHealth(m_health);
     m_healthPolicy.reset();
     m_healthOfferedSeen = 0;
@@ -1092,6 +1199,17 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
     }
 
     const quint64 encodingGeneration = ++m_encodingGeneration;
+    // Initialize the queues before transferring ownership. No frame producer
+    // is connected yet, so startup needs no blocking cross-thread call.
+    if (!m_encodingWorker->start()) {
+        qWarning() << "RecordingManager: Failed to start encoding worker";
+        emit recordingError(tr("Failed to start encoding worker"));
+        teardownEncodingWorker(true);
+        m_initTask.clear();
+        setState(State::Idle);
+        return;
+    }
+
     const bool useDedicatedEncodingThread = shouldUseDedicatedEncodingThread(hasNativeEncoder);
     if (useDedicatedEncodingThread) {
         m_encodingThread = std::make_unique<QThread>();
@@ -1133,28 +1251,28 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
             },
             Qt::QueuedConnection);
 
-    // Start the encoding worker
-    if (!m_encodingWorker->start()) {
-        qWarning() << "RecordingManager: Failed to start encoding worker";
-        emit recordingError(tr("Failed to start encoding worker"));
-        teardownEncodingWorker(true);
-        m_initTask.clear();
-        setState(State::Idle);
-        return;
-    }
-
     if (m_captureEngine && m_captureEngine->deliversFrames()) {
         auto* worker = m_encodingWorker.get();
         connect(m_captureEngine.get(), &ICaptureEngine::frameCaptured, worker,
                 [this, worker](const SnapTray::CapturedFrame& frame) {
             QMutexLocker lock(&m_durationMutex);
             if (!m_acceptAsyncFrames || !frame.isValid()) return;
+            if (m_health) m_health->captureSourceStats(frame.sourceDroppedFrames, frame.captureCopies);
             // The frame's own capture time, not when this thread got to it.
             const qint64 sourceTimeNs = frame.sourceTimeNs >= 0 ? frame.sourceTimeNs
                                                                 : SnapTray::captureClockNowNs();
-            qint64 timeMs = 0;
-            if (!admitFrameLocked(sourceTimeNs, true, &timeMs)) return;
-            if (worker->enqueueFrame({frame.image, timeMs, 0, frame.nativeBuffer, frame.pixelSize})) ++m_frameCount;
+            qint64 timeMs = 0, timeNs = 0;
+            if (!admitFrameLocked(sourceTimeNs, true, &timeMs, &timeNs)) return;
+#ifdef Q_OS_WIN
+            // MF writes the first sample delay into the track duration, but
+            // omits it from the MP4 sample table. Hold the first admitted
+            // desktop picture from time zero without shifting later pictures.
+            if (m_frameCount == 0 && m_captureEngine->allowsSparseFrames()) {
+                timeNs = 0;
+                timeMs = 0;
+            }
+#endif
+            if (worker->enqueueFrame({frame.image, timeMs, 0, frame.nativeBuffer, frame.pixelSize, timeNs})) ++m_frameCount;
         }, Qt::DirectConnection);
     }
 
@@ -1183,6 +1301,16 @@ void RecordingManager::configureAudioCapture()
         m_audioEngine.reset(m_createAudioEngine());
         if (m_audioEngine) {
             const QPointer<IAudioCaptureEngine> configuredEngine(m_audioEngine.get());
+            const auto health = m_health;
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::diagnosticsReady, this,
+                [health](const SnapTray::AudioCaptureDiagnostics& diagnostics) {
+                    if (health) health->setAudioSourceDiagnostics(diagnostics);
+                }, Qt::DirectConnection);
+            connect(m_audioEngine.get(), &IAudioCaptureEngine::startCompleted, this,
+                [this, configuredEngine](bool success) {
+                    if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) return;
+                    finishAudioStart(success);
+                });
             // Connect status signals before configuration because some engines
             // can report a source fallback synchronously from setAudioSource().
             connect(m_audioEngine.get(), &IAudioCaptureEngine::error,
@@ -1416,8 +1544,11 @@ void RecordingManager::startRecordingAfterCountdown()
     // Start audio capture here to synchronize with video timer
     if (m_audioEngine) {
         startAudioTracks();
+        m_audioStartPending = m_audioEngine->startsAsynchronously();
+        if (m_audioStartPending) m_audioStartTimer.start();
         if (m_audioEngine->start()) {
-            transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+            if (m_audioEngine && !m_audioEngine->startsAsynchronously())
+                transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
         } else {
             qWarning() << "RecordingManager: Failed to start audio capture";
             transitionAudioSources(SnapTray::AudioSourceState::Starting,
@@ -1487,7 +1618,7 @@ void RecordingManager::startCaptureTimers()
 {
     // Safety check: ensure we're still in recording state
     // Object could have been cancelled or destroyed during the delay
-    if (m_state != State::Recording) {
+    if (m_state != State::Recording && m_state != State::Paused) {
         return;
     }
 
@@ -1502,14 +1633,16 @@ void RecordingManager::startCaptureTimers()
     }
 
     if (m_captureEngine && m_captureEngine->deliversFrames()) {
-        QMutexLocker lock(&m_durationMutex);
-        m_acceptAsyncFrames = true;
+        if (m_state == State::Recording) {
+            { QMutexLocker lock(&m_durationMutex); m_acceptAsyncFrames = true; }
+            m_captureEngine->requestFrame();
+        }
     } else {
         // Polling backends retain the existing GUI-thread path.
         m_captureTimer = std::make_unique<QTimer>(nullptr);
         m_captureTimer->setTimerType(Qt::PreciseTimer);
         connect(m_captureTimer.get(), &QTimer::timeout, this, &RecordingManager::captureFrame);
-        m_captureTimer->start(1000 / m_frameRate);
+        if (m_state == State::Recording) m_captureTimer->start(1000 / m_frameRate);
     }
 
     // Start duration timer (update UI at regular intervals)
@@ -1547,16 +1680,16 @@ void RecordingManager::captureFrame()
     const SnapTray::CapturedFrame frame = captureEngine->captureNativeFrame();
 
     if (frame.isValid()) {
-        qint64 timeMs = 0;
+        qint64 timeMs = 0, timeNs = 0;
         {
             QMutexLocker locker(&m_durationMutex);
             // The capture timer already paces polling.
-            if (!admitFrameLocked(sourceTimeNs, false, &timeMs)) return;
+            if (!admitFrameLocked(sourceTimeNs, false, &timeMs, &timeNs)) return;
         }
 
         // Enqueue frame for encoding (non-blocking)
         // Watermark is applied by the worker thread
-        EncodingWorker::FrameData frameData{frame.image, timeMs, 0, frame.nativeBuffer, frame.pixelSize};
+        EncodingWorker::FrameData frameData{frame.image, timeMs, 0, frame.nativeBuffer, frame.pixelSize, timeNs};
         if (encodingWorker->enqueueFrame(frameData)) ++m_frameCount;
     }
 }
@@ -1618,28 +1751,19 @@ void RecordingManager::unwatchTargetScreen()
     m_screenWatch.clear();
 }
 
-void RecordingManager::beginSession(const QString& videoPath, const QSize& frameSize, bool audioRequired)
+SnapTray::RecordingSessionInfo RecordingManager::makeSessionInfo(const QString& videoPath, const QSize& frameSize, bool audioRequired) const
 {
-    endSession(true);
-    m_session = {};
-    m_session.sessionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-    m_session.videoPath = videoPath;
-    m_session.format = QFileInfo(videoPath).suffix().toLower();
-    m_session.frameSize = frameSize;
-    m_session.frameRate = m_frameRate;
-    m_session.audioRequired = audioRequired;
-    m_session.intermediate = m_recordedAsIntermediate;
-    m_session.initialCrop = m_pendingInitialCrop;
-    m_session.startedAt = QDateTime::currentDateTime();
-    m_sessionHeartbeat = 0;
-    // The lock tells a scan (here or in another SnapTray) this session is live;
-    // a crashed owner leaves a stale lock that QLockFile detects.
-    m_sessionLock = std::make_unique<QLockFile>(SnapTray::RecordingSession::lockPathFor(videoPath));
-    m_sessionLock->setStaleLockTime(0);
-    if (!m_sessionLock->tryLock(0)) {
-        qWarning() << "RecordingManager: could not lock recording session" << videoPath;
-    }
-    updateSession(SnapTray::RecordingSessionInfo::State::Recording);
+    SnapTray::RecordingSessionInfo session;
+    session.sessionId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    session.videoPath = videoPath;
+    session.format = QFileInfo(videoPath).suffix().toLower();
+    session.frameSize = frameSize;
+    session.frameRate = m_frameRate;
+    session.audioRequired = audioRequired;
+    session.intermediate = m_recordedAsIntermediate;
+    session.initialCrop = m_pendingInitialCrop;
+    session.startedAt = QDateTime::currentDateTime();
+    return session;
 }
 
 void RecordingManager::updateSession(SnapTray::RecordingSessionInfo::State state)
@@ -1711,9 +1835,6 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
     if (m_state != State::Idle || !QFileInfo::exists(videoPath)) {
         return false;
     }
-    const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(videoPath));
-    m_session = info.value_or(SnapTray::RecordingSessionInfo{});
-    m_session.videoPath = videoPath;
     m_sessionLock = std::make_unique<QLockFile>(SnapTray::RecordingSession::lockPathFor(videoPath));
     m_sessionLock->setStaleLockTime(0);
     if (!m_sessionLock->tryLock(0)) {
@@ -1721,6 +1842,16 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
         m_session = {};
         return false;  // another SnapTray has it open
     }
+    // Re-read under the lock: another SnapTray instance may have partially
+    // discarded this session after our list was populated.
+    const auto info = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(videoPath));
+    if (!QFileInfo::exists(videoPath) || (info && info->cleanupPending)) {
+        m_sessionLock.reset();
+        m_session = {};
+        return false;
+    }
+    m_session = info.value_or(SnapTray::RecordingSessionInfo{});
+    m_session.videoPath = videoPath;
     if (SnapTray::RecordingSession::isAnimatedFormat(videoPath)) {
         // A finished GIF/WebP is the output already, and the preview plays
         // video only (#172 review): save it as the no-preview flow does. The
@@ -1751,6 +1882,7 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
     setState(State::Previewing);
     // Recorded as the high-quality intermediate (or unknown, from an older
     // manifest): Save still checks the output quality instead of moving it.
+    m_previewIsNewRecording = false;
     emit previewRequested(videoPath, RecordingSettingsManager::instance().outputFormat(), m_session.intermediate);
     return true;
 }
@@ -1762,9 +1894,12 @@ bool RecordingManager::isAllowedSaveDestination(const QString& path)
 
 bool RecordingManager::openProjectRecording(const QString& videoPath)
 {
+    m_previewIsNewRecording = false;
     if (m_state != State::Idle || !QFileInfo::exists(videoPath)) {
         return false;
     }
+    m_sessionLock = SnapTray::RecordingProjects::lockEditor(QFileInfo(videoPath).absolutePath());
+    if (!m_sessionLock) return false;
     m_session = {};
     m_tempVideoPath = videoPath;
     setState(State::Previewing);
@@ -1930,16 +2065,17 @@ void RecordingManager::checkHealth(qint64 nowMs)
     }
 }
 
-bool RecordingManager::admitFrameLocked(qint64 sourceTimeNs, bool paced, qint64* encoderTimeMs)
+bool RecordingManager::admitFrameLocked(qint64 sourceTimeNs, bool paced, qint64* encoderTimeMs, qint64* encoderTimeNs)
 {
     qint64 recordingTimeNs = 0;
     if (m_sessionClock.admit(sourceTimeNs, &recordingTimeNs) != SnapTray::SessionClock::Admission::Accepted) {
         return false;
     }
-    if (paced && m_framePacer.onFrame(recordingTimeNs) != SnapTray::FramePacer::Decision::Emit) {
+    if (paced && m_framePacer.onFrame(recordingTimeNs, m_captureEngine && m_captureEngine->allowsSparseFrames()) != SnapTray::FramePacer::Decision::Emit) {
         return false;
     }
     *encoderTimeMs = SnapTray::SessionClock::toEncoderMs(recordingTimeNs);
+    if (encoderTimeNs) *encoderTimeNs = recordingTimeNs;
     return true;
 }
 
@@ -2044,8 +2180,8 @@ void RecordingManager::resumeRecording()
         const quint64 generation = m_startGeneration;
         QTimer::singleShot(kOverlayRenderDelay, this, [this, generation] {
             if (generation != m_startGeneration || m_state != State::Recording) return;
-            QMutexLocker lock(&m_durationMutex);
-            m_acceptAsyncFrames = true;
+            { QMutexLocker lock(&m_durationMutex); m_acceptAsyncFrames = true; }
+            if (m_captureEngine) m_captureEngine->requestFrame();
         });
     }
     // Resume frame capture timer
@@ -2190,6 +2326,8 @@ void RecordingManager::stopFrameCapture()
             m_session.recordedMs = qMax<qint64>(0, raw - m_pausedDuration - currentPause);
         }
         m_acceptAsyncFrames = false;
+        if (m_encodingWorker && m_sessionClock.isStarted())
+            m_encodingWorker->setEndTimestampNs(m_sessionClock.recordingTimeAt(SnapTray::captureClockNowNs()));
         if (m_health && m_sessionClock.isStarted()) {
             m_health->setClockCounters(clockCountersLocked());
         }
@@ -2266,9 +2404,30 @@ void RecordingManager::cleanupRecording()
 
 }
 
+void RecordingManager::finishAudioStart(bool success)
+{
+    if (!m_audioStartPending) return;
+    m_audioStartPending = false;
+    m_audioStartTimer.stop();
+    if (success) {
+        transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Active);
+        return;
+    }
+    qWarning() << "RecordingManager: asynchronous audio startup failed";
+    transitionAudioSources(SnapTray::AudioSourceState::Starting, SnapTray::AudioSourceState::Unavailable);
+    reportAudioWarning(tr("Audio is unavailable. This recording will be silent. Check system permissions and the selected audio device."));
+    m_audioEnabled = false;
+    // The engine's deferred disposal retains a blocked driver thread until it
+    // exits; never call its synchronous stop() from the startup timeout.
+    cleanupAudio();
+    if (m_controlBar) m_controlBar->setAudioEnabled(false);
+}
+
 void RecordingManager::cleanupAudio()
 {
-    // Custom deleter handles disconnect + stop() + deleteLater()
+    m_audioStartTimer.stop();
+    m_audioStartPending = false;
+    // The custom deleter drains callbacks and retains blocked driver threads.
     m_audioEngine.reset();
 }
 
@@ -2286,8 +2445,15 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
         m_lastDiagnostics = SnapTray::RecordingHealth::formatDiagnostics(snapshot);
         if (!m_cursorDiagnostics.isEmpty()) {
             m_lastDiagnostics += QLatin1Char('\n') + m_cursorDiagnostics;
+            if (m_cursorRecorder) {
+                m_lastDiagnostics += QStringLiteral(" (clicks skipped on SnapTray UI: %1)").arg(m_cursorRecorder->skippedUiClicks());
+            }
             if (m_cursorRecorder && m_cursorRecorder->truncated()) {
                 m_lastDiagnostics += QStringLiteral(" (size limit reached)");
+            }
+            if (m_cursorRecorder && m_cursorRecorder->buttonEventLosses() > 0) {
+                m_lastDiagnostics += QStringLiteral(" (button events lost: %1 times)")
+                                         .arg(m_cursorRecorder->buttonEventLosses());
             }
         }
         qDebug().noquote() << m_lastDiagnostics;
@@ -2329,6 +2495,7 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
             QMetaObject::invokeMethod(this, [this, tempPath, defaultOutputFormat, recordedAsIntermediate]() {
                 m_tempVideoPath = tempPath;
                 setState(State::Previewing);
+                m_previewIsNewRecording = true;
                 emit previewRequested(tempPath, defaultOutputFormat, recordedAsIntermediate);
             }, Qt::QueuedConnection);
         } else {
@@ -2357,29 +2524,34 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
         }
     } else {
         setState(State::Idle);
-        // Say what was kept: a crash-safe recording may leave a playable part
-        // (offered for recovery); otherwise nothing usable remains.
-        const QString nothingKept = errorMsg + QLatin1Char(' ') + tr("Nothing usable could be kept.");
-        if (!crashSafeOutput || QFileInfo(outputPath).size() <= 0) {
-            emit recordingError(nothingKept);
-            return;
-        }
-        // A non-empty file is not yet a playable one (headers only, a torn
-        // first fragment): ask the probe the recovery scan uses, off the GUI
-        // thread, before promising recovery (#173 review).
-        const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
-                                    "recover it from the tray menu.");
-        const auto playable = m_isRecordingPlayable;
-        const QPointer<RecordingManager> guard(this);
-        (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
-            const bool kept = playable && playable(outputPath);
-            QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
-                if (!guard) return;
-                emit guard->recordingError(kept ? partKept : nothingKept);
-                if (kept) guard->scanForRecoveries();
-            }, Qt::QueuedConnection);
-        });
+        reportEncodingFailure(outputPath, crashSafeOutput, errorMsg);
     }
+}
+
+void RecordingManager::reportEncodingFailure(const QString& outputPath, bool crashSafeOutput, const QString& errorMsg)
+{
+    // Say what was kept: a crash-safe recording may leave a playable part
+    // (offered for recovery); otherwise nothing usable remains.
+    const QString nothingKept = errorMsg + QLatin1Char(' ') + tr("Nothing usable could be kept.");
+    if (!crashSafeOutput || QFileInfo(outputPath).size() <= 0) {
+        emit recordingError(nothingKept);
+        return;
+    }
+    // A non-empty file is not yet a playable one (headers only, a torn
+    // first fragment): ask the probe the recovery scan uses, off the GUI
+    // thread, before promising recovery (#173 review).
+    const QString partKept = tr("The recording could not be finished. The part recorded so far was kept; "
+                                "recover it from the tray menu.");
+    const auto playable = m_isRecordingPlayable;
+    const QPointer<RecordingManager> guard(this);
+    (void)QtConcurrent::run([guard, outputPath, playable, partKept, nothingKept]() {
+        const bool kept = playable && playable(outputPath);
+        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, kept, partKept, nothingKept]() {
+            if (!guard) return;
+            emit guard->recordingError(kept ? partKept : nothingKept);
+            if (kept) guard->scanForRecoveries();
+        }, Qt::QueuedConnection);
+    });
 }
 
 void RecordingManager::onPreviewClosed(bool saved)
@@ -2598,10 +2770,17 @@ void RecordingManager::onEncodingError(const QString &error)
     }
     m_usingNativeEncoder = false;
     m_windowTimelineRecorder.reset();
-    dropRecordingSidecars(true);
-
+    const QString outputPath = m_session.videoPath;
+    const bool keepPart = m_session.fragmented && QFileInfo(outputPath).size() > 0;
+    dropRecordingSidecars(!keepPart);
+    // Release this session before another recording can remove its manifest.
+    endSession(!keepPart);
     setState(State::Idle);
-    emit recordingError(error);
+    if (keepPart) {
+        reportEncodingFailure(outputPath, true, error);
+    } else {
+        emit recordingError(error);
+    }
 }
 
 QString RecordingManager::generateOutputPath() const
@@ -2680,6 +2859,11 @@ qint64 RecordingManager::mediaTimeMs()
     return qMax<qint64>(0, raw - m_pausedDuration);
 }
 
+void RecordingManager::setTrayMenuOpen(bool open)
+{
+    if (m_cursorRecorder) m_cursorRecorder->setMenuOpen(open);
+}
+
 void RecordingManager::startCursorTimeline()
 {
     dropCursorTimeline(false);
@@ -2698,6 +2882,20 @@ void RecordingManager::startCursorTimeline()
     m_cursorRecorder = std::make_unique<SnapTray::CursorTimelineRecorder>(
         std::move(probe), mediaTime, m_windowFrameMapping,
         SnapTray::CursorTimelineSidecar::pathFor(m_cursorSidecarVideo), cursorInVideo, nullptr);
+    m_cursorRecorder->setExcludedRectsProvider([this] {
+        QList<QRect> rects;
+        for (QWindow* window : QGuiApplication::topLevelWindows()) {
+            for (const QRect& rect : SnapTray::windowPointerInputRegion(window))
+                rects.append(rect);
+        }
+        if (m_trayIconGeometry) {
+            const QRect icon = m_trayIconGeometry();
+            if (!icon.isEmpty()) rects.append(icon);
+        }
+        return rects;
+    });
+    // Deliberately start with the menu closed. Seeding setMenuOpen from an
+    // earlier GNOME AboutToShow made the first recording skip every click (#423).
     const auto caps = m_cursorRecorder->capabilities();
     m_cursorDiagnostics = QStringLiteral("cursor: %1, shapes %2, clicks %3")
                               .arg(m_cursorRecorder->probeName(),

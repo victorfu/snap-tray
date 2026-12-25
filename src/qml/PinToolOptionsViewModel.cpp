@@ -6,10 +6,18 @@
 #include "annotations/LineStyle.h"
 #include "annotations/ShapeAnnotation.h"
 #include "annotations/StepBadgeAnnotation.h"
+#include "pinwindow/ImageStripTransform.h"
+#include "tools/CropDraftModel.h"
 #include "tools/ToolSectionConfig.h"
 #include "tools/ToolWidthSlot.h"
 #include "ui/DesignSystem.h"
+#include "settings/AnnotationSettingsManager.h"
 
+#include <QCoreApplication>
+#include <QKeySequence>
+#include <QLocale>
+
+#include <algorithm>
 #include <iterator>
 
 namespace {
@@ -30,6 +38,8 @@ PinToolOptionsViewModel::PinToolOptionsViewModel(QObject* parent)
     : QObject(parent)
 {
     buildColorPalette();
+    connect(&AnnotationSettingsManager::instance(), &AnnotationSettingsManager::arrowBindingChanged,
+            this, &PinToolOptionsViewModel::arrowBindingEnabledChanged);
 }
 
 void PinToolOptionsViewModel::buildColorPalette()
@@ -72,7 +82,7 @@ bool PinToolOptionsViewModel::hasContent() const
 {
     return m_showColor || m_showWidth || m_showText ||
            m_showArrowStyle || m_showLineStyle || m_showShape ||
-           m_showSize || m_showAutoBlur;
+           m_showSize || m_showCrop || m_showCutOut || m_showMeasure;
 }
 
 void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
@@ -81,8 +91,7 @@ void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
                                                      bool showArrowStyle,
                                                      bool showLineStyle,
                                                      bool showShape,
-                                                     bool showSize,
-                                                     bool showAutoBlur)
+                                                     bool showSize)
 {
     m_showColor = showColor;
     m_showWidth = showWidth;
@@ -91,8 +100,13 @@ void PinToolOptionsViewModel::applySectionVisibility(bool showColor,
     m_showLineStyle = showLineStyle;
     m_showShape = showShape;
     m_showSize = showSize;
-    m_showAutoBlur = showAutoBlur;
+    // Only showForTool() turns the crop section on.
+    const bool hadToolLabel = m_showCrop || m_showCutOut || m_showMeasure;
+    m_showCrop = false;
+    m_showCutOut = false;
+    m_showMeasure = false;
     emit sectionVisibilityChanged();
+    if (hadToolLabel) emit targetChanged();   // the strip label named the tool
 }
 
 void PinToolOptionsViewModel::setShowingEmojiPicker(bool visible)
@@ -109,14 +123,14 @@ void PinToolOptionsViewModel::clearSections()
 {
     setActiveTool(ToolId::Count);
     setShowingEmojiPicker(false);
-    applySectionVisibility(false, false, false, false, false, false, false, false);
+    applySectionVisibility(false, false, false, false, false, false, false);
 }
 
 void PinToolOptionsViewModel::showLaserPointerOptions()
 {
     setActiveTool(ToolId::Selection);
     setShowingEmojiPicker(false);
-    applySectionVisibility(true, true, false, false, false, false, false, false);
+    applySectionVisibility(true, true, false, false, false, false, false);
 }
 
 // ── Section configuration ──
@@ -135,7 +149,7 @@ void PinToolOptionsViewModel::showForTool(int toolId)
         setActiveTool(id);
         setShowingEmojiPicker(false);
         applySectionVisibility(false, false, false, false,
-                               false, false, false, false);
+                               false, false, false);
         setShowingEmojiPicker(true);
         emit emojiPickerRequested();
         return;
@@ -152,13 +166,210 @@ void PinToolOptionsViewModel::showForTool(int toolId)
                            config.showArrowStyleSection,
                            config.showLineStyleSection,
                            config.showShapeSection,
-                           config.showSizeSection,
-                           config.showAutoBlurSection);
+                           config.showSizeSection);
+    if (config.showCropSection || config.showCutOutSection || config.showMeasureSection) {
+        m_showCrop = config.showCropSection;
+        m_showCutOut = config.showCutOutSection;
+        m_showMeasure = config.showMeasureSection;
+        emit sectionVisibilityChanged();
+        emit targetChanged();
+    }
 }
 
-QString PinToolOptionsViewModel::autoBlurHintText() const
+QVariantList PinToolOptionsViewModel::cutOutOperationOptions() const
 {
-    return tr("Automatically detect and blur faces and credentials");
+    return {
+        QVariantMap{{"value", static_cast<int>(ImageStrip::Operation::Remove)},
+                    {"label", tr("Remove")},
+                    {"name", tr("Remove the strip and join the rest")}},
+        QVariantMap{{"value", static_cast<int>(ImageStrip::Operation::Insert)},
+                    {"label", tr("Insert")},
+                    {"name", tr("Insert a transparent strip")}},
+    };
+}
+
+QVariantList PinToolOptionsViewModel::cutOutAxisOptions() const
+{
+    return {
+        QVariantMap{{"value", static_cast<int>(ImageStrip::Axis::Rows)},
+                    {"label", tr("Horizontal")},
+                    {"name", tr("Horizontal strip")}},
+        QVariantMap{{"value", static_cast<int>(ImageStrip::Axis::Columns)},
+                    {"label", tr("Vertical")},
+                    {"name", tr("Vertical strip")}},
+    };
+}
+
+void PinToolOptionsViewModel::setCutOutState(int operation, int axis)
+{
+    if (m_cutOutOperation == operation && m_cutOutAxis == axis) {
+        return;
+    }
+    m_cutOutOperation = operation;
+    m_cutOutAxis = axis;
+    emit cutOutStateChanged();
+}
+
+void PinToolOptionsViewModel::setCutOutDraft(bool hasDraft, int length, const QSize& resultSize)
+{
+    // "-120 px > 800 x 480 px": what changes, then the image that results.
+    const bool remove = m_cutOutOperation == static_cast<int>(ImageStrip::Operation::Remove);
+    const QString sizeText = hasDraft
+        ? QStringLiteral("%1%2 px \u2192 %3 \u00D7 %4 px")
+              .arg(remove ? QStringLiteral("\u2212") : QStringLiteral("+"))
+              .arg(length)
+              .arg(resultSize.width())
+              .arg(resultSize.height())
+        : QString();
+    if (m_cutOutHasDraft == hasDraft && m_cutOutSizeText == sizeText) {
+        return;
+    }
+    m_cutOutHasDraft = hasDraft;
+    m_cutOutSizeText = sizeText;
+    emit cutOutDraftChanged();
+}
+
+QString PinToolOptionsViewModel::cutOutHintText() const
+{
+    if (m_cutOutAvailable) {
+        return QString();
+    }
+    return m_cutOutZoomed
+        ? tr("Reset zoom to 100% to cut out a strip")
+        : QCoreApplication::translate("PinWindow", "This strip cannot be applied");
+}
+
+void PinToolOptionsViewModel::setCutOutAvailable(bool available, bool zoomed)
+{
+    if (m_cutOutAvailable == available && m_cutOutZoomed == zoomed) {
+        return;
+    }
+    m_cutOutAvailable = available;
+    m_cutOutZoomed = zoomed;
+    emit cutOutDraftChanged();
+}
+
+void PinToolOptionsViewModel::handleCutOutOperationSelected(int operation)
+{
+    if (operation == static_cast<int>(ImageStrip::Operation::Remove)
+        || operation == static_cast<int>(ImageStrip::Operation::Insert)) {
+        emit cutOutOperationSelected(operation);
+    }
+}
+
+void PinToolOptionsViewModel::handleCutOutAxisSelected(int axis)
+{
+    if (axis == static_cast<int>(ImageStrip::Axis::Rows)
+        || axis == static_cast<int>(ImageStrip::Axis::Columns)) {
+        emit cutOutAxisSelected(axis);
+    }
+}
+
+void PinToolOptionsViewModel::handleCutOutApply()
+{
+    emit cutOutApplyRequested();
+}
+
+void PinToolOptionsViewModel::handleCutOutCancel()
+{
+    emit cutOutCancelRequested();
+}
+
+QVariantList PinToolOptionsViewModel::measureModeOptions() const
+{
+    return {
+        QVariantMap{{"value", static_cast<int>(MeasureManual)},
+                    {"label", tr("Manual")},
+                    {"name", tr("Measure by dragging a line")}},
+        QVariantMap{{"value", static_cast<int>(MeasureAuto)},
+                    {"label", tr("Auto")},
+                    {"name", tr("Estimate the spans around the pointer from the image")}},
+    };
+}
+
+QString PinToolOptionsViewModel::measureBoxModifierText() const
+{
+    return QKeySequence(Qt::Key_Control).toString(QKeySequence::NativeText);
+}
+
+void PinToolOptionsViewModel::setMeasureMode(int mode)
+{
+    if (mode != MeasureManual && mode != MeasureAuto) {
+        return;
+    }
+    if (m_measureMode == mode) {
+        return;
+    }
+    m_measureMode = mode;
+    emit measureModeChanged();
+}
+
+void PinToolOptionsViewModel::handleMeasureModeSelected(int mode)
+{
+    if (mode == MeasureManual || mode == MeasureAuto) {
+        emit measureModeSelected(mode);
+    }
+}
+
+QVariantList PinToolOptionsViewModel::cropAspectOptions() const
+{
+    QVariantList options;
+    for (const CropDraftModel::AspectOption& option : CropDraftModel::aspectOptions()) {
+        QString label;
+        QString name;
+        if (option.aspect == CropDraftModel::Aspect::Free) {
+            label = tr("Free");
+            name = tr("Free aspect ratio");
+        } else if (option.aspect == CropDraftModel::Aspect::Original) {
+            label = tr("Original");
+            name = tr("Original aspect ratio");
+        } else {
+            label = QStringLiteral("%1:%2").arg(option.widthUnits).arg(option.heightUnits);
+            name = tr("Aspect ratio %1").arg(label);
+        }
+        options.append(QVariantMap{
+            {"value", static_cast<int>(option.aspect)}, {"label", label}, {"name", name}});
+    }
+    return options;
+}
+
+void PinToolOptionsViewModel::setCropAspect(int aspect)
+{
+    if (m_cropAspect == aspect || !CropDraftModel::isValidAspect(aspect)) {
+        return;
+    }
+    m_cropAspect = aspect;
+    emit cropAspectChanged();
+}
+
+void PinToolOptionsViewModel::setCropDraft(bool hasDraft, const QSize& pixelSize)
+{
+    const QString sizeText = hasDraft
+        ? QStringLiteral("%1 \u00D7 %2 px").arg(pixelSize.width()).arg(pixelSize.height())
+        : QString();
+    if (m_cropHasDraft == hasDraft && m_cropSizeText == sizeText) {
+        return;
+    }
+    m_cropHasDraft = hasDraft;
+    m_cropSizeText = sizeText;
+    emit cropDraftChanged();
+}
+
+void PinToolOptionsViewModel::handleCropAspectSelected(int aspect)
+{
+    if (CropDraftModel::isValidAspect(aspect)) {
+        emit cropAspectSelected(aspect);
+    }
+}
+
+void PinToolOptionsViewModel::handleCropApply()
+{
+    emit cropApplyRequested();
+}
+
+void PinToolOptionsViewModel::handleCropCancel()
+{
+    emit cropCancelRequested();
 }
 
 QString PinToolOptionsViewModel::arrowStyleLabel() const
@@ -267,22 +478,6 @@ void PinToolOptionsViewModel::setStepBadgeSize(int size)
     if (m_stepBadgeSize != size) {
         m_stepBadgeSize = size;
         emit stepBadgeSizeChanged();
-    }
-}
-
-void PinToolOptionsViewModel::setAutoBlurEnabled(bool value)
-{
-    if (m_autoBlurEnabled != value) {
-        m_autoBlurEnabled = value;
-        emit autoBlurEnabledChanged();
-    }
-}
-
-void PinToolOptionsViewModel::setAutoBlurProcessing(bool value)
-{
-    if (m_autoBlurProcessing != value) {
-        m_autoBlurProcessing = value;
-        emit autoBlurProcessingChanged();
     }
 }
 
@@ -537,11 +732,6 @@ void PinToolOptionsViewModel::handleStepBadgeSizeSelected(int size)
     emit stepBadgeSizeSelected(size);
 }
 
-void PinToolOptionsViewModel::handleAutoBlurClicked()
-{
-    emit autoBlurRequested();
-}
-
 void PinToolOptionsViewModel::handleEmojiPickerRequested()
 {
     emit emojiPickerRequested();
@@ -550,10 +740,7 @@ void PinToolOptionsViewModel::handleEmojiPickerRequested()
 // ── Selected-object styling (#224) ──
 
 namespace {
-struct SelectionSections {
-    bool color, width, text, arrowStyle, lineStyle, shape;
-};
-// Indexed by StyleTargetKind.
+using SelectionSections = PinToolOptionsViewModel::SelectionSections;
 constexpr SelectionSections kSelectionSections[] = {
     {false, false, false, false, false, false},  // None
     {true, false, true, false, false, false},    // Text
@@ -565,7 +752,18 @@ constexpr SelectionSections kSelectionSections[] = {
 
 QString PinToolOptionsViewModel::targetLabel() const
 {
+    if (m_showCrop) return tr("Crop");
+    if (m_showCutOut) return tr("Cut Out");
+    if (m_showMeasure) return tr("Measure");
     if (!m_editingSelection) return tr("New object");
+    if (m_multiTargetCount > 0) {
+        if (m_mixedProperties.isEmpty()) return tr("Selected objects: %1").arg(m_multiTargetCount);
+        // Settings whose values differ are named here; the controls show the
+        // first selected annotation's value (#370).
+        return tr("Selected objects: %1 · Mixed: %2")
+            .arg(m_multiTargetCount)
+            .arg(QLocale().createSeparatedList(m_mixedProperties));
+    }
     QString name;
     switch (m_targetKind) {
     case StyleTargetKind::Text: name = tr("Text"); break;
@@ -585,16 +783,68 @@ void PinToolOptionsViewModel::showForSelection(const AnnotationStyleValues& valu
         clearSelectionTarget();
         return;
     }
+    const bool wasMulti = m_multiTargetCount > 0;
+    m_multiTargetCount = 0;
+    m_mixedProperties.clear();
+    const SelectionSections& sec = kSelectionSections[static_cast<int>(values.kind)];
+    showSelectionValues(values, sec, wasMulti);
+}
+
+void PinToolOptionsViewModel::showForMultiSelection(
+    const std::vector<AnnotationStyleValues>& targets, int selectedCount)
+{
+    if (targets.empty() || selectedCount < 2) {
+        clearSelectionTarget();
+        return;
+    }
+    SelectionSections sections{true, true, true, true, true, true};
+    bool sameKind = true;
+    for (const auto& target : targets) {
+        const SelectionSections& own = kSelectionSections[static_cast<int>(target.kind)];
+        sections.color = sections.color && own.color;
+        sections.width = sections.width && own.width;
+        sections.text = sections.text && own.text;
+        sections.arrowStyle = sections.arrowStyle && own.arrowStyle;
+        sections.lineStyle = sections.lineStyle && own.lineStyle;
+        sections.shape = sections.shape && own.shape;
+        sameKind = sameKind && target.kind == targets.front().kind;
+    }
+    // A property is mixed when the shown section's targets disagree on it.
+    const AnnotationStyleValues& first = targets.front();
+    auto differs = [&targets](auto value) {
+        return std::any_of(targets.cbegin(), targets.cend(),
+            [&](const AnnotationStyleValues& t) { return value(t) != value(targets.front()); });
+    };
+    QStringList mixed;
+    if (sections.color && differs([](const auto& t) { return t.color.rgba(); })) mixed << tr("Color");
+    if (sections.width && differs([](const auto& t) { return t.width; })) mixed << tr("Width");
+    if (sections.arrowStyle && differs([](const auto& t) { return t.arrowStyle; })) mixed << tr("Line ends");
+    if (sections.lineStyle && differs([](const auto& t) { return t.lineStyle; })) mixed << tr("Line style");
+    if (sections.shape && differs([](const auto& t) { return t.filled; })) mixed << tr("Fill");
+    if (sections.text && differs([](const auto& t) { return t.font; })) mixed << tr("Font");
+
+    const bool changed = m_multiTargetCount != selectedCount || m_mixedProperties != mixed;
+    m_multiTargetCount = selectedCount;
+    m_mixedProperties = mixed;
+    AnnotationStyleValues shown = first;
+    if (!sameKind) shown.kind = StyleTargetKind::None;   // no kind-specific options
+    showSelectionValues(shown, sections, changed);
+}
+
+void PinToolOptionsViewModel::showSelectionValues(const AnnotationStyleValues& values,
+                                                  const SelectionSections& sections,
+                                                  bool targetChangedAnyway)
+{
     if (!m_editingSelection) {
         m_savedDefaults = {m_currentColor, m_currentWidth, m_bold, m_italic, m_underline,
                            m_fontSize, m_fontFamily, m_arrowStyle, m_lineStyle, m_shapeType,
                            m_shapeFillMode,
                            {m_showColor, m_showWidth, m_showText, m_showArrowStyle,
-                            m_showLineStyle, m_showShape, m_showSize, m_showAutoBlur},
+                            m_showLineStyle, m_showShape, m_showSize},
                            m_activeToolId};
     }
-    const bool changed = !m_editingSelection || m_targetKind != values.kind
-        || m_targetShapeType != values.shapeType;
+    const bool changed = targetChangedAnyway || !m_editingSelection
+        || m_targetKind != values.kind || m_targetShapeType != values.shapeType;
     const bool enteringSelection = !m_editingSelection;
     m_editingSelection = true;
     if (enteringSelection) emit activeToolChanged();   // mosaicActive changed
@@ -608,7 +858,7 @@ void PinToolOptionsViewModel::showForSelection(const AnnotationStyleValues& valu
     setShapeType(values.shapeType);
     setShapeFillMode(values.filled ? static_cast<int>(ShapeFillMode::Filled)
                                    : static_cast<int>(ShapeFillMode::Outline));
-    if (values.kind == StyleTargetKind::Text) {
+    if (sections.text) {
         setFontFamily(values.font.family());
         if (values.font.pointSize() > 0) setFontSize(values.font.pointSize());
         setBold(values.font.bold());
@@ -616,9 +866,8 @@ void PinToolOptionsViewModel::showForSelection(const AnnotationStyleValues& valu
         setUnderline(values.font.underline());
     }
     setShowingEmojiPicker(false);
-    const SelectionSections& sec = kSelectionSections[static_cast<int>(values.kind)];
-    applySectionVisibility(sec.color, sec.width, sec.text, sec.arrowStyle, sec.lineStyle,
-                           sec.shape, false, false);
+    applySectionVisibility(sections.color, sections.width, sections.text, sections.arrowStyle,
+                           sections.lineStyle, sections.shape, false);
     if (changed) emit targetChanged();
 }
 
@@ -627,6 +876,8 @@ void PinToolOptionsViewModel::clearSelectionTarget()
     if (!m_editingSelection) return;
     m_editingSelection = false;
     m_targetKind = StyleTargetKind::None;
+    m_multiTargetCount = 0;
+    m_mixedProperties.clear();
     emit activeToolChanged();   // mosaicActive changed
     const SavedDefaults& d = m_savedDefaults;
     setCurrentColor(d.color);
@@ -641,7 +892,7 @@ void PinToolOptionsViewModel::clearSelectionTarget()
     setShapeType(d.shapeType);
     setShapeFillMode(d.shapeFillMode);
     applySectionVisibility(d.sections[0], d.sections[1], d.sections[2], d.sections[3],
-                           d.sections[4], d.sections[5], d.sections[6], d.sections[7]);
+                           d.sections[4], d.sections[5], d.sections[6]);
     emit targetChanged();
 }
 
@@ -670,4 +921,15 @@ bool PinToolOptionsViewModel::routeToSelection(StyleProperty property, const QVa
     applyDisplayedValue(property, value);
     emit selectionStyleEdited(static_cast<int>(property), value);
     return true;
+}
+
+
+bool PinToolOptionsViewModel::arrowBindingEnabled() const
+{
+    return AnnotationSettingsManager::instance().loadArrowBinding();
+}
+void PinToolOptionsViewModel::setArrowBindingEnabled(bool enabled)
+{
+    if (arrowBindingEnabled() == enabled) return;
+    AnnotationSettingsManager::instance().saveArrowBinding(enabled);
 }

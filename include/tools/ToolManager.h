@@ -45,7 +45,7 @@ public:
      *
      * Call this to set up all standard drawing tools.
      */
-    void registerDefaultHandlers();
+    void registerDefaultHandlers(const QCursor& selectionCursor = Qt::CrossCursor);
 
     /**
      * @brief Set the current active tool.

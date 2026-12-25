@@ -20,11 +20,11 @@ class ToolbarViewModelBase : public QObject
     Q_OBJECT
 
     Q_PROPERTY(QVariantList buttons READ buttons NOTIFY buttonsChanged)
+    Q_PROPERTY(QVariantList suggestedTools READ suggestedTools NOTIFY suggestedToolsChanged)
     Q_PROPERTY(int activeTool READ activeTool WRITE setActiveTool NOTIFY activeToolChanged)
     Q_PROPERTY(bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged)
     Q_PROPERTY(bool canRedo READ canRedo WRITE setCanRedo NOTIFY canRedoChanged)
     Q_PROPERTY(bool ocrAvailable READ ocrAvailable WRITE setOCRAvailable NOTIFY ocrAvailableChanged)
-    Q_PROPERTY(bool autoBlurProcessing READ autoBlurProcessing WRITE setAutoBlurProcessing NOTIFY autoBlurProcessingChanged)
 
 public:
     struct ToolButtonOptions {
@@ -43,6 +43,13 @@ public:
     explicit ToolbarViewModelBase(QObject* parent = nullptr);
 
     QVariantList buttons() const;
+    QVariantList suggestedTools() const { return m_suggestedTools; }
+    void setSuggestedTools(const QVariantList& tools)
+    {
+        if (tools == m_suggestedTools) return;
+        m_suggestedTools = tools;
+        emit suggestedToolsChanged();
+    }
 
     int activeTool() const;
     void setActiveTool(int toolId);
@@ -62,19 +69,21 @@ public:
     bool ocrAvailable() const;
     void setOCRAvailable(bool value);
 
-    bool autoBlurProcessing() const;
-    void setAutoBlurProcessing(bool value);
-
 signals:
+    void liveTextRequested();
+    void liveTextDismissed();
+    void liveTextCopyRequested();
+    void suggestedToolsChanged();
+    void suggestionsRequested();
     void buttonsChanged();
     void activeToolChanged();
     void overflowKeepToolChanged();
     void canUndoChanged();
     void canRedoChanged();
     void ocrAvailableChanged();
-    void autoBlurProcessingChanged();
 
 protected:
+    bool handleLiveTextButton(int buttonId);
     ToolButtonOptions defaultToolButtonOptions(ToolId toolId) const;
     QVariantMap buildToolButtonEntry(ToolId toolId,
                                      const ToolButtonOptions& options,
@@ -88,10 +97,10 @@ protected:
 
 private:
     QVariantList m_buttons;
+    QVariantList m_suggestedTools;
     int m_activeTool = -1;
     int m_overflowKeepTool = -1;
     bool m_canUndo = false;
     bool m_canRedo = false;
     bool m_ocrAvailable = true;
-    bool m_autoBlurProcessing = false;
 };

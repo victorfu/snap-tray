@@ -1,7 +1,8 @@
 #!/bin/bash
-# Run all tests for SnapTray
+# Run all tests or selected modules, e.g. ./scripts/run-tests.sh PinWindow Qml
 
 set -e
+export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-4}"
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")"
@@ -15,13 +16,14 @@ configure_build_dir() {
     local build_type="$3"
     local cache_file="$build_dir/CMakeCache.txt"
     local buildsystem_file="$build_dir/Makefile"
+    local cached_testing=""
     local cached_type=""
     local cached_generator=""
     local cached_sysroot=""
     local desired_generator=""
     local desired_sdk=""
     local needs_reset=0
-    local -a cmake_args=(-S . -B "$build_name" -DCMAKE_BUILD_TYPE="$build_type")
+    local -a cmake_args=(-S . -B "$build_name" -DCMAKE_BUILD_TYPE="$build_type" -DBUILD_TESTING=ON)
 
     if [[ "$OSTYPE" == darwin* ]]; then
         desired_generator="Ninja"
@@ -45,6 +47,7 @@ configure_build_dir() {
         return
     fi
 
+    cached_testing="$(sed -n 's/^BUILD_TESTING:[^=]*=//p' "$cache_file" | head -n 1)"
     cached_type="$(sed -n 's/^CMAKE_BUILD_TYPE:STRING=//p' "$cache_file" | head -n 1)"
     cached_generator="$(sed -n 's/^CMAKE_GENERATOR:INTERNAL=//p' "$cache_file" | head -n 1)"
     cached_sysroot="$(sed -n 's/^CMAKE_OSX_SYSROOT:[^=]*=//p' "$cache_file" | head -n 1)"
@@ -61,7 +64,7 @@ configure_build_dir() {
         return
     fi
 
-    if [ "$cached_type" != "$build_type" ]; then
+    if [ "$cached_type" != "$build_type" ] || [ "$cached_testing" != ON ]; then
         echo "Reconfiguring project ($build_type)..."
         cmake "${cmake_args[@]}"
     fi
@@ -87,8 +90,18 @@ repair_ninja_metadata_if_needed() {
     fi
 }
 
+# Cocoa focus, window stacking and ScreenCaptureKit need an awake display.
+# The module runner below uses exec, so its PID stays the same until tests end.
+if [[ "$OSTYPE" == darwin* && " $* " != *" --dry-run "* ]]; then
+    /usr/bin/caffeinate -d -w "$$" &
+fi
+
 configure_build_dir "$BUILD_DIR" "$(basename "$BUILD_DIR")" "Debug"
 repair_ninja_metadata_if_needed "$BUILD_DIR"
+
+if (( $# )); then
+    exec cmake "-DBUILD_DIR=$BUILD_DIR" -P "$SCRIPT_DIR/run-modules.cmake" -- "$@"
+fi
 
 # Build all targets (including tests)
 echo "Building..."
@@ -98,8 +111,14 @@ cmake --build "$BUILD_DIR"
 # Run tests
 echo ""
 echo "Running tests..."
+cd "$BUILD_DIR"
+# CTest 3.16 treats an empty suite as success.
+if ! ctest -N | grep -Eq '^Total Tests: [1-9][0-9]*$'; then
+    echo "No tests registered in $BUILD_DIR" >&2
+    exit 1
+fi
 if [[ "$OSTYPE" == linux* ]] && [ -z "${DISPLAY:-}" ] && command -v xvfb-run >/dev/null 2>&1; then
-    XDG_SESSION_TYPE=x11 xvfb-run -a ctest --test-dir "$BUILD_DIR" --output-on-failure
+    SNAPTRAY_TEST_X11_CLIPBOARD=1 XDG_SESSION_TYPE=x11 xvfb-run -a ctest --output-on-failure
 else
-    ctest --test-dir "$BUILD_DIR" --output-on-failure
+    ctest --output-on-failure
 fi

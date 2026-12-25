@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "SnapTray Scroll Probe (development)",
+  "version": "0.1.0",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "action": { "default_title": "Measure this page and save a local test PNG. Click again to cancel." },
+  "background": { "service_worker": "worker.js" }
+}

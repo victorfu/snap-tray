@@ -2,10 +2,13 @@
 
 #include "ImageColorSpaceHelper.h"
 #include "PinWindow.h"
+#include "history/HistoryReplayDocument.h"
 #include "PinWindowManager.h"
 #include "PlatformFeatures.h"
 #include "pinwindow/PinWindowPlacement.h"
 #include "qml/HistoryModel.h"
+#include "qml/ImageExportDialogController.h"
+#include "qml/QmlToast.h"
 #include "settings/FileSettingsManager.h"
 #include "utils/FilenameTemplateEngine.h"
 #include "utils/ImageSaveUtils.h"
@@ -71,13 +74,20 @@ void HistoryBackend::edit(int index)
     const HistoryEntry entry = m_model->entryAt(index);
     if (!entry.replayAvailable) {
         showError(historyText("Edit Failed"),
-                  historyText("This history item cannot be replayed."));
+                  entry.isFromNewerVersion()
+                      ? historyText("This history item was saved by a newer version of SnapTray.")
+                      : historyText("This history item cannot be replayed."));
         return;
     }
 
     if (!m_startReplay(entry.id)) {
+        // Tell a damaged item apart from a capture that could not start now.
+        const auto current = HistoryStore::loadEntry(entry.id);
+        const bool damaged = current && !loadHistoryReplayDocument(*current);
         showError(historyText("Edit Failed"),
-                  historyText("Failed to start history replay."));
+                  damaged
+                      ? historyText("This history item is missing data or damaged and can't be reopened.")
+                      : historyText("Failed to start history replay."));
         return;
     }
 
@@ -123,7 +133,13 @@ void HistoryBackend::copy(int index)
 
     QScreen* exportScreen = QGuiApplication::primaryScreen();
     const QImage clipboardImage = normalizeImageForExport(pixmap.toImage(), exportScreen);
-    PlatformFeatures::instance().copyImageToClipboardForGuiAsync(clipboardImage, qApp);
+    PlatformFeatures::instance().copyImageToClipboardForGuiAsync(clipboardImage, qApp,
+        [](PlatformFeatures::ClipboardCopyResult result) {
+            if (result == PlatformFeatures::ClipboardCopyResult::Failed
+                || result == PlatformFeatures::ClipboardCopyResult::Incomplete)
+                SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
+                    PlatformFeatures::clipboardErrorMessage(result));
+        });
 
     emit closeRequested();
 }
@@ -184,10 +200,59 @@ void HistoryBackend::saveAs(int index)
     emit closeRequested();
 }
 
+void HistoryBackend::exportAs(int index)
+{
+    if (!m_model) {
+        return;
+    }
+
+    const HistoryEntry entry = m_model->entryAt(index);
+    QPixmap pixmap;
+    if (!loadPixmap(entry, &pixmap)) {
+        showError(historyText("Save Failed"),
+                  historyText("Failed to load history image."));
+        return;
+    }
+
+    ImageExportDialogController::Request request;
+    request.image = tagImageWithScreenColorSpace(pixmap.toImage(), QGuiApplication::primaryScreen());
+    request.nameContext.timestamp =
+        entry.createdAt.isValid() ? entry.createdAt : QDateTime::currentDateTime();
+    request.nameContext.type = QStringLiteral("History");
+    request.nameContext.prefix = FileSettingsManager::instance().loadFilenamePrefix();
+    request.nameContext.monitor = QStringLiteral("history");
+    request.parentWindow = m_hostWindow.data();
+    request.screen = m_hostWindow ? m_hostWindow->screen() : nullptr;
+
+    if (!m_imageExport) {
+        m_imageExport = new ImageExportDialogController(this);
+        connect(m_imageExport, &ImageExportDialogController::exported, this,
+                [](const QString& filePath) {
+                    QmlToast::screenToast().showToast(
+                        QmlToast::Level::Success,
+                        QCoreApplication::translate("MainApplication", "Screenshot Saved"),
+                        QCoreApplication::translate("MainApplication", "Saved to: %1").arg(filePath));
+                });
+        // The dialog belongs to the Library: it goes when the Library does.
+        if (m_hostWindow) {
+            connect(m_hostWindow.data(), &QWindow::visibleChanged, m_imageExport,
+                    [this](bool visible) {
+                        if (!visible && m_imageExport) m_imageExport->close();
+                    });
+        }
+    }
+    m_imageExport->open(request);
+}
+
 void HistoryBackend::deleteEntry(int index)
 {
     if (!m_model) {
         return;
+    }
+
+    // An Export dialog may be showing this very item.
+    if (m_imageExport) {
+        m_imageExport->close();
     }
 
     const HistoryEntry entry = m_model->entryAt(index);

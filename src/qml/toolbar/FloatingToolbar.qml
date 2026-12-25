@@ -38,6 +38,43 @@ Item {
         ? SemanticTokens.captureOverlaySelectionBorder
         : ComponentTokens.toolbarIconActive
 
+    // ── Keyboard navigation ──
+    // The capture toolbar window never takes focus, so its host routes keys
+    // here. Track the button by id: a relayout can move it into or out of More.
+    readonly property int noKeyboardButton: -1
+    readonly property int moreKeyboardButton: -2
+    property int keyboardButton: noKeyboardButton
+    readonly property bool keyboardActive: keyboardStops().indexOf(keyboardButton) >= 0
+
+    function keyboardStops() {
+        if (!hasViewModel) return []
+        var stops = displayButtons.filter(function(button) {
+            return !(button.isOCR && !viewModel.ocrAvailable)
+                && (button.id === keyboardButton || !ButtonState.isDisabled(button, viewModel))
+        }).map(function(button) { return button.id })
+        if (overflowButtons.length > 0) stops.push(moreKeyboardButton)
+        return stops
+    }
+    // Returns false when the move leaves the toolbar.
+    function moveKeyboardFocus(direction, wrap) {
+        var stops = keyboardStops()
+        var index = stops.indexOf(keyboardButton)
+        var next = index < 0 ? (direction > 0 ? 0 : stops.length - 1) : index + direction
+        if (wrap && stops.length > 0) next = (next + stops.length) % stops.length
+        var inside = next >= 0 && next < stops.length
+        keyboardButton = inside ? stops[next] : noKeyboardButton
+        return inside
+    }
+    function activateKeyboardButton() {
+        if (keyboardButton === moreKeyboardButton) {
+            moreButton.clicked(moreButton.buttonId)
+            return
+        }
+        var button = displayButtons.find(function(candidate) { return candidate.id === keyboardButton })
+        if (button && !ButtonState.isDisabled(button, viewModel))
+            viewModel.handleButtonClicked(keyboardButton)
+    }
+
     // ── Signals to C++ bridge ──
     signal buttonHovered(int buttonId, real anchorX, real anchorY,
                          real anchorW, real anchorH)
@@ -48,42 +85,17 @@ Item {
     signal overflowRequested(real anchorX, real anchorY, real anchorW, real anchorH)
 
     // ── Layout constants (match WindowedToolbar dimensions) ──
-    readonly property int barHeight: 32
+    readonly property bool capture: hasViewModel && viewModel.captureToolbar === true
+    readonly property int barHeight: capture ? 36 : 32
     readonly property int buttonWidth: 28
-    readonly property int buttonHeight: 24
+    readonly property int buttonHeight: capture ? 28 : 24
     readonly property int buttonSpacing: 2
     readonly property int separatorWidth: 8
     readonly property int groupGap: 4
-    readonly property int finishTintRadius: 6
-    readonly property int finishTintPadding: 1
     readonly property int margin: 8
     readonly property int separatorLineHeight: 16
     readonly property int dragHandleWidth: 16
     readonly property int contentSpacing: 6
-
-    // Paint each contiguous visible Finish run once. Per-button translucent
-    // rectangles overlap at the seams and make the accent almost twice as dark.
-    readonly property var finishTintWidths: {
-        var widths = []
-        var start = -1
-        for (var i = 0; i < root.displayButtons.length; ++i) {
-            widths[i] = 0
-            var button = root.displayButtons[i]
-            if (!root.hasViewModel || (button.isOCR && !root.viewModel.ocrAvailable))
-                continue
-            if (button.group !== 2) {
-                start = -1
-                continue
-            }
-            if (start < 0 || button.separatorBefore) {
-                start = i
-                widths[start] = root.buttonWidth + root.finishTintPadding * 2
-            } else {
-                widths[start] += root.buttonWidth + root.buttonSpacing
-            }
-        }
-        return widths
-    }
 
     width: constrainedWidth > 0 ? constrainedWidth : contentRow.width + margin * 2
     height: barHeight
@@ -91,7 +103,7 @@ Item {
     // ── Glass background ──
     GlassSurface {
         anchors.fill: parent
-        glassRadius: 8
+        glassRadius: root.capture ? 10 : 8
     }
 
     Item {
@@ -180,7 +192,6 @@ Item {
                     readonly property bool isSeparatorBefore: buttonData.separatorBefore
                     readonly property bool isOCR: buttonData.isOCR
                     readonly property bool isGroupStart: buttonData.groupStart === true
-                    readonly property real finishTintWidth: root.finishTintWidths[index] || 0
 
                     // Skip OCR button if not available
                     active: root.hasViewModel && !(isOCR && !root.viewModel.ocrAvailable)
@@ -210,29 +221,22 @@ Item {
                             }
                         }
 
-                        Rectangle {
-                            objectName: "toolbarFinishTint_" + delegateLoader.buttonId
-                            visible: delegateLoader.finishTintWidth > 0
-                            x: separatorItem.width - root.finishTintPadding
-                            width: delegateLoader.finishTintWidth
-                            height: root.buttonHeight + 4
-                            anchors.verticalCenter: parent.verticalCenter
-                            radius: root.finishTintRadius
-                            color: ComponentTokens.toolbarFinishGroupBackground
-                        }
-
                         ToolbarButton {
                             id: toolbarButton
+                            readonly property bool hasSuggestions: ButtonState.hasSuggestions(buttonId, root.viewModel)
                             x: separatorItem.width
                             anchors.verticalCenter: parent.verticalCenter
                             buttonId: delegateLoader.buttonId
                             iconSource: delegateLoader.buttonData.iconSource
                             tooltipText: delegateLoader.buttonData.tooltip
                             isAction: delegateLoader.buttonData.isAction || false
+                            underlineSelection: root.capture
+                            buttonRadius: root.capture ? 6 : 4
                             isCancel: delegateLoader.buttonData.isCancel || false
                             isActive: root.hasViewModel
                                       && root.viewModel.activeTool === delegateLoader.buttonId
                             accessibleCheckable: delegateLoader.buttonData.isDrawing || false
+                            keyboardFocused: root.keyboardButton === delegateLoader.buttonId
                             isDisabled: ButtonState.isDisabled(delegateLoader.buttonData, root.viewModel)
                             iconNormalColor: root.iconNormalColor
                             iconActionColor: root.iconActionColor
@@ -251,6 +255,36 @@ Item {
                             }
 
                             onUnhovered: root.buttonUnhovered()
+
+                            Accessible.description: hasSuggestions
+                                ? qsTranslate("SnapTray::QmlFloatingToolbar", "Right-click for actions") + " (Shift+F10)" : ""
+                            Keys.onPressed: event => {
+                                if (hasSuggestions && event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier
+                                        && !event.isAutoRepeat) {
+                                    event.accepted = true
+                                    root.viewModel.suggestionsRequested()
+                                }
+                            }
+                            SvgIcon {
+                                objectName: "suggestionDot_" + toolbarButton.buttonId
+                                visible: toolbarButton.hasSuggestions
+                                width: 10
+                                height: 10
+                                iconSize: 10
+                                source: "qrc:/icons/icons/chevron-down.svg"
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: -1
+                                anchors.right: parent.right
+                                color: toolbarButton.iconActionColor
+                            }
+                            TapHandler {
+                                enabled: toolbarButton.hasSuggestions
+                                acceptedButtons: Qt.RightButton
+                                onTapped: {
+                                    root.buttonUnhovered()
+                                    root.viewModel.suggestionsRequested()
+                                }
+                            }
                         }
 
                         // A disabled button gets no hover (#248); keep its
@@ -288,6 +322,7 @@ Item {
                 y: (root.barHeight - height) / 2
                 textLabel: "\u22ef"
                 tooltipText: qsTr("More")
+                keyboardFocused: root.keyboardButton === root.moreKeyboardButton
                 isActive: root.hasViewModel && root.overflowButtons.some(function(button) {
                     return button.id === root.viewModel.activeTool
                 })

@@ -6,6 +6,7 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QShowEvent>
+#include <QtMath>
 
 namespace {
 
@@ -87,6 +88,33 @@ void StaticCaptureBackgroundWindow::hideOverlay()
     hide();
 }
 
+void StaticCaptureBackgroundWindow::paintFrame(QPainter& painter, const QPixmap& frame,
+                                               const QSize& windowSize, qreal devicePixelRatio)
+{
+    // At fractional scales Qt rounds the logical screen size, so the window can
+    // be up to a logical pixel larger or smaller than the captured frame.
+    // Stretching the frame to it would shift everything past the middle.
+    constexpr qreal kMaxRoundingDifference = 1.0;
+    const QRect windowRect(QPoint(0, 0), windowSize);
+    const QSizeF nativeSize = QSizeF(frame.size()) / devicePixelRatio;
+    if (qAbs(nativeSize.width() - windowSize.width()) >= kMaxRoundingDifference
+        || qAbs(nativeSize.height() - windowSize.height()) >= kMaxRoundingDifference) {
+        painter.drawPixmap(windowRect, frame);
+        return;
+    }
+
+    // The window is opaque, so its uncovered edge still needs pixels.
+    const QRect covered(0, 0, qFloor(nativeSize.width()), qFloor(nativeSize.height()));
+    const QRegion uncovered = QRegion(windowRect).subtracted(covered);
+    if (!uncovered.isEmpty()) {
+        painter.save();
+        painter.setClipRegion(uncovered, Qt::IntersectClip);
+        painter.drawPixmap(windowRect, frame);
+        painter.restore();
+    }
+    painter.drawPixmap(QRectF(QPointF(), nativeSize), frame, QRectF(frame.rect()));
+}
+
 void StaticCaptureBackgroundWindow::paintEvent(QPaintEvent* event)
 {
     if (m_backgroundPixmap.isNull()) {
@@ -97,7 +125,9 @@ void StaticCaptureBackgroundWindow::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     painter.setClipRegion(dirtyRegion);
     painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
-    painter.drawPixmap(QRect(QPoint(0, 0), size()), m_backgroundPixmap);
+    paintFrame(painter, m_backgroundPixmap, size(), devicePixelRatioF());
+    m_timeline.mark("Capture.backgroundPainted");
+    m_timeline = {};
 }
 
 void StaticCaptureBackgroundWindow::showEvent(QShowEvent* event)

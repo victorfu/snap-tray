@@ -1,7 +1,7 @@
 ---
 last_modified_at: 2026-06-13
 layout: default
-description: "macOS·Windows·Ubuntu 22.04 X11 Linux beta용 스크린샷·주석·핀 도구. 녹화와 OCR은 macOS/Windows에서 지원."
+description: "macOS, Windows, Ubuntu 22.04 X11 베타에서 화면을 캡처하고 주석을 달거나 이미지를 고정하고 화면을 녹화하세요. OCR은 macOS와 Windows에서 사용할 수 있습니다."
 permalink: /ko/
 lang: ko
 route_key: home

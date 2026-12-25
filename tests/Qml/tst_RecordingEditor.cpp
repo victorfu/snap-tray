@@ -21,6 +21,7 @@
 #include "ui/DesignSystem.h"
 #include "IVideoEncoder.h"
 #include "video/IVideoTranscoder.h"
+#include "PreviewKeyboard.h"
 #include "qml/RecordingPreviewBackend.h"
 #include "recording/AudioTracks.h"
 #include "recording/PreviewEditHistory.h"
@@ -53,6 +54,7 @@ private slots:
     void exportSummaryShowsSavedSize();
     void startOnlyEditKeepsOpenEnd();
     void switchKeepsToggleAccessibility();
+    void splitDragCommitsOneUndoStep();
     void escapeCancelsTimelineDrags();
     void escapeLeavesCategory();
     void categoryFollowsFormat();
@@ -63,10 +65,13 @@ private slots:
     void exportPanelKeepsTheEditorOutOfReach();
     void outputTimeFollowsCutsAndSpeed();
     void canvasClickSelectsObjects();
+    void timelineSelectionRevealsFadedOverlay_data();
+    void timelineSelectionRevealsFadedOverlay();
     void backgroundImageShowsThumbnail();
     void splitMarkerKeepsKeyboard();
     void exportProgressSitsOnPanel();
     void exportPanelIsNamed();
+    void resetDropsUnsubmittedTrim();
     void effectMenuFitsTheWindow();
     void designEvidence_data();
     void designEvidence();
@@ -82,6 +87,7 @@ private:
     static QQuickView* openPreview(RecordingPreviewBackend& backend);
     static QQuickItem* item(QQuickView* view, const char* name);
     static QQuickItem* delegate(QQuickView* view, const QString& name);
+    static QQuickItem* waitForVisibleDelegate(QQuickView* view, const QString& name);
     static bool seek(QQuickView* view, qint64 ms);
     static void evidence(QQuickView* view, const QString& name) {
         const QString path = qEnvironmentVariable("SNAPTRAY_EDITOR_EVIDENCE_DIR");
@@ -92,7 +98,19 @@ private:
     }
 };
 namespace {
-bool writeRecording(const QString& path, int fps = 10, int frames = 20, QSize size = QSize(160, 90))
+[[nodiscard]] auto useEditorTheme(ToolbarStyleType style)
+{
+    const auto original = ToolbarStyleConfig::loadStyle();
+    ToolbarStyleConfig::saveStyle(style);
+    DesignSystem::instance().refreshTheme();
+    return qScopeGuard([original] {
+        ToolbarStyleConfig::saveStyle(original);
+        DesignSystem::instance().refreshTheme();
+    });
+}
+
+bool writeRecording(const QString& path, int fps = 10, int frames = 20,
+                    QSize size = QSize(160, 90), int frameSpacingMs = 0)
 {
     const QString recording = qEnvironmentVariable("SNAPTRAY_EDITOR_RECORDING");
     if (!recording.isEmpty() && qEnvironmentVariableIsSet("SNAPTRAY_EDITOR_VIDEO_DIR")) {
@@ -108,7 +126,7 @@ bool writeRecording(const QString& path, int fps = 10, int frames = 20, QSize si
         QElapsedTimer wait;
         wait.start();
         do {
-            encoder->writeFrame(frame, i * 1000 / fps);
+            encoder->writeFrame(frame, frameSpacingMs > 0 ? i * frameSpacingMs : i * 1000 / fps);
             if (encoder->framesWritten() != before) break;
             QTest::qWait(5);
         } while (wait.elapsed() < 2000);
@@ -305,6 +323,16 @@ QQuickItem* tst_RecordingEditor::delegate(QQuickView* view, const QString& name)
     return walk(view->contentItem());
 }
 
+QQuickItem* tst_RecordingEditor::waitForVisibleDelegate(QQuickView* view, const QString& name)
+{
+    QQuickItem* found = nullptr;
+    const bool visible = QTest::qWaitFor([&] {
+        found = delegate(view, name);
+        return found && found->isVisible();
+    }, 3000);
+    return visible ? found : nullptr;
+}
+
 bool tst_RecordingEditor::seek(QQuickView* view, qint64 ms)
 {
     QQuickItem* player = item(view, "previewVideoPlayer");
@@ -325,13 +353,7 @@ void tst_RecordingEditor::stableLayoutAndExport_data()
 void tst_RecordingEditor::stableLayoutAndExport()
 {
     QFETCH(bool, dark);
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
     QTemporaryDir dir;
     const QString video = dir.filePath("recording.mp4");
     QVERIFY(writeRecording(video));
@@ -371,12 +393,7 @@ void tst_RecordingEditor::stableLayoutAndExport()
     QCOMPARE(backend.selectedMask(), mask); // opening export does not lose the selection
     QCOMPARE(player->size(), size);
     evidence(view, "editor-export");
-    // Invoking clicked above does not activate the first preview on Windows.
-    // Keyboard input must reach an active window, as it does after a user click.
-#ifdef Q_OS_WIN
-    view->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(view));
-#endif
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
     QTest::keyClick(view, Qt::Key_Escape);
     QTRY_VERIFY(!popup->property("opened").toBool());
     view->resize(640, 480);
@@ -714,6 +731,7 @@ void tst_RecordingEditor::customChoicesAndFrameRate()
     QVERIFY(QMetaObject::invokeMethod(fps, "activated", Q_ARG(int, 1)));
     QCOMPARE(backend.mp4FrameRate(), 15);
     QCOMPARE(backend.mp4OutputFrameRate(), 15);
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
     QTest::keyClick(view, Qt::Key_Escape);
     QTRY_VERIFY(!popup->property("opened").toBool());
     backend.requestDiscard();
@@ -1105,6 +1123,40 @@ void tst_RecordingEditor::switchKeepsToggleAccessibility()
     backend.requestDiscard();
 }
 
+void tst_RecordingEditor::splitDragCommitsOneUndoStep()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    view->resize(1200, 800);
+    // X11 applies the resize later. Measure the marker in the final layout,
+    // or the pointer lands left of a marker that moved with the wider timeline.
+    QTRY_COMPARE(view->rootObject()->size().toSize(), view->size());
+    QTRY_VERIFY(backend.duration() > 0);
+    QVERIFY(backend.splitAt(1000));
+    const auto before = backend.timelineSplits();
+    QQuickItem* marker = nullptr;
+    QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) && marker->isVisible()
+                && marker->height() > 0);
+    const QPoint start = marker->mapToScene(marker->boundingRect().center()).toPoint();
+    const QPoint end = start + QPoint(60, 0);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, start);
+    QTest::mouseMove(view, end, 30);
+    QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, end);
+    const auto after = backend.timelineSplits();
+    QCOMPARE(after.size(), 1);
+    QVERIFY(after.first().toLongLong() > before.first().toLongLong());
+    backend.undo();
+    QCOMPARE(backend.timelineSplits(), before);
+    backend.redo();
+    QCOMPARE(backend.timelineSplits(), after);
+}
+
 // #219: Escape during a split or trim drag drops the drag: nothing changes,
 // no undo step, and the editor does not ask to close.
 void tst_RecordingEditor::escapeCancelsTimelineDrags()
@@ -1342,20 +1394,31 @@ void tst_RecordingEditor::redoAndReopenKeepSelectionHonest()
         QVERIFY(backend.setMaskRange(0, 0, 900));
         QVERIFY(backend.addMask() >= 0);
         QVERIFY(backend.setMaskRange(1, 1000, 1800));
-        backend.setSelectedMask(1);
+        // A real timeline click focuses the delegate that Delete destroys.
+        // Selecting only through the backend misses the lost-keyboard bug.
+        QQuickItem* segment = nullptr;
+        QTRY_VERIFY((segment = delegate(view, "previewMaskSegment1")) && segment->width() > 0);
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                         segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+        QTRY_COMPARE(backend.selectedMask(), 1);
         QTRY_VERIFY(item(view, "previewMaskPanel")->isVisible());
         QTest::keyClick(view, Qt::Key_Delete);
         QTRY_COMPARE(backend.masks().size(), 1);
         QCOMPARE(backend.selectedMask(), -1);
-        QVERIFY(QMetaObject::invokeMethod(root, "undoEdit"));
+        QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
         QTRY_COMPARE(backend.masks().size(), 2);
         QCOMPARE(backend.selectedMask(), -1);
-        backend.setSelectedMask(0);
+        QTRY_VERIFY((segment = delegate(view, "previewMaskSegment0")) && segment->width() > 0);
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                         segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+        QTRY_COMPARE(backend.selectedMask(), 0);
         QTRY_VERIFY(item(view, "previewMaskPanel")->isVisible());
-        QVERIFY(QMetaObject::invokeMethod(root, "redoEdit"));
+        QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
         QTRY_COMPARE(backend.masks().size(), 1);
         QCOMPARE(backend.selectedMask(), -1);
         QTRY_COMPARE(root->property("inspectorKind").toString(), QStringLiteral("project"));
+        QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier);
+        QTRY_COMPARE(backend.masks().size(), 2);
         backend.requestDiscard();
     }
 
@@ -1541,6 +1604,28 @@ void tst_RecordingEditor::exportPanelKeepsTheEditorOutOfReach()
 
 // #253: at the default editor size on Ubuntu the Add effect menu ran past
 // the window's bottom edge, cutting "Add Image" in half.
+void tst_RecordingEditor::resetDropsUnsubmittedTrim()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
+    QTRY_VERIFY(backend.duration() > 0);
+    backend.setTrimStart(300);
+    backend.commitTrimEdit();
+    auto* field = item(view, "previewTrimStartField");
+    QVERIFY(field);
+    field->setProperty("edited", true);
+    field->setProperty("text", QStringLiteral("0:00.500"));
+    backend.resetEdits();
+    QVERIFY(!field->property("edited").toBool());
+    QVERIFY(QMetaObject::invokeMethod(field, "editingFinished"));
+    QCOMPARE(backend.trimStart(), 0);
+}
+
 void tst_RecordingEditor::effectMenuFitsTheWindow()
 {
     QTemporaryDir dir;
@@ -1562,14 +1647,29 @@ void tst_RecordingEditor::effectMenuFitsTheWindow()
         QVERIFY(QMetaObject::invokeMethod(item(view, "previewAddEffect"), "clicked"));
         QQuickItem* addImage = nullptr;
         QTRY_VERIFY((addImage = delegate(view, QStringLiteral("previewAddImage"))) && addImage->isVisible());
-        // Add Image -> menu column -> the menu's popup item.
+        // Add Image -> menu grid -> the menu's popup item.
         QQuickItem* menuItem = addImage->parentItem()->parentItem();
         QTRY_COMPARE(menuItem->opacity(), 1.0);
         const auto sceneRect = [](QQuickItem* target) {
             return target->mapRectToScene(QRectF(0, 0, target->width(), target->height()));
         };
         const QRectF window(QPointF(0, 0), QSizeF(size));
+        // Repeater delegates are positioned during the next polish.
+        auto* grid = addImage->parentItem();
+        grid->ensurePolished();
         const QRectF imageRect = sceneRect(addImage);
+        QList<QRectF> rows{imageRect};
+        for (int i = 0; i <= 6; ++i) {
+            const QString name = i == 6 ? QStringLiteral("previewAddAudioClip")
+                                        : QStringLiteral("previewAddShape%1").arg(i);
+            auto* entry = delegate(view, name);
+            QVERIFY(entry);
+            const QRectF row = sceneRect(entry);
+            QVERIFY(!row.isEmpty());
+            QVERIFY(window.contains(row));
+            for (const auto& previous : rows) QVERIFY(!row.intersects(previous));
+            rows.append(row);
+        }
         QVERIFY2(window.contains(imageRect),
                  qPrintable(QStringLiteral("%1x%2: Add Image at %3,%4 %5x%6")
                                 .arg(size.width()).arg(size.height())
@@ -1656,6 +1756,65 @@ void tst_RecordingEditor::outputTimeFollowsCutsAndSpeed()
     backend.setPartDeleted(1, false);
     QTRY_VERIFY(hidden->property("exported").toBool());
     backend.requestDiscard();
+}
+
+// Selecting a low-frame-rate overlay must show its content, not just the
+// selection rectangle at the fully transparent start of its fade-in.
+void tst_RecordingEditor::timelineSelectionRevealsFadedOverlay_data()
+{
+    QTest::addColumn<int>("fps");
+    QTest::addColumn<int>("frameSpacingMs");
+    QTest::addColumn<qint64>("start");
+    QTest::newRow("five-fps") << 5 << 0 << qint64(600);
+    QTest::newRow("two-fps") << 2 << 0 << qint64(0);
+    QTest::newRow("sparse-desktop-frames") << 30 << 1000 << qint64(200);
+}
+
+void tst_RecordingEditor::timelineSelectionRevealsFadedOverlay()
+{
+    QFETCH(int, fps);
+    QFETCH(int, frameSpacingMs);
+    QFETCH(qint64, start);
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video, fps, 20, QSize(160, 90), frameSpacingMs));
+    RecordingPreviewBackend backend(video);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    view->resize(1200, 800);
+    QTRY_VERIFY(backend.duration() >= 3600);
+    const int overlay = backend.addTextOverlay(0);
+    QVERIFY(overlay >= 0);
+    backend.setOverlayText(overlay, QStringLiteral("Visible title"));
+    QVERIFY(backend.setOverlayRange(overlay, start, 3600));
+    backend.setSelectedOverlay(-1);
+    QQuickItem* player = item(view, "previewVideoPlayer");
+    QVERIFY(player);
+    QSignalSpy decoded(player, SIGNAL(frameReady(QImage)));
+    QVERIFY(seek(view, 0));
+    QTRY_VERIFY_WITH_TIMEOUT(!decoded.isEmpty(), 5000);
+    decoded.clear();
+    QQuickItem* segment = nullptr;
+    QTRY_VERIFY((segment = delegate(view, QStringLiteral("previewOverlaySegment%1").arg(overlay)))
+                && segment->isVisible() && segment->width() > 0);
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                     segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+    QTRY_COMPARE(backend.selectedOverlay(), overlay);
+    // The optimistic seek position can show text briefly before the decoded
+    // frame arrives. Assert after delivery, including a sparse source frame.
+    QTRY_VERIFY_WITH_TIMEOUT(!decoded.isEmpty(), 5000);
+    SnapTray::OverlaySegment expected;
+    expected.startMs = start;
+    expected.endMs = 3600;
+    QTRY_COMPARE_WITH_TIMEOUT(expected.opacityAt(player->property("framePosition").toLongLong()), 1.0, 5000);
+    QVERIFY(!player->property("playing").toBool());
+    QCOMPARE(player->property("position").toLongLong(), start + 400);
+    // Resuming must release the editing time and follow delivered frames again.
+    QVERIFY(QMetaObject::invokeMethod(player, "play"));
+    QTRY_VERIFY_WITH_TIMEOUT(player->property("framePosition").toLongLong() > start + 400, 5000);
+    QVERIFY(QMetaObject::invokeMethod(player, "pause"));
+    backend.discard();
 }
 
 // #218: clicking a text or mask on the picture selects it, like its block
@@ -1836,9 +1995,7 @@ void tst_RecordingEditor::splitMarkerKeepsKeyboard()
 // the concept image to place next to the selected-effect screenshot.
 void tst_RecordingEditor::designEvidence_data()
 {
-    QTest::addColumn<bool>("dark");
-    QTest::newRow("dark") << true;
-    QTest::newRow("light") << false;
+    stableLayoutAndExport_data();
 }
 
 void tst_RecordingEditor::designEvidence()
@@ -1857,13 +2014,7 @@ void tst_RecordingEditor::designEvidence()
         theme += QLatin1Char('-') + QFileInfo(qm).completeBaseName().section(QLatin1Char('_'), 1);
     }
     auto removeTranslator = qScopeGuard([&translator] { QCoreApplication::removeTranslator(&translator); });
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
     QDir().mkpath(out);
     QTemporaryDir dir;
     const QString video = dir.filePath("demo-recording.mp4");
@@ -2021,13 +2172,7 @@ void tst_RecordingEditor::designEvidenceError()
     if (out.isEmpty()) QSKIP("Set SNAPTRAY_EDITOR_DESIGN_DIR to capture design screenshots");
     QFETCH(bool, dark);
     const QString theme = dark ? QStringLiteral("dark") : QStringLiteral("light");
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
     QDir().mkpath(out);
     QTemporaryDir dir;
     // An export that cannot read the recording.
@@ -2071,13 +2216,7 @@ void tst_RecordingEditor::operationVideo()
     const QString out = qEnvironmentVariable("SNAPTRAY_EDITOR_VIDEO_DIR");
     if (out.isEmpty()) QSKIP("Set SNAPTRAY_EDITOR_VIDEO_DIR to record the operation videos");
     QFETCH(QString, scenario);
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(ToolbarStyleType::Dark);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(ToolbarStyleType::Dark);
     QTemporaryDir dir;
     const QString video = dir.filePath("demo-recording.mp4");
     QVERIFY(writeRecording(video, 5)); // 4 s
@@ -2090,12 +2229,6 @@ void tst_RecordingEditor::operationVideo()
     QObject* root = view->rootObject();
     QVERIFY(QMetaObject::invokeMethod(root, "openSection", Q_ARG(QVariant, "")));
     FrameRecorder rec(view, out + "/" + QString::fromLatin1(QTest::currentDataTag()));
-    const auto find = [&](const QString& name) -> QQuickItem* {
-        QQuickItem* found = nullptr;
-        if (!QTest::qWaitFor([&] { return (found = delegate(view, name)) != nullptr && found->isVisible(); }, 3000))
-            return nullptr;
-        return found;
-    };
     const auto at = [&](QQuickItem* target, qreal fx, qreal fy) {
         return target->mapToScene(QPointF(target->width() * fx, target->height() * fy)).toPoint();
     };
@@ -2120,7 +2253,7 @@ void tst_RecordingEditor::operationVideo()
         rec.caption(QStringLiteral("#218 · One selection drives the picture, the timeline and the inspector"));
         rec.frame(12);
         rec.caption(QStringLiteral("Click a mask on the timeline: the inspector shows that mask"));
-        QQuickItem* maskBlock = find(QStringLiteral("previewMaskSegment%1").arg(mask));
+        QQuickItem* maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
         QVERIFY(maskBlock);
         rec.click(rec.centerOf(maskBlock), 14);
         QCOMPARE(backend.selectedMask(), mask);
@@ -2133,7 +2266,7 @@ void tst_RecordingEditor::operationVideo()
         QCOMPARE(backend.selectedOverlay(), text);
         if (!backend.zoomSegments().isEmpty()) {
             rec.caption(QStringLiteral("Click a zoom block"));
-            QQuickItem* zoomBlock = find(QStringLiteral("previewZoomSegment0"));
+            QQuickItem* zoomBlock = waitForVisibleDelegate(view, QStringLiteral("previewZoomSegment0"));
             QVERIFY(zoomBlock);
             rec.click(rec.centerOf(zoomBlock), 12);
         }
@@ -2145,7 +2278,9 @@ void tst_RecordingEditor::operationVideo()
         rec.caption(QStringLiteral("Undo puts it back; the selection never points at another object"));
         rec.click(rec.centerOf(item(view, "previewUndoButton")), 14);
         rec.caption(QStringLiteral("Typing a time: Space and S are text, not play or split"));
-        rec.click(rec.centerOf(find(QStringLiteral("previewMaskSegment%1").arg(mask))), 6);
+        maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
+        QVERIFY(maskBlock);
+        rec.click(rec.centerOf(maskBlock), 6);
         QQuickItem* startField = item(view, "previewMaskStartField");
         QTRY_VERIFY(startField->isVisible());
         rec.click(rec.centerOf(startField), 4);
@@ -2166,24 +2301,27 @@ void tst_RecordingEditor::operationVideo()
         QVERIFY(seek(view, 900));
         rec.caption(QStringLiteral("#219 · Effects sit on their own lanes and are edited in place"));
         rec.frame(12);
-        QQuickItem* maskBlock = find(QStringLiteral("previewMaskSegment%1").arg(mask));
+        QQuickItem* maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
         QVERIFY(maskBlock);
         rec.caption(QStringLiteral("Drag a block to move it"));
         rec.click(rec.centerOf(maskBlock), 4);
         rec.drag(rec.centerOf(maskBlock), rec.centerOf(maskBlock) + QPoint(90, 0));
-        maskBlock = find(QStringLiteral("previewMaskSegment%1").arg(mask));
+        maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
+        QVERIFY(maskBlock);
         rec.caption(QStringLiteral("Drag an edge to change its length"));
         rec.drag(at(maskBlock, 1.0, 0.5) - QPoint(2, 0), at(maskBlock, 1.0, 0.5) + QPoint(70, 0));
         rec.caption(QStringLiteral("Each drag is one undo step"));
         rec.click(rec.centerOf(item(view, "previewUndoButton")), 14);
-        QQuickItem* textBlock = find(QStringLiteral("previewOverlaySegment%1").arg(text));
+        QQuickItem* textBlock = waitForVisibleDelegate(view, QStringLiteral("previewOverlaySegment%1").arg(text));
         QVERIFY(textBlock);
         rec.caption(QStringLiteral("Escape during a drag cancels it: nothing changes"));
         rec.click(rec.centerOf(textBlock), 4);
         rec.drag(rec.centerOf(textBlock), rec.centerOf(textBlock) - QPoint(120, 0), true);
         QCOMPARE(backend.overlays().at(text).toMap().value("start").toLongLong(), qint64(1800));
         rec.caption(QStringLiteral("Exact times in the inspector, for short or overlapping blocks"));
-        rec.click(rec.centerOf(find(QStringLiteral("previewMaskSegment%1").arg(mask))), 6);
+        maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
+        QVERIFY(maskBlock);
+        rec.click(rec.centerOf(maskBlock), 6);
         QQuickItem* startField = item(view, "previewMaskStartField");
         QTRY_VERIFY(startField->isVisible());
         rec.click(rec.centerOf(startField), 4);
@@ -2235,7 +2373,7 @@ void tst_RecordingEditor::operationVideo()
         QQuickItem* toggle = item(view, "previewAppearanceToggle");
         QTRY_VERIFY(toggle->isVisible());
         if (!backend.appearanceEnabled()) rec.click(rec.centerOf(toggle), 8);
-        if (QQuickItem* swatch = find(QStringLiteral("previewAppearanceGradient2"))) rec.click(rec.centerOf(swatch), 12);
+        if (QQuickItem* swatch = waitForVisibleDelegate(view, QStringLiteral("previewAppearanceGradient2"))) rec.click(rec.centerOf(swatch), 12);
         QVERIFY(seek(view, 1000));
         rec.caption(QStringLiteral("Add effect: text at the playhead"));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
@@ -2374,13 +2512,7 @@ void tst_RecordingEditor::operationVideoReopen()
 {
     const QString out = qEnvironmentVariable("SNAPTRAY_EDITOR_VIDEO_DIR");
     if (out.isEmpty()) QSKIP("Set SNAPTRAY_EDITOR_VIDEO_DIR to record the operation videos");
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(ToolbarStyleType::Dark);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(ToolbarStyleType::Dark);
     QTemporaryDir dir;
     auto& settings = RecordingSettingsManager::instance();
     const bool keptBefore = settings.keepProjects();
@@ -2404,11 +2536,6 @@ void tst_RecordingEditor::operationVideoReopen()
         QMetaObject::invokeMethod(view->rootObject(), "openSection", Q_ARG(QVariant, ""));
         rec.setView(view);
         return view;
-    };
-    const auto find = [](QQuickView* view, const QString& name) -> QQuickItem* {
-        QQuickItem* found = nullptr;
-        QTest::qWaitFor([&] { return (found = delegate(view, name)) != nullptr && found->isVisible(); }, 3000);
-        return found;
     };
     // Export as GIF; the save dialog is replaced by a rename into the folder.
     const auto exportAs = [&](RecordingPreviewBackend& backend, QQuickView* view, const QString& name) {
@@ -2480,7 +2607,7 @@ void tst_RecordingEditor::operationVideoReopen()
         rec.caption(QStringLiteral("Reopened from Recording Library: \"Editable project\", the title and the mask are back"));
         rec.frame(20);
         rec.caption(QStringLiteral("Change: select the mask and delete it"));
-        QQuickItem* maskBlock = find(view, QStringLiteral("previewMaskSegment0"));
+        QQuickItem* maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment0"));
         QVERIFY(maskBlock);
         rec.click(rec.centerOf(maskBlock), 8);
         QCOMPARE(backend.selectedMask(), 0);
@@ -2508,7 +2635,7 @@ void tst_RecordingEditor::operationVideoReopen()
         QVERIFY(seek(view, 1600));
         rec.caption(QStringLiteral("Reopened again: the title is kept and the deleted mask stays deleted"));
         rec.frame(12);
-        QQuickItem* textBlock = find(view, QStringLiteral("previewOverlaySegment0"));
+        QQuickItem* textBlock = waitForVisibleDelegate(view, QStringLiteral("previewOverlaySegment0"));
         QVERIFY(textBlock);
         rec.click(rec.centerOf(textBlock), 20);
         QCOMPARE(backend.selectedOverlay(), 0);
@@ -2529,13 +2656,7 @@ void tst_RecordingEditor::designEvidenceStates()
     if (out.isEmpty()) QSKIP("Set SNAPTRAY_EDITOR_DESIGN_DIR to capture design screenshots");
     QFETCH(bool, dark);
     const QString theme = dark ? QStringLiteral("dark") : QStringLiteral("light");
-    const auto originalStyle = ToolbarStyleConfig::loadStyle();
-    auto restoreTheme = qScopeGuard([originalStyle] {
-        ToolbarStyleConfig::saveStyle(originalStyle);
-        DesignSystem::instance().refreshTheme();
-    });
-    ToolbarStyleConfig::saveStyle(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
-    DesignSystem::instance().refreshTheme();
+    auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
     QDir().mkpath(out);
     QTemporaryDir dir;
     const auto shot = [&](QQuickView* view, const QString& name) {

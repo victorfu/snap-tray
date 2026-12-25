@@ -15,8 +15,7 @@ doc_order: 4
 
 頁面依任務分組，除 About 外，每頁開頭有標題和一句說明。Updates 與 About 在分隔線下方。
 
-Recording 與 Text Recognition 僅 macOS 與 Windows 提供。Linux beta 不包含這些功能，
-因此會隱藏這兩頁。
+macOS、Windows 與 Ubuntu 22.04 X11 均支援螢幕錄影。OCR 僅支援 macOS 與 Windows。
 
 ### General
 
@@ -27,8 +26,9 @@ macOS 另外提供 Screen Recording / Accessibility 權限狀態與一鍵開啟�
 ### Capture
 
 - **After Capture**：`After full screen capture` 要做什麼（複製、存檔或開啟編輯器）。
-- **Region Selector**：游標旁輔助視覺（放大鏡）與快捷鍵提示。
-- **Auto Blur**：Auto Blur 遮住臉部與文字時使用的模糊類型與強度。
+- **Region Selector**：游標旁輔助視覺（色點、尺標、放大鏡、海狸或關閉）與快捷鍵提示。
+
+三個截圖選項預設皆關閉。你可以分別開啟操作卡片、自動複製，或自動將每張截圖存到指定的截圖資料夾。卡片會顯示最近一張截圖六秒，游標移到卡片上就會暫停倒數。按 **…** 可釘圖、從歷史記錄重開標註或美化。開始下一次擷取時，卡片會收起。
 
 ### Pin Windows
 
@@ -68,7 +68,7 @@ App 名稱、版本、版權、作者與網站連結。
 
 ## 推薦基準配置
 
-- macOS/Windows 的一般教學使用 30 FPS MP4
+- macOS、Windows 與 Ubuntu 22.04 X11 的一般教學使用 30 FPS MP4
 - 截圖與可用時的錄影分開資料夾管理
 - 每天自動檢查更新
 

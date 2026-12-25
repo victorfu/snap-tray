@@ -1,16 +1,20 @@
 #include "PinWindow.h"
+#include <QColorSpace>
 #include <QScopeGuard>
 #include "pinwindow/PinHoverBar.h"
+#include "sync/DeviceSyncController.h"
 #include "qml/PinHoverBarViewModel.h"
 #include "qml/ToolbarTooltipController.h"
 #include "ui/DesignSystem.h"
 #include "annotation/AnnotationContext.h"
 #include "annotation/AnnotationStyleEditor.h"
+#include "annotation/AnnotationSelectionController.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotations/AnnotationZOrderCommands.h"
 #include "annotations/AnnotationStyle.h"
 #include "PinWindowManager.h"
 #include "OCRManager.h"
+#include "detection/RecognitionSession.h"
 #include "QRCodeManager.h"
 #include "qml/QRCodeResultViewModel.h"
 #include "PlatformFeatures.h"
@@ -26,6 +30,11 @@
 #include "pinwindow/RegionLayoutManager.h"
 #include "pinwindow/RegionLayoutRenderer.h"
 #include "pinwindow/PinMergeHelper.h"
+#include "pinwindow/PinExportJob.h"
+#include "pinwindow/ForegroundCutoutRunner.h"
+#include "platform/ForegroundSegmentation.h"
+#include "history/AnnotationSerializer.h"
+#include "history/HistoryRecorder.h"
 #include "history/HistoryStore.h"
 #include "pinwindow/PinWindowPlacement.h"
 #include "qml/QmlFloatingSubToolbar.h"
@@ -38,14 +47,15 @@
 #include "annotations/EmojiStickerAnnotation.h"
 #include "annotations/MosaicStroke.h"
 #include "annotations/MosaicRectAnnotation.h"
-#include "detection/AutoBlurManager.h"
-#include "detection/CredentialDetector.h"
 #include "tools/ToolManager.h"
 #include "tools/ToolRepaintHelper.h"
 #include "tools/handlers/EmojiStickerToolHandler.h"
 #include "tools/handlers/CropToolHandler.h"
+#include "qml/ImageExportDialogController.h"
+#include "tools/handlers/CutOutToolHandler.h"
+#include "tools/handlers/MeasureToolHandler.h"
+#include "pinwindow/ImageStripTransform.h"
 #include "settings/AnnotationSettingsManager.h"
-#include "settings/AutoBlurSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "settings/BeautifySettingsManager.h"
@@ -56,6 +66,10 @@
 #include "utils/FilenameTemplateEngine.h"
 #include "utils/ImageSaveUtils.h"
 #include "utils/NativeFileDialogUtils.h"
+#include "pinwindow/PinClosePrompt.h"
+#include <QScopedValueRollback>
+#include <algorithm>
+#include <QEventLoop>
 #include "qml/OCRResultViewModel.h"
 #include "InlineTextEditor.h"
 #include "region/TextAnnotationEditor.h"
@@ -571,6 +585,8 @@ PinWindow::PinWindow(const QPixmap& screenshot,
             this, &PinWindow::handleApplicationStateChanged);
 
     // Initial size matches screenshot (use logical size for HiDPI)
+    m_uneditedImageKey = m_originalPixmap.cacheKey();
+    m_savedEdits = editSnapshot();
     m_displayPixmap = m_originalPixmap;
     m_contentLogicalSize = logicalSizeFromPixmap(m_displayPixmap);
     updateAccessibleName();
@@ -608,6 +624,7 @@ PinWindow::PinWindow(const QPixmap& screenshot,
     m_resizeHandler = new ResizeHandler(0, kMinPinSize, this);
     m_uiIndicators = new UIIndicators(this, this);
     m_toast = new SnapTray::QmlToast(this);
+    m_exportRunner = std::make_unique<SnapTray::PinExportRunner>();
     connect(m_uiIndicators, &UIIndicators::exitClickThroughRequested,
         this, [this]() { setClickThrough(false); });
 
@@ -621,7 +638,7 @@ PinWindow::PinWindow(const QPixmap& screenshot,
     // Initialize loading spinner for OCR
     m_loadingSpinner = new LoadingSpinnerRenderer(this);
     connect(m_loadingSpinner, &LoadingSpinnerRenderer::needsRepaint,
-        this, QOverload<>::of(&QWidget::update));
+        this, [this]() { update(m_loadingSpinner->bounds(rect().center())); });
 
     // Initialize resize finish timer for high-quality update
     m_resizeFinishTimer = new QTimer(this);
@@ -649,8 +666,14 @@ PinWindow::~PinWindow()
 {
     m_isDestructing = true;
 
-    if (m_autoBlurWatcher) {
-        m_autoBlurWatcher->waitForFinished();
+    // A save still being written when the pin closes is finished, not
+    // abandoned, and still reported (#353).
+    if (m_exportRunner) {
+        m_exportRunner->finishNow();
+    }
+    // A background removal still running is dropped, not waited for (#363).
+    if (m_cutoutRunner) {
+        m_cutoutRunner->cancel();
     }
 
     // Clean up cursor state before destruction (ensures Drag context is cleared)
@@ -694,7 +717,11 @@ void PinWindow::setPinWindowManager(PinWindowManager* manager)
 
 void PinWindow::setZoomLevel(qreal zoom)
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     // Annotation geometry uses the zoom that was active when layout mode
     // began. Without a general annotation scale transform, changing zoom in
     // the middle of the session would reinterpret every item at a new scale.
@@ -702,7 +729,12 @@ void PinWindow::setZoomLevel(qreal zoom)
         return;
     }
 
+    const auto previousZoom = m_zoomLevel;
     m_zoomLevel = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), zoom, 5.0);
+    // Annotations are in view coordinates, so a zoom can move a mask
+    // relative to the native source. A plain image retains its OCR geometry.
+    if (!qFuzzyCompare(previousZoom, m_zoomLevel) && m_annotationLayer && !m_annotationLayer->isEmpty())
+        recognitionSourceChanged();
     if (m_currentZoomAction) {
         m_currentZoomAction->setText(QString("%1%").arg(qRound(m_zoomLevel * 100)));
     }
@@ -714,6 +746,9 @@ void PinWindow::setZoomLevel(qreal zoom)
 void PinWindow::setOpacity(qreal opacity)
 {
     m_opacity = qBound(0.1, opacity, 1.0);
+    // Opacity and the watermark are baked into what Save, Copy and Export
+    // write, so an open Export dialog now holds an out-of-date picture.
+    closeStaleImageExport();
     setWindowOpacity(m_opacity);
     if (m_currentOpacityAction) {
         m_currentOpacityAction->setText(QString("%1%").arg(qRound(m_opacity * 100)));
@@ -780,11 +815,16 @@ void PinWindow::adjustOpacityByStep(int direction)
 
 void PinWindow::rotateRight()
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
         return;
     }
     m_rotationAngle = (m_rotationAngle + 90) % 360;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -792,11 +832,16 @@ void PinWindow::rotateRight()
 
 void PinWindow::rotateLeft()
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
         return;
     }
     m_rotationAngle = (m_rotationAngle + 270) % 360;  // +270 is same as -90
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -804,11 +849,16 @@ void PinWindow::rotateLeft()
 
 void PinWindow::flipHorizontal()
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
         return;
     }
     m_flipHorizontal = !m_flipHorizontal;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -816,11 +866,16 @@ void PinWindow::flipHorizontal()
 
 void PinWindow::flipVertical()
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_isArrowDragging || m_isPolylineDragging
+                              || m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     if (isRegionLayoutMode()) {
         return;
     }
     m_flipVertical = !m_flipVertical;
+    recognitionSourceChanged();
     clearCropUndoHistory();
     updateSize();
     syncCropHandlerImageSize();
@@ -867,11 +922,19 @@ bool PinWindow::hasActiveAnnotationInteraction() const
 
     return textInteraction || shapeInteraction ||
            m_isEmojiDragging || m_isEmojiScaling || m_isEmojiRotating ||
-           m_isArrowDragging || m_isPolylineDragging;
+           m_isArrowDragging || m_isPolylineDragging ||
+           (m_multiSelection && m_multiSelection->isActive());
 }
 
 bool PinWindow::cancelAnnotationGesture()
 {
+    if (m_multiSelection && m_multiSelection->cancel()) {
+        m_consumeNextToolRelease = true;
+        CursorManager::instance().setInputStateForWidget(this, InputState::Idle);
+        updateUndoRedoState();
+        update();
+        return true;
+    }
     bool cancelled = m_toolManager && m_toolManager->cancelAnnotationInteraction();
     // Pin drives its own text and shape editors, not only through the
     // ToolManager context (review #237-1).
@@ -928,7 +991,7 @@ QRect PinWindow::selectedAnnotationInteractionVisualRect() const
     return mappedAnnotationRect(
         snaptray::tools::selectedAnnotationRepaintRect(
             m_annotationLayer,
-            kAnnotationInteractionVisualMargin).united(m_annotationLayer ? m_annotationLayer->snapController().guideBounds() : QRect()));
+            kAnnotationInteractionVisualMargin).united(m_annotationLayer ? m_annotationLayer->snapController().guideBounds().united(m_annotationLayer->bindingHintBounds()).united(m_annotationLayer->bindingDirtyBounds()) : QRect()));
 }
 
 bool PinWindow::requestLocalizedToolRepaint()
@@ -936,7 +999,8 @@ bool PinWindow::requestLocalizedToolRepaint()
     const QRect previewRect = mappedAnnotationRect(
         snaptray::tools::previewRepaintRect(m_toolManager, kToolPreviewRepaintMargin));
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        update(previewRect);
+        update(previewRect.united(m_lastAnnotationInteractionVisualRect));
+        m_lastAnnotationInteractionVisualRect = previewRect;
         return true;
     }
 
@@ -1051,6 +1115,7 @@ void PinWindow::compensateNewestStepBadgeIfNeeded(const AnnotationItem* previous
 void PinWindow::setWatermarkSettings(const WatermarkRenderer::Settings& settings)
 {
     m_watermarkSettings = settings;
+    closeStaleImageExport();
     update();
 }
 
@@ -1094,10 +1159,11 @@ void PinWindow::onResizeFinished()
 {
     if (m_pendingHighQualityUpdate && !m_isResizing) {
         m_resizeFinishTimer->stop();
-        invalidateAutoBlurRequest();
         // Perform high-quality scaling after resize is complete
-        m_displayPixmap = buildDisplayPixmap(size(), Qt::SmoothTransformation);
+        m_displayPixmap = buildDisplayPixmap(size(), m_smoothing ? Qt::SmoothTransformation : Qt::FastTransformation);
         refreshMosaicSources();
+        if (m_annotationLayer && !m_annotationLayer->isEmpty())
+            recognitionSourceChanged();
 
         m_pendingHighQualityUpdate = false;
         update();
@@ -1159,7 +1225,8 @@ int PinWindow::effectiveCornerRadius(const QSize& contentSize) const
 
 void PinWindow::updateSize(bool liveFrame)
 {
-    invalidateAutoBlurRequest();
+    // The Export dialog holds a snapshot of the image as it was composed.
+    closeStaleImageExport();
     const QSize transformedLogicalSize = transformedContentLogicalSize();
     QSize newLogicalSize = (transformedLogicalSize * m_zoomLevel).expandedTo(QSize(1, 1));
 
@@ -1171,10 +1238,11 @@ void PinWindow::updateSize(bool liveFrame)
     update();
 }
 
-QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects) const
+QPixmap PinWindow::getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution) const
 {
     const QPixmap scaledPixmapSource =
-        buildDisplayPixmap(size(), Qt::SmoothTransformation);
+        buildDisplayPixmap(nativeResolution || m_nativeResolutionExport
+            ? transformedContentLogicalSize() : size(), Qt::SmoothTransformation);
     QPixmap scaledPixmap = scaledPixmapSource;
 
     if (includeDisplayEffects) {
@@ -1204,15 +1272,22 @@ QPixmap PinWindow::getExportPixmap() const
     return getExportPixmapCore(true);
 }
 
-void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logicalSize) const
+void PinWindow::drawAnnotationsForExport(QPainter& painter, const QSize& logicalSize,
+                                         bool nativeResolution) const
 {
     if (!m_annotationLayer || m_annotationLayer->isEmpty() || logicalSize.isEmpty()) {
         return;
     }
 
     painter.save();
+    const bool native = nativeResolution || m_nativeResolutionExport;
+    // Map the displayed rectangle into the export before applying orientation.
+    // A one-edge resize can stretch only one axis.
+    const QSize displaySize = native && !size().isEmpty() ? size() : logicalSize;
+    painter.scale(qreal(logicalSize.width()) / displaySize.width(),
+                  qreal(logicalSize.height()) / displaySize.height());
     if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
-        const QRectF pixmapRect(QPointF(0, 0), QSizeF(logicalSize));
+        const QRectF pixmapRect(QPointF(0, 0), QSizeF(displaySize));
         QTransform transform = buildPinWindowTransform(
             pixmapRect, m_rotationAngle, m_flipHorizontal, m_flipVertical);
         painter.setTransform(transform, true);
@@ -1357,17 +1432,39 @@ void PinWindow::createContextMenu()
         handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
     });
 
+    if (PlatformFeatures::instance().capabilities().supportsForegroundCutout) {
+        QAction* removeBackgroundAction = imageProcessingMenu->addAction(tr("Remove Background"));
+        removeBackgroundAction->setObjectName(QStringLiteral("pinMenuRemoveBackground"));
+        connect(removeBackgroundAction, &QAction::triggered, this, &PinWindow::removeBackground);
+    }
+
     m_contextMenu->addSeparator();
 
     QAction* copyAction = m_contextMenu->addAction(tr("Copy to Clipboard"));
     copyAction->setObjectName(QStringLiteral("pinMenuCopy"));
     copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, &PinWindow::copyToClipboard);
+    connect(copyAction, &QAction::triggered, this, [this] {
+        if (m_toolbar && m_toolbar->viewModel()->activeTool() == static_cast<int>(ToolId::LiveText)) {
+            m_toolbar->viewModel()->handleButtonClicked(static_cast<int>(ToolId::Copy));
+            return;
+        }
+        copyToClipboard();
+    });
 
     QAction* saveAction = m_contextMenu->addAction(tr("Save to file"));
     saveAction->setObjectName(QStringLiteral("pinMenuSave"));
     saveAction->setShortcut(QKeySequence::Save);
     connect(saveAction, &QAction::triggered, this, &PinWindow::saveToFile);
+
+    QAction* exportAction = m_contextMenu->addAction(tr("Export As..."));
+    exportAction->setObjectName(QStringLiteral("pinMenuExport"));
+    connect(exportAction, &QAction::triggered, this, &PinWindow::exportImage);
+
+    // Filled and shown by refreshContextMenuState() while Device Sync is on.
+    m_sendToDeviceMenu = m_contextMenu->addMenu(
+        QCoreApplication::translate("ToolRegistry", "Send Image to Device"));
+    m_sendToDeviceMenu->menuAction()->setObjectName(QStringLiteral("pinMenuSendToDevice"));
+    m_sendToDeviceMenu->menuAction()->setVisible(false);
 
     // Watermark submenu
     QMenu* watermarkMenu = m_contextMenu->addMenu(tr("Watermark"));
@@ -1379,6 +1476,7 @@ void PinWindow::createContextMenu()
     enableWatermarkAction->setChecked(m_watermarkSettings.enabled);
     connect(enableWatermarkAction, &QAction::toggled, this, [this](bool checked) {
         m_watermarkSettings.enabled = checked;
+        closeStaleImageExport();
         update();
         });
 
@@ -1418,6 +1516,7 @@ void PinWindow::createContextMenu()
 
     connect(positionGroup, &QActionGroup::triggered, this, [this](QAction* action) {
         m_watermarkSettings.position = static_cast<WatermarkRenderer::Position>(action->data().toInt());
+        closeStaleImageExport();
         update();
         });
 
@@ -1513,7 +1612,7 @@ void PinWindow::createContextMenu()
 
     m_adjustRegionLayoutAction = m_contextMenu->addAction(tr("Adjust Region Layout"));
     m_adjustRegionLayoutAction->setObjectName(QStringLiteral("pinMenuRegionLayout"));
-    connect(m_adjustRegionLayoutAction, &QAction::triggered, this, &PinWindow::enterRegionLayoutMode);
+    connect(m_adjustRegionLayoutAction, &QAction::triggered, this, &PinWindow::showRegionLayoutDialog);
 
     m_contextMenu->addSeparator();
 
@@ -1537,6 +1636,58 @@ void PinWindow::createContextMenu()
     closeAction->setObjectName(QStringLiteral("pinMenuClose"));
     closeAction->setShortcut(QKeySequence(Qt::Key_Escape));
     connect(closeAction, &QAction::triggered, this, &PinWindow::close);
+}
+
+QImage PinWindow::imageForSending() const
+{
+    const QPixmap pixmap = getExportPixmapWithAnnotations();
+    if (pixmap.isNull()) {
+        return {};
+    }
+    QScreen* exportScreen = m_sourceScreen.data();
+    if (!exportScreen) {
+        exportScreen = screen();
+    }
+    return normalizeImageForExport(pixmap.toImage(), exportScreen);
+}
+
+void PinWindow::refreshSendToDeviceMenu()
+{
+    if (!m_sendToDeviceMenu) {
+        return;
+    }
+    auto& sync = SnapTray::DeviceSyncController::instance();
+    m_sendToDeviceMenu->menuAction()->setVisible(sync.isEnabled());
+    if (!sync.isEnabled()) {
+        m_sendToDeviceMenu->clear();
+        return;
+    }
+    // Disconnect the previous fill's live updates before filling again.
+    if (sync.service()) {
+        disconnect(sync.service(), nullptr, m_sendToDeviceMenu, nullptr);
+    }
+    QPointer<PinWindow> safeThis(this);
+    sync.populateSendMenu(m_sendToDeviceMenu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+        if (safeThis) {
+            SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
+        }
+    });
+}
+
+void PinWindow::showSendToDeviceMenu()
+{
+    finishPendingPolyline();
+    finishPendingTextEdit();
+    auto* menu = new QMenu(this);
+    menu->setAttribute(Qt::WA_DeleteOnClose);
+    QPointer<PinWindow> safeThis(this);
+    SnapTray::DeviceSyncController::instance().populateSendMenu(
+        menu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
+            if (safeThis) {
+                SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
+            }
+        });
+    menu->popup(QCursor::pos());
 }
 
 void PinWindow::refreshMoveToScreenMenu()
@@ -1714,6 +1865,12 @@ void PinWindow::mergePinsFromContextMenu()
     layoutOptions.gap = PinMergeConstants::kDefaultGap;
     layoutOptions.maxRowWidth = targetRowWidth;
 
+    for (PinWindow* source : mergeCandidates) {
+        if (source->m_confirmingClose || source->m_choosingSavePath) {
+            return;
+        }
+        source->finishPendingTextEdit();
+    }
     const PinMergeResult result = PinMergeHelper::merge(mergeCandidates, layoutOptions);
     if (!result.success) {
         SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Info,
@@ -1726,6 +1883,8 @@ void PinWindow::mergePinsFromContextMenu()
     const QSize logicalSize = logicalSizeFromPixmap(result.composedPixmap);
     const QPoint position = screenGeometry.center() - QPoint(logicalSize.width() / 2, logicalSize.height() / 2);
 
+    const bool inheritsUnsavedEdits = std::any_of(result.mergedWindows.cbegin(),
+        result.mergedWindows.cend(), [](const PinWindow* source) { return source->hasUnsavedEdits(); });
     PinWindow* mergedWindow = m_pinWindowManager->createPinWindow(result.composedPixmap, position);
     if (!mergedWindow) {
         SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
@@ -1734,12 +1893,80 @@ void PinWindow::mergePinsFromContextMenu()
         return;
     }
     mergedWindow->setMultiRegionData(result.regions);
-    m_pinWindowManager->closeWindows(result.mergedWindows);
+    if (inheritsUnsavedEdits) {
+        mergedWindow->m_savedEdits.reset();
+    }
+    m_pinWindowManager->closeReplacedWindows(result.mergedWindows);
+}
+
+bool PinWindow::rejectIfExportInProgress()
+{
+    if (!m_exportRunner->isBusy()) {
+        return false;
+    }
+    m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Still exporting the previous image"));
+    return true;
+}
+
+void PinWindow::finishExportBeforeQuit()
+{
+    if (m_exportRunner) {
+        m_exportRunner->waitWithoutReporting();
+    }
+}
+
+void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot,
+                                bool rememberDirectoryOnSuccess,
+                                std::optional<SnapTray::CaptureSessionWriteRequest> history)
+{
+    const bool beautified = request.beautify.has_value();
+    const QString requestedPath = request.filePath;
+    const bool started = m_exportRunner->start(
+        std::move(request),
+        [this, snapshot, edits = editSnapshot(), beautified, rememberDirectoryOnSuccess, history = std::move(history)](
+            const SnapTray::PinExportResult& result) mutable {
+            if (result.renderFailed) {
+                emit saveFailed(result.filePath,
+                                beautified ? tr("Beautify rendering failed")
+                                           : tr("No image available to save"));
+                return;
+            }
+            if (!result.renderWarning.isEmpty()) {
+                qWarning() << "PinWindow: template warning:" << result.renderWarning;
+            }
+            if (!result.success) {
+                const QString detail = saveErrorDetail(result.error);
+                emit saveFailed(result.filePath,
+                                beautified ? tr("Failed to save beautified screenshot: %1").arg(detail)
+                                           : tr("Failed to save screenshot: %1").arg(detail));
+                return;
+            }
+            m_savedEdits = edits;
+            if (rememberDirectoryOnSuccess) {
+                FileSettingsManager::instance().rememberManualScreenshotSaveDirectory(result.filePath);
+            }
+            if (history) {
+                history->resultImage = result.image;
+                SnapTray::HistoryRecorder::instance().submitCaptureSession(std::move(*history));
+            }
+            emit saveCompleted(beautified ? QPixmap::fromImage(result.image) : snapshot,
+                               result.filePath);
+        });
+    if (!started) {
+        // Only reachable if a save dialog let another export start meanwhile.
+        emit saveFailed(requestedPath, tr("Still exporting the previous image"));
+    }
 }
 
 void PinWindow::saveToFile()
 {
-    if (!ensureAutoBlurReadyForExport()) {
+    finishPendingPolyline();
+    finishPendingTextEdit();
+    if (m_choosingSavePath) {
+        return;
+    }
+    QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
+    if (rejectIfExportInProgress()) {
         return;
     }
 
@@ -1782,67 +2009,102 @@ void PinWindow::saveToFile()
     context.outputDir = savePath;
     const QString templateValue = fileSettings.loadFilenameTemplate();
 
+    SnapTray::PinExportRequest request;
+    bool rememberDirectoryOnSuccess = false;
     // Check auto-save setting
     if (fileSettings.loadAutoSaveScreenshots()) {
-        QPixmap pixmapToSave = getExportPixmapWithAnnotations();
-        if (pixmapToSave.isNull()) {
-            emit saveFailed(QString(), tr("No image available to save"));
+        request.destination = SnapTray::PinExportRequest::Destination::UniqueFile;
+        request.uniqueSave = {savePath, templateValue, context};
+    } else {
+        // Show save dialog
+        rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
+        const QString manualSavePath =
+            fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
+        QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
+            manualSavePath, templateValue, context, 1);
+        const QString filePath = NativeFileDialogUtils::getSaveFileName(
+            this,
+            tr("Save Screenshot"),
+            defaultName,
+            tr("PNG Image (*.png);;JPEG Image (*.jpg *.jpeg);;All Files (*)"));
+        if (filePath.isEmpty()) {
             return;
         }
+        request.destination = SnapTray::PinExportRequest::Destination::ExactFile;
+        request.filePath = filePath;
+    }
 
-        const QImage taggedImage = tagImageWithScreenColorSpace(pixmapToSave.toImage(), exportScreen);
-        const auto saved = ImageSaveUtils::saveImageUnique(
-            taggedImage, {savePath, templateValue, context});
-        if (saved.success) {
-            emit saveCompleted(pixmapToSave, saved.filePath);
-        }
-        else {
-            if (!saved.renderWarning.isEmpty()) {
-                qWarning() << "PinWindow: template warning:" << saved.renderWarning;
-            }
-            emit saveFailed(saved.filePath, tr("Failed to save screenshot: %1").arg(saveErrorDetail(saved.error)));
-        }
+    // The snapshot is taken on the GUI thread; encoding and writing are not.
+    const QPixmap pixmapToSave = getExportPixmapWithAnnotations();
+    if (pixmapToSave.isNull()) {
+        emit saveFailed(request.filePath, tr("No image available to save"));
+        return;
+    }
+    request.source = pixmapToSave.toImage();
+    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    startFileExport(std::move(request), pixmapToSave, rememberDirectoryOnSuccess, std::nullopt);
+}
+
+void PinWindow::exportImage()
+{
+    finishPendingPolyline();
+    finishPendingTextEdit();
+    openImageExport(getExportPixmapWithAnnotations());
+}
+
+void PinWindow::openImageExport(const QPixmap& composed)
+{
+    ++m_exportDialogRevision;
+    if (composed.isNull()) {
+        emit saveFailed(QString(), tr("No image available to save"));
         return;
     }
 
-    // Show save dialog
-    const bool rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
-    const QString manualSavePath =
-        fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
-    QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
-        manualSavePath, templateValue, context, 1);
-    const QString filePath = NativeFileDialogUtils::getSaveFileName(
-        this,
-        tr("Save Screenshot"),
-        defaultName,
-        tr("PNG Image (*.png);;JPEG Image (*.jpg *.jpeg);;All Files (*)"));
-
-    if (!filePath.isEmpty()) {
-        QPixmap pixmapToSave = getExportPixmapWithAnnotations();
-        if (pixmapToSave.isNull()) {
-            emit saveFailed(filePath, tr("No image available to save"));
-            return;
-        }
-
-        const QImage taggedImage = tagImageWithScreenColorSpace(pixmapToSave.toImage(), exportScreen);
-        ImageSaveUtils::Error saveError;
-        if (ImageSaveUtils::saveImageAtomically(taggedImage, filePath, QByteArray(), &saveError)) {
-            if (rememberDirectoryOnSuccess) {
-                fileSettings.rememberManualScreenshotSaveDirectory(filePath);
-            }
-            emit saveCompleted(pixmapToSave, filePath);
-        } else {
-            emit saveFailed(filePath, tr("Failed to save screenshot: %1").arg(saveErrorDetail(saveError)));
-        }
+    QScreen* exportScreen = m_sourceScreen.data();
+    if (!exportScreen) {
+        exportScreen = screen();
     }
+    const int monitorIndex = exportScreen ? QGuiApplication::screens().indexOf(exportScreen) : -1;
+
+    SnapTray::ImageExportDialogController::Request request;
+    // The same composed, color-tagged pixels Save writes; the dialog only
+    // derives a copy from them.
+    request.image = tagImageWithScreenColorSpace(composed.toImage(), exportScreen);
+    request.nameContext.type = QStringLiteral("Screenshot");
+    request.nameContext.prefix = FileSettingsManager::instance().loadFilenamePrefix();
+    request.nameContext.monitor =
+        monitorIndex >= 0 ? QString::number(monitorIndex) : QStringLiteral("unknown");
+    request.nameContext.regionIndex = m_storedRegions.isEmpty() ? -1 : m_storedRegions.first().index;
+    request.parentWidget = this;
+    request.screen = screen();
+
+    imageExportController()->open(request);
+}
+
+void PinWindow::closeStaleImageExport()
+{
+    ++m_exportDialogRevision;
+    if (m_imageExport && m_imageExport->isOpen()) {
+        m_imageExport->close();
+    }
+}
+
+SnapTray::ImageExportDialogController* PinWindow::imageExportController()
+{
+    if (!m_imageExport) {
+        m_imageExport = new SnapTray::ImageExportDialogController(this);
+        // Announced like a save. No pixmap goes along: the exported file is a
+        // derived copy, not the image this pin holds.
+        connect(m_imageExport, &SnapTray::ImageExportDialogController::exported, this,
+                [this](const QString& filePath) { emit saveCompleted(QPixmap(), filePath); });
+    }
+    return m_imageExport;
 }
 
 void PinWindow::copyToClipboard()
 {
-    if (!ensureAutoBlurReadyForExport()) {
-        return;
-    }
-
+    finishPendingPolyline();
+    finishPendingTextEdit();
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
     if (pixmapToCopy.isNull()) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
@@ -1866,20 +2128,206 @@ void PinWindow::copyToClipboard()
             const bool success = result == PlatformFeatures::ClipboardCopyResult::Success;
             safeThis->m_toast->showToast(
                 success ? SnapTray::QmlToast::Level::Success : SnapTray::QmlToast::Level::Error,
-                success ? tr("Copied to clipboard") : tr("Copy failed"));
+                success ? tr("Copied to clipboard") : PlatformFeatures::clipboardErrorMessage(result));
         });
 }
 
-bool PinWindow::ensureAutoBlurReadyForExport()
+namespace {
+
+using CutoutStatus = SnapTray::ForegroundCutout::Status;
+
+struct CutoutStatusMessage {
+    CutoutStatus status;
+    const char* text;
+};
+
+// Every outcome other than Success and Cancelled leaves the pin unchanged.
+constexpr CutoutStatusMessage kCutoutStatusMessages[] = {
+    {CutoutStatus::Unsupported,
+     QT_TRANSLATE_NOOP("PinWindow", "Remove Background is not supported on this system")},
+    {CutoutStatus::TooLarge,
+     QT_TRANSLATE_NOOP("PinWindow", "The image is too large to remove its background")},
+    {CutoutStatus::NoSubject, QT_TRANSLATE_NOOP("PinWindow", "No subject found to keep")},
+    {CutoutStatus::NothingRemoved,
+     QT_TRANSLATE_NOOP("PinWindow", "No background found to remove")},
+    {CutoutStatus::Failed, QT_TRANSLATE_NOOP("PinWindow", "Unable to remove the background")},
+};
+
+const char* cutoutStatusText(CutoutStatus status)
 {
-    // Auto-blur applies redaction annotations asynchronously; exporting now can
-    // capture an unredacted snapshot before those annotations are added.
-    if (!m_autoBlurInProgress) {
-        return true;
+    for (const CutoutStatusMessage& message : kCutoutStatusMessages) {
+        if (message.status == status) {
+            return message.text;
+        }
+    }
+    return nullptr;
+}
+
+} // namespace
+
+QString PinWindow::backgroundRemovalBlocker() const
+{
+    if (m_isLiveMode) {
+        return tr("Stop Live Update before removing the background");
+    }
+    // While an erase, a drag or a new stroke is open the history cannot take
+    // a new step; a mosaic still being drawn holds the old pixels and would
+    // carry them past the removal.
+    if (m_originalPixmap.isNull() || isRegionLayoutMode()
+        || (m_toolManager && m_toolManager->isDrawing())
+        || (m_annotationLayer
+            && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()))) {
+        return tr("The background cannot be removed right now");
+    }
+    return QString();
+}
+
+void PinWindow::removeBackground()
+{
+    if (m_backgroundRemovalInProgress) {
+        return;
+    }
+    if (const QString blocker = backgroundRemovalBlocker(); !blocker.isEmpty()) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, blocker);
+        return;
+    }
+    if (const char* refusal = cutoutStatusText(
+            SnapTray::ForegroundCutout::validateSize(m_originalPixmap.size()))) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr(refusal));
+        return;
     }
 
-    m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Please wait for auto-blur to finish"));
-    return false;
+    if (!m_cutoutRunner) {
+        if (!m_foregroundMaskProvider) {
+            m_foregroundMaskProvider = &SnapTray::generateForegroundMask;
+        }
+        m_cutoutRunner = std::make_unique<SnapTray::ForegroundCutoutRunner>(m_foregroundMaskProvider);
+    }
+
+    // The worker gets an immutable snapshot; a result for any other image
+    // (cropped, undone, a live frame) is dropped when it arrives.
+    const qint64 sourceKey = m_originalPixmap.cacheKey();
+    const bool started = m_cutoutRunner->start(m_originalPixmap.toImage(),
+        [this, sourceKey](const SnapTray::ForegroundCutout::Result& result) {
+            onBackgroundRemovalFinished(result, sourceKey);
+        });
+    if (!started) {
+        return;
+    }
+    m_backgroundRemovalInProgress = true;
+    updateLoadingSpinnerState();
+    update();
+}
+
+bool PinWindow::cancelBackgroundRemoval()
+{
+    if (!m_backgroundRemovalInProgress) {
+        return false;
+    }
+    if (m_cutoutRunner) {
+        m_cutoutRunner->cancel();
+    }
+    m_backgroundRemovalInProgress = false;
+    updateLoadingSpinnerState();
+    update();
+    return true;
+}
+
+void PinWindow::onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Result& result,
+                                            qint64 sourceCacheKey)
+{
+    m_backgroundRemovalInProgress = false;
+    updateLoadingSpinnerState();
+    update();
+
+    if (result.status == CutoutStatus::Cancelled) {
+        return;
+    }
+    if (m_originalPixmap.cacheKey() != sourceCacheKey) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Info,
+                           tr("The image changed, so its background was not removed"));
+        return;
+    }
+    if (const char* failure = cutoutStatusText(result.status)) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr(failure));
+        return;
+    }
+    if (const QString blocker = backgroundRemovalBlocker(); !blocker.isEmpty()) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, blocker);
+        return;
+    }
+    if (!applyForegroundCutout(result.image)) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Unable to remove the background"));
+    }
+}
+
+bool PinWindow::applyForegroundCutout(const QImage& image)
+{
+    if (image.isNull() || image.size() != m_originalPixmap.size()) {
+        qWarning() << "PinWindow::applyForegroundCutout: result does not match the image."
+                   << "result:" << image.size() << "source:" << m_originalPixmap.size();
+        return false;
+    }
+    QPixmap newPixmap = QPixmap::fromImage(image);
+    if (newPixmap.isNull()) {
+        return false;
+    }
+    newPixmap.setDevicePixelRatio(m_originalPixmap.devicePixelRatio());
+
+    // The undo toolbar is where this step is taken back.
+    if (!m_toolbar) {
+        initializeAnnotationComponents();
+    }
+
+    // Same canvas, same size: an ordinary crop-undo entry that moves nothing.
+    CropUndoEntry entry;
+    entry.pixmap = m_originalPixmap;
+    entry.contentLogicalSize = baseContentLogicalSize();
+    entry.sourceSampleRect = sourceSampleRect();
+    entry.rotationAngle = m_rotationAngle;
+    entry.flipH = m_flipHorizontal;
+    entry.flipV = m_flipVertical;
+    entry.storedRegions = m_storedRegions;
+    entry.hasMultiRegionData = m_hasMultiRegionData;
+    entry.nativeResolutionExport = m_nativeResolutionExport;
+
+    m_originalPixmap = newPixmap;
+    recognitionSourceChanged();
+    // A merged pin's regions hold copies of the old pixels, background
+    // included, and recomposing overlapping regions cannot reproduce a cut
+    // of the composed image. Drop them, as crop does, so Arrange is gone
+    // until this step is undone; the export keeps its native resolution.
+    m_storedRegions.clear();
+    m_hasMultiRegionData = false;
+
+    entry.croppedPixmap = m_originalPixmap;
+    entry.croppedContentLogicalSize = entry.contentLogicalSize;
+    entry.croppedSourceSampleRect = entry.sourceSampleRect;
+    entry.croppedRotationAngle = m_rotationAngle;
+    entry.croppedFlipH = m_flipHorizontal;
+    entry.croppedFlipV = m_flipVertical;
+    entry.croppedStoredRegions = m_storedRegions;
+    entry.croppedHasMultiRegionData = m_hasMultiRegionData;
+    entry.croppedNativeResolutionExport = m_nativeResolutionExport;
+
+    if (m_annotationLayer) {
+        m_annotationLayer->endModifyCoalescing();
+        entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+    }
+
+    m_cropRedoStack.clear();
+    m_cropUndoStack.append(std::move(entry));
+    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
+        m_cropUndoStack.removeFirst();
+    }
+
+    m_cachedRotation = -1;
+    updateSize();
+    showToolbar();
+    updateToolbarPosition();
+    syncCropHandlerImageSize();
+    updateUndoRedoState();
+    return true;
 }
 
 OCRManager* PinWindow::ensureOCRManager()
@@ -1893,41 +2341,28 @@ OCRManager* PinWindow::ensureOCRManager()
     return m_ocrManager;
 }
 
+bool PinWindow::hasSpinnerTask() const
+{
+    return m_ocrInProgress || m_qrCodeInProgress || m_backgroundRemovalInProgress;
+}
+
 void PinWindow::updateLoadingSpinnerState()
 {
     if (!m_loadingSpinner) {
         return;
     }
 
-    const bool hasInFlightTask = m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress;
-    if (hasInFlightTask) {
+    if (hasSpinnerTask()) {
         m_loadingSpinner->start();
     } else {
         m_loadingSpinner->stop();
     }
 }
 
-void PinWindow::updateToolbarAutoBlurState()
-{
-    if (m_toolbar) {
-        m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
-    }
-}
-
-void PinWindow::invalidateAutoBlurRequest()
-{
-    ++m_autoBlurContentGeneration;
-}
-
-bool PinWindow::isAutoBlurRequestCurrent(quint64 generation) const
-{
-    return generation == m_autoBlurContentGeneration;
-}
-
-QPixmap PinWindow::buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
-                                                 int rotationAngle,
-                                                 bool flipHorizontal,
-                                                 bool flipVertical)
+QPixmap PinWindow::buildUnorientedDisplaySource(const QPixmap& displayPixmap,
+                                                int rotationAngle,
+                                                bool flipHorizontal,
+                                                bool flipVertical)
 {
     if (displayPixmap.isNull() ||
         (rotationAngle == 0 && !flipHorizontal && !flipVertical)) {
@@ -1946,96 +2381,105 @@ QPixmap PinWindow::buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
     return annotationSource;
 }
 
-QRect PinWindow::mapAutoBlurDetectionRect(const QRect& physicalRect,
-                                          qreal devicePixelRatio,
-                                          const QSize& displayLogicalSize,
-                                          const QSize& annotationLogicalSize,
-                                          int rotationAngle,
-                                          bool flipHorizontal,
-                                          bool flipVertical)
+RecognitionSession* PinWindow::recognition()
 {
-    if (physicalRect.isEmpty() || displayLogicalSize.isEmpty() ||
-        annotationLogicalSize.isEmpty()) {
-        return {};
-    }
+    if (m_recognition) return m_recognition;
+    m_recognition = new RecognitionSession(this, [this] {
+        return RecognitionSession::Key{m_originalPixmap.cacheKey(),
+            m_annotationLayer ? m_annotationLayer->revision() : 0,
+            m_originalPixmap.rect(), OCRSettingsManager::instance().languages(),
+            0, m_rotationAngle, m_flipHorizontal, m_flipVertical, sourceSampleRect()};
+    }, [this] { return exportPixmapForMerge(); },
+    [this](const QPixmap& image, const OCRCallback& done) {
+        if (auto* manager = ensureOCRManager()) {
+            manager->setRecognitionLanguages(OCRSettingsManager::instance().languages());
+            manager->recognizeText(image, done);
+        } else {
+            OCRResult error;
+            error.error = tr("OCR is unavailable");
+            done(error);
+        }
+    }, [this](const QPixmap& image, const QRDecodeCallback& done) {
+        if (!m_qrCodeManager) m_qrCodeManager = new QRCodeManager(this);
+        m_qrCodeManager->decode(image, done);
+    });
+    connect(m_recognition, &RecognitionSession::invalidated, this, [this] {
+        if (!m_ocrInProgress && !m_qrCodeInProgress) return;
+        m_ocrInProgress = m_qrCodeInProgress = false;
+        updateLoadingSpinnerState();
+        update();
+    });
+    return m_recognition;
+}
 
-    const qreal dpr = devicePixelRatio > 0.0 ? devicePixelRatio : 1.0;
-    const QRectF displayRect(
-        physicalRect.x() / dpr,
-        physicalRect.y() / dpr,
-        physicalRect.width() / dpr,
-        physicalRect.height() / dpr);
-
-    bool invertible = false;
-    const QTransform displayToAnnotation = buildPinWindowTransform(
-        QRectF(QPointF(0.0, 0.0), QSizeF(displayLogicalSize)),
-        rotationAngle,
-        flipHorizontal,
-        flipVertical).inverted(&invertible);
-    if (!invertible) {
-        return {};
-    }
-
-    const QRect mapped = displayToAnnotation.mapRect(displayRect)
-                             .normalized()
-                             .toAlignedRect();
-    return mapped.intersected(QRect(QPoint(0, 0), annotationLogicalSize));
+void PinWindow::recognitionSourceChanged()
+{
+    if (!m_recognition) return;
+    m_recognition->invalidate();
+    if (m_toolbarVisible && !m_isLiveMode) m_recognition->schedule();
 }
 
 void PinWindow::performOCR()
 {
-    if (m_ocrInProgress) {
-        return;
-    }
-
-    OCRManager* ocrManager = ensureOCRManager();
-    if (!ocrManager) {
-        return;
-    }
-
+    if (m_ocrInProgress) return;
+    if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_ocrInProgress = true;
     updateLoadingSpinnerState();
     update();
-
-    QPointer<PinWindow> safeThis = this;
-    ocrManager->recognizeText(m_originalPixmap,
-        [safeThis](const OCRResult& result) {
-            if (safeThis) {
-                safeThis->onOCRComplete(result);
-            }
-        });
+    recognition()->requestText([this](const OCRResult& result, const QPixmap& source) {
+        onOCRComplete(result, source);
+    });
 }
 
-void PinWindow::onOCRComplete(const OCRResult& result)
+void PinWindow::onOCRComplete(const OCRResult& result, const QPixmap& source)
 {
     m_ocrInProgress = false;
     updateLoadingSpinnerState();
 
+    const bool showEditor = OCRSettingsManager::instance().behavior() == OCRBehavior::ShowEditor;
+    // Native OCR often finds nothing in vertical CJK text; the editor still
+    // opens so the vertical retry stays reachable.
+    if (showEditor && !source.isNull() && result.error == ocrNoTextDetectedError()) {
+        showOCRResultDialog(result, source);
+        return;
+    }
+
     if (result.success && !result.text.isEmpty()) {
-        // Check settings to determine behavior
-        if (OCRSettingsManager::instance().behavior() == OCRBehavior::ShowEditor) {
-            showOCRResultDialog(result);
+        if (showEditor) {
+            showOCRResultDialog(result, source);
             return;
         }
 
         // Default behavior: direct copy
         QGuiApplication::clipboard()->setText(result.text);
-        QString msg = tr("Copied %1 characters").arg(result.text.length());
-        m_toast->showToast(SnapTray::QmlToast::Level::Success, msg);
-    }
-    else {
-        QString msg = result.error.isEmpty() ? tr("No text found") : result.error;
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, msg);
+        // MainApplication owns both the toast and its announcement.
+        emit ocrCompleted(true, tr("Copied %1 characters").arg(result.text.length()));
+        return;
     }
 
-    emit ocrCompleted(result.success && !result.text.isEmpty(),
-                      result.success ? tr("Text copied") : result.error);
+    const bool noText = result.error.isEmpty() || result.error == ocrNoTextDetectedError();
+    if (!noText)
+        qWarning() << "PinWindow: OCR engine failure";
+    emit ocrCompleted(false, noText ? tr("No text found")
+        : QCoreApplication::translate("RegionSelector", "Failed to process selected region"));
 }
 
-void PinWindow::showOCRResultDialog(const OCRResult& result)
+void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& source)
 {
     auto* vm = new OCRResultViewModel(this);
-    vm->setOCRResult(result);
+    vm->setOCRResult(result, recognition()->analysisFor(result));
+    if (!source.isNull()) {
+        QPointer<PinWindow> safeThis = this;
+        vm->setVerticalRetrySource(source,
+            [safeThis](const QImage& image, const OCRResultViewModel::OCRResultCallback& done) {
+                OCRManager* manager = safeThis ? safeThis->ensureOCRManager() : nullptr;
+                if (!manager) {
+                    done(OCRResult{});
+                    return;
+                }
+                manager->recognizeText(QPixmap::fromImage(image), done);
+            });
+    }
 
     auto* dlg = new SnapTray::QmlDialog(
         QUrl("qrc:/SnapTrayQml/dialogs/OCRResultDialog.qml"),
@@ -2057,40 +2501,24 @@ void PinWindow::showOCRResultDialog(const OCRResult& result)
 
 void PinWindow::performQRCodeScan()
 {
-    if (m_qrCodeInProgress) {
-        return;
-    }
-
-    // Lazy-create QR Code manager on first use
-    if (!m_qrCodeManager) {
-        m_qrCodeManager = new QRCodeManager(this);
-    }
-
-    if (!m_qrCodeManager) {
-        return;
-    }
-
+    if (m_qrCodeInProgress) return;
+    if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_qrCodeInProgress = true;
     updateLoadingSpinnerState();
     update();
-
-    QPointer<PinWindow> safeThis = this;
-    m_qrCodeManager->decode(m_originalPixmap,
-        [safeThis](const QRDecodeResult& result) {
-            if (safeThis) {
-                safeThis->onQRCodeComplete(result.success, result.text, result.format, result.error);
-            }
-        });
+    recognition()->requestCode([this](const QRDecodeResult& result, const QPixmap& image) {
+        onQRCodeComplete(result.success, result.text, result.format, result.error, image);
+    });
 }
 
-void PinWindow::onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error)
+void PinWindow::onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error, const QPixmap& image)
 {
     m_qrCodeInProgress = false;
     updateLoadingSpinnerState();
 
     if (success && !text.isEmpty()) {
         auto* vm = new QRCodeResultViewModel(this);
-        vm->setResult(text, format, m_originalPixmap);
+        vm->setResult(text, format, image);
 
         auto* dlg = new SnapTray::QmlDialog(
             QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"),
@@ -2116,6 +2544,7 @@ void PinWindow::onQRCodeComplete(bool success, const QString& text, const QStrin
 
 void PinWindow::updateOcrLanguages(const QStringList& languages)
 {
+    recognitionSourceChanged();
     if (m_ocrManager) {
         m_ocrManager->setRecognitionLanguages(languages);
     }
@@ -2222,6 +2651,11 @@ QRectF PinWindow::transformedSourceSampleRect() const
         return sampleRect;
     }
 
+    return sourceOrientationTransform().mapRect(sampleRect);
+}
+
+QTransform PinWindow::sourceOrientationTransform() const
+{
     QTransform transform;
     if (m_rotationAngle != 0) {
         transform.rotate(m_rotationAngle);
@@ -2229,10 +2663,7 @@ QRectF PinWindow::transformedSourceSampleRect() const
     if (m_flipHorizontal || m_flipVertical) {
         transform.scale(m_flipHorizontal ? -1.0 : 1.0, m_flipVertical ? -1.0 : 1.0);
     }
-
-    const QTransform mappedTransform =
-        QPixmap::trueMatrix(transform, m_originalPixmap.width(), m_originalPixmap.height());
-    return mappedTransform.mapRect(sampleRect);
+    return QPixmap::trueMatrix(transform, m_originalPixmap.width(), m_originalPixmap.height());
 }
 
 void PinWindow::resetSourceSampleRect()
@@ -2483,8 +2914,17 @@ void PinWindow::paintEvent(QPaintEvent* event)
             painter.setTransform(transform, true);
         }
 
-        m_annotationLayer->draw(painter);
+        if (m_annotationLayer->isGestureActive()
+            && m_annotationLayer->hasArrowDependents(m_annotationLayer->selectedItem())) {
+            const QSize annotationSize = (m_rotationAngle == 90 || m_rotationAngle == 270)
+                ? QSize(height(), width()) : size();
+            m_annotationLayer->drawWithDirtyRegion(painter, annotationSize,
+                devicePixelRatioF(), m_annotationLayer->selectedIndex());
+        } else {
+            m_annotationLayer->draw(painter);
+        }
         m_annotationLayer->snapController().draw(painter);
+        m_annotationLayer->drawBindingHint(painter);
 
         // Draw transformation gizmo for selected text annotation
         if (auto* textItem = getSelectedTextAnnotation()) {
@@ -2510,6 +2950,9 @@ void PinWindow::paintEvent(QPaintEvent* event)
         if (auto* polylineItem = getSelectedPolylineAnnotation()) {
             TransformationGizmo::draw(painter, polylineItem);
         }
+
+        // Outlines of a multi-object selection (#370).
+        if (m_multiSelection) m_multiSelection->draw(painter);
 
         painter.restore();
     }
@@ -2565,8 +3008,8 @@ void PinWindow::paintEvent(QPaintEvent* event)
     // Draw watermark
     WatermarkRenderer::render(painter, pixmapRect, m_watermarkSettings);
 
-    // Draw loading spinner when OCR, QR, or auto-blur is in progress
-    if (m_ocrInProgress || m_qrCodeInProgress || m_autoBlurInProgress) {
+    // Draw loading spinner while OCR, QR or background removal runs
+    if (hasSpinnerTask()) {
         QPoint center = pixmapRect.center();
         m_loadingSpinner->draw(painter, center);
     }
@@ -2615,20 +3058,9 @@ void PinWindow::paintEvent(QPaintEvent* event)
         painter.save();
         painter.setTransform(layoutTransform, true);
         for (const auto& region : regions) {
-            QRect targetRect = region.rect;
-            if (region.rect.size() != region.originalRect.size()) {
-                // Scale the image if region was resized
-                QImage scaled = region.image.scaled(
-                    CoordinateHelper::toPhysical(region.rect.size(), dpr),
-                    Qt::IgnoreAspectRatio,
-                    Qt::SmoothTransformation);
-                scaled.setDevicePixelRatio(dpr);
-                painter.drawImage(targetRect.topLeft(), scaled);
-            } else {
-                QImage img = region.image;
-                img.setDevicePixelRatio(dpr);
-                painter.drawImage(targetRect.topLeft(), img);
-            }
+            // Source images retain their native DPR/pixels. The logical
+            // placement, not the source DPR or current display zoom, sets size.
+            painter.drawImage(region.rect, region.image, region.image.rect());
         }
         painter.restore();
 
@@ -2683,6 +3115,19 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+    if (m_subToolbar && m_toolbarVisible) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::WindowDeactivate)
+            m_subToolbar->clearPaletteFocus();
+        if (event->type() == QEvent::KeyPress && !(m_textEditor && m_textEditor->isEditing())
+            && m_subToolbar->handlePaletteKey(static_cast<QKeyEvent*>(event)))
+            return true;
+    }
+    // The release that ends a drag may never arrive once the window is
+    // deactivated (Alt/Cmd-Tab, a dialog taking over): do not leave the crop
+    // tool stuck in it, following the hover pointer.
+    if (event->type() == QEvent::WindowDeactivate) {
+        cancelImageEditGesture();
+    }
     switch (event->type()) {
     case QEvent::ToolTip: {
         auto* help = static_cast<QHelpEvent*>(event);
@@ -2728,6 +3173,9 @@ void PinWindow::ensureLiveTooltip()
 void PinWindow::leaveEvent(QEvent* event)
 {
     if (m_hoverBar) m_hoverBar->pointerLeft();
+    if (auto* measureHandler = measureToolHandler(); measureHandler && measureHandler->clearHover()) {
+        update();
+    }
     QWidget::leaveEvent(event);
 }
 
@@ -2841,6 +3289,32 @@ void PinWindow::mousePressEvent(QMouseEvent* event)
 
         // 1. First handle inline text editing (finish/cancel when clicking outside)
         if (handleTextEditorPress(event->pos())) {
+            return;
+        }
+
+        // Shift+click and group drags of several annotations (#370). The pin
+        // has no marquee: an empty-space drag moves the window or draws.
+        // An open polyline takes its next point, Shift-constrained or not.
+        if (m_annotationMode && m_multiSelection && !isImageEditToolActive()
+            && m_currentToolId != ToolId::Eraser
+            && !(m_toolManager && m_toolManager->isDrawing())
+            && m_multiSelection->handlePress(mapToOriginalCoords(event->pos()), event->modifiers(), false)) {
+            if (m_multiSelection->isActive()) {
+                CursorManager::instance().setInputStateForWidget(this, InputState::Moving);
+            }
+            // A Shift+click only changes the selection: its release must not
+            // place an emoji or step badge.
+            m_consumeNextToolRelease = true;
+            update();
+            return;
+        }
+
+        // The crop draft owns every press: its handles and body must not be
+        // taken by an annotation lying under them (#358).
+        if (isImageEditToolActive()) {
+            m_annotationLayer->clearSelection();
+            m_toolManager->handleMousePress(mapToOriginalCoords(event->position()), event->modifiers());
+            refreshCropCursor();
             return;
         }
 
@@ -3012,6 +3486,16 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
     CursorAuthority::instance().clearWidgetRequest(this, QStringLiteral("pin.layout"));
 
+    if (m_multiSelection && m_multiSelection->handleMove(mapToOriginalCoords(event->pos()), event->buttons())) {
+        if (!m_multiSelection->isActive()) {
+            CursorManager::instance().setInputStateForWidget(this, InputState::Idle);
+            updateAnnotationCursor(event->pos());
+            updateUndoRedoState();
+        }
+        update();
+        return;
+    }
+
     // Handle confirm mode text dragging
     if (m_textEditor && m_textEditor->isConfirmMode() && m_textEditor->isDragging()) {
         m_textEditor->handleMouseMove(event->pos());
@@ -3057,6 +3541,13 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
         return;
     }
 
+    // The crop tool also follows a hovering pointer, for its handle cursors.
+    if (isImageEditToolActive() && !m_isResizing && !m_isDragging) {
+        m_toolManager->handleMouseMove(mapToOriginalCoords(event->position()), event->modifiers());
+        refreshCropCursor();
+        return;
+    }
+
     // In annotation mode with active drawing, route to ToolManager
     if (m_annotationMode && m_toolManager && m_toolManager->isDrawing()) {
         m_toolManager->handleMouseMove(mapToOriginalCoords(event->position()), event->modifiers());
@@ -3079,7 +3570,7 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
         // Use FastTransformation during resize for responsiveness.
         // Rebuild mosaic sources and annotation caches only when resize finishes.
-        invalidateAutoBlurRequest();
+        if (newSize != size()) closeStaleImageExport();
         m_displayPixmap = buildDisplayPixmap(newSize, Qt::FastTransformation);
 
         // Schedule high-quality update after resize ends
@@ -3120,6 +3611,11 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
             // In annotation mode, check for annotation hovers
             // updateAnnotationCursor uses state-driven API and handles cursor automatically
             updateAnnotationCursor(event->pos());
+            // Auto measure follows a hovering pointer (#348).
+            if (isMeasureHoverActive()) {
+                m_toolManager->handleMouseMove(measureHoverToolPosition(event->position()),
+                                               event->modifiers());
+            }
         }
     }
 }
@@ -3143,6 +3639,13 @@ void PinWindow::mouseReleaseEvent(QMouseEvent* event)
                 m_regionLayoutManager->finishResize();
             }
             keepRegionLayoutControlsOnScreen();
+            return;
+        }
+
+        if (m_multiSelection && m_multiSelection->handleRelease(mapToOriginalCoords(event->pos()))) {
+            CursorManager::instance().setInputStateForWidget(this, InputState::Idle);
+            updateUndoRedoState();
+            update();
             return;
         }
 
@@ -3215,6 +3718,9 @@ void PinWindow::mouseReleaseEvent(QMouseEvent* event)
                         static_cast<int>(m_annotationLayer->itemCount() - 1));
                 }
                 m_toolManager->handleMouseRelease(mapToOriginalCoords(event->position()), event->modifiers());
+                if (isImageEditToolActive()) {
+                    refreshCropCursor();
+                }
                 if (m_currentToolId == ToolId::EmojiSticker) {
                     compensateNewestEmojiIfNeeded(previousLastItem);
                 } else if (m_currentToolId == ToolId::StepBadge) {
@@ -3253,6 +3759,32 @@ void PinWindow::mouseReleaseEvent(QMouseEvent* event)
 void PinWindow::mouseDoubleClickEvent(QMouseEvent* event)
 {
     if (event->button() == Qt::LeftButton) {
+        // Double-clicking the crop draft applies it; elsewhere it does
+        // nothing, rather than closing the pin in the middle of a crop (#358).
+        if (isCropToolActive()) {
+            // Qt delivers the second press before this event, so the tool is
+            // already in a (sub-threshold) drag: abandon it either way.
+            CropToolHandler* cropHandler = cropToolHandler();
+            const bool inside =
+                cropHandler && cropHandler->draftContains(mapToOriginalCoords(event->position()));
+            cancelImageEditGesture();
+            if (inside) {
+                commitCropDraft();
+            }
+            return;
+        }
+        // The same for the cut-out band (#371).
+        if (isCutOutToolActive()) {
+            CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+            const bool inside =
+                cutOutHandler && cutOutHandler->draftContains(mapToOriginalCoords(event->position()));
+            cancelImageEditGesture();
+            if (inside) {
+                commitCutOutDraft();
+            }
+            return;
+        }
+
         // In annotation mode with active drawing, forward to tool handler
         // (e.g., polyline mode uses double-click to finish drawing)
         if (m_annotationMode && m_toolManager && m_toolManager->isDrawing()) {
@@ -3266,6 +3798,7 @@ void PinWindow::mouseDoubleClickEvent(QMouseEvent* event)
             int hitIndex = m_annotationLayer->hitTestText(mapToOriginalCoords(event->pos()));
             if (hitIndex >= 0) {
                 m_annotationLayer->setSelectedIndex(hitIndex);
+                m_consumeNextToolRelease = true;
                 m_textAnnotationEditor->startReEditing(hitIndex, m_annotationColor);
                 update();
                 return;
@@ -3284,9 +3817,15 @@ void PinWindow::wheelEvent(QWheelEvent* event)
         return;
     }
 
+    const int verticalDelta = event->angleDelta().y();
+    if (verticalDelta == 0) {
+        event->ignore();
+        return;
+    }
+
     // Ctrl+Wheel = Opacity adjustment
     if (event->modifiers() & Qt::ControlModifier) {
-        adjustOpacityByStep(event->angleDelta().y() > 0 ? 1 : -1);
+        adjustOpacityByStep(verticalDelta > 0 ? 1 : -1);
         event->accept();
         return;
     }
@@ -3294,7 +3833,7 @@ void PinWindow::wheelEvent(QWheelEvent* event)
     // Plain wheel = Zoom (anchored at top-left corner)
     const qreal zoomStep = PinWindowSettingsManager::instance().loadZoomStep();
     qreal oldZoom = m_zoomLevel;
-    qreal newZoom = (event->angleDelta().y() > 0)
+    qreal newZoom = (verticalDelta > 0)
         ? m_zoomLevel + zoomStep
         : m_zoomLevel - zoomStep;
     newZoom = qBound(minimumPinWindowZoom(transformedContentLogicalSize()), newZoom, 5.0);
@@ -3331,6 +3870,7 @@ void PinWindow::contextMenuEvent(QContextMenuEvent* event)
 void PinWindow::refreshContextMenuState()
 {
     refreshMoveToScreenMenu();
+    refreshSendToDeviceMenu();
 
     if (m_arrangeMenu) {
         const bool hasSelection = m_annotationMode && m_annotationLayer && m_styleEditor
@@ -3385,6 +3925,15 @@ void PinWindow::refreshContextMenuState()
 
 void PinWindow::keyPressEvent(QKeyEvent* event)
 {
+    // The floating toolbar doesn't take focus. Route its menu key through the host.
+    if (event->key() == Qt::Key_F10 && event->modifiers() == Qt::ShiftModifier
+        && m_toolbarVisible && m_toolbar && !m_toolbar->viewModel()->suggestedTools().isEmpty()
+        && !(m_textEditor && m_textEditor->isEditing())) {
+        event->accept();
+        if (!event->isAutoRepeat())
+            emit m_toolbar->viewModel()->suggestionsRequested();
+        return;
+    }
     if (event->key() == Qt::Key_Alt && m_annotationLayer && m_annotationLayer->snapController().active()) {
         m_annotationLayer->snapController().setSuspended(true);
         update();
@@ -3435,6 +3984,27 @@ void PinWindow::keyPressEvent(QKeyEvent* event)
         return;
     }
 
+    if (handleCropDraftKey(event) || handleCutOutDraftKey(event)) {
+        event->accept();
+        return;
+    }
+
+    // Multi-object selection keys (#370): Esc, Select All, Delete, and arrow
+    // nudges of a group. Arrows follow the screen through rotation and flips.
+    // Esc is handled in order below, after an open polyline and a running
+    // background removal.
+    if (m_annotationMode && m_multiSelection && !isImageEditToolActive()
+        && event->key() != Qt::Key_Escape
+        && m_multiSelection->handleKey(event, [this](const QPoint& step) {
+               return buildOrientationLinearTransform(m_rotationAngle, m_flipHorizontal, m_flipVertical)
+                   .inverted().map(QPointF(step));
+           })) {
+        updateUndoRedoState();
+        update();
+        event->accept();
+        return;
+    }
+
     // Spacebar toggles toolbar
     if (event->key() == Qt::Key_Space) {
         toggleToolbar();
@@ -3444,6 +4014,12 @@ void PinWindow::keyPressEvent(QKeyEvent* event)
 
     // Escape handling
     if (event->key() == Qt::Key_Escape) {
+        // A background removal still running is cancelled, not the pin closed.
+        if (cancelBackgroundRemoval()) {
+            event->accept();
+            return;
+        }
+
         // Escape during a drag puts the annotation back (#237).
         if (cancelAnnotationGesture()) {
             event->accept();
@@ -3452,6 +4028,13 @@ void PinWindow::keyPressEvent(QKeyEvent* event)
 
         // Try to handle escape in tool first (e.g. finish polyline)
         if (m_toolManager && m_toolManager->handleEscape()) {
+            event->accept();
+            return;
+        }
+
+        // Then Esc ends a group selection (#370), before it hides the toolbar.
+        if (m_annotationMode && m_multiSelection && m_multiSelection->handleKey(event)) {
+            update();
             event->accept();
             return;
         }
@@ -3585,11 +4168,131 @@ void PinWindow::keyPressEvent(QKeyEvent* event)
     }
 }
 
+bool PinWindow::EditSnapshot::operator==(const EditSnapshot& other) const
+{
+    if (rotation != other.rotation || flipHorizontal != other.flipHorizontal
+        || annotations != other.annotations) {
+        return false;
+    }
+    // Live frames advance without an edit. Undo normally restores the same
+    // backing store, while independently repeating a crop creates a new one.
+    return (uneditedFrame && other.uneditedFrame) || image.cacheKey() == other.image.cacheKey()
+        || (image.devicePixelRatio() == other.image.devicePixelRatio()
+            && image.size() == other.image.size() && image.toImage() == other.image.toImage());
+}
+
+PinWindow::EditSnapshot PinWindow::editSnapshot() const
+{
+    EditSnapshot state;
+    state.image = m_originalPixmap;
+    state.uneditedFrame = m_originalPixmap.cacheKey() == m_uneditedImageKey;
+    // A vertical flip is a half-turn followed by a horizontal flip.
+    state.rotation = (m_rotationAngle + (m_flipVertical ? 180 : 0)) % 360;
+    state.flipHorizontal = m_flipHorizontal != m_flipVertical;
+    if (m_annotationLayer && !m_annotationLayer->isEmpty()) {
+        state.annotations = SnapTray::serializeAnnotationLayer(*m_annotationLayer);
+    }
+    return state;
+}
+
+bool PinWindow::hasUnsavedEdits() const
+{
+    return (m_regionLayoutManager && m_regionLayoutManager->hasPendingChanges())
+        || !m_savedEdits || !(*m_savedEdits == editSnapshot());
+}
+
+PinWindow::FileSaveOutcome PinWindow::waitForActiveExport()
+{
+    FileSaveOutcome outcome = FileSaveOutcome::NoFileSave;
+    if (m_exportRunner->isBusy()) {
+        QEventLoop loop;
+        connect(m_exportRunner.get(), &SnapTray::PinExportRunner::finished, &loop,
+                [&](SnapTray::PinExportRequest::Destination destination, bool success) {
+            if (destination == SnapTray::PinExportRequest::Destination::ExactFile
+                || destination == SnapTray::PinExportRequest::Destination::UniqueFile) {
+                outcome = success ? FileSaveOutcome::Saved : FileSaveOutcome::Failed;
+            }
+            loop.quit();
+        });
+        m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Still exporting the previous image"));
+        const bool enabled = isEnabled();
+        setEnabled(false);
+        loop.exec();
+        setEnabled(enabled);
+        finishPendingTextEdit();
+    }
+    return outcome;
+}
+
+void PinWindow::finishPendingPolyline()
+{
+    if (m_toolManager && m_toolManager->currentTool() == ToolId::Arrow && m_toolManager->isDrawing()) {
+        m_toolManager->handleDoubleClick(mapToOriginalCoords(mapFromGlobal(QCursor::pos())));
+    }
+}
+
+void PinWindow::finishPendingTextEdit()
+{
+    if (!m_textEditor || !m_textEditor->isEditing()) {
+        return;
+    }
+    if (m_textEditor->textEdit()->toPlainText().trimmed().isEmpty()) {
+        m_textEditor->cancelEditing();
+    } else {
+        m_textEditor->finishEditing();
+    }
+}
+
+bool PinWindow::confirmClose()
+{
+    if (m_confirmingClose || m_choosingSavePath) {
+        return false;
+    }
+    QScopedValueRollback<bool> confirming(m_confirmingClose, true);
+    finishPendingTextEdit();
+    const auto pending = waitForActiveExport();
+    if (pending != FileSaveOutcome::NoFileSave) {
+        return pending == FileSaveOutcome::Saved && !hasUnsavedEdits();
+    }
+    if (!hasUnsavedEdits()) {
+        return true;
+    }
+    PinClosePrompt prompt;
+    int choice = PinClosePrompt::Cancel;
+    {
+        SnapTray::QmlDialog dialog(QUrl("qrc:/SnapTrayQml/dialogs/PinCloseDialog.qml"),
+            &prompt, "viewModel", this, SnapTray::QmlDialog::ViewModelOwnership::Borrowed);
+        dialog.setModal(true);
+        connect(&dialog, &SnapTray::QmlDialog::closed, &prompt, &PinClosePrompt::cancel);
+        if (dialog.prepare()) {
+            dialog.showCenteredOnScreen(screen());
+            choice = prompt.waitForChoice();
+        }
+    }
+    if (choice == PinClosePrompt::Save) {
+        if (m_regionLayoutManager && m_regionLayoutManager->hasPendingChanges()) {
+            exitRegionLayoutMode(true);
+            if (isRegionLayoutMode()) {
+                return false;
+            }
+        }
+        saveToFile();
+        return waitForActiveExport() == FileSaveOutcome::Saved && !hasUnsavedEdits();
+    }
+    return choice == PinClosePrompt::Discard;
+}
+
 void PinWindow::closeEvent(QCloseEvent* event)
 {
+    if (!m_internalClose && PinWindowSettingsManager::instance().loadProtectUnsavedEdits()
+        && !confirmClose()) {
+        event->ignore();
+        return;
+    }
     if (m_colorPickOverlay) {
         m_colorPickOverlay->cancel();
     }
+    if (m_recognition) m_recognition->invalidate();
     emit closed(this);
     event->accept();
 }
@@ -3670,7 +4373,7 @@ void PinWindow::refreshMosaicSources(bool liveFrame)
     } else {
         // Tool points are in zoomed, unrotated display coordinates. Full updates
         // also preserve fractional crop boundaries and display smoothing.
-        source = buildAutoBlurAnnotationSource(
+        source = buildUnorientedDisplaySource(
             m_displayPixmap, m_rotationAngle, m_flipHorizontal, m_flipVertical);
     }
     m_sharedSourcePixmap = std::make_shared<const QPixmap>(source);
@@ -3688,9 +4391,21 @@ void PinWindow::initializeAnnotationComponents()
 {
     // Initialize annotation layer
     m_annotationLayer = new AnnotationLayer(this);
+    m_multiSelection = std::make_unique<AnnotationSelectionController>(m_annotationLayer);
+    // Layout can be applied before the annotation toolbar is ever opened.
+    // Bind those image-only undo entries to the newly created empty layer.
+    for (auto* stack : {&m_cropUndoStack, &m_cropRedoStack}) {
+        for (auto& entry : *stack) {
+            if (entry.isLayout && entry.annotationHistoryState == 0) {
+                entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+                entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
+            }
+        }
+    }
     connect(m_annotationLayer, &AnnotationLayer::changed,
         this, [this]() {
             // Track visible mosaic demand on edits, not on every frame.
+            recognitionSourceChanged();
             const bool hadMosaics = m_hasVisibleMosaicAnnotations;
             m_hasVisibleMosaicAnnotations = false;
             for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
@@ -3703,12 +4418,13 @@ void PinWindow::initializeAnnotationComponents()
             if (m_hasVisibleMosaicAnnotations && (m_mosaicSourceDirty || !hadMosaics)) {
                 refreshMosaicSources();
             }
+            closeStaleImageExport();
             resetAnnotationInteractionTracking();
             // Undo/Redo turn off while a drag is in progress and back on at
             // its end (#237). Only on that change: refreshing on every edit
             // would prune crop history in the middle of a crop.
-            if (m_annotationLayer->isGestureActive() != m_undoStateShowsGesture) {
-                m_undoStateShowsGesture = m_annotationLayer->isGestureActive();
+            if (m_annotationLayer->isAnyGestureActive() != m_undoStateShowsGesture) {
+                m_undoStateShowsGesture = m_annotationLayer->isAnyGestureActive();
                 updateUndoRedoState();
             }
             update();
@@ -3721,12 +4437,26 @@ void PinWindow::initializeAnnotationComponents()
     refreshMosaicSources();
 
     // Set up crop tool callback
-    if (auto* cropHandler = dynamic_cast<CropToolHandler*>(m_toolManager->handler(ToolId::Crop))) {
-        cropHandler->setCropCallback([this](const QRect& rect) { applyCrop(rect); });
-        cropHandler->setImageSize(cropToolImageSize());
+    if (auto* cropHandler = cropToolHandler()) {
+        cropHandler->setCropCallback([this](const QRect& sourcePixelRect) {
+            return applyCropSourcePixels(sourcePixelRect);
+        });
+        cropHandler->setDraftChangedCallback([this]() { syncCropDraftUi(); });
     } else {
         qWarning() << "PinWindow: Failed to get CropToolHandler. Crop tool will not function.";
     }
+    if (auto* cutOutHandler = cutOutToolHandler()) {
+        cutOutHandler->setCommitCallback([this](const ImageStrip::Request& request) {
+            return applyStrip(request);
+        });
+        cutOutHandler->setDraftChangedCallback([this]() { syncCutOutDraftUi(); });
+    }
+    if (auto* measureHandler = measureToolHandler()) {
+        measureHandler->setRasterProvider([this]() { return measureRaster(); },
+                                          [this]() { m_measureRaster.reset(); });
+        measureHandler->setAutoMode(PinWindowSettingsManager::instance().loadMeasureAutoMode());
+    }
+    syncCropHandlerImageSize();
 
     // Load saved annotation settings
     auto& annotationSettings = AnnotationSettingsManager::instance();
@@ -3771,10 +4501,13 @@ void PinWindow::initializeAnnotationComponents()
     // Initialize QML toolbar (separate floating QQuickView window)
     m_toolbar = std::make_unique<SnapTray::QmlWindowedToolbar>(nullptr);
     m_toolbar->viewModel()->setOCRAvailable(PlatformFeatures::instance().isOCRAvailable());
-    m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
+    recognition()->attach(vm, [this] {
+        return isVisible() && m_toolbarVisible && !m_isLiveMode && !isRegionLayoutMode() &&
+            (!m_textEditor || !m_textEditor->isEditing());
+    });
     connect(vm, &PinToolbarViewModel::toolSelected,
         this, &PinWindow::handleToolbarToolSelected);
     connect(vm, &PinToolbarViewModel::undoClicked,
@@ -3787,6 +4520,13 @@ void PinWindow::initializeAnnotationComponents()
             dismissBeautifyPanelIfVisible();
             handleToolbarRedo();
         });
+    connect(vm, &ToolbarViewModelBase::liveTextRequested, this, [this] {
+        if (isRegionLayoutMode() || m_ocrInProgress || m_qrCodeInProgress ||
+            m_backgroundRemovalInProgress || (m_textEditor && m_textEditor->isEditing())) return;
+        dismissBeautifyPanelIfVisible();
+        if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
+        recognition()->startLiveText();
+    });
     connect(vm, &PinToolbarViewModel::ocrClicked,
         this, [this]() {
             dismissBeautifyPanelIfVisible();
@@ -3797,6 +4537,14 @@ void PinWindow::initializeAnnotationComponents()
             dismissBeautifyPanelIfVisible();
             performQRCodeScan();
         });
+    connect(vm, &PinToolbarViewModel::sendToDeviceClicked,
+        this, [this]() {
+            dismissBeautifyPanelIfVisible();
+            showSendToDeviceMenu();
+        });
+    // The Send button follows the Device Sync switch while the pin is open.
+    connect(&SnapTray::DeviceSyncController::instance(), &SnapTray::DeviceSyncController::enabledChanged,
+        vm, &PinToolbarViewModel::refreshButtons);
     connect(vm, &PinToolbarViewModel::beautifyClicked,
         this, &PinWindow::showBeautifyPanel);
     connect(vm, &PinToolbarViewModel::copyClicked,
@@ -3818,6 +4566,49 @@ void PinWindow::initializeAnnotationComponents()
     // Initialize QML sub-toolbar
     m_subToolbar = std::make_unique<SnapTray::QmlFloatingSubToolbar>(static_cast<QObject*>(nullptr));
     auto* optionsVM = m_subToolbar->viewModel();
+    connect(optionsVM, &PinToolOptionsViewModel::cropAspectSelected, this, [this](int aspect) {
+        if (CropToolHandler* cropHandler = cropToolHandler()) {
+            cropHandler->setAspect(static_cast<CropToolHandler::Aspect>(aspect));
+            update();
+        }
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::cropApplyRequested, this, [this]() {
+        commitCropDraft();
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::cutOutOperationSelected, this, [this](int operation) {
+        if (CutOutToolHandler* cutOutHandler = cutOutToolHandler()) {
+            cutOutHandler->setOperation(static_cast<ImageStrip::Operation>(operation));
+            update();
+        }
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::cutOutAxisSelected, this, [this](int axis) {
+        if (CutOutToolHandler* cutOutHandler = cutOutToolHandler()) {
+            cutOutHandler->setViewAxis(static_cast<ImageStrip::Axis>(axis));
+            update();
+        }
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::measureModeSelected, this, [this](int mode) {
+        setMeasureAutoMode(mode == PinToolOptionsViewModel::MeasureAuto);
+    });
+    if (const MeasureToolHandler* measureHandler = measureToolHandler()) {
+        optionsVM->setMeasureMode(measureHandler->autoMode()
+            ? PinToolOptionsViewModel::MeasureAuto : PinToolOptionsViewModel::MeasureManual);
+    }
+    connect(optionsVM, &PinToolOptionsViewModel::cutOutApplyRequested, this, [this]() {
+        commitCutOutDraft();
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::cutOutCancelRequested, this, [this]() {
+        if (CutOutToolHandler* cutOutHandler = cutOutToolHandler()) {
+            cutOutHandler->discardDraft();
+            update();
+        }
+    });
+    connect(optionsVM, &PinToolOptionsViewModel::cropCancelRequested, this, [this]() {
+        if (CropToolHandler* cropHandler = cropToolHandler()) {
+            cropHandler->discardDraft();
+            update();
+        }
+    });
     auto syncTextFormattingToSubToolbar = [this, optionsVM]() {
         if (!m_textAnnotationEditor) {
             return;
@@ -3878,8 +4669,6 @@ void PinWindow::initializeAnnotationComponents()
         this, [this](int mode) { onShapeFillModeChanged(static_cast<ShapeFillMode>(mode)); });
     connect(optionsVM, &PinToolOptionsViewModel::stepBadgeSizeSelected,
         this, [this](int size) { onStepBadgeSizeChanged(static_cast<StepBadgeSize>(size)); });
-    connect(optionsVM, &PinToolOptionsViewModel::autoBlurRequested,
-        this, &PinWindow::onAutoBlurRequested);
     connect(m_subToolbar.get(), &SnapTray::QmlFloatingSubToolbar::emojiPickerRequested,
         this, [this]() { showEmojiPickerPopup(); });
 
@@ -3990,10 +4779,10 @@ void PinWindow::showToolbar()
         this, &PinWindow::hideToolbarPreservingToolState, Qt::UniqueConnection);
 
     updateUndoRedoState();
-    m_toolbar->viewModel()->setAutoBlurProcessing(m_autoBlurInProgress);
     m_toolbar->show();
 
     m_toolbarVisible = m_toolbar->isVisible();
+    if (m_toolbarVisible) recognition()->schedule();
     syncHoverBar();
     if (!m_toolbarVisible) {
         return;
@@ -4011,6 +4800,7 @@ void PinWindow::showToolbar()
 
 void PinWindow::hideToolbar()
 {
+    if (m_toolbar) emit m_toolbar->viewModel()->liveTextDismissed();
     dismissBeautifyPanelIfVisible();
     if (m_toolbar) {
         m_toolbar->hide();
@@ -4022,6 +4812,7 @@ void PinWindow::hideToolbar()
 
 void PinWindow::hideToolbarPreservingToolState()
 {
+    if (m_toolbar) emit m_toolbar->viewModel()->liveTextDismissed();
     dismissBeautifyPanelIfVisible();
     if (m_toolbar) {
         m_toolbar->hide();
@@ -4074,11 +4865,34 @@ void PinWindow::updateCursorForTool()
 
 void PinWindow::exitAnnotationMode(bool clearActiveTool)
 {
+    finishPendingPolyline();
     if (!m_annotationMode) {
         return;
     }
 
+    if (m_toolManager && m_toolManager->isDrawing()) {
+        m_toolManager->cancelDrawing();
+        update();
+    }
     m_annotationMode = false;
+    // A group selection belongs to the annotation tools (#370).
+    if (m_multiSelection) m_multiSelection->cancel();
+    if (m_annotationLayer && m_annotationLayer->isMultiSelection()) m_annotationLayer->clearSelection();
+    // Space, the toolbar's close button or Done leave the tools without
+    // switching to another one (that case reaches the handler's onDeactivate
+    // by itself): an unapplied crop selection does not wait for a later return.
+    if (CropToolHandler* cropHandler = cropToolHandler()) {
+        cropHandler->discardDraft();
+    }
+    // Measure stays the current tool without a deactivate: drop its spans
+    // and the image copy they were read from.
+    if (MeasureToolHandler* measureHandler = measureToolHandler()) {
+        measureHandler->clearHover();
+    }
+    m_measureRaster.reset();
+    if (CutOutToolHandler* cutOutHandler = cutOutToolHandler()) {
+        cutOutHandler->discardDraft();
+    }
     if (clearActiveTool) {
         m_currentToolId = ToolId::Selection;
         if (m_toolManager) {
@@ -4159,6 +4973,7 @@ void PinWindow::clearSelectedToolForBeautify()
 
 void PinWindow::handleToolbarToolSelected(int toolId)
 {
+    finishPendingPolyline();
     if (toolId < 0 || toolId >= static_cast<int>(ToolId::Count)) {
         return;
     }
@@ -4169,8 +4984,35 @@ void PinWindow::handleToolbarToolSelected(int toolId)
         dismissBeautifyPanelIfVisible();
     }
 
+    // Each live frame is a new image and would drop the crop selection as it
+    // is drawn; say what to do instead of offering a tool that cannot work.
+    if ((tool == ToolId::Crop || tool == ToolId::CutOut) && m_isLiveMode && !m_livePaused) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Info,
+                           tool == ToolId::Crop ? tr("Pause Live Update to crop")
+                                                : tr("Stop Live Update before cutting out a strip"));
+        syncToolbarActiveButtonForVisibleState();
+        return;
+    }
+
     // Check if same tool clicked - toggle sub-toolbar visibility (matches RegionSelector behavior)
     bool sameToolClicked = (m_currentToolId == tool && m_annotationMode);
+
+    // Choosing Crop again while a selection waits keeps it: the click is far
+    // more likely a slip than a wish to throw the draft away. Esc or Cancel
+    // discard it.
+    if (sameToolClicked && (tool == ToolId::Crop || tool == ToolId::CutOut)) {
+        const CropToolHandler* cropHandler = cropToolHandler();
+        const CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+        const bool waiting = tool == ToolId::Crop
+            ? (cropHandler && cropHandler->hasDraft())
+            : (cutOutHandler && cutOutHandler->hasDraft());
+        if (waiting) {
+            if (m_toolbar) {
+                m_toolbar->viewModel()->setActiveTool(toolId);
+            }
+            return;
+        }
+    }
 
     // Picking a tool ends any selected-annotation styling (#224). First, so the
     // strip's restored defaults are overwritten by this tool's width below.
@@ -4230,6 +5072,13 @@ void PinWindow::handleToolbarToolSelected(int toolId)
             m_subToolbar->showForTool(toolId);
             updateSubToolbarPosition();
         }
+        if (tool == ToolId::Crop) {
+            syncCropHandlerImageSize();
+            syncCropDraftUi();
+        } else if (tool == ToolId::CutOut) {
+            syncCropHandlerImageSize();
+            syncCutOutDraftUi();
+        }
     }
     else {
         exitAnnotationMode();
@@ -4241,7 +5090,7 @@ void PinWindow::handleToolbarUndo()
 {
     // Not during a drag either: canUndo() is false then, which would let a
     // crop undo jump past the gesture (#237).
-    if (m_annotationLayer && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isGestureActive())) {
+    if (m_annotationLayer && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive())) {
         return;
     }
 
@@ -4274,7 +5123,7 @@ void PinWindow::handleToolbarUndo()
 
 void PinWindow::handleToolbarRedo()
 {
-    if (m_annotationLayer && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isGestureActive())) {
+    if (m_annotationLayer && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive())) {
         return;
     }
 
@@ -4317,18 +5166,525 @@ void PinWindow::syncCropHandlerImageSize()
         return;
     }
 
-    if (auto* cropHandler = dynamic_cast<CropToolHandler*>(m_toolManager->handler(ToolId::Crop))) {
+    if (auto* cropHandler = cropToolHandler()) {
         cropHandler->setImageSize(cropToolImageSize());
+        // A replaced image (undo, redo, layout, another capture) has another
+        // cache key, which drops any crop draft made on the old one.
+        cropHandler->setSource(cropSourcePixelSize(),
+                               m_originalPixmap.devicePixelRatio(),
+                               m_originalPixmap.cacheKey());
+        cropHandler->setViewOrientation(m_rotationAngle, m_flipHorizontal, m_flipVertical);
+        cropHandler->setPositionStep(cropPositionStep());
     }
+    // The cut-out tool works on the same pixel grid.
+    if (auto* cutOutHandler = cutOutToolHandler()) {
+        cutOutHandler->setImageSize(cropToolImageSize());
+        cutOutHandler->setSource(cropSourcePixelSize(),
+                                 m_originalPixmap.devicePixelRatio(),
+                                 m_originalPixmap.cacheKey());
+        cutOutHandler->setViewOrientation(m_rotationAngle, m_flipHorizontal, m_flipVertical);
+        // Whether a strip can be exact depends on the zoom just synced.
+        if (m_subToolbar) {
+            m_subToolbar->viewModel()->setCutOutAvailable(
+                cutOutHandler->canMarkStrip(), !qFuzzyCompare(m_zoomLevel, 1.0));
+        }
+    }
+    // Measure values are in the image's own pixels, whatever the zoom.
+    if (auto* measureHandler = measureToolHandler()) {
+        measureHandler->setImageGeometry(cropToolImageSize(),
+                                         cropSourcePixelSize(),
+                                         m_originalPixmap.devicePixelRatio(),
+                                         m_originalPixmap.cacheKey());
+    }
+}
+
+MeasureToolHandler* PinWindow::measureToolHandler() const
+{
+    return m_toolManager
+        ? dynamic_cast<MeasureToolHandler*>(m_toolManager->handler(ToolId::Measure))
+        : nullptr;
+}
+
+bool PinWindow::isMeasureHoverActive() const
+{
+    if (!m_annotationMode || m_currentToolId != ToolId::Measure) {
+        return false;
+    }
+    // Every live frame is a new image: rescanning it per move would copy the
+    // whole frame each time. Manual measuring still works.
+    if (m_isLiveMode && !m_livePaused) {
+        return false;
+    }
+    const MeasureToolHandler* measureHandler = measureToolHandler();
+    return measureHandler && measureHandler->autoMode();
+}
+
+void PinWindow::setMeasureAutoMode(bool enabled)
+{
+    if (auto* measureHandler = measureToolHandler()) {
+        measureHandler->setAutoMode(enabled);
+    }
+    PinWindowSettingsManager::instance().saveMeasureAutoMode(enabled);
+    if (m_subToolbar) {
+        m_subToolbar->viewModel()->setMeasureMode(
+            enabled ? PinToolOptionsViewModel::MeasureAuto : PinToolOptionsViewModel::MeasureManual);
+    }
+    update();
+}
+
+std::shared_ptr<const QImage> PinWindow::measureRaster() const
+{
+    if ((m_isLiveMode && !m_livePaused) || m_originalPixmap.isNull()) {
+        return nullptr;
+    }
+    const QRect rect = measureSourcePixelRect();
+    if (rect.isEmpty()) {
+        return nullptr;
+    }
+    const qint64 key = m_originalPixmap.cacheKey();
+    if (m_measureRaster && key == m_measureRasterKey && rect == m_measureRasterRect) {
+        return m_measureRaster;
+    }
+    // One 32-bit copy of the shown pixels (width x height x 4 bytes); released
+    // when the Measure tool stops using it.
+    m_measureRaster.reset();
+    QImage image = m_originalPixmap.toImage();
+    if (rect != image.rect()) {
+        image = image.copy(rect);
+    }
+    if (!MeasureEdgeScanner::isSupportedFormat(image.format())) {
+        image = std::move(image).convertToFormat(QImage::Format_ARGB32);
+    }
+    image.setDevicePixelRatio(1.0);
+    m_measureRaster = std::make_shared<const QImage>(std::move(image));
+    m_measureRasterKey = key;
+    m_measureRasterRect = rect;
+    ++m_measureRasterBuildCount;
+    return m_measureRaster;
+}
+
+QRect PinWindow::measureSourcePixelRect() const
+{
+    const QRectF sampleRect = sourceSampleRect();
+    const QSize pixelSize = cropSourcePixelSize();
+    if (m_originalPixmap.isNull() || sampleRect.isEmpty() || pixelSize.isEmpty()) {
+        return QRect();
+    }
+
+    QPoint origin(qFloor(sampleRect.x()), qFloor(sampleRect.y()));
+    // Resolve the origin the way buildDisplayPixmap() does, in the rotated and
+    // flipped image, then map it back: at native zoom a fractional origin
+    // (a capture at an odd logical x on a 150% screen) is rounded there, and
+    // a flip mirrors which way it rounds.
+    const qreal dpr = m_originalPixmap.devicePixelRatio() > 0.0
+        ? m_originalPixmap.devicePixelRatio()
+        : 1.0;
+    const QTransform orientation = sourceOrientationTransform();
+    const QSize orientedSize =
+        orientation.mapRect(QRectF(m_originalPixmap.rect())).size().toSize();
+    const QRectF shown = displaySourceRectForTarget(orientation.mapRect(sampleRect),
+                                                    orientedSize,
+                                                    CoordinateHelper::toPhysical(size(), dpr));
+    if (shown.isValid() && !shown.isEmpty()) {
+        // Whole pixels map back to whole pixels; the tolerance only absorbs
+        // floating-point error.
+        constexpr qreal kPixelTolerance = 1e-6;
+        const QRectF source = orientation.inverted().mapRect(shown);
+        origin = QPoint(qFloor(source.x() + kPixelTolerance), qFloor(source.y() + kPixelTolerance));
+    }
+    return QRect(origin, pixelSize).intersected(m_originalPixmap.rect());
+}
+
+QPointF PinWindow::measureHoverToolPosition(const QPointF& displayPos) const
+{
+    // A pointer on the left edge of a displayed pixel maps, through a flip, to
+    // the right edge of the source pixel shown there: the next pixel over, or
+    // outside the image. Its center maps inside the pixel whatever the view.
+    const qreal dpr = m_originalPixmap.devicePixelRatio() > 0.0
+        ? m_originalPixmap.devicePixelRatio()
+        : 1.0;
+    const QPointF center((qFloor(displayPos.x() * dpr) + 0.5) / dpr,
+                         (qFloor(displayPos.y() * dpr) + 0.5) / dpr);
+    return mapToOriginalCoords(center);
+}
+
+CutOutToolHandler* PinWindow::cutOutToolHandler() const
+{
+    return m_toolManager
+        ? dynamic_cast<CutOutToolHandler*>(m_toolManager->handler(ToolId::CutOut))
+        : nullptr;
+}
+
+bool PinWindow::isCutOutToolActive() const
+{
+    return m_annotationMode && m_currentToolId == ToolId::CutOut && m_toolManager;
+}
+
+bool PinWindow::isImageEditToolActive() const
+{
+    return isCropToolActive() || isCutOutToolActive();
+}
+
+void PinWindow::syncCutOutDraftUi()
+{
+    CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+    if (!cutOutHandler) {
+        return;
+    }
+    if (m_subToolbar) {
+        // Sizes as the pin shows the image: a quarter turn swaps the sides.
+        QSize shownResult = cutOutHandler->resultSize();
+        if (m_rotationAngle % 180 != 0) shownResult.transpose();
+        auto* optionsVM = m_subToolbar->viewModel();
+        optionsVM->setCutOutState(static_cast<int>(cutOutHandler->operation()),
+                                  static_cast<int>(cutOutHandler->viewAxis()));
+        optionsVM->setCutOutDraft(cutOutHandler->hasDraft(),
+                                  cutOutHandler->request().length, shownResult);
+        optionsVM->setCutOutAvailable(cutOutHandler->canMarkStrip(),
+                                      !qFuzzyCompare(m_zoomLevel, 1.0));
+        updateSubToolbarPosition();
+    }
+    update();
+}
+
+bool PinWindow::handleCutOutDraftKey(QKeyEvent* event)
+{
+    if (!isCutOutToolActive()) {
+        return false;
+    }
+    CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+    if (!cutOutHandler || !cutOutHandler->hasDraft()) {
+        return false;
+    }
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        commitCutOutDraft();
+        return true;
+    }
+
+    // The band only moves along its own axis.
+    QPoint sourceStep;
+    if (!arrowKeySourceStep(event, &sourceStep)) {
+        return false;
+    }
+    const int along = cutOutHandler->request().axis == ImageStrip::Axis::Rows
+        ? sourceStep.y() : sourceStep.x();
+    if (along == 0) {
+        return false;
+    }
+    cutOutHandler->nudgeDraft(along);
+    return true;
+}
+
+bool PinWindow::applyStrip(const ImageStrip::Request& request)
+{
+    if (m_isLiveMode) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                           tr("Stop Live Update before cutting out a strip"));
+        return false;
+    }
+    // While an erase or a drag is open the annotation layer refuses to move
+    // its items; the image must not change without them.
+    if (isRegionLayoutMode()
+        || (m_annotationLayer
+            && (m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()))) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("This strip cannot be applied"));
+        return false;
+    }
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
+
+    const QSize gridSize = cropSourcePixelSize();
+    const QSize toolImageSize = cropToolImageSize();
+    if (toolImageSize.isEmpty() || ImageStrip::validate(gridSize, request) != ImageStrip::Error::None) {
+        qWarning() << "PinWindow::applyStrip: strip does not fit the image."
+                   << "start:" << request.start << "length:" << request.length << "source:" << gridSize;
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("This strip cannot be applied"));
+        return false;
+    }
+
+    const bool rows = request.axis == ImageStrip::Axis::Rows;
+    const int gridExtent = ImageStrip::extentAlong(gridSize, request.axis);
+    // Annotations live in tool/display space, which may be zoomed.
+    const qreal toolPerPixel =
+        static_cast<qreal>(rows ? toolImageSize.height() : toolImageSize.width()) / gridExtent;
+    // Pixels after the strip, and the annotations on them, must move by a
+    // whole number of view units. A fraction would be rounded differently by
+    // each annotation type and add up strip after strip, until a mosaic no
+    // longer covers what it hides.
+    qreal dprForStep = m_originalPixmap.devicePixelRatio();
+    if (dprForStep <= 0.0) dprForStep = 1.0;
+    const int lengthStep = ImageStrip::lengthStep(dprForStep, toolPerPixel);
+    if (lengthStep <= 0 || request.length % lengthStep != 0) {
+        // At 100% the cause is the image itself (a size that is not a whole
+        // number of logical pixels), which resetting the zoom cannot help.
+        m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                           qFuzzyCompare(m_zoomLevel, 1.0)
+                               ? tr("This strip cannot be applied")
+                               : tr("Reset zoom to 100% to cut out a strip"));
+        return false;
+    }
+    const qreal toolStart = request.start * toolPerPixel;
+    const qreal toolLength = request.length * toolPerPixel;
+    const auto placementOf = [&](const AnnotationItem& item) {
+        return ImageStrip::placementOf(QRectF(item.boundingRect()), request.axis, request.operation,
+                                       toolStart, toolLength);
+    };
+
+    // A visible annotation touching the strip cannot simply be moved: a
+    // mosaic would stop covering what it hides, a stroke would be joined
+    // across the gap. Refuse instead of guessing.
+    if (m_annotationLayer) {
+        for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
+            const AnnotationItem* item = m_annotationLayer->itemAt(static_cast<int>(i));
+            if (item && placementOf(*item) == ImageStrip::Placement::Crossing) {
+                m_toast->showToast(
+                    SnapTray::QmlToast::Level::Error,
+                    tr("Annotations cross this strip. Move or delete them first."));
+                return false;
+            }
+        }
+        // An undone annotation that Redo can bring back returns whole and, as
+        // one piece, can only follow one side of the strip: part of what it
+        // covered would be left bare. (Items that only an Undo restores are
+        // fine: undoing that far undoes this strip first.)
+        bool redoCrossing = false;
+        m_annotationLayer->forEachRedoItem([&](const AnnotationItem* item) {
+            redoCrossing = redoCrossing
+                || (item && placementOf(*item) == ImageStrip::Placement::Crossing);
+        });
+        if (redoCrossing) {
+            m_toast->showToast(
+                SnapTray::QmlToast::Level::Error,
+                tr("Annotations cross this strip. Move or delete them first."));
+            return false;
+        }
+    }
+
+    qreal dpr = m_originalPixmap.devicePixelRatio();
+    if (dpr <= 0.0) dpr = 1.0;
+    const QRectF previousSampleRect = sourceSampleRect();
+    const qreal sampleOrigin = rows ? previousSampleRect.top() : previousSampleRect.left();
+    const qreal sampleEnd = rows ? previousSampleRect.bottom() : previousSampleRect.right();
+
+    // One strip unit is one device pixel of the sampled source. A blank strip
+    // appended after the last pixel goes after any partly sampled row too.
+    // The display rounds a fractional sample origin to a device row, so the
+    // rows the user marked are counted from the same rounded origin.
+    ImageStrip::Request deviceRequest = request;
+    deviceRequest.start = qRound(sampleOrigin) + request.start;
+    if (request.operation == ImageStrip::Operation::Insert && request.start >= gridExtent) {
+        deviceRequest.start = qCeil(sampleEnd);
+    }
+    const int deviceExtent = rows ? m_originalPixmap.height() : m_originalPixmap.width();
+    if (request.operation == ImageStrip::Operation::Insert) {
+        deviceRequest.start = qMin(deviceRequest.start, deviceExtent);
+    }
+
+    // Annotations are shifted, never rescaled, so the pin must show the new
+    // image at exactly the scale it shows the old one. With rounded sizes that
+    // is not a given; check it before anything changes.
+    const int signedLengthForScale =
+        request.operation == ImageStrip::Operation::Remove ? -request.length : request.length;
+    const int predictedLogicalExtent = qMax(1, qRound((gridExtent + signedLengthForScale) / dpr));
+    const int oldToolExtent = rows ? toolImageSize.height() : toolImageSize.width();
+    const int predictedToolExtent = qMax(1, qRound(predictedLogicalExtent * m_zoomLevel));
+    const int toolShift = qRound(signedLengthForScale * toolPerPixel);
+    if (predictedToolExtent != oldToolExtent + toolShift) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("This strip cannot be applied"));
+        return false;
+    }
+    const ImageStrip::Result result = ImageStrip::apply(m_originalPixmap.toImage(), deviceRequest);
+    QPixmap newPixmap = result.ok() ? QPixmap::fromImage(result.image) : QPixmap();
+    if (newPixmap.isNull()) {
+        // Nothing has been changed yet: the pin stays exactly as it was.
+        qWarning() << "PinWindow::applyStrip: transform failed, error" << static_cast<int>(result.error);
+        m_toast->showToast(
+            SnapTray::QmlToast::Level::Error,
+            result.error == ImageStrip::Error::TooLarge
+                ? tr("The image would become too large")
+                : tr("This strip cannot be applied"));
+        return false;
+    }
+    newPixmap.setDevicePixelRatio(dpr);
+
+    CropUndoEntry entry;
+    entry.isStrip = true;
+    entry.pixmap = m_originalPixmap;
+    entry.contentLogicalSize = baseContentLogicalSize();
+    entry.sourceSampleRect = previousSampleRect;
+    entry.rotationAngle = m_rotationAngle;
+    entry.flipH = m_flipHorizontal;
+    entry.flipV = m_flipVertical;
+    entry.storedRegions = m_storedRegions;
+    entry.hasMultiRegionData = m_hasMultiRegionData;
+    entry.nativeResolutionExport = m_nativeResolutionExport;
+
+    const int signedLength =
+        request.operation == ImageStrip::Operation::Remove ? -request.length : request.length;
+    // The logical size follows from the real pixel count, so repeated
+    // operations cannot drift at a fractional pixel ratio.
+    const int newLogicalExtent = qMax(1, qRound((gridExtent + signedLength) / dpr));
+    QSize newLogicalSize = entry.contentLogicalSize;
+    QRectF newSampleRect = previousSampleRect;
+    if (rows) {
+        newLogicalSize.setHeight(newLogicalExtent);
+        newSampleRect.setHeight(previousSampleRect.height() + signedLength);
+    } else {
+        newLogicalSize.setWidth(newLogicalExtent);
+        newSampleRect.setWidth(previousSampleRect.width() + signedLength);
+    }
+
+    m_originalPixmap = newPixmap;
+    recognitionSourceChanged();
+    setContentLogicalSize(newLogicalSize);
+    setSourceSampleRect(newSampleRect);
+    // Region layout metadata describes the old pixel grid.
+    m_storedRegions.clear();
+    m_hasMultiRegionData = false;
+    m_nativeResolutionExport = false;
+
+    entry.croppedPixmap = m_originalPixmap;
+    entry.croppedContentLogicalSize = baseContentLogicalSize();
+    entry.croppedSourceSampleRect = sourceSampleRect();
+    entry.croppedRotationAngle = m_rotationAngle;
+    entry.croppedFlipH = m_flipHorizontal;
+    entry.croppedFlipV = m_flipVertical;
+    entry.croppedStoredRegions = m_storedRegions;
+    entry.croppedHasMultiRegionData = m_hasMultiRegionData;
+    entry.croppedNativeResolutionExport = m_nativeResolutionExport;
+
+    if (m_annotationLayer) {
+        m_annotationLayer->endModifyCoalescing();
+        entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+        entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
+        const QPointF shift = ImageStrip::shiftAfter(request.axis, request.operation, toolLength);
+        const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
+            ? toolStart + toolLength / 2.0 : toolStart;
+        m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
+            [&](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
+                ImageStrip::Placement placement = placementOf(annotation);
+                if (placement == ImageStrip::Placement::Crossing) {
+                    // Only items an Undo could restore get here, and undoing
+                    // that far undoes this strip first, with these very
+                    // shifts. Until then they follow their center.
+                    const QPointF center = QRectF(annotation.boundingRect()).center();
+                    placement = (rows ? center.y() : center.x()) >= toolMiddle
+                        ? ImageStrip::Placement::After : ImageStrip::Placement::Before;
+                }
+                const QPointF delta = placement == ImageStrip::Placement::After ? shift : QPointF();
+                entry.layoutAnnotationOffsets.insert(key, delta);
+                return delta;
+            });
+    }
+
+    m_cropRedoStack.clear();
+    m_cropUndoStack.append(std::move(entry));
+    if (m_cropUndoStack.size() > kMaxCropUndoSize) {
+        m_cropUndoStack.removeFirst();
+    }
+
+    m_cachedRotation = -1;
+    leaveCropTool();
+    updateSize();
+    updateToolbarPosition();
+    syncCropHandlerImageSize();
+    updateUndoRedoState();
+    return true;
+}
+
+CropToolHandler* PinWindow::cropToolHandler() const
+{
+    return m_toolManager
+        ? dynamic_cast<CropToolHandler*>(m_toolManager->handler(ToolId::Crop))
+        : nullptr;
+}
+
+bool PinWindow::isCropToolActive() const
+{
+    return m_annotationMode && m_currentToolId == ToolId::Crop && m_toolManager;
+}
+
+void PinWindow::syncCropDraftUi()
+{
+    CropToolHandler* cropHandler = cropToolHandler();
+    if (!cropHandler) {
+        return;
+    }
+    if (m_subToolbar) {
+        // Shown the way the pin shows the image: a quarter turn swaps the sides.
+        QSize shownSize = cropHandler->draftRect().size();
+        if (m_rotationAngle % 180 != 0) shownSize.transpose();
+        auto* optionsVM = m_subToolbar->viewModel();
+        optionsVM->setCropAspect(static_cast<int>(cropHandler->aspect()));
+        optionsVM->setCropDraft(cropHandler->hasDraft(), shownSize);
+        updateSubToolbarPosition();
+    }
+    update();
+}
+
+void PinWindow::refreshCropCursor()
+{
+    auto& cursorManager = CursorManager::instance();
+    cursorManager.setHoverTargetForWidget(this, HoverTarget::None);
+    cursorManager.updateToolCursorForWidget(this);
+    cursorManager.reapplyCursorForWidget(this);
+}
+
+bool PinWindow::handleCropDraftKey(QKeyEvent* event)
+{
+    if (!isCropToolActive()) {
+        return false;
+    }
+    CropToolHandler* cropHandler = cropToolHandler();
+    if (!cropHandler || !cropHandler->hasDraft()) {
+        return false;
+    }
+
+    if (event->key() == Qt::Key_Return || event->key() == Qt::Key_Enter) {
+        commitCropDraft();
+        return true;
+    }
+
+    QPoint sourceStep;
+    if (!arrowKeySourceStep(event, &sourceStep)) {
+        return false;
+    }
+    cropHandler->nudgeDraft(sourceStep);
+    return true;
+}
+
+bool PinWindow::arrowKeySourceStep(const QKeyEvent* event, QPoint* sourceStep) const
+{
+    static const QHash<int, QPoint> kArrowSteps = {
+        {Qt::Key_Left, QPoint(-1, 0)},
+        {Qt::Key_Right, QPoint(1, 0)},
+        {Qt::Key_Up, QPoint(0, -1)},
+        {Qt::Key_Down, QPoint(0, 1)},
+    };
+    const auto step = kArrowSteps.constFind(event->key());
+    if (step == kArrowSteps.constEnd()) {
+        return false;
+    }
+    const Qt::KeyboardModifiers modifiers = event->modifiers() & ~Qt::KeypadModifier;
+    if (modifiers != Qt::NoModifier && modifiers != Qt::ShiftModifier) {
+        return false;
+    }
+    // Arrows follow the screen; drafts are stored unrotated and unmirrored.
+    const int distance = modifiers == Qt::ShiftModifier ? kCropNudgeLargeStep : kCropNudgeStep;
+    *sourceStep = buildOrientationLinearTransform(
+        m_rotationAngle, m_flipHorizontal, m_flipVertical).inverted().map(QPointF(*step) * distance).toPoint();
+    return true;
 }
 
 void PinWindow::applyCrop(const QRect& cropRect)
 {
-    if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
     if (cropRect.isEmpty()) return;
-
-    qreal dpr = m_originalPixmap.devicePixelRatio();
-    if (dpr <= 0.0) dpr = 1.0;
 
     // Crop tool coordinates follow the same space used by annotation tools.
     // This space tracks display size (including zoom) and orientation mapping.
@@ -4390,6 +5746,17 @@ void PinWindow::applyCrop(const QRect& cropRect)
         static_cast<qreal>(sourceLogicalRect.height()) * previousSampleRect.height()
             / sourceLogicalSize.height());
 
+    commitCropGeometry(exactPhysicalCropRect, sourceLogicalRect.size(), QPointF(annotationOffsetDisplay));
+}
+
+bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
+                                   const QSize& croppedLogicalSize,
+                                   const QPointF& annotationOffsetDisplay)
+{
+    qreal dpr = m_originalPixmap.devicePixelRatio();
+    if (dpr <= 0.0) dpr = 1.0;
+    const QRectF previousSampleRect = sourceSampleRect();
+
     // Convert the exact sampled crop into a covering device rect for QPixmap::copy.
     const QRect deviceRect = coveringRectForRectF(exactPhysicalCropRect);
 
@@ -4397,15 +5764,15 @@ void PinWindow::applyCrop(const QRect& cropRect)
     QRect pixmapBounds(0, 0, m_originalPixmap.width(), m_originalPixmap.height());
     QRect clampedDeviceRect = deviceRect.intersected(pixmapBounds);
     if (clampedDeviceRect.isEmpty()) {
-        qWarning() << "PinWindow::applyCrop: crop rect does not intersect pixmap bounds."
+        qWarning() << "PinWindow::commitCropGeometry: crop rect does not intersect pixmap bounds."
                     << "deviceRect:" << deviceRect << "pixmapSize:" << m_originalPixmap.size();
-        return;
+        return false;
     }
 
     QPixmap cropped = m_originalPixmap.copy(clampedDeviceRect);
     if (cropped.isNull()) {
-        qWarning() << "PinWindow::applyCrop: QPixmap::copy returned null for rect:" << clampedDeviceRect;
-        return;
+        qWarning() << "PinWindow::commitCropGeometry: QPixmap::copy returned null for rect:" << clampedDeviceRect;
+        return false;
     }
 
     // Save current state for undo AFTER validation succeeds
@@ -4418,18 +5785,21 @@ void PinWindow::applyCrop(const QRect& cropRect)
     entry.flipV = m_flipVertical;
     entry.storedRegions = m_storedRegions;
     entry.hasMultiRegionData = m_hasMultiRegionData;
+    entry.nativeResolutionExport = m_nativeResolutionExport;
     entry.annotationOffsetDisplay = annotationOffsetDisplay;
 
     // Apply the cropped pixmap
     m_originalPixmap = cropped;
+    recognitionSourceChanged();
     m_originalPixmap.setDevicePixelRatio(dpr);
-    setContentLogicalSize(sourceLogicalRect.size());
+    setContentLogicalSize(croppedLogicalSize);
     setSourceSampleRect(exactPhysicalCropRect.translated(-clampedDeviceRect.topLeft()));
 
     // Cropping changes the canvas bounds/origin, so stored multi-region layout
     // metadata no longer matches the image.
     m_storedRegions.clear();
     m_hasMultiRegionData = false;
+    m_nativeResolutionExport = false;
     entry.croppedPixmap = m_originalPixmap;
     entry.croppedContentLogicalSize = baseContentLogicalSize();
     entry.croppedSourceSampleRect = sourceSampleRect();
@@ -4438,6 +5808,7 @@ void PinWindow::applyCrop(const QRect& cropRect)
     entry.croppedFlipV = m_flipVertical;
     entry.croppedStoredRegions = m_storedRegions;
     entry.croppedHasMultiRegionData = m_hasMultiRegionData;
+    entry.croppedNativeResolutionExport = m_nativeResolutionExport;
 
     // Invalidate transform cache
     m_cachedRotation = -1;
@@ -4445,7 +5816,8 @@ void PinWindow::applyCrop(const QRect& cropRect)
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
-        m_annotationLayer->translateAll(QPointF(-annotationOffsetDisplay.x(), -annotationOffsetDisplay.y()));
+        m_liveSourceOffset += annotationOffsetDisplay;
+        m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
     m_cropRedoStack.clear();
@@ -4454,6 +5826,18 @@ void PinWindow::applyCrop(const QRect& cropRect)
         m_cropUndoStack.removeFirst();
     }
 
+    leaveCropTool();
+
+    // Update display
+    updateSize();
+    updateToolbarPosition();
+    syncCropHandlerImageSize();
+    updateUndoRedoState();
+    return true;
+}
+
+void PinWindow::leaveCropTool()
+{
     // Exit crop mode and switch to Selection
     if (m_toolbar) {
         m_toolbar->viewModel()->setActiveTool(static_cast<int>(ToolId::Selection));
@@ -4463,13 +5847,150 @@ void PinWindow::applyCrop(const QRect& cropRect)
         m_toolManager->setCurrentTool(ToolId::Selection);
     }
     exitAnnotationMode();
+}
 
-    // Update display
-    updateSize();
-    updateToolbarPosition();
-    syncCropHandlerImageSize();
-    updateUndoRedoState();
+QSize PinWindow::cropSourcePixelSize() const
+{
+    const QRectF sampleRect = sourceSampleRect();
+    if (sampleRect.isEmpty()) {
+        return QSize();
+    }
+    return QSize(qMax(1, qRound(sampleRect.width())), qMax(1, qRound(sampleRect.height())));
+}
 
+bool PinWindow::applyCropSourcePixels(const QRect& sourcePixelRect)
+{
+    // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
+
+    const QSize gridSize = cropSourcePixelSize();
+    const QSize toolImageSize = cropToolImageSize();
+    const QRect pixelRect = sourcePixelRect.intersected(QRect(QPoint(0, 0), gridSize));
+    if (pixelRect.isEmpty() || toolImageSize.isEmpty()) {
+        qWarning() << "PinWindow::applyCropSourcePixels: nothing to crop."
+                   << "rect:" << sourcePixelRect << "source:" << gridSize;
+        return false;
+    }
+    if (pixelRect.size() == gridSize) {
+        // The whole image is selected: nothing changes and nothing to undo.
+        leaveCropTool();
+        return true;
+    }
+
+    qreal dpr = m_originalPixmap.devicePixelRatio();
+    if (dpr <= 0.0) dpr = 1.0;
+
+    // One draft unit is one device pixel of the sampled source.
+    const QRectF previousSampleRect = sourceSampleRect();
+    const QRectF exactPhysicalCropRect = QRectF(
+        previousSampleRect.left() + pixelRect.x(),
+        previousSampleRect.top() + pixelRect.y(),
+        pixelRect.width(),
+        pixelRect.height()).intersected(previousSampleRect);
+    if (exactPhysicalCropRect.isEmpty()) {
+        qWarning() << "PinWindow::applyCropSourcePixels: crop rect misses the sampled source."
+                   << "rect:" << sourcePixelRect << "sample:" << previousSampleRect
+                   << "grid:" << gridSize;
+        return false;
+    }
+
+    const QSize croppedLogicalSize(qMax(1, qRound(pixelRect.width() / dpr)),
+                                   qMax(1, qRound(pixelRect.height() / dpr)));
+    // Annotations live in tool/display space, which may be zoomed.
+    const QPointF annotationOffsetDisplay(
+        static_cast<qreal>(pixelRect.x()) * toolImageSize.width() / gridSize.width(),
+        static_cast<qreal>(pixelRect.y()) * toolImageSize.height() / gridSize.height());
+    // Arrow, polyline and mosaic annotations store whole units and round a
+    // translation; pencil and text keep fractions. The draft's position grid
+    // makes this offset whole whenever there are annotations (see
+    // syncCropHandlerImageSize). Where no grid can (an odd zoom level), round
+    // here so that every annotation still moves by the same amount.
+    QPointF annotationOffset = annotationOffsetDisplay;
+    if (hasOwnedAnnotations()) {
+        annotationOffset = QPointF(qRound(annotationOffset.x()), qRound(annotationOffset.y()));
+    }
+    return commitCropGeometry(exactPhysicalCropRect, croppedLogicalSize, annotationOffset);
+}
+
+bool PinWindow::hasOwnedAnnotations() const
+{
+    if (!m_annotationLayer) {
+        return false;
+    }
+    // Undone and erased annotations count: they move with the crop too.
+    bool any = false;
+    std::as_const(*m_annotationLayer).forEachItem(
+        [&any](const AnnotationItem*) { any = true; }, true);
+    return any;
+}
+
+QSize PinWindow::cropPositionStep() const
+{
+    // With nothing drawn on the image the draft may sit on any source pixel.
+    if (!hasOwnedAnnotations()) {
+        return QSize(1, 1);
+    }
+    const QSize gridSize = cropSourcePixelSize();
+    const QSize toolImageSize = cropToolImageSize();
+    if (gridSize.isEmpty() || toolImageSize.isEmpty()) {
+        return QSize(1, 1);
+    }
+    // Otherwise only on pixels that are a whole number of annotation units
+    // from the corner, so the crop moves every annotation exactly.
+    const int stepX = CropDraftModel::exactPositionStep(
+        static_cast<qreal>(toolImageSize.width()) / gridSize.width());
+    const int stepY = CropDraftModel::exactPositionStep(
+        static_cast<qreal>(toolImageSize.height()) / gridSize.height());
+    return QSize(qMax(1, stepX), qMax(1, stepY));
+}
+
+bool PinWindow::commitCropDraft()
+{
+    CropToolHandler* cropHandler = cropToolHandler();
+    if (!cropHandler || !isCropToolActive() || !cropHandler->hasDraft()) {
+        return false;
+    }
+    // A press that began a drag (the second press of a double-click, say)
+    // must not hold the commit back.
+    cropHandler->cancelDrawing();
+    if (cropHandler->commitDraft()) {
+        return true;
+    }
+    // Refused: say so, instead of swallowing Enter or the click.
+    m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Unable to crop this selection"));
+    return false;
+}
+
+void PinWindow::cancelImageEditGesture()
+{
+    CropToolHandler* cropHandler = cropToolHandler();
+    CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+    const bool cropDrawing = cropHandler && cropHandler->isDrawing();
+    const bool cutOutDrawing = cutOutHandler && cutOutHandler->isDrawing();
+    if (cropDrawing) {
+        cropHandler->cancelDrawing();
+    }
+    if (cutOutDrawing) {
+        cutOutHandler->cancelDrawing();
+    }
+    if (cropDrawing || cutOutDrawing) {
+        refreshCropCursor();
+        update();
+    }
+}
+
+bool PinWindow::commitCutOutDraft()
+{
+    CutOutToolHandler* cutOutHandler = cutOutToolHandler();
+    if (!cutOutHandler || !isCutOutToolActive() || !cutOutHandler->hasDraft()) {
+        return false;
+    }
+    // As for crop: the second press of a double-click began a drag.
+    cutOutHandler->cancelDrawing();
+    // applyStrip() explains every refusal itself.
+    return cutOutHandler->commitDraft();
 }
 
 void PinWindow::undoCrop()
@@ -4479,6 +6000,7 @@ void PinWindow::undoCrop()
     // Restore previous state
     CropUndoEntry entry = m_cropUndoStack.takeLast();
     m_originalPixmap = entry.pixmap;
+    recognitionSourceChanged();
     setContentLogicalSize(entry.contentLogicalSize);
     setSourceSampleRect(entry.sourceSampleRect);
     m_rotationAngle = entry.rotationAngle;
@@ -4486,10 +6008,18 @@ void PinWindow::undoCrop()
     m_flipVertical = entry.flipV;
     m_storedRegions = entry.storedRegions;
     m_hasMultiRegionData = entry.hasMultiRegionData;
+    m_nativeResolutionExport = entry.nativeResolutionExport;
 
     if (m_annotationLayer) {
-        m_annotationLayer->translateAll(QPointF(entry.annotationOffsetDisplay.x(),
-                                                entry.annotationOffsetDisplay.y()));
+        if (entry.isLayout || entry.isStrip) {
+            m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
+                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
+                    return -entry.layoutAnnotationOffsets.value(key);
+                });
+        } else {
+            m_liveSourceOffset -= entry.annotationOffsetDisplay;
+            m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
+        }
     }
     m_cropRedoStack.append(entry);
     if (m_cropRedoStack.size() > kMaxCropUndoSize) {
@@ -4513,6 +6043,7 @@ void PinWindow::redoCrop()
 
     CropUndoEntry entry = m_cropRedoStack.takeLast();
     m_originalPixmap = entry.croppedPixmap;
+    recognitionSourceChanged();
     setContentLogicalSize(entry.croppedContentLogicalSize);
     setSourceSampleRect(entry.croppedSourceSampleRect);
     m_rotationAngle = entry.croppedRotationAngle;
@@ -4520,10 +6051,28 @@ void PinWindow::redoCrop()
     m_flipVertical = entry.croppedFlipV;
     m_storedRegions = entry.croppedStoredRegions;
     m_hasMultiRegionData = entry.croppedHasMultiRegionData;
+    m_nativeResolutionExport = entry.croppedNativeResolutionExport;
 
     if (m_annotationLayer) {
-        m_annotationLayer->translateAll(QPointF(-entry.annotationOffsetDisplay.x(),
-                                                -entry.annotationOffsetDisplay.y()));
+        if (entry.isStrip) {
+            // The same per-item shifts the strip applied the first time.
+            m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
+                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
+                    return entry.layoutAnnotationOffsets.value(key);
+                });
+        } else if (entry.isLayout) {
+            entry.layoutAnnotationOffsets.clear();
+            m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
+                [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& item) {
+                    const QPointF delta = RegionLayoutManager::annotationTranslationBetween(
+                        item, entry.storedRegions, entry.croppedStoredRegions, entry.layoutViewScale);
+                    entry.layoutAnnotationOffsets.insert(key, delta);
+                    return delta;
+                });
+        } else {
+            m_liveSourceOffset += entry.annotationOffsetDisplay;
+            m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
+        }
     }
 
     m_cropUndoStack.append(entry);
@@ -4617,7 +6166,7 @@ void PinWindow::updateUndoRedoState()
 
     if (m_toolbar && m_annotationLayer) {
         // A drag in progress blocks history too (#237); crop undo included.
-        const bool historyLocked = m_annotationLayer->isHistoryLocked() || m_annotationLayer->isGestureActive();
+        const bool historyLocked = m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive();
         const bool canUndo = !historyLocked &&
             (m_annotationLayer->canUndo() || canUndoCrop());
         const bool canRedo = !historyLocked &&
@@ -4648,11 +6197,23 @@ QPixmap PinWindow::getExportPixmapWithAnnotations() const
     return result;
 }
 
+PinLayoutGeometry::Source PinWindow::mergeSourceGeometry() const
+{
+    const qreal dpr = m_originalPixmap.devicePixelRatio();
+    QSize logicalSize = transformedContentLogicalSize();
+    if (isRegionLayoutMode()) {
+        if (!m_regionLayoutManager->arrangementValid()) return {};
+        QRect bounds;
+        for (const auto& region : m_regionLayoutManager->regions()) bounds = bounds.united(region.rect);
+        logicalSize = transformedLogicalSizeForRotation(bounds.size(), m_rotationAngle);
+    }
+    if (!PinLayoutGeometry::safeOutputSize(logicalSize, dpr)) return {};
+    return {CoordinateHelper::toPhysical(logicalSize, dpr), dpr};
+}
+
 QPixmap PinWindow::exportPixmapForMerge() const
 {
-    if (m_autoBlurInProgress) {
-        return QPixmap();
-    }
+    if (mergeSourceGeometry().pixels.isEmpty()) return {};
 
     // Merge output is reopened in a PinWindow, so avoid baking display effects
     // (opacity/watermark) that the destination window can apply again.
@@ -4660,45 +6221,20 @@ QPixmap PinWindow::exportPixmapForMerge() const
     bool usedActiveLayout = false;
     QSize activeLayoutSize;
     if (isRegionLayoutMode() && m_regionLayoutManager) {
-        qreal dpr = m_displayPixmap.devicePixelRatio();
-        if (dpr <= 0.0) {
-            dpr = 1.0;
-        }
+        if (!m_regionLayoutManager->arrangementValid()) return {};
+        const qreal dpr = m_originalPixmap.devicePixelRatio();
         const QPixmap layoutPixmap = m_regionLayoutManager->recomposeImage(dpr);
-        if (!layoutPixmap.isNull()) {
-            const QSize layoutSize = logicalSizeFromPixmap(layoutPixmap);
-            activeLayoutSize = layoutSize;
-            const QSize viewportSize = regionLayoutContentViewSize(layoutSize);
-            const QSize physicalSize = CoordinateHelper::toPhysical(viewportSize, dpr);
-            if (!physicalSize.isEmpty()) {
-                QPixmap transformedLayout = layoutPixmap;
-                if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
-                    transformedLayout = layoutPixmap.transformed(
-                        buildOrientationLinearTransform(
-                            m_rotationAngle,
-                            m_flipHorizontal,
-                            m_flipVertical),
-                        Qt::SmoothTransformation);
-                    transformedLayout.setDevicePixelRatio(dpr);
-                }
-
-                result = QPixmap(physicalSize);
-                result.setDevicePixelRatio(dpr);
-                result.fill(Qt::transparent);
-
-                QPainter layoutPainter(&result);
-                layoutPainter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-                layoutPainter.drawPixmap(
-                    QRectF(QPointF(0.0, 0.0), QSizeF(viewportSize)),
-                    transformedLayout,
-                    QRectF(QPointF(0.0, 0.0), QSizeF(transformedLayout.size())));
-                layoutPainter.end();
-                usedActiveLayout = !result.isNull();
-            }
+        if (layoutPixmap.isNull()) return {};
+        activeLayoutSize = logicalSizeFromPixmap(layoutPixmap);
+        result = layoutPixmap;
+        if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
+            result = layoutPixmap.transformed(buildOrientationLinearTransform(
+                m_rotationAngle, m_flipHorizontal, m_flipVertical), Qt::SmoothTransformation);
+            result.setDevicePixelRatio(dpr);
         }
-    }
-    if (result.isNull()) {
-        result = getExportPixmapCore(false);
+        usedActiveLayout = true;
+    } else {
+        result = getExportPixmapCore(false, true);
     }
     if (result.isNull()) {
         return result;
@@ -4708,9 +6244,9 @@ QPixmap PinWindow::exportPixmapForMerge() const
     painter.setRenderHint(QPainter::Antialiasing);
     if (usedActiveLayout) {
         drawRegionLayoutAnnotations(
-            painter, activeLayoutSize, true);
+            painter, activeLayoutSize, true, true);
     } else {
-        drawAnnotationsForExport(painter, logicalSizeFromPixmap(result));
+        drawAnnotationsForExport(painter, logicalSizeFromPixmap(result), true);
     }
     painter.end();
 
@@ -4883,7 +6419,8 @@ void PinWindow::keepRegionLayoutControlsOnScreen()
 void PinWindow::drawRegionLayoutAnnotations(
     QPainter& painter,
     const QSize& layoutSize,
-    bool normalizeToRecomposedOrigin) const
+    bool normalizeToRecomposedOrigin,
+    bool nativeResolution) const
 {
     if (!m_regionLayoutManager || !m_annotationLayer || m_annotationLayer->isEmpty()) {
         return;
@@ -4891,7 +6428,8 @@ void PinWindow::drawRegionLayoutAnnotations(
 
     painter.save();
     if (m_rotationAngle != 0 || m_flipHorizontal || m_flipVertical) {
-        const QSize contentViewSize = regionLayoutContentViewSize(layoutSize);
+        QSize contentViewSize = nativeResolution ? layoutSize : regionLayoutContentViewSize(layoutSize);
+        if (nativeResolution && m_rotationAngle % 180 != 0) contentViewSize.transpose();
         painter.setTransform(
             buildPinWindowTransform(
                 QRectF(QPointF(0.0, 0.0), QSizeF(contentViewSize)),
@@ -4900,6 +6438,8 @@ void PinWindow::drawRegionLayoutAnnotations(
                 m_flipVertical),
             true);
     }
+
+    if (nativeResolution) painter.scale(1.0 / m_zoomLevel, 1.0 / m_zoomLevel);
 
     for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
         const AnnotationItem* item = m_annotationLayer->itemAt(static_cast<int>(i));
@@ -5125,7 +6665,7 @@ void PinWindow::onContextFontFamilyDropdownRequested(const QPoint& pos)
 
 void PinWindow::onContextTextEditingFinished(const QString& text, const QPoint& position)
 {
-    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_annotationColor);
+    bool createdNew = m_textAnnotationEditor->finishEditing(text, position, m_textEditor->color());
     if (createdNew) {
         applyTextOrientationCompensation(
             getSelectedTextAnnotation(),
@@ -5145,6 +6685,9 @@ void PinWindow::onContextTextEditingCancelled()
 
 void PinWindow::onColorSelected(const QColor& color)
 {
+    if (m_textEditor && m_textEditor->isEditing()) {
+        m_textEditor->setColor(color);
+    }
     m_annotationColor = color;
     if (m_toolManager) {
         m_toolManager->setColor(color);
@@ -5265,294 +6808,6 @@ void PinWindow::onFontFamilySelected(const QString& family)
     }
     if (m_annotationContext) {
         m_annotationContext->applyTextFontFamily(family);
-    }
-}
-
-void PinWindow::onAutoBlurRequested()
-{
-    if (m_autoBlurInProgress) {
-        return;
-    }
-
-    if (m_isLiveMode) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Info,
-            tr("Stop live capture before running auto-blur"));
-        return;
-    }
-
-    // Lazy initialize AutoBlurManager
-    if (!m_autoBlurManager) {
-        m_autoBlurManager = new AutoBlurManager(this);
-    }
-
-    m_autoBlurInProgress = true;
-    updateToolbarAutoBlurState();
-    updateLoadingSpinnerState();
-    update();
-
-    // Reload latest settings before detection
-    m_autoBlurManager->setOptions(AutoBlurSettingsManager::instance().load());
-    const auto options = m_autoBlurManager->options();
-    const bool wantsFaceDetection = options.detectFaces;
-    bool runFaceDetection = false;
-    if (wantsFaceDetection) {
-        runFaceDetection = m_autoBlurManager->isInitialized() || m_autoBlurManager->initialize();
-    }
-    const QString faceUnavailableError =
-        (wantsFaceDetection && !runFaceDetection) ? tr("Face detection unavailable") : QString();
-
-    OCRManager* ocrManager = ensureOCRManager();
-    const bool runCredentialDetection = (ocrManager != nullptr);
-
-    if (!runFaceDetection && !runCredentialDetection) {
-        m_autoBlurInProgress = false;
-        updateToolbarAutoBlurState();
-        updateLoadingSpinnerState();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            faceUnavailableError.isEmpty() ? tr("Detection unavailable") : faceUnavailableError);
-        return;
-    }
-
-    // Capture the exact source snapshot used for detection.
-    // Annotation source and coordinate conversion must use the same snapshot.
-    QPixmap detectionPixmap = m_displayPixmap;
-    QImage image = detectionPixmap.toImage();
-    const QSize imageSize = image.size();
-    qreal dpr = detectionPixmap.devicePixelRatio();
-    if (dpr <= 0.0) {
-        dpr = 1.0;
-    }
-
-    const quint64 requestGeneration = m_autoBlurContentGeneration;
-    const int requestRotationAngle = m_rotationAngle;
-    const bool requestFlipHorizontal = m_flipHorizontal;
-    const bool requestFlipVertical = m_flipVertical;
-    const QSize displayLogicalSize = logicalSizeFromPixmap(detectionPixmap);
-    const QPixmap annotationSource = buildAutoBlurAnnotationSource(
-        detectionPixmap,
-        requestRotationAngle,
-        requestFlipHorizontal,
-        requestFlipVertical);
-    const QSize annotationLogicalSize = logicalSizeFromPixmap(annotationSource);
-    if (image.isNull() || displayLogicalSize.isEmpty() || annotationLogicalSize.isEmpty()) {
-        m_autoBlurInProgress = false;
-        updateToolbarAutoBlurState();
-        updateLoadingSpinnerState();
-        m_toast->showToast(SnapTray::QmlToast::Level::Error,
-            tr("Unable to snapshot the current image"));
-        return;
-    }
-    const auto sharedAnnotationSource =
-        std::make_shared<const QPixmap>(annotationSource);
-
-    struct AggregatedResult {
-        QVector<QRect> faceRegions;
-        QVector<QRect> credentialRegions;
-        bool facePending = false;
-        bool ocrPending = false;
-        bool faceAttempted = false;
-        bool ocrAttempted = false;
-        QString faceError;
-        QString ocrError;
-    };
-
-    auto aggregated = std::make_shared<AggregatedResult>();
-    aggregated->facePending = runFaceDetection;
-    aggregated->ocrPending = runCredentialDetection;
-    aggregated->faceAttempted = wantsFaceDetection;
-    aggregated->ocrAttempted = runCredentialDetection;
-    aggregated->faceError = faceUnavailableError;
-
-    QPointer<PinWindow> safeThis = this;
-    auto complete = [safeThis](bool success, int faceCount, int credentialCount, const QString& error) {
-        if (!safeThis) {
-            return;
-        }
-
-        safeThis->m_autoBlurInProgress = false;
-        safeThis->updateToolbarAutoBlurState();
-        safeThis->updateLoadingSpinnerState();
-
-        QString message;
-        auto toastLevel = SnapTray::QmlToast::Level::Success;
-        if (success && faceCount > 0 && credentialCount > 0) {
-            message = safeThis->tr("Blurred %1 face(s), %2 credential(s)")
-                .arg(faceCount)
-                .arg(credentialCount);
-        } else if (success && faceCount > 0) {
-            message = safeThis->tr("Blurred %1 face(s)").arg(faceCount);
-        } else if (success && credentialCount > 0) {
-            message = safeThis->tr("Blurred %1 credential(s)").arg(credentialCount);
-        } else if (success) {
-            message = safeThis->tr("No faces or credentials detected");
-            toastLevel = SnapTray::QmlToast::Level::Info;
-        } else {
-            message = error.isEmpty() ? safeThis->tr("Detection failed") : error;
-            toastLevel = SnapTray::QmlToast::Level::Error;
-        }
-
-        safeThis->m_toast->showToast(toastLevel, message);
-        safeThis->update();
-    };
-
-    auto finishIfReady = [safeThis,
-                          aggregated,
-                          requestGeneration,
-                          requestRotationAngle,
-                          requestFlipHorizontal,
-                          requestFlipVertical,
-                          displayLogicalSize,
-                          annotationLogicalSize,
-                          sharedAnnotationSource,
-                          dpr,
-                          options,
-                          complete]() {
-        if (!safeThis || aggregated->facePending || aggregated->ocrPending) {
-            return;
-        }
-
-        if (!safeThis->isAutoBlurRequestCurrent(requestGeneration)) {
-            safeThis->m_autoBlurInProgress = false;
-            safeThis->updateToolbarAutoBlurState();
-            safeThis->updateLoadingSpinnerState();
-            safeThis->m_toast->showToast(SnapTray::QmlToast::Level::Info,
-                safeThis->tr("Image changed; auto-blur result discarded"));
-            safeThis->update();
-            return;
-        }
-
-        const int faceCount = aggregated->faceRegions.size();
-        const int credentialCount = aggregated->credentialRegions.size();
-        if (faceCount > 0 || credentialCount > 0) {
-            QString warningMessage;
-            if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-                warningMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-            } else if (!aggregated->faceError.isEmpty()) {
-                warningMessage = aggregated->faceError;
-            } else if (!aggregated->ocrError.isEmpty()) {
-                warningMessage = aggregated->ocrError;
-            }
-
-            const int blockSize =
-                AutoBlurManager::intensityToBlockSize(options.blurIntensity);
-            const auto blurType = options.blurType;
-
-            auto addRegions = [&](const QVector<QRect>& regions) {
-                for (const QRect& rect : regions) {
-                    const QRect annotationRect = PinWindow::mapAutoBlurDetectionRect(
-                        rect,
-                        dpr,
-                        displayLogicalSize,
-                        annotationLogicalSize,
-                        requestRotationAngle,
-                        requestFlipHorizontal,
-                        requestFlipVertical);
-                    if (annotationRect.isEmpty()) {
-                        continue;
-                    }
-
-                    auto mosaic = std::make_unique<MosaicRectAnnotation>(
-                        annotationRect, sharedAnnotationSource, blockSize, blurType
-                    );
-                    safeThis->m_annotationLayer->addItem(std::move(mosaic));
-                }
-            };
-
-            addRegions(aggregated->faceRegions);
-            addRegions(aggregated->credentialRegions);
-            safeThis->updateUndoRedoState();
-            if (warningMessage.isEmpty()) {
-                complete(true, faceCount, credentialCount, QString());
-                return;
-            }
-
-            QString partialMessage;
-            if (faceCount > 0 && credentialCount > 0) {
-                partialMessage = safeThis->tr("Blurred %1 face(s), %2 credential(s). %3")
-                    .arg(faceCount)
-                    .arg(credentialCount)
-                    .arg(warningMessage);
-            } else if (faceCount > 0) {
-                partialMessage = safeThis->tr("Blurred %1 face(s). %2")
-                    .arg(faceCount)
-                    .arg(warningMessage);
-            } else {
-                partialMessage = safeThis->tr("Blurred %1 credential(s). %2")
-                    .arg(credentialCount)
-                    .arg(warningMessage);
-            }
-            complete(false, faceCount, credentialCount, partialMessage);
-            return;
-        }
-
-        QString errorMessage;
-        if (!aggregated->faceError.isEmpty() && !aggregated->ocrError.isEmpty()) {
-            errorMessage = QStringLiteral("%1; %2").arg(aggregated->faceError, aggregated->ocrError);
-        } else if (!aggregated->faceError.isEmpty()) {
-            errorMessage = aggregated->faceError;
-        } else if (!aggregated->ocrError.isEmpty()) {
-            errorMessage = aggregated->ocrError;
-        }
-
-        if (errorMessage.isEmpty()) {
-            complete(true, 0, 0, QString());
-        } else {
-            complete(false, 0, 0, errorMessage);
-        }
-    };
-
-    m_autoBlurWatcher = nullptr;
-
-    if (runFaceDetection) {
-        auto* watcher = new QFutureWatcher<AutoBlurManager::DetectionResult>(this);
-        m_autoBlurWatcher = watcher;
-        connect(watcher, &QFutureWatcher<AutoBlurManager::DetectionResult>::finished,
-                this, [this, watcher, aggregated, finishIfReady]() {
-            const auto result = watcher->result();
-            m_autoBlurWatcher = nullptr;
-            watcher->deleteLater();
-
-            if (result.success) {
-                aggregated->faceRegions = result.faceRegions;
-            } else {
-                aggregated->faceError = result.errorMessage;
-            }
-
-            aggregated->facePending = false;
-            finishIfReady();
-        });
-
-        AutoBlurManager* manager = m_autoBlurManager;
-        watcher->setFuture(QtConcurrent::run([manager, image]() {
-            return manager->detect(image);
-        }));
-    }
-
-    if (runCredentialDetection) {
-        QPixmap ocrPixmap = detectionPixmap;
-        ocrPixmap.setDevicePixelRatio(1.0);
-        ocrManager->recognizeText(ocrPixmap,
-            [safeThis, aggregated, finishIfReady, imageSize](const OCRResult& result) {
-                if (!safeThis) {
-                    return;
-                }
-
-                if (result.success && !result.blocks.isEmpty()) {
-                    aggregated->credentialRegions =
-                        CredentialDetector::detect(result.blocks, imageSize);
-                } else if (!result.success && !result.error.isEmpty()
-                           && result.error != QStringLiteral("No text detected")) {
-                    aggregated->ocrError = result.error;
-                }
-
-                aggregated->ocrPending = false;
-                finishIfReady();
-            });
-    } else {
-        aggregated->ocrPending = false;
-        if (!runFaceDetection) {
-            finishIfReady();
-        }
     }
 }
 
@@ -5893,8 +7148,8 @@ bool PinWindow::handleGizmoPress(const QPoint& pos)
 
 void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
-    invalidateAutoBlurRequest();
     m_sourceRegion = region;
+    m_liveSourceOffset = {};
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
         setContentLogicalSize(region.size());
@@ -5923,12 +7178,6 @@ void PinWindow::startLiveCapture()
         return;
     }
 
-    if (m_autoBlurInProgress) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Info,
-            tr("Please wait for auto-blur to finish"));
-        return;
-    }
-
     QScreen* sourceScreen = m_sourceScreen.data();
     if (m_isLiveMode || m_sourceRegion.isEmpty() || !sourceScreen) {
         qWarning() << "Cannot start live capture: invalid state or no source region";
@@ -5941,10 +7190,12 @@ void PinWindow::startLiveCapture()
         return;
     }
 
-    // A live source changes the image identity. Invalidate any request that
-    // might have outlived its visible processing state before frames arrive.
-    invalidateAutoBlurRequest();
     m_isLiveMode = true;
+    recognitionSourceChanged();
+    // Frames are about to replace the image under the crop tool.
+    if (isImageEditToolActive()) {
+        leaveCropTool();
+    }
     syncHoverBar();
 
     // Create capture engine
@@ -5959,9 +7210,12 @@ void PinWindow::startLiveCapture()
 #endif
     setWindowExcludedFromCapture(this, true);
 
-    if (!m_captureEngine->start()) {
-        qWarning() << "Failed to start live capture engine";
+    QString startError;
+    if (!m_captureEngine->startCollectingError(&startError)) {
+        qWarning() << "Failed to start live capture engine:" << startError;
         stopLiveCapture();
+        if (!startError.isEmpty())
+            m_toast->showToast(SnapTray::QmlToast::Level::Error, startError);
         return;
     }
 
@@ -6064,6 +7318,10 @@ void PinWindow::resumeLiveCapture()
     if (!m_isLiveMode || !m_livePaused) return;
 
     m_livePaused = false;
+    // Frames are about to replace the image under the crop tool.
+    if (isImageEditToolActive()) {
+        leaveCropTool();
+    }
     if (m_captureTimer) {
         m_captureTimer->start(1000 / m_captureFrameRate);
     }
@@ -6099,8 +7357,15 @@ void PinWindow::updateLiveFrame()
 
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
+        // Only undo the crop translation once a full source frame has arrived.
+        if (m_annotationLayer && !m_liveSourceOffset.isNull()) {
+            m_annotationLayer->translateAll(m_liveSourceOffset);
+            m_liveSourceOffset = {};
+        }
         m_originalPixmap = QPixmap::fromImage(frame);
+        recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());
+        m_uneditedImageKey = m_originalPixmap.cacheKey();
         setContentLogicalSize(!m_sourceRegion.isEmpty()
             ? m_sourceRegion.size()
             : logicalSizeFromPixmap(m_originalPixmap));
@@ -6112,6 +7377,8 @@ void PinWindow::updateLiveFrame()
 
         // Update display
         updateSize(/*liveFrame=*/true);
+        // A new frame is a new image: a crop draft made on the last one goes.
+        syncCropHandlerImageSize();
     }
 }
 
@@ -6189,15 +7456,17 @@ bool PinWindow::handleArrowAnnotationMove(const QPoint& pos)
     if (m_isArrowDragging && m_annotationLayer->selectedIndex() >= 0) {
         auto* arrowItem = getSelectedArrowAnnotation();
         if (arrowItem) {
+            if (mappedPos == m_annotationDragStartPos) return true;
             m_annotationLayer->ensureGesture();   // one undo step per gesture (#237)
             if (m_arrowDragHandle == GizmoHandle::Body) {
                 QPoint delta = mappedPos - m_annotationDragStartPos;
+                if (!delta.isNull()) arrowItem->detachBindings();
                 arrowItem->moveBy(delta);
                 m_annotationDragStartPos = mappedPos;
             } else if (m_arrowDragHandle == GizmoHandle::ArrowStart) {
-                arrowItem->setStart(mappedPos);
+                m_annotationLayer->editArrowEndpoint(*arrowItem, false, mappedPos);
             } else if (m_arrowDragHandle == GizmoHandle::ArrowEnd) {
-                arrowItem->setEnd(mappedPos);
+                m_annotationLayer->editArrowEndpoint(*arrowItem, true, mappedPos);
             } else if (m_arrowDragHandle == GizmoHandle::ArrowControl) {
                 // User drags the curve midpoint (t=0.5), calculate actual Bézier control point
                 // P1 = 2*Mid - 0.5*(Start + End)
@@ -6206,6 +7475,7 @@ bool PinWindow::handleArrowAnnotationMove(const QPoint& pos)
                 QPointF newControl = 2.0 * QPointF(mappedPos) - 0.5 * (start + end);
                 arrowItem->setControlPoint(newControl);
             }
+            m_annotationDragStartPos = mappedPos;
             requestLocalizedToolRepaint();
             return true;
         }
@@ -6216,6 +7486,10 @@ bool PinWindow::handleArrowAnnotationMove(const QPoint& pos)
 bool PinWindow::handleArrowAnnotationRelease(const QPoint& pos)
 {
     if (m_isArrowDragging) {
+        // Resolve endpoint drop targets at release without changing curve/body drag semantics.
+        if (m_arrowDragHandle == GizmoHandle::ArrowStart || m_arrowDragHandle == GizmoHandle::ArrowEnd) {
+            handleArrowAnnotationMove(pos);
+        }
         m_annotationLayer->commitGesture(AnnotationLayer::ModifyGeometry);
         m_isArrowDragging = false;
         m_arrowDragHandle = GizmoHandle::None;
@@ -6335,6 +7609,13 @@ bool PinWindow::handlePolylineAnnotationRelease(const QPoint& pos)
 
 void PinWindow::updateAnnotationCursor(const QPoint& pos)
 {
+    if (isImageEditToolActive()) {
+        // Crop presses never reach annotations, so their hover cursors would lie.
+        CursorManager::instance().setHoverTargetForWidget(this, HoverTarget::None);
+        CursorManager::instance().reapplyCursorForWidget(this);
+        return;
+    }
+
     // Map to original coords for hit testing
     QPoint mappedPos = mapToOriginalCoords(pos);
     auto& cursorManager = CursorManager::instance();
@@ -6388,6 +7669,7 @@ void PinWindow::setMultiRegionData(const QVector<LayoutRegion>& regions)
 {
     m_storedRegions = regions;
     m_hasMultiRegionData = !regions.isEmpty() && regions.size() <= LayoutModeConstants::kMaxRegionCount;
+    m_nativeResolutionExport = m_hasMultiRegionData;
     if (m_hasMultiRegionData) {
         setContentLogicalSize(regionBoundsSize(regions));
         resetSourceSampleRect();
@@ -6407,6 +7689,20 @@ void PinWindow::prepareForMerge()
     if (m_annotationMode) {
         exitAnnotationMode();
     }
+}
+
+void PinWindow::showRegionLayoutDialog()
+{
+    enterRegionLayoutMode();
+    if (!isRegionLayoutMode() || m_regionLayoutDialog) return;
+    auto* dialog = new SnapTray::QmlDialog(
+        QUrl("qrc:/SnapTrayQml/dialogs/PinLayoutDialog.qml"),
+        m_regionLayoutManager, "viewModel", this, SnapTray::QmlDialog::ViewModelOwnership::Borrowed);
+    m_regionLayoutDialog = dialog;
+    connect(dialog, &SnapTray::QmlDialog::closed, this, [this, dialog] {
+        if (m_regionLayoutDialog == dialog && isRegionLayoutMode()) exitRegionLayoutMode(false);
+    });
+    dialog->showCenteredOnScreen(screen());
 }
 
 void PinWindow::enterRegionLayoutMode()
@@ -6434,9 +7730,15 @@ void PinWindow::enterRegionLayoutMode()
     if (!m_regionLayoutManager) {
         m_regionLayoutManager = new RegionLayoutManager(this);
 
+        connect(m_regionLayoutManager, &RegionLayoutManager::confirmRequested,
+                this, [this] { exitRegionLayoutMode(true); });
+        connect(m_regionLayoutManager, &RegionLayoutManager::cancelRequested,
+                this, [this] { exitRegionLayoutMode(false); });
         // Connect signals
         connect(m_regionLayoutManager, &RegionLayoutManager::layoutChanged,
                 this, QOverload<>::of(&QWidget::update));
+        connect(m_regionLayoutManager, &RegionLayoutManager::layoutChanged,
+                this, &PinWindow::recognitionSourceChanged);
         connect(m_regionLayoutManager, &RegionLayoutManager::canvasSizeChanged,
                  this, [this](const QSize& newSize) {
                     setFixedSize(regionLayoutViewportSize(newSize));
@@ -6449,7 +7751,9 @@ void PinWindow::enterRegionLayoutMode()
 
     // Enter layout mode with stored regions
     QSize canvasSize = baseContentLogicalSize();
-    m_regionLayoutManager->enterLayoutMode(m_storedRegions, canvasSize);
+    m_regionLayoutManager->enterLayoutMode(m_storedRegions, canvasSize,
+        m_originalPixmap.devicePixelRatio(),
+        buildOrientationLinearTransform(m_rotationAngle, m_flipHorizontal, m_flipVertical));
     setFixedSize(regionLayoutViewportSize(canvasSize));
     keepRegionLayoutControlsOnScreen();
 
@@ -6465,6 +7769,7 @@ void PinWindow::exitRegionLayoutMode(bool apply)
     }
 
     if (apply) {
+        if (!m_regionLayoutManager->arrangementValid()) return;
         // Recompose the image
         qreal dpr = m_originalPixmap.devicePixelRatio();
         QVector<LayoutRegion> committedRegions;
@@ -6483,22 +7788,52 @@ void PinWindow::exitRegionLayoutMode(bool apply)
             return;
         }
 
-        invalidateAutoBlurRequest();
-        m_storedRegions = std::move(committedRegions);
+        // A rotate, flip, zoom or crop changes the mapping a drag's start point used.
+    if (m_annotationLayer && (m_annotationLayer->snapController().active()
+                              || (m_multiSelection && m_multiSelection->isActive())))
+        cancelAnnotationGesture();
+        CropUndoEntry entry;
+        entry.isLayout = true;
+        entry.pixmap = m_originalPixmap;
+        entry.contentLogicalSize = baseContentLogicalSize();
+        entry.sourceSampleRect = sourceSampleRect();
+        entry.rotationAngle = m_rotationAngle;
+        entry.flipH = m_flipHorizontal;
+        entry.flipV = m_flipVertical;
+        entry.storedRegions = m_storedRegions;
+        entry.hasMultiRegionData = m_hasMultiRegionData;
+        entry.nativeResolutionExport = m_nativeResolutionExport;
+        entry.layoutViewScale = m_zoomLevel;
 
-        if (m_annotationLayer && m_annotationLayer->snapController().active()) cancelAnnotationGesture();
+        m_storedRegions = std::move(committedRegions);
         m_originalPixmap = newPixmap;
+        recognitionSourceChanged();
         setContentLogicalSize(logicalSizeFromPixmap(newPixmap));
         resetSourceSampleRect();
         m_displayPixmap = newPixmap;
-        clearCropUndoHistory();
-
-        // Move annotations in tool coordinates; updateSize() below refreshes
-        // all mosaic sources after the recomposed display is ready.
+        entry.croppedPixmap = newPixmap;
+        entry.croppedContentLogicalSize = baseContentLogicalSize();
+        entry.croppedSourceSampleRect = sourceSampleRect();
+        entry.croppedRotationAngle = m_rotationAngle;
+        entry.croppedFlipH = m_flipHorizontal;
+        entry.croppedFlipV = m_flipVertical;
+        entry.croppedStoredRegions = m_storedRegions;
+        entry.croppedHasMultiRegionData = m_hasMultiRegionData;
+        entry.croppedNativeResolutionExport = m_nativeResolutionExport;
         if (m_annotationLayer) {
-            m_regionLayoutManager->updateAnnotationPositions(
-                m_annotationLayer, m_zoomLevel);
+            m_annotationLayer->endModifyCoalescing();
+            entry.annotationHistoryState = m_annotationLayer->historyStateToken();
+            entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
+            m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
+                [this, &entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem& annotation) {
+                    const QPointF delta = m_regionLayoutManager->annotationTranslation(annotation, m_zoomLevel);
+                    entry.layoutAnnotationOffsets.insert(key, delta);
+                    return delta;
+                });
         }
+        m_cropRedoStack.clear();
+        m_cropUndoStack.append(std::move(entry));
+        if (m_cropUndoStack.size() > kMaxCropUndoSize) m_cropUndoStack.removeFirst();
 
         // Invalidate transform cache
         m_cachedRotation = -1;
@@ -6508,6 +7843,12 @@ void PinWindow::exitRegionLayoutMode(bool apply)
     }
 
     m_regionLayoutManager->exitLayoutMode(apply);
+    if (m_regionLayoutDialog) {
+        auto* dialog = m_regionLayoutDialog.data();
+        m_regionLayoutDialog = nullptr;
+        dialog->close();
+    }
+    updateUndoRedoState();
     // Rebuild from the committed (or original, on Cancel) base content only
     // after leaving layout mode so updateSize() uses the normal display path.
     updateSize();
@@ -6532,6 +7873,8 @@ bool PinWindow::isRegionLayoutMode() const
 
 void PinWindow::showBeautifyPanel()
 {
+    finishPendingPolyline();
+    finishPendingTextEdit();
     clearSelectedToolForBeautify();
 
     if (!m_beautifyPanel) {
@@ -6541,6 +7884,8 @@ void PinWindow::showBeautifyPanel()
                 this, &PinWindow::onBeautifyCopy);
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::saveRequested,
                 this, &PinWindow::onBeautifySave);
+        connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::exportRequested,
+                this, &PinWindow::onBeautifyExport);
         connect(m_beautifyPanel.get(), &SnapTray::QmlBeautifyPanel::closeRequested,
                 this, [this]() {
                     if (m_toolbar) {
@@ -6556,7 +7901,7 @@ void PinWindow::showBeautifyPanel()
 
     // Clear any stale preview first so the panel can appear before export work completes.
     m_beautifyPanel->setSourcePixmap(QPixmap());
-    m_beautifyPanel->setSettings(BeautifySettingsManager::instance().loadSettings());
+    m_beautifyPanel->setSettings(beautifyPanelSettings());
     m_beautifyPanel->showNear(frameGeometry());
     if (m_toolbar) {
         m_toolbar->setAssociatedTransientWindow(m_beautifyPanel->window());
@@ -6570,25 +7915,99 @@ void PinWindow::showBeautifyPanel()
             return;
         }
 
-        beautifyPanel->setSourcePixmap(safeThis->getExportPixmapWithAnnotations());
+        beautifyPanel->setSourcePixmap(safeThis->beautifySourcePixmap());
     });
+}
+
+QPixmap PinWindow::beautifySourcePixmap() const
+{
+    const auto source = getExportPixmapWithAnnotations();
+    // Compose the background in the same space Save will tag the capture with.
+    const auto image = source.toImage();
+    if (image.isNull() || image.colorSpace().isValid()) return source;
+    const auto tagged = tagImageWithScreenColorSpace(image, m_sourceScreen ? m_sourceScreen.data() : screen());
+    return tagged.colorSpace().isValid() ? QPixmap::fromImage(tagged) : source;
+}
+
+BeautifySettings PinWindow::beautifyPanelSettings() const
+{
+    return m_beautifySettings ? *m_beautifySettings
+                              : BeautifySettingsManager::instance().loadSettings();
+}
+
+void PinWindow::rememberBeautifyLook(const BeautifySettings& settings)
+{
+    m_beautifySettings = settings;
+    // A chosen file is reread when the panel reopens. A reopened history
+    // entry's asset is kept, since the entry can be pruned meanwhile.
+    if (settings.historyBackgroundPath.isEmpty()) m_beautifySettings->backgroundImageData.clear();
+}
+
+void PinWindow::setHistoryOrigin(const QString& entryId,
+                                 const std::optional<BeautifySettings>& beautify)
+{
+    m_historyDocumentEntryId = entryId;
+    m_historyDocumentPixmap = entryId.isEmpty() ? QPixmap() : m_originalPixmap;
+    m_beautifySettings = beautify;
+}
+
+SnapTray::CaptureSessionWriteRequest PinWindow::beautifiedHistoryRequest(
+    const QPixmap& source, const BeautifySettings& settings) const
+{
+    // The document is the picture a pin reopened from this entry starts from,
+    // so, as for a merge, without this pin's opacity and watermark: the
+    // reopened pin applies its own, and baking them in would apply them twice.
+    QPixmap document = exportPixmapForMerge();
+    if (document.isNull()) {
+        document = source;
+    }
+    const QImage documentImage = document.toImage();
+    const QSize logicalSize = logicalSizeFromPixmap(document);
+
+    SnapTray::CaptureSessionWriteRequest request;
+    request.beautify = settings;
+    request.maxEntries = PinWindowSettingsManager::instance().loadMaxCacheFiles();
+
+    // Fallback document: that picture with the pin's own edits flattened in.
+    // It keeps the Beautify settings adjustable.
+    request.canvasImage = documentImage;
+    request.selectionRect = QRect(QPoint(0, 0), logicalSize);
+    request.annotationsJson = SnapTray::serializeAnnotationLayer(AnnotationLayer());
+    request.devicePixelRatio = document.devicePixelRatio();
+    request.canvasLogicalSize = logicalSize;
+
+    // While the pin still shows exactly what its capture produced, the new
+    // entry takes over that capture's canvas and annotations instead, so the
+    // annotations stay editable when the entry is reopened.
+    // Pixels are compared in one format and without colour space: the capture
+    // is usually opaque RGB32 (tagged with the display's colour space on
+    // macOS), the pin's export always ARGB32, and QImage's == tells those apart.
+    const auto comparable = [](QImage image) {
+        image = std::move(image).convertToFormat(QImage::Format_ARGB32_Premultiplied);
+        image.setColorSpace(QColorSpace());
+        image.setDevicePixelRatio(1.0);
+        return image;
+    };
+    if (!m_historyDocumentEntryId.isEmpty() &&
+        qFuzzyCompare(document.devicePixelRatio(), m_historyDocumentPixmap.devicePixelRatio()) &&
+        comparable(documentImage) == comparable(m_historyDocumentPixmap.toImage())) {
+        request.documentSourceEntryId = m_historyDocumentEntryId;
+    }
+
+    return request;
 }
 
 void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 {
-    if (!ensureAutoBlurReadyForExport()) {
+    if (rejectIfExportInProgress()) {
         return;
     }
 
+    rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
-    QPixmap source = getExportPixmapWithAnnotations();
+    QPixmap source = beautifySourcePixmap();
     if (source.isNull()) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Copy failed"));
-        return;
-    }
-    QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-    if (result.isNull()) {
-        m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Beautify rendering failed"));
         return;
     }
 
@@ -6596,28 +8015,90 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
     if (!exportScreen) {
         exportScreen = screen();
     }
-    const QImage clipboardImage = normalizeImageForExport(result.toImage(), exportScreen);
-    QPointer<PinWindow> safeThis(this);
-    PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
-        clipboardImage,
-        qApp,
-        [safeThis](PlatformFeatures::ClipboardCopyResult result) {
-            if (!safeThis || result == PlatformFeatures::ClipboardCopyResult::Superseded) {
+    SnapTray::PinExportRequest request;
+    request.destination = SnapTray::PinExportRequest::Destination::Clipboard;
+    request.source = source.toImage();
+    request.beautify = settings;
+    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    // The clipboard's place is taken now, in the order the user asked: a copy
+    // made while this one renders replaces it rather than being overwritten.
+    const quint64 clipboardRequest = PlatformFeatures::reserveClipboardRequest();
+    // Rendering runs off the GUI thread; the clipboard is written on it.
+    const bool started = m_exportRunner->start(
+        std::move(request),
+        [this, clipboardRequest, historyRequest = beautifiedHistoryRequest(source, settings)](
+            const SnapTray::PinExportResult& rendered) mutable {
+            if (!rendered.success) {
+                if (m_isDestructing) {
+                    qWarning() << "PinWindow: Beautify copy failed while the pin closed";
+                    return;
+                }
+                m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                                   rendered.renderFailed ? tr("Beautify rendering failed")
+                                                         : tr("Copy failed"));
                 return;
             }
-            const bool success = result == PlatformFeatures::ClipboardCopyResult::Success;
-            safeThis->m_toast->showToast(
-                success ? SnapTray::QmlToast::Level::Success : SnapTray::QmlToast::Level::Error,
-                success ? tr("Beautified image copied") : tr("Copy failed"));
+            historyRequest.resultImage = rendered.image;
+            QPointer<PinWindow> safeThis(m_isDestructing ? nullptr : this);
+            PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
+                rendered.clipboardImage,
+                qApp,
+                [safeThis, historyRequest = std::move(historyRequest)](
+                    PlatformFeatures::ClipboardCopyResult result) {
+                    // The copy happened even if the pin was closed meanwhile.
+                    if (result == PlatformFeatures::ClipboardCopyResult::Success) {
+                        SnapTray::HistoryRecorder::instance().submitCaptureSession(historyRequest);
+                    }
+                    if (!safeThis || result == PlatformFeatures::ClipboardCopyResult::Superseded) {
+                        return;
+                    }
+                    const bool success = result == PlatformFeatures::ClipboardCopyResult::Success;
+                    safeThis->m_toast->showToast(
+                        success ? SnapTray::QmlToast::Level::Success : SnapTray::QmlToast::Level::Error,
+                        success ? tr("Beautified image copied") : PlatformFeatures::clipboardErrorMessage(result));
+                },
+                clipboardRequest);
         });
+    if (!started) {
+        // Only reachable if another export started since the check above.
+        m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Still exporting the previous image"));
+    }
 }
 
-void PinWindow::onBeautifySave(const BeautifySettings& settings)
+void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
-    if (!ensureAutoBlurReadyForExport()) {
+    if (rejectIfExportInProgress()) return;
+    rememberBeautifyLook(settings);
+    BeautifySettingsManager::instance().saveSettings(settings);
+    SnapTray::PinExportRequest request;
+    request.destination = SnapTray::PinExportRequest::Destination::ExportDialog;
+    request.source = beautifySourcePixmap().toImage();
+    request.beautify = settings;
+    const quint64 revision = ++m_exportDialogRevision;
+    const bool started = m_exportRunner->start(std::move(request), [this, revision](const auto& result) {
+        if (m_isDestructing || m_confirmingClose || revision != m_exportDialogRevision) return;
+        if (!result.success) {
+            emit saveFailed(QString(), tr("Beautify rendering failed"));
+            return;
+        }
+        openImageExport(QPixmap::fromImage(result.image));
+    });
+    if (!started) {
+        m_toast->showToast(SnapTray::QmlToast::Level::Info, tr("Still exporting the previous image"));
+    }
+}
+
+void PinWindow::onBeautifySave(BeautifySettings settings)
+{
+    if (m_choosingSavePath) {
+        return;
+    }
+    QScopedValueRollback<bool> choosingPath(m_choosingSavePath, true);
+    if (rejectIfExportInProgress()) {
         return;
     }
 
+    rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
     const QPixmap sizeReferencePixmap = !m_displayPixmap.isNull() ? m_displayPixmap : m_originalPixmap;
     if (sizeReferencePixmap.isNull()) {
@@ -6644,33 +8125,13 @@ void PinWindow::onBeautifySave(const BeautifySettings& settings)
     context.outputDir = savePath;
     const QString templateValue = fileSettings.loadFilenameTemplate();
 
+    SnapTray::PinExportRequest request;
+    bool rememberDirectoryOnSuccess = false;
     if (fileSettings.loadAutoSaveScreenshots()) {
-        QPixmap source = getExportPixmapWithAnnotations();
-        if (source.isNull()) {
-            emit saveFailed(QString(), tr("No image available to save"));
-            return;
-        }
-        QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-        if (result.isNull()) {
-            emit saveFailed(QString(), tr("Beautify rendering failed"));
-            return;
-        }
-
-        const QImage taggedImage = tagImageWithScreenColorSpace(result.toImage(), exportScreen);
-        const auto saved = ImageSaveUtils::saveImageUnique(
-            taggedImage, {savePath, templateValue, context});
-        if (!saved.renderWarning.isEmpty()) {
-            qWarning() << "PinWindow: beautify template warning:" << saved.renderWarning;
-        }
-        if (saved.success) {
-            emit saveCompleted(result, saved.filePath);
-        } else {
-            emit saveFailed(
-                saved.filePath,
-                tr("Failed to save beautified screenshot: %1").arg(saveErrorDetail(saved.error)));
-        }
+        request.destination = SnapTray::PinExportRequest::Destination::UniqueFile;
+        request.uniqueSave = {savePath, templateValue, context};
     } else {
-        const bool rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
+        rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
         const QString manualSavePath =
             fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
         QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
@@ -6680,32 +8141,25 @@ void PinWindow::onBeautifySave(const BeautifySettings& settings)
             tr("Save Beautified Screenshot"),
             defaultName,
             tr("PNG Image (*.png);;JPEG Image (*.jpg *.jpeg);;All Files (*)"));
-        if (!filePath.isEmpty()) {
-            QPixmap source = getExportPixmapWithAnnotations();
-            if (source.isNull()) {
-                emit saveFailed(filePath, tr("No image available to save"));
-                return;
-            }
-            QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-            if (result.isNull()) {
-                emit saveFailed(filePath, tr("Beautify rendering failed"));
-                return;
-            }
-
-            const QImage taggedImage = tagImageWithScreenColorSpace(result.toImage(), exportScreen);
-            ImageSaveUtils::Error saveError;
-            if (ImageSaveUtils::saveImageAtomically(taggedImage, filePath, QByteArray(), &saveError)) {
-                if (rememberDirectoryOnSuccess) {
-                    fileSettings.rememberManualScreenshotSaveDirectory(filePath);
-                }
-                emit saveCompleted(result, filePath);
-            } else {
-                emit saveFailed(
-                    filePath,
-                    tr("Failed to save beautified screenshot: %1").arg(saveErrorDetail(saveError)));
-            }
+        if (filePath.isEmpty()) {
+            return;
         }
+        request.destination = SnapTray::PinExportRequest::Destination::ExactFile;
+        request.filePath = filePath;
     }
+
+    // The snapshot is taken on the GUI thread; beautifying, encoding and
+    // writing are not.
+    const QPixmap source = beautifySourcePixmap();
+    if (source.isNull()) {
+        emit saveFailed(request.filePath, tr("No image available to save"));
+        return;
+    }
+    request.source = source.toImage();
+    request.beautify = settings;
+    request.screenColorSpace = exportColorSpaceForScreen(exportScreen);
+    startFileExport(std::move(request), source, rememberDirectoryOnSuccess,
+                    beautifiedHistoryRequest(source, settings));
 }
 
 void PinWindow::keyReleaseEvent(QKeyEvent* event)

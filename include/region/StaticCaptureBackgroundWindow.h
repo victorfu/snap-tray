@@ -3,6 +3,7 @@
 
 #include <QPixmap>
 #include <QWidget>
+#include "region/CapturePerfRecorder.h"
 
 class StaticCaptureBackgroundWindow : public QWidget
 {
@@ -12,6 +13,11 @@ public:
 
     void syncToHost(QWidget* host, const QPixmap& backgroundPixmap, bool shouldShow);
     void hideOverlay();
+    void setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline) { m_timeline = timeline; }
+
+    // Paint the frame pixel for pixel in a window of windowSize logical pixels.
+    static void paintFrame(QPainter& painter, const QPixmap& frame,
+                           const QSize& windowSize, qreal devicePixelRatio);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -19,6 +25,7 @@ protected:
 
 private:
     QWidget* m_host = nullptr;
+    snaptray::region::CaptureTimeline m_timeline;
     QPixmap m_backgroundPixmap;
     bool m_useNativeLayeredBackend = false;
 };

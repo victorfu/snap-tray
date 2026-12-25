@@ -1,7 +1,11 @@
 #ifndef MAGNIFIEROVERLAY_H
 #define MAGNIFIEROVERLAY_H
 
+#include "region/SmartFocus.h"
+#include <QRegion>
 #include <QPoint>
+#include <QVariantAnimation>
+#include <QElapsedTimer>
 #include <QRect>
 #include <QSize>
 #include <QWidget>
@@ -35,10 +39,20 @@ public:
                     const QPoint& cursorPos,
                     const QPixmap* backgroundPixmap,
                     RegionCaptureSettingsManager::CursorCompanionStyle style,
-                    bool shouldShow);
+                    bool shouldShow,
+                    const QRect& selectionRect = QRect(),
+                    const QRect& focusTarget = {},
+                    qreal captureDpr = 1.0);
+    void setHintExclusion(const QRect& rect) { m_hintExclusion = rect; }
+    QRegion companionRegion() const;
     void hideOverlay();
     bool hasPaintedSinceShow() const { return m_hasPaintedSinceShow; }
     void paintFallback(QPainter& painter, const QSize& viewportSize);
+
+signals:
+    void firstFramePainted();
+    // Recompute both host and detached dirty regions during a focus transition.
+    void companionRepaintRequested();
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -51,12 +65,26 @@ private:
     QPoint currentHostCursorPos() const;
     void drawBeaver(QPainter& painter, const QSize& viewportSize);
     void paintCurrentStyle(QPainter& painter, const QSize& viewportSize);
+    void updateSpotlight(const QRect& target);
+    void paintSpotlight(QPainter& painter);
+    QRectF spotlightRect() const;
+    void drawFocusFrame(QPainter& painter);
 
     MagnifierPanel* m_panel = nullptr;
     QWidget* m_host = nullptr;
     const QPixmap* m_backgroundPixmap = nullptr;
     QPoint m_cursorPos;
-    QRect m_lastMagnifierRect;
+    QRegion m_lastCompanionRegion;
+    QRect m_selectionRect;
+    QRect m_hintExclusion;
+    QRect m_lastHintExclusion;
+    QRect m_focusTarget;
+    QRectF m_transitionStart;
+    QVariantAnimation m_transition;
+    QElapsedTimer m_motionClock;
+    QPoint m_motionOrigin;
+    int m_spotRadius = SmartFocus::kSpotRadius;
+    qreal m_captureDpr = 1.0;
     RegionCaptureSettingsManager::CursorCompanionStyle m_style =
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
     QPixmap m_beaverPixmap;

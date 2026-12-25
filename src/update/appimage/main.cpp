@@ -20,6 +20,7 @@
 #include <QThread>
 #include <QUuid>
 #include <QVersionNumber>
+#include <cerrno>
 #include <csignal>
 #include <iostream>
 #include <stdexcept>
@@ -102,6 +103,11 @@ void launch(const QString& image, const QString& server = {}, const QString& tok
     if (!server.isEmpty()) { environment.insert("SNAPTRAY_UPDATE_ACK", server); environment.insert("SNAPTRAY_UPDATE_TOKEN", token); }
     child.setProcessEnvironment(environment);
     child.setStandardOutputFile(QProcess::nullDevice()); child.setStandardErrorFile(QProcess::nullDevice());
+    // Qt detaches via an intermediate process. Make the final child the
+    // leader of the process group used for rollback, including its helpers.
+    child.setChildProcessModifier([&child] {
+        if (::setpgid(0, 0) != 0) child.failChildProcessModifier("setpgid", errno);
+    });
     require(child.startDetached(pid), "Could not launch SnapTray.");
 }
 void verifyPending(const QString& image, const QString& stage, const QJsonObject& pending)
@@ -229,9 +235,12 @@ int main(int argc, char** argv)
         } catch (...) { started = false; }
         if (!started) {
             if (childPid > 1) {
-                ::kill(-static_cast<pid_t>(childPid), SIGTERM);
-                for (int i = 0; i < 30 && ::kill(static_cast<pid_t>(childPid), 0) == 0; ++i) QThread::msleep(100);
-                if (::kill(static_cast<pid_t>(childPid), 0) == 0) ::kill(-static_cast<pid_t>(childPid), SIGKILL);
+                const pid_t group = -static_cast<pid_t>(childPid);
+                require(::kill(group, SIGTERM) == 0 || errno == ESRCH, "Cannot stop the new version.");
+                for (int i = 0; i < 30 && ::kill(group, 0) == 0; ++i) QThread::msleep(100);
+                if (::kill(group, 0) == 0) {
+                    require(::kill(group, SIGKILL) == 0 || errno == ESRCH, "Cannot terminate the new version.");
+                }
             }
             replaceFile(backup, image);
         }

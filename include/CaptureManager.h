@@ -12,7 +12,11 @@
 #include <memory>
 
 #include "settings/RegionCaptureSettingsManager.h"
+#include "PlatformFeatures.h"
+#include "capture/ScreenshotOrigin.h"
+#include "region/CapturePerfRecorder.h"
 
+class PostCaptureCard;
 class RegionSelector;
 class RegionExportManager;
 namespace snaptray::capture {
@@ -41,6 +45,8 @@ public:
     bool hasCompleteSelection() const;
     void triggerFinishSelection();
     void cancelCapture();
+    void setRegionPausedForSettings(bool paused);
+    void dismissPostCaptureCard();
     void cycleOrSwitchCaptureScreenByCursor();
     bool startHistoryReplay(const QString& entryId);
     bool isFullScreenCaptureInProgress() const;
@@ -69,6 +75,9 @@ public slots:
     void startRegionCapture(bool showShortcutHintsOnEntry = false);
     void startDelayedRegionCapture(int delaySeconds, bool showShortcutHintsOnEntry = true);
     void startQuickPinCapture();
+    // Selects a region and runs OCR on release, without the toolbar.
+    // Shows an error toast instead when OCR is unavailable.
+    void startQuickOCRCapture();
     void startRegionCaptureWithPreset(const QRect &region, QScreen *screen);
     // Captures the screen under the cursor without region selection.
     void startFullScreenCapture();
@@ -80,7 +89,7 @@ signals:
     void saveCompleted(const QPixmap &screenshot, const QString &filePath);
     void saveFailed(const QString &filePath, const QString &error);
     void copyCompleted(const QPixmap &screenshot);
-    void copyFailed();
+    void copyFailed(const QString& message);
     // The full screen capture no longer owns the screen (grabbed and exported,
     // handed to the editor, failed, or cancelled).
     void fullScreenCaptureFinished();
@@ -100,14 +109,17 @@ private slots:
 private:
     enum class CaptureEntryMode {
         Region,
-        QuickPin
+        QuickPin,
+        QuickOCR
     };
 
     void startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry);
+    void createRegionSelectorForMode(CaptureEntryMode mode, bool showShortcutHintsOnEntry,
+                                     snaptray::region::CaptureTimeline timeline = {});
     void initializeRegionSelector(QScreen *targetScreen,
                                   const QPixmap &preCapture,
-                                  bool quickPinMode,
-                                  bool showShortcutHintsOnEntry);
+                                  CaptureEntryMode mode,
+                                  snaptray::region::CaptureTimeline timeline = {});
     void showPreparedRegionSelector(QScreen *targetScreen);
     void refreshWindowDetectorForCapture(QScreen *screen);
     void refreshWindowDetectorAsync(QScreen *screen);
@@ -122,8 +134,19 @@ private:
     void exportFullScreenCapture(QScreen *screen,
                                  const QPixmap &snapshot,
                                  RegionCaptureSettingsManager::FullScreenCaptureAction action);
+    enum class PrimaryAction { Pin, Copy, Save };
+    void afterScreenshot(const QPixmap& pixmap, ScreenshotOrigin origin, QScreen* screen,
+                         PrimaryAction primary, quint64 generation, const QString& error = {},
+                         quint64 automaticCopyRequest = 0);
+    void copyScreenshotImage(const QImage& image, PlatformFeatures::ClipboardCopyCompletion done,
+                             quint64 reservedRequest = 0);
+    QPointer<PostCaptureCard> m_postCaptureCard;
+    // Dismissing the card also invalidates presentation by outstanding exports.
+    quint64 m_postCaptureGeneration = 0;
+    quint64 m_activeCaptureGeneration = 0;
     void finishFullScreenExport();
     QPixmap captureSnapshot(QScreen *screen) const;
+    void beginCountdown(QScreen* screen, int seconds, bool showHints, const QRect& localRegion = {});
     void tickDelayedCapture();
     void finishDelayedCaptureCountdown();
     void clearDelayedCaptureState();
@@ -135,6 +158,8 @@ private:
     quint64 m_fullScreenCaptureGeneration = 0;
     std::unique_ptr<SnapTray::QmlDelayedCaptureIndicator> m_delayedCaptureIndicator;
     QTimer* m_delayedCaptureTimer = nullptr;
+    QPointer<QScreen> m_delayedRegionScreen;
+    QRect m_delayedLocalRegion;
     bool m_delayedCapturePending = false;
     bool m_delayedCaptureShowShortcutHints = true;
     int m_delayedCaptureRemainingSeconds = 0;
@@ -143,7 +168,7 @@ private:
     int m_delayedCaptureTickIntervalMs = 1000;
     // Test hooks: replace the platform screen grab and clipboard write.
     std::function<QPixmap(QScreen*)> m_snapshotOverride;
-    std::function<void(const QImage&, std::function<void(bool)>)> m_clipboardWriterOverride;
+    std::function<void(const QImage&, PlatformFeatures::ClipboardCopyCompletion)> m_clipboardWriterOverride;
     ScriptedCaptureOptions m_scriptedCapture;
     bool m_scriptedCapturePending = false;
     PinWindowManager *m_pinManager;

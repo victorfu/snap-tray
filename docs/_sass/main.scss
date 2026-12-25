@@ -31,6 +31,18 @@
   --space-md: #{$space-md};
   --space-lg: #{$space-lg};
   --space-xl: #{$space-xl};
+
+  --header-height: 78px;
+}
+
+// Spatial hover feedback, only for pointers that can hover and only when the
+// visitor has not asked for reduced motion. Colour and shadow changes stay.
+@mixin lift-on-hover($distance) {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:hover {
+      transform: translateY($distance);
+    }
+  }
 }
 
 * {
@@ -45,7 +57,35 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  // Keep anchor targets and focused controls clear of the sticky header.
+  scroll-padding-top: calc(var(--header-height) + 0.75rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  // Cross-fade between pages. Browsers without cross-document view
+  // transitions navigate as before.
+  @view-transition {
+    navigation: auto;
+  }
+}
+
+// Even out short headings and avoid a lone last word in running text. Both
+// are ignored by browsers that do not support them.
+h1,
+h2,
+h3,
+dt {
+  text-wrap: balance;
+}
+
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
 
 body {
@@ -143,19 +183,37 @@ svg {
   margin: 0 auto;
 }
 
-[data-reveal] {
-  transition: transform 420ms ease, opacity 420ms ease;
+// Scroll reveal. It is decorative, so it exists only when the visitor has not
+// asked for reduced motion, and content is never hidden without it. It moves
+// `translate` so it cannot fight the `transform` used for hover feedback.
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
 }
 
-// Content is visible unless the reveal observer has been installed successfully.
-.reveal-ready [data-reveal]:not(.is-visible) {
-  opacity: 0;
-  transform: translateY(20px);
-}
+@media (prefers-reduced-motion: no-preference) {
+  // Native path: the element's own view timeline drives the entry, so nothing
+  // already on screen is hidden and no script runs.
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    [data-reveal] {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: cover 0% cover 10rem;
+    }
+  }
 
-[data-reveal].is-visible {
-  opacity: 1;
-  transform: translateY(0);
+  // Fallback path: site.js adds .reveal-ready only where scroll-driven
+  // animations are missing, then marks each element as it enters the viewport.
+  .reveal-ready [data-reveal] {
+    transition: translate 420ms ease, opacity 420ms ease;
+  }
+
+  .reveal-ready [data-reveal]:not(.is-visible) {
+    opacity: 0;
+    translate: 0 20px;
+  }
 }
 
 .eyebrow {
@@ -201,7 +259,7 @@ svg {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    min-height: 78px;
+    min-height: var(--header-height);
     gap: $space-md;
   }
 }
@@ -308,6 +366,10 @@ svg {
       height: 0.68rem;
       opacity: 0.7;
       transition: transform 200ms ease;
+
+      @media (prefers-reduced-motion: reduce) {
+        transition: none;
+      }
     }
 
     &[aria-expanded="true"] .lang-current__chevron {
@@ -334,6 +396,11 @@ svg {
     visibility: hidden;
     transform: translateY(-6px);
     transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+
+    // Fade only: the menu does not slide.
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+    }
   }
 
   &.is-open .lang-menu {
@@ -413,6 +480,10 @@ svg {
     display: block;
     transform-origin: center;
     transition: transform 200ms ease, opacity 200ms ease;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   &:hover {
@@ -422,8 +493,11 @@ svg {
   }
 
   &:active {
-    transform: translateY(1px) scale(0.98);
     box-shadow: 0 6px 14px rgba(15, 42, 89, 0.18);
+
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(1px) scale(0.98);
+    }
   }
 
   &:focus-visible {
@@ -573,9 +647,7 @@ svg {
   cursor: pointer;
   transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 
-  &:hover {
-    transform: translateY(-1px);
-  }
+  @include lift-on-hover(-1px);
 
   &:focus-visible {
     outline: 2px solid var(--accent-secondary);
@@ -668,8 +740,9 @@ svg {
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.1);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-3px);
+
   &:hover {
-    transform: translateY(-3px);
     border-color: rgba(38, 209, 200, 0.5);
     box-shadow: 0 18px 34px rgba(20, 76, 128, 0.18);
   }
@@ -1203,7 +1276,7 @@ svg {
   h3 {
     font-family: $font-display;
     color: #10284d;
-    scroll-margin-top: 104px;
+    scroll-margin-top: 0.875rem;
   }
 
   h2 {
@@ -1505,9 +1578,12 @@ svg {
 }
 
 @media (max-width: $breakpoint-md) {
+  :root {
+    --header-height: 70px;
+  }
+
   .site-header {
     .header-inner {
-      min-height: 70px;
       position: relative;
     }
   }
@@ -1537,6 +1613,11 @@ svg {
     visibility: hidden;
     pointer-events: none;
     transition: opacity 200ms ease, transform 200ms ease, visibility 200ms ease;
+
+    // Fade only: the menu does not slide or scale.
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+    }
 
     a {
       display: flex;
@@ -1677,6 +1758,11 @@ svg {
     pointer-events: none;
     transition: max-height 200ms ease, transform 200ms ease, opacity 200ms ease;
 
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+      transition: opacity 200ms ease;
+    }
+
     &.is-open {
       max-height: 999rem;
       opacity: 1;
@@ -1777,30 +1863,13 @@ svg {
     }
   }
 
-  .docs-prose {
-    table,
-    thead,
-    tbody,
-    tr,
-    td,
-    th {
-      display: block;
-      width: 100%;
-    }
+  .docs-content {
+    min-width: 0;
+  }
 
-    thead {
-      display: none;
-    }
-
-    tr {
-      border-bottom: 1px solid rgba(95, 133, 194, 0.2);
-      padding: 0.5rem 0;
-    }
-
-    td {
-      border: 0;
-      padding: 0.3rem 0;
-    }
+  .docs-prose table {
+    display: block;
+    overflow-x: auto;
   }
 }
 
@@ -1871,8 +1940,9 @@ svg {
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.1);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-3px);
+
   &:hover {
-    transform: translateY(-3px);
     border-color: rgba(38, 209, 200, 0.5);
     box-shadow: 0 18px 34px rgba(20, 76, 128, 0.18);
   }
@@ -1924,8 +1994,9 @@ svg {
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.06);
   transition: transform 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-2px);
+
   &:hover {
-    transform: translateY(-2px);
     box-shadow: 0 14px 28px rgba(28, 56, 102, 0.1);
   }
 
@@ -1948,6 +2019,12 @@ svg {
 // Comparison table
 .compare-table-wrap {
   overflow-x: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-secondary);
+    outline-offset: 2px;
+  }
+
   border-radius: $radius-md;
   background: rgba(255, 255, 255, 0.82);
   -webkit-backdrop-filter: blur(8px);
@@ -1967,7 +2044,7 @@ svg {
     border-bottom: 1px solid rgba(15, 26, 47, 0.07);
   }
 
-  th {
+  thead th {
     font-family: $font-display;
     font-weight: 600;
     font-size: 0.88rem;
@@ -1976,18 +2053,22 @@ svg {
     background: rgba(232, 240, 255, 0.55);
   }
 
-  th:first-child,
-  td:first-child {
+  th:first-child {
     text-align: left;
+  }
+
+  tbody th {
     font-weight: 500;
     color: #102546;
   }
 
-  tr:last-child td {
+  tbody tr:last-child th,
+  tbody tr:last-child td {
     border-bottom: none;
   }
 
-  tr:hover td {
+  tbody tr:hover th,
+  tbody tr:hover td {
     background: rgba(232, 240, 255, 0.25);
   }
 }
@@ -2021,8 +2102,9 @@ svg {
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.1);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-3px);
+
   &:hover {
-    transform: translateY(-3px);
     border-color: rgba(88, 166, 255, 0.5);
     box-shadow: 0 18px 34px rgba(20, 76, 128, 0.18);
   }
@@ -2067,8 +2149,9 @@ svg {
   box-shadow: 0 8px 22px rgba(28, 56, 102, 0.1);
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-3px);
+
   &:hover {
-    transform: translateY(-3px);
     border-color: rgba(38, 209, 200, 0.5);
     box-shadow: 0 18px 34px rgba(20, 76, 128, 0.18);
   }
@@ -2122,8 +2205,9 @@ svg {
   margin-bottom: $space-md;
   transition: transform 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
 
+  @include lift-on-hover(-2px);
+
   &:hover {
-    transform: translateY(-2px);
     border-color: rgba(38, 209, 200, 0.5);
     box-shadow: 0 18px 34px rgba(20, 76, 128, 0.18);
   }
@@ -2217,19 +2301,5 @@ svg {
     th, td {
       padding: 0.6rem 0.7rem;
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-
-  [data-reveal] {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }

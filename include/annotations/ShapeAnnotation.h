@@ -41,7 +41,7 @@ public:
     std::size_t estimatedRetainedBytes() const override { return sizeof(ShapeAnnotation); }
 
     void setRect(const QRect &rect);
-    void setRectF(const QRectF& rect) { m_rect = rect; }
+    void setRectF(const QRectF& rect) { m_rect = rect; geometryChanged(); }
     QRect rect() const { return m_rect.toAlignedRect(); }
     QRectF rectF() const { return m_rect; }
     ShapeType shapeType() const { return m_type; }
@@ -60,6 +60,9 @@ public:
     QPointF center() const;
     void moveBy(const QPointF& delta);
     bool containsPoint(const QPoint &point) const;
+    // True when the painted shape (its outline, or its area when filled,
+    // rotated and scaled) touches rect (a marquee, #370).
+    bool intersects(const QRect &rect) const;
     QPolygonF transformedBoundingPolygon() const;
 
 private:

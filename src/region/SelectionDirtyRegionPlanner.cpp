@@ -1,4 +1,6 @@
 #include "region/SelectionDirtyRegionPlanner.h"
+#include "region/SmartFocus.h"
+#include "region/CursorRulerPainter.h"
 #include "region/SelectionDimensionLabel.h"
 
 #include <QtGlobal>
@@ -97,11 +99,32 @@ QRect SelectionDirtyRegionPlanner::cursorCompanionRectForCursor(
         return magnifierRectForCursor(cursorPos, viewportSize);
     case RegionCaptureSettingsManager::CursorCompanionStyle::Beaver:
         return beaverRectForCursor(cursorPos, viewportSize);
+    case RegionCaptureSettingsManager::CursorCompanionStyle::Rulers:
+        return CursorRulerPainter::region(viewportSize).boundingRect();
+    case RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus:
+        return cursorCompanionRegionForCursor(style, cursorPos, viewportSize).boundingRect();
     case RegionCaptureSettingsManager::CursorCompanionStyle::None:
         return QRect();
     }
 
     return QRect();
+}
+
+QRegion SelectionDirtyRegionPlanner::cursorCompanionRegionForCursor(
+    RegionCaptureSettingsManager::CursorCompanionStyle style,
+    const QPoint& cursorPos,
+    const QSize& viewportSize,
+    const QRect& selection) const
+{
+    if (style == RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus) {
+        QRegion region = SmartFocus::corners(SmartFocus::frame(cursorPos, selection));
+        return region.intersected(QRect(QPoint(), viewportSize));
+    }
+    if (style == RegionCaptureSettingsManager::CursorCompanionStyle::Rulers) {
+        return CursorRulerPainter::region(viewportSize);
+    }
+    const QRect rect = cursorCompanionRectForCursor(style, cursorPos, viewportSize);
+    return rect.isValid() ? QRegion(rect) : QRegion();
 }
 
 QRect SelectionDirtyRegionPlanner::dimensionInfoRectForSelection(const QRect& selectionRect,

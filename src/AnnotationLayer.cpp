@@ -12,6 +12,7 @@
 #include "annotations/PolylineAnnotation.h"
 #include "utils/CoordinateHelper.h"
 #include <QImage>
+#include <QScopedValueRollback>
 #include <QPixmap>
 #include <QPainterPath>
 #include <QPainterPathStroker>
@@ -22,6 +23,7 @@
 #include <cmath>
 #include <iterator>
 #include <limits>
+#include <typeinfo>
 
 namespace {
 
@@ -74,6 +76,7 @@ void AnnotationLayer::addItem(std::unique_ptr<AnnotationItem> item)
 {
     // Drawing something new ends a gesture whose release never came (#237).
     if (isGestureActive() && !gestureIsReEdit()) commitGesture(ModifyStyle | ModifyGeometry);
+    if (isGroupGestureActive()) commitGroupGesture();
     if (!item) {
         return;
     }
@@ -92,6 +95,10 @@ void AnnotationLayer::addItemNow(std::unique_ptr<AnnotationItem> item)
         return;
     }
 
+    // addItem inserts a new object (including pasted clones). Imports and history
+    // restoration use replaceItems/restoreCommandItems and retain their identities.
+    // Always allocate, even if the source of a clone is currently in undo history.
+    item->setPersistentId(QUuid::createUuid());
     const AnnotationId id = allocateAnnotationId();
     const size_t index = m_items.size();
     HistoryCommand command;
@@ -99,6 +106,7 @@ void AnnotationLayer::addItemNow(std::unique_ptr<AnnotationItem> item)
     command.items.push_back({index, nullptr, id});
 
     m_items.push_back({id, std::move(item)});
+    registerBindingItem(*m_items.back(), index);
     pushAppliedCommand(std::move(command));
 
     if (dynamic_cast<const PencilStroke*>(m_items.back().get())) {
@@ -119,6 +127,7 @@ void AnnotationLayer::replaceItems(std::vector<std::unique_ptr<AnnotationItem>> 
     m_snapController.invalidate();
     endModifyCoalescing();
     dropGesture();
+    dropGroupGesture();
     m_eraseTransactionActive = false;
     m_deferredItems.clear();
     clearSelection();
@@ -175,6 +184,7 @@ void AnnotationLayer::replaceItems(std::vector<std::unique_ptr<AnnotationItem>> 
     // Metadata alone can exceed the soft byte limit for unusually large bulk
     // imports. Keep the newest state and commit the oldest prefix.
     trimHistory(m_currentHistoryState);
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
 }
@@ -182,11 +192,8 @@ void AnnotationLayer::replaceItems(std::vector<std::unique_ptr<AnnotationItem>> 
 void AnnotationLayer::undo()
 {
     endModifyCoalescing();
-    if (m_eraseTransactionActive || isGestureActive() || m_undoStack.empty()) return;
-    const bool keepSelection = (m_undoStack.back().kind == HistoryCommandKind::Modify
-                                || m_undoStack.back().kind == HistoryCommandKind::Reorder)
-        && !m_undoStack.back().items.empty()
-        && selectedId() == m_undoStack.back().items.front().id;
+    if (m_eraseTransactionActive || isAnyGestureActive() || m_undoStack.empty()) return;
+    const bool keepSelection = keepsSelectionAcross(m_undoStack.back());
 
     const std::size_t beforeBytes = m_undoStack.back().retainedBytes;
     if (!undoCommand(m_undoStack.back())) {
@@ -203,20 +210,33 @@ void AnnotationLayer::undo()
     trimHistory(m_redoStack.back().afterState);
 
     renumberStepBadges();
+    rebuildBindingIndex();
     invalidateCache();
-    // A Modify or Reorder keeps the selected annotation; keep it selected.
+    // A Modify or Reorder keeps the selected annotations; keep them selected.
     if (!keepSelection) clearSelection();
     emit changed();
+}
+
+bool AnnotationLayer::keepsSelectionAcross(const HistoryCommand& command) const
+{
+    if (command.kind != HistoryCommandKind::Modify
+        && command.kind != HistoryCommandKind::Reorder) return false;
+    // Kept when everything the command changed is selected. A group style
+    // edit skips selected annotations without style (emoji), so the command
+    // may cover only part of the selection.
+    const auto selected = selectedIds();
+    if (selected.empty() || command.items.empty()) return false;
+    return std::all_of(command.items.cbegin(), command.items.cend(),
+        [&selected](const RemovedItem& record) {
+            return std::find(selected.cbegin(), selected.cend(), record.id) != selected.cend();
+        });
 }
 
 void AnnotationLayer::redo()
 {
     endModifyCoalescing();
-    if (m_eraseTransactionActive || isGestureActive() || m_redoStack.empty()) return;
-    const bool keepSelection = (m_redoStack.back().kind == HistoryCommandKind::Modify
-                                || m_redoStack.back().kind == HistoryCommandKind::Reorder)
-        && !m_redoStack.back().items.empty()
-        && selectedId() == m_redoStack.back().items.front().id;
+    if (m_eraseTransactionActive || isAnyGestureActive() || m_redoStack.empty()) return;
+    const bool keepSelection = keepsSelectionAcross(m_redoStack.back());
 
     const std::size_t beforeBytes = m_redoStack.back().retainedBytes;
     if (!redoCommand(m_redoStack.back())) {
@@ -233,8 +253,9 @@ void AnnotationLayer::redo()
     trimHistory(m_undoStack.back().afterState);
 
     renumberStepBadges();
+    rebuildBindingIndex();
     invalidateCache();
-    // A Modify or Reorder keeps the selected annotation; keep it selected.
+    // A Modify or Reorder keeps the selected annotations; keep them selected.
     if (!keepSelection) clearSelection();
     emit changed();
 }
@@ -244,6 +265,7 @@ void AnnotationLayer::clear()
     m_snapController.invalidate();
     endModifyCoalescing();
     dropGesture();
+    dropGroupGesture();
     // A clear is authoritative. Any items temporarily owned by an active
     // eraser stroke must not be restored into the newly cleared layer.
     m_eraseTransactionActive = false;
@@ -255,18 +277,21 @@ void AnnotationLayer::clear()
     m_historyOwnedBytes = 0;
     m_redoOwnedBytes = 0;
     m_currentHistoryState = allocateHistoryState();
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
 }
 
 void AnnotationLayer::translateAll(const QPointF& delta)
 {
+    QScopedValueRollback<bool> bindingGuard(m_updatingBindings, true);
     forEachOwnedItem([&delta](AnnotationItem* item) {
         if (item) {
             item->translate(delta);
         }
     });
 
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
 }
@@ -278,6 +303,7 @@ void AnnotationLayer::translateOwnedItems(
         return;
     }
 
+    QScopedValueRollback<bool> bindingGuard(m_updatingBindings, true);
     forEachOwnedItem([&deltaForItem](AnnotationItem* item) {
         if (!item) {
             return;
@@ -289,6 +315,7 @@ void AnnotationLayer::translateOwnedItems(
         }
     });
 
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
 }
@@ -322,6 +349,35 @@ void AnnotationLayer::forEachItem(const std::function<void(AnnotationItem*)>& vi
     }
 }
 
+void AnnotationLayer::translateLayoutOwnedItems(
+    HistoryStateToken ceiling,
+    const std::function<QPointF(LayoutItemKey, const AnnotationItem&)>& deltaForItem)
+{
+    if (!deltaForItem || isHistoryLocked() || isAnyGestureActive()) return;
+    QScopedValueRollback<bool> bindingGuard(m_updatingBindings, true);
+    const auto translate = [&deltaForItem](LayoutItemKey key, AnnotationItem* item) {
+        if (item) item->translate(deltaForItem(key, *item));
+    };
+    for (auto& item : m_items) translate({0, item.id}, item.get());
+    for (auto* stack : {&m_undoStack, &m_redoStack}) {
+        for (auto& command : *stack) {
+            if (command.afterState <= ceiling) {
+                const std::size_t beforeBytes = command.retainedBytes;
+                for (auto& record : command.items)
+                    translate({command.afterState, record.id}, record.item.get());
+                refreshCommandRetainedBytes(command);
+                adjustHistoryBytes(beforeBytes, command.retainedBytes);
+                if (stack == &m_redoStack)
+                    adjustRetainedByteCounter(m_redoOwnedBytes, beforeBytes, command.retainedBytes);
+            }
+        }
+    }
+    trimHistory(m_currentHistoryState);
+    rebuildBindingIndex();
+    invalidateCache();
+    emit changed();
+}
+
 void AnnotationLayer::forEachItem(const std::function<void(const AnnotationItem*)>& visitor,
                                   bool includeRedoStack) const
 {
@@ -346,6 +402,19 @@ void AnnotationLayer::forEachItem(const std::function<void(const AnnotationItem*
     }
 }
 
+void AnnotationLayer::forEachRedoItem(
+    const std::function<void(const AnnotationItem*)>& visitor) const
+{
+    if (!visitor) {
+        return;
+    }
+    for (const auto& command : m_redoStack) {
+        for (const auto& item : command.items) {
+            if (item.item) visitor(item.item.get());
+        }
+    }
+}
+
 void AnnotationLayer::forEachOwnedItem(
     const std::function<void(AnnotationItem*)>& visitor)
 {
@@ -358,6 +427,7 @@ void AnnotationLayer::forEachOwnedItem(
     }
     // An active gesture's snapshot moves with canvas-wide translations too.
     if (m_gestureSnapshot) visitor(m_gestureSnapshot.get());
+    for (auto& snapshot : m_groupSnapshots) visitor(snapshot.item.get());
 }
 
 void AnnotationLayer::forEachOwnedItem(
@@ -371,6 +441,7 @@ void AnnotationLayer::forEachOwnedItem(
         visitor(item.get());
     }
     if (m_gestureSnapshot) visitor(m_gestureSnapshot.get());
+    for (const auto& snapshot : m_groupSnapshots) visitor(snapshot.item.get());
 }
 
 AnnotationLayer::AnnotationId AnnotationLayer::allocateAnnotationId()
@@ -443,6 +514,7 @@ std::size_t AnnotationLayer::calculateCommandRetainedBytes(
             bytes, command.items.capacity() * sizeof(RemovedItem));
     }
     for (const auto& record : command.items) {
+        addCappedCommandBytes(bytes, record.bindings.capacity() * sizeof(RemovedItem::DetachedBinding));
         if (record.item) {
             addCappedCommandBytes(bytes, record.item->estimatedRetainedBytes());
         }
@@ -469,6 +541,7 @@ void AnnotationLayer::visitCommandOwnedItems(
     }
 
     for (auto& record : command.items) {
+        addCappedCommandBytes(bytes, record.bindings.capacity() * sizeof(RemovedItem::DetachedBinding));
         if (!record.item) {
             continue;
         }
@@ -594,6 +667,7 @@ void AnnotationLayer::restoreCommandItems(HistoryCommand& command)
         m_items.insert(m_items.begin() + static_cast<ptrdiff_t>(insertPos),
             SceneItem{record.id, std::move(record.item)});
     }
+    restoreBindings(command.items);
 }
 
 void AnnotationLayer::removeCommandItems(HistoryCommand& command)
@@ -602,6 +676,7 @@ void AnnotationLayer::removeCommandItems(HistoryCommand& command)
         if (record.item) continue;
         auto sceneIt = findSceneItem(record.id);
         if (sceneIt == m_items.end()) continue;
+        prepareBindingRemoval(record, *sceneIt->item);
         record.item = std::move(sceneIt->item);
         m_items.erase(sceneIt);
     }
@@ -609,18 +684,33 @@ void AnnotationLayer::removeCommandItems(HistoryCommand& command)
 
 bool AnnotationLayer::swapModifiedParts(HistoryCommand& command)
 {
-    // Exchanges only the recorded parts between the scene item and the stored
-    // state. The scene object, its id and its visibility stay: changes outside
-    // these parts must survive (#224 review).
-    if (command.items.size() != 1 || !command.items.front().item) return false;
-    auto sceneIt = findSceneItem(command.items.front().id);
-    if (sceneIt == m_items.end() || !sceneIt->item) return false;
-    std::unique_ptr<AnnotationItem> current = sceneIt->item->clone();
-    const AnnotationItem& stored = *command.items.front().item;
-    // Style first: a text's font sets its box, which geometry then restores.
-    if ((command.parts & ModifyStyle) && !AnnotationStyle::copyStyle(stored, *sceneIt->item)) return false;
-    if ((command.parts & ModifyGeometry) && !AnnotationGeometry::copy(stored, *sceneIt->item)) return false;
-    command.items.front().item = std::move(current);
+    // Exchanges only the recorded parts between the scene items and the stored
+    // states. The scene objects, their ids and visibility stay: changes outside
+    // these parts must survive (#224 review). A group command (#370) checks
+    // every target first, so it is applied to all of them or to none.
+    if (command.items.empty()) return false;
+    std::vector<AnnotationItem*> targets;
+    targets.reserve(command.items.size());
+    for (const RemovedItem& record : command.items) {
+        auto sceneIt = findSceneItem(record.id);
+        if (!record.item || sceneIt == m_items.end() || !sceneIt->item) return false;
+        AnnotationItem& scene = *sceneIt->item;
+        // The stored state is a clone of this annotation, so the same type.
+        if (typeid(scene) != typeid(*record.item)) return false;
+        if ((command.parts & ModifyStyle)
+            && AnnotationStyle::kindOf(scene) == StyleTargetKind::None) return false;
+        if ((command.parts & ModifyGeometry) && !AnnotationGeometry::supports(scene)) return false;
+        targets.push_back(&scene);
+    }
+    for (std::size_t i = 0; i < command.items.size(); ++i) {
+        AnnotationItem& scene = *targets[i];
+        std::unique_ptr<AnnotationItem> current = scene.clone();
+        const AnnotationItem& stored = *command.items[i].item;
+        // Style first: a text's font sets its box, which geometry then restores.
+        if (command.parts & ModifyStyle) AnnotationStyle::copyStyle(stored, scene);
+        if (command.parts & ModifyGeometry) AnnotationGeometry::copy(stored, scene);
+        command.items[i].item = std::move(current);
+    }
     return true;
 }
 
@@ -665,6 +755,7 @@ bool AnnotationLayer::undoCommand(HistoryCommand& command)
         }
         record.originalIndex =
             static_cast<size_t>(std::distance(m_items.begin(), sceneIt));
+        prepareBindingRemoval(record, *sceneIt->item);
         record.item = std::move(sceneIt->item);
         m_items.erase(sceneIt);
         return true;
@@ -708,6 +799,7 @@ bool AnnotationLayer::redoCommand(HistoryCommand& command)
         for (auto it = command.items.rbegin(); it != command.items.rend(); ++it) {
             const auto sceneIt = m_items.begin() +
                 static_cast<ptrdiff_t>(it->originalIndex);
+            prepareBindingRemoval(*it, *sceneIt->item);
             it->item = std::move(sceneIt->item);
             m_items.erase(sceneIt);
         }
@@ -749,12 +841,12 @@ void AnnotationLayer::draw(QPainter &painter) const
 
 bool AnnotationLayer::canUndo() const
 {
-    return !m_eraseTransactionActive && !isGestureActive() && !m_undoStack.empty();
+    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_undoStack.empty();
 }
 
 bool AnnotationLayer::canRedo() const
 {
-    return !m_eraseTransactionActive && !isGestureActive() && !m_redoStack.empty();
+    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_redoStack.empty();
 }
 
 bool AnnotationLayer::isEmpty() const
@@ -808,7 +900,7 @@ void AnnotationLayer::renumberStepBadges()
 
 int AnnotationLayer::zOrderTargetIndex(ZOrderMove move) const
 {
-    if (m_eraseTransactionActive || isGestureActive()) return -1;
+    if (m_eraseTransactionActive || isAnyGestureActive()) return -1;
     const int from = selectedIndex();
     if (from < 0) return -1;
     const int last = static_cast<int>(m_items.size()) - 1;
@@ -857,6 +949,7 @@ bool AnnotationLayer::moveSelectedItem(ZOrderMove move)
         m_openModifyId = id;
         m_openModifyKey = coalesceKey;
     }
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
     return true;
@@ -931,6 +1024,7 @@ std::vector<AnnotationLayer::RemovedItem> AnnotationLayer::removeItemsIntersecti
                 }
             }
             removedItems.push_back({currentIndex, nullptr, it->id});
+            prepareBindingRemoval(removedItems.back(), *it->item);
             removedItems.back().item = std::move(it->item);
             it = m_items.erase(it);
             // currentIndex tracks the original scan position, not post-erase offsets.
@@ -942,6 +1036,7 @@ std::vector<AnnotationLayer::RemovedItem> AnnotationLayer::removeItemsIntersecti
     }
 
     if (!removedItems.empty()) {
+        rebuildBindingIndex();
         renumberStepBadges();
         invalidateCache();
         // Selection follows the annotation id, so erasing other items keeps it.
@@ -956,6 +1051,8 @@ void AnnotationLayer::beginEraseTransaction()
 {
     endModifyCoalescing();
     dropGesture();
+    // Erasing removes items a group drag holds; its moves so far stay.
+    if (isGroupGestureActive()) commitGroupGesture();
     m_eraseTransactionActive = true;
 }
 
@@ -1051,6 +1148,7 @@ bool AnnotationLayer::restoreRemovedItemsNow(std::vector<RemovedItem> items)
         m_items.insert(m_items.begin() + static_cast<ptrdiff_t>(insertPos),
             SceneItem{id, std::move(indexed.item)});
     }
+    restoreBindings(items);
 
     renumberStepBadges();
     invalidateCache();
@@ -1131,15 +1229,17 @@ void AnnotationLayer::setSelectedIndex(int index)
         AnnotationItem* candidate = m_items[index].get();
         next = (candidate && candidate->isVisible()) ? m_items[index].id : 0;
     }
-    if (next == m_selectedId) return;
+    if (next == m_selectedId && m_multiSelection.empty()) return;
     m_selectedId = next;
+    m_multiSelection.clear();
     emit selectionChanged();
 }
 
 void AnnotationLayer::clearSelection()
 {
-    if (m_selectedId == 0) return;
+    if (m_selectedId == 0 && m_multiSelection.empty()) return;
     m_selectedId = 0;
+    m_multiSelection.clear();
     emit selectionChanged();
 }
 
@@ -1168,12 +1268,13 @@ void AnnotationLayer::endModifyCoalescing()
 {
     m_openModifyId = 0;
     m_openModifyKey.clear();
+    m_openModifyGroup.clear();
 }
 
 bool AnnotationLayer::modifyItem(AnnotationId id, const QString& coalesceKey,
                                  const std::function<bool(AnnotationItem&)>& mutate)
 {
-    if (m_eraseTransactionActive || !mutate || id == 0) return false;
+    if (m_eraseTransactionActive || isGroupGestureActive() || !mutate || id == 0) return false;
     auto sceneIt = findSceneItem(id);
     if (sceneIt == m_items.end() || !sceneIt->item) return false;
 
@@ -1221,9 +1322,11 @@ bool AnnotationLayer::beginGesture(AnnotationId id)
         if (gestureIsReEdit()) return false;   // the inline editor owns it
         commitGesture(ModifyStyle | ModifyGeometry);   // a release that never came
     }
+    if (isGroupGestureActive()) commitGroupGesture();   // likewise
     auto sceneIt = findSceneItem(id);
     if (sceneIt == m_items.end() || !sceneIt->item) return false;
     endModifyCoalescing();
+    clearDirtyRect();
     m_gestureId = id;
     m_gestureSnapshot = sceneIt->item->clone();
     emit changed();   // Undo/Redo availability
@@ -1246,6 +1349,8 @@ bool AnnotationLayer::gestureIsReEdit() const
 
 void AnnotationLayer::dropGesture()
 {
+    clearBindingHint();
+    clearDirtyRect();
     m_gestureId = 0;
     m_gestureSnapshot.reset();
 }
@@ -1331,12 +1436,14 @@ bool AnnotationLayer::removeSelectedItem()
     command.items.push_back({static_cast<size_t>(selected),
                              nullptr,
                              m_items[selected].id});
+    prepareBindingRemoval(command.items.front(), *m_items[selected].item);
     command.items.front().item = std::move(m_items[selected].item);
     m_items.erase(m_items.begin() + selected);
 
     pushAppliedCommand(std::move(command));
     clearSelection();
     renumberStepBadges();
+    rebuildBindingIndex();
     invalidateCache();
     emit changed();
     return true;
@@ -1411,8 +1518,10 @@ void AnnotationLayer::paintCacheContents(QPainter& painter, const QPointF& origi
     painter.setRenderHint(QPainter::Antialiasing);
     painter.setRenderHint(QPainter::SmoothPixmapTransform);
     painter.translate(-QPointF(origin));
+    const auto moving = bindingDragItems(excludeIndex);
+    const QSet<AnnotationItem*> excluded(moving.begin(), moving.end());
     for (int i = 0; i < static_cast<int>(m_items.size()); ++i) {
-        if (i != excludeIndex && m_items[i]->isVisible())
+        if (!excluded.contains(m_items[i].get()) && m_items[i]->isVisible())
             m_items[i]->draw(painter);
     }
     painter.restore();
@@ -1542,15 +1651,14 @@ void AnnotationLayer::drawWithDirtyRegion(QPainter &painter, const QSize &canvas
     else
         paintCacheContents(painter, origin, normalizedExcludeIndex);
 
-    // Draw the excluded item (being dragged) on top, directly to painter
-    if (normalizedExcludeIndex >= 0) {
-        if (m_items[normalizedExcludeIndex]->isVisible()) {
-            painter.save();
-            painter.translate(-QPointF(origin));
-            m_items[normalizedExcludeIndex]->draw(painter);
-            painter.restore();
-        }
+    // The transient drag group includes dependent arrows, in their drawing order.
+    // The static cache remains valid while this group's geometry changes.
+    painter.save();
+    painter.translate(-QPointF(origin));
+    for (auto* item : bindingDragItems(normalizedExcludeIndex)) {
+        if (item->isVisible()) item->draw(painter);
     }
+    painter.restore();
 }
 
 void AnnotationLayer::commitDirtyRegion(const QSize &canvasSize, qreal devicePixelRatio)

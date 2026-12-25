@@ -1,6 +1,7 @@
 #include <QtTest>
 #include <QImage>
 #include <QPainter>
+#include <algorithm>
 #include "region/MagnifierPanel.h"
 
 class tst_MagnifierPanel : public QObject
@@ -34,6 +35,8 @@ private slots:
     void testPixelSamplingWithHighDPI();
     void testPixelSamplingWithRGB32Format();
     void testCoordinateStringUsesPhysicalPixels();
+    void testMovingSampleAcrossEdges();
+    void profileMovingSample();
 
 private:
     MagnifierPanel* m_panel;
@@ -42,6 +45,46 @@ private:
 
 void tst_MagnifierPanel::initTestCase()
 {
+}
+
+void tst_MagnifierPanel::profileMovingSample()
+{
+#ifdef QT_DEBUG
+    QSKIP("Use a Release build for timing");
+#endif
+    if (!qEnvironmentVariableIntValue("SNAPTRAY_PROFILE_MAGNIFIER"))
+        QSKIP("Opt-in synthetic pointer path");
+
+    constexpr int moves = 5000;
+    for (const QSize size : {QSize(1920, 1080), QSize(3840, 2160)}) {
+        QPixmap background(size);
+        background.fill(Qt::cyan);
+        QPainter painter(&background);
+        painter.fillRect(0, 0, size.width() / 2, size.height(), Qt::red);
+        painter.end();
+        for (const int percent : {100, 125, 150}) {
+            const qreal scale = percent / 100.0;
+            m_panel->invalidateCache();
+            m_panel->setDevicePixelRatio(scale);
+            QList<qint64> times;
+            times.reserve(moves);
+            QElapsedTimer timer;
+            for (int i = 0; i <= moves; ++i) {
+                const QPoint pos((i * 37) % int(size.width() / scale),
+                                 (i * 17) % int(size.height() / scale));
+                timer.start();
+                m_panel->preWarmCache(pos, background);
+                const auto ns = timer.nsecsElapsed();
+                if (i) times.append(ns);
+                else qInfo() << size << percent << "first_ns" << ns;
+                QCOMPARE(m_panel->currentColor(),
+                         QColor(qRound(pos.x() * scale) < size.width() / 2 ? Qt::red : Qt::cyan));
+            }
+            std::sort(times.begin(), times.end());
+            qInfo() << size << percent << "warm_ns n p50 p95 max" << moves
+                    << times[moves / 2 - 1] << times[moves * 95 / 100 - 1] << times.last();
+        }
+    }
 }
 
 void tst_MagnifierPanel::cleanupTestCase()
@@ -342,6 +385,32 @@ void tst_MagnifierPanel::testCoordinateStringUsesPhysicalPixels()
     m_panel->draw(outputPainter, QPoint(100, 150), QSize(600, 600), testPixmap);
 
     QCOMPARE(m_panel->coordinateString(), QStringLiteral("(200 , 300)"));
+}
+
+void tst_MagnifierPanel::testMovingSampleAcrossEdges()
+{
+    QPixmap output(600, 600);
+    output.fill(Qt::transparent);
+    QPainter painter(&output);
+    const auto sample = [&](QPoint pixel) {
+        m_panel->drawAt(painter, QPoint(20, 20), pixel, output.size(), *m_testPixmap);
+        return m_panel->currentColor();
+    };
+
+    for (qreal ratio : {1.0, 1.25, 1.5, 2.0}) {
+        m_panel->setDevicePixelRatio(ratio);
+        QCOMPARE(sample(QPoint(150, 150)), QColor(Qt::yellow));
+        // Anchor (20,20) plus the panel offset and an interior point clear
+        // of the grid. Verify the actual zoomed pixels after buffer reuse.
+        const QPoint corner(45, 45);
+        QCOMPARE(output.toImage().pixelColor(corner), QColor(Qt::yellow));
+        QCOMPARE(sample(QPoint(199, 199)), QColor(Qt::yellow));
+        QCOMPARE(sample(QPoint(200, 199)), QColor(Qt::black));
+        QCOMPARE(sample(QPoint(0, 0)), QColor(Qt::red));
+        QCOMPARE(output.toImage().pixelColor(corner), QColor(Qt::black));
+        QCOMPARE(sample(QPoint(-1, 0)), QColor(Qt::black));
+        QCOMPARE(sample(QPoint(100, 99)), QColor(Qt::green));
+    }
 }
 
 QTEST_MAIN(tst_MagnifierPanel)

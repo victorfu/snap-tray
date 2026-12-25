@@ -32,8 +32,6 @@ const std::map<ToolId, RegionToolbarHandler::ToolDispatchEntry>& RegionToolbarHa
         {ToolId::Pin, {&RegionToolbarHandler::handleActionButton}},
         {ToolId::Save, {&RegionToolbarHandler::handleActionButton}},
         {ToolId::Copy, {&RegionToolbarHandler::handleActionButton}},
-        {ToolId::MultiRegion, {&RegionToolbarHandler::handleMultiRegionToggle}},
-        {ToolId::MultiRegionDone, {&RegionToolbarHandler::handleMultiRegionDone}},
     };
     return kDispatch;
 }
@@ -160,10 +158,6 @@ void RegionToolbarHandler::handleRedoAction(ToolId)
 
 void RegionToolbarHandler::handleCancelAction(ToolId)
 {
-    if (m_multiRegionMode) {
-        emit multiRegionCancelRequested();
-        return;
-    }
     emit cancelRequested();
 }
 
@@ -190,14 +184,4 @@ void RegionToolbarHandler::handleSaveAction(ToolId)
 void RegionToolbarHandler::handleCopyAction(ToolId)
 {
     emit copyRequested();
-}
-
-void RegionToolbarHandler::handleMultiRegionToggle(ToolId)
-{
-    emit multiRegionToggled(!m_multiRegionMode);
-}
-
-void RegionToolbarHandler::handleMultiRegionDone(ToolId)
-{
-    emit multiRegionDoneRequested();
 }

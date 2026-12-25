@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>枠線</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>書き出し...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>透明</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>画像</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>背景画像を選択</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>画像</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>画像を選択</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>画像を読み込み中…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>画像を開けません。別の画像を選んでください。</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>画像を選択…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>配置</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>左上</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>上中央</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>右上</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>左中央</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>中央</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>右中央</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>左下</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>下中央</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>右下</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>ビーバー</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>ルーラー</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>スマートフォーカス</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>ショートカットのヒントを表示</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>自動ぼかし</translation>
+        <source>Copy screenshots as</source>
+        <translation>スクリーンショットのコピー形式</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>自動ぼかしを使うときに顔やテキストを隠す方法。</translation>
+        <source>Image</source>
+        <translation>画像</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>ぼかしの種類</translation>
+        <source>Image and PNG file</source>
+        <translation>画像と PNG ファイル</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>ピクセル化</translation>
+        <source>PNG file</source>
+        <translation>PNG ファイル</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>ガウス</translation>
+        <source>Show screenshot action card</source>
+        <translation>スクリーンショットの操作カードを表示</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>ぼかしの強度</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>各スクリーンショットを自動でコピー</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>各スクリーンショットを自動で保存</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>スクロールでフォーカス範囲を変更</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>キャプチャ履歴を再生</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>複数領域モードを切り替え</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>色を %1 に設定しました</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>切り抜きをキャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>適用</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>切り抜きを適用</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>帯の切り取りをキャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>適用</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>帯の切り取りを適用</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>起動、言語、テーマ、SnapTray に必要な権限。</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>注釈</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>注釈の整列アシスト</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>ドラッグ中にオブジェクトを整列し、等間隔に配置します。Alt/Option を押している間は一時停止します。ウィンドウマネージャーが Alt を使用する場合はオフにしてください。</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>キャプチャを開始できませんでした。もう一度お試しください。</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>履歴</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 解像度: %2
 ファイルサイズ: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>書き出し...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ File size: %3</source>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>すべての操作のキーボードショートカットを機能別にまとめています。</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>画像を書き出す</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>より小さなコピーを保存します。元の画像は変更されません。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>サイズ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>元のサイズ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>割合で拡大縮小</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>長辺を制限</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>倍率</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>長辺</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>形式</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG（可逆圧縮）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG（非可逆圧縮）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG 品質</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>元：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>出力：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>ファイルサイズ：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>書き出し...</translation>
     </message>
 </context>
 <context>
@@ -1463,6 +1702,38 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>遅延キャプチャをキャンセル</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>録画セッションが見つかりました</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>対応が必要な録画セッションが %1 件見つかりました。そのうち %2 件はトレイメニューから復元できます。</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>録画を利用できません</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>録画が使用中か、復元できなくなっている可能性があります。「録画を復元」を開き直して一覧を更新してください。</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>プロジェクトの復元に失敗</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>復元用コピーを開けませんでした。ディスクの空き容量とファイルのアクセス権を確認してください。元のプロジェクトは保持されています。</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>録画を復元しました</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>別の復元プロジェクトを開きました。元のプロジェクトの編集内容は読み取れませんでした。元のフォルダーは保持されています。</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1476,30 +1747,16 @@ File size: %3</source>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>リージョン</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>%1 キーを押した状態でドラッグを開始すると、矩形を測定できます。</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>リージョン %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>置換</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>削除</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>ポインターを重ねて測定します。値は画像からの推定値です。</translation>
     </message>
 </context>
 <context>
@@ -1559,6 +1816,18 @@ File size: %3</source>
         <source>%1 (edited)</source>
         <translation>%1（編集済み）</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>縦書きとして再試行</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>元の結果を表示</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1576,6 +1845,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1（編集済み）</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>縦書きとして認識しています...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>縦書きの再試行で認識できる文字がありません</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>1 列の縦書きテキストではありません</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>縦書きの再試行で文字が見つかりませんでした</translation>
     </message>
 </context>
 <context>
@@ -1762,13 +2047,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ 一時停止中</translation>
+        <source>Paused</source>
+        <translation>一時停止中</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● ライブ</translation>
+        <source>Live</source>
+        <translation>ライブ</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1799,11 +2084,6 @@ Size: %2</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>顔と認証情報を自動検出してぼかす</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1870,6 +2150,143 @@ Size: %2</source>
         <source>White</source>
         <translation>白</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>切り抜き</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>自由</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>自由な縦横比</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>元の比率</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>元の縦横比</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>縦横比 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>帯を切り取り</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>帯を削除して残りをつなげる</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>挿入</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>透明な帯を挿入</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>水平の帯</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>垂直の帯</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>帯を切り取るには、ズームを 100% に戻してください</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>選択中のオブジェクト：%1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>選択中のオブジェクト：%1 · 混在：%2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>色</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>太さ</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>線の端</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>線のスタイル</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>塗りつぶし</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>フォント</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>線をドラッグして測定</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>自動</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>画像からポインター周辺の間隔を推定</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>測定</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1929,6 +2346,26 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>破棄</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>このピン留め画像を閉じる前に変更を保存しますか？</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>ピン留め画像に未保存の変更があります</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2305,13 +2742,6 @@ Size: %2</source>
         <translation>クリップボードにコピーしました</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>自動ぼかしが完了するまでお待ちください</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2368,26 +2798,6 @@ Size: %2</source>
         <translation>ライブ更新 (L で停止、P で一時停止)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>自動ぼかしを実行する前にライブキャプチャを停止してください</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>顔検出を利用できません</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>検出を利用できません</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>現在の画像のスナップショットを取得できません</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2425,9 +2835,102 @@ Size: %2</source>
         <source>Save Beautified Screenshot</source>
         <translation>美化スクリーンショットを保存</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>帯を切り取る前にライブ更新を停止してください</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>この帯は適用できません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>この帯をまたぐ注釈があります。先に移動または削除してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>画像が大きくなりすぎます</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>帯を切り取るには、ズームを 100% に戻してください</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>この選択範囲は切り抜けません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>切り抜くにはライブ更新を一時停止してください</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>名前を付けて書き出し...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>前の画像をエクスポートしています</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>背景を削除</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>このシステムでは背景の削除に対応していません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>画像が大きすぎるため背景を削除できません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>残す被写体が見つかりません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>削除できる背景が見つかりません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>背景を削除できません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>背景を削除する前にライブ更新を停止してください</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>現在は背景を削除できません</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>画像が変更されたため、背景は削除されませんでした</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>編集したピン留め画像を閉じる前に確認する</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2529,6 +3032,31 @@ Size: %2</source>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>ダーク</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>キャプチャ</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>キャンバス</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>クリップボード</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>ピン留め</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>録画</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3866,14 @@ Size: %2</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>キー表示を保存できませんでした。キー表示なしで録画を続行します。</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>画面キャプチャは一時的に互換モードを使用しています</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>プロンプターには別の画面が必要です。</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3352,8 +3888,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>マスク：%1、書き出しに焼き込み。マスクなしの一時ファイルは保存後に削除されます</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>マスク：%1、書き出しに焼き込み</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5374,6 +5910,294 @@ Size: %2</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>保存できるスタイルは最大 %1 個です。新しく保存するには、いずれかを削除してください。</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>リング</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>波紋</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>スポットライト</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>放射線</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>クリックの色</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>右クリックに別の色を使う</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>右クリックの色</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>押したときのバウンス</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>%1 個のズームを自動追加しました</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>元に戻す</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>今後は自動追加しない</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>矢印</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>四角形</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>楕円</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>線</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>ハイライト</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>ステップ番号</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>図形</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>音声クリップ</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>プレビュー速度（近似）</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>プレビューは 0.25×–2× に制限されます。書き出しでは正確なクリップ速度を使用し、音程を維持します。</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>プレビュー上をドラッグして図形を描画</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>音声を追加…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>音楽やナレーションを読み込む（最大 30 分、512 MB）</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF と WebP に音声は含まれません。音声を追加するには MP4 を選択してください。</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>図形</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>音声クリップ %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>書き出したファイルでのこのクリップの再生速度</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>音声を保持</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>クリップの速度を変更しても元の音程を維持</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>ポインターのスタイル</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>鮮明モードは拡大時に認識済みの標準ポインターを再描画します。カスタムポインターは録画時の画像を保持します</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>録画時の画像</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>鮮明</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>パスを直線化</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>平滑化の前に小さな曲がりを減らします。クリックとドラッグの位置は保持されます。</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>先頭に戻る</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>先頭への復帰は GIF と WebP の書き出しで利用できます</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>ポインターとカメラを先頭に戻します。ポインターは両端が切り抜き内に表示されている場合のみ戻ります。</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>ポインターの形状を安定化</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>クリック付近を除き、一時的な形状変化を非表示にします</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF と WebP に音声は含まれません。音声クリップを編集するには MP4 を選択してください。</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>音量</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>音声をループ</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>クリップの範囲を満たすまで音声ファイルを繰り返します</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>ソースのオフセット（ms）</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>フェードイン（ms）</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>フェードアウト（ms）</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>音声の開始</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>音声の終了</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>音声クリップを削除</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>座標空間</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>コンテンツ — ズームに追従</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>画面 — 固定位置</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>線の幅</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>矢印のスタイル</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>塗りつぶし矢印</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>輪郭矢印</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>開いた矢印</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>両端</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>両端、輪郭</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>図形の開始</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>図形の終了</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>図形を削除</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>カスタム幅</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>長辺を制限するか、幅を指定します。画像は拡大されません。</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>無限ループ</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>小さいファイル（低速）</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>これらの設定はエディターに適用されます。クイックモードでは録画サイズとフレームレートを直接使用します。</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>カメラのモーションブラー</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>ポインターとオーバーレイの鮮明さを保ちながら、カメラの動きをぼかします</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5573,6 +6397,110 @@ Size: %2</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>%1 に保存しましたが、録画を編集可能なプロジェクトとして保持できませんでした。ここでまだ開いています。もう一度保存するか、閉じて破棄してください。</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>実際のファイルサイズは書き出し後に表示されます。</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>書き出したファイル：%1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 25 MB 超。共有するにはサイズかフレームレートを下げてください。</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 10 MB 超。共有するにはサイズかフレームレートを下げてください。</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>音声プレビューを準備中…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>読み込んだ音声の補助ファイルが見つからないか破損しています。</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>記録されたクリックデータがありません。</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>切り抜きと保持したクリップ内に表示可能なクリックがありません。</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>追加されたズーム：%1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>提案されたズームはすべて追加または変更したズームと重なっています。</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>推奨倍率が小さすぎるため、ズームを追加できません。</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>音声を追加</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>音声ファイル (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;すべてのファイル (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>録画には最大 128 個の音声クリップを含められます。</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>音声を読み込み中…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>クラッシュ復旧用に音声の編集を保存できませんでした。</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>音声プレビューを準備できません：%1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>音声を読み込めません：%1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>録画の編集を復元</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>未保存の録画の編集を復元しますか？</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>下書きが破損しているか、互換性がないか、別の録画のものです。</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>「下書きを破棄」で最後に保存した版を開きます。「キャンセル」で下書きを保持します。</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>復元</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>下書きを破棄</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>下書きを削除できませんでした。</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>下書きを保存できませんでした。空き容量とファイルの権限を確認して再試行してください。</translation>
     </message>
 </context>
 <context>
@@ -5894,11 +6822,6 @@ GIF録画では音声はサポートされていません。</translation>
         <translation>入力した文字を含むすべてのキー</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>プレビューでのショートカット表示用です。キーは一時的な録画と一緒に保持され、それと一緒に削除されます。保存したファイルには含まれません。</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>このシステムではまだ使えません</translation>
@@ -6029,6 +6952,27 @@ GIF録画では音声はサポートされていません。</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>画面録画の開始方法、録画する内容、停止したときの動作。</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>新しい録画にズームを自動追加</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>エディターを開くと、記録されたクリックを拡大します。1 回の操作で元に戻せます。</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>角丸</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>縦横比を固定</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6078,31 +7022,6 @@ GIF録画では音声はサポートされていません。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1領域</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1領域</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>自動ぼかしが完了するまでお待ちください</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>エラー</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>リージョンの結合に失敗しました。もう一度お試しください。</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6135,41 +7054,6 @@ GIF録画では音声はサポートされていません。</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QRコードが見つかりません</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>顔検出を利用できません</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>検出を利用できません</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>%1件の顔と%2件の認証情報をぼかしました</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>%1個の顔をぼかしました</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>%1件の認証情報をぼかしました</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>顔または認証情報が検出されませんでした</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>検出に失敗しました</translation>
     </message>
 </context>
 <context>
@@ -6366,9 +7250,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>選択した画面を一致させることができませんでした。代わりにメインディスプレイから録画します。</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>選択した画面を識別できませんでした。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>選択した画面はキャプチャできなくなりました。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>選択した画面の位置またはサイズが変わりました。もう一度お試しください。</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6393,6 +7287,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>原稿をプレビュー</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6475,13 +7373,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Super と組み合わせたキーや Enter・Esc などのキーで、一時的な録画にだけ保存されます。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Super と組み合わせたキーや Enter・Esc などのキーです。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Win と組み合わせたキーや Enter・Esc などのキーで、一時的な録画にだけ保存されます。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>プレビューでのショートカット表示用です。Ctrl・Alt・Win と組み合わせたキーや Enter・Esc などのキーです。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6557,6 +7455,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>範囲だけを録画します。</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>ズームを自動追加</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>プロンプターの画面</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>オフ</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>プロンプターには別の画面が必要です。</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>この録画の原稿を入力または貼り付け</translation>
     </message>
 </context>
 <context>
@@ -6684,6 +7602,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>「%1」に一致する設定はありません</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>デバイス同期</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6712,6 +7635,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>競合: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Linux では Ctrl+Alt+F1～F12 で仮想端末が切り替わるため、ショートカットキーには使用できません。</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>全画面キャプチャ</translation>
     </message>
@@ -6726,6 +7653,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>カウントダウン後に範囲をキャプチャ</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>マイデバイスに送信</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>クリップボードの画像を自分のほかのデバイスに送信します</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>マイデバイスからコピー</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>自分のほかのデバイスから最後に届いた画像をクリップボードに入れます</translation>
     </message>
 </context>
 <context>
@@ -6826,6 +7769,77 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG 画像 (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG 画像 (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>画像を書き出す</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 は既に存在します。末尾が .%2 の名前を指定してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>画像の書き出しに失敗しました：%1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1（%2 バイト）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>エンコードできませんでした：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>計算中...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG は可逆圧縮です。出力サイズのすべてのピクセルがそのまま保持されます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG は非可逆圧縮です。文字や細い線のディテールが失われ、小さいファイルは同じ画像ではありません。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>この画像には透明な領域があり、JPEG では保持できません。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>不明なエラー</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>透明な部分は白で塗りつぶされます。</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6856,6 +7870,22 @@ It may be in use by another application.</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>保存したファイルは移動または削除されました</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>読み込めないプロジェクト</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>編集なしで録画を開く、フォルダーを表示する、または削除します。</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>プロジェクトのフォルダーを表示するか削除します。</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>前回の保存から復元しました</translation>
     </message>
 </context>
 <context>
@@ -6899,6 +7929,14 @@ It may be in use by another application.</source>
         <source>Open in the preview</source>
         <translation>プレビューで開いています</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>読み込めないプロジェクト</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>前回の保存から復元しました</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6936,6 +7974,18 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>画面全体を録画済み。選択した範囲で切り抜いて開きます</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>破棄が完了していません。「破棄」を選択してクリーンアップを再試行してください。</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>破棄に失敗しました。ファイルのアクセス権を確認し、「破棄」を選択して再試行してください。</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>この録画にアクセスできません。ファイルのアクセス権を確認して再試行してください。</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +8049,10 @@ It may be in use by another application.</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>マイクの権限を待っています...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>原稿を入力し、プロンプターとは別の画面を録画対象に選んでください。</translation>
     </message>
 </context>
 <context>
@@ -7393,14 +8447,15 @@ It may be in use by another application.</source>
         <translation>終了</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>マルチリージョンキャプチャ</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>帯を切り取り</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>マルチリージョン完了</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>デバイスに画像を送信</translation>
     </message>
 </context>
 <context>
@@ -7890,6 +8945,799 @@ It may be in use by another application.</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>テキストにスナップ: マーカーの線が検出されたテキスト行に揃います</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>オブジェクトを接続</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>矢印の端点を図形やテキストに接続します。何もない場所にドラッグすると接続を解除します。</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>画像を配置</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>適用前にレイアウトをプレビュー</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>レイアウト</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>元のサイズ</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>横並び・高さを統一</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>縦並び・幅を統一</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>元のピクセルを拡大しない</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>最小の画像をサイズの上限にする</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>間隔</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>画像の順序（番号はキャンバスと対応）</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>画像 %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>前へ</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>画像 %1 を前へ移動</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>後ろへ</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>画像 %1 を後ろへ移動</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>「手動」を選ぶと自由配置に戻り、キャンバス上で画像を移動できます。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>適用</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>出力の上限を超えているか、無効な画像が含まれています。</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>出力：%1 × %2 ピクセル</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>プロンプター</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>文字を小さくする</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>文字を大きくする</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>コピーが完了しませんでした。クリップボードの内容が変わった可能性があります。もう一度コピーしてください。</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>編集可能なプロジェクトには元の録画と記録したキー入力が残ります。</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>編集可能なプロジェクトを残さない場合、保存時に一時録画とそのキー入力データが削除されます。</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>デバイスをペアリング</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>コードを表示</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>コードを入力</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>IP アドレスでペアリング</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>もう一方のコンピュータで「デバイスをペアリング → コードを入力」を選択します。</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>ネットワークを確認中…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  デバイス検出が有効です</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>ネットワーク設定</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>ネットワーク設定を手動で開いてください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>検出が制限されています。ネットワークとファイアウォールを確認してください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>検出が制限されています。「プライバシーとセキュリティ → ローカルネットワーク」で SnapTray を許可してください。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>検出が制限されています。ファイアウォールでプライベートネットワークの SnapTray を許可してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>デバイス同期をオン</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>マイデバイス</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>受信モード</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>ほかの人から受信</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>デバイス同期</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>ローカルネットワーク経由で、自分の別のコンピューターや近くの人にスクリーンショットを送信できます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>この設定がオンの間だけ、SnapTray はローカルネットワークで待ち受けます。画像は暗号化して送信され、ネットワークの外に出ることはありません。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>このデバイスの名前</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>ほかの人には、このデバイスが「%1 · %2」と表示されます。画像を受け入れる前に、4 文字が一致していることを確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>自分のコンピューター同士です。届いた画像は確認なしで受け取ります。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>このデバイス</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>オンライン</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>オフライン</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>退出しますか？このデバイスは再度ペアリングが必要になります。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>削除しますか？再度ペアリングが必要になります。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>退出</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>ほかのデバイスはまだありません。一方のコンピューターで「マイデバイスに参加」を選んでコードを表示し、もう一方で「デバイスを追加」を選んでそのコードを入力してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>もう一方のデバイスで「デバイスを追加」を選び、次のコードを入力してください：</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>有効期限まで %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>もう一方のデバイスに表示されたコード</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>ペアリング中…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>ペアリング</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>デバイスを追加…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>マイデバイスに参加…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>マイデバイスから届いた画像をクリップボードに入れる</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>オフの場合：カードに画像が表示され、操作を選べます。どちらの場合も画像はライブラリに追加されます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>近くの人が一定時間、あなたに画像を送れるようにします。画像は 1 枚ずつ受け入れるかどうかを選びます。受け入れた画像は下のフォルダーに保存され、自動でコピーされることはありません。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>オフ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>あと %1 受信します。ほかの人には「%2 · %3」と表示されます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>受信した画像の保存先</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>詳細設定</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>検出がブロックされるネットワークなどでデバイス同士が見つからない場合は、相手のデバイスの IP アドレスに接続します。IP アドレスは相手のデバイスのネットワーク設定で確認できます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>アドレスに接続</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>接続</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>接続中… 相手が応答するとデバイスが表示されます。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>192.168.1.20 のような IPv4 アドレスを入力してください。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>再試行</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>そのアドレスで応答したデバイスはありませんでした。アドレスと、そのデバイスで SnapTray がデバイス同期をオンにして動作していることを確認してください。</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>自動検出が制限されています。ローカルネットワークへのアクセスを確認するか、IP アドレスでペアリングしてください。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>プレビュー</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>拒否</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>受け入れる</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>フォルダーに表示</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>開く</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>ピン留め</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>コピー</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>マイデバイスから削除されました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>自分の別のデバイスがこのデバイスを削除しました。同期するにはもう一度ペアリングしてください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>デバイス同期を開始できませんでした</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray がネットワークポートを開けませんでした。ファイアウォールの設定を確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>このデバイスはすでにほかのデバイスとペアリングされています。新しいデバイスはこちらから追加してください。「デバイスを追加」を選び、新しいデバイスに表示されたコードを入力します。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>ペアリングを開始できませんでした。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>もう一方のデバイスに表示された 6 桁のコードを入力してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>デバイスを探しています…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>受信した画像の保存先フォルダーを選択</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>デバイス同期はオフです</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>ペアリング済みのデバイス</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>オンラインのデバイスはありません</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>ペアリング済みのデバイスはありません</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>オンラインの自分の全デバイスに送信</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>近くのデバイス</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>近くに画像を受信できるデバイスがありません</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 はオフラインです</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 は受信を終了しました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>%1 が受け入れるのを待っています…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>「設定 &gt; デバイス同期」でオンにしてください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>クリップボードに画像がありません</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>ほかのデバイスが同じネットワークにあり、SnapTray が起動していることを確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>まだ何も受信していません</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>クリップボードにコピーしました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>%1 に送信しました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 が画像を拒否しました。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 は取り込み中です。しばらくしてからもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 は受信を終了しました。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>画像が大きすぎるため送信できません。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 から時間内に応答がありませんでした。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>%1 に接続できませんでした。両方のデバイスが同じネットワークにあることを確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>%1 への転送に失敗しました。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>送信されませんでした</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>%1 とペアリングしました。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>%1 とペアリングしました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>コードが一致しません。確認してもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>ペアリングを待っているデバイスがありません。もう一方のデバイスで「マイデバイスに参加」を選んでから、もう一度お試しください。両方のデバイスが同じネットワークにある必要があります。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>コードの有効期限が切れました。新しいコードを表示してもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>間違ったコードが多すぎます。新しいコードを表示してもう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>ペアリングに失敗しました。もう一度お試しください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>%1 から</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>画像はクリップボードにあります。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>画像を保存できませんでした</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>「設定 &gt; デバイス同期」でフォルダーを確認してください。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2・自分のデバイスから</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>%1 に保存しました</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 が画像を送ろうとしています</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>デバイス同期</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>近くのデバイスから画像を受信</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>オフ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>受信中、残り %n 分</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>クリップボードの画像をオンラインの自分の全デバイスに送信</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>自分のデバイスから最後に受信した画像をコピー</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>デバイス同期の設定…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>画像を受信できませんでした</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>%1 からの画像が正しく届きませんでした。もう一度送ってもらってください。</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>デバイス同期を最初からやり直しました</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>保存されたペアリングを読み込めなかったため、このデバイスはペアリングが解除されました。デバイスをもう一度ペアリングしてください。</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>デバイス同期を保存できませんでした</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>デバイスへの変更は SnapTray を再起動すると失われます。SnapTray が設定フォルダーに書き込めるか確認してください。</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>デバイス同期でデバイスを検索できません</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray がデバイスの鍵を読み込みまたは保存できませんでした。SnapTray が設定フォルダーに書き込めるか確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>画像を送信用に準備できませんでした。</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1 を確認できませんでした。リセットまたは再インストールした場合は、もう一度ペアリングしてください。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray がペアリングを保存できませんでした。SnapTray が設定フォルダーに書き込めるか確認してから、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray がローカルネットワークを使用できませんでした。ファイアウォールを確認し、macOS では「システム設定」&gt;「プライバシーとセキュリティ」&gt;「ローカルネットワーク」で SnapTray を許可してください。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>デバイスの鍵を保護するシステムのキーチェーンに SnapTray がアクセスできませんでした。キーチェーンのロックを解除してから（Linux では GNOME Keyring や KWallet などのキーリングが動作していることを確認してください）、もう一度お試しください。</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>システムのキーチェーンで SnapTray のデバイスの鍵を保護している鍵が破損しています。キーチェーンから "SnapTray Device Sync" の項目を削除してから、もう一度お試しください。このデバイスはもう一度ペアリングする必要があります。</translation>
     </message>
 </context>
 </TS>

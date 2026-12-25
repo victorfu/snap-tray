@@ -1,9 +1,9 @@
 #include "region/RegionPainter.h"
+#include "annotation/AnnotationSelectionController.h"
 #include "annotation/AnnotationRenderHelper.h"
 #include "region/CapturePerfRecorder.h"
 #include "region/SelectionDimensionLabel.h"
 #include "region/SelectionStateManager.h"
-#include "region/MultiRegionManager.h"
 #include "annotations/AnnotationLayer.h"
 #include "annotations/TextBoxAnnotation.h"
 #include "annotations/EmojiStickerAnnotation.h"
@@ -20,7 +20,6 @@
 #include "utils/CoordinateHelper.h"
 
 #include <QPainter>
-#include <QPainterPath>
 #include <QWidget>
 #include <QDebug>
 #include <QtMath>
@@ -35,8 +34,6 @@ constexpr int kSelectionHandleRadius = kSelectionHandleDiameter / 2;
 constexpr int kSelectionChromeMargin = kSelectionHandleRadius + 1;
 constexpr int kDimensionPanelHeight = 28;
 constexpr int kDimensionPanelPadding = 24;
-constexpr int kDimensionPanelTopGap = 8;
-constexpr int kDimensionPanelInset = 5;
 const QColor kRegionDimColor(0, 0, 0, 100);
 
 QColor dimensionLabelTextColor(const ToolbarStyleConfig& styleConfig)
@@ -80,11 +77,6 @@ void RegionPainter::setParentWidget(QWidget* widget)
     m_parentWidget = widget;
 }
 
-void RegionPainter::setMultiRegionManager(MultiRegionManager* manager)
-{
-    m_multiRegionManager = manager;
-}
-
 void RegionPainter::setHighlightedWindowRect(const QRect& rect)
 {
     m_highlightedWindowRect = rect;
@@ -110,12 +102,6 @@ void RegionPainter::setDevicePixelRatio(qreal ratio)
     m_devicePixelRatio = ratio;
 }
 
-void RegionPainter::setReplacePreview(int targetIndex, const QRect& previewRect)
-{
-    m_replaceTargetIndex = targetIndex;
-    m_replacePreviewRect = previewRect;
-}
-
 void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion)
 {
     snaptray::region::CapturePerfScope perfScope("RegionPainter.paint");
@@ -133,13 +119,12 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
     const bool captureChromeActive = m_captureChromeActive;
     const bool selectionPreviewOwnedByOverlay =
         m_selectionPreviewActive && m_selectionManager->isSelecting();
-    const bool singleRegionFastPath =
+    const bool useDimmingFastPath =
         !captureChromeActive &&
         !selectionPreviewOwnedByOverlay &&
-        !m_multiRegionMode &&
         !background.isNull();
 
-    if (singleRegionFastPath) {
+    if (useDimmingFastPath) {
         bool useDirectDimming = m_dimmingComposition == DimmingComposition::Direct;
         if (m_dimmingComposition == DimmingComposition::PlatformDefault) {
 #ifdef Q_OS_MACOS
@@ -192,7 +177,7 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
         drawBackgroundTiles(painter, background, updateRegion);
     }
 
-    if (!captureChromeActive && !singleRegionFastPath && !selectionPreviewOwnedByOverlay) {
+    if (!captureChromeActive && !useDimmingFastPath && !selectionPreviewOwnedByOverlay) {
         // Draw dimmed overlay when the host cannot reuse a cached dimmed background.
         drawOverlay(painter);
     }
@@ -205,12 +190,12 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
     // Draw selection if active or complete
     if (m_selectionManager->hasActiveSelection() && selectionRect.isValid()) {
         if (!captureChromeActive && !selectionPreviewOwnedByOverlay) {
-            drawSelection(painter);
+            drawSelectionChrome(painter, selectionRect);
             drawDimensionInfo(painter);
         }
 
         // Draw annotations on top of selection (only when selection is established)
-        if (!m_multiRegionMode && m_selectionManager->hasSelection()) {
+        if (m_selectionManager->hasSelection()) {
             drawAnnotations(painter);
             drawCurrentAnnotation(painter);
         }
@@ -301,27 +286,6 @@ void RegionPainter::drawOverlay(QPainter& painter)
     QRect sel = m_selectionManager->selectionRect();
     bool hasSelection = m_selectionManager->hasActiveSelection() && sel.isValid();
 
-    if (m_multiRegionMode && m_multiRegionManager) {
-        // Use QPainterPath subtraction instead of CompositionMode_Clear
-        // CompositionMode_Clear doesn't work correctly on Windows (produces black instead of transparent)
-        QPainterPath dimPath;
-        dimPath.addRect(m_parentWidget->rect());
-
-        const auto regions = m_multiRegionManager->regions();
-        for (const auto& region : regions) {
-            QPainterPath regionPath;
-            regionPath.addRect(region.rect);
-            dimPath = dimPath.subtracted(regionPath);
-        }
-        if (m_selectionManager->isSelecting() && m_multiRegionManager->activeIndex() < 0 && hasSelection) {
-            QPainterPath selPath;
-            selPath.addRect(sel);
-            dimPath = dimPath.subtracted(selPath);
-        }
-        painter.fillPath(dimPath, kRegionDimColor);
-        return;
-    }
-
     if (hasSelection) {
         drawDimmingOverlay(painter, sel, kRegionDimColor);
     }
@@ -331,16 +295,6 @@ void RegionPainter::drawOverlay(QPainter& painter)
     else {
         painter.fillRect(m_parentWidget->rect(), kRegionDimColor);
     }
-}
-
-void RegionPainter::drawSelection(QPainter& painter)
-{
-    if (m_multiRegionMode && m_multiRegionManager) {
-        drawMultiSelection(painter);
-        return;
-    }
-
-    drawSelectionChrome(painter, m_selectionManager->selectionRect());
 }
 
 QRectF RegionPainter::alignedSelectionBorderRect(const QRect& selectionRect, qreal penWidth) const
@@ -397,7 +351,7 @@ void RegionPainter::drawSelectionChrome(QPainter& painter, const QRect& selectio
 
     // Interaction-only guides share the host and detached chrome renderer;
     // exports and history render the untouched source/annotation layers.
-    if (m_selectionManager && m_selectionManager->isResizing() && !m_multiRegionMode) {
+    if (m_selectionManager && m_selectionManager->isResizing()) {
         const auto edges = m_selectionManager->snappedEdges();
         painter.setPen(QPen(selectionAccent, kSnapGuidePenWidth));
         const int halfY = qMin(kSnapGuideHalfLength, sel.height() / 2);
@@ -417,29 +371,6 @@ void RegionPainter::drawSelectionChrome(QPainter& painter, const QRect& selectio
 
 void RegionPainter::drawDimensionInfo(QPainter& painter)
 {
-    if (m_multiRegionMode && m_multiRegionManager) {
-        QRect activeInfoRect;
-        const auto regions = m_multiRegionManager->regions();
-        for (const auto& region : regions) {
-            const QString dimensions = SelectionDimensionLabel::label(region.rect, m_devicePixelRatio);
-            QRect infoRect = drawDimensionInfoPanel(painter, region.rect, dimensions);
-            if (region.isActive) {
-                activeInfoRect = infoRect;
-            }
-        }
-
-        if (activeInfoRect.isNull() && m_selectionManager->isSelecting()) {
-            QRect sel = m_selectionManager->selectionRect();
-            if (sel.isValid()) {
-                const QString dimensions = SelectionDimensionLabel::label(sel, m_devicePixelRatio);
-                activeInfoRect = drawDimensionInfoPanel(painter, sel, dimensions);
-            }
-        }
-
-        m_lastDimensionInfoRect = activeInfoRect;
-        return;
-    }
-
     QRect sel = m_selectionManager->selectionRect();
     const QString dimensions = SelectionDimensionLabel::widgetLabel(sel, m_devicePixelRatio);
     QFont font = painter.font();
@@ -464,61 +395,6 @@ void RegionPainter::drawDimensionInfo(QPainter& painter)
     painter.setPen(textColor);
     painter.drawText(textRect, Qt::AlignCenter, dimensions);
     m_lastDimensionInfoRect = textRect;
-}
-
-void RegionPainter::drawMultiSelection(QPainter& painter)
-{
-    if (!m_multiRegionManager) {
-        return;
-    }
-
-    const auto regions = m_multiRegionManager->regions();
-    for (const auto& region : regions) {
-        QColor borderColor = region.color;
-        int borderWidth = region.isActive ? 2 : 1;
-        painter.setPen(QPen(borderColor, borderWidth));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(region.rect);
-
-        drawRegionBadge(painter, region.rect, borderColor, region.index, region.isActive);
-
-        if (region.isActive) {
-            const int handleSize = 8;
-            painter.setBrush(borderColor);
-            painter.setPen(Qt::white);
-            auto drawHandle = [&](int x, int y) {
-                painter.drawEllipse(QPoint(x, y), handleSize / 2, handleSize / 2);
-            };
-            drawHandle(region.rect.left(), region.rect.top());
-            drawHandle(region.rect.right(), region.rect.top());
-            drawHandle(region.rect.left(), region.rect.bottom());
-            drawHandle(region.rect.right(), region.rect.bottom());
-            drawHandle(region.rect.center().x(), region.rect.top());
-            drawHandle(region.rect.center().x(), region.rect.bottom());
-            drawHandle(region.rect.left(), region.rect.center().y());
-            drawHandle(region.rect.right(), region.rect.center().y());
-        }
-    }
-
-    if (m_selectionManager->isSelecting() && m_multiRegionManager->activeIndex() < 0) {
-        QRect sel = m_selectionManager->selectionRect();
-        if (sel.isValid()) {
-            QColor previewColor = m_multiRegionManager->nextColor();
-            painter.setPen(QPen(previewColor, 2, Qt::DashLine));
-            painter.setBrush(Qt::NoBrush);
-            painter.drawRect(sel);
-            drawRegionBadge(painter, sel, previewColor, m_multiRegionManager->nextIndex(), true);
-        }
-    }
-
-    if (m_replaceTargetIndex >= 0 && m_replaceTargetIndex < regions.size() &&
-        m_replacePreviewRect.isValid() && !m_replacePreviewRect.isEmpty()) {
-        const auto& targetRegion = regions[m_replaceTargetIndex];
-        painter.setPen(QPen(targetRegion.color, 2, Qt::DashLine));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRect(m_replacePreviewRect);
-        drawRegionBadge(painter, m_replacePreviewRect, targetRegion.color, targetRegion.index, true);
-    }
 }
 
 QRect RegionPainter::drawDimensionInfoPanel(QPainter& painter, const QRect& selectionRect,
@@ -552,6 +428,8 @@ QRect RegionPainter::dimensionInfoPanelRect(const QRect& selectionRect, const QS
 
     QFont font(baseFont);
     font.setPointSize(12);
+    // Match drawDimensionInfoPanel so partial updates clear the full label.
+    font.setBold(true);
     QFontMetrics fm(font);
 
     const QString maxWidthText = SelectionDimensionLabel::sampleLabel();
@@ -559,33 +437,8 @@ QRect RegionPainter::dimensionInfoPanelRect(const QRect& selectionRect, const QS
     const int actualWidth = fm.horizontalAdvance(label) + kDimensionPanelPadding;
     const int width = qMax(fixedWidth, actualWidth);
 
-    QRect textRect(0, 0, width, kDimensionPanelHeight);
-
-    int textX = sel.left();
-    int textY = sel.top() - textRect.height() - kDimensionPanelTopGap;
-    if (textY < kDimensionPanelInset) {
-        textY = sel.top() + kDimensionPanelInset;
-        textX = sel.left() + kDimensionPanelInset;
-    }
-
-    textRect.moveTo(textX, textY);
-
-    const int maxX = m_parentWidget->width() - kDimensionPanelInset;
-    const int maxY = m_parentWidget->height() - kDimensionPanelInset;
-    if (textRect.right() > maxX) {
-        textRect.moveRight(maxX);
-    }
-    if (textRect.left() < kDimensionPanelInset) {
-        textRect.moveLeft(kDimensionPanelInset);
-    }
-    if (textRect.bottom() > maxY) {
-        textRect.moveBottom(maxY);
-    }
-    if (textRect.top() < kDimensionPanelInset) {
-        textRect.moveTop(kDimensionPanelInset);
-    }
-
-    return textRect;
+    return SelectionDimensionLabel::placePanel(
+        sel, QSize(width, kDimensionPanelHeight), m_parentWidget->size()).panelRect;
 }
 
 QRect RegionPainter::selectionChromeBounds(const QRect& selectionRect) const
@@ -597,30 +450,6 @@ QRect RegionPainter::selectionChromeBounds(const QRect& selectionRect) const
 
     return sel.adjusted(-kSelectionChromeMargin, -kSelectionChromeMargin,
                         kSelectionChromeMargin, kSelectionChromeMargin);
-}
-
-void RegionPainter::drawRegionBadge(QPainter& painter, const QRect& selectionRect, const QColor& color,
-                                    int index, bool isActive) const
-{
-    const int badgeSize = 18;
-    QRect badgeRect(selectionRect.left() + 4, selectionRect.top() + 4, badgeSize, badgeSize);
-
-    painter.setPen(Qt::NoPen);
-    painter.setBrush(color);
-    painter.drawEllipse(badgeRect);
-
-    if (isActive) {
-        painter.setPen(QPen(Qt::white, 1.5));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawEllipse(badgeRect.adjusted(1, 1, -1, -1));
-    }
-
-    QFont font = painter.font();
-    font.setPointSize(9);
-    font.setBold(true);
-    painter.setFont(font);
-    painter.setPen(Qt::white);
-    painter.drawText(badgeRect, Qt::AlignCenter, QString::number(index));
 }
 
 void RegionPainter::drawDetectedWindow(QPainter& painter)
@@ -695,6 +524,8 @@ void RegionPainter::drawAnnotations(QPainter& painter)
         m_annotationLayer->draw(painter);
     }
     if (m_annotationLayer) m_annotationLayer->snapController().draw(painter);
+    // Group outlines and the marquee (#370); never part of an export.
+    if (m_multiSelection) m_multiSelection->draw(painter);
 }
 
 void RegionPainter::drawCurrentAnnotation(QPainter& painter)

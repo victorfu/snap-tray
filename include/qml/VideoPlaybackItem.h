@@ -27,13 +27,15 @@ class VideoPlaybackItem : public QQuickPaintedItem
     Q_OBJECT
     QML_ELEMENT
 
+    Q_PROPERTY(bool cameraEffectsEnabled READ cameraEffectsEnabled WRITE setCameraEffectsEnabled NOTIFY cameraEffectsEnabledChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool playing READ isPlaying NOTIFY stateChanged)
     Q_PROPERTY(int playerState READ playerState NOTIFY stateChanged)
     Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
     // The time of the frame on screen, updated with every frame: what
     // overlays drawn over the video follow (position may be reported only
-    // every 100 ms while playing).
+    // every 100 ms while playing). A paused seek presents the source frame
+    // at the requested time, which can be later than its PTS for sparse video.
     Q_PROPERTY(qint64 framePosition READ framePosition NOTIFY framePositionChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
     Q_PROPERTY(bool audioPlaybackSupported READ audioPlaybackSupported NOTIFY audioPlaybackSupportedChanged)
@@ -94,11 +96,14 @@ public:
     // export hides. The raw frame is kept; reprocessFrame() redoes the shown one.
     using FrameProcessor = std::function<void(QImage& frame, qint64 positionMs)>;
     void setFrameProcessor(FrameProcessor processor);
+    bool cameraEffectsEnabled() const { return m_cameraEffectsEnabled; }
+    void setCameraEffectsEnabled(bool enabled);
     // #189: audio to play instead of the file's track; false where unsupported.
     bool setAudioSource(std::function<QByteArray(qint64 startFrame, int frames)> source);
     void reprocessFrame();
 
 signals:
+    void cameraEffectsEnabledChanged();
     void audioPlaybackSupportedChanged();
     void sourceChanged();
     void stateChanged();
@@ -132,7 +137,9 @@ private:
     QImage m_currentFrame;
     QImage m_rawFrame;
     FrameProcessor m_frameProcessor;
+    bool m_cameraEffectsEnabled = false;
     qint64 m_framePosition = 0;
+    qint64 m_pausedSeekPosition = -1;
     QImage m_scaledFrame;
     QSize m_lastItemSize;
     QSize m_lastFrameSize;

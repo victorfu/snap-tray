@@ -5,6 +5,7 @@
 #include "AutoLaunchManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "qml/SettingsBackend.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "platform/PlatformCapabilities.h"
 #include "settings/AutoLaunchSettingsManager.h"
 #include "settings/RecordingSettingsManager.h"
@@ -84,7 +85,18 @@ private slots:
     void testMagnifierEnabled_RoundTripPersistsAndSignals();
     void testFullScreenCaptureAction_RoundTripPersistsAndSignals();
     void testNormalizeRecordingAudioSettings_PreservesUnavailableLoadedDevice();
-    void testBlurTypeMapping_RoundTripMatchesUiIndices();
+    void clipboardImageMode() {
+        SettingsBackend backend;
+        QSignalSpy changed(&backend, &SettingsBackend::clipboardImageModeChanged);
+        QCOMPARE(backend.clipboardImageMode(), 0);
+        for (int value : {-1, 3, 1, 1})
+            backend.setClipboardImageMode(value);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(SettingsBackend().clipboardImageMode(), 1);
+        backend.resetSetting("clipboardImageMode");
+        QCOMPARE(backend.clipboardImageMode(), 0);
+        QCOMPARE(changed.count(), 2);
+    }
     void testUseLastScreenshotSaveLocation_RoundTripPersistsAndSignals();
     void testCheckForUpdates_Started_EmitsNoTerminalSignals();
     void testCheckForUpdates_Failed_EmitsFailure();
@@ -110,11 +122,11 @@ void tst_SettingsBackend::initTestCase()
     auto settings = SnapTray::getSettings();
     const QStringList keys = {
         QStringLiteral("recording/audioDevice"),
-        QStringLiteral("detection/blurType"),
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
         QStringLiteral("update/lastCheckTime"),
+        QStringLiteral("files/clipboardImageMode"),
         QStringLiteral("files/filenameTemplate"),
         QStringLiteral("files/useLastScreenshotSaveLocation"),
     };
@@ -157,11 +169,11 @@ void tst_SettingsBackend::clearTestSettings()
 {
     auto settings = SnapTray::getSettings();
     settings.remove("recording/audioDevice");
-    settings.remove("detection/blurType");
     settings.remove("general/startOnLogin");
     settings.remove("regionCapture/cursorCompanionStyle");
     settings.remove("regionCapture/fullScreenCaptureAction");
     settings.remove("update/lastCheckTime");
+    settings.remove("files/clipboardImageMode");
     settings.remove("files/filenameTemplate");
     settings.remove("files/useLastScreenshotSaveLocation");
     settings.sync();
@@ -327,18 +339,26 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
 {
     auto settings = SnapTray::getSettings();
     SettingsBackend backend;
-    QCOMPARE(backend.cursorCompanionStyle(), 2);
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
 
     QSignalSpy styleChangedSpy(&backend, &SettingsBackend::cursorCompanionStyleChanged);
     QSignalSpy magnifierChangedSpy(&backend, &SettingsBackend::magnifierEnabledChanged);
 
-    backend.setCursorCompanionStyle(2);
+    backend.setCursorCompanionStyle(0);
 
-    QCOMPARE(backend.cursorCompanionStyle(), 2);
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
     QCOMPARE(backend.magnifierEnabled(), false);
     QVERIFY(!settings.contains("regionCapture/cursorCompanionStyle"));
     QCOMPARE(styleChangedSpy.count(), 0);
+    QCOMPARE(magnifierChangedSpy.count(), 0);
+
+    backend.setCursorCompanionStyle(4);
+
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.magnifierEnabled(), false);
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
+    QCOMPARE(styleChangedSpy.count(), 1);
     QCOMPARE(magnifierChangedSpy.count(), 0);
 
     backend.setCursorCompanionStyle(1);
@@ -346,7 +366,7 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     QCOMPARE(backend.cursorCompanionStyle(), 1);
     QCOMPARE(backend.magnifierEnabled(), true);
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 1);
-    QCOMPARE(styleChangedSpy.count(), 1);
+    QCOMPARE(styleChangedSpy.count(), 2);
     QCOMPARE(magnifierChangedSpy.count(), 1);
 
     backend.setCursorCompanionStyle(2);
@@ -354,8 +374,37 @@ void tst_SettingsBackend::testCursorCompanionStyle_RoundTripPersistsAndSignals()
     QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 2);
     QCOMPARE(backend.cursorCompanionStyle(), 2);
     QCOMPARE(backend.magnifierEnabled(), false);
-    QCOMPARE(styleChangedSpy.count(), 2);
+    QCOMPARE(styleChangedSpy.count(), 3);
     QCOMPARE(magnifierChangedSpy.count(), 2);
+
+    backend.setCursorCompanionStyle(3);
+
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 3);
+    QCOMPARE(backend.cursorCompanionStyle(), 3);
+    QCOMPARE(backend.magnifierEnabled(), false);
+    QCOMPARE(styleChangedSpy.count(), 4);
+    QCOMPARE(magnifierChangedSpy.count(), 2);
+
+    backend.setCursorCompanionStyle(4);
+
+    QCOMPARE(settings.value("regionCapture/cursorCompanionStyle").toInt(), 4);
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(backend.magnifierEnabled(), false);
+    QCOMPARE(styleChangedSpy.count(), 5);
+    QCOMPARE(magnifierChangedSpy.count(), 2);
+
+    // Values past the last style clamp to it.
+    backend.setCursorCompanionStyle(5);
+    QCOMPARE(backend.cursorCompanionStyle(), 4);
+    QCOMPARE(RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
+             RegionCaptureSettingsManager::CursorCompanionStyle::SmartFocus);
+    QCOMPARE(styleChangedSpy.count(), 5);
+
+    backend.resetSetting("cursorCompanionStyle");
+    QCOMPARE(backend.cursorCompanionStyle(), 0);
+    QCOMPARE(RegionCaptureSettingsManager::instance().cursorCompanionStyle(),
+             RegionCaptureSettingsManager::CursorCompanionStyle::None);
+    QCOMPARE(styleChangedSpy.count(), 6);
 }
 
 void tst_SettingsBackend::testFullScreenCaptureAction_RoundTripPersistsAndSignals()
@@ -405,28 +454,6 @@ void tst_SettingsBackend::testNormalizeRecordingAudioSettings_PreservesUnavailab
     QVERIFY(!backend.normalizeRecordingAudioSettings());
     QCOMPARE(backend.recordingAudioDevice(), QStringLiteral("stale-device"));
     QCOMPARE(deviceChangedSpy.count(), 0);
-}
-
-void tst_SettingsBackend::testBlurTypeMapping_RoundTripMatchesUiIndices()
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue("detection/blurType", QStringLiteral("gaussian"));
-    settings.sync();
-
-    SettingsBackend backend;
-    QCOMPARE(backend.blurType(), 1);
-
-    backend.setBlurType(0);
-    QCOMPARE(settings.value("detection/blurType").toString(), QStringLiteral("pixelate"));
-
-    settings.setValue("detection/blurType", QStringLiteral("pixelate"));
-    settings.sync();
-
-    SettingsBackend reloadedBackend;
-    QCOMPARE(reloadedBackend.blurType(), 0);
-
-    reloadedBackend.setBlurType(1);
-    QCOMPARE(settings.value("detection/blurType").toString(), QStringLiteral("gaussian"));
 }
 
 void tst_SettingsBackend::testUseLastScreenshotSaveLocation_RoundTripPersistsAndSignals()

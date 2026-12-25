@@ -43,7 +43,7 @@ In a single Region Capture selection on macOS or Windows with OCR available, sel
 
 The line locks during the drag, so moving toward another row does not switch lines. Ambiguous rows or columns, unavailable OCR, and strokes started before recognition finishes use the normal marker behavior, including Shift. A late OCR result only affects later strokes. Each stroke remains one Undo/Redo step, and history restores its saved geometry without OCR.
 
-This mode does not select paragraphs, extend to word boundaries, or support vertical/rotated text. It is not available in multi-region capture, Pin Windows, Screen Canvas, or Linux. Disable the toggle to use ordinary freehand highlighting.
+This mode does not select paragraphs, extend to word boundaries, or support vertical/rotated text. It is not available in Pin Windows, Screen Canvas, or Linux. Disable the toggle to use ordinary freehand highlighting.
 
 ## Changing an annotation you already drew
 
@@ -52,6 +52,25 @@ Select a text, arrow, line, or shape annotation. The style bar then says **Selec
 With nothing selected, the style bar says **New object** and changes apply to the next annotation you draw. Changing a selected annotation never changes those settings.
 
 Moving, rotating, or resizing an annotation, dragging an arrow's ends or curve, dragging a line's points, and editing a text again are each one undo step. Press `Esc` during a drag to put the annotation back where it was.
+
+## Selecting several annotations
+
+Move, restyle, or delete a group of annotations, such as an arrow with its label and box, without breaking their layout. Text, shapes, arrows, lines, and emoji can be selected together.
+
+| Action | How |
+|---|---|
+| Add or remove one annotation | `Shift`-click it |
+| Select everything inside an area | In Region Capture with no drawing tool picked, `Shift`-drag from an empty spot inside the capture area (not from its edges or corners). Everything the box touches is added. |
+| Select all annotations | `Ctrl/Cmd + A` |
+| Move the group | Drag any selected annotation, or press the arrow keys (`Shift` + arrow moves 10 px) |
+| Delete the group | `Delete` or `Backspace` |
+| End the selection | `Esc`, or click outside the group |
+
+A drag, a run of arrow-key presses, a deletion, and a style change are each one undo step for the whole group. Press `Esc` during a drag to put every annotation back. A group drag does not snap to other annotations.
+
+The style bar says **Selected objects: 3** and shows only the settings every selected text, arrow, line, or shape has, for example color and width for arrows with shapes. Changing one applies it to all of them; emoji are left as they are. Settings that differ between the selected annotations are listed after **Mixed**, for example **Mixed: Color**; the swatches and slider then show the first selected annotation's value. Drawing order changes one annotation at a time, so Arrange is hidden for a group.
+
+Step badges, pencil and marker strokes, and mosaic areas cannot be selected. A pin always has a drawing tool picked while you annotate, so a drag on an empty spot draws and there is no selection box; use `Shift`-click or `Ctrl/Cmd + A`.
 
 ## Picking a color from the screen
 
@@ -71,7 +90,7 @@ The color comes from the image itself, never from annotations you drew or from S
 
 With an annotation selected, the color applies to it and `Ctrl/Cmd + Z` undoes it. With nothing selected, the color becomes the current color and is remembered for next time, like any color you choose. Screen readers announce the result, for example "Color set to #1A73E8".
 
-`I` works whenever the color palette is shown, except while you type in a text box. Before you select a region, `C` still copies the color code under the magnifier.
+`I` works whenever the color palette is shown, except while you type in a text box. With Magnifier selected, press `C` before selecting a region to copy the pixel color.
 
 ## Putting one annotation above another
 

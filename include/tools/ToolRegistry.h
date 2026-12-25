@@ -63,6 +63,11 @@ public:
     bool isAnnotationTool(ToolId id) const;
 
     /**
+     * @brief Check if a tool needs text recognition (OCR) to work.
+     */
+    bool requiresOCR(ToolId id) const;
+
+    /**
      * @brief Get the icon key for a tool.
      */
     QString getIconKey(ToolId id) const;

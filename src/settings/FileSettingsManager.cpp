@@ -83,6 +83,10 @@ QString FileSettingsManager::loadFilenameTemplate() const
         return templ;
     }
 
+    if (!settings.contains(kSettingsKeyFilenamePrefix) && !settings.contains(kSettingsKeyDateFormat)) {
+        return defaultFilenameTemplate();
+    }
+
     QString dateFormat = loadDateFormat().trimmed();
     if (dateFormat.isEmpty()) {
         dateFormat = defaultDateFormat();
@@ -98,6 +102,23 @@ void FileSettingsManager::saveFilenameTemplate(const QString& templ)
 {
     auto settings = SnapTray::getSettings();
     settings.setValue(kSettingsKeyFilenameTemplate, templ.trimmed());
+}
+
+namespace {
+constexpr char kClipboardImageMode[] = "files/clipboardImageMode";
+}
+
+FileSettingsManager::ClipboardImageMode FileSettingsManager::clipboardImageMode() const
+{
+    const int value = SnapTray::getSettings().value(kClipboardImageMode, 0).toInt();
+    if (value == int(ClipboardImageMode::ImageAndFile) || value == int(ClipboardImageMode::FileOnly))
+        return static_cast<ClipboardImageMode>(value);
+    return ClipboardImageMode::ImageOnly;
+}
+
+void FileSettingsManager::setClipboardImageMode(ClipboardImageMode mode)
+{
+    SnapTray::getSettings().setValue(kClipboardImageMode, int(mode));
 }
 
 bool FileSettingsManager::loadAutoSaveScreenshots() const
@@ -171,4 +192,31 @@ void FileSettingsManager::rememberManualScreenshotSaveDirectory(const QString& s
 
     auto settings = SnapTray::getSettings();
     settings.setValue(kSettingsKeyLastScreenshotSaveDirectory, absoluteParentPath);
+}
+
+ImageExportOptions FileSettingsManager::loadImageExportOptions() const
+{
+    auto settings = SnapTray::getSettings();
+    const ImageExportOptions defaults;
+    ImageExportOptions options;
+    options.resize = static_cast<ImageExportOptions::Resize>(
+        settings.value(kSettingsKeyImageExportResize, static_cast<int>(defaults.resize)).toInt());
+    options.percent = settings.value(kSettingsKeyImageExportPercent, defaults.percent).toInt();
+    options.longEdge = settings.value(kSettingsKeyImageExportLongEdge, defaults.longEdge).toInt();
+    options.format = static_cast<ImageExportOptions::Format>(
+        settings.value(kSettingsKeyImageExportFormat, static_cast<int>(defaults.format)).toInt());
+    options.jpegQuality =
+        settings.value(kSettingsKeyImageExportJpegQuality, defaults.jpegQuality).toInt();
+    return options.normalized();
+}
+
+void FileSettingsManager::saveImageExportOptions(const ImageExportOptions& options)
+{
+    const ImageExportOptions normalized = options.normalized();
+    auto settings = SnapTray::getSettings();
+    settings.setValue(kSettingsKeyImageExportResize, static_cast<int>(normalized.resize));
+    settings.setValue(kSettingsKeyImageExportPercent, normalized.percent);
+    settings.setValue(kSettingsKeyImageExportLongEdge, normalized.longEdge);
+    settings.setValue(kSettingsKeyImageExportFormat, static_cast<int>(normalized.format));
+    settings.setValue(kSettingsKeyImageExportJpegQuality, normalized.jpegQuality);
 }

@@ -3,7 +3,10 @@
 #include "annotations/AnnotationStyle.h"
 #include <QObject>
 #include <QColor>
+#include <QSize>
 #include <QVariantList>
+#include <QStringList>
+#include <vector>
 #include "tools/ToolId.h"
 
 /**
@@ -22,6 +25,8 @@ class PinToolOptionsViewModel : public QObject
 
     Q_PROPERTY(bool markerTextSnapAvailable READ markerTextSnapAvailable NOTIFY markerTextSnapChanged)
     Q_PROPERTY(bool markerTextSnapEnabled READ markerTextSnapEnabled WRITE setMarkerTextSnapEnabled NOTIFY markerTextSnapEnabledChanged)
+    Q_PROPERTY(bool arrowBindingAvailable READ arrowBindingAvailable NOTIFY targetChanged)
+    Q_PROPERTY(bool arrowBindingEnabled READ arrowBindingEnabled WRITE setArrowBindingEnabled NOTIFY arrowBindingEnabledChanged)
     // Section visibility
     Q_PROPERTY(bool showColorSection READ showColorSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showWidthSection READ showWidthSection NOTIFY sectionVisibilityChanged)
@@ -30,7 +35,31 @@ class PinToolOptionsViewModel : public QObject
     Q_PROPERTY(bool showLineStyleSection READ showLineStyleSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showShapeSection READ showShapeSection NOTIFY sectionVisibilityChanged)
     Q_PROPERTY(bool showSizeSection READ showSizeSection NOTIFY sectionVisibilityChanged)
-    Q_PROPERTY(bool showAutoBlurSection READ showAutoBlurSection NOTIFY sectionVisibilityChanged)
+    Q_PROPERTY(bool showCropSection READ showCropSection NOTIFY sectionVisibilityChanged)
+
+    // Cut-out section (#371): remove or insert, band direction, sizes.
+    Q_PROPERTY(bool showCutOutSection READ showCutOutSection NOTIFY sectionVisibilityChanged)
+    Q_PROPERTY(QVariantList cutOutOperationOptions READ cutOutOperationOptions CONSTANT)
+    Q_PROPERTY(QVariantList cutOutAxisOptions READ cutOutAxisOptions CONSTANT)
+    Q_PROPERTY(int cutOutOperation READ cutOutOperation NOTIFY cutOutStateChanged)
+    Q_PROPERTY(int cutOutAxis READ cutOutAxis NOTIFY cutOutStateChanged)
+    Q_PROPERTY(bool cutOutHasDraft READ cutOutHasDraft NOTIFY cutOutDraftChanged)
+    Q_PROPERTY(QString cutOutSizeText READ cutOutSizeText NOTIFY cutOutDraftChanged)
+    // Shown instead of the size while no strip can be exact (odd zoom).
+    Q_PROPERTY(QString cutOutHintText READ cutOutHintText NOTIFY cutOutDraftChanged)
+
+    // Measure section (#348): manual line or image-based auto spans.
+    Q_PROPERTY(bool showMeasureSection READ showMeasureSection NOTIFY sectionVisibilityChanged)
+    Q_PROPERTY(QVariantList measureModeOptions READ measureModeOptions CONSTANT)
+    Q_PROPERTY(QString measureBoxModifierText READ measureBoxModifierText CONSTANT)
+    Q_PROPERTY(int measureMode READ measureMode NOTIFY measureModeChanged)
+    Q_PROPERTY(bool measureAutoMode READ measureAutoMode NOTIFY measureModeChanged)
+
+    // Crop section (#358): aspect preset, draft size and apply / cancel.
+    Q_PROPERTY(QVariantList cropAspectOptions READ cropAspectOptions CONSTANT)
+    Q_PROPERTY(int cropAspect READ cropAspect NOTIFY cropAspectChanged)
+    Q_PROPERTY(bool cropHasDraft READ cropHasDraft NOTIFY cropDraftChanged)
+    Q_PROPERTY(QString cropSizeText READ cropSizeText NOTIFY cropDraftChanged)
 
     // Color section
     Q_PROPERTY(QVariantList colorPalette READ colorPalette CONSTANT)
@@ -69,11 +98,6 @@ class PinToolOptionsViewModel : public QObject
     // Step badge size section
     Q_PROPERTY(int stepBadgeSize READ stepBadgeSize WRITE setStepBadgeSize NOTIFY stepBadgeSizeChanged)
 
-    // Auto-blur section
-    Q_PROPERTY(bool autoBlurEnabled READ autoBlurEnabled WRITE setAutoBlurEnabled NOTIFY autoBlurEnabledChanged)
-    Q_PROPERTY(bool autoBlurProcessing READ autoBlurProcessing WRITE setAutoBlurProcessing NOTIFY autoBlurProcessingChanged)
-    Q_PROPERTY(QString autoBlurHintText READ autoBlurHintText CONSTANT)
-
     // Arrow/line style option lists for QML Repeater
     Q_PROPERTY(QVariantList arrowStyleOptions READ arrowStyleOptions CONSTANT)
     Q_PROPERTY(QVariantList lineStyleOptions READ lineStyleOptions CONSTANT)
@@ -91,6 +115,8 @@ class PinToolOptionsViewModel : public QObject
     Q_PROPERTY(QString targetLabel READ targetLabel NOTIFY targetChanged)
     Q_PROPERTY(bool editingSelection READ editingSelection NOTIFY targetChanged)
     Q_PROPERTY(bool shapeTypeEditable READ shapeTypeEditable NOTIFY targetChanged)
+    // Several annotations are targeted at once (#370).
+    Q_PROPERTY(bool multiSelection READ multiSelection NOTIFY targetChanged)
     // Drawing order of the selected annotation (#268).
     Q_PROPERTY(QVariantList zOrderOptions READ zOrderOptions CONSTANT)
     Q_PROPERTY(bool canRaiseSelection READ canRaiseSelection NOTIFY zOrderAvailabilityChanged)
@@ -98,6 +124,9 @@ class PinToolOptionsViewModel : public QObject
 
 public:
     explicit PinToolOptionsViewModel(QObject* parent = nullptr);
+    bool arrowBindingAvailable() const { return !m_editingSelection || m_targetKind == StyleTargetKind::Arrow; }
+    bool arrowBindingEnabled() const;
+    void setArrowBindingEnabled(bool enabled);
 
     // Section visibility
     bool showColorSection() const { return m_showColor; }
@@ -107,8 +136,41 @@ public:
     bool showLineStyleSection() const { return m_showLineStyle; }
     bool showShapeSection() const { return m_showShape; }
     bool showSizeSection() const { return m_showSize; }
-    bool showAutoBlurSection() const { return m_showAutoBlur; }
+    bool showCropSection() const { return m_showCrop; }
     bool hasContent() const;
+
+    // Cut-out state, pushed by the host that owns the tool. Operation is an
+    // ImageStrip::Operation; axis an ImageStrip::Axis as seen on screen.
+    bool showCutOutSection() const { return m_showCutOut; }
+    QVariantList cutOutOperationOptions() const;
+    QVariantList cutOutAxisOptions() const;
+    int cutOutOperation() const { return m_cutOutOperation; }
+    int cutOutAxis() const { return m_cutOutAxis; }
+    void setCutOutState(int operation, int axis);
+    bool cutOutHasDraft() const { return m_cutOutHasDraft; }
+    QString cutOutSizeText() const { return m_cutOutSizeText; }
+    // `length` in source pixels; `resultSize` is the image after applying.
+    void setCutOutDraft(bool hasDraft, int length, const QSize& resultSize);
+    QString cutOutHintText() const;
+    // `zoomed`: the pin is not at 100%, so resetting the zoom may help.
+    void setCutOutAvailable(bool available, bool zoomed);
+
+    // Measure mode, pushed by the host that owns the tool.
+    enum MeasureMode { MeasureManual = 0, MeasureAuto = 1 };
+    bool showMeasureSection() const { return m_showMeasure; }
+    QVariantList measureModeOptions() const;
+    int measureMode() const { return m_measureMode; }
+    bool measureAutoMode() const { return m_measureMode == MeasureAuto; }
+    QString measureBoxModifierText() const;
+    void setMeasureMode(int mode);
+
+    // Crop draft state, pushed by the host that owns the crop tool.
+    QVariantList cropAspectOptions() const;
+    int cropAspect() const { return m_cropAspect; }
+    void setCropAspect(int aspect);
+    bool cropHasDraft() const { return m_cropHasDraft; }
+    QString cropSizeText() const { return m_cropSizeText; }
+    void setCropDraft(bool hasDraft, const QSize& pixelSize);
 
     bool markerTextSnapAvailable() const { return m_markerTextSnapAvailable; }
     bool markerTextSnapEnabled() const { return m_markerTextSnapEnabled; }
@@ -170,13 +232,6 @@ public:
     int stepBadgeSize() const { return m_stepBadgeSize; }
     void setStepBadgeSize(int size);
 
-    // Auto-blur
-    bool autoBlurEnabled() const { return m_autoBlurEnabled; }
-    void setAutoBlurEnabled(bool value);
-    bool autoBlurProcessing() const { return m_autoBlurProcessing; }
-    void setAutoBlurProcessing(bool value);
-    QString autoBlurHintText() const;
-
     // Option lists
     QVariantList arrowStyleOptions() const;
     QVariantList lineStyleOptions() const;
@@ -203,6 +258,18 @@ public:
     // targeted, strip edits emit selectionStyleEdited instead of the default
     // signals, and the tool defaults are kept aside untouched.
     void showForSelection(const AnnotationStyleValues& values);
+    // Targets several annotations at once (#370). `targets` holds the style of
+    // each stylable one; only sections every one of them has are shown, with
+    // the first one's values, and properties whose values differ are named as
+    // mixed in the target label. `selectedCount` counts every selected
+    // annotation, stylable or not.
+    void showForMultiSelection(const std::vector<AnnotationStyleValues>& targets, int selectedCount);
+    // Strip sections a selected annotation kind offers.
+    struct SelectionSections {
+        bool color, width, text, arrowStyle, lineStyle, shape;
+    };
+    bool multiSelection() const { return m_multiTargetCount > 0; }
+    QStringList mixedProperties() const { return m_mixedProperties; }
     // Returns to the tool defaults captured when targeting began.
     void clearSelectionTarget();
     // For host-side dropdown/dialog results: emits selectionStyleEdited and
@@ -218,6 +285,7 @@ public:
     void setZOrderAvailability(bool canRaise, bool canLower);
 
 signals:
+    void arrowBindingEnabledChanged();
     void markerTextSnapChanged();
     void markerTextSnapEnabledChanged();
     void sectionVisibilityChanged();
@@ -234,8 +302,6 @@ signals:
     void arrowStyleChanged();
     void lineStyleChanged();
     void stepBadgeSizeChanged();
-    void autoBlurEnabledChanged();
-    void autoBlurProcessingChanged();
     void showingEmojiPickerChanged();
     void targetChanged();
     void selectionStyleEdited(int property, const QVariant& value);
@@ -260,8 +326,20 @@ signals:
     void arrowStyleSelected(int style);
     void lineStyleSelected(int style);
     void stepBadgeSizeSelected(int size);
-    void autoBlurRequested();
     void emojiPickerRequested();
+    void cropAspectChanged();
+    void cropDraftChanged();
+    void cropAspectSelected(int aspect);   // CropDraftModel::Aspect
+    void cropApplyRequested();
+    void cropCancelRequested();
+    void cutOutStateChanged();
+    void cutOutDraftChanged();
+    void cutOutOperationSelected(int operation);
+    void cutOutAxisSelected(int axis);
+    void cutOutApplyRequested();
+    void cutOutCancelRequested();
+    void measureModeChanged();
+    void measureModeSelected(int mode);   // MeasureMode
 
 public slots:
     // Called from QML
@@ -282,8 +360,15 @@ public slots:
     void handleArrowStyleSelected(int style);
     void handleLineStyleSelected(int style);
     void handleStepBadgeSizeSelected(int size);
-    void handleAutoBlurClicked();
     void handleEmojiPickerRequested();
+    void handleCropAspectSelected(int aspect);
+    void handleCropApply();
+    void handleCropCancel();
+    void handleCutOutOperationSelected(int operation);
+    void handleCutOutAxisSelected(int axis);
+    void handleCutOutApply();
+    void handleCutOutCancel();
+    void handleMeasureModeSelected(int mode);
     void handleZOrderRequested(int move);
 
     // Returns true if the wheel delta was consumed (width adjusted)
@@ -301,8 +386,7 @@ private:
                                 bool showArrowStyle,
                                 bool showLineStyle,
                                 bool showShape,
-                                bool showSize,
-                                bool showAutoBlur);
+                                bool showSize);
     void setShowingEmojiPicker(bool visible);
     void setActiveTool(ToolId toolId);
 
@@ -314,8 +398,26 @@ private:
     bool m_showLineStyle = false;
     bool m_showShape = false;
     bool m_showSize = false;
-    bool m_showAutoBlur = false;
+    bool m_showCrop = false;
     bool m_showingEmojiPicker = false;
+
+    // Cut-out
+    bool m_showCutOut = false;
+    int m_cutOutOperation = 0;
+    int m_cutOutAxis = 0;
+    bool m_cutOutHasDraft = false;
+    QString m_cutOutSizeText;
+    bool m_cutOutAvailable = true;
+    bool m_cutOutZoomed = false;
+
+    // Measure
+    bool m_showMeasure = false;
+    int m_measureMode = MeasureManual;
+
+    // Crop
+    int m_cropAspect = 0;
+    bool m_cropHasDraft = false;
+    QString m_cropSizeText;
 
     // Selected-object styling
     struct SavedDefaults {
@@ -325,7 +427,7 @@ private:
         int fontSize = 0;
         QString fontFamily;
         int arrowStyle = 0, lineStyle = 0, shapeType = 0, shapeFillMode = 0;
-        bool sections[8] = {};
+        bool sections[7] = {};
         ToolId activeTool = ToolId::Count;
     };
     void applyDisplayedValue(StyleProperty property, const QVariant& value);
@@ -334,6 +436,10 @@ private:
     bool m_canLowerSelection = false;
     StyleTargetKind m_targetKind = StyleTargetKind::None;
     int m_targetShapeType = 0;
+    int m_multiTargetCount = 0;
+    QStringList m_mixedProperties;
+    void showSelectionValues(const AnnotationStyleValues& values, const SelectionSections& sections,
+                             bool targetChangedAnyway);
     SavedDefaults m_savedDefaults;
 
     // Color
@@ -363,7 +469,4 @@ private:
     // Step badge size
     int m_stepBadgeSize = 1; // StepBadgeSize::Medium
 
-    // Auto-blur
-    bool m_autoBlurEnabled = false;
-    bool m_autoBlurProcessing = false;
 };

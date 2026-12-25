@@ -110,6 +110,7 @@ QString CursorTimeline::report(bool events) const
     }
     stream << shapes.size() << " shapes, " << samples.size() << " moves, " << presses << " presses ("
            << synthetic << " releases by SnapTray), last event at " << lastMs << " ms\n";
+    stream << "clicks skipped on SnapTray UI " << skippedUiClicks << '\n';
     if (!events) return out;
 
     // Merge both streams in time order; a press sorts after a move at the same time.
@@ -176,6 +177,7 @@ std::optional<CursorTimeline> CursorTimeline::parse(const QByteArray& jsonl, QSt
             int hx = 0, hy = 0;
             readPair(record.value(QStringLiteral("hotspot")), &hx, &hy);
             shape.hotspot = QPoint(hx, hy);
+            shape.kind = record.value(QStringLiteral("kind")).toString();
             const QByteArray png = QByteArray::fromBase64(record.value(QStringLiteral("png")).toString().toLatin1());
             shape.image.loadFromData(png, "PNG");
             if (shape.id == 0 || shape.image.isNull()) {
@@ -203,6 +205,7 @@ std::optional<CursorTimeline> CursorTimeline::parse(const QByteArray& jsonl, QSt
             event.synthetic = record.value(QStringLiteral("synthetic")).toBool();
             timeline.buttons.push_back(event);
         } else if (type == QLatin1String("end")) {
+            timeline.skippedUiClicks = qMax(0, record.value(QStringLiteral("skippedUiClicks")).toInt());
             timeline.finished = true;
             timeline.truncated = record.value(QStringLiteral("truncated")).toBool();
             break;
@@ -255,6 +258,7 @@ bool CursorTimelineWriter::addShape(const CursorShape& shape)
     if (!shape.image.save(&buffer, "PNG")) return false;
     if (!append(line({{QStringLiteral("type"), QStringLiteral("shape")},
                  {QStringLiteral("id"), qint64(shape.id)},
+                 {QStringLiteral("kind"), shape.kind},
                  {QStringLiteral("hotspot"), pair(shape.hotspot.x(), shape.hotspot.y())},
                  {QStringLiteral("size"), pair(shape.image.width(), shape.image.height())},
                  {QStringLiteral("png"), QString::fromLatin1(png.toBase64())}}),
@@ -323,12 +327,13 @@ void CursorTimelineWriter::flush()
     m_buffer.clear();
 }
 
-bool CursorTimelineWriter::finish()
+bool CursorTimelineWriter::finish(int skippedUiClicks)
 {
     if (m_finished) return !m_failed;
     if (m_file.isOpen()) {
         append(line({{QStringLiteral("type"), QStringLiteral("end")},
-                     {QStringLiteral("truncated"), m_truncated}}),
+                     {QStringLiteral("truncated"), m_truncated},
+                     {QStringLiteral("skippedUiClicks"), qMax(0, skippedUiClicks)}}),
                true);
         flush();
         m_file.close();

@@ -6,30 +6,132 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- Added drawing order for annotations: Bring Forward, Send Backward, Bring to Front, and Send to Back for the selected annotation, with `Cmd+]`/`Cmd+[` (`Option` for front/back) on macOS and `Ctrl+]`/`Ctrl+[` (`Shift` for front/back) on Windows and Linux, buttons on the style bar, and an Arrange submenu on pins. Forward and Backward skip annotations that do not overlap. Step numbers keep the order the badges were placed in. On a pin with an annotation selected, `Ctrl/Cmd+]` now brings it forward instead of resetting opacity.
-- Added Delayed Capture to the tray menu, with 3, 5, and 10 second countdowns and an optional hotkey. A click-through countdown pill lets you open menus or hover controls first; when it ends, SnapTray hides the pill, freezes the screen, and opens Region Capture on it. The countdown can be cancelled from the tray or by pressing the hotkey again.
-- Added an eyedropper to the annotation color bar in Region Capture, Pin Windows, and Screen Canvas. Click it or press `I`, then click a pixel to make its color the current color, or the color of the selected annotation (one undo step). A magnifier shows the color code; arrow keys move one physical pixel, `Enter` picks, and `Esc` cancels. It picks from the screenshot or pinned image itself, never from annotations or SnapTray's toolbars.
-- Saved Beautify styles are now shared with the recording editor's Canvas: a style saved in either place can be applied in both. On screenshots a style keeps its pixel sizes as before; on recordings its sizes scale with the video, so it fits a 720p and a 4K recording alike. Beautify can also draw a border, and the recording frame can use custom gradients and the full shadow settings of a style. Existing saved styles carry over unchanged.
-
-### Improved
-
-- Recording zoom transitions now change the zoom evenly instead of rushing at one end, and a pan between zooms far apart pulls back on the way instead of sweeping across the screen at full zoom. Existing projects keep their zoom segments; only the frames during a transition differ when exported again.
-- Recording pointer smoothing now uses a lag-compensated spring with click anticipation and tighter drag tracking. Off remains the default. Existing projects with smoothing enabled use the new path when exported again; their pointer motion can differ from earlier exports.
-
-- Settings pages are now grouped by task: General, Capture, Pin Windows, Recording, Saving, Text Recognition, and Hotkeys. The former Advanced, Files, and Watermark settings moved to Capture, Pin Windows, and Saving; your settings are kept. Every page except About starts with a title and a short description.
-- Settings can be searched (Ctrl+F or Cmd+F): results open the page and highlight the setting. A setting you changed shows a reset button that restores its default.
-- Beautify opens on named styles (Compact, Standard, Spacious, Flat) and named backgrounds. Padding, corners, shadow, and the other details are under Customize. Save style… keeps up to 8 looks of your own by name, which you can rename or delete.
-- VoiceOver and other screen readers can now use more of SnapTray. Capture toolbar buttons and More menu items have names, and the selected tool reads as selected. Settings pages can be switched by screen reader, and drop-downs read their current choice. Permission, Browse and hotkey buttons say what they apply to. Export codec and background choices read which one is selected. Pinned images are named.
-- Screen readers can also use the style options under the capture toolbar (sizes, colors, width, arrow and line styles, shapes, text formatting, Auto Blur), hear which Library item and section is selected, and hear sliders with their unit ("100%"). Unavailable toolbar buttons such as Undo read as unavailable, the editor behind the export panel can no longer be reached, and on macOS the tray icon is named, including the recording status.
-- The arrow and line style menus are now translated; they were English-only.
+- On Windows, Region Capture opens faster and its toolbar appears sooner after you finish a selection.
+- On macOS, Device Sync now keeps device keys in owner-only files without additional encryption. Device Sync never accesses Keychain. Pair previously encrypted devices again.
 
 ### Fixed
 
-- On macOS, SnapTray now shows in the Dock with a badge while an update is waiting, and the Ready to Install window comes to the front instead of staying behind other apps.
-- Scrolling the mouse wheel with the Step Badge tool now stops at the smallest and largest size instead of jumping from Large back to Small. In Region Capture, the S/M/L size option now shows the size you last used instead of always Medium.
-- On Windows with monitors at different display scales, pinning an image larger than the screen (with `snaptray pin --file` or Pin in the Library) now places the pin where intended, already shrunk to fit. Before, the pin briefly opened at full size across the monitors and could land offset toward the top-left corner.
+- On Windows, the Region Capture toolbar no longer covers the cursor companion, such as the Magnifier.
+- The Region Capture toolbar can be used from the keyboard. Press `Tab` to reach it, the arrow keys to move, `Enter` or `Space` to activate a button and `Esc` to leave it.
+- On Windows displays at 150% scale, the frozen screen no longer shifts by one pixel past the middle.
+- The annotation alignment setting is translated, and screen readers can use the rounded corner and aspect ratio buttons beside the size label.
+- On Linux, a global hotkey is no longer lost when another key is released in the same millisecond, such as `Esc` just before the capture hotkey.
+
+## [1.0.75] - 2026-12-18
+
+### Added
+
+- Device Sync: take a screenshot on one computer and paste it on another over your local network. Pair your own computers once with a six-digit code; pictures between them arrive without asking, are added to the Library, and can go straight to the clipboard. Send from the new **Send to Device** button in Region Capture and Pin Windows, the pin's **Send to** menu, or the **Send to My Devices** hotkey. Device Sync is off by default and opens no network ports until you turn it on in Settings → Device Sync. Device keys are protected by your Windows account, the macOS login Keychain or the Linux keyring. Leaving the group or removing a device asks you to confirm first.
+- Receive from Others: turn on receive mode for 10, 20 or 30 minutes so someone nearby can send you a picture, like AirDrop. You accept each one; it is saved to a folder and never copied to the clipboard automatically. Transfers are end-to-end encrypted and never leave your network.
+- New `Rulers` cursor companion for Region Capture: rulers along the top and left screen edges mark the cursor position and the selection range in pixels. Region Capture uses a short, open-center crosshair.
+- Cursor companions are off by default. Enable Smart Focus in Settings → Capture → Cursor companion. A spotlight follows the pointer. Scroll through nested targets such as buttons, cards and windows, then click to select or drag to draw a custom region.
+- Choose Magnifier in Capture settings for pixel zoom, HEX/RGB switching and color copying. The previous color swatch setting now uses Smart Focus.
+- Start a Delayed Capture from the Region Capture toolbar. Choose 3, 5 or 10 seconds; the selector reopens with a fresh image and the same selection.
+
+### Changed
+
+- Region Capture now captures one selection at a time. Older multi-region screenshots remain available in the Library to view, copy, export or delete. Reopening one for editing uses the saved result as a single image.
+- Hovering or dragging a completed selection now shows the standard arrow cursor instead of the move cursor.
+- Auto Blur has been removed, together with its face detection, sensitive-text detection, review dialog, and settings in Settings > Capture. To hide faces or sensitive text, use the Mosaic tool.
+- SnapTray no longer bundles OpenCV, which makes the app smaller and faster to build. The Mosaic tool's Blur mode keeps the same look.
+- The tray menu groups pin actions under Pin Windows, and recordings open from the Library.
+
+### Fixed
+
+- In Region Capture, the move cursor no longer stays on screen after you finish a text box with `Enter` or `Esc`, and drawing tools keep their own cursor after a right-click starts a new selection.
+- Region Capture keeps the size label clear of small selections, places the region controls correctly after the desktop moves the selector, and no longer leaves magnifier trails when the pointer moves to another screen.
+- On Windows, the screenshot card stays anchored when dragged across displays with different scaling, and Traditional and Simplified Chinese interfaces use the matching system font.
+- Windows recordings start faster, keep a still screen from inflating the file, end at the moment you stop, and release the capture session afterwards. Playback recovers after a reader failure.
+- Linux recordings continue on the remaining audio device when another is disconnected. `Ctrl+Alt+F1` to `F12` can no longer be assigned as hotkeys because they switch virtual terminals.
+- Copying a file in Finder and pasting it into SnapTray pins the file's image instead of its icon.
+- The Measure tool finds hard edges in images that were scaled up to 2x.
+- The optional OCR retry for vertical text no longer mistakes a narrow list of Latin words for a vertical column.
+- Crop and Cut Out apply at the position where you release the drag, pinned text keeps its color while being edited, and arrows stay attached to their targets after layout changes.
+- The Library recovers saved recording projects on first open and keeps rows and the selection in step when sorted by size.
+- Settings buttons can be reached with the keyboard, macOS permissions refresh when Settings regains focus, and new profiles start with the default filename template.
+- Hotkeys that use Page Up, Page Down and similar keys are saved reliably, and recorded shortcut hints handle Windows AltGr layouts.
+- The Windows uninstaller preserves your files, and Microsoft Store installs are detected correctly for updates.
+- The CLI reports an error when settings cannot be saved, and non-executable Linux CLI launchers are detected and repaired.
+
+## [1.0.74] - 2026-11-21
+
+### Fixed
+
+- When a region or full-screen screenshot finishes saving, its automatic copy now preserves anything you copied more recently in SnapTray.
+
+## [1.0.73] - 2026-11-21
+
+### Added
+
+- Choose a follow-up action after capture. Copy screenshots as both pixels and a PNG file, or paste local image files from the clipboard to pin them on the current display.
+- Adjust a crop before applying it, remove a strip from a pinned image or insert transparent space. On macOS, remove a pin's background with an undoable, on-device operation.
+- Use the Measure tool to estimate spacing on hover, snap line endpoints to image edges or measure a box. Arrange multiple pins at their native resolution.
+- Select and edit several annotations in one undo step, optionally keep arrows attached to their targets, and review sensitive regions before applying Auto Blur.
+- Add an image background to a Beautify layout, adjust transparency and alignment, and reopen the same settings from the Library. Export a resized PNG or JPEG copy with a file-size preview.
+- Add timed shapes, numbered steps, music and narration to recordings. Use a private teleprompter while recording and review edits in a filmstrip that respects redactions.
+
+### Improved
+
+- Windows and macOS recordings retain pointer shapes and mouse clicks for Auto Zoom and click highlights. Auto Zoom follows cuts and speed changes, and clip speed adjustments can preserve audio pitch.
+- GIF and WebP exports have independent size, frame-rate, quality and looping controls. Unsaved recording edits can be recovered, and project thumbnails reflect saved edits.
+- Saving and beautifying pins keeps the interface responsive. Closing a pin with unsaved edits now prompts for a decision.
+- OCR preserves CJK spacing and offers an optional retry for a single column of vertical text.
+
+### Fixed
+
+- The Library detects missing or damaged annotations before reopening a screenshot, so a damaged entry cannot expose pixels hidden by a mosaic or blur.
+- Scrolling captures handle sticky sidebars and changing overlaps more accurately and report rejected exports.
+- Capture stops if the selected display disappears, and recording and Live Pin show localized display-selection errors.
+
+## [1.0.72] - 2026-11-09
+
+### Improved
+
+- Removed the purple background behind the rightmost action buttons in the capture and pin toolbars for a cleaner appearance.
+
+## [1.0.71] - 2026-11-09
+
+### Fixed
+
+- Fixed Linux AppImage release packaging failing due to a missing application icon by including the PNG icon and its desktop integration link.
+
+## [1.0.70] - 2026-11-09
+
+### Added
+
+- Added a unified Library for screenshots and editable recording projects, with thumbnails and filters for finding previous captures.
+- Expanded the recording editor with timeline cuts and speed changes, precise crop and trim controls, undo/redo, text and image overlays, and sensitive-area masks applied to exports.
+- Added automatic and editable zoom/pan segments, cursor following, pointer effects, and opt-in shortcut-key hints for recordings.
+- Added recording setup with a microphone level test, separate microphone and system-audio tracks for later mixing, pause/resume controls, and recording status in the tray.
+- Added recording session recovery, disk-space monitoring, and interruption handling to preserve captured footage.
+- Added an optional recording-only area selector. With preview enabled, the area becomes the initial crop of a full-screen recording; with preview disabled, only the selected area is recorded.
+- Added Delayed Capture with 3, 5, and 10 second countdowns, an optional hotkey, and cancellation from the tray or hotkey.
+- Added annotation drawing-order controls, alignment and equal-spacing guides, an eyedropper that samples the captured image, OCR-based marker snapping to text, and capture resize snapping to image boundaries.
+- Added scriptable GUI capture destinations, geometry, and initial selections to the CLI.
+
+### Improved
+
+- Reorganized the recording workspace, inspector, and export flow. MP4 exports now offer size, frame-rate, quality, and codec controls with a size estimate; recordings can include backgrounds, padding, rounded corners, shadows, and borders.
+- Smoothed recording zoom transitions and long pans, and added lag-compensated spring pointer smoothing with click anticipation and tighter drag tracking. Pointer smoothing remains off by default; existing projects using these effects may render transitions and pointer motion differently when exported again.
+- Improved native recording performance with ScreenCaptureKit surface encoding on macOS and Windows Graphics Capture with GPU encoding on Windows.
+- Grouped settings by task and added search and per-setting reset controls while preserving existing preferences. Beautify now opens with named styles and backgrounds, with customization and up to eight named saved styles.
+- Shared saved styles between screenshot Beautify and recording Canvas, including borders, gradients, and shadow settings. Screenshot styles retain pixel sizes; recording styles scale to the video dimensions.
+- Added pin hover controls, zoom and opacity shortcuts, clearer click-through status and exit controls, and task-grouped context menus.
+- Grouped capture and canvas toolbar actions with a More menu for narrow screens. The style bar can edit the selected annotation, and geometry, style, and text edits support undo; Escape cancels annotation drags.
+- Expanded screen-reader names, selection states, and keyboard focus handling across toolbars, settings, the Library, recording controls, and pinned images. Updated translations, including arrow and line-style menus.
+- Improved freehand drawing responsiveness, incremental mosaic previews, and large pasted-text layout performance.
+
+### Fixed
+
+- Fixed recording timing around pauses, cuts, variable-frame-rate sources, sparse recordings, and audio mixing. Improved paused seeking, effect selection visibility, and keyboard focus after effect removal and undo.
+- Preserved sensitive-area mask coverage through timeline edits and animation exports, improved cancellable GIF/WebP exports and recovery, and protected recordings during failed or interrupted saves.
+- Kept pin hover controls, hints, and recording warnings out of captures, and kept Linux pin controls above their owner.
+- Fixed oversized pin placement on Windows with mixed display scales, scaled capture bounds, delayed-countdown positioning, and capture toolbar and eyedropper alignment after native window moves.
+- Fixed Step Badge size cycling at its limits and restored the saved size in Region Capture. Preserved fractional annotation geometry and kept cancelled drags from applying on mouse release.
+- Made pending macOS updates visible in the Dock and brought the Ready to Install window forward.
+- Preserved transparent rounded corners in scripted GUI output and improved dialog placement on constrained screens.
 
 ## [1.0.69] - 2026-10-24
 

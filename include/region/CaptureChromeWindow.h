@@ -18,7 +18,8 @@ namespace snaptray::region {
 
 enum class CaptureChromeDirtyReason {
     Scene,
-    PencilPreview
+    PencilPreview,
+    BusySpinner // Animation tick only; centre/visibility changes use state invalidation.
 };
 
 CaptureChromeDirtyReason captureChromeDirtyReasonForToolPreview(
@@ -29,6 +30,7 @@ struct CaptureChromePendingDirtyRegions
 {
     QRegion scene;
     QRegion pencilPreview;
+    QRegion busySpinner;
 
     void add(const QRegion& region, CaptureChromeDirtyReason reason);
     void clear();
@@ -40,10 +42,12 @@ struct CaptureChromeDirtyRegionPlanInput
     QRect windowRect;
     QRegion sceneDirtyRegion;
     QRegion previewDirtyRegion;
+    QRegion spinnerDirtyRegion;
     QRegion stateDirtyRegion;
     bool forceFullRepaint = false;
     bool renderStateChanged = false;
     bool conservativeStateCompositing = false;
+    bool hoverOnly = false;
 };
 
 QRegion planCaptureChromeDirtyRegion(const CaptureChromeDirtyRegionPlanInput& input);
@@ -62,6 +66,7 @@ public:
 
     void setSelectionManager(SelectionStateManager* manager);
     void setAnnotationLayer(AnnotationLayer* layer);
+    void setMultiSelectionController(AnnotationSelectionController* controller);
     void setToolManager(ToolManager* manager);
     void setShortcutHintsOverlay(CaptureShortcutHintsOverlay* overlay);
     void markDirtyRegion(

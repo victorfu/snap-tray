@@ -1,6 +1,9 @@
 #include <QtTest/QtTest>
 
 #include "cli/CLIHandler.h"
+#include "settings/Settings.h"
+#include <QScopeGuard>
+#include <QTemporaryFile>
 
 class tst_CLIHandlerFeatureGating : public QObject
 {
@@ -9,6 +12,17 @@ class tst_CLIHandlerFeatureGating : public QObject
 private slots:
     void helpOmitsRemovedRecordCommand();
     void recordCommandIsRejected();
+    void configWriteFailureIsReported()
+    {
+        QTemporaryFile blocker;
+        QVERIFY(blocker.open());
+        const QString original = SnapTray::getSettings().fileName();
+        const auto restore = qScopeGuard([&] { SnapTray::setSettingsPathOverrideForTests(original); });
+        SnapTray::setSettingsPathOverrideForTests(blocker.fileName() + "/settings.ini");
+        SnapTray::CLI::CLIHandler handler;
+        const auto result = handler.process({"snaptray", "config", "--set", "example", "value"});
+        QCOMPARE(result.code, SnapTray::CLI::CLIResult::Code::FileError);
+    }
 };
 
 void tst_CLIHandlerFeatureGating::helpOmitsRemovedRecordCommand()

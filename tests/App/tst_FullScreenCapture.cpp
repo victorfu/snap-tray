@@ -5,8 +5,13 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileDialog>
 #include <QImage>
 #include <QMenu>
+#include <QLabel>
+#include <utility>
+#include "capture/PostCaptureCard.h"
+#include "platform/WindowInput.h"
 #include <QPainter>
 #include <QPixmap>
 #include <QPointer>
@@ -15,15 +20,24 @@
 #include <QWidget>
 #include <QWindow>
 
+#ifdef Q_OS_WIN
+#include <Windows.h>
+#endif
+
 #include <cmath>
 #include <memory>
 #include <optional>
 
 #include "CaptureManager.h"
 #include "RegionSelector.h"
+#include "PinWindowManager.h"
+#include "PinWindow.h"
 #include "../RegionSelector/RegionSelectorTestAccess.h"
 #include "capture/OwnWindowCaptureHider.h"
+#include "annotations/AnnotationLayer.h"
+#include "history/AnnotationSerializer.h"
 #include "history/HistoryRecorder.h"
+#include "history/HistoryStore.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
 
@@ -135,6 +149,17 @@ private slots:
     void cleanup();
     void cleanupTestCase();
 
+    void regionCardReopensItsCapture();
+    void cardActionsUseOriginalRegionMetadata();
+    void cardRetainsImageAndRetiresCallbacks();
+    void automaticSaveWithoutCardKeepsOriginalPixels_data();
+    void automaticSaveWithoutCardKeepsOriginalPixels();
+    void cardPausesAndRetriesFailedSave();
+    void lateExportAfterDismissalKeepsCardHidden_data();
+    void lateExportAfterDismissalKeepsCardHidden();
+    void nativeCardFocusEscapeAndCaptureExclusion();
+    void nativeCardDragTracksCursor();
+    void nativeCardDropUsesButtonUpMessage();
     void offscreenScreensMatchConfiguration();
     void copy_outputsNativePixelsPerScreen_data();
     void copy_outputsNativePixelsPerScreen();
@@ -153,6 +178,8 @@ private slots:
     void recentlyClosedMenu_waitsBeforeGrab();
     void windowShownAfterCaptureStarts_isHiddenBeforeGrab();
     void windowsKeepAppearing_cancelsInsteadOfGrabbing();
+    void libraryReopen_refusesDamagedEntryAndOpensIntactOne_data();
+    void libraryReopen_refusesDamagedEntryAndOpensIntactOne();
 
 private:
     void configure(CaptureManager& manager, std::optional<QImage>* copiedImage);
@@ -177,6 +204,10 @@ void tst_FullScreenCapture::init()
 
 void tst_FullScreenCapture::cleanup()
 {
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureSave(false);
+    prefs.setPostCaptureCard(false);
+    prefs.setPostCaptureCopy(false);
     QCoreApplication::sendPostedEvents(qApp, QEvent::MetaCall);
     QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
@@ -195,11 +226,11 @@ void tst_FullScreenCapture::configure(CaptureManager& manager, std::optional<QIm
 {
     manager.m_snapshotOverride = nativeSnapshot;
     manager.m_clipboardWriterOverride =
-        [copiedImage](const QImage& image, std::function<void(bool)> done) {
+        [copiedImage](const QImage& image, PlatformFeatures::ClipboardCopyCompletion done) {
             if (copiedImage) {
                 *copiedImage = image;
             }
-            done(true);
+            done(PlatformFeatures::ClipboardCopyResult::Success);
         };
 }
 
@@ -504,9 +535,9 @@ void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedDuringExport()
 
     CaptureManager manager(nullptr);
     configure(manager, nullptr);
-    std::function<void(bool)> finishClipboardWrite;
+    PlatformFeatures::ClipboardCopyCompletion finishClipboardWrite;
     manager.m_clipboardWriterOverride =
-        [&finishClipboardWrite](const QImage&, std::function<void(bool)> done) {
+        [&finishClipboardWrite](const QImage&, PlatformFeatures::ClipboardCopyCompletion done) {
             finishClipboardWrite = std::move(done);
         };
     QSignalSpy copied(&manager, &CaptureManager::copyCompleted);
@@ -521,7 +552,7 @@ void tst_FullScreenCapture::otherCaptureEntryPoints_rejectedDuringExport()
     manager.startFullScreenCaptureOnScreen(screen);
     QCOMPARE(copied.count(), 0);
 
-    finishClipboardWrite(true);
+    finishClipboardWrite(PlatformFeatures::ClipboardCopyResult::Success);
     QCOMPARE(copied.count(), 1);
     QVERIFY(!manager.isActive());
 }
@@ -699,6 +730,618 @@ void tst_FullScreenCapture::windowsKeepAppearing_cancelsInsteadOfGrabbing()
     for (const auto& window : lateWindows) {
         QCOMPARE(window->windowHandle()->opacity(), 1.0);
     }
+}
+
+// #352: the Library's "Edit" opens a selector only for an entry whose whole
+// document loads. A damaged one starts no capture at all, rather than showing
+// the bare canvas as if it were the saved picture.
+void tst_FullScreenCapture::libraryReopen_refusesDamagedEntryAndOpensIntactOne_data()
+{
+    QTest::addColumn<bool>("removeAnnotations");
+    QTest::addColumn<QByteArray>("payload");
+    QTest::newRow("missing-file") << true << QByteArray();
+    QTest::newRow("empty-file") << false << QByteArray();
+    QTest::newRow("truncated-json") << false << QByteArray("{");
+    QTest::newRow("root-not-object") << false << QByteArray("[]");
+    QTest::newRow("items-missing") << false << QByteArray("{}");
+    QTest::newRow("items-not-array") << false << QByteArray("{\"items\":{}}");
+    QTest::newRow("item-not-object") << false << QByteArray("{\"items\":[42]}");
+    QTest::newRow("unknown-item-type") << false << QByteArray("{\"items\":[{\"type\":\"hologram\"}]}");
+}
+
+void tst_FullScreenCapture::libraryReopen_refusesDamagedEntryAndOpensIntactOne()
+{
+#ifdef Q_OS_MACOS
+    QSKIP("RegionSelector needs the Cocoa platform; this suite runs offscreen.");
+#endif
+    QFETCH(bool, removeAnnotations);
+    QFETCH(QByteArray, payload);
+
+    SnapTray::CaptureSessionWriteRequest request;
+    request.canvasImage = QImage(400, 300, QImage::Format_RGB32);
+    request.canvasImage.fill(Qt::blue);
+    request.selectionRect = QRect(5, 5, 80, 60);
+    request.resultImage = request.canvasImage.copy(request.selectionRect);
+    request.canvasLogicalSize = request.canvasImage.size();
+    request.annotationsJson = SnapTray::serializeAnnotationLayer(AnnotationLayer());
+    const auto intact = SnapTray::HistoryStore::writeCaptureSession(request);
+    QVERIFY(intact);
+    const auto damaged = SnapTray::HistoryStore::writeCaptureSession(request);
+    QVERIFY(damaged);
+    auto removeEntries = qScopeGuard([&] {
+        SnapTray::HistoryStore::deleteEntry(*intact);
+        SnapTray::HistoryStore::deleteEntry(*damaged);
+    });
+    if (removeAnnotations) {
+        QVERIFY(QFile::remove(damaged->annotationsPath));
+    } else {
+        QFile file(damaged->annotationsPath);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        QCOMPARE(file.write(payload), payload.size());
+    }
+
+    CaptureManager manager(nullptr);
+    configure(manager, nullptr);
+    QSignalSpy started(&manager, &CaptureManager::captureStarted);
+    QSignalSpy cancelled(&manager, &CaptureManager::captureCancelled);
+
+    // Refused before a capture starts: no screen grab, no selector flashing up.
+    QVERIFY(!manager.startHistoryReplay(damaged->id));
+    QCOMPARE(started.count(), 0);
+    QCOMPARE(cancelled.count(), 0);
+    QVERIFY(!manager.isActive());
+    QVERIFY(!manager.m_regionSelector);
+
+    QVERIFY(manager.startHistoryReplay(intact->id));
+    QCOMPARE(started.count(), 1);
+    QCOMPARE(cancelled.count(), 0);
+    QPointer<RegionSelector> selector = manager.m_regionSelector;
+    QVERIFY(selector);
+    auto closeSelector = qScopeGuard([&selector] { if (selector) selector->close(); });
+    QVERIFY(manager.isActive());
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(*selector), request.selectionRect);
+    QCOMPARE(selector->backgroundPixmap().size(), request.canvasImage.size());
+
+    // With the selector open, the Library reaches the same entry through it;
+    // the refusal leaves what is on screen alone.
+    QVERIFY(!manager.startHistoryReplay(damaged->id));
+    QVERIFY(selector && selector->isVisible());
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(*selector), request.selectionRect);
+    QCOMPARE(cancelled.count(), 0);
+
+    selector->close();
+    QTRY_VERIFY(!selector);
+}
+
+void tst_FullScreenCapture::regionCardReopensItsCapture()
+{
+#ifdef Q_OS_MACOS
+    QSKIP("RegionSelector requires the native Cocoa platform.");
+#endif
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    prefs.setPostCaptureCopy(true);
+    CaptureManager manager(nullptr);
+    std::optional<QImage> copiedImage;
+    configure(manager, &copiedImage);
+    auto* screen = screenNamed("Primary100");
+    const QRect selection(36, 48, 120, 75);
+    manager.startPresetRegionCapture(screen, selection, nativeSnapshot(screen));
+    QPointer<RegionSelector> original = manager.m_regionSelector;
+    QVERIFY(original);
+    RegionSelectorTestAccess::finishSelection(*original);
+    QTRY_VERIFY(!original);
+    QVERIFY(copiedImage && copiedImage->size() == selection.size());
+    QPointer<PostCaptureCard> card = manager.m_postCaptureCard;
+    QVERIFY(card && card->isVisible());
+    QTRY_VERIFY(card->m_edit->isEnabled());
+    card->m_edit->trigger();
+    QPointer<RegionSelector> reopened = manager.m_regionSelector;
+    QVERIFY(reopened && reopened->isVisible());
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(*reopened), selection);
+    QVERIFY(!card || !card->isVisible());
+    manager.cancelCapture();
+    QTRY_VERIFY(!reopened);
+}
+
+void tst_FullScreenCapture::cardActionsUseOriginalRegionMetadata()
+{
+#ifdef Q_OS_MACOS
+    QSKIP("PinWindow requires the native Cocoa platform.");
+#endif
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    auto& files = FileSettingsManager::instance();
+    const QString previousTemplate = files.loadFilenameTemplate();
+    auto restoreTemplate = qScopeGuard([&] { files.saveFilenameTemplate(previousTemplate); });
+    files.saveFilenameTemplate(QStringLiteral("{windowTitle}_{appName}_{regionIndex}.{ext}"));
+    PinWindowManager pins;
+    CaptureManager manager(&pins);
+    auto* screen = screenNamed("Primary100");
+    QPixmap picture(160, 80);
+    picture.fill(Qt::red);
+    ScreenshotOrigin origin;
+    origin.windowTitle = QStringLiteral("OriginalTitle");
+    origin.ownerApp = QStringLiteral("OriginalApp");
+    origin.regionIndex = 2;
+    origin.globalRect = QRect(QPoint(12, 32), picture.size());
+    LayoutRegion left;
+    left.rect = QRect(0, 0, 80, 80);
+    left.originalRect = left.rect;
+    left.image = picture.copy(left.rect).toImage();
+    LayoutRegion right = left;
+    right.rect.translate(80, 0);
+    right.originalRect = right.rect;
+    origin.layout = {left, right};
+    manager.afterScreenshot(picture, origin, screen, CaptureManager::PrimaryAction::Pin, manager.m_postCaptureGeneration);
+    origin = {};
+    QPointer<PostCaptureCard> card = manager.m_postCaptureCard;
+    QVERIFY(card);
+    QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
+    emit card->actionRequested(PostCaptureCard::Action::Save);
+    QTRY_COMPARE(saved.size(), 1);
+    const QString name = QFileInfo(saved.front().at(1).toString()).fileName();
+    QVERIFY2(name.startsWith(QStringLiteral("OriginalTitle_OriginalApp_2")), qPrintable(name));
+    emit card->actionRequested(PostCaptureCard::Action::Pin);
+    QCOMPARE(pins.windowCount(), 1);
+    QVERIFY(pins.windows().first()->hasMultiRegionData());
+    pins.closeAllWindows();
+}
+
+void tst_FullScreenCapture::cardRetainsImageAndRetiresCallbacks()
+{
+    using Action = PostCaptureCard::Action;
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    prefs.setFullScreenCaptureAction(FullScreenCaptureAction::CopyToClipboard);
+    CaptureManager manager(nullptr);
+    auto* screen = screenNamed("Right150");
+    QVERIFY(screen);
+    QColor color = Qt::red;
+    manager.m_snapshotOverride = [&color](QScreen* source) {
+        QPixmap result(source->size() * source->devicePixelRatio());
+        result.setDevicePixelRatio(source->devicePixelRatio());
+        result.fill(color);
+        return result;
+    };
+    QImage copied;
+    PlatformFeatures::ClipboardCopyCompletion done;
+    manager.m_clipboardWriterOverride = [&](const QImage& image, auto callback) {
+        copied = image;
+        done = std::move(callback);
+    };
+    manager.startFullScreenCaptureOnScreen(screen);
+    QTRY_VERIFY(done);
+    // Even the first copy can fail. The card must still offer the same image.
+    std::exchange(done, {})(PlatformFeatures::ClipboardCopyResult::Failed);
+    QPointer<PostCaptureCard> first = manager.m_postCaptureCard;
+    QVERIFY(first && first->isVisible());
+    QVERIFY2(screen->availableGeometry().contains(first->geometry()),
+             qPrintable(QDebug::toString(std::pair(screen->availableGeometry(), first->geometry()))));
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    const auto entries = SnapTray::HistoryStore::loadEntries();
+    QVERIFY(!entries.isEmpty());
+    QVERIFY(SnapTray::HistoryStore::deleteEntry(entries.first()));
+    emit first->actionRequested(Action::Copy);
+    QCOMPARE(copied.pixelColor(0, 0), QColor(Qt::red));
+    QCOMPARE(copied.devicePixelRatio(), 1.0);
+    auto lateResult = std::exchange(done, {});
+
+    color = Qt::blue;
+    manager.startFullScreenCaptureOnScreen(screen);
+    QVERIFY(!first || !first->isVisible());
+    QTRY_VERIFY(done);
+    std::exchange(done, {})(PlatformFeatures::ClipboardCopyResult::Success);
+    QPointer<PostCaptureCard> second = manager.m_postCaptureCard;
+    QVERIFY(second && second->isVisible());
+    lateResult(PlatformFeatures::ClipboardCopyResult::Failed);
+    for (auto* status : second->findChildren<QLabel*>())
+        QVERIFY(status->text().isEmpty());
+    emit second->actionRequested(Action::Copy);
+    QCOMPARE(copied.pixelColor(0, 0), QColor(Qt::blue));
+    second->close();
+    std::exchange(done, {})(PlatformFeatures::ClipboardCopyResult::Failed);
+    QTRY_VERIFY(second.isNull());
+}
+
+void tst_FullScreenCapture::automaticSaveWithoutCardKeepsOriginalPixels_data()
+{
+    QTest::addColumn<bool>("primarySave");
+    QTest::addColumn<bool>("superseded");
+    QTest::newRow("primary-copy") << false << false;
+    QTest::newRow("primary-save") << true << false;
+    QTest::newRow("superseded-copy") << false << true;
+}
+
+void tst_FullScreenCapture::automaticSaveWithoutCardKeepsOriginalPixels()
+{
+    QFETCH(bool, primarySave);
+    QFETCH(bool, superseded);
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureSave(true);
+    prefs.setPostCaptureCopy(true);
+    prefs.setFullScreenCaptureAction(primarySave ? FullScreenCaptureAction::Save : FullScreenCaptureAction::CopyToClipboard);
+    FileSettingsManager::instance().saveAutoSaveScreenshots(false);
+    CaptureManager manager(nullptr);
+    configure(manager, nullptr);
+    if (superseded) {
+        manager.m_clipboardWriterOverride = [](const QImage&, PlatformFeatures::ClipboardCopyCompletion done) {
+            done(PlatformFeatures::ClipboardCopyResult::Superseded);
+        };
+    }
+    QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
+    QSignalSpy copied(&manager, &CaptureManager::copyCompleted);
+    auto* screen = screenNamed("Left200");
+    manager.startFullScreenCaptureOnScreen(screen);
+    QTRY_COMPARE(saved.size(), 1);
+    QCOMPARE(copied.size(), superseded ? 0 : 1);
+    QVERIFY(!manager.m_postCaptureCard);
+    verifyNativeImage(QImage(saved.first().at(1).toString()), *testScreenFor(screen));
+}
+
+void tst_FullScreenCapture::lateExportAfterDismissalKeepsCardHidden_data()
+{
+    QTest::addColumn<bool>("region");
+    QTest::addColumn<bool>("newerClipboardRequest");
+    QTest::newRow("pending-full-screen-copy") << false << false;
+    QTest::newRow("pending-region-save") << true << false;
+    QTest::newRow("pending-region-save-after-newer-copy") << true << true;
+}
+
+void tst_FullScreenCapture::lateExportAfterDismissalKeepsCardHidden()
+{
+    QFETCH(bool, region);
+    QFETCH(bool, newerClipboardRequest);
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    auto* screen = screenNamed("Primary100");
+    CaptureManager manager(nullptr);
+    std::optional<QImage> copied;
+    configure(manager, &copied);
+    if (region) {
+#ifdef Q_OS_MACOS
+        QSKIP("RegionSelector requires the native Cocoa platform.");
+#endif
+        prefs.setPostCaptureCopy(true);
+        const QPixmap sample = nativeSnapshot(screen);
+        const QRect selection(10, 10, 120, 80);
+        manager.startPresetRegionCapture(screen, selection, sample);
+        QPointer<RegionSelector> selector = manager.m_regionSelector;
+        QVERIFY(selector);
+        QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
+        RegionSelectorTestAccess::saveToFile(*selector);
+        selector->hide(); // A manual save leaves its selector hidden during the write.
+        manager.startRegionCaptureWithPreset(QRect(200, 100, 50, 50), screen);
+        QVERIFY(manager.m_regionSelector && manager.m_regionSelector != selector);
+        manager.cancelCapture();
+        if (newerClipboardRequest) {
+            PlatformFeatures::reserveClipboardRequest();
+        }
+        QTRY_COMPARE(saved.size(), 1);
+        const QImage savedImage(saved.first().at(1).toString());
+        QCOMPARE(savedImage.size(), selection.size());
+        QCOMPARE(savedImage.pixelColor(selection.width() / 2, selection.height() / 2), kFill);
+        QCOMPARE(copied.has_value(), !newerClipboardRequest);
+        if (copied) {
+            QCOMPARE(copied->size(), selection.size());
+            QCOMPARE(copied->pixelColor(0, 0), savedImage.pixelColor(0, 0));
+        }
+    } else {
+        prefs.setPostCaptureSave(true);
+        prefs.setFullScreenCaptureAction(FullScreenCaptureAction::CopyToClipboard);
+        PlatformFeatures::ClipboardCopyCompletion complete;
+        manager.m_clipboardWriterOverride = [&](const QImage&, auto callback) {
+            complete = std::move(callback);
+        };
+        QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
+        manager.startFullScreenCaptureOnScreen(screen);
+        QTRY_VERIFY(complete);
+        manager.dismissPostCaptureCard();
+        complete(PlatformFeatures::ClipboardCopyResult::Success);
+        QTRY_COMPARE(saved.size(), 1);
+        verifyNativeImage(QImage(saved.first().at(1).toString()), *testScreenFor(screen));
+    }
+    QVERIFY(!manager.m_postCaptureCard);
+}
+
+void tst_FullScreenCapture::cardPausesAndRetriesFailedSave()
+{
+    using Action = PostCaptureCard::Action;
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    prefs.setFullScreenCaptureAction(FullScreenCaptureAction::CopyToClipboard);
+    CaptureManager manager(nullptr);
+    configure(manager, nullptr);
+    auto* screen = screenNamed("Left200");
+    manager.startFullScreenCaptureOnScreen(screen);
+    QTRY_VERIFY(manager.m_postCaptureCard);
+    QPointer<PostCaptureCard> card = manager.m_postCaptureCard;
+    QEvent leave(QEvent::Leave);
+    QApplication::sendEvent(card, &leave);
+    auto& timer = card->m_timer;
+    timer.start(800);
+    QTest::qSleep(80);
+    QEnterEvent enter(QPointF(1,1), QPointF(1,1), QPointF(card->pos()));
+    QApplication::sendEvent(card, &enter);
+    QVERIFY(!timer.isActive());
+    const int paused = card->m_remainingMs;
+    QVERIFY(paused > 0 && paused < 800);
+    QTest::mousePress(card, Qt::LeftButton, Qt::NoModifier, QPoint(2, 2));
+    QApplication::sendEvent(card, &leave);
+    QVERIFY(!timer.isActive());
+    card->m_menu->popup(card->pos());
+    QTest::mouseRelease(card, Qt::LeftButton, Qt::NoModifier, QPoint(2, 2));
+    QVERIFY(!timer.isActive());
+    card->m_menu->hide();
+    QApplication::sendEvent(card, &leave);
+    QVERIFY(timer.isActive());
+    QVERIFY(timer.remainingTime() <= paused);
+
+    QFile obstruction(m_saveDirectory.filePath("not-a-directory"));
+    QVERIFY(obstruction.open(QIODevice::WriteOnly));
+    obstruction.close();
+    FileSettingsManager::instance().saveScreenshotPath(obstruction.fileName());
+    QSignalSpy failed(&manager, &CaptureManager::saveFailed);
+    QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
+    emit card->actionRequested(Action::Save);
+    QTRY_COMPARE(failed.count(), 1);
+    QCOMPARE(saved.count(), 0);
+    QVERIFY(card->isVisible());
+    QVERIFY(!timer.isActive());
+
+    // Cancelling a manual retry must keep the failed save and its retry
+    // button available. Only a successful save clears this error.
+    const QString originalError = card->m_errors.value(Action::Save);
+    QVERIFY(!originalError.isEmpty());
+    FileSettingsManager::instance().saveAutoSaveScreenshots(false);
+    const bool previousDialogs = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    auto restoreDialogs = qScopeGuard([=] {
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, previousDialogs);
+    });
+    QTimer::singleShot(0, [] {
+        if (auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget()))
+            dialog->reject();
+    });
+    emit card->actionRequested(Action::Save);
+    QCOMPARE(saved.count(), 0);
+    QCOMPARE(failed.count(), 1);
+    QCOMPARE(card->m_errors.value(Action::Save), originalError);
+    QVERIFY(!timer.isActive());
+    FileSettingsManager::instance().saveAutoSaveScreenshots(true);
+    FileSettingsManager::instance().saveScreenshotPath(m_saveDirectory.path());
+    emit card->actionRequested(Action::Save);
+    QTRY_COMPARE(saved.count(), 1);
+    verifyNativeImage(QImage(saved.first().at(1).toString()), *testScreenFor(screen));
+    QVERIFY(card->m_errors.isEmpty());
+}
+
+void tst_FullScreenCapture::nativeCardFocusEscapeAndCaptureExclusion()
+{
+    if (QGuiApplication::platformName() != QStringLiteral("xcb"))
+        QSKIP("This check uses a native X11 desktop");
+
+    QScreen* screen = QGuiApplication::primaryScreen();
+    QWidget backdrop(nullptr, Qt::Tool | Qt::FramelessWindowHint);
+    const QColor background(24, 72, 112);
+    QPalette palette;
+    palette.setColor(QPalette::Window, background);
+    backdrop.setPalette(palette);
+    backdrop.setAutoFillBackground(true);
+    const QSize size(500, 280);
+    backdrop.setGeometry(QRect(screen->availableGeometry().bottomRight() - QPoint(size.width(), size.height()), size));
+    backdrop.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&backdrop));
+    backdrop.activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(&backdrop));
+
+    CaptureManager manager(nullptr);
+    RegionCaptureSettingsManager::instance().setPostCaptureCard(true);
+    QPixmap sample(80, 60);
+    sample.fill(Qt::red);
+    auto showCard = [&] {
+        manager.afterScreenshot(sample, ScreenshotOrigin{QStringLiteral("native-card")}, screen, CaptureManager::PrimaryAction::Pin, manager.m_postCaptureGeneration);
+    };
+    showCard();
+    QPointer<PostCaptureCard> first = manager.m_postCaptureCard;
+    QVERIFY(first && QTest::qWaitForWindowExposed(first));
+    QCOMPARE(QApplication::activeWindow(), &backdrop);
+    first->activateWindow();
+    QVERIFY(QTest::qWaitForWindowActive(first));
+    QTest::keyClick(first, Qt::Key_Escape);
+    QTRY_VERIFY(!first || !first->isVisible());
+
+    showCard();
+    QPointer<PostCaptureCard> second = manager.m_postCaptureCard;
+    QVERIFY(second && QTest::qWaitForWindowExposed(second));
+    QLabel* preview = second->findChild<QLabel*>();
+    const QPoint previewCenter = preview->rect().center();
+    QTRY_COMPARE(preview->grab().toImage().pixelColor(previewCenter * preview->devicePixelRatioF()), QColor(Qt::red));
+    const QPoint point = preview->mapToGlobal(previewCenter);
+    QVERIFY(backdrop.geometry().contains(point));
+    const QPoint local = point - screen->geometry().topLeft();
+    auto readPixel = [&] {
+        return screen->grabWindow(0, local.x(), local.y(), 1, 1).toImage().pixelColor(0, 0);
+    };
+    // X11 compositors may already omit translucent windows from root grabs.
+    // An uncomposited Xvfb root includes the visible red thumbnail.
+    QTRY_VERIFY(readPixel() == QColor(Qt::red) || readPixel() == background);
+    QColor captured;
+    manager.m_snapshotOverride = [&](QScreen*) {
+        captured = readPixel();
+        return sample; // only the synthetic pixmap goes to the selector
+    };
+    manager.startRegionCapture();
+    QCOMPARE(captured, background);
+    manager.cancelCapture();
+    QVERIFY(!second || !second->isVisible());
+}
+
+void tst_FullScreenCapture::nativeCardDragTracksCursor()
+{
+#ifdef Q_OS_WIN
+    if (QGuiApplication::platformName() != QStringLiteral("windows"))
+        QSKIP("This check uses the native Windows desktop");
+
+    POINT previousCursor;
+    if (!GetCursorPos(&previousCursor))
+        QSKIP("The Windows input desktop is unavailable");
+    const auto restoreCursor = qScopeGuard([previousCursor] {
+        SetCursorPos(previousCursor.x, previousCursor.y);
+    });
+    QScreen* primary = QGuiApplication::primaryScreen();
+    QScreen* secondary = primary;
+    for (auto* screen : QGuiApplication::screens()) {
+        if (screen->devicePixelRatio() != primary->devicePixelRatio()) {
+            secondary = screen;
+            break;
+        }
+    }
+
+    const QList<QPair<QScreen*, QScreen*>> directions = secondary == primary
+        ? QList<QPair<QScreen*, QScreen*>>{{primary, primary}}
+        : QList<QPair<QScreen*, QScreen*>>{{secondary, primary}, {primary, secondary}};
+    for (const auto& [source, target] : directions) {
+        QPixmap sample(80, 60);
+        sample.fill(Qt::red);
+        PostCaptureCard card(sample, source);
+        card.setAttribute(Qt::WA_DeleteOnClose, false);
+        QVERIFY(QTest::qWaitForWindowExposed(&card));
+        const QSize logicalSize = card.size();
+        const auto hwnd = reinterpret_cast<HWND>(card.winId());
+        const auto sourceMonitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONULL);
+        const QPoint grab = card.rect().center();
+        const QPoint initialGlobal = card.mapToGlobal(grab);
+        QMouseEvent press(QEvent::MouseButtonPress, grab, initialGlobal,
+                          Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&card, &press);
+
+        QCursor::setPos(target, target->availableGeometry().center());
+        POINT cursor;
+        QVERIFY(GetCursorPos(&cursor));
+        // Deliver a move with the old logical position to exercise the case
+        // where Qt's global coordinates no longer describe the pointer.
+        QMouseEvent move(QEvent::MouseMove, grab, initialGlobal,
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QApplication::sendEvent(&card, &move);
+        QVERIFY(card.m_dragging);
+        QTRY_COMPARE(card.screen(), target);
+        RECT frame;
+        QVERIFY(GetWindowRect(hwnd, &frame));
+        const QPoint actualOffset(cursor.x - frame.left, cursor.y - frame.top);
+        const QPoint expectedOffset = grab * card.devicePixelRatioF();
+        QVERIFY2((actualOffset - expectedOffset).manhattanLength() <= 2,
+                 qPrintable(QStringLiteral("Expected grab offset (%1, %2), got (%3, %4)")
+                                .arg(expectedOffset.x()).arg(expectedOffset.y())
+                                .arg(actualOffset.x()).arg(actualOffset.y())));
+
+        QMouseEvent release(QEvent::MouseButtonRelease, grab, initialGlobal,
+                            Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(&card, &release);
+        QVERIFY(!card.m_dragging);
+
+        if (source == target)
+            continue;
+        MONITORINFO sourceInfo{sizeof(MONITORINFO)};
+        MONITORINFO targetInfo{sizeof(MONITORINFO)};
+        QVERIFY(GetMonitorInfoW(sourceMonitor, &sourceInfo));
+        QVERIFY(GetMonitorInfoW(MonitorFromPoint(cursor, MONITOR_DEFAULTTONULL), &targetInfo));
+        const RECT& from = sourceInfo.rcMonitor;
+        const RECT& to = targetInfo.rcMonitor;
+        const LONG overlapTop = qMax(from.top, to.top);
+        const LONG overlapBottom = qMin(from.bottom, to.bottom);
+        if (overlapTop >= overlapBottom || (from.right != to.left && from.left != to.right))
+            continue; // The center-to-center test above also covers nonadjacent displays.
+
+        const int direction = from.right == to.left ? 1 : -1;
+        const LONG seam = direction == 1 ? to.left : from.left;
+        const int y = overlapTop + (overlapBottom - overlapTop) / 2;
+        const int distance = qCeil(card.width() * qMax(source->devicePixelRatio(), target->devicePixelRatio())) + 16;
+        for (int grabX : {4, card.width() / 2, card.width() - 4}) {
+            const QPoint edgeGrab(grabX, 4);
+            for (int step = -distance; step <= distance; ++step) {
+                const QPoint point(seam + step * direction, y);
+                QVERIFY(SnapTray::moveFramelessWindowWithNativeCursor(&card, edgeGrab, point));
+                QCoreApplication::processEvents();
+                QVERIFY(GetWindowRect(hwnd, &frame));
+                const QSize nativeSize(frame.right - frame.left, frame.bottom - frame.top);
+                const QSize expectedSize = logicalSize * card.devicePixelRatioF();
+                QVERIFY2(qAbs(nativeSize.width() - expectedSize.width()) <= 1
+                             && qAbs(nativeSize.height() - expectedSize.height()) <= 1,
+                         qPrintable(QStringLiteral("Drag at (%1, %2), grab x %3, DPR %4: "
+                                                   "expected %5 × %6, got %7 × %8")
+                                        .arg(point.x()).arg(point.y()).arg(grabX)
+                                        .arg(card.devicePixelRatioF())
+                                        .arg(expectedSize.width()).arg(expectedSize.height())
+                                        .arg(nativeSize.width()).arg(nativeSize.height())));
+                const QPoint error = point - QPoint(frame.left, frame.top)
+                    - edgeGrab * card.devicePixelRatioF();
+                QVERIFY2(error.manhattanLength() <= 2,
+                         qPrintable(QStringLiteral("Drag at (%1, %2) was off by (%3, %4)")
+                                        .arg(point.x()).arg(point.y()).arg(error.x()).arg(error.y())));
+            }
+        }
+    }
+#else
+    QSKIP("This check uses the native Windows desktop");
+#endif
+}
+
+void tst_FullScreenCapture::nativeCardDropUsesButtonUpMessage()
+{
+#ifdef Q_OS_WIN
+    if (QGuiApplication::platformName() != QStringLiteral("windows"))
+        QSKIP("This check uses the native Windows desktop");
+
+    POINT previousCursor;
+    if (!GetCursorPos(&previousCursor))
+        QSKIP("The Windows input desktop is unavailable");
+    const auto restoreCursor = qScopeGuard([previousCursor] {
+        SetCursorPos(previousCursor.x, previousCursor.y);
+    });
+
+    struct DropScenario {
+        QPoint cursorDrift;
+        bool queuePress;
+    };
+    const DropScenario scenarios[] = {{{}, false}, {{64, 48}, false}, {{64, 48}, true}};
+    for (const auto& [cursorDrift, queuePress] : scenarios) {
+        QPixmap sample(80, 60);
+        sample.fill(Qt::red);
+        PostCaptureCard card(sample, QGuiApplication::primaryScreen());
+        card.setAttribute(Qt::WA_DeleteOnClose, false);
+        QVERIFY(QTest::qWaitForWindowExposed(&card));
+        const auto hwnd = reinterpret_cast<HWND>(card.winId());
+        const qreal scale = card.devicePixelRatioF();
+        const QPoint grab = QPoint(4, 4) * scale;
+        const QPoint displacement = QPoint(16, 12) * scale;
+        const QPoint buttonUp = grab + displacement;
+        POINT grabScreen{grab.x(), grab.y()};
+        QVERIFY(ClientToScreen(hwnd, &grabScreen));
+        QVERIFY(SetCursorPos(grabScreen.x, grabScreen.y));
+        QTest::qWait(100);
+        SendMessageW(hwnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(grab.x(), grab.y()));
+        if (!queuePress) {
+            QCoreApplication::processEvents();
+            QVERIFY(card.m_dragging);
+        }
+
+        RECT before;
+        QVERIFY(GetWindowRect(hwnd, &before));
+        QVERIFY(SetCursorPos(grabScreen.x + displacement.x() + cursorDrift.x(),
+                             grabScreen.y + displacement.y() + cursorDrift.y()));
+        // Dispatch button-up without a preceding move to its position.
+        // Qt can deliver a mouse move while translating this native message.
+        SendMessageW(hwnd, WM_LBUTTONUP, 0, MAKELPARAM(buttonUp.x(), buttonUp.y()));
+        QCoreApplication::processEvents();
+        QVERIFY(!card.m_dragging);
+        RECT after;
+        QVERIFY(GetWindowRect(hwnd, &after));
+        QCOMPARE(QPoint(after.left - before.left, after.top - before.top), displacement);
+    }
+#else
+    QSKIP("This check uses the native Windows desktop");
+#endif
 }
 
 int main(int argc, char** argv)

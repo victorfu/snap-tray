@@ -18,6 +18,7 @@
 class QMouseEvent;
 class QWidget;
 class AnnotationLayer;
+class AnnotationSelectionController;
 class ToolManager;
 class InlineTextEditor;
 class TextAnnotationEditor;
@@ -27,7 +28,6 @@ class EmojiStickerAnnotation;
 class ShapeAnnotation;
 class ArrowAnnotation;
 class PolylineAnnotation;
-class MultiRegionManager;
 
 /**
  * @brief Handles mouse input for RegionSelector.
@@ -51,10 +51,11 @@ public:
     // Dependency injection
     void setSelectionManager(SelectionStateManager* manager);
     void setAnnotationLayer(AnnotationLayer* layer);
+    // Multi-object selection input (#370); owned by the host.
+    void setMultiSelectionController(AnnotationSelectionController* controller) { m_multiSelection = controller; }
     void setToolManager(ToolManager* manager);
     void setTextEditor(InlineTextEditor* editor);
     void setTextAnnotationEditor(TextAnnotationEditor* editor);
-    void setMultiRegionManager(MultiRegionManager* manager);
     void setUpdateThrottler(UpdateThrottler* throttler);
     void setParentWidget(QWidget* widget);
     void setSharedState(RegionInputState* state);
@@ -66,13 +67,17 @@ public:
     // Reset dirty tracking state (call when starting a new capture)
     void resetDirtyTracking();
     void setBoundarySnapSource(const QImage& image, qreal dpr);
+    const BoundarySnapIndex& boundaryIndex() const { return m_boundarySnap.index(); }
     void setBoundarySnapAllowed(bool allowed);
     bool handleBoundarySnapKey(int key, bool pressed, bool autoRepeat = false,
                                Qt::KeyboardModifiers modifiers = Qt::NoModifier);
     bool cancelSelectionResize();
 
     // Event handlers (called from RegionSelector)
-    void handleMousePress(QMouseEvent* event);
+    void handleMousePress(QMouseEvent* event, const QRect& focusTarget = {});
+    // A press over a detected window that is neither a click nor a drag yet.
+    bool hasPendingWindowClick() const { return m_pendingWindowClickActive; }
+    bool hasPendingFocusClick() const { return m_pendingWindowClickActive && m_focusClick; }
     void handleMouseMove(QMouseEvent* event);
     void handleMouseRelease(QMouseEvent* event,
                             ReleaseTarget target = ReleaseTarget::Canvas);
@@ -101,7 +106,6 @@ signals:
     void windowDetectionRequested(const QPoint& pos);
     void selectionFinished();
     void fullScreenSelectionRequested();
-    void replaceSelectionCancelled();
 
     // State change notifications
     void drawingStateChanged(bool isDrawing);
@@ -115,11 +119,12 @@ private:
     bool handleArrowAnnotationPress(const QPoint& pos);
     bool handleAnnotationToolPress(const QPoint& pos);
     bool handleSelectionToolPress(const QPoint& pos);
-    void handleNewSelectionPress(const QPoint& pos);
-    void handleRightButtonPress(const QPoint& pos);
+    void handleNewSelectionPress(const QPoint& pos, const QRect& focusTarget = {});
+    void handleRightButtonPress();
 
     // Mouse move helpers
     bool handleTextEditorMove(const QPoint& pos);
+    void releaseTextEditorMoveCursor();
     bool handleEmojiStickerMove(const QPoint& pos);
     bool handleArrowAnnotationMove(const QPoint& pos);
     void handleWindowDetectionMove(const QPoint& pos);
@@ -168,10 +173,12 @@ private:
     // Dependencies (non-owning pointers)
     SelectionStateManager* m_selectionManager = nullptr;
     AnnotationLayer* m_annotationLayer = nullptr;
+    AnnotationSelectionController* m_multiSelection = nullptr;
     ToolManager* m_toolManager = nullptr;
     InlineTextEditor* m_textEditor = nullptr;
+    // True while hovering a confirm-mode text editor set InputState::Moving.
+    bool m_textEditorMoveCursorActive = false;
     TextAnnotationEditor* m_textAnnotationEditor = nullptr;
-    MultiRegionManager* m_multiRegionManager = nullptr;
     UpdateThrottler* m_updateThrottler = nullptr;
     QWidget* m_parentWidget = nullptr;
     RegionInputState* m_state = nullptr;
@@ -194,6 +201,7 @@ private:
     QRect m_lastMagnifierRect;
     QRect m_lastToolbarRect;
     bool m_pendingWindowClickActive = false;
+    bool m_focusClick = false;
     QPointF m_lastToolEventPos;
 
     // Emoji sticker transformation state

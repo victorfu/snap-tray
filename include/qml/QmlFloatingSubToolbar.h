@@ -7,6 +7,7 @@
 #include <QRect>
 #include <QString>
 
+class QKeyEvent;
 class QQuickView;
 class QQuickItem;
 class PinToolOptionsViewModel;
@@ -41,6 +42,10 @@ public:
 
     ~QmlFloatingSubToolbar() override;
 
+    // The nonactivating window relies on the owning widget for key events.
+    bool handlePaletteKey(QKeyEvent* event);
+    bool hasPaletteFocus() const;
+    void clearPaletteFocus();
     void show();
     void hide();
     void close();
@@ -91,7 +96,6 @@ private:
     QRect controlGlobalRect(const QString& controlName) const;
     void showControlTooltip();
     void hideControlTooltip();
-    void setAutoBlurHintEmphasis(bool active);
 
     PinToolOptionsViewModel* m_viewModel = nullptr;
     QQuickView* m_view = nullptr;

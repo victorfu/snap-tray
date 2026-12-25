@@ -7,6 +7,8 @@ namespace {
 
 using CursorCompanionStyle = RegionCaptureSettingsManager::CursorCompanionStyle;
 
+constexpr int kPreviewSmartFocusValue = 5;
+
 CursorCompanionStyle cursorCompanionStyleFromInt(int value)
 {
     switch (value) {
@@ -16,6 +18,11 @@ CursorCompanionStyle cursorCompanionStyleFromInt(int value)
         return CursorCompanionStyle::Magnifier;
     case static_cast<int>(CursorCompanionStyle::Beaver):
         return CursorCompanionStyle::Beaver;
+    case static_cast<int>(CursorCompanionStyle::Rulers):
+        return CursorCompanionStyle::Rulers;
+    case kPreviewSmartFocusValue:
+    case static_cast<int>(CursorCompanionStyle::SmartFocus):
+        return CursorCompanionStyle::SmartFocus;
     default:
         return RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
     }
@@ -160,4 +167,34 @@ void RegionCaptureSettingsManager::setLastCaptureRegion(const QRect& globalRect,
                           .arg(globalRect.width())
                           .arg(globalRect.height()));
     settings.setValue(kSettingsKeyLastCaptureScreen, screenName);
+}
+
+bool RegionCaptureSettingsManager::postCaptureCard() const
+{
+    return SnapTray::getSettings().value("regionCapture/postCaptureCard", false).toBool();
+}
+
+void RegionCaptureSettingsManager::setPostCaptureCard(bool enabled)
+{
+    SnapTray::getSettings().setValue("regionCapture/postCaptureCard", enabled);
+}
+
+bool RegionCaptureSettingsManager::postCaptureCopy() const
+{
+    return SnapTray::getSettings().value("regionCapture/postCaptureCopy", false).toBool();
+}
+
+void RegionCaptureSettingsManager::setPostCaptureCopy(bool enabled)
+{
+    SnapTray::getSettings().setValue("regionCapture/postCaptureCopy", enabled);
+}
+
+bool RegionCaptureSettingsManager::postCaptureSave() const
+{
+    return SnapTray::getSettings().value("regionCapture/postCaptureSave", false).toBool();
+}
+
+void RegionCaptureSettingsManager::setPostCaptureSave(bool enabled)
+{
+    SnapTray::getSettings().setValue("regionCapture/postCaptureSave", enabled);
 }

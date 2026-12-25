@@ -5,13 +5,18 @@
 #include <QMouseEvent>
 #include <QSignalSpy>
 #include <QWidget>
+#include <QTextEdit>
 #include <QScreen>
 #include <QGuiApplication>
 
 #include "annotations/AnnotationLayer.h"
+#include "annotations/ArrowAnnotation.h"
+#include "annotations/ShapeAnnotation.h"
+#include <QScopeGuard>
 #include "annotations/EmojiStickerAnnotation.h"
 #include "settings/AnnotationSettingsManager.h"
 #include "cursor/CursorManager.h"
+#include "InlineTextEditor.h"
 #include "region/RegionInputHandler.h"
 #include "region/RegionInputState.h"
 #include "region/SelectionStateManager.h"
@@ -72,6 +77,28 @@ private slots:
     void init();
     void cleanup();
 
+    void arrowBindingUsesReleasePosition() {
+        auto& settings = AnnotationSettingsManager::instance();
+        settings.saveArrowBinding(true);
+        const auto reset = qScopeGuard([&] { settings.saveArrowBinding(false); });
+        m_selectionManager->startSelection({0,0});
+        m_selectionManager->updateSelection({600,400});
+        m_selectionManager->finishSelection();
+        m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(QRect(200,50,100,100),ShapeType::Rectangle,Qt::red,2));
+        m_annotationLayer->addItem(std::make_unique<ArrowAnnotation>(QPoint(20,100),QPoint(120,100),Qt::red,2));
+        m_annotationLayer->setSelectedIndex(1);
+        auto* arrow = static_cast<ArrowAnnotation*>(m_annotationLayer->itemAt(1));
+        auto press=makeMouseEvent(QEvent::MouseButtonPress,{120,100},Qt::LeftButton,Qt::LeftButton);
+        auto move=makeMouseEvent(QEvent::MouseMove,{250,100},Qt::NoButton,Qt::LeftButton);
+        auto release=makeMouseEvent(QEvent::MouseButtonRelease,{350,100},Qt::LeftButton,Qt::NoButton);
+        m_handler->handleMousePress(&press); m_handler->handleMouseMove(&move);
+        QVERIFY(!arrow->binding(true).targetId.isNull());
+        m_handler->handleMouseRelease(&release);
+        QCOMPARE(arrow->end(),QPoint(350,100));
+        QVERIFY(arrow->binding(true).targetId.isNull());
+        m_annotationLayer->undo(); QCOMPARE(arrow->end(),QPoint(120,100));
+        m_annotationLayer->redo(); QCOMPARE(arrow->end(),QPoint(350,100));
+    }
     void testAnnotationSnapRelease() {
         AnnotationSettingsManager::instance().saveAlignmentAssist(true);
         m_annotationLayer->snapController().setEnabled(true);
@@ -116,6 +143,9 @@ private slots:
     void testDetectedWindowRealDragMarksSelectionTransition();
     void testSelectionMoveSetsAndClearsDragStateOnRelease();
     void testSelectionMoveClearsDragStateOnRightClickCancel();
+    void testRightClickResetLeavesInputStateIdle();
+    void testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds_data();
+    void testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds();
     void testMouseMoveEmitsCurrentPointUpdatedDuringSelectionDrag();
 
     void testCompletedSelectionHoverSkipsMagnifierDirtyRegionWhenDisabled();
@@ -268,11 +298,9 @@ void tst_RegionInputHandler::testBoundarySnapExcludedModes()
     QImage image(400,400,QImage::Format_RGB32);image.fill(Qt::black);
     {QPainter p(&image);p.fillRect(100,0,300,400,Qt::white);}
     m_handler->setBoundarySnapSource(image,1);
-    for (int mode=0;mode<4;++mode) {
-        m_state.multiRegionMode=mode==0;
-        m_state.replaceTargetIndex=mode==1 ? 0 : -1;
-        m_handler->setBoundarySnapAllowed(mode!=2); // history
-        m_selectionManager->setAspectRatio(mode==3 ? 1.0 : 0);
+    for (bool historyMode : {false, true}) {
+        m_handler->setBoundarySnapAllowed(!historyMode);
+        m_selectionManager->setAspectRatio(historyMode ? 0.0 : 1.0);
         const QRect original(20,20,77,80);
         m_selectionManager->setSelectionRect(original);
         m_selectionManager->startResize(QPoint(96,60),SelectionStateManager::ResizeHandle::Right);
@@ -332,20 +360,17 @@ void tst_RegionInputHandler::testReleaseAppliesFinalSelectionPoint_data()
 {
     QTest::addColumn<bool>("detected");
     QTest::addColumn<bool>("moved");
-    QTest::addColumn<bool>("multi");
     QTest::addColumn<bool>("floating");
-    for (int flags = 0; flags < 16; ++flags)
+    for (int flags = 0; flags < 8; ++flags)
         QTest::newRow(qPrintable(QString::number(flags)))
-            << bool(flags & 1) << bool(flags & 2) << bool(flags & 4) << bool(flags & 8);
+            << bool(flags & 1) << bool(flags & 2) << bool(flags & 4);
 }
 
 void tst_RegionInputHandler::testReleaseAppliesFinalSelectionPoint()
 {
     QFETCH(bool, detected);
     QFETCH(bool, moved);
-    QFETCH(bool, multi);
     QFETCH(bool, floating);
-    m_state.multiRegionMode = multi;
     m_state.hasDetectedWindow = detected;
     m_state.highlightedWindowRect = detected ? QRect(50, 50, 400, 300) : QRect();
     QSignalSpy finished(m_handler, &RegionInputHandler::selectionFinished);
@@ -699,11 +724,72 @@ void tst_RegionInputHandler::testSelectionMoveClearsDragStateOnRightClickCancel(
     QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Moving);
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::SelectionDrag);
 
-    auto cancelEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(160, 180), Qt::RightButton, Qt::RightButton);
+    QSignalSpy cancelled(m_handler, &RegionInputHandler::selectionCancelledByRightClick);
+    auto moveEvent = makeMouseEvent(QEvent::MouseMove, QPoint(185, 200), Qt::NoButton, Qt::LeftButton);
+    m_handler->handleMouseMove(&moveEvent);
+    QVERIFY(m_selectionManager->selectionRect() != QRect(100, 120, 200, 160));
+
+    auto cancelEvent = makeMouseEvent(QEvent::MouseButtonPress, QPoint(185, 200), Qt::RightButton, Qt::LeftButton | Qt::RightButton);
     m_handler->handleMousePress(&cancelEvent);
 
-    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::None);
+    QCOMPARE(cancelled.count(), 0);
+    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::Complete);
+    QCOMPARE(m_selectionManager->selectionRect(), QRect(100, 120, 200, 160));
     QCOMPARE(CursorManager::instance().dragStateForWidget(m_parentWidget), DragState::None);
+}
+
+void tst_RegionInputHandler::testRightClickResetLeavesInputStateIdle()
+{
+    m_state.currentTool = ToolId::Selection;
+    m_selectionManager->setSelectionRect(QRect(100, 120, 200, 160));
+    QVERIFY(m_selectionManager->isComplete());
+
+    auto rightPress = makeMouseEvent(
+        QEvent::MouseButtonPress, QPoint(160, 180), Qt::RightButton, Qt::RightButton);
+    m_handler->handleMousePress(&rightPress);
+
+    QCOMPARE(m_selectionManager->state(), SelectionStateManager::State::None);
+    // A lingering Selecting state would later re-push a Selection-context
+    // crosshair above the tool cursor on every hover change.
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Idle);
+}
+
+void tst_RegionInputHandler::testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds_data()
+{
+    QTest::addColumn<bool>("finish");
+    QTest::newRow("finish") << true;
+    QTest::newRow("cancel") << false;
+}
+
+void tst_RegionInputHandler::testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds()
+{
+    QFETCH(bool, finish);
+
+    InlineTextEditor editor(m_parentWidget);
+    m_handler->setTextEditor(&editor);
+    m_selectionManager->setSelectionRect(QRect(100, 100, 600, 400));
+
+    editor.startEditing(QPoint(200, 200), QRect(100, 100, 600, 400));
+    editor.textEdit()->setPlainText(QStringLiteral("hello"));
+    editor.enterConfirmMode();
+    QVERIFY(editor.isConfirmMode());
+
+    const QPoint insideEditor = editor.textEdit()->geometry().center();
+    QVERIFY(editor.contains(insideEditor));
+    auto hover = makeMouseEvent(QEvent::MouseMove, insideEditor, Qt::NoButton, Qt::NoButton);
+    m_handler->handleMouseMove(&hover);
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Moving);
+
+    // Enter / Escape end editing without any mouse move.
+    if (finish) {
+        editor.finishEditing();
+    } else {
+        editor.cancelEditing();
+    }
+
+    QCOMPARE(CursorManager::instance().inputStateForWidget(m_parentWidget), InputState::Idle);
+    QVERIFY(m_parentWidget->cursor().shape() != Qt::SizeAllCursor);
+    m_handler->setTextEditor(nullptr);
 }
 
 void tst_RegionInputHandler::testMouseMoveEmitsCurrentPointUpdatedDuringSelectionDrag()

@@ -27,7 +27,13 @@ public:
     ~MagnifierPanel() override = default;
 
     // Configuration
-    void setDevicePixelRatio(qreal ratio) { m_devicePixelRatio = ratio; }
+    void setDevicePixelRatio(qreal ratio)
+    {
+        if (m_devicePixelRatio != ratio) {
+            m_devicePixelRatio = ratio;
+            m_cacheValid = false;
+        }
+    }
     void setShowHexColor(bool show) { m_showHexColor = show; }
     bool showHexColor() const { return m_showHexColor; }
     void toggleColorFormat() { m_showHexColor = !m_showHexColor; }
@@ -108,6 +114,7 @@ private:
     QPoint m_cachedDevicePosition;
     bool m_cacheValid = false;
     QImage m_backgroundImageCache;  // Cached QImage to avoid toImage() every frame
+    QImage m_sampleImage;
 
     // Current state
     QColor m_currentColor;

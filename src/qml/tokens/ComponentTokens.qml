@@ -54,9 +54,6 @@ QtObject {
     readonly property color toolbarControlBackgroundPressed: DesignSystem.toolbarControlBackgroundPressed
     readonly property color toolbarBackground: DesignSystem.toolbarBackground
     readonly property color toolbarSeparator: DesignSystem.toolbarSeparator
-    // Finishing actions (Copy / Save / Pin) sit on a faint accent band (#224).
-    readonly property color toolbarFinishGroupBackground: Qt.alpha(
-        SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault, 0.14)
     readonly property color toolbarIcon: DesignSystem.toolbarIcon
     readonly property color toolbarIconActive: DesignSystem.toolbarIconActive
     readonly property color toolbarPopupBackground: DesignSystem.toolbarPopupBackground
@@ -92,8 +89,7 @@ QtObject {
     readonly property int toastDisplayDuration: DesignSystem.toastDisplayDuration
     readonly property int toastPaddingH: DesignSystem.toastPaddingH
     readonly property int toastPaddingV: DesignSystem.toastPaddingV
-    readonly property int toastDotSize: DesignSystem.toastDotSize
-    readonly property int toastDotLeftMargin: DesignSystem.toastDotLeftMargin
+    readonly property int toastIconLeftMargin: DesignSystem.toastDotLeftMargin
     readonly property int toastIconTextGap: DesignSystem.toastIconTextGap
     readonly property int toastScreenWidth: DesignSystem.toastScreenWidth
     readonly property int toastTitleFontSize: DesignSystem.toastTitleFontSize
@@ -382,11 +378,4 @@ QtObject {
     readonly property color captureOverlayIconActive: DesignSystem.captureOverlayIconActive
     readonly property color captureOverlayIconDimmed: DesignSystem.captureOverlayIconDimmed
     readonly property color captureOverlayControlHoverBg: DesignSystem.captureOverlayControlHoverBg
-    readonly property color captureOverlayListItemHover: DesignSystem.captureOverlayListItemHover
-    readonly property color captureOverlayListItemActive: DesignSystem.captureOverlayListItemActive
-    readonly property color captureOverlayListButtonBg: DesignSystem.captureOverlayListButtonBg
-    readonly property color captureOverlayListButtonHover: DesignSystem.captureOverlayListButtonHover
-    readonly property color captureOverlaySliderTrack: DesignSystem.captureOverlaySliderTrack
-    readonly property color captureOverlaySliderFill: DesignSystem.captureOverlaySliderFill
-    readonly property color captureOverlaySliderKnob: DesignSystem.captureOverlaySliderKnob
 }

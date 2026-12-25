@@ -1,20 +1,28 @@
+#include "video/IVideoTranscoder.h"
 #include "MainApplication.h"
 
 #include "CaptureManager.h"
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#include "WindowScrollCapture.h"
+#endif
 #include "PinWindow.h"
 #include "PinWindowManager.h"
+#include "SnapTrayApplication.h"
 #include "PlatformFeatures.h"
 #include "RecordingManager.h"
 #include "recording/ScreenSourceService.h"
 #include "ScreenCanvasManager.h"
 #include "qml/QmlDialog.h"
+#include "qml/QmlFloatingToolbar.h"
 #include "qml/QmlHistoryWindow.h"
 #include "qml/ScreenPickerViewModel.h"
 #include "qml/RecordingRecoveryViewModel.h"
-#include "qml/LibraryModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "qml/QmlSettingsWindow.h"
+#include "qml/SettingsBackend.h"
+#include "settings/DeviceSyncSettingsManager.h"
+#include "sync/DeviceSyncController.h"
 #include "pinwindow/PinWindowPlacement.h"
 #include "ImageColorSpaceHelper.h"
 #include "cli/IPCProtocol.h"
@@ -55,10 +63,12 @@
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QApplication>
+#include <QQuickItem>
 #include <QScreen>
 #include <QTimer>
 #include <QDebug>
 #include <QClipboard>
+#include <QDir>
 #include <QMimeData>
 #include <QFileDialog>
 #include <QStandardPaths>
@@ -68,6 +78,7 @@
 #include <QPainter>
 #include <QFont>
 #include <QFontMetrics>
+#include <QUrl>
 #include <QtConcurrent>
 
 #include <algorithm>
@@ -178,7 +189,12 @@ MainApplication::~MainApplication()
 
     // Shutdown hotkey manager to unregister all hotkeys before destruction
     SnapTray::HotkeyManager::instance().shutdown();
+    SnapTray::DeviceSyncController::instance().shutdown();
+    SnapTray::SettingsBackend::registerDeviceSync(nullptr);
 
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    delete m_scrollCapture;
+#endif
     closeScreenPicker();
     delete m_trayMenu;
 }
@@ -222,6 +238,14 @@ void MainApplication::handleCLICommand(const QByteArray& commandData, QLocalSock
     qDebug() << "  screenCanvasManager->isActive():" << m_screenCanvasManager->isActive();
     qDebug() << "  recordingManager->isActive():" << m_recordingManager->isActive();
     qDebug() << "  screenPickerDialog active:" << static_cast<bool>(m_screenPickerDialog);
+
+    if (msg.command == IPCProtocol::kDismissCaptureCard) {
+        m_captureManager->dismissPostCaptureCard();
+        IPCResponse response;
+        response.success = true;
+        sendCLIResponse(replySocket, response);
+        return;
+    }
 
     // CLI commands should preempt existing capture mode
     // This ensures CLI commands work reliably even if RegionSelector is stuck
@@ -403,9 +427,26 @@ void MainApplication::initialize()
 {
     // Create pin window manager first (needed by capture manager)
     m_pinWindowManager = new PinWindowManager(this);
+    if (auto* app = dynamic_cast<SnapTrayApplication*>(qApp)) {
+        app->setPinWindowManager(m_pinWindowManager);
+    }
 
     // Create capture manager
     m_captureManager = new CaptureManager(m_pinWindowManager, this);
+
+    // Device Sync stays closed (no sockets) unless turned on in Settings.
+    auto& deviceSync = SnapTray::DeviceSyncController::instance();
+    deviceSync.setPinWindowManager(m_pinWindowManager);
+    SnapTray::SettingsBackend::registerDeviceSync(&deviceSync);
+    connect(&deviceSync, &SnapTray::DeviceSyncController::settingsRequested, this, [this] {
+        // Let the user pair without losing the selection behind the topmost capture surface.
+        m_captureManager->setRegionPausedForSettings(true);
+        showDeviceSyncSettings();
+        if (!m_settingsWindow || !m_settingsWindow->isVisible()) {
+            m_captureManager->setRegionPausedForSettings(false);
+        }
+    }, Qt::QueuedConnection);
+    deviceSync.initialize();
 
     connect(m_captureManager, &CaptureManager::fullScreenCaptureFinished,
             this, &MainApplication::runDeferredCLICommands, Qt::QueuedConnection);
@@ -421,6 +462,9 @@ void MainApplication::initialize()
 
     // Create recording manager
     m_recordingManager = new RecordingManager(this);
+    if (auto* app = dynamic_cast<SnapTrayApplication*>(qApp)) {
+        app->setRecordingManager(m_recordingManager);
+    }
     // Projects (#191) not changed for the chosen number of days.
     SnapTray::RecordingProjects::removeOlderThan(RecordingSettingsManager::instance().projectCleanupDays());
 
@@ -479,10 +523,10 @@ void MainApplication::initialize()
                 MainApplication::tr("Copied to clipboard"));
         });
     connect(m_captureManager, &CaptureManager::copyFailed,
-        this, []() {
+        this, [](const QString& message) {
             SnapTray::QmlToast::screenToast().showToast(
                 SnapTray::QmlToast::Level::Error,
-                MainApplication::tr("Copy failed"),
+                message,
                 QString(), 5000);
         });
 
@@ -508,16 +552,8 @@ void MainApplication::initialize()
 
     connect(m_recordingManager, &RecordingManager::stateChanged,
         this, [this](RecordingManager::State state) {
-            switch (state) {
-            case RecordingManager::State::Preparing:
-            case RecordingManager::State::Countdown:
-            case RecordingManager::State::Recording:
-            case RecordingManager::State::Paused:
-            case RecordingManager::State::Encoding:
-            case RecordingManager::State::Previewing:
-                break;
-            case RecordingManager::State::Idle:
-                break;
+            if (state == RecordingManager::State::Idle) {
+                QTimer::singleShot(0, m_recordingManager, &RecordingManager::prewarmRecordingControls);
             }
 
             updateRecordingActionText();
@@ -530,6 +566,7 @@ void MainApplication::initialize()
         this, &MainApplication::onRecordingDurationChanged);
     connect(m_recordingManager, &RecordingManager::audioStatusChanged,
         this, &MainApplication::updateTrayToolTip);
+    connect(m_recordingManager, &RecordingManager::captureStatusChanged, this, &MainApplication::updateTrayRecordingIndicator);
     connect(m_recordingManager, &RecordingManager::droppingFramesChanged,
         this, &MainApplication::updateTrayToolTip);
     connect(m_recordingManager, &RecordingManager::lowDiskSpaceChanged,
@@ -556,11 +593,13 @@ void MainApplication::initialize()
                 const QString message = recoverable == total
                     ? tr("SnapTray found %1 recording(s) that were not saved. Recover them from the tray menu.")
                           .arg(total)
-                    : tr("SnapTray found %1 recording(s) that were not saved; %2 can be recovered from the tray menu.")
+                    : tr("SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.")
                           .arg(total)
                           .arg(recoverable);
                 SnapTray::QmlToast::screenToast().showToast(
-                    SnapTray::QmlToast::Level::Info, tr("Unsaved Recordings Found"), message, 8000);
+                    SnapTray::QmlToast::Level::Info,
+                    recoverable == total ? tr("Unsaved Recordings Found") : tr("Recording Sessions Found"),
+                    message, 8000);
             }
         });
 
@@ -577,6 +616,14 @@ void MainApplication::initialize()
     m_fullScreenCaptureAction = m_trayMenu->addAction(tr("Full Screen Capture"));
     connect(m_fullScreenCaptureAction, &QAction::triggered,
             this, &MainApplication::onFullScreenCapture);
+
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    m_scrollCapture = new SnapTray::WindowScrollCapture(m_pinWindowManager, this);
+    m_scrollCaptureAction = m_trayMenu->addAction(tr("Scrolling Capture (Debug)"));
+    connect(m_scrollCaptureAction, &QAction::triggered, this, &MainApplication::onScrollCapture);
+    connect(m_scrollCapture, &SnapTray::WindowScrollCapture::activeChanged,
+            this, &MainApplication::updateTrayMenuHotkeyText);
+#endif
 
     // Delayed Capture: pick a countdown, interact with the screen, then capture.
     m_delayedCaptureMenu = m_trayMenu->addMenu(tr("Delayed Capture"));
@@ -601,43 +648,6 @@ void MainApplication::initialize()
             this, &MainApplication::onDelayedCaptureStateChanged);
     updateDelayedCaptureMenu();
 
-    m_screenCanvasAction = m_trayMenu->addAction(tr("Screen Canvas"));
-    connect(m_screenCanvasAction, &QAction::triggered, this, &MainApplication::onScreenCanvas);
-
-    m_pasteAction = m_trayMenu->addAction(tr("Paste"));
-    connect(m_pasteAction, &QAction::triggered, this, &MainApplication::onPasteFromClipboard);
-
-    m_pinFromImageAction = m_trayMenu->addAction(tr("Pin from Image..."));
-    connect(m_pinFromImageAction, &QAction::triggered, this, &MainApplication::onPinFromImage);
-
-    m_historyAction = m_trayMenu->addAction(tr("Library"));
-    connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
-
-    m_togglePinsVisibilityAction = m_trayMenu->addAction(tr("Hide All Pins"));
-    connect(m_togglePinsVisibilityAction, &QAction::triggered, this, &MainApplication::onToggleAllPinsVisibility);
-
-    m_closeAllPinsAction = m_trayMenu->addAction(tr("Close All Pins"));
-    connect(m_closeAllPinsAction, &QAction::triggered, this, &MainApplication::onCloseAllPins);
-
-    // A way out of click-through that never needs the pin itself (#225).
-    m_disableClickThroughAction = m_trayMenu->addAction(tr("Turn Off Click-through for All Pins"));
-    m_disableClickThroughAction->setVisible(false);
-    connect(m_disableClickThroughAction, &QAction::triggered, this, [this] {
-        m_pinWindowManager->disableClickThroughForAll();
-    });
-    connect(m_trayMenu, &QMenu::aboutToShow, this, [this] {
-        m_disableClickThroughAction->setVisible(m_pinWindowManager->anyClickThrough());
-    });
-
-    connect(m_pinWindowManager, &PinWindowManager::windowCreated,
-            this, [this](PinWindow*) { updatePinsVisibilityActionText(); });
-    connect(m_pinWindowManager, &PinWindowManager::windowClosed,
-            this, [this](PinWindow*) { updatePinsVisibilityActionText(); });
-    connect(m_pinWindowManager, &PinWindowManager::allWindowsClosed,
-            this, &MainApplication::updatePinsVisibilityActionText);
-    connect(m_pinWindowManager, &PinWindowManager::allPinsVisibilityChanged,
-            this, [this](bool) { updatePinsVisibilityActionText(); });
-
     if (PlatformFeatures::instance().capabilities().supportsRecording) {
         m_fullScreenRecordingAction = m_trayMenu->addAction(tr("Record Screen"));
         connect(m_fullScreenRecordingAction,
@@ -654,10 +664,6 @@ void MainApplication::initialize()
         m_recoverRecordingsAction = m_trayMenu->addAction(tr("Recover Recordings..."));
         m_recoverRecordingsAction->setVisible(false);
         connect(m_recoverRecordingsAction, &QAction::triggered, this, &MainApplication::showRecoveryDialog);
-        // Kept editable projects (#191); always there, so the library can
-        // explain how to turn keeping on.
-        m_recordingLibraryAction = m_trayMenu->addAction(tr("Recording Library..."));
-        connect(m_recordingLibraryAction, &QAction::triggered, this, &MainApplication::showRecordingLibrary);
         // Local diagnostics for the last recording; only copied when the user asks.
         m_copyRecordingDiagnosticsAction = m_trayMenu->addAction(tr("Copy Recording Diagnostics"));
         m_copyRecordingDiagnosticsAction->setVisible(false);
@@ -681,6 +687,55 @@ void MainApplication::initialize()
 
     m_trayMenu->addSeparator();
 
+    m_screenCanvasAction = m_trayMenu->addAction(tr("Screen Canvas"));
+    connect(m_screenCanvasAction, &QAction::triggered, this, &MainApplication::onScreenCanvas);
+
+    auto* pinsMenu = m_trayMenu->addMenu(QCoreApplication::translate("SettingsSidebar", "Pin Windows"));
+    m_pasteAction = pinsMenu->addAction(tr("Paste"));
+    connect(m_pasteAction, &QAction::triggered, this, &MainApplication::onPasteFromClipboard);
+
+    m_pinFromImageAction = pinsMenu->addAction(tr("Pin from Image..."));
+    connect(m_pinFromImageAction, &QAction::triggered, this, &MainApplication::onPinFromImage);
+
+    pinsMenu->addSeparator();
+    m_togglePinsVisibilityAction = pinsMenu->addAction(tr("Hide All Pins"));
+    connect(m_togglePinsVisibilityAction, &QAction::triggered, this, &MainApplication::onToggleAllPinsVisibility);
+
+    m_closeAllPinsAction = pinsMenu->addAction(tr("Close All Pins"));
+    connect(m_closeAllPinsAction, &QAction::triggered, this, &MainApplication::onCloseAllPins);
+
+    // A way out of click-through that never needs the pin itself (#225).
+    m_disableClickThroughAction = pinsMenu->addAction(tr("Turn Off Click-through for All Pins"));
+    m_disableClickThroughAction->setVisible(false);
+    connect(m_disableClickThroughAction, &QAction::triggered, this, [this] {
+        m_pinWindowManager->disableClickThroughForAll();
+    });
+    connect(m_trayMenu, &QMenu::aboutToShow, this, [this] {
+        m_disableClickThroughAction->setVisible(m_pinWindowManager->anyClickThrough());
+        if (m_recordingManager) m_recordingManager->setTrayMenuOpen(true);
+    });
+
+    connect(m_trayMenu, &QMenu::aboutToHide, this, [this] {
+        if (m_recordingManager) m_recordingManager->setTrayMenuOpen(false);
+    });
+
+    connect(m_pinWindowManager, &PinWindowManager::windowCreated,
+            this, [this](PinWindow*) { updatePinsVisibilityActionText(); });
+    connect(m_pinWindowManager, &PinWindowManager::windowClosed,
+            this, [this](PinWindow*) { updatePinsVisibilityActionText(); });
+    connect(m_pinWindowManager, &PinWindowManager::allWindowsClosed,
+            this, &MainApplication::updatePinsVisibilityActionText);
+    connect(m_pinWindowManager, &PinWindowManager::allPinsVisibilityChanged,
+            this, [this](bool) { updatePinsVisibilityActionText(); });
+
+    m_historyAction = m_trayMenu->addAction(tr("Library"));
+    connect(m_historyAction, &QAction::triggered, this, &MainApplication::onHistoryWindow);
+
+    m_deviceSyncMenu = m_trayMenu->addMenu(SnapTray::DeviceSyncController::tr("Device Sync"));
+    populateDeviceSyncMenu();
+
+    m_trayMenu->addSeparator();
+
     m_checkForUpdatesAction = m_trayMenu->addAction(tr("Check for Updates"));
     m_checkForUpdatesAction->setEnabled(!UpdateCoordinator::instance().isExternallyManaged());
     connect(m_checkForUpdatesAction, &QAction::triggered, this, &MainApplication::onCheckForUpdates);
@@ -698,6 +753,12 @@ void MainApplication::initialize()
     SnapTray::installMacTrayActivationGuard();
 #endif
     m_trayIcon->setContextMenu(m_trayMenu);
+    if (m_recordingManager) {
+        const QPointer<QSystemTrayIcon> trayIcon(m_trayIcon);
+        m_recordingManager->setTrayIconGeometryProvider([trayIcon] {
+            return trayIcon ? trayIcon->geometry() : QRect();
+        });
+    }
     m_trayIcon->setToolTip(tr("SnapTray - Screenshot Utility"));
     m_trayIcon->show();
 
@@ -717,7 +778,7 @@ void MainApplication::initialize()
     connect(&hotkeyManager, &SnapTray::HotkeyManager::actionTriggered,
             this, &MainApplication::onHotkeyAction);
     connect(&hotkeyManager, &SnapTray::HotkeyManager::actionReleased, this,
-            [this](SnapTray::HotkeyAction action) { m_recordingHotkeyHolds.release(static_cast<int>(action)); });
+            [this](SnapTray::HotkeyAction action) { m_hotkeyHolds.release(static_cast<int>(action)); });
     connect(&hotkeyManager, &SnapTray::HotkeyManager::hotkeyChanged,
             this, &MainApplication::onHotkeyChanged);
     connect(&hotkeyManager, &SnapTray::HotkeyManager::initializationCompleted,
@@ -732,6 +793,7 @@ void MainApplication::initialize()
     // Look for recordings an earlier run could not save (off the GUI thread).
     if (PlatformFeatures::instance().capabilities().supportsRecording) {
         m_recordingManager->scanForRecoveries();
+        QTimer::singleShot(0, m_recordingManager, &RecordingManager::prewarmRecordingControls);
     }
 
     QTimer::singleShot(0, this, [captureManager = QPointer<CaptureManager>(m_captureManager)]() {
@@ -740,6 +802,7 @@ void MainApplication::initialize()
         }
         QMetaObject::invokeMethod(captureManager, "prewarmWindowDetector", Qt::DirectConnection);
     });
+    QTimer::singleShot(0, this, &SnapTray::QmlFloatingToolbar::prewarmSharedView);
 
     UpdateCoordinator::setShutdownHooks(
         [this]() { return canShutdownForUpdate(); },
@@ -750,6 +813,9 @@ void MainApplication::initialize()
 
 bool MainApplication::canShutdownForUpdate() const
 {
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    if (m_scrollCapture && m_scrollCapture->active()) return false;
+#endif
     return !recordingSetupActive() &&
            (!m_recordingManager || !isBlockingUpdateRecordingState(m_recordingManager->state()));
 }
@@ -791,6 +857,9 @@ void MainApplication::prepareForUpdateShutdown()
 
 bool MainApplication::canStartRegionCapture() const
 {
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    if (m_scrollCapture && m_scrollCapture->active()) return false;
+#endif
     return m_captureManager && !recordingSetupActive()
         && (!m_screenCanvasManager || !m_screenCanvasManager->isActive())
         && (!m_recordingManager || !m_recordingManager->blocksCapture());
@@ -814,6 +883,20 @@ void MainApplication::onRegionCapture()
 {
     startRegionCapture(true);
 }
+
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+void MainApplication::onScrollCapture()
+{
+    if (!m_scrollCapture) return;
+    if (m_scrollCapture->active()) {
+        m_scrollCapture->cancel();
+        return;
+    }
+    if (!canStartRegionCapture() || m_captureManager->isActive() || QApplication::activeModalWidget()) return;
+    m_captureManager->dismissPostCaptureCard();
+    m_scrollCapture->start(QGuiApplication::screenAt(QCursor::pos()));
+}
+#endif
 
 void MainApplication::onFullScreenCapture()
 {
@@ -873,8 +956,11 @@ void MainApplication::updateDelayedCaptureMenu()
     }
 }
 
-void MainApplication::onQuickPin()
+void MainApplication::startQuickCapture(SnapTray::HotkeyAction action)
 {
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    if (m_scrollCapture && m_scrollCapture->active()) return;
+#endif
     // Don't trigger if screen canvas is active
     if (m_screenCanvasManager->isActive()) {
         return;
@@ -890,11 +976,18 @@ void MainApplication::onQuickPin()
 
     // Note: Don't close popup menus - allow capturing them (like Snipaste)
     // Modal dialogs (QMessageBox) are handled by CaptureManager
-    m_captureManager->startQuickPinCapture();
+    if (action == SnapTray::HotkeyAction::QuickOCR) {
+        m_captureManager->startQuickOCRCapture();
+    } else {
+        m_captureManager->startQuickPinCapture();
+    }
 }
 
 void MainApplication::onScreenCanvas()
 {
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    if (m_scrollCapture && m_scrollCapture->active()) return;
+#endif
     // Don't trigger if capture is active
     if (m_captureManager->isActive()) {
         qDebug() << "onScreenCanvas: blocked by captureManager";
@@ -916,11 +1009,15 @@ void MainApplication::onScreenCanvas()
         popup->close();
     }
 
+    m_captureManager->dismissPostCaptureCard();
     m_screenCanvasManager->toggle();
 }
 
 void MainApplication::onFullScreenRecording()
 {
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    if (m_scrollCapture && m_scrollCapture->active()) return;
+#endif
     if (!PlatformFeatures::instance().capabilities().supportsRecording) {
         return;
     }
@@ -998,25 +1095,45 @@ void MainApplication::onPinFromImage()
 
 void MainApplication::loadImageForPin(const QString& filePath, std::optional<QPoint> position)
 {
-    // Show loading toast
+    loadImageForPin(QStringList{filePath}, position);
+}
+
+void MainApplication::loadImageForPin(const QStringList& filePaths, std::optional<QPoint> position,
+                                      QPointer<QScreen> preferredScreen)
+{
+    const QString singlePath = filePaths.size() == 1 ? filePaths.first() : QString();
     SnapTray::QmlToast::screenToast().showToast(
         SnapTray::QmlToast::Level::Info,
         tr("Loading Image"),
-        QFileInfo(filePath).fileName()
+        QFileInfo(singlePath).fileName()
     );
 
     // Keep completion ownership on the GUI thread. Destroying the application
     // also destroys the watcher; the decoding task never holds a QObject pointer.
-    auto* watcher = new QFutureWatcher<QImage>(this);
-    connect(watcher, &QFutureWatcher<QImage>::finished, this, [this, watcher, filePath, position] {
-        const QImage image = watcher->result();
+    using LoadedImage = std::pair<QString, QImage>;
+    auto* watcher = new QFutureWatcher<LoadedImage>(this);
+    connect(watcher, &QFutureWatcher<LoadedImage>::finished, this, [this, watcher, position, preferredScreen] {
+        const auto [filePath, image] = watcher->result();
         watcher->deleteLater();
-        onImageLoaded(filePath, image, position);
+        onImageLoaded(filePath, image, position, preferredScreen.data());
     });
-    watcher->setFuture(QtConcurrent::run([filePath] {
-        QImageReader reader(filePath);
-        reader.setAutoTransform(true);
-        return reader.read();
+    watcher->setFuture(QtConcurrent::run([filePaths, singlePath]() -> LoadedImage {
+        for (const QString& filePath : filePaths) {
+            if (!QFileInfo(filePath).isFile()) {
+                continue;
+            }
+            QFile file(filePath);
+            if (!file.open(QIODevice::ReadOnly)) {
+                continue;
+            }
+            QImageReader reader(&file);
+            reader.setAutoTransform(true);
+            QImage image = reader.read();
+            if (!image.isNull()) {
+                return {filePath, std::move(image)};
+            }
+        }
+        return {singlePath, QImage()};
     }));
 }
 
@@ -1041,6 +1158,31 @@ void MainApplication::onHistoryWindow()
         },
         this);
     m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::captureRequested, this, [this] {
+        // Keep feedback inside the Library, including while recording.
+        const auto blocked = [this] {
+            return !canStartRegionCapture() || m_captureManager->isActive();
+        };
+        auto* view = m_historyWindow->view();
+        if (blocked()) {
+            view->rootObject()->setProperty("captureBlocked", true);
+            return;
+        }
+        view->hide();
+        QTimer::singleShot(0, view, [this, view, blocked] {
+            if (!blocked()) {
+                onRegionCapture();
+                if (m_captureManager->isActive()) return;
+            }
+            view->rootObject()->setProperty("captureBlocked", true);
+            m_historyWindow->show();
+        });
+    });
+    connect(m_historyWindow, &SnapTray::QmlHistoryWindow::recordingSettingsRequested, this, [this] {
+        if (!PlatformFeatures::instance().capabilities().supportsRecording) return;
+        if (auto* settings = ensureSettingsWindow())
+            settings->showPage(QStringLiteral("recording"));
+    });
     connect(m_historyWindow, &SnapTray::QmlHistoryWindow::openProjectRequested, this,
             &MainApplication::openRecordingProject);
     m_historyWindow->show();
@@ -1048,20 +1190,22 @@ void MainApplication::onHistoryWindow()
     m_historyWindow->activateWindow();
 }
 
-void MainApplication::onImageLoaded(const QString& filePath, const QImage& image, std::optional<QPoint> position)
+void MainApplication::onImageLoaded(const QString& filePath, const QImage& image,
+                                    std::optional<QPoint> position, QScreen* preferredScreen)
 {
     if (image.isNull()) {
-        QFileInfo fileInfo(filePath);
+        const QString fileName = QFileInfo(filePath).fileName();
+        const QString nextStep = tr("Select Image to Pin");
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Error,
             tr("Failed to Load Image"),
-            fileInfo.fileName()
+            fileName.isEmpty() ? nextStep : fileName + QLatin1Char('\n') + nextStep
         );
         return;
     }
 
     // Get screen geometry
-    QScreen* screen = position ? QGuiApplication::screenAt(*position) : nullptr;
+    QScreen* screen = position ? QGuiApplication::screenAt(*position) : preferredScreen;
     if (!screen) screen = QGuiApplication::primaryScreen();
     if (!screen) {
         qCritical() << "MainApplication: No valid screen available for pin window";
@@ -1106,6 +1250,84 @@ void MainApplication::onSettings()
     settingsWindow->show();
 }
 
+void MainApplication::showDeviceSyncSettings()
+{
+    if (SnapTray::QmlSettingsWindow* settingsWindow = ensureSettingsWindow()) {
+        settingsWindow->showPage(QStringLiteral("devicesync"));
+    }
+}
+
+void MainApplication::populateDeviceSyncMenu()
+{
+    using SnapTray::DeviceSyncController;
+    auto& sync = DeviceSyncController::instance();
+    // Desktop tray hosts can cache menu IDs and may never send aboutToShow.
+    // Create the actions once and keep the exported state current.
+    auto* failed = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync could not start"));
+    failed->setEnabled(false);
+
+    // Receive from others: Off or one of the preset durations.
+    QMenu* receiveMenu = m_deviceSyncMenu->addMenu(DeviceSyncController::tr("Receive Images from Nearby Devices"));
+    auto* receiveGroup = new QActionGroup(receiveMenu);
+    receiveGroup->setExclusive(true);
+    auto addReceiveChoice = [&](const QString& text, int minutes) {
+        QAction* choice = receiveMenu->addAction(text);
+        choice->setCheckable(true);
+        choice->setData(minutes);
+        receiveGroup->addAction(choice);
+        connect(choice, &QAction::triggered, this, [minutes] {
+            SnapTray::DeviceSyncController::instance().setReceiveMinutes(minutes);
+        });
+    };
+    addReceiveChoice(DeviceSyncController::tr("Off"), 0);
+    for (int minutes : SnapTray::DeviceSyncSettingsManager::kReceiveMinuteChoices) {
+        addReceiveChoice(DeviceSyncController::tr("%n minute(s)", nullptr, minutes), minutes);
+    }
+    auto* status = receiveMenu->addAction(QString());
+    status->setEnabled(false);
+
+    auto* beforeClipboard = m_deviceSyncMenu->addSeparator();
+    QAction* sendClipboard = m_deviceSyncMenu->addAction(
+        DeviceSyncController::tr("Send Clipboard Image to My Online Devices"));
+    connect(sendClipboard, &QAction::triggered, this, [] {
+        SnapTray::DeviceSyncController::instance().sendClipboardToOwnDevices();
+    });
+    QAction* copyLatest = m_deviceSyncMenu->addAction(
+        DeviceSyncController::tr("Copy Last Image Received from My Devices"));
+    connect(copyLatest, &QAction::triggered, this, [] {
+        SnapTray::DeviceSyncController::instance().pasteLatestFromOwnDevice();
+    });
+    auto* afterClipboard = m_deviceSyncMenu->addSeparator();
+    QAction* settings = m_deviceSyncMenu->addAction(DeviceSyncController::tr("Device Sync Settings…"));
+    connect(settings, &QAction::triggered, this, &MainApplication::showDeviceSyncSettings);
+
+    auto refresh = [=, &sync] {
+        const bool running = sync.isRunning();
+        failed->setVisible(!running && sync.isEnabled());
+        for (auto* action : {receiveMenu->menuAction(), beforeClipboard, sendClipboard, copyLatest, afterClipboard}) {
+            action->setVisible(running);
+        }
+        sendClipboard->setEnabled(sync.hasOtherDevices());
+        copyLatest->setEnabled(sync.hasLatestFromOwnDevice());
+
+        const int minutes = sync.receiveMinutes();
+        for (auto* choice : receiveGroup->actions()) {
+            choice->setChecked(choice->data().toInt() == minutes);
+        }
+        const int remaining = sync.receiveSecondsRemaining();
+        if (remaining > 0) {
+            status->setText(DeviceSyncController::tr("Receiving, %n minute(s) left", nullptr, (remaining + 59) / 60));
+        }
+        status->setVisible(remaining > 0);
+    };
+    connect(&sync, &DeviceSyncController::enabledChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::runningChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::devicesChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::latestFromOwnDeviceChanged, m_deviceSyncMenu, refresh);
+    connect(&sync, &DeviceSyncController::receiveModeChanged, m_deviceSyncMenu, refresh);
+    refresh();
+}
+
 void MainApplication::onCheckForUpdates()
 {
     if (UpdateCoordinator::instance().isExternallyManaged()) {
@@ -1126,6 +1348,13 @@ SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
 
     m_settingsWindow = new SnapTray::QmlSettingsWindow(this);
 
+    connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::dismissed, this, [this] {
+        if (m_settingsWindow && !m_settingsWindow->isVisible()) {
+            m_captureManager->setRegionPausedForSettings(false);
+        }
+    }, Qt::QueuedConnection);
+    connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::postCaptureCardDisabled,
+            m_captureManager, &CaptureManager::dismissPostCaptureCard);
     connect(m_settingsWindow, &SnapTray::QmlSettingsWindow::ocrLanguagesChanged,
             m_pinWindowManager, &PinWindowManager::updateOcrLanguages);
 
@@ -1134,6 +1363,7 @@ SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
 
 void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
 {
+    if (m_screenPickerViewModel && m_screenPickerViewModel->editingScript()) return;
     using namespace SnapTray;
 
     switch (action) {
@@ -1147,6 +1377,11 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
     case HotkeyAction::CaptureFullScreen:
         onFullScreenCapture();
         break;
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    case HotkeyAction::ScrollCapture:
+        if (acceptSinglePress(action)) onScrollCapture();
+        break;
+#endif
     case HotkeyAction::DelayedRegionCapture:
         onDelayedCaptureHotkey();
         break;
@@ -1157,10 +1392,17 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
         onPasteFromClipboard();
         break;
     case HotkeyAction::QuickPin:
-        onQuickPin();
+    case HotkeyAction::QuickOCR:
+        startQuickCapture(action);
         break;
     case HotkeyAction::PinFromImage:
         onPinFromImage();
+        break;
+    case HotkeyAction::SendToDevice:
+        if (acceptSinglePress(action)) DeviceSyncController::instance().sendClipboardToOwnDevices();
+        break;
+    case HotkeyAction::PasteFromDevice:
+        if (acceptSinglePress(action)) DeviceSyncController::instance().pasteLatestFromOwnDevice();
         break;
     case HotkeyAction::HistoryWindow:
         onHistoryWindow();
@@ -1170,12 +1412,12 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
         break;
     case HotkeyAction::RecordFullScreen:
         if (PlatformFeatures::instance().capabilities().supportsRecording
-            && acceptRecordingHotkey(action)) {
+            && acceptSinglePress(action)) {
             onFullScreenRecording();
         }
         break;
     case HotkeyAction::PauseResumeRecording:
-        if (m_recordingManager && acceptRecordingHotkey(action)) {
+        if (m_recordingManager && acceptSinglePress(action)) {
             m_recordingManager->togglePause();
         }
         break;
@@ -1189,14 +1431,14 @@ void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
     }
 }
 
-bool MainApplication::acceptRecordingHotkey(SnapTray::HotkeyAction action)
+bool MainApplication::acceptSinglePress(SnapTray::HotkeyAction action)
 {
     // Key auto-repeat or a double press must not start and cancel a recording,
     // or pause and immediately resume it: a hold is one press until release.
-    if (!m_recordingHotkeyClock.isValid()) {
-        m_recordingHotkeyClock.start();
+    if (!m_hotkeyClock.isValid()) {
+        m_hotkeyClock.start();
     }
-    return m_recordingHotkeyHolds.accept(static_cast<int>(action), m_recordingHotkeyClock.elapsed());
+    return m_hotkeyHolds.accept(static_cast<int>(action), m_hotkeyClock.elapsed());
 }
 
 void MainApplication::onHotkeyChanged(SnapTray::HotkeyAction, const SnapTray::HotkeyConfig&)
@@ -1281,31 +1523,56 @@ void MainApplication::pinFromClipboard(std::optional<QPoint> requestedPosition)
         return;
     }
 
+    const QPointer<QScreen> pasteScreen(QGuiApplication::screenAt(QCursor::pos()));
     QClipboard *clipboard = QGuiApplication::clipboard();
-    QPixmap pixmap = clipboard->pixmap();
+    const QMimeData *mimeData = clipboard->mimeData();
 
-    if (pixmap.isNull()) {
-        // Try to get image from mimeData
-        const QMimeData *mimeData = clipboard->mimeData();
-        if (mimeData && mimeData->hasImage()) {
-            pixmap = qvariant_cast<QPixmap>(mimeData->imageData());
+    QStringList filePaths;
+    if (mimeData) {
+        for (QUrl url : mimeData->urls()) {
+            if (url.scheme() != QStringLiteral("file")) {
+                continue;
+            }
+            if (url.host() == QStringLiteral("localhost")) {
+                url.setAuthority(QString());
+            }
+            if (!url.host().isEmpty()) {
+                continue;
+            }
+            const QString path = QDir::fromNativeSeparators(url.toLocalFile());
+            if (QDir::isAbsolutePath(path) && !path.startsWith(QLatin1Char(':'))
+                && !path.startsWith(QStringLiteral("//"))) {
+                filePaths.append(path);
+            }
         }
     }
 
-    // If no image, try to get text and convert to image
+    // Pixels win over file URLs, except a file type icon Finder adds to
+    // copied files: that is not the picture the user copied (#414).
+    const bool imageIsFileIcon = !filePaths.isEmpty() && PlatformFeatures::clipboardImageIsFileIcon();
+    QPixmap pixmap = imageIsFileIcon ? QPixmap() : clipboard->pixmap();
+
     if (pixmap.isNull()) {
-        const QMimeData *mimeData = clipboard->mimeData();
-        if (mimeData && mimeData->hasText()) {
-            QString text = mimeData->text();
-            if (!text.isEmpty()) {
-                pixmap = renderTextToPixmap(text);
+        if (!imageIsFileIcon && mimeData && mimeData->hasImage()) {
+            pixmap = qvariant_cast<QPixmap>(mimeData->imageData());
+        }
+        if (pixmap.isNull() && mimeData) {
+            if (!filePaths.isEmpty()) {
+                loadImageForPin(filePaths, requestedPosition, pasteScreen);
+                return;
+            }
+            if (mimeData->hasText()) {
+                const QString text = mimeData->text();
+                if (!text.isEmpty()) {
+                    pixmap = renderTextToPixmap(text);
+                }
             }
         }
     }
 
     if (!pixmap.isNull()) {
         // Create pin window at screen center
-        QScreen *screen = QGuiApplication::screenAt(QCursor::pos());
+        QScreen *screen = pasteScreen.data();
         if (!screen) {
             screen = QGuiApplication::primaryScreen();
         }
@@ -1327,6 +1594,12 @@ void MainApplication::pinFromClipboard(std::optional<QPoint> requestedPosition)
 void MainApplication::showRecordingPreview(const QString& videoPath, int defaultOutputFormat,
                                            bool recordedAsIntermediate)
 {
+    openRecordingPreview(videoPath, defaultOutputFormat, recordedAsIntermediate, nullptr);
+}
+
+void MainApplication::openRecordingPreview(const QString& videoPath, int defaultOutputFormat,
+                                            bool recordedAsIntermediate, const SnapTray::RecordingProject* project)
+{
     // Prevent multiple preview windows
     if (m_previewBackend)
         return;
@@ -1335,6 +1608,8 @@ void MainApplication::showRecordingPreview(const QString& videoPath, int default
     m_previewBackend->setDefaultOutputFormat(defaultOutputFormat);
     // The area chosen before recording (#194), also for a recovered recording.
     m_previewBackend->setInitialCrop(m_recordingManager->previewInitialCrop());
+    if (project) m_previewBackend->setProject(*project);
+    if (m_recordingManager->previewIsNewRecording()) m_previewBackend->autoZoomNewRecording();
 
     // The save handler opens a native dialog. Keep it out of the QML click/key
     // handler stack so preview deleteLater() cannot run during a nested dialog
@@ -1440,6 +1715,10 @@ void MainApplication::updateTrayMenuHotkeyText()
     updateActionHotkeyText(m_fullScreenCaptureAction,
                            SnapTray::HotkeyAction::CaptureFullScreen,
                            tr("Full Screen Capture"));
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    updateActionHotkeyText(m_scrollCaptureAction, SnapTray::HotkeyAction::ScrollCapture,
+        m_scrollCapture && m_scrollCapture->active() ? tr("Cancel Scrolling Capture") : tr("Scrolling Capture (Debug)"));
+#endif
     updateActionHotkeyText(m_delayedCaptureMenu ? m_delayedCaptureMenu->menuAction() : nullptr,
                            SnapTray::HotkeyAction::DelayedRegionCapture,
                            tr("Delayed Capture"));
@@ -1490,8 +1769,8 @@ void MainApplication::showRecoveryDialog()
         [this](const QString& path) {
             if (!m_recordingManager->openRecoveredRecording(path)) {
                 SnapTray::QmlToast::screenToast().showToast(
-                    SnapTray::QmlToast::Level::Warning, tr("Recording Busy"),
-                    tr("Finish or close the current recording first."));
+                    SnapTray::QmlToast::Level::Warning, tr("Recording Unavailable"),
+                    tr("The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list."));
                 return;
             }
             m_recoverablePaths.removeAll(path);
@@ -1510,16 +1789,34 @@ void MainApplication::showRecoveryDialog()
     dialog->showCenteredOnScreen(QGuiApplication::primaryScreen());
 }
 
-void MainApplication::showRecordingLibrary()
-{
-    // The Library's Recordings section (#226): one window for every capture.
-    onHistoryWindow();
-    m_historyWindow->showSection(SnapTray::LibraryModel::Recordings);
-}
-
 void MainApplication::openRecordingProject(const QString& projectDir)
 {
-    const auto project = SnapTray::RecordingProjects::load(projectDir);
+    if (m_previewBackend || m_recordingManager->state() != RecordingManager::State::Idle) {
+        SnapTray::QmlToast::screenToast().showToast(
+            SnapTray::QmlToast::Level::Warning, tr("Recording Busy"),
+            tr("Finish or close the current recording first."));
+        return;
+    }
+    auto project = SnapTray::RecordingProjects::load(projectDir);
+    bool recoveredSource = false;
+    if (!project && !m_previewBackend) {
+        // Recovery owns an independent copy and remembers it for later opens.
+        for (const auto& item : SnapTray::RecordingProjects::list()) {
+            if (item.dir != projectDir || !item.sourceRecoverable) continue;
+            const auto transcoder = IVideoTranscoder::create();
+            const auto probe = transcoder ? transcoder->probe(item.videoPath()) : VideoFileProbe{};
+            if (probe.valid) project = SnapTray::RecordingProjects::recoverSource(item, probe.durationMs);
+            if (!project) {
+                qWarning() << "MainApplication: could not recover a recording project";
+                SnapTray::QmlToast::screenToast().showToast(
+                    SnapTray::QmlToast::Level::Warning, tr("Project Recovery Failed"),
+                    tr("The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept."));
+                return;
+            }
+            recoveredSource = true;
+            break;
+        }
+    }
     if (!project) {
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Warning, tr("Project Unavailable"),
@@ -1533,8 +1830,13 @@ void MainApplication::openRecordingProject(const QString& projectDir)
         return;
     }
     // A project is always the full-quality recording: Save re-encodes as needed.
-    showRecordingPreview(project->videoPath(), RecordingSettingsManager::instance().outputFormat(), true);
-    if (m_previewBackend) m_previewBackend->setProject(*project);
+    openRecordingPreview(project->videoPath(), RecordingSettingsManager::instance().outputFormat(), true, &*project);
+    if (m_previewBackend && recoveredSource) {
+        qWarning() << "MainApplication: opened a separate recovery project without the original edits";
+        SnapTray::QmlToast::screenToast().showToast(
+            SnapTray::QmlToast::Level::Warning, tr("Recovered Recording"),
+            tr("Opened the separate recovery project. The original project's edits could not be read; the original folder is kept."));
+    }
     if (m_historyWindow) m_historyWindow->setOpenProjectDir(m_previewBackend ? m_previewBackend->projectDir() : QString());
 }
 
@@ -1754,6 +2056,7 @@ QString MainApplication::trayRecordingStatusLine() const
         && (m_trayRecordingStatus == Status::Recording || m_trayRecordingStatus == Status::Paused)) {
         parts.append(tr("recording keys"));
     }
+    if (m_recordingManager && !m_recordingManager->captureStatus().isEmpty()) parts.append(m_recordingManager->captureStatus());
     QString line = parts.join(QStringLiteral(" \u00B7 "));
     // Audio stays visible for the whole recording, including fallbacks that
     // were announced once in a notification.
@@ -1806,6 +2109,7 @@ void MainApplication::startScreenRecordingFlow(QScreen* preferredScreen)
         return;
     }
 
+    m_captureManager->dismissPostCaptureCard();
     QVector<SnapTray::ScreenSource> sources = SnapTray::ScreenSourceService::availableSources(true);
     if (sources.isEmpty()) {
         SnapTray::QmlToast::screenToast().showToast(
@@ -1862,6 +2166,10 @@ void MainApplication::attachScreenPicker(SnapTray::QmlDialog* dialog,
         return;
     }
 
+    connect(viewModel, &SnapTray::ScreenPickerViewModel::editingScriptChanged, this, [](bool editing) {
+        if (editing) SnapTray::HotkeyManager::instance().suspendRegistration();
+        else SnapTray::HotkeyManager::instance().resumeRegistration();
+    });
     connect(viewModel, &SnapTray::ScreenPickerViewModel::screenChosen,
             this, &MainApplication::onScreenPickerChosen);
     connect(viewModel, &SnapTray::ScreenPickerViewModel::cancelled,
@@ -1874,6 +2182,9 @@ void MainApplication::attachScreenPicker(SnapTray::QmlDialog* dialog,
 
 void MainApplication::onScreenPickerChosen(QScreen* screen)
 {
+    const QString script = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScript() : QString();
+    const int fontSize = m_screenPickerViewModel ? m_screenPickerViewModel->prompterFontSize() : 28;
+    QPointer<QScreen> display = m_screenPickerViewModel ? m_screenPickerViewModel->prompterScreen() : nullptr;
     closeScreenPicker();
 
     if (!screen) {
@@ -1885,13 +2196,13 @@ void MainApplication::onScreenPickerChosen(QScreen* screen)
         return;
     }
 
-    startRecordingOn(screen);
+    startRecordingOn(screen, display, script, fontSize);
 }
 
-void MainApplication::startRecordingOn(QScreen* screen)
+void MainApplication::startRecordingOn(QScreen* screen, QPointer<QScreen> promptDisplay, const QString& script, int fontSize)
 {
     if (!RecordingSettingsManager::instance().preselectArea() || !screen) {
-        m_recordingManager->startScreenRecording(screen);
+        m_recordingManager->startScreenRecording(screen, {}, promptDisplay, script, fontSize);
         return;
     }
     // Choose an area of this screen first (#194); the capture stays full
@@ -1901,10 +2212,10 @@ void MainApplication::startRecordingOn(QScreen* screen)
     m_areaSelector = selector;
     const QPointer<QScreen> target(screen);
     connect(selector, &SnapTray::QmlRecordingAreaSelector::areaChosen, this,
-        [this, target](const QRectF& area) {
+        [this, target, promptDisplay, script, fontSize](const QRectF& area) {
             closeAreaSelector();
             if (!target) return;
-            m_recordingManager->startScreenRecording(target.data(), area);
+            m_recordingManager->startScreenRecording(target.data(), area, promptDisplay, script, fontSize);
         });
     connect(selector, &SnapTray::QmlRecordingAreaSelector::cancelled, this, [this]() { closeAreaSelector(); });
     selector->start(screen);

@@ -24,6 +24,24 @@ RecordingInitTask::Result::Result() = default;
 
 RecordingInitTask::Result::~Result() = default;
 
+bool RecordingInitTask::Result::beginSession()
+{
+    if (session.videoPath.isEmpty()) return true;
+    auto lock = std::make_unique<QLockFile>(SnapTray::RecordingSession::lockPathFor(session.videoPath));
+    lock->setStaleLockTime(0);
+    if (!lock->tryLock(0)) {
+        error = RecordingInitTask::tr("Could not lock the recording session.");
+        return false;
+    }
+    session.updatedAt = QDateTime::currentDateTime();
+    QString writeError;
+    if (!SnapTray::RecordingSession::write(session, &writeError)) {
+        qWarning() << "RecordingManager: could not write recording session:" << writeError;
+    }
+    sessionLock = std::move(lock);
+    return true;
+}
+
 void RecordingInitTask::Result::cleanup()
 {
     audioEnabled = false;
@@ -47,6 +65,10 @@ void RecordingInitTask::Result::cleanup()
         webpEncoder->abort();
         webpEncoder.reset();
     }
+    if (sessionLock) {
+        SnapTray::RecordingSession::remove(session.videoPath);
+        sessionLock.reset();
+    }
 }
 
 RecordingInitTask::RecordingInitTask(const Config& config, QObject* parent)
@@ -54,6 +76,13 @@ RecordingInitTask::RecordingInitTask(const Config& config, QObject* parent)
     , m_config(config)
     , m_cancelled(0)
 {
+    m_createGraphicsCapture = []() -> ICaptureEngine* {
+#ifdef Q_OS_WIN
+        return WGCCaptureEngine::isAvailable() ? new WGCCaptureEngine(nullptr) : nullptr;
+#else
+        return nullptr;
+#endif
+    };
 }
 
 RecordingInitTask::~RecordingInitTask()
@@ -82,6 +111,12 @@ void RecordingInitTask::run()
     // Check for early cancellation before any work
     if (isCancelled()) {
         m_result.error = "Initialization cancelled";
+        emit finished();
+        return;
+    }
+
+    m_result.session = m_config.session;
+    if (!m_result.beginSession()) {
         emit finished();
         return;
     }
@@ -130,6 +165,15 @@ void RecordingInitTask::run()
         return;
     }
 
+    if (m_result.sessionLock && (m_result.fragmentedOutput != m_result.session.fragmented
+        || !SnapTray::RecordingSession::hasSession(m_result.session.videoPath))) {
+        m_result.session.fragmented = m_result.fragmentedOutput;
+        m_result.session.updatedAt = QDateTime::currentDateTime();
+        QString error;
+        if (!SnapTray::RecordingSession::write(m_result.session, &error))
+            qWarning() << "RecordingManager: could not update recording session:" << error;
+    }
+
     // Move created QObjects to main thread before signaling completion
     // This must be done from the worker thread (which currently owns the objects)
     QThread* mainThread = QCoreApplication::instance()->thread();
@@ -165,14 +209,22 @@ bool RecordingInitTask::configureAndStartCaptureEngine()
     m_result.captureEngine->setFrameRate(m_config.frameRate);
 
     // Set windows to exclude from capture (e.g., recording UI overlays)
+    m_result.captureEngine->setSeparateDisplayWindow(m_config.separateDisplayWindow);
     if (!m_config.excludedCaptureWindowIds.isEmpty()) {
         qDebug() << "RecordingInitTask: Setting" << m_config.excludedCaptureWindowIds.size() << "excluded windows";
         m_result.captureEngine->setExcludedCaptureWindowIds(m_config.excludedCaptureWindowIds);
     }
 
+#ifdef Q_OS_WIN
+    // During warm-up/countdown retain GPU surfaces; readback starts only when
+    // the recording needs CPU frames (unsupported encoder or a watermark).
+    m_result.captureEngine->setNativeFrameOutput(m_config.gpuEncoding && m_config.outputFormat == EncoderFactory::Format::MP4);
+#endif
     qDebug() << "RecordingInitTask: Starting capture engine...";
-    if (!m_result.captureEngine->start()) {
-        m_result.error = "Failed to start capture engine";
+    QString startError;
+    if (!m_result.captureEngine->startCollectingError(&startError)) {
+        m_result.error = startError.isEmpty()
+            ? QStringLiteral("Failed to start capture engine") : startError;
         return false;
     }
     m_result.captureEngineStarted = true;
@@ -185,17 +237,20 @@ bool RecordingInitTask::initializeCaptureEngine()
 
 #ifdef Q_OS_WIN
     if (m_config.preferGraphicsCapture) {
-        if (!WGCCaptureEngine::isAvailable()) {
+        m_result.captureEngine.reset(m_createGraphicsCapture());
+        if (!m_result.captureEngine) {
+            m_result.captureFallbackReason = QStringLiteral("WGC unavailable on this system; using DXGI/BitBlt.");
             qWarning() << "RecordingInitTask: Windows Graphics Capture unavailable, using the default engine";
         } else {
-            m_result.captureEngine.reset(new WGCCaptureEngine(nullptr));
             if (configureAndStartCaptureEngine()) {
                 qDebug() << "RecordingInitTask: Capture engine started:" << m_result.captureEngine->engineName();
                 return true;
             }
-            const auto *wgc = static_cast<WGCCaptureEngine *>(m_result.captureEngine.get());
+            const auto *wgc = qobject_cast<WGCCaptureEngine *>(m_result.captureEngine.get());
+            const QString reason = wgc ? wgc->lastStartError() : m_result.error;
+            m_result.captureFallbackReason = QStringLiteral("WGC start failed: %1; using DXGI/BitBlt.").arg(reason);
             qWarning() << "RecordingInitTask: Windows Graphics Capture failed to start ("
-                       << wgc->lastStartError() << "), using the default engine";
+                       << reason << "), using the default engine";
             m_result.captureEngine.reset();
             m_result.error.clear();
         }
@@ -203,7 +258,7 @@ bool RecordingInitTask::initializeCaptureEngine()
 #endif
 
     // Create capture engine with nullptr parent (will be reparented on main thread)
-    m_result.captureEngine.reset(ICaptureEngine::createBestEngine(nullptr));
+    m_result.captureEngine.reset(m_createFallbackCapture());
     if (!m_result.captureEngine) {
         m_result.error = "Failed to create capture engine";
         return false;

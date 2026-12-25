@@ -320,15 +320,15 @@ int getMinimumSize(ElementType type)
     return 50;
 }
 
-QRect physicalToLogicalRect(const QRect& physicalRect, qreal dpr)
+QRect physicalToLogicalRect(const QRect& physicalRect, qreal dpr, const QPoint& origin)
 {
     if (qFuzzyIsNull(dpr) || qFuzzyCompare(dpr, 1.0)) {
         return physicalRect;
     }
 
     return QRect(
-        qRound(static_cast<qreal>(physicalRect.x()) / dpr),
-        qRound(static_cast<qreal>(physicalRect.y()) / dpr),
+        origin.x() + qRound((physicalRect.x() - origin.x()) / dpr),
+        origin.y() + qRound((physicalRect.y() - origin.y()) / dpr),
         qMax(1, qRound(static_cast<qreal>(physicalRect.width()) / dpr)),
         qMax(1, qRound(static_cast<qreal>(physicalRect.height()) / dpr)));
 }
@@ -458,7 +458,7 @@ std::unordered_set<unsigned long> ownQtTopLevelWindowIds()
     return ids;
 }
 
-std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, DetectionFlags flags)
+std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, const QPoint& origin, DetectionFlags flags)
 {
     std::vector<DetectedElement> cache;
     Display* display = qtX11Display();
@@ -500,7 +500,7 @@ std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, DetectionFlags 
         }
 
         DetectedElement element;
-        element.bounds = physicalToLogicalRect(*physicalBounds, dpr);
+        element.bounds = physicalToLogicalRect(*physicalBounds, dpr, origin);
         element.nativePhysicalBounds = *physicalBounds;
         element.windowTitle = readWindowTitle(display, window, atoms);
         element.ownerApp = readOwnerApp(display, window, atoms);
@@ -577,6 +577,7 @@ void WindowDetector::refreshWindowList(QueryMode queryMode)
     if (m_enabled) {
         newCache = enumerateWindowsSnapshot(
             m_currentScreen ? m_currentScreen->devicePixelRatio() : 1.0,
+            m_currentScreen ? m_currentScreen->geometry().topLeft() : QPoint(),
             flags);
         mergePreservedTopLevelElements(
             newCache,
@@ -692,6 +693,7 @@ void WindowDetector::enumerateWindows()
 {
     m_windowCache = enumerateWindowsSnapshot(
         m_currentScreen ? m_currentScreen->devicePixelRatio() : 1.0,
+        m_currentScreen ? m_currentScreen->geometry().topLeft() : QPoint(),
         m_detectionFlags);
 }
 
@@ -699,5 +701,6 @@ void WindowDetector::enumerateWindowsInternal(std::vector<DetectedElement>& cach
                                               qreal dpr,
                                               DetectionFlags flags)
 {
-    cache = enumerateWindowsSnapshot(dpr, flags);
+    const QPoint origin = m_currentScreen ? m_currentScreen->geometry().topLeft() : QPoint();
+    cache = enumerateWindowsSnapshot(dpr, origin, flags);
 }

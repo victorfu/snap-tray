@@ -65,7 +65,7 @@ SvgIconItem::~SvgIconItem() = default;
 
 void SvgIconItem::paint(QPainter* painter)
 {
-    if (!painter || !m_renderer || !m_renderer->isValid()) {
+    if (!painter || (m_mask.isNull() && (!m_renderer || !m_renderer->isValid()))) {
         return;
     }
 
@@ -82,7 +82,12 @@ void SvgIconItem::paint(QPainter* painter)
     QPainter imagePainter(&image);
     imagePainter.setRenderHint(QPainter::Antialiasing, true);
     imagePainter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    m_renderer->render(&imagePainter, QRectF(0.0, 0.0, logicalWidth, logicalHeight));
+    const QRectF target(0, 0, logicalWidth, logicalHeight);
+    if (m_mask.isNull()) {
+        m_renderer->render(&imagePainter, target);
+    } else {
+        imagePainter.drawImage(target, m_mask.scaled(image.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    }
     imagePainter.setCompositionMode(QPainter::CompositionMode_SourceIn);
     imagePainter.fillRect(QRectF(0.0, 0.0, logicalWidth, logicalHeight), m_color);
     imagePainter.end();
@@ -102,10 +107,16 @@ void SvgIconItem::setSource(const QUrl& source)
     emit sourceChanged();
 
     m_renderer.reset();
+    m_mask = {};
     const QString sourcePath = resolveExistingPath(resolveSourcePath(source));
     if (!sourcePath.isEmpty()) {
         if (sourcePath.startsWith(QStringLiteral(":/")) && !QFile::exists(sourcePath)) {
             qWarning() << "SvgIconItem: Failed to load icon:" << sourcePath;
+            update();
+            return;
+        }
+        if (sourcePath.endsWith(QStringLiteral(".png"), Qt::CaseInsensitive)) {
+            m_mask.load(sourcePath);
             update();
             return;
         }

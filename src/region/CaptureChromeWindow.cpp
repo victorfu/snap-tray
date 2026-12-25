@@ -2,6 +2,7 @@
 
 #include "region/CapturePerfRecorder.h"
 #include "region/CaptureShortcutHintsOverlay.h"
+#include "region/SelectionDirtyRegionPlanner.h"
 #include "region/SelectionStateManager.h"
 #include "annotations/AnnotationLayer.h"
 #include "tools/ToolManager.h"
@@ -88,6 +89,8 @@ void CaptureChromePendingDirtyRegions::add(const QRegion& region,
 {
     if (reason == CaptureChromeDirtyReason::PencilPreview) {
         pencilPreview += region;
+    } else if (reason == CaptureChromeDirtyReason::BusySpinner) {
+        busySpinner += region;
     } else {
         scene += region;
     }
@@ -97,6 +100,7 @@ void CaptureChromePendingDirtyRegions::clear()
 {
     scene = QRegion();
     pencilPreview = QRegion();
+    busySpinner = QRegion();
 }
 
 CaptureChromePendingDirtyRegions CaptureChromePendingDirtyRegions::take()
@@ -114,20 +118,25 @@ QRegion planCaptureChromeDirtyRegion(const CaptureChromeDirtyRegionPlanInput& in
     }
 
     if (input.conservativeStateCompositing) {
-        // Windows transparent capture chrome needs a full clear for any scene or
-        // render-state change. A Pencil preview is the only safe partial path:
-        // its dirty bounds contain both the old and new mutable tail.
+        // Selection and annotation transitions need a full clear. Hover
+        // targets have no active selection and include both complete bounds.
+        if (input.hoverOnly && input.sceneDirtyRegion.isEmpty() &&
+            !input.stateDirtyRegion.isEmpty()) {
+            return (input.stateDirtyRegion + input.previewDirtyRegion +
+                    input.spinnerDirtyRegion).intersected(fullRegion);
+        }
         if (input.renderStateChanged ||
             !input.sceneDirtyRegion.isEmpty() ||
             !input.stateDirtyRegion.isEmpty()) {
             return fullRegion;
         }
 
-        return input.previewDirtyRegion.intersected(fullRegion);
+        return (input.previewDirtyRegion + input.spinnerDirtyRegion).intersected(fullRegion);
     }
 
     QRegion dirtyRegion = input.sceneDirtyRegion;
     dirtyRegion += input.previewDirtyRegion;
+    dirtyRegion += input.spinnerDirtyRegion;
     dirtyRegion += input.stateDirtyRegion;
     return dirtyRegion.intersected(fullRegion);
 }
@@ -170,6 +179,11 @@ void CaptureChromeWindow::setSelectionManager(SelectionStateManager* manager)
 {
     m_selectionManager = manager;
     m_regionPainter.setSelectionManager(manager);
+}
+
+void CaptureChromeWindow::setMultiSelectionController(AnnotationSelectionController* controller)
+{
+    m_regionPainter.setMultiSelectionController(controller);
 }
 
 void CaptureChromeWindow::setAnnotationLayer(AnnotationLayer* layer)
@@ -268,6 +282,38 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     const snaptray::region::CaptureChromePendingDirtyRegions pendingDirtyRegions =
         m_pendingDirtyRegions.take();
 
+    const bool shortcutHintsChanged = previousShowShortcutHints != m_showShortcutHints;
+    const bool broadRenderStateChanged =
+        previousHost != m_host ||
+        !qFuzzyCompare(previousDevicePixelRatio, m_devicePixelRatio) ||
+        previousCurrentTool != m_currentTool;
+    const bool forceFullRepaint = geometryChanged || becameVisible || !wasVisible ||
+        shortcutHintsChanged || broadRenderStateChanged;
+
+    // During an uninterrupted initial drag the shared interior is transparent
+    // in both frames. Run the host's planner with the chrome window's geometry.
+    // Keep full compositing for transitions, annotations and large radii.
+    const bool boundedDrag = !forceFullRepaint &&
+        previousHasActiveSelection && m_hasActiveSelection && m_selectionManager->isSelecting() &&
+        previousSelectionRect.isValid() && m_selectionRect.isValid() &&
+        previousSelectionRect != m_selectionRect &&
+        previousCornerRadius == m_cornerRadius &&
+        m_cornerRadius <= SelectionDirtyRegionPlanner::kSelectionHandleMargin &&
+        !previousShowBusySpinner && !m_showBusySpinner &&
+        (!m_annotationLayer || m_annotationLayer->isEmpty()) &&
+        pendingDirtyRegions.scene.isEmpty() && pendingDirtyRegions.pencilPreview.isEmpty() &&
+        pendingDirtyRegions.busySpinner.isEmpty();
+    if (boundedDrag) {
+        SelectionDirtyRegionPlanner::SelectionDragParams params;
+        params.lastSelectionRect = previousSelectionRect;
+        params.currentSelectionRect = m_selectionRect;
+        params.viewportSize = size();
+        params.devicePixelRatio = m_devicePixelRatio;
+        params.ratioLocked = m_selectionManager->aspectRatio() > 0.0;
+        update(SelectionDirtyRegionPlanner().planSelectionDragRegion(params));
+        return;
+    }
+
     const bool selectionVisualStateChanged =
         previousSelectionRect != m_selectionRect ||
         previousHasActiveSelection != m_hasActiveSelection ||
@@ -277,12 +323,6 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
         previousLoadingSpinner != m_loadingSpinner ||
         previousShowBusySpinner != m_showBusySpinner ||
         previousBusySpinnerCenter != m_busySpinnerCenter;
-    const bool shortcutHintsChanged =
-        previousShowShortcutHints != m_showShortcutHints;
-    const bool broadRenderStateChanged =
-        previousHost != m_host ||
-        !qFuzzyCompare(previousDevicePixelRatio, m_devicePixelRatio) ||
-        previousCurrentTool != m_currentTool;
     const bool renderStateChanged =
         selectionVisualStateChanged || spinnerStateChanged ||
         shortcutHintsChanged || broadRenderStateChanged;
@@ -345,11 +385,14 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     planInput.windowRect = rect();
     planInput.sceneDirtyRegion = pendingDirtyRegions.scene;
     planInput.previewDirtyRegion = pendingDirtyRegions.pencilPreview;
+    planInput.spinnerDirtyRegion = pendingDirtyRegions.busySpinner;
     planInput.stateDirtyRegion = stateDirtyRegion;
-    planInput.forceFullRepaint =
-        geometryChanged || becameVisible || !wasVisible ||
-        shortcutHintsChanged || broadRenderStateChanged;
+    planInput.forceFullRepaint = forceFullRepaint;
     planInput.renderStateChanged = renderStateChanged;
+    planInput.hoverOnly = !previousHasActiveSelection && !m_hasActiveSelection &&
+        previousHighlightedWindowRect != m_highlightedWindowRect &&
+        previousCornerRadius == m_cornerRadius && !spinnerStateChanged &&
+        previousSelectionRect == m_selectionRect;
     const QRegion dirtyRegion =
         snaptray::region::planCaptureChromeDirtyRegionForCurrentPlatform(planInput);
 
@@ -380,7 +423,6 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
     m_regionPainter.setShowSubToolbar(false);
     m_regionPainter.setCurrentTool(m_currentTool);
     m_regionPainter.setDevicePixelRatio(m_devicePixelRatio);
-    m_regionPainter.setMultiRegionMode(false);
     m_regionPainter.setSelectionPreviewActive(false);
     m_regionPainter.setCaptureChromeActive(false);
     const QRect annotationViewport =
@@ -388,7 +430,6 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
         ? m_selectionRect.adjusted(-64, -64, 64, 64).intersected(rect())
         : QRect();
     m_regionPainter.setAnnotationViewport(annotationViewport);
-    m_regionPainter.setReplacePreview(-1, QRect());
     m_regionPainter.paint(painter, QPixmap(), dirtyRegion);
     m_lastDimensionInfoRect = m_regionPainter.lastDimensionInfoRect();
 

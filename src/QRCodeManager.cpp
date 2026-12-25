@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QtConcurrent>
 #include <QPointer>
+#include <algorithm>
 #include <memory>
 
 // ZXing-CPP headers
@@ -45,6 +46,11 @@ QString formatToString(ZXing::BarcodeFormat format)
 {
     switch (format) {
         case ZXing::BarcodeFormat::QRCode: return "QR_CODE";
+        case ZXing::BarcodeFormat::MicroQRCode: return "MICRO_QR_CODE";
+        case ZXing::BarcodeFormat::RMQRCode: return "RMQR_CODE";
+        case ZXing::BarcodeFormat::MaxiCode: return "MAXICODE";
+        case ZXing::BarcodeFormat::DataBar: return "DATA_BAR";
+        case ZXing::BarcodeFormat::DataBarExpanded: return "DATA_BAR_EXPANDED";
         case ZXing::BarcodeFormat::DataMatrix: return "DATA_MATRIX";
         case ZXing::BarcodeFormat::Aztec: return "AZTEC";
         case ZXing::BarcodeFormat::PDF417: return "PDF_417";
@@ -84,6 +90,18 @@ int maxEncodableBytesForEccLevel(int eccLevel)
         case 2: return 1663; // Q
         case 3: return 1273; // H
         default: return 2331;
+    }
+}
+
+// ZXing adds an ECI header whenever an encoding is set. Some scanners cannot
+// read one, so request UTF-8 only for text that plain ASCII cannot hold.
+void setEncodingForText(ZXing::MultiFormatWriter &writer, const QString &text)
+{
+    constexpr char16_t kLastAscii = 0x7F;
+    const bool ascii = std::all_of(text.cbegin(), text.cend(),
+                                   [](QChar c) { return c.unicode() <= kLastAscii; });
+    if (!ascii) {
+        writer.setEncoding(ZXing::CharacterSet::UTF8);
     }
 }
 
@@ -131,18 +149,8 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
 
     QPointer<QRCodeManager> weakThis = this;
 
-    // Convert to RGB888 and store in shared pointer for lifetime management
-    QImage tempImage = pixmap.toImage();
-    if (tempImage.format() != QImage::Format_Grayscale8 &&
-        tempImage.format() != QImage::Format_RGB888) {
-        tempImage = tempImage.convertToFormat(QImage::Format_RGB888);
-    }
-
-    // Create shared pointer to keep image alive throughout async operation
-    auto imagePtr = std::make_shared<QImage>(tempImage);
-
-    qDebug() << "QRCodeManager::decode: Converted to format:" << imagePtr->format()
-             << "size:" << imagePtr->width() << "x" << imagePtr->height();
+    // Only detach from QPixmap here. Convert the full image on the worker.
+    auto imagePtr = std::make_shared<QImage>(pixmap.toImage());
 
     ZXing::ReaderOptions options = d->options;
 
@@ -154,6 +162,10 @@ void QRCodeManager::decode(const QPixmap &pixmap, const QRDecodeCallback &callba
         qDebug() << "QRCodeManager: Thread started, creating ImageView...";
 
         try {
+            if (imagePtr->format() != QImage::Format_Grayscale8 &&
+                imagePtr->format() != QImage::Format_RGB888) {
+                *imagePtr = imagePtr->convertToFormat(QImage::Format_RGB888);
+            }
             auto imageView = createImageViewFromShared(imagePtr);
 
             qDebug() << "QRCodeManager: Calling ReadBarcode...";
@@ -276,6 +288,7 @@ QImage QRCodeManager::encode(const QString &text, const QREncodeOptions &options
         // Create MultiFormatWriter for QR Code
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(options.margin);
+        setEncodingForText(writer, text);
         writer.setEccLevel(toZXingEccLevel(options.eccLevel));
 
         // Generate BitMatrix
@@ -315,6 +328,7 @@ bool QRCodeManager::canEncode(const QString &text, int eccLevel)
     try {
         ZXing::MultiFormatWriter writer(ZXing::BarcodeFormat::QRCode);
         writer.setMargin(0);
+        setEncodingForText(writer, text);
         writer.setEccLevel(toZXingEccLevel(eccLevel));
         (void)writer.encode(text.toStdString(), 0, 0);
         return true;

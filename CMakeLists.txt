@@ -6,7 +6,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "Minimum macOS deployment target" FORCE)
 endif()
 
-project(SnapTray VERSION 1.0.69 LANGUAGES CXX)
+project(SnapTray VERSION 1.0.75 LANGUAGES CXX)
 
 # ============================================================================
 # Compiler Cache (ccache/sccache) for faster incremental builds
@@ -129,6 +129,10 @@ FetchContent_Declare(
 )
 set(QHOTKEY_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(QHotkey)
+if(UNIX AND NOT APPLE)
+    include("${CMAKE_SOURCE_DIR}/cmake/PatchQHotkeyX11.cmake")
+    snaptray_patch_qhotkey_x11("${qhotkey_SOURCE_DIR}")
+endif()
 
 # ============================================================================
 # ZXing-CPP for QR Code / Barcode processing
@@ -156,102 +160,61 @@ if(MSVC)
     target_compile_options(ZXing PRIVATE /utf-8)
 endif()
 
-# Disable AUTOMOC/AUTOUIC/AUTORCC while fetching OpenCV and libwebp to avoid
-# race conditions with generated headers (e.g., OpenCV's opencl_kernels_*.hpp)
+# Disable AUTOMOC/AUTOUIC/AUTORCC while fetching libspng and libwebp so the
+# third-party targets do not get Qt code generation.
 set(CMAKE_AUTOMOC OFF)
 set(CMAKE_AUTORCC OFF)
 set(CMAKE_AUTOUIC OFF)
 
 # ============================================================================
-# OpenCV for Detection (static build) - Optimized Configuration
+# libspng for streaming PNG thumbnails (PngThumbnail)
 # ============================================================================
-# Required modules:
-#   - core: Mat operations, basic data structures
-#   - imgproc: cvtColor, GaussianBlur, matchTemplate, CLAHE, Sobel
-#   - features2d: ORB detector, BFMatcher, MSER (text detection)
-#   - flann: Required by features2d for kNN matching
-#   - calib3d: Required by objdetect (dependency in OpenCV 4.10.0)
-#   - objdetect: CascadeClassifier for Haar Cascade face detection
+# Qt's PNG reader scales only after allocating the full image, so wallpaper
+# thumbnails decode through libspng. Only spng.c is built; SOURCE_SUBDIR points
+# at a folder that does not exist so libspng's own CMake project is not used.
+enable_language(C)
+FetchContent_Declare(
+    libspng
+    GIT_REPOSITORY https://github.com/randy408/libspng.git
+    GIT_TAG        v0.7.4
+    GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  snaptray-no-cmake
+)
+FetchContent_MakeAvailable(libspng)
+
+add_library(libspng STATIC ${libspng_SOURCE_DIR}/spng/spng.c)
+target_include_directories(libspng PUBLIC ${libspng_SOURCE_DIR}/spng)
+target_compile_definitions(libspng PUBLIC SPNG_STATIC)
+if(MSVC)
+    target_compile_definitions(libspng PRIVATE _CRT_SECURE_NO_DEPRECATE)
+endif()
+if(WIN32)
+    # Qt Core exports its bundled zlib (with the z_ prefix) on Windows.
+    find_package(Qt6 REQUIRED COMPONENTS ZlibPrivate)
+    target_link_libraries(libspng PUBLIC Qt6::ZlibPrivate Qt6::Core)
+else()
+    find_package(ZLIB REQUIRED)
+    target_link_libraries(libspng PUBLIC ZLIB::ZLIB)
+endif()
+set(SPNG_LICENSE_DIR ${libspng_SOURCE_DIR})
+
+# ============================================================================
+# Monocypher for device sync cryptography (X25519, ChaCha20-Poly1305, BLAKE2b,
+# Elligator 2). A single C file, dual-licensed BSD-2-Clause / CC0.
 # ============================================================================
 FetchContent_Declare(
-    OpenCV
-    GIT_REPOSITORY https://github.com/opencv/opencv.git
-    GIT_TAG        4.10.0
+    monocypher
+    GIT_REPOSITORY https://github.com/LoupVaillant/Monocypher.git
+    GIT_TAG        4.0.2
     GIT_SHALLOW    TRUE
+    SOURCE_SUBDIR  snaptray-no-cmake
 )
+FetchContent_MakeAvailable(monocypher)
 
-# Configure OpenCV for minimal static build (only what we need)
-set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-set(BUILD_WITH_STATIC_CRT OFF CACHE BOOL "" FORCE)  # Use dynamic runtime (/MD) to match Qt6
-set(BUILD_opencv_apps OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_calib3d ON CACHE BOOL "" FORCE)  # Required by objdetect
-set(BUILD_opencv_dnn OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_flann ON CACHE BOOL "" FORCE)  # Required by features2d
-set(BUILD_opencv_gapi OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_highgui OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_ml OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_objdetect ON CACHE BOOL "" FORCE)  # Required for face detection (Haar Cascade)
-set(BUILD_opencv_photo OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_stitching OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_video OFF CACHE BOOL "" FORCE)
-set(BUILD_opencv_videoio OFF CACHE BOOL "" FORCE)
-set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
-set(BUILD_PERF_TESTS OFF CACHE BOOL "" FORCE)
-set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(BUILD_DOCS OFF CACHE BOOL "" FORCE)
-set(WITH_FFMPEG OFF CACHE BOOL "" FORCE)
-set(WITH_GSTREAMER OFF CACHE BOOL "" FORCE)
-set(WITH_GTK OFF CACHE BOOL "" FORCE)
-set(WITH_QT OFF CACHE BOOL "" FORCE)
-set(WITH_OPENEXR OFF CACHE BOOL "" FORCE)
-set(WITH_JASPER OFF CACHE BOOL "" FORCE)
-set(WITH_TIFF OFF CACHE BOOL "" FORCE)
-set(WITH_WEBP OFF CACHE BOOL "" FORCE)
-set(WITH_PNG OFF CACHE BOOL "" FORCE)
-set(WITH_JPEG OFF CACHE BOOL "" FORCE)
-set(WITH_VTK OFF CACHE BOOL "VTK: Not needed" FORCE)
-set(WITH_OBSENSOR OFF CACHE BOOL "" FORCE)
-set(WITH_1394 OFF CACHE BOOL "" FORCE)
-
-# Hardware Acceleration - DISABLED (reduces compile time and binary size)
-set(WITH_OPENCL OFF CACHE BOOL "OpenCL: Not needed" FORCE)
-set(WITH_OPENCL_SVM OFF CACHE BOOL "OpenCL SVM: Not needed" FORCE)
-set(WITH_CUDA OFF CACHE BOOL "CUDA: Not needed" FORCE)
-set(WITH_IPP OFF CACHE BOOL "Intel IPP: Reduces binary size ~1-2MB" FORCE)
-set(WITH_TBB OFF CACHE BOOL "Intel TBB: Qt provides threading" FORCE)
-set(WITH_OPENMP OFF CACHE BOOL "OpenMP: Not needed" FORCE)
-
-# Math Libraries - DISABLED
-set(WITH_EIGEN OFF CACHE BOOL "Eigen: Not needed" FORCE)
-set(WITH_LAPACK OFF CACHE BOOL "LAPACK: Not needed" FORCE)
-
-# Additional Multimedia - DISABLED
-set(WITH_V4L OFF CACHE BOOL "Video4Linux: Not needed" FORCE)
-set(WITH_DSHOW OFF CACHE BOOL "DirectShow: Not needed" FORCE)
-set(WITH_MSMF OFF CACHE BOOL "Media Foundation via OpenCV: Using directly" FORCE)
-set(WITH_AVFOUNDATION OFF CACHE BOOL "AVFoundation via OpenCV: Using directly" FORCE)
-
-# Build Optimizations
-set(ENABLE_FAST_MATH ON CACHE BOOL "Enable fast math" FORCE)
-set(CV_TRACE OFF CACHE BOOL "Disable tracing" FORCE)
-set(CV_ENABLE_INTRINSICS ON CACHE BOOL "Enable SIMD" FORCE)
-set(OPENCV_ENABLE_NONFREE OFF CACHE BOOL "Non-free: Not needed" FORCE)
-
-# Language Bindings - DISABLED
-set(BUILD_opencv_python2 OFF CACHE BOOL "Python2: Not needed" FORCE)
-set(BUILD_opencv_python3 OFF CACHE BOOL "Python3: Not needed" FORCE)
-set(BUILD_opencv_java OFF CACHE BOOL "Java: Not needed" FORCE)
-set(BUILD_JAVA OFF CACHE BOOL "Java: Not needed" FORCE)
-set(BUILD_opencv_world OFF CACHE BOOL "World module: Not needed" FORCE)
-
-# Use system zlib to avoid build conflicts on macOS
-set(BUILD_ZLIB OFF CACHE BOOL "" FORCE)
-# Keep: core, imgproc, features2d, flann
-set(BUILD_opencv_core ON CACHE BOOL "" FORCE)
-set(BUILD_opencv_imgproc ON CACHE BOOL "" FORCE)
-set(BUILD_opencv_features2d ON CACHE BOOL "" FORCE)
-
-FetchContent_MakeAvailable(OpenCV)
+add_library(monocypher STATIC ${monocypher_SOURCE_DIR}/src/monocypher.c)
+target_include_directories(monocypher PUBLIC ${monocypher_SOURCE_DIR}/src)
+set_target_properties(monocypher PROPERTIES POSITION_INDEPENDENT_CODE ON)
+set(MONOCYPHER_LICENSE_DIR ${monocypher_SOURCE_DIR})
 
 # ============================================================================
 # libwebp for WebP animation encoding
@@ -262,6 +225,8 @@ FetchContent_Declare(
     GIT_TAG        v1.3.2
     GIT_SHALLOW    TRUE
 )
+# Link libwebp statically like the other fetched dependencies.
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 # Disable building command-line tools and extras, but keep libwebpmux for animation
 set(WEBP_BUILD_ANIM_UTILS OFF CACHE BOOL "" FORCE)
 set(WEBP_BUILD_CWEBP OFF CACHE BOOL "" FORCE)
@@ -306,6 +271,7 @@ add_library(snaptray_core STATIC
     src/annotations/AnnotationZOrderCommands.cpp
     src/annotations/PolylineAnnotation.cpp
     src/annotations/ShapeAnnotation.cpp
+    src/annotations/ShapeParameters.cpp
     src/annotations/AnnotationStyle.cpp
     src/annotations/AnnotationGeometry.cpp
     src/annotation/AnnotationSnapEngine.cpp
@@ -315,7 +281,6 @@ add_library(snaptray_core STATIC
     src/settings/AnnotationSettingsManager.cpp
     src/settings/AutoLaunchSyncPolicy.cpp
     src/settings/AutoLaunchSettingsManager.cpp
-    src/settings/AutoBlurSettingsManager.cpp
     src/settings/FileSettingsManager.cpp
     src/settings/OCRSettingsManager.cpp
     src/settings/PinWindowSettingsManager.cpp
@@ -326,7 +291,10 @@ add_library(snaptray_core STATIC
     src/settings/BeautifySettingsManager.cpp
     src/settings/WindowsPrintScreenSettingsManager.cpp
     src/settings/LanguageManager.cpp
+    src/beautify/PngThumbnail.cpp
+    src/beautify/BeautifyBackgroundImage.cpp
     src/beautify/BeautifyRenderer.cpp
+    src/beautify/BeautifySettingsJson.cpp
     src/beautify/FrameStyle.cpp
     src/beautify/FrameStyleLibrary.cpp
     src/update/UpdateSettingsManager.cpp
@@ -334,12 +302,19 @@ add_library(snaptray_core STATIC
     # Scroll capture core (#265): frame alignment and settle detection
     src/scrollcapture/FrameRowHashes.cpp
     src/scrollcapture/RowHashShiftEstimator.cpp
+    src/scrollcapture/ScrollContentAssembler.cpp
+    src/scrollcapture/ScrollCaptureSession.cpp
     src/scrollcapture/FrameSettleDetector.cpp
     src/platform/MacCLIInstaller.cpp
     src/platform/CaptureExclusionPolicy.cpp
     src/platform/AtomicFilePublish.cpp
     src/tools/ToolRegistry.cpp
     src/tools/ToolSectionConfig.cpp
+    src/tools/CropDraftModel.cpp
+    src/tools/StripDraftModel.cpp
+    src/tools/MeasureEdgeScanner.cpp
+    src/pinwindow/ImageStripTransform.cpp
+    src/pinwindow/ForegroundCutout.cpp
     src/tools/ToolWidthSlot.cpp
     src/cursor/CursorAuthority.cpp
     src/cursor/CursorPlatformApplier.cpp
@@ -348,6 +323,7 @@ add_library(snaptray_core STATIC
     src/utils/DialogThemeUtils.cpp
     src/utils/FilenameTemplateEngine.cpp
     src/utils/ImageSaveUtils.cpp
+    src/utils/ImageExportOptions.cpp
     src/utils/NativeFileDialogUtils.cpp
     src/utils/ScreenCaptureRegionUtils.cpp
     src/utils/VideoCropGeometry.cpp
@@ -361,7 +337,9 @@ add_library(snaptray_core STATIC
     src/recording/RecordingSession.cpp
     src/recording/RecordingInterruption.cpp
     src/recording/CursorTimeline.cpp
+    src/recording/WindowsCursorSupport.cpp
     src/recording/CursorEffects.cpp
+    src/recording/CrispCursor.cpp
     src/recording/ZoomTrack.cpp
     src/recording/RedactionTrack.cpp
     src/recording/Mp4ExportOptions.cpp
@@ -372,11 +350,38 @@ add_library(snaptray_core STATIC
     src/recording/KeyOverlay.cpp
     src/recording/OverlayTrack.cpp
     src/recording/AudioTracks.cpp
+    src/recording/AudioClipTrack.cpp
+    src/recording/ShapeTrack.cpp
+    src/video/AudioFileDecoder.cpp
+    src/recording/AudioTimeStretch.cpp
+    src/recording/AudioSegmentReader.cpp
+    src/recording/RecordingDraft.cpp
     src/recording/RecordingProject.cpp
+    include/recording/RecordingProject.h
+    src/recording/RecordingFrameFilter.cpp
     src/recording/RecordingArea.cpp
     src/utils/OCRImageUtils.cpp
+    src/utils/VerticalCJKNormalizer.cpp
+    src/utils/OCRTextUtils.cpp
     src/utils/TextLayoutUtils.cpp
+    src/sync/SyncCrypto.cpp
+    src/sync/NoiseHandshake.cpp
+    src/sync/CPacePairing.cpp
+    src/sync/DeviceGroup.cpp
+    src/sync/SyncProtocol.cpp
+    src/sync/SyncImageCodec.cpp
+    src/sync/SyncStore.cpp
+    src/sync/SyncSession.cpp
+    src/sync/SyncDiscovery.cpp
+    src/sync/SyncService.cpp
+    src/sync/SyncFileNames.cpp
+    src/sync/RateLimiter.cpp
+    src/settings/DeviceSyncSettingsManager.cpp
     # Headers with Q_OBJECT for MOC processing
+    include/sync/SyncSession.h
+    include/sync/SyncDiscovery.h
+    include/sync/SyncService.h
+    include/settings/RecordingSettingsManager.h
     include/settings/AnnotationSettingsManager.h
     include/settings/AutoLaunchSyncPolicy.h
     include/settings/AutoLaunchSettingsManager.h
@@ -411,13 +416,25 @@ target_include_directories(snaptray_core
 )
 
 target_link_libraries(snaptray_core
+    PRIVATE libspng monocypher
     PUBLIC
+        Qt6::Svg
         Qt6::Core
         Qt6::Gui
         Qt6::Widgets
         Qt6::Concurrent
         Qt6::Network
 )
+
+qt_add_resources(snaptray_core "spng_license"
+    PREFIX "/licenses/spng"
+    BASE "${SPNG_LICENSE_DIR}"
+    FILES "${SPNG_LICENSE_DIR}/LICENSE")
+
+qt_add_resources(snaptray_core "monocypher_license"
+    PREFIX "/licenses/monocypher"
+    BASE "${MONOCYPHER_LICENSE_DIR}"
+    FILES "${MONOCYPHER_LICENSE_DIR}/LICENCE.md")
 
 # Disable qDebug() output in Release builds for core library
 target_compile_definitions(snaptray_core PRIVATE
@@ -469,26 +486,19 @@ target_compile_definitions(snaptray_colorwidgets PRIVATE
 )
 
 # ----------------------------------------------------------------------------
-# snaptray_algorithms: Detection algorithms (OpenCV dependency)
+# snaptray_algorithms: Detection and image-processing algorithms
 # ----------------------------------------------------------------------------
 add_library(snaptray_algorithms STATIC
-    # QImage ↔ cv::Mat conversion utility
-    src/utils/MatConverter.cpp
-    # Mosaic annotations (require OpenCV for blur)
+    # Gaussian blur for the mosaic tool
+    src/utils/ImageBlur.cpp
     src/annotations/MosaicStroke.cpp
     src/annotations/MosaicRectAnnotation.cpp
     # Detection
     src/detection/BoundarySnapIndex.cpp
-    src/detection/FaceDetector.cpp
-    src/detection/AutoBlurManager.cpp
     src/detection/TextLineSnapper.cpp
     src/detection/TextLineGeometryCache.cpp
-    src/detection/CredentialDetector.cpp
     src/detection/TableDetector.cpp
     # Headers with Q_OBJECT for MOC processing
-    include/detection/FaceDetector.h
-    include/detection/AutoBlurManager.h
-    include/detection/CredentialDetector.h
     include/detection/TableDetector.h
 )
 
@@ -499,24 +509,11 @@ target_include_directories(snaptray_algorithms
         ${CMAKE_SOURCE_DIR}/src
         ${CMAKE_BINARY_DIR}/generated
         ${CMAKE_BINARY_DIR}
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/core/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/imgproc/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/features2d/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/flann/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/objdetect/include
-        ${CMAKE_BINARY_DIR}/_deps/opencv-src/modules/calib3d/include
 )
 
 target_link_libraries(snaptray_algorithms
     PUBLIC
         snaptray_core
-    PRIVATE
-        opencv_core
-        opencv_imgproc
-        opencv_features2d
-        opencv_flann
-        opencv_calib3d
-        opencv_objdetect
 )
 
 target_compile_definitions(snaptray_algorithms PRIVATE
@@ -573,6 +570,11 @@ add_library(snaptray_platform STATIC
     src/VideoEncoderFactory.cpp
     src/QRCodeManager.cpp
     src/platform/QtQuickBackendPolicy.cpp
+    src/platform/KeyboardModifiers.cpp
+    src/platform/ClipboardImageFile.cpp
+    src/platform/ClipboardImageCopy.cpp
+    src/platform/ClipboardRequestOrder.cpp
+    src/platform/SecretProtection.cpp
     # Scroll area detection and scroll injection (#265)
     src/scrollcapture/ScrollCaptureCommon.cpp
     $<$<NOT:$<PLATFORM_ID:Darwin,Windows>>:
@@ -580,6 +582,7 @@ add_library(snaptray_platform STATIC
     >
     $<$<NOT:$<PLATFORM_ID:Darwin>>:
         src/ImageColorSpaceHelper.cpp
+        src/platform/ForegroundSegmentation_stub.cpp
     >
     # Headers with Q_OBJECT for MOC processing
     include/IVideoEncoder.h
@@ -587,6 +590,7 @@ add_library(snaptray_platform STATIC
     include/encoding/WebPAnimEncoder.h
     include/recording/ScreenSourceService.h
     include/capture/ICaptureEngine.h
+    include/capture/CaptureDisplayResolver.h
     include/capture/IAudioCaptureEngine.h
     include/capture/TimestampedPcmMixer.h
     include/capture/ScreenSnapshot.h
@@ -615,6 +619,7 @@ add_library(snaptray_platform STATIC
         src/scrollcapture/ScrollCapturePlatform_mac.mm
         src/WindowDetector.mm
         src/OCRManager.mm
+        src/platform/ForegroundSegmentation_mac.mm
         src/AutoLaunchManager_mac.mm
         src/capture/SCKCaptureEngine_mac.mm
         src/capture/CoreAudioCaptureEngine_mac.mm
@@ -622,6 +627,7 @@ add_library(snaptray_platform STATIC
         src/video/AVFoundationFrameReader_mac.mm
         src/video/AVFoundationPlayer_mac.mm
         src/video/AVFoundationTranscoder_mac.mm
+        src/recording/CursorProbe_mac.mm
         src/recording/KeyProbe_mac.mm
         src/video/NativeEditMedia_mac.mm
         src/video/PreviewPcmOutput_mac.mm
@@ -648,6 +654,7 @@ add_library(snaptray_platform STATIC
         src/OCRManager_win.cpp
         src/AutoLaunchManager_win.cpp
         src/capture/D3D11Frame_win.cpp
+        src/capture/D3D11FrameComparer_win.cpp
         src/capture/DXGICaptureEngine_win.cpp
         src/capture/WGCCaptureEngine_win.cpp
         src/capture/WASAPIAudioCaptureEngine_win.cpp
@@ -655,6 +662,7 @@ add_library(snaptray_platform STATIC
         src/encoding/MFSampleTimes_win.cpp
         src/MediaFoundationEncoder.cpp
         src/video/MediaFoundationPlayer_win.cpp
+        src/recording/CursorProbe_win.cpp
         src/recording/KeyProbe_win.cpp
         src/video/PreviewPcmOutput_win.cpp
         src/video/RemixedAudioPreview.cpp
@@ -693,12 +701,26 @@ if(SNAPTRAY_ENABLE_LINUX_RECORDING)
     target_compile_definitions(snaptray_platform PRIVATE SNAPTRAY_ENABLE_LINUX_RECORDING)
 endif()
 
+# Device Sync uses owner-only files on macOS and DPAPI on Windows.
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    option(SNAPTRAY_USE_LIBSECRET
+        "Keep Device Sync's file key in the Secret Service (GNOME Keyring, KWallet) via libsecret" ON)
+    if(SNAPTRAY_USE_LIBSECRET)
+        find_package(PkgConfig REQUIRED)
+        pkg_check_modules(LIBSECRET REQUIRED IMPORTED_TARGET libsecret-1)
+        target_sources(snaptray_platform PRIVATE src/platform/SecretProtection_linux.cpp)
+        target_link_libraries(snaptray_platform PRIVATE PkgConfig::LIBSECRET)
+        target_compile_definitions(snaptray_platform PUBLIC SNAPTRAY_HAVE_LIBSECRET)
+    endif()
+endif()
+
 # These Objective-C++ sources keep Cocoa/AVFoundation/ScreenCaptureKit objects
 # in C++ storage or across asynchronous callbacks. Compile them with ARC so
 # assigning nil and leaving a scope release the owned Objective-C/GCD objects.
 set_source_files_properties(
     src/platform/WindowLevel_mac.mm
     src/OCRManager.mm
+    src/platform/ForegroundSegmentation_mac.mm
     src/capture/SCKCaptureEngine_mac.mm
     src/capture/CoreAudioCaptureEngine_mac.mm
     src/AVFoundationEncoder.mm
@@ -707,6 +729,7 @@ set_source_files_properties(
     src/video/AVFoundationTranscoder_mac.mm
     src/video/NativeEditMedia_mac.mm
     src/video/PreviewPcmOutput_mac.mm
+    src/recording/CursorProbe_mac.mm
     src/recording/KeyProbe_mac.mm
     src/scrollcapture/ScrollCapturePlatform_mac.mm
     PROPERTIES COMPILE_FLAGS "-fobjc-arc"
@@ -751,6 +774,7 @@ if(APPLE)
             "-framework AVFoundation"
             "-framework CoreAudio"
             "-framework AudioToolbox"
+            "-framework UniformTypeIdentifiers"
             "-weak_framework ScreenCaptureKit"
     )
 elseif(WIN32)
@@ -764,12 +788,14 @@ elseif(WIN32)
             uiautomationcore
             imm32
             winmm
+            avrt
             mfreadwrite
             mfplat
             mfuuid
             ole32
             propsys
             version
+            crypt32
     )
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(X11 REQUIRED)
@@ -850,6 +876,11 @@ target_compile_definitions(snaptray_cli PRIVATE
 # snaptray_ui: UI components (widgets, tools, renderers)
 # ----------------------------------------------------------------------------
 add_library(snaptray_ui STATIC
+    include/capture/PostCaptureCard.h
+    src/capture/PostCaptureCard.cpp
+    # Device sync UI bridge
+    include/sync/DeviceSyncController.h
+    src/sync/DeviceSyncController.cpp
     # Rendering
     src/GlassRenderer.cpp
     src/GlassPanelCSS.cpp
@@ -857,6 +888,9 @@ add_library(snaptray_ui STATIC
     src/ToolbarStyle.cpp
     # Annotation UI
     src/AnnotationLayer.cpp
+    src/annotation/ArrowBindings.cpp
+    src/annotation/AnnotationMultiSelection.cpp
+    src/annotation/AnnotationSelectionController.cpp
     src/InlineTextEditor.cpp
     src/TransformationGizmo.cpp
     src/annotation/AnnotationContext.cpp
@@ -880,6 +914,7 @@ add_library(snaptray_ui STATIC
     src/tools/handlers/TextToolHandler.cpp
     src/tools/handlers/SelectionToolHandler.cpp
     src/tools/handlers/CropToolHandler.cpp
+    src/tools/handlers/CutOutToolHandler.cpp
     src/tools/handlers/MeasureToolHandler.cpp
 
     # Hotkey management system
@@ -890,10 +925,18 @@ add_library(snaptray_ui STATIC
 
     # Region selection
     src/RegionSelector.cpp
+    src/detection/RecognitionSession.cpp
+    include/detection/RecognitionSession.h
+    src/detection/LiveTextSelection.cpp
+    include/detection/LiveTextSelection.h
+    src/detection/LiveTextOverlay.cpp
+    include/detection/LiveTextOverlay.h
     src/region/BoundarySnapController.cpp
     src/region/SelectionStateManager.cpp
     src/region/MagnifierPanel.cpp
     src/region/MagnifierOverlay.cpp
+    src/region/SmartFocus.cpp
+    src/region/CursorRulerPainter.cpp
     src/region/CapturePerfRecorder.cpp
     src/region/StaticCaptureBackgroundWindow.cpp
     src/region/CaptureChromeWindow.cpp
@@ -903,7 +946,6 @@ add_library(snaptray_ui STATIC
     src/region/UpdateThrottler.cpp
     src/region/TextAnnotationEditor.cpp
     src/region/ShapeAnnotationEditor.cpp
-    src/region/MultiRegionManager.cpp
     src/region/RegionPainter.cpp
     src/region/RegionInputHandler.cpp
     src/region/SelectionDirtyRegionPlanner.cpp
@@ -913,7 +955,9 @@ add_library(snaptray_ui STATIC
     src/region/RegionExportManager.cpp
     src/region/CaptureShortcutHintsOverlay.cpp
     src/history/AnnotationSerializer.cpp
+    include/history/HistoryRecorder.h
     src/history/HistoryRecorder.cpp
+    src/history/HistoryReplayDocument.cpp
     src/history/HistoryStore.cpp
     # PinWindow
     src/PinWindow.cpp
@@ -930,6 +974,9 @@ add_library(snaptray_ui STATIC
     src/pinwindow/RegionLayoutManager.cpp
     src/pinwindow/RegionLayoutRenderer.cpp
     src/pinwindow/PinMergeHelper.cpp
+    src/pinwindow/PinLayoutGeometry.cpp
+    src/pinwindow/PinExportJob.cpp
+    src/pinwindow/ForegroundCutoutRunner.cpp
 
     # Screen canvas
     include/ScreenCanvas.h
@@ -994,7 +1041,6 @@ add_library(snaptray_ui STATIC
     include/region/UpdateThrottler.h
     include/region/TextAnnotationEditor.h
     include/region/ShapeAnnotationEditor.h
-    include/region/MultiRegionManager.h
     include/region/RegionPainter.h
     include/region/RegionInputHandler.h
     include/region/SelectionDirtyRegionPlanner.h
@@ -1017,6 +1063,10 @@ add_library(snaptray_ui STATIC
     include/pinwindow/ClickThroughExitButton.h
     include/pinwindow/RegionLayoutManager.h
     include/pinwindow/PinMergeHelper.h
+    include/pinwindow/PinLayoutGeometry.h
+    include/pinwindow/PinClosePrompt.h
+    include/pinwindow/PinExportJob.h
+    include/pinwindow/ForegroundCutoutRunner.h
     include/ScreenCanvas.h
     include/ScreenCanvasManager.h
     include/LaserPointerRenderer.h
@@ -1108,10 +1158,12 @@ set_source_files_properties(src/qml/toolbar/ColorPaletteSection.qml PROPERTIES Q
 set_source_files_properties(src/qml/toolbar/WidthSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/WidthSection.qml)
 set_source_files_properties(src/qml/toolbar/TextFormattingSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/TextFormattingSection.qml)
 set_source_files_properties(src/qml/toolbar/ShapeSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ShapeSection.qml)
+set_source_files_properties(src/qml/toolbar/CropSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/CropSection.qml)
+set_source_files_properties(src/qml/toolbar/CutOutSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/CutOutSection.qml)
+set_source_files_properties(src/qml/toolbar/MeasureSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/MeasureSection.qml)
 set_source_files_properties(src/qml/toolbar/ArrowStyleSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ArrowStyleSection.qml)
 set_source_files_properties(src/qml/toolbar/LineStyleSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/LineStyleSection.qml)
 set_source_files_properties(src/qml/toolbar/SizeSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/SizeSection.qml)
-set_source_files_properties(src/qml/toolbar/AutoBlurSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/AutoBlurSection.qml)
 set_source_files_properties(src/qml/toolbar/ArrangeSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ArrangeSection.qml)
 
 # Settings controls
@@ -1135,6 +1187,7 @@ set_source_files_properties(src/qml/settings/SettingsWindow.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/settings/SettingsSidebar.qml PROPERTIES QT_RESOURCE_ALIAS settings/SettingsSidebar.qml)
 set_source_files_properties(src/qml/settings/GeneralSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/GeneralSettings.qml)
 set_source_files_properties(src/qml/settings/HotkeySettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/HotkeySettings.qml)
+set_source_files_properties(src/qml/settings/DeviceSyncSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/DeviceSyncSettings.qml)
 set_source_files_properties(src/qml/settings/CaptureSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/CaptureSettings.qml)
 set_source_files_properties(src/qml/settings/PinWindowSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/PinWindowSettings.qml)
 set_source_files_properties(src/qml/settings/OCRSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/OCRSettings.qml)
@@ -1150,6 +1203,11 @@ set_source_files_properties(src/qml/dialogs/OCRResultDialog.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/dialogs/AppImageUpdateDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/AppImageUpdateDialog.qml)
 set_source_files_properties(src/qml/dialogs/UpdateDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/UpdateDialog.qml)
 set_source_files_properties(src/qml/dialogs/QRCodeResultDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/QRCodeResultDialog.qml)
+set_source_files_properties(src/qml/dialogs/PinLayoutDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinLayoutDialog.qml)
+set_source_files_properties(src/qml/dialogs/PinCloseDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/PinCloseDialog.qml)
+set_source_files_properties(src/qml/dialogs/DeviceSyncCard.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/DeviceSyncCard.qml)
+set_source_files_properties(src/qml/dialogs/ImageExportDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ImageExportDialog.qml)
+set_source_files_properties(src/qml/recording/RecordingPrompterView.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingPrompterView.qml)
 set_source_files_properties(src/qml/dialogs/ScreenPickerDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/ScreenPickerDialog.qml)
 set_source_files_properties(src/qml/dialogs/RecordingRecoveryDialog.qml PROPERTIES QT_RESOURCE_ALIAS dialogs/RecordingRecoveryDialog.qml)
 
@@ -1162,6 +1220,7 @@ set_source_files_properties(src/qml/recording/RecordingEditorShell.qml PROPERTIE
 set_source_files_properties(src/qml/recording/RecordingCropOverlay.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingCropOverlay.qml)
 
 # Recording control bar
+set_source_files_properties(src/qml/recording/RecordingControlBarLoader.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingControlBarLoader.qml)
 set_source_files_properties(src/qml/recording/RecordingControlBar.qml PROPERTIES QT_RESOURCE_ALIAS recording/RecordingControlBar.qml)
 set_source_files_properties(src/qml/panels/BeautifyPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/BeautifyPanel.qml)
 set_source_files_properties(src/qml/panels/EmojiPickerPopup.qml PROPERTIES QT_RESOURCE_ALIAS panels/EmojiPickerPopup.qml)
@@ -1170,10 +1229,11 @@ set_source_files_properties(src/qml/panels/HistoryWindow.qml PROPERTIES QT_RESOU
 # Capture overlay panels
 set_source_files_properties(src/qml/panels/ShortcutHintsPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/ShortcutHintsPanel.qml)
 set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/RegionControlPanel.qml)
-set_source_files_properties(src/qml/panels/MultiRegionListPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/MultiRegionListPanel.qml)
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
     src/qml/QmlOverlayManager.mm
+    src/qml/OverlayViewPool.cpp
+    src/qml/RecordingPrompter.mm
     src/qml/QmlRecordingBoundary.mm
     src/qml/QmlRecordingControlBar.mm
     src/qml/QmlCountdownOverlay.mm
@@ -1235,6 +1295,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/SettingsSidebar.qml
         src/qml/settings/GeneralSettings.qml
         src/qml/settings/HotkeySettings.qml
+        src/qml/settings/DeviceSyncSettings.qml
         src/qml/settings/CaptureSettings.qml
         src/qml/settings/PinWindowSettings.qml
         src/qml/settings/OCRSettings.qml
@@ -1249,6 +1310,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/recording/RecordingPreview.qml
         src/qml/recording/RecordingCropOverlay.qml
         src/qml/recording/RecordingControlBar.qml
+        src/qml/recording/RecordingControlBarLoader.qml
         src/qml/panels/BeautifyPanel.qml
         src/qml/panels/EmojiPickerPopup.qml
         src/qml/panels/HistoryWindow.qml
@@ -1256,7 +1318,12 @@ qt_add_qml_module(snaptray_qml
         src/qml/dialogs/UpdateDialog.qml
         src/qml/dialogs/AppImageUpdateDialog.qml
         src/qml/dialogs/QRCodeResultDialog.qml
+        src/qml/recording/RecordingPrompterView.qml
         src/qml/dialogs/ScreenPickerDialog.qml
+        src/qml/dialogs/PinLayoutDialog.qml
+        src/qml/dialogs/PinCloseDialog.qml
+        src/qml/dialogs/DeviceSyncCard.qml
+        src/qml/dialogs/ImageExportDialog.qml
         src/qml/dialogs/RecordingRecoveryDialog.qml
         src/qml/toolbar/FloatingToolbar.qml
         src/qml/toolbar/ToolbarOverflowMenu.qml
@@ -1267,14 +1334,15 @@ qt_add_qml_module(snaptray_qml
         src/qml/toolbar/WidthSection.qml
         src/qml/toolbar/TextFormattingSection.qml
         src/qml/toolbar/ShapeSection.qml
+        src/qml/toolbar/CropSection.qml
+        src/qml/toolbar/CutOutSection.qml
+        src/qml/toolbar/MeasureSection.qml
         src/qml/toolbar/ArrowStyleSection.qml
         src/qml/toolbar/LineStyleSection.qml
         src/qml/toolbar/SizeSection.qml
-        src/qml/toolbar/AutoBlurSection.qml
         src/qml/toolbar/ArrangeSection.qml
         src/qml/panels/ShortcutHintsPanel.qml
         src/qml/panels/RegionControlPanel.qml
-        src/qml/panels/MultiRegionListPanel.qml
     RESOURCES
         src/qml/toolbar/ToolbarButtonState.js
     SOURCES
@@ -1290,6 +1358,7 @@ qt_add_qml_module(snaptray_qml
         include/qml/EmojiPickerBackend.h
         ${SNAPTRAY_QML_NATIVE_SOURCES}
         include/qml/QmlOverlayManager.h
+        include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
         src/qml/QmlBeautifyPanel.cpp
         include/qml/QmlBeautifyPanel.h
@@ -1306,6 +1375,8 @@ qt_add_qml_module(snaptray_qml
         include/qml/QmlCountdownOverlay.h
         src/qml/VideoPlaybackItem.cpp
         include/qml/VideoPlaybackItem.h
+        src/qml/RecordingFilmstrip.cpp
+        include/qml/RecordingFilmstrip.h
         src/qml/RecordingCursorOverlay.cpp
         include/qml/RecordingCursorOverlay.h
         src/qml/RecordingAppearanceOverlay.cpp
@@ -1341,6 +1412,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/RecordingRecoveryViewModel.cpp
         include/qml/RecordingRecoveryViewModel.h
         src/qml/RecordingLibraryViewModel.cpp
+        src/qml/RecordingProjectThumbnail.cpp
         src/qml/QuickSaveAction.cpp
         include/qml/QuickSaveAction.h
         src/qml/QmlRecordingAreaSelector.cpp
@@ -1348,6 +1420,10 @@ qt_add_qml_module(snaptray_qml
         include/qml/RecordingLibraryViewModel.h
         src/qml/OCRResultViewModel.cpp
         include/qml/OCRResultViewModel.h
+        src/qml/ImageExportViewModel.cpp
+        include/qml/ImageExportViewModel.h
+        src/qml/ImageExportDialogController.cpp
+        include/qml/ImageExportDialogController.h
         src/qml/UpdateDialogViewModel.cpp
         include/qml/UpdateDialogViewModel.h
         src/qml/QRCodeResultViewModel.cpp
@@ -1357,8 +1433,6 @@ qt_add_qml_module(snaptray_qml
         include/qml/ShortcutHintsViewModel.h
         src/qml/RegionControlViewModel.cpp
         include/qml/RegionControlViewModel.h
-        src/qml/MultiRegionListViewModel.cpp
-        include/qml/MultiRegionListViewModel.h
 )
 
 target_include_directories(snaptray_qml
@@ -1427,6 +1501,9 @@ endif()
 
 # Create executable linking to library targets
 add_executable(${PROJECT_NAME} ${APP_SOURCES} ${APP_HEADERS} ${RESOURCES} ${WIN32_RESOURCES})
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+)
 
 # Only use Windows subsystem (no console) for non-Debug builds
 # Debug builds will show a console window for easier debugging
@@ -1455,6 +1532,13 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Network
 )
 
+# A separate library keeps the experimental desktop code and QML out of
+# distributed applications. The tray integration test uses the same gate.
+if(APPLE OR WIN32)
+    add_subdirectory(src/scrollcapture/debug)
+    target_link_libraries(${PROJECT_NAME} PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_debug>)
+endif()
+
 # Disable qDebug() output in Release builds
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
@@ -1467,7 +1551,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 
 # macOS-specific settings
 if(APPLE)
-    # Suppress duplicate library warnings from OpenCV dependencies
+    # Suppress duplicate library warnings from the static library graph
     target_link_options(${PROJECT_NAME} PRIVATE "-Wl,-no_warn_duplicate_libraries")
     # Add icon to bundle
     set(MACOSX_BUNDLE_ICON_FILE snaptray.icns)
@@ -1548,8 +1632,10 @@ if(BUILD_TESTING)
     target_link_libraries(SnapTrayCursorInspector PRIVATE snaptray_core)
     # Developer tool: probes system-reported scroll areas and programmatic
     # scrolling, writing JSON lines for the #265 measurements.
-    add_executable(SnapTrayScrollProbe tools/scroll-probe/main.cpp)
+    add_executable(SnapTrayScrollProbe tools/scroll-probe/main.cpp
+        tools/scroll-probe/ContentExport.cpp)
     target_include_directories(SnapTrayScrollProbe PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(SnapTrayScrollProbe PRIVATE snaptray_platform Qt6::Widgets)
+    target_link_libraries(SnapTrayScrollProbe PRIVATE snaptray_ui Qt6::Widgets)
+    add_subdirectory(tools/scroll-review)
     add_subdirectory(tests)
 endif()

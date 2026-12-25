@@ -24,11 +24,14 @@
 #include "tools/ToolId.h"
 #include "InlineTextEditor.h"
 #include "WindowDetector.h"
+#include "region/CapturePerfRecorder.h"
 #include "LoadingSpinnerRenderer.h"
 #include "TransformationGizmo.h"
 #include "TextFormattingState.h"
 #include "annotation/AnnotationHostAdapter.h"
 #include "history/HistoryStore.h"
+#include "capture/ScreenshotOrigin.h"
+#include "sync/DeviceSyncController.h"
 #include "tools/ToolId.h"
 #include "tools/ToolManager.h"
 #include "region/SelectionStateManager.h"
@@ -36,7 +39,6 @@
 #include "region/UpdateThrottler.h"
 #include "region/TextAnnotationEditor.h"
 #include "region/ShapeAnnotationEditor.h"
-#include "region/MultiRegionManager.h"
 #include "region/RegionInputState.h"
 #include "settings/RegionCaptureSettingsManager.h"
 
@@ -44,9 +46,11 @@ class QScreen;
 class RegionToolbarViewModel;
 class PinToolOptionsViewModel;
 class AnnotationStyleEditor;
+class AnnotationSelectionController;
 class ColorPickOverlay;
 struct ColorPickSource;
 namespace SnapTray {
+struct HistoryReplayDocument;
 class QmlFloatingToolbar;
 class QmlFloatingSubToolbar;
 class QmlOverlayPanel;
@@ -63,10 +67,10 @@ class QCloseEvent;
 class QResizeEvent;
 class QFutureWatcherBase;
 class OCRManager;
+class RecognitionSession;
 class TextLineGeometryCache;
 struct OCRResult;
 class QRCodeManager;
-class AutoBlurManager;
 class QTimer;
 class RegionPainter;
 class RegionInputHandler;
@@ -81,7 +85,6 @@ class CaptureChromeWindow;
 class AnnotationContext;
 class CaptureShortcutHintsOverlay;
 class RegionControlViewModel;
-class MultiRegionListViewModel;
 namespace SnapTray { class QmlToast; }
 
 // ShapeType and ShapeFillMode are defined in annotations/ShapeAnnotation.h
@@ -90,14 +93,30 @@ class RegionSelector : public QWidget, public AnnotationHostAdapter
 {
     Q_OBJECT
 
-    friend class tst_RegionSelectorMultiRegionSubToolbar;
+    friend class tst_RegionSelectorSubToolbar;
     friend class tst_RegionSelectorTransientUiCancelGuard;
     friend class TestRegionSelectorStyleSync;
+    friend class tst_RegionSelectorQuickOCR;
     friend class RegionSelectorTestAccess;
 
 public:
     explicit RegionSelector(QWidget *parent = nullptr);
     ~RegionSelector();
+
+    // Call while the frame for initializeForScreen() is still being copied.
+    // With detached capture windows, does work that show() and the first
+    // selection would otherwise wait for, one step at a time while keepGoing()
+    // is true. Nothing becomes visible and skipped steps happen on demand.
+    // Application events are ignored until initializeForScreen(): closing the
+    // popup that was captured must not count as this selector losing focus.
+    void prepareHiddenWindows(QScreen *screen, bool includeToolbar,
+                              const std::function<bool()> &keepGoing);
+
+    // Call right after show(), before activating. This window is translucent:
+    // until its first paint, clicks go through it to whatever is underneath,
+    // and the first activation in a process can take 100 ms. No-op without
+    // detached capture windows.
+    void paintShownWindowsNow();
 
     // 初始化指定螢幕的截圖 (由 CaptureManager 調用)
     void initializeForScreen(QScreen *screen, const QPixmap &preCapture = QPixmap());
@@ -109,30 +128,45 @@ public:
 
     // 設置 Quick Pin 模式 (選擇區域後直接 pin，不顯示 toolbar)
     void setQuickPinMode(bool enabled);
+    // Quick OCR 模式 (放開後直接辨識文字，不顯示 toolbar)。單向開啟，
+    // 必須在首次顯示前呼叫：進入提示與效能計時都從這裡排程。
+    void setQuickOCRMode();
+    void setPostCaptureActionsEnabled(bool enabled) { m_postCaptureActionsEnabled = enabled; }
+    bool postCaptureActionsEnabled() const { return m_postCaptureActionsEnabled; }
+    quint64 postCaptureSaveCopyRequest() const { return m_postCaptureSaveCopyRequest; }
 
     // Control whether capture shortcut hints are shown on entry.
     void setShowShortcutHintsOnEntry(bool enabled);
 
     // Switch capture context to another screen while selector is active.
     void switchToScreen(QScreen *screen, bool preserveCompletedSelection = true);
+    void deferScreenSwitchUntilCursorReturns() { m_waitForCursorOnCaptureScreen = true; }
     bool beginHistoryReplay(const QString& entryId);
+    // For the pin made from this selection (#344): the history entry holding
+    // its document, and the Beautify settings of the replayed entry it
+    // continues from. Empty when the pinned picture is not this selection.
+    QString lastRecordedHistoryEntryId() const { return m_lastScreenshotOrigin.id; }
+    const ScreenshotOrigin& lastScreenshotOrigin() const { return m_lastScreenshotOrigin; }
+    std::optional<BeautifySettings> historyReplayBeautify() const { return m_historyReplayBeautify; }
 
     // Check if selection is complete (for external queries)
     bool isSelectionComplete() const;
+    bool isSaveDialogOpen() const { return m_saveDialogOpen; }
+    bool isPausedForSettings() const { return m_pausedForSettings; }
+    void setPausedForSettings(bool paused);
 
     void setWindowDetector(WindowDetector *detector);
+    void setCaptureTimeline(const snaptray::region::CaptureTimeline& timeline);
     void refreshWindowDetectionAtCursor();
 
-    // Ensure cursor is set to CrossCursor (called after show and on focus/enter events)
+    // Restore the region selection crosshair (called after show and on focus/enter events)
     void ensureCrossCursor();
 
-    // Multi-region capture access (for CaptureManager)
-    bool isMultiRegionCapture() const;
-    MultiRegionManager* multiRegionManager() const { return m_multiRegionManager; }
     const QPixmap& backgroundPixmap() const { return m_backgroundPixmap; }
 signals:
     void regionSelected(const QPixmap &screenshot, const QPoint &globalPosition, const QRect &globalRect);
     void selectionCancelled();
+    void delayedCaptureRequested(int seconds, QScreen* screen, const QRect& localRegion);
     void saveRequested(const QPixmap &screenshot);
     void saveCompleted(const QPixmap &screenshot, const QString &filePath);
     void saveFailed(const QString &filePath, const QString &error);
@@ -155,6 +189,7 @@ protected:
     bool eventFilter(QObject *obj, QEvent *event) override;
 
 private:
+    bool handleToolbarNavigationKey(QKeyEvent* event);
     bool cancelSelectionResizeGesture();
     // AnnotationHostAdapter implementation
     QWidget* annotationHostWidget() const override;
@@ -177,6 +212,8 @@ private:
     bool usesDetachedCaptureWindows() const;
     void requestCaptureSceneUpdate();
     void requestCaptureSceneUpdate(const QRect& rect);
+    void requestCaptureSceneUpdate(const QRegion& region);
+    QRegion hostFallbackCursorCompanionRegion() const;
 
     // Corner radius helpers
     void onCornerRadiusChanged(int radius);
@@ -199,6 +236,7 @@ private:
     void onLineWidthChanged(int width);
 
     // Lazy component creation
+    bool canDelayCapture() const;
     void showEmojiPickerPopup();
     OCRManager* ensureOCRManager();
     void syncMarkerTextSnap();
@@ -215,31 +253,42 @@ private:
     void onLineStyleChanged(LineStyle style);
 
     // Window detection
+    void applyWindowTarget(const std::optional<DetectedElement>& target);
+#ifdef Q_OS_WIN
+    enum class TargetMode { Automatic, Element, Window, Manual };
+    TargetMode m_targetMode = TargetMode::Automatic;
+    QTimer* m_elementTimer = nullptr;
+    quint64 m_elementGeneration = 0;
+    bool m_elementBusy = false;
+    bool m_elementPending = false;
+    // True while the highlight is a native element hit, not a cached target.
+    bool m_elementRefined = false;
+    void cancelElementProbe();
+    void probeElementAtCursor();
+    void cycleTargetMode();
+#endif
     void updateWindowDetection(const QPoint &localPos);
     bool isTransientTopLevelElementType(ElementType elementType) const;
     bool shouldKeepTopLevelWindowDetection(const QPoint &localPos) const;
     WindowDetector::QueryMode effectiveWindowDetectionQueryMode(
         const QPoint &localPos,
         WindowDetector::QueryMode requestedMode) const;
-    void setMultiRegionMode(bool enabled);
-    void completeMultiRegionCapture();
-    void cancelMultiRegionCapture();
     void copyToClipboard();
+    void showSendToDeviceMenu();
+    void sendSelectionToDevice(const SnapTray::DeviceSyncController::SendTarget& target);
     void saveToFile();
     void finishSelection();
-    bool ensureAutoBlurReadyForExport();
-    void updateToolbarAutoBlurState();
+    void finishPendingTextEdit();
     void finalizePolylineForToolbarInteraction();
 
     // Cursor helpers
     void setToolCursor();
     void hideShortcutHints();
     void positionRegionControlPanel();
-    void positionMultiRegionListPanel();
     void hideSelectionFloatingUi(bool preserveToolState);
     void updateCompletedSelectionDragUiSuppression();
     bool completedSelectionDragUiSuppressed() const;
-    void applyCanvasGeometry(const QSize& logicalSize);
+    void applyCanvasGeometry(const QSize& logicalSize, const QPoint& canvasOffset = {});
     void maybeDismissShortcutHintsAfterSelectionCompleted();
     void updateShortcutHintsHoverVisibilityDuringSelection(const QPoint& localPos);
     void syncMagnifierEnabledFromSettings();
@@ -249,6 +298,12 @@ private:
     void snapshotLiveReplaySlot();
     void restoreLiveReplaySlot();
     bool loadHistoryReplayIndex(int index);
+    // Replay is validate-then-commit: SnapTray::loadHistoryReplayDocument
+    // touches nothing here, and committing a loaded document cannot fail.
+    void commitHistoryReplayEntry(const SnapTray::HistoryEntry& entry,
+                                  SnapTray::HistoryReplayDocument& document);
+    void showHistoryReplayToast(const QString& message);
+    void setHistoryReplayIndex(int index);
     bool applyHistoryReplayEntry(const SnapTray::HistoryEntry& entry);
     void clearHistoryReplaySelectionState();
     void setSelectionWindowMetadata(const QString& title, const QString& ownerApp);
@@ -261,9 +316,7 @@ private:
     struct RegionSelectorTraceProbe;
     std::optional<HistoryCaptureSnapshot> makeHistoryCaptureSnapshot(
         const QDateTime& createdAt = QDateTime::currentDateTime()) const;
-    void submitPendingHistorySubmission(PendingHistorySubmission submission) const;
-    QRect currentHistorySelectionRect() const;
-    QVector<MultiRegionManager::Region> currentHistoryCaptureRegions() const;
+    void submitPendingHistorySubmission(PendingHistorySubmission submission);
     QPixmap capturePlainSelectionPixmap() const;
     QImage capturePlainSelectionImage() const;
     void applyCaptureContext(const SelectorCaptureContext& context);
@@ -282,9 +335,6 @@ private:
     void clearPreservedSelection();
     void finishPreservedSelection();
     void refreshWindowDetectorForCurrentScreen();
-    void refreshMultiRegionListPanel();
-    void beginMultiRegionReplace(int index);
-    void cancelMultiRegionReplace(bool restoreSelection);
     void syncRegionSubToolbar(bool refreshContent);
     void resetInitialRevealState();
     void beginInitialRevealPreparation(WindowDetector::QueryMode initialQueryMode);
@@ -312,6 +362,12 @@ private:
     // Annotation helpers
     bool isAnnotationTool(ToolId tool) const;
     bool shouldShowCursorCompanion() const;
+    bool smartFocusEnabled() const;
+    void resetFocusLevels();
+    void resolveFocusLevels(QPoint cursor);
+    QRect currentFocusTarget() const;
+    bool focusContains(QPoint cursor) const;
+    bool stepFocusLevel(QWheelEvent* event);
     bool cursorCompanionRequiresOverlay() const;
     bool shouldShowMagnifier() const;
     bool hasActiveAnnotationInteraction() const;
@@ -364,8 +420,11 @@ private:
     QPixmap m_backgroundPixmap;
     SharedPixmap m_sharedSourcePixmap;  // Shared for mosaic tool memory efficiency
 
+    bool m_postCaptureActionsEnabled = true;
+    quint64 m_postCaptureSaveCopyRequest = 0;
     RegionInputState m_inputState;
     QPointer<QScreen> m_currentScreen;
+    QPoint m_canvasOffset;
 
     // Selection state manager
     SelectionStateManager *m_selectionManager;
@@ -375,6 +434,7 @@ private:
     RegionToolbarViewModel* m_toolbarViewModel = nullptr;
     PinToolOptionsViewModel* m_toolOptionsViewModel = nullptr;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
+    std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
     std::unique_ptr<SnapTray::QmlFloatingToolbar> m_qmlToolbar;
     std::unique_ptr<SnapTray::QmlFloatingSubToolbar> m_qmlSubToolbar;
     bool m_toolbarUserDragged = false;
@@ -391,6 +451,7 @@ private:
     // Selection state flags
     bool m_isClosing;
     bool m_saveDialogOpen;
+    bool m_pausedForSettings = false;
     bool m_dropdownOpen;
     int m_openBlockingDialogCount = 0;
     bool m_adjustingSelectionWithKeyboard = false;
@@ -403,14 +464,26 @@ private:
 
     // OCR state
     OCRManager *m_ocrManager;
+    RecognitionSession* m_recognition = nullptr;
     bool m_ocrInProgress;
+    using OCRCompletion = std::function<void(const OCRResult&)>;
+    // Test seam: when set, replaces OCRManager::recognizeText and no
+    // OCRManager is created.
+    std::function<void(const QPixmap&, const OCRCompletion&)> m_ocrRunnerOverride;
+    // Started by setQuickOCRMode(); feeds the CapturePerf QuickOCR stages.
+    QElapsedTimer m_quickOCRTimer;
+    void recordQuickOCRStage(const char* stage) const;
+    void finishQuickOCR(const QString& error = {});
+    // True once a gesture, a selection or closing makes the entry hint moot.
+    bool quickOCRHintSuppressed() const;
+    QString quickOCRHintText() const;
     bool m_exportInProgress = false;
     LoadingSpinnerRenderer *m_loadingSpinner = nullptr;
     SnapTray::QmlToast *m_selectionToast = nullptr;
 
     void performOCR();
-    void onOCRComplete(const OCRResult &result);
-    void showOCRResultDialog(const OCRResult &result);
+    void onOCRComplete(const OCRResult &result, const QPixmap &source = QPixmap());
+    void showOCRResultDialog(const OCRResult &result, const QPixmap &source = QPixmap());
 
     // QR Code state
     QRCodeManager *m_qrCodeManager;
@@ -418,33 +491,6 @@ private:
 
     void performQRCodeScan();
     void onQRCodeComplete(bool success, const QString &text, const QString &format, const QString &error, const QPixmap &sourceImage);
-
-    // Auto-blur detection
-    struct AutoBlurRequestSnapshot {
-        quint64 generation = 0;
-        QRect selectionRect;
-        QRect clampedPhysicalRect;
-        qreal devicePixelRatio = 1.0;
-        SharedPixmap sourcePixmap;
-        QPointer<QScreen> sourceScreen;
-        QPointer<AnnotationLayer> annotationLayer;
-        int blockSize = 0;
-        MosaicBlurType blurType = MosaicBlurType::Pixelate;
-    };
-
-    AutoBlurManager *m_autoBlurManager;
-    bool m_autoBlurInProgress;
-    QPointer<QFutureWatcherBase> m_autoBlurWatcher;
-    quint64 m_autoBlurGeneration = 0;
-    quint64 m_activeAutoBlurGeneration = 0;
-
-    void performAutoBlur();
-    bool isAutoBlurRequestCurrent(const AutoBlurRequestSnapshot& request) const;
-    void addAutoBlurRegions(const AutoBlurRequestSnapshot& request,
-                            const QVector<QRect>& regions);
-    void clearAutoBlurProgress(quint64 generation);
-    void onAutoBlurComplete(quint64 generation, bool success, int faceCount,
-                            int credentialCount, const QString &error);
 
     // Inline text editing
     InlineTextEditor *m_textEditor;
@@ -461,6 +507,7 @@ private:
 
     // Startup protection - track window activation for robust deactivate handling
     int m_activationCount = 0;
+    bool m_awaitingFrame = false;
 
     // Magnifier panel component
     MagnifierPanel* m_magnifierPanel;
@@ -470,8 +517,9 @@ private:
     std::unique_ptr<StaticCaptureBackgroundWindow> m_staticCaptureBackgroundWindow;
     std::unique_ptr<CaptureChromeWindow> m_captureChromeWindow;
     RegionCaptureSettingsManager::CursorCompanionStyle m_cursorCompanionStyle =
-        RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
-    bool m_magnifierEnabled = true;
+        RegionCaptureSettingsManager::kDefaultCursorCompanionStyle;
+    bool m_magnifierEnabled =
+        m_cursorCompanionStyle == RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier;
 
     // Keep shortcut hints painter-based and in-window. A prior QML top-level
     // overlay version regressed on macOS by flashing and disappearing during
@@ -491,6 +539,14 @@ private:
     QPoint m_initialRevealCursorPos;
     quint64 m_initialRevealToken = 0;
     QTimer* m_initialRevealTimer = nullptr;
+    QElapsedTimer m_firstPaintTimer;
+    snaptray::region::CaptureTimeline m_captureTimeline;
+    QTimer* m_focusTimer = nullptr;
+    std::optional<QPoint> m_focusAnchor;
+    QVector<QRect> m_focusLevels;
+    QRegion m_focusWindowRegion;
+    int m_focusLevel = 0;
+    int m_focusScroll = 0;
     QMetaObject::Connection m_initialRevealWindowListReadyConnection;
 
     // Update throttling component
@@ -499,7 +555,10 @@ private:
     // Dirty region tracking for partial updates
     QRect m_lastSelectionRect;  // Previous selection rect for dirty region calculation
     QRect m_lastMagnifierRect;  // Previous magnifier rect
-    QRect m_hostFallbackCursorCompanionRect;
+    QRect m_hostFallbackCursorCompanionRect;    // Bounding rect of the region below
+    QRegion m_hostFallbackCursorCompanionRegion;
+    QPoint m_hostFallbackCursorCompanionPos;
+    QRect m_hostFallbackCursorCompanionSelection;
     QRect m_lastAnnotationInteractionVisualRect;
     bool m_forceFullRepaintOnNextWindowTransition = false;
     bool m_detachedCaptureWindowsNeedFullClear = false;
@@ -509,6 +568,7 @@ private:
     quint64 m_detachedWindowDeactivateGuardToken = 0;
 
     // Screen switch monitoring
+    bool m_waitForCursorOnCaptureScreen = false;
     QTimer* m_screenSwitchTimer = nullptr;
     QTimer* m_initialCursorBootstrapTimer = nullptr;
     int m_initialCursorBootstrapTicksRemaining = 0;
@@ -517,6 +577,9 @@ private:
         QPixmap backgroundPixmap;
         qreal devicePixelRatio = 1.0;
         QPointer<QScreen> sourceScreen;
+        // Set when annotations were already decoded against this capture, so
+        // the selector and those annotations share one source pixmap.
+        SharedPixmap sharedSourcePixmap;
     };
 
     struct RegionSelectorTraceProbe {
@@ -550,17 +613,16 @@ private:
     };
 
     struct HistoryCaptureSnapshot {
+        ScreenshotOrigin origin;
         QPixmap backgroundPixmap;
         QRect selectionRect;
-        QVector<MultiRegionManager::Region> captureRegions;
         QByteArray annotationsJson;
         qreal devicePixelRatio = 1.0;
         QSize canvasLogicalSize;
+        QPoint canvasOffset;
         int cornerRadius = 0;
         int maxEntries = 20;
         QDateTime createdAt;
-        QString windowTitle;
-        QString ownerApp;
     };
 
     struct PendingHistorySubmission {
@@ -571,11 +633,10 @@ private:
     struct HistoryLiveSlot {
         bool valid = false;
         QSize canvasLogicalSize;
+        QPoint canvasOffset;
         QPixmap backgroundPixmap;
         qreal devicePixelRatio = 1.0;
         QRect selectionRect;
-        bool multiRegionMode = false;
-        QVector<MultiRegionManager::Region> multiRegions;
         QByteArray annotationsJson;
         int cornerRadius = 0;
         QString windowTitle;
@@ -586,6 +647,8 @@ private:
     HistoryLiveSlot m_historyLiveSlot;
     int m_historyReplayIndex = -1;  // -1 = current live slot
     bool m_historyReplayActive = false;
+    std::optional<BeautifySettings> m_historyReplayBeautify;
+    ScreenshotOrigin m_lastScreenshotOrigin;
 
     // Preserve completed selection when cursor switches to another screen.
     bool m_hasPreservedSelection = false;
@@ -598,16 +661,13 @@ private:
     std::unique_ptr<SnapTray::QmlOverlayPanel> m_regionControlPanel;
     int m_cornerRadius = 0;  // Current corner radius in logical pixels
 
-    // Multi-region capture
-    MultiRegionManager* m_multiRegionManager = nullptr;       // Qt parent owns lifetime
-    MultiRegionListViewModel* m_multiRegionListViewModel = nullptr;
-    std::unique_ptr<SnapTray::QmlOverlayPanel> m_multiRegionListPanel;
-    QRect m_replaceOriginalRect;
-    bool m_multiRegionListRefreshPending = false;
 
     // Quick Pin mode (select region and pin immediately, skip toolbar)
     bool m_quickPinMode = false;
     bool m_quickPinPressOnCompletedSelection = false;
+
+    // Quick OCR mode (recognize the selection on release, then close; no toolbar)
+    bool m_quickOCRMode = false;
 
     // Painting component
     RegionPainter* m_painter;

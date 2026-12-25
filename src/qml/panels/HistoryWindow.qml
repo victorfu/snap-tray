@@ -8,6 +8,16 @@ import SnapTrayQml
 // libraryModel; each row's sourceRow addresses its own backend.
 Item {
     id: root
+    property bool recordingSupported: false
+    property bool captureBlocked: false
+    onCaptureBlockedChanged: if (captureBlocked) captureFeedbackTimer.restart()
+    Timer {
+        id: captureFeedbackTimer
+        interval: ComponentTokens.toastDisplayDuration
+        onTriggered: root.captureBlocked = false
+    }
+    signal captureRequested()
+    signal recordingSettingsRequested()
 
     readonly property var modelObject: typeof historyModel !== "undefined" ? historyModel : null
     readonly property var backend: typeof historyBackend !== "undefined" ? historyBackend : null
@@ -72,6 +82,7 @@ Item {
         { id: "pin", text: qsTr("Pin"), icon: "qrc:/icons/icons/pin.svg" },
         { id: "copy", text: qsTr("Copy"), icon: "qrc:/icons/icons/copy.svg" },
         { id: "save", text: qsTr("Save As..."), icon: "qrc:/icons/icons/save.svg" },
+        { id: "export", text: qsTr("Export..."), icon: "" },
         { id: "delete", text: qsTr("Delete..."), icon: "qrc:/icons/icons/trash-2.svg", danger: true }
     ]
     readonly property var recordingActions: [
@@ -150,8 +161,7 @@ Item {
         selectKey(key)
         contextMenu.model = selectedKind === kindRecording ? recordingMenuModel() : screenshotMenuModel()
         var localPoint = root.mapFromGlobal(globalX, globalY)
-        contextMenu.x = Math.min(localPoint.x, root.width - contextMenu.width - 8)
-        contextMenu.y = Math.min(localPoint.y, root.height - contextMenu.height - 8)
+        contextMenu.anchorPoint = localPoint
         contextMenu.open()
     }
 
@@ -191,6 +201,8 @@ Item {
                 backend.copy(row)
             else if (actionId === "save")
                 backend.saveAs(row)
+            else if (actionId === "export")
+                backend.exportAs(row)
             else if (actionId === "delete")
                 askDelete()
         } else if (selectedKind === kindRecording && recordings) {
@@ -272,6 +284,10 @@ Item {
 
     Connections {
         target: root.library
+
+        function onRowsMoved() {
+            root.syncSelection()
+        }
 
         function onModelReset() {
             root.syncSelection()
@@ -385,7 +401,7 @@ Item {
 
             SvgIcon {
                 id: icon
-                visible: actionButton.iconSource !== ""
+                visible: actionButton.iconSource.toString().length > 0
                 source: actionButton.iconSource
                 iconSize: ComponentTokens.iconSizeMenu
                 color: actionButton.danger ? ComponentTokens.editorDestructiveText : SemanticTokens.iconColor
@@ -393,6 +409,7 @@ Item {
 
             Text {
                 id: label
+                objectName: "historyActionLabel"
                 anchors.verticalCenter: parent.verticalCenter
                 text: actionButton.textLabel
                 color: actionButton.danger ? ComponentTokens.editorDestructiveText : SemanticTokens.textPrimary
@@ -863,6 +880,9 @@ Item {
     }
 
     component EmptyState: Item {
+        id: empty
+        property string actionText: ""
+        signal triggered()
         property string title: ""
         property string message: ""
 
@@ -891,6 +911,15 @@ Item {
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
             }
+            DialogButton {
+                objectName: "libraryEmptyAction"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: empty.actionText.length > 0
+                text: empty.actionText
+                style: "primary"
+                width: Math.min(parent.width, implicitWidth)
+                onClicked: empty.triggered()
+            }
         }
     }
 
@@ -899,14 +928,33 @@ Item {
 
         EmptyState {
             objectName: "libraryEmpty"
+            readonly property bool projects: root.currentSource === root.sourceRecordings
+            readonly property bool filtered: root.hasAnything || (root.modelObject && root.modelObject.activeFilter !== 0)
+            actionText: projects && root.recordingSupported
+                ? qsTranslate("MainApplication", "Settings") + " › " + qsTranslate("MainApplication", "Recording")
+                : filtered || projects ? qsTr("All Captures") : qsTranslate("MainApplication", "Region Capture")
+            onTriggered: {
+                if (projects && root.recordingSupported)
+                    root.recordingSettingsRequested()
+                else if (filtered || projects) {
+                    root.forceActiveFocus()
+                    root.showSection(root.sourceAll)
+                } else {
+                    root.captureBlocked = false
+                    root.captureRequested()
+                }
+            }
             anchors.fill: parent
             title: root.currentSource === root.sourceRecordings
                 ? qsTr("No editable projects")
                 : !root.hasAnything
                     ? qsTr("Nothing here yet")
                     : qsTr("No results")
-            message: root.currentSource === root.sourceRecordings
-                ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")
+            message: root.captureBlocked && !projects && !filtered
+                ? qsTr("Could not start capture. Try again.")
+                : projects && (!root.recordingSupported || (root.recordings && root.recordings.keepProjects))
+                ? qsTr("Try a different section or smart folder.")
+                : projects ? qsTr("Turn on Keep editable projects in Settings > Recording to edit recordings again after saving.")
                 : !root.hasAnything
                     ? qsTr("Screenshots you capture in SnapTray, and recordings you keep as editable projects, will appear here.")
                     : qsTr("Try a different section or smart folder.")
@@ -1593,7 +1641,7 @@ Item {
 
                         Loader {
                             anchors.fill: parent
-                            sourceComponent: !root.hasVisibleResults
+                            sourceComponent: !root.library ? null : !root.hasVisibleResults
                                 ? emptyResultsComponent
                                 : root.listMode
                                     ? listResultsComponent
@@ -1607,6 +1655,10 @@ Item {
 
     ContextActionMenu {
         id: contextMenu
+        property point anchorPoint
+        readonly property int edgeGap: 8
+        x: Math.max(0, Math.min(anchorPoint.x, root.width - width - edgeGap))
+        y: Math.max(0, Math.min(anchorPoint.y, root.height - height - edgeGap))
         model: []
 
         onActionTriggered: function(actionId) {

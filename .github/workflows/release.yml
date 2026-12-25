@@ -205,9 +205,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -428,9 +428,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -610,7 +610,7 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxcb-sync-dev \
             libxrender-dev libxi-dev libxtst-dev \
             libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-            libpulse-dev libxcb-shm0-dev pulseaudio pulseaudio-utils
+            libpulse-dev libxcb-shm0-dev zlib1g-dev pulseaudio pulseaudio-utils libsecret-1-dev
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -716,6 +716,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare.outputs.tag_name }}
+          target_commitish: ${{ github.sha }}
           name: ${{ env.APP_NAME }} ${{ needs.prepare.outputs.version }}
           draft: false
           prerelease: false
@@ -756,8 +757,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p pages-site/docs/updates
-          cp artifacts/macos-appcast/macos.xml pages-site/docs/updates/macos.xml
-          cp artifacts/windows-appcast/windows.xml pages-site/docs/updates/windows.xml
+          python3 scripts/install_appcast.py artifacts/macos-appcast/macos.xml pages-site/docs/updates/macos.xml
+          python3 scripts/install_appcast.py artifacts/windows-appcast/windows.xml pages-site/docs/updates/windows.xml
           mkdir -p "pages-site/docs/releases/${RELEASE_VERSION}"
 
           gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$RUNNER_TEMP/release.json"

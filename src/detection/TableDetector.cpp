@@ -1,4 +1,5 @@
 #include "detection/TableDetector.h"
+#include "utils/OCRTextUtils.h"
 
 #include <QRectF>
 #include <QStringList>
@@ -22,7 +23,7 @@ struct RowBucket {
 };
 
 struct RowCell {
-    QString text;
+    QStringList words;
     QRectF rect;
     qreal leftX = 0.0;
 };
@@ -144,7 +145,7 @@ QVector<qreal> clusterAnchors(QVector<qreal> values, qreal tolerance)
 
 QString normalizeCellText(const QStringList &tokens)
 {
-    return tokens.join(QStringLiteral(" ")).simplified();
+    return OCRTextUtils::joinWords(tokens).simplified();
 }
 
 qreal deriveWordJoinGapThreshold(const QVector<RowBucket> &rows, qreal medianWidth, qreal medianHeight)
@@ -213,7 +214,7 @@ QVector<RowCell> mergeWordsIntoCells(const QVector<NormalizedBlock> &sortedBlock
     cells.reserve(sortedBlocks.size());
 
     RowCell currentCell;
-    currentCell.text = sortedBlocks.front().text;
+    currentCell.words = {sortedBlocks.front().text};
     currentCell.rect = sortedBlocks.front().rect;
     currentCell.leftX = sortedBlocks.front().leftX;
 
@@ -224,16 +225,13 @@ QVector<RowCell> mergeWordsIntoCells(const QVector<NormalizedBlock> &sortedBlock
 
         if (!shouldMerge) {
             cells.push_back(currentCell);
-            currentCell.text = block.text;
+            currentCell.words = {block.text};
             currentCell.rect = block.rect;
             currentCell.leftX = block.leftX;
             continue;
         }
 
-        if (!currentCell.text.isEmpty() && !block.text.isEmpty()) {
-            currentCell.text += QLatin1Char(' ');
-        }
-        currentCell.text += block.text;
+        currentCell.words.append(block.text);
         currentCell.rect = currentCell.rect.united(block.rect);
         currentCell.leftX = currentCell.rect.left();
     }
@@ -242,13 +240,99 @@ QVector<RowCell> mergeWordsIntoCells(const QVector<NormalizedBlock> &sortedBlock
     return cells;
 }
 
+// Infer a horizontal character advance from the OCR boxes. CJK glyphs
+// occupy roughly two columns in a monospace editor.
+void buildTextViews(const QVector<RowBucket>& rows, qreal height, TableDetectionResult& result)
+{
+    QVector<qreal> advances;
+    qreal left = 1.0;
+    for (const auto& row : rows) {
+        left = qMin(left, row.blocks.first().leftX);
+        for (const auto& block : row.blocks) {
+            int columns = 0;
+            for (auto ch : block.text) {
+                const auto script = ch.script();
+                columns += (script == QChar::Script_Han || script == QChar::Script_Hangul ||
+                            script == QChar::Script_Hiragana || script == QChar::Script_Katakana) ? 2 : 1;
+            }
+            if (columns > 0) advances.append(block.rect.width() / columns);
+        }
+    }
+    if (advances.isEmpty()) return;
+    const qreal pitch = medianOf(advances);
+    if (!qIsFinite(pitch) || pitch <= 0) return;
+    constexpr int maxSpaces = 120;
+    const auto spaces = [pitch](qreal distance) {
+        return qRound(qBound(0.0, distance / pitch, double(maxSpaces)));
+    };
+    QStringList layout, code;
+    qreal previousY = -1;
+    for (const auto& row : rows) {
+        if (previousY >= 0 && row.anchorY - previousY > height * 2.2)
+            layout.append(QString());
+        previousY = row.anchorY;
+        const QString indent(spaces(row.blocks.first().leftX - left), QLatin1Char(' '));
+        QString line = indent;
+        QStringList group, words;
+        qreal right = row.blocks.first().leftX;
+        for (const auto& block : row.blocks) {
+            const int gap = spaces(block.leftX - right);
+            if (gap >= 2 && !group.isEmpty()) {
+                line += OCRTextUtils::joinWords(group) + QString(gap, QLatin1Char(' '));
+                group.clear();
+            }
+            group.append(block.text);
+            words.append(block.text);
+            right = block.rect.right();
+        }
+        layout.append(line + OCRTextUtils::joinWords(group));
+        code.append(indent + OCRTextUtils::joinWords(words));
+    }
+    result.layout = layout.join(QLatin1Char('\n'));
+    // Avoid guessing indents from very inconsistent or single-line samples.
+    const int plausible = std::count_if(advances.cbegin(), advances.cend(),
+        [pitch](qreal a) { return a >= 0.6 * pitch && a <= 1.5 * pitch; });
+    if (rows.size() >= 2 && plausible * 3 >= advances.size() * 2)
+        result.code = code.join(QLatin1Char('\n'));
+}
+
 } // namespace
+
+QString TableDetectionResult::markdown() const
+{
+    QStringList lines;
+    for (const auto& row : cells) {
+        QStringList escaped;
+        for (QString value : row) {
+            value.replace("\\", "\\\\").replace("|", "\\|");
+            value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+            escaped << value;
+        }
+        lines << "| " + escaped.join(" | ") + " |";
+        if (lines.size() == 1)
+            lines << "| " + QStringList(row.size(), QStringLiteral("---")).join(" | ") + " |";
+    }
+    return lines.join(QLatin1Char('\n'));
+}
+
+QString TableDetectionResult::html() const
+{
+    if (cells.isEmpty()) return {};
+    QString output = QStringLiteral("<table>");
+    for (const auto& row : cells) {
+        output += "<tr>";
+        for (const auto& cell : row)
+            output += "<td>" + cell.toHtmlEscaped() + "</td>";
+        output += "</tr>";
+    }
+    return output + "</table>";
+}
 
 TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
 {
     TableDetectionResult result;
 
-    if (blocks.size() < 4) {
+    if (blocks.size() < 2) {
         return result;
     }
 
@@ -266,7 +350,8 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         }
 
         QRectF rect = block.boundingRect.normalized();
-        if (rect.width() <= 0.0 || rect.height() <= 0.0) {
+        if (!rect.isValid() || !qIsFinite(rect.x()) || !qIsFinite(rect.y()) ||
+            !qIsFinite(rect.width()) || !qIsFinite(rect.height())) {
             continue;
         }
 
@@ -290,7 +375,7 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         heights.push_back(rect.height());
     }
 
-    if (prepared.size() < 4) {
+    if (prepared.size() < 2) {
         return result;
     }
 
@@ -300,6 +385,9 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     const qreal columnTolerance = qMax<qreal>(0.015, medianWidth * 0.5);
 
     QVector<RowBucket> rows = clusterRows(std::move(prepared), rowTolerance);
+    if (rows.size() >= 2 && widths.size() == blocks.size())
+        buildTextViews(rows, medianHeight, result);
+    if (widths.size() < 4) return result;
     result.rowCount = rows.size();
     if (result.rowCount < 2) {
         return result;
@@ -341,7 +429,7 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
                 continue;
             }
 
-            const QString normalizedText = normalizeCellText(cell.text.split(QLatin1Char(' '), Qt::SkipEmptyParts));
+            const QString normalizedText = normalizeCellText(cell.words);
             if (!normalizedText.isEmpty()) {
                 cellTokens[rowIndex][nearestColumn].append(normalizedText);
             }
@@ -389,10 +477,13 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         cells.reserve(stableColumns.size());
 
         for (int stableColumn : stableColumns) {
-            cells.push_back(normalizeCellText(cellTokens[rowIndex][stableColumn]));
+            // Geometry kept these as separate cells. Preserve that boundary
+            // even when column snapping assigns them to the same output cell.
+            cells.push_back(cellTokens[rowIndex][stableColumn].join(QLatin1Char(' ')).simplified());
         }
 
         tsvLines.push_back(cells.join(QLatin1Char('\t')));
+        result.cells.append(std::move(cells));
     }
 
     result.columnCount = stableColumns.size();

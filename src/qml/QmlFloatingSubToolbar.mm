@@ -8,6 +8,7 @@
 #include <QQuickItem>
 #include <QQmlContext>
 #include <QEvent>
+#include <QKeyEvent>
 #include <QScreen>
 #include <QGuiApplication>
 #include <QMouseEvent>
@@ -26,8 +27,6 @@ namespace SnapTray {
 namespace {
 constexpr int kParentCursorRestoreRetryDelayMs = 16;
 constexpr int kParentCursorRestoreMaxAttempts = 6;
-// The auto-blur button is also emphasized while its tooltip shows.
-const QLatin1String kAutoBlurButtonName("autoBlurButton");
 
 QSize resolvedViewSize(QQuickView* view, QQuickItem* rootItem)
 {
@@ -117,7 +116,6 @@ void QmlFloatingSubToolbar::ensureView()
         m_rootItem->setProperty(
             "viewModel",
             QVariant::fromValue(static_cast<QObject*>(m_viewModel)));
-        m_rootItem->setProperty("autoBlurHintActive", false);
         connect(m_rootItem,
                 SIGNAL(controlTooltipRequested(QString,QString)),
                 this,
@@ -177,6 +175,52 @@ void QmlFloatingSubToolbar::applyPlatformWindowFlags()
 
 // ── Show / Hide / Close ──
 
+bool QmlFloatingSubToolbar::hasPaletteFocus() const
+{
+    return isVisible() && m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0;
+}
+
+void QmlFloatingSubToolbar::clearPaletteFocus()
+{
+    if (m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0)
+        m_rootItem->setProperty("paletteIndex", -1);
+}
+
+bool QmlFloatingSubToolbar::handlePaletteKey(QKeyEvent* event)
+{
+    if (!isVisible() || !m_rootItem || !m_viewModel->showColorSection())
+        return false;
+
+    const int key = event->key();
+    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
+    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
+    const int index = m_rootItem->property("paletteIndex").toInt();
+    const int count = m_viewModel->colorPalette().size();
+    if (!count || (!tab && (index < 0 || mods != Qt::NoModifier)))
+        return false;
+
+    if (tab || key == Qt::Key_Left || key == Qt::Key_Right) {
+        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
+        const int next = index < 0 ? (backwards ? count - 1 : 0)
+                                   : index + (backwards ? -1 : 1);
+        // The popup cannot take focus. Tab enters or leaves palette navigation
+        // without moving widget focus. While inside, arrows navigate swatches
+        // instead of nudging the selection. Escape or a click exits this mode.
+        m_rootItem->setProperty("paletteIndex", tab && (next < 0 || next >= count)
+            ? -1 : (next + count) % count);
+    } else if (key == Qt::Key_Escape) {
+        clearPaletteFocus();
+    } else if (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) {
+        if (!event->isAutoRepeat()) m_viewModel->handleColorClicked(index);
+    } else {
+        clearPaletteFocus();
+        return false;
+    }
+    event->accept();
+    return true;
+}
+
 void QmlFloatingSubToolbar::show()
 {
     ensureView();
@@ -194,13 +238,18 @@ void QmlFloatingSubToolbar::show()
 
 void QmlFloatingSubToolbar::hide()
 {
+    clearPaletteFocus();
+    const bool wasVisible = isVisible();
     hideControlTooltip();
     if (m_view) {
         m_view->hide();
         m_view->unsetCursor();
     }
     CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
-    if (m_parentWidget) {
+    // A paint can hide an already hidden sub-toolbar. Restoring the host cursor
+    // sends a mouse move, which requests another paint; only do it on a real
+    // visibility transition so the selector can become idle.
+    if (wasVisible && m_parentWidget) {
         QTimer::singleShot(0, this, [this]() {
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_parentWidget);
         });
@@ -338,6 +387,9 @@ void QmlFloatingSubToolbar::attemptParentCursorRestore(quint64 token, int remain
 bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (obj == m_view) {
+        // A click in this nonactivating window never reaches PinWindow::event.
+        if (event->type() == QEvent::MouseButtonPress)
+            clearPaletteFocus();
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
@@ -378,6 +430,7 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 
 void QmlFloatingSubToolbar::showForTool(int toolId)
 {
+    clearPaletteFocus();
     m_viewModel->showForTool(toolId);
 
     if (m_viewModel->hasContent()) {
@@ -440,7 +493,6 @@ void QmlFloatingSubToolbar::showControlTooltip()
     placementAnchor.setBottom(qMax(placementAnchor.bottom(),
                                    m_view->y() + m_view->height() - 1));
 
-    setAutoBlurHintEmphasis(m_tooltipControl->objectName() == kAutoBlurButtonName);
     m_tooltip.showFor(m_tooltipText, placementAnchor, m_view, m_tooltipPlacement);
 }
 
@@ -450,14 +502,6 @@ void QmlFloatingSubToolbar::hideControlTooltip()
     disconnect(m_tooltipControlVisibility);
     m_tooltipControl.clear();
     m_tooltipText.clear();
-    setAutoBlurHintEmphasis(false);
-}
-
-void QmlFloatingSubToolbar::setAutoBlurHintEmphasis(bool active)
-{
-    if (m_rootItem) {
-        m_rootItem->setProperty("autoBlurHintActive", active);
-    }
 }
 
 QQuickItem* QmlFloatingSubToolbar::visibleControl(const QString& controlName) const
@@ -499,11 +543,13 @@ void QmlFloatingSubToolbar::positionBelow(const QRect& toolbarRect)
     const QRect screenGeom = screen->availableGeometry().isValid()
         ? screen->availableGeometry()
         : screen->geometry();
+    constexpr int kMargin = 4;
+    constexpr int kScreenInset = 10;
+    if (m_rootItem)
+        m_rootItem->setProperty("maximumWidth", qMax(1, screenGeom.width() - 2 * kScreenInset));
     const QSize viewSize = resolvedViewSize(m_view, m_rootItem);
     const int w = viewSize.width();
     const int h = viewSize.height();
-    constexpr int kMargin = 4;
-    constexpr int kScreenInset = 10;
 
     int x = toolbarRect.left();
     int y = toolbarRect.bottom() + kMargin;

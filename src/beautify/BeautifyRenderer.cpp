@@ -1,5 +1,7 @@
 #include "beautify/BeautifyRenderer.h"
 #include "utils/CoordinateHelper.h"
+#include "beautify/BeautifyBackgroundImage.h"
+#include <QColorSpace>
 #include <QPainterPath>
 #include <QPen>
 #include <QLinearGradient>
@@ -8,9 +10,128 @@
 #include <cmath>
 #include <map>
 
+namespace {
+
+void paintSource(QPainter& painter, const QPointF& target, const QPixmap& source)
+{
+    painter.drawPixmap(target, source);
+}
+
+void paintSource(QPainter& painter, const QPointF& target, const QImage& source)
+{
+    painter.drawImage(target, source);
+}
+
+// Cover the canvas with a centered crop. All coordinates refer to image
+// pixels, independently of the source file's DPR metadata.
+bool drawImageBackground(QPainter& painter, const QRect& rect, QImage image,
+                         const QColorSpace& targetSpace, QSize originalSize = {})
+{
+    if (image.isNull()) return false;
+    if (!image.colorSpace().isValid()) image.setColorSpace(QColorSpace::SRgb);
+    image.convertToColorSpace(targetSpace.isValid() ? targetSpace : QColorSpace(QColorSpace::SRgb));
+    if (image.isNull()) return false;
+    if (originalSize.isEmpty()) originalSize = image.size();
+    const qreal scale = qMax(qreal(rect.width()) / originalSize.width(), qreal(rect.height()) / originalSize.height());
+    // A very thin thumbnail can round to one pixel. Compute the crop against
+    // the original aspect and map it into the thumbnail's pixel coordinates.
+    const QSizeF crop(rect.width() / scale * image.width() / originalSize.width(),
+                      rect.height() / scale * image.height() / originalSize.height());
+    const QPointF origin((image.width() - crop.width()) / 2, (image.height() - crop.height()) / 2);
+    painter.drawImage(rect, image, QRectF(origin, crop));
+    return true;
+}
+
+QColorSpace sourceColorSpace(const QPixmap& source) { return source.toImage().colorSpace(); }
+QColorSpace sourceColorSpace(const QImage& source) { return source.colorSpace(); }
+
+// The picture inside the frame, clipped to the rounded corners. False, with
+// nothing drawn, when an intermediate image cannot be allocated.
+template <typename Source>
+bool drawScreenshot(QPainter& painter, const QRect& insetRect,
+                    const Source& source, const BeautifySettings& settings)
+{
+    // Source and output share a DPR. Painting at a point preserves the source
+    // pixels even when its logical dimensions are fractional.
+    const qreal dpr = source.devicePixelRatio();
+    const QPointF origin(qRound(insetRect.x() * dpr) / dpr, qRound(insetRect.y() * dpr) / dpr);
+    if (settings.cornerRadius <= 0) {
+        paintSource(painter, origin, source);
+        return true;
+    }
+
+    // Use CompositionMode_DestinationIn with alpha mask for high-quality anti-aliased corners
+    // (matches RegionExportManager::applyRoundedCorners pattern)
+    const QSize deviceSize = source.size();
+
+    QImage screenshotImage(deviceSize, QImage::Format_ARGB32_Premultiplied);
+    QImage alphaMask(deviceSize, QImage::Format_ARGB32_Premultiplied);
+    if (screenshotImage.isNull() || alphaMask.isNull()) {
+        return false;
+    }
+    screenshotImage.setDevicePixelRatio(dpr);
+    screenshotImage.fill(Qt::transparent);
+
+    QPainter imgPainter(&screenshotImage);
+    imgPainter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    paintSource(imgPainter, QPointF(), source);
+
+    alphaMask.setDevicePixelRatio(dpr);
+    alphaMask.fill(Qt::transparent);
+    QPainter maskPainter(&alphaMask);
+    maskPainter.setRenderHint(QPainter::Antialiasing, true);
+    QPainterPath maskPath;
+    maskPath.addRoundedRect(QRectF(QPointF(), source.deviceIndependentSize()),
+                            settings.cornerRadius, settings.cornerRadius);
+    maskPainter.fillPath(maskPath, Qt::white);
+    maskPainter.end();
+
+    imgPainter.setCompositionMode(QPainter::CompositionMode_DestinationIn);
+    imgPainter.drawImage(0, 0, alphaMask);
+    imgPainter.end();
+
+    painter.drawImage(origin, screenshotImage);
+    return true;
+}
+
+// Paints the whole beautified picture onto target, which already has the
+// output's device size and the source's device pixel ratio. False when the
+// picture itself could not be drawn.
+template <typename Source>
+bool paintBeautified(QPaintDevice& target, const QSize& logicalSource, const QSize& logicalOutput,
+                     const Source& source, const BeautifySettings& settings)
+{
+    QPainter painter(&target);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+
+    // Draw in logical coordinates (QPainter scales by DPR automatically)
+    QRect logicalRect(0, 0, logicalOutput.width(), logicalOutput.height());
+    if (settings.backgroundType == BeautifyBackgroundType::Image) {
+        if (!drawImageBackground(painter, logicalRect,
+                SnapTray::BeautifyBackgroundImage::decode(settings.backgroundImageData),
+                sourceColorSpace(source))) return false;
+    } else {
+        BeautifyRenderer::drawBackground(painter, logicalRect, settings);
+    }
+
+    QRect insetRect = BeautifyRenderer::calculateInsetRect(logicalOutput, logicalSource, settings);
+    BeautifyRenderer::drawShadow(painter, insetRect, settings);
+    const bool drawn = drawScreenshot(painter, insetRect, source, settings);
+    BeautifyRenderer::drawBorder(painter, insetRect, settings);
+
+    painter.end();
+    return drawn;
+}
+
+} // namespace
+
 QPixmap BeautifyRenderer::applyToPixmap(const QPixmap& source, const BeautifySettings& settings)
 {
     if (source.isNull()) return {};
+    if (settings.backgroundType == BeautifyBackgroundType::Image) {
+        return QPixmap::fromImage(applyToImage(source.toImage(), settings));
+    }
 
     const qreal dpr = source.devicePixelRatio() > 0.0 ? source.devicePixelRatio() : 1.0;
     const QSize logicalSource = CoordinateHelper::toLogical(source.size(), dpr);
@@ -18,23 +139,28 @@ QPixmap BeautifyRenderer::applyToPixmap(const QPixmap& source, const BeautifySet
     const QSize deviceOutput = CoordinateHelper::toPhysical(logicalOutput, dpr);
 
     QPixmap result(deviceOutput);
+    if (result.isNull()) return {};
     result.fill(Qt::transparent);
     result.setDevicePixelRatio(dpr);
+    if (!paintBeautified(result, logicalSource, logicalOutput, source, settings)) return {};
+    return result;
+}
 
-    QPainter painter(&result);
-    painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+QImage BeautifyRenderer::applyToImage(const QImage& source, const BeautifySettings& settings)
+{
+    if (source.isNull()) return {};
 
-    // Draw in logical coordinates (QPainter scales by DPR automatically)
-    QRect logicalRect(0, 0, logicalOutput.width(), logicalOutput.height());
-    drawBackground(painter, logicalRect, settings);
+    const qreal dpr = source.devicePixelRatio() > 0.0 ? source.devicePixelRatio() : 1.0;
+    const QSize logicalSource = CoordinateHelper::toLogical(source.size(), dpr);
+    const QSize logicalOutput = calculateOutputSize(logicalSource, settings);
+    const QSize deviceOutput = CoordinateHelper::toPhysical(logicalOutput, dpr);
 
-    QRect insetRect = calculateInsetRect(logicalOutput, logicalSource, settings);
-    drawShadow(painter, insetRect, settings);
-    drawScreenshot(painter, insetRect, source, settings);
-    drawBorder(painter, insetRect, settings);
-
-    painter.end();
+    QImage result(deviceOutput, QImage::Format_ARGB32_Premultiplied);
+    if (result.isNull()) return {};
+    result.fill(Qt::transparent);
+    result.setDevicePixelRatio(dpr);
+    result.setColorSpace(source.colorSpace());
+    if (!paintBeautified(result, logicalSource, logicalOutput, source, settings)) return {};
     return result;
 }
 
@@ -46,7 +172,8 @@ QSize BeautifyRenderer::calculateOutputSize(const QSize& sourceSize, const Beaut
 }
 
 void BeautifyRenderer::render(QPainter& painter, const QRect& targetRect,
-                               const QPixmap& source, const BeautifySettings& settings)
+                               const QPixmap& source, const BeautifySettings& settings,
+                               const QImage& backgroundPreview, QSize originalBackgroundSize)
 {
     if (source.isNull()) return;
 
@@ -74,9 +201,14 @@ void BeautifyRenderer::render(QPainter& painter, const QRect& targetRect,
     painter.scale(scale, scale);
 
     QRect fullRect(0, 0, outputSize.width(), outputSize.height());
-    drawBackground(painter, fullRect, settings);
+    if (settings.backgroundType == BeautifyBackgroundType::Image) {
+        drawImageBackground(painter, fullRect, backgroundPreview, sourceColorSpace(source), originalBackgroundSize);
+    } else {
+        drawBackground(painter, fullRect, settings);
+    }
 
     QRect insetRect = calculateInsetRect(outputSize, logicalSource, settings);
+    painter.setClipRect(fullRect, Qt::IntersectClip);
     drawShadow(painter, insetRect, settings);
     drawScreenshot(painter, insetRect, source, settings);
     drawBorder(painter, insetRect, settings);
@@ -91,6 +223,8 @@ void BeautifyRenderer::drawBackground(QPainter& painter, const QRect& rect,
     painter.setPen(Qt::NoPen);
 
     switch (settings.backgroundType) {
+    case BeautifyBackgroundType::Transparent:
+        break;
     case BeautifyBackgroundType::Solid:
         painter.setBrush(settings.backgroundColor);
         painter.drawRect(rect);
@@ -186,52 +320,18 @@ void BeautifyRenderer::drawBorder(QPainter& painter, const QRect& insetRect,
     painter.restore();
 }
 
-void BeautifyRenderer::drawScreenshot(QPainter& painter, const QRect& insetRect,
-                                       const QPixmap& source, const BeautifySettings& settings)
-{
-    if (settings.cornerRadius <= 0) {
-        painter.drawPixmap(insetRect, source);
-        return;
-    }
-
-    // Use CompositionMode_DestinationIn with alpha mask for high-quality anti-aliased corners
-    // (matches RegionExportManager::applyRoundedCorners pattern)
-    const qreal dpr = source.devicePixelRatio() > 0.0 ? source.devicePixelRatio() : 1.0;
-    const QSize deviceSize = CoordinateHelper::toPhysical(insetRect.size(), dpr);
-
-    QImage screenshotImage(deviceSize, QImage::Format_ARGB32_Premultiplied);
-    screenshotImage.setDevicePixelRatio(dpr);
-    screenshotImage.fill(Qt::transparent);
-
-    QPainter imgPainter(&screenshotImage);
-    imgPainter.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    imgPainter.drawPixmap(QRect(0, 0, insetRect.width(), insetRect.height()), source);
-
-    QImage alphaMask(deviceSize, QImage::Format_ARGB32_Premultiplied);
-    alphaMask.setDevicePixelRatio(dpr);
-    alphaMask.fill(Qt::transparent);
-    QPainter maskPainter(&alphaMask);
-    maskPainter.setRenderHint(QPainter::Antialiasing, true);
-    QPainterPath maskPath;
-    maskPath.addRoundedRect(QRectF(0, 0, insetRect.width(), insetRect.height()),
-                            settings.cornerRadius, settings.cornerRadius);
-    maskPainter.fillPath(maskPath, Qt::white);
-    maskPainter.end();
-
-    imgPainter.setCompositionMode(QPainter::CompositionMode_DestinationIn);
-    imgPainter.drawImage(0, 0, alphaMask);
-    imgPainter.end();
-
-    painter.drawImage(insetRect, screenshotImage);
-}
-
 QRect BeautifyRenderer::calculateInsetRect(const QSize& outputSize, const QSize& sourceSize,
                                             const BeautifySettings& settings)
 {
-    Q_UNUSED(settings)
-    // Center the source within the output
-    int x = (outputSize.width() - sourceSize.width()) / 2;
-    int y = (outputSize.height() - sourceSize.height()) / 2;
+    const int anchor = int(settings.alignment);
+    const int slackX = outputSize.width() - sourceSize.width();
+    const int slackY = outputSize.height() - sourceSize.height();
+    // Anchor within the padded canvas. With Auto, the canvas wraps the
+    // padded screenshot exactly; a fixed aspect ratio can add extra space.
+    const int paddingX = qMin(settings.padding, slackX / 2);
+    const int paddingY = qMin(settings.padding, slackY / 2);
+    const int x = paddingX + (anchor % 3) * (slackX - 2 * paddingX) / 2;
+    const int y = paddingY + (anchor / 3) * (slackY - 2 * paddingY) / 2;
     return QRect(x, y, sourceSize.width(), sourceSize.height());
 }
 

@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>邊框</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>匯出...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>透明</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>選擇背景圖片</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>圖片</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>選擇圖片</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>正在載入圖片…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>無法開啟圖片，請選擇其他圖片。</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>選擇圖片…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>對齊</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>左上</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>正上</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>右上</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>靠左置中</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>置中</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>靠右置中</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>左下</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>正下</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>右下</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>海狸</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>尺標</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>智慧聚焦</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>顯示快捷鍵提示</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>自動模糊</translation>
+        <source>Copy screenshots as</source>
+        <translation>複製截圖的格式</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>使用自動模糊時，臉孔和文字會如何被隱藏。</translation>
+        <source>Image</source>
+        <translation>圖片</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>模糊類型</translation>
+        <source>Image and PNG file</source>
+        <translation>圖片和 PNG 檔案</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>像素化</translation>
+        <source>PNG file</source>
+        <translation>PNG 檔案</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>高斯</translation>
+        <source>Show screenshot action card</source>
+        <translation>顯示截圖操作卡片</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>模糊強度</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>自動複製每張截圖</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>自動儲存每張截圖</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>捲動滾輪切換聚焦範圍</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>重播截圖歷程</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>切換多區域模式</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>顏色已設為 %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>取消裁切</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>套用</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>套用裁切</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>取消條帶剪接</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>套用</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>套用條帶剪接</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>啟動、語言、主題，以及 SnapTray 需要的權限。</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>標註</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>標註對齊輔助</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>拖曳時對齊物件並保持等距。按住 Alt/Option 可暫停；如果視窗管理員使用 Alt，請關閉此選項。</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>無法開始截圖，請再試一次。</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>歷程</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 解析度：%2
 檔案大小：%3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>匯出...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1040,6 +1191,94 @@ File size: %3</source>
     </message>
 </context>
 <context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>匯出圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>儲存較小的副本。原圖保持不變。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>尺寸</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>原始尺寸</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>依百分比縮放</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>限制長邊</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>縮放</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>長邊</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>格式</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG（無損）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG（有損）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG 品質</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>原始：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>輸出：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>檔案大小：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>匯出...</translation>
+    </message>
+</context>
+<context>
     <name>MagnifierPanel</name>
     <message>
         <location filename="../src/region/MagnifierPanel.cpp" line="132" />
@@ -1059,6 +1298,14 @@ File size: %3</source>
 </context>
 <context>
     <name>MainApplication</name>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>取消長截圖</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>長截圖（Debug）</translation>
+    </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1345" />
         <location filename="../src/MainApplication.cpp" line="1383" />
@@ -1463,6 +1710,38 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>取消延遲擷取</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>找到錄製工作階段</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray 找到 %1 個需要處理的錄製工作階段，其中 %2 個可從系統匣選單復原。</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>錄製無法使用</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>此錄製可能正在使用或已無法復原。請重新開啟「復原錄製」以重新整理清單。</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>專案復原失敗</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>無法開啟復原副本。請檢查可用磁碟空間及檔案權限。原始專案已保留。</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>已復原錄影</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>已開啟獨立的復原專案。無法讀取原始專案的編輯內容；原始資料夾已保留。</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1476,34 +1755,24 @@ File size: %3</source>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>區域</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>開始拖曳時按住 %1，即可框選量測。</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>區域 %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>取代</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>刪除</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>停留游標即可測量。數值為圖片估算值。</translation>
     </message>
 </context>
 <context>
     <name>OCRResultDialog</name>
+    <message>
+        <source>Copy format</source>
+        <translation>複製格式</translation>
+    </message>
     <message>
         <source>OCR</source>
         <translation>OCR</translation>
@@ -1559,9 +1828,49 @@ File size: %3</source>
         <source>%1 (edited)</source>
         <translation>%1（已編輯）</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>以直排文字重試</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>顯示原始結果</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
+    <message>
+        <source>Plain text</source>
+        <translation>純文字</translation>
+    </message>
+    <message>
+        <source>Preserve layout</source>
+        <translation>保留排版</translation>
+    </message>
+    <message>
+        <source>Code with indentation</source>
+        <translation>程式碼（保留縮排）</translation>
+    </message>
+    <message>
+        <source>Excel (TSV)</source>
+        <translation>Excel（TSV）</translation>
+    </message>
+    <message>
+        <source>Markdown table</source>
+        <translation>Markdown 表格</translation>
+    </message>
+    <message>
+        <source>HTML text</source>
+        <translation>HTML 文字</translation>
+    </message>
+    <message>
+        <source>HTML table</source>
+        <translation>HTML 表格</translation>
+    </message>
     <message>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="38" />
         <source>%1 character</source>
@@ -1576,6 +1885,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1（已編輯）</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>正在以直排文字辨識...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>直排重試找不到文字</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>不是單欄直排文字</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>直排重試沒有找到文字</translation>
     </message>
 </context>
 <context>
@@ -1762,13 +2087,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ 已暫停</translation>
+        <source>Paused</source>
+        <translation>已暫停</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● 即時</translation>
+        <source>Live</source>
+        <translation>即時</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1799,11 +2124,6 @@ Size: %2</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>自動偵測並模糊人臉與認證資訊</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1870,6 +2190,143 @@ Size: %2</source>
         <source>White</source>
         <translation>白色</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>裁切</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>自由</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>自由比例</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>原始</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>原始比例</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>比例 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>條帶剪接</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>移除條帶並接合其餘部分</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>插入</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>插入透明條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>水平</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>水平條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>垂直</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>垂直條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>請將縮放重設為 100% 後再剪接條帶</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>已選取的物件：%1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>已選取的物件：%1 · 混合：%2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>顏色</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>粗細</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>線條端點</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>線條樣式</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>填滿</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>字型</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>拖曳線條進行測量</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>自動</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>依圖片估算指標周圍的間距</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>測量</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1929,6 +2386,30 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>OCR is unavailable</source>
+        <translation>目前無法使用文字辨識</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>捨棄</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>關閉這張釘圖前要儲存編輯嗎？</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>釘圖有尚未儲存的編輯</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2305,13 +2786,6 @@ Size: %2</source>
         <translation>已複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>請等待自動模糊完成</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2368,26 +2842,6 @@ Size: %2</source>
         <translation>即時更新（L 停止，P 暫停）</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>執行自動模糊前請先停止即時擷取</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>無法使用人臉偵測</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>無法使用偵測功能</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>無法為目前影像建立快照</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2425,9 +2879,102 @@ Size: %2</source>
         <source>Save Beautified Screenshot</source>
         <translation>儲存美化螢幕截圖</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>請先停止即時更新，再移除條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>無法套用此條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>有標註跨越此條帶。請先移動或刪除它們。</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>圖片將會過大</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>請將縮放重設為 100% 後再剪接條帶</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>無法裁切此選取範圍</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>請先暫停即時更新再裁切</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>匯出為...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>仍在匯出上一張圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>此系統不支援移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>圖片太大，無法移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>找不到要保留的主體</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>找不到可移除的背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>無法移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>請先停止即時更新再移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>目前無法移除背景</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>圖片已變更，因此未移除背景</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>關閉已編輯的釘圖前詢問</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2529,6 +3076,31 @@ Size: %2</source>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>深色</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>擷取</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>畫布</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>釘選</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>錄製</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3910,14 @@ Size: %2</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>無法儲存按鍵提示。錄影將繼續，但不包含按鍵提示。</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>畫面擷取暫時改用相容模式</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>提詞板需要另一個螢幕。</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3352,8 +3932,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>遮罩：%1，已燒錄到匯出檔；儲存後會刪除未遮罩的暫存檔</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>遮罩：%1，已燒錄到匯出檔</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5374,6 +5954,294 @@ Size: %2</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>最多可保留 %1 個已儲存的樣式。刪除一個才能再儲存新的。</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>圓環</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>漣漪</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>聚光燈</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>放射線</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>點擊顏色</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>右鍵使用不同顏色</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>右鍵顏色</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>按壓回彈</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>已自動加入 %1 個縮放</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>復原</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>不要再自動加入</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>關閉提示</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>箭頭</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>矩形</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>橢圓</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>線條</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>螢光標記</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>步驟編號</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>形狀</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>音訊片段</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>預覽速度（近似）</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>預覽限於 0.25×–2×。匯出會使用精確的片段速度並保留音高。</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>在預覽上拖曳以繪製此圖形</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>加入音訊…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>匯入音樂或旁白（最長 30 分鐘、最大 512 MB）</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF 和 WebP 不含音訊。請選擇 MP4 以加入音訊。</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>圖形</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>音訊片段 %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>此片段在匯出檔案中的播放速度</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>保留聲音</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>變更此片段速度時保留原始音高</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>游標樣式</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>清晰模式會在放大時重繪辨識到的標準游標；自訂游標保留錄下的影像</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>錄製原貌</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>清晰</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>拉直路徑</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>平滑前減少細微彎曲。點擊和拖曳保留錄製的位置。</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>循環回起點</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>循環回起點適用於 GIF 和 WebP 匯出</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>將游標與鏡頭返回起點。只有兩端都在裁切範圍內可見時，游標才會返回。</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>穩定游標形狀</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>隱藏短暫的形狀變化，但點擊附近除外</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF 和 WebP 不含音訊。請選擇 MP4 以編輯音訊片段。</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>音量</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>循環音訊</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>重複音訊檔案以填滿此片段的範圍</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>來源偏移（毫秒）</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>淡入（毫秒）</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>淡出（毫秒）</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>音訊起點</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>音訊終點</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>刪除音訊片段</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>座標空間</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>內容 — 隨縮放變化</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>畫面 — 固定位置</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>線條寬度</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>箭頭樣式</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>實心箭頭</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>外框箭頭</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>開放式箭頭</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>雙端箭頭</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>雙端外框箭頭</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>圖形起點</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>圖形終點</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>刪除圖形</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>自訂寬度</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>限制最長邊，或設定自訂寬度。影像不會被放大。</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>無限循環</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>較小檔案（較慢）</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>這些選項適用於編輯器。快速模式會直接使用錄影尺寸和影格率錄製。</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>鏡頭動態模糊</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>柔化鏡頭移動，同時保持游標和疊加內容清晰</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5573,6 +6441,110 @@ Size: %2</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>已儲存至 %1，但無法將錄影保留為可編輯專案。它仍在此處開啟：請再次儲存，或關閉以捨棄。</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>匯出後會顯示實際檔案大小。</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>匯出檔案：%1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 超過 25 MB；可降低尺寸或影格率以利分享。</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 超過 10 MB；可降低尺寸或影格率以利分享。</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>正在準備音訊預覽…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>匯入的音訊附屬檔案遺失或損毀。</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>沒有錄製的點擊資料。</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>裁切範圍和保留片段內沒有可見的點擊。</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>已加入縮放：%1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>所有建議的縮放都與您新增或修改的縮放重疊。</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>建議的倍率太小，無法加入縮放。</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>加入音訊</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>音訊檔案 (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;所有檔案 (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>一段錄影最多可包含 128 個音訊片段。</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>正在匯入音訊…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>無法儲存音訊編輯以供當機復原。</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>無法準備音訊預覽：%1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>無法匯入音訊：%1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>復原錄影編輯</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>要還原尚未儲存的錄影編輯嗎？</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>草稿已損壞、版本不相容，或屬於另一段錄影。</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>「捨棄草稿」會開啟上次儲存的版本。「取消」會保留草稿。</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>還原</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>捨棄草稿</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>無法刪除草稿。</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>無法儲存草稿。請檢查可用空間與檔案權限後重試。</translation>
     </message>
 </context>
 <context>
@@ -5889,11 +6861,6 @@ GIF 錄製不支援音訊。</translation>
         <translation>所有按鍵（包括輸入的文字）</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>用於預覽中的快捷鍵提示。按鍵只與暫存錄影一起保存並隨之刪除，絕不會出現在儲存的檔案中。</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>此系統尚不可用</translation>
@@ -6029,6 +6996,27 @@ GIF 錄製不支援音訊。</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>螢幕錄製如何開始、錄製哪些內容，以及停止後會發生什麼。</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>自動為新錄影加入縮放</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>開啟編輯器時放大錄下的點擊。您可以一步復原此操作。</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>圓角</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>鎖定比例</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6078,29 +7066,40 @@ GIF 錄製不支援音訊。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 個區域</translation>
+        <source>Select text to copy · Esc to cancel</source>
+        <translation>框選文字即可複製 · Esc 取消</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 個區域</translation>
+        <source>Select text to edit · Esc to cancel</source>
+        <translation>框選文字即可編輯 · Esc 取消</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>請等待自動模糊完成</translation>
+        <source>OCR is unavailable</source>
+        <translation>目前無法使用文字辨識</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>錯誤</translation>
+        <source>Failed to copy text to clipboard</source>
+        <translation>無法將文字複製到剪貼簿</translation>
     </message>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>合併區域失敗，請重試。</translation>
+        <source>Failed to open OCR editor</source>
+        <translation>無法開啟文字辨識編輯器</translation>
+    </message>
+    <message>
+        <source>UI element</source>
+        <translation>介面元素</translation>
+    </message>
+    <message>
+        <source>Window</source>
+        <translation>視窗</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>自動</translation>
     </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
@@ -6135,41 +7134,6 @@ GIF 錄製不支援音訊。</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>未找到 QR Code</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>無法使用人臉偵測</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>無法使用偵測功能</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>已模糊 %1 張人臉、%2 筆憑證</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>已模糊 %1 張臉部</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>已模糊 %1 筆憑證</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>未偵測到人臉或憑證</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>偵測失敗</translation>
     </message>
 </context>
 <context>
@@ -6366,9 +7330,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>無法匹配所選螢幕。將改為從主顯示器錄製。</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>無法辨識所選螢幕。請再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>所選螢幕已無法擷取。請再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>所選螢幕的位置或大小已變更。請再試一次。</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6393,6 +7367,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>預覽提詞稿</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6475,13 +7453,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Super 一起按下的鍵，以及 Enter、Esc 等按鍵。只與暫存錄影一起保存。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Super 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Win 一起按下的鍵，以及 Enter、Esc 等按鍵。只與暫存錄影一起保存。</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Win 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6557,6 +7535,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>只錄製該範圍。</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>自動加入縮放</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>提詞板螢幕</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>提詞板需要另一個螢幕。</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>輸入或貼上這次錄影的稿件</translation>
     </message>
 </context>
 <context>
@@ -6684,12 +7682,33 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>沒有符合「%1」的設定</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
 </context>
 <context>
     <name>SnapTray::HotkeyManager</name>
+    <message>
+        <source>Quick OCR</source>
+        <translation>快速文字辨識</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>選取區域以複製或編輯其中的文字</translation>
+    </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>選取視窗並自動捲動內容</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>長截圖（Debug）</translation>
+    </message>
     <message>
         <source>Bring the recording control bar back into view</source>
         <translation>讓錄影控制列重新出現在畫面上</translation>
@@ -6712,6 +7731,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>與 %1 衝突</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>在 Linux 上，Ctrl+Alt+F1～F12 用於切換虛擬終端機，不能用作快捷鍵。</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>全螢幕擷取</translation>
     </message>
@@ -6726,6 +7749,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>倒數結束後擷取區域</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>傳送到我的裝置</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>將剪貼簿上的圖片傳送到你的其他裝置</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>從我的裝置複製</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>將你其他裝置上的最新圖片放到剪貼簿</translation>
     </message>
 </context>
 <context>
@@ -6826,6 +7865,77 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG 影像 (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG 影像 (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>匯出圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 已存在。請選擇以 .%2 結尾的名稱。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>匯出圖片失敗：%1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1（%2 位元組）</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>無法編碼：%1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>正在計算...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG 為無損格式：輸出尺寸的每個像素都會完整保留。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG 為有損格式：文字和細線會損失細節，檔案變小後也不再是同一張圖片。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>此圖片含有透明區域，JPEG 無法保留。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>未知錯誤</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>透明區域會以白色填滿。</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6856,6 +7966,22 @@ It may be in use by another application.</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>已儲存的檔案已被移動或刪除</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>無法讀取的專案</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>開啟未套用編輯的錄影、顯示資料夾或刪除。</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>顯示專案資料夾或刪除。</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>已從上次儲存復原</translation>
     </message>
 </context>
 <context>
@@ -6899,6 +8025,14 @@ It may be in use by another application.</source>
         <source>Open in the preview</source>
         <translation>已在預覽中開啟</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>無法讀取的專案</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>已從上次儲存復原</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6936,6 +8070,18 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>錄製的是整個螢幕；開啟時會裁切至所選範圍</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>捨棄尚未完成。請選擇「捨棄」以重試清理。</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>捨棄失敗。請檢查檔案權限，然後選擇「捨棄」重試。</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>無法存取此錄製。請檢查檔案權限後再試一次。</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +8145,10 @@ It may be in use by another application.</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>正在等待麥克風權限...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>請輸入稿件，並選擇提詞板以外的螢幕錄影。</translation>
     </message>
 </context>
 <context>
@@ -7250,7 +8400,30 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>LiveTextOverlay</name>
+    <message>
+        <source>Select Text in Image</source>
+        <translation>選取圖片中的文字</translation>
+    </message>
+    <message>
+        <source>Drag to select text. Press %1 to copy or Esc to exit.</source>
+        <translation>拖曳選取文字，按 %1 複製或按 Esc 離開。</translation>
+    </message>
+    <message>
+        <source>No selectable text found</source>
+        <translation>找不到可選取的文字</translation>
+    </message>
+    <message>
+        <source>Select text to copy</source>
+        <translation>請先選取要複製的文字</translation>
+    </message>
+</context>
+<context>
     <name>ToolRegistry</name>
+    <message>
+        <source>Select Text in Image</source>
+        <translation>選取圖片中的文字</translation>
+    </message>
     <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
@@ -7393,14 +8566,15 @@ It may be in use by another application.</source>
         <translation>結束</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>多區域擷取</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>條帶剪接</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>完成多區域</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>傳送圖片到裝置</translation>
     </message>
 </context>
 <context>
@@ -7890,6 +9064,1104 @@ It may be in use by another application.</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>貼齊文字：螢光筆會自動對齊偵測到的文字行</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>連結物件</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>將箭頭端點連結至形狀或文字。拖曳至空白處即可解除連結。</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>排列圖片</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>套用前預覽版面</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>版面</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>手動</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>原始尺寸</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>橫排，等高</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>直排，等寬</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>不放大來源像素</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>以最小來源作為尺寸上限</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>間距</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>圖片順序（編號對應畫布）</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>圖片 %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>往前</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>將圖片 %1 往前移</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>往後</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>將圖片 %1 往後移</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>選擇「手動」可還原自由版面，並在畫布上移動圖片。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>套用</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>版面超過輸出上限，或包含無效圖片。</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>輸出：%1 × %2 像素</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>提詞板</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>縮小文字</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>放大文字</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>複製未完成。剪貼簿可能已變更，請再複製一次。</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>可編輯專案會保留原始錄影和已記錄的按鍵。</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>如果不保留可編輯專案，儲存時會刪除暫存錄影及其按鍵資料。</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>擷取中止</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>正在辨識捲動區域</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>準備中，請稍候</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>正在核對末幀</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>正在核對畫面</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>向上擷取 · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>向下擷取 · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>請勿手動捲動或切換視窗。</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>重新選取</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>提前完成</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>長截圖片段</translation>
+    </message>
+    <message>
+        <source>Start and end unverified · %1 × %2 px</source>
+        <translation>未確認首尾 · %1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>縮小</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>放大</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>符合寬度</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>頂端</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>底端</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>處理中…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>釘選片段</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>儲存片段</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>複製片段</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>自動長截圖 · 點選網頁或對話區，從目前位置往下捲動</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>開啟系統設定</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>請允許輔助使用以辨識視窗並自動捲動。</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>請允許螢幕錄製以讀取畫面。</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>無法確認來源權限或來源已提升權限，請選擇一般視窗。</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI 自動化無法使用，請檢查輔助功能設定。</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>點一下往下擷取 · Shift + 點一下往上擷取</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>請移到未被遮擋的應用程式視窗</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>視窗已變動，請重新點選。</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>無法啟用來源視窗。</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>無法辨識捲動區域，請點選正文或對話內容。</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>捲動區域太小、跨螢幕或被遮擋。</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>工具列空間不足，請縮小來源視窗再選取。</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>請將游標移出清單，避免反白影響接縫。</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>來源視窗或內容已改變。</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>無法向選定區域送出捲動，請確認系統權限。</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>畫面沒有捲動，請確認上方仍有內容。</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>畫面沒有捲動。如已在底端，請用 Shift + 點選往上擷取。</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>游標停在清單內。請重新選取後將游標移至工具列。</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>視窗被遮擋、移動或無法讀取。</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>畫面持續變動，無法確認接縫。</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>捲動位置與畫面不符。</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>畫面尺寸改變。</translation>
+    </message>
+    <message>
+        <source>The fixed header changed.</source>
+        <translation>固定標題已變動。</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>無法核對捲動位移，已停止捲動。</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>接縫不符，請檢查固定標題或動態內容。</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>重複內容無法確認位移。</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>無法安全拼接 (%1)</translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>已達擷取次數上限。</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>來源已改變，已停止捲動。</translation>
+    </message>
+    <message>
+        <source>The final frame changed. No image was created.</source>
+        <translation>最後畫面已變動，未產生長圖。</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>末幀或拼接核對失敗，未產生長圖。</translation>
+    </message>
+    <message>
+        <source>One pixel row is hidden at the bottom of the browser. Check the segment edges.</source>
+        <translation>瀏覽器底部有一列像素不可見，請檢查片段邊界。</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>長截圖片段 · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>已複製片段</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>已儲存至 %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>釘選失敗</translation>
+    </message>
+</context>
+<context>
+    <name>RecognitionSession</name>
+    <message>
+        <source>Recognition timed out</source>
+        <translation>辨識逾時</translation>
+    </message>
+    <message>
+        <source>Copy link</source>
+        <translation>複製連結</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <translation>開啟 %1</translation>
+    </message>
+    <message>
+        <source>Copy email address</source>
+        <translation>複製電子郵件地址</translation>
+    </message>
+    <message>
+        <source>Copy table as TSV</source>
+        <translation>將表格複製為 TSV</translation>
+    </message>
+    <message>
+        <source>Copy QR content</source>
+        <translation>複製 QR Code 內容</translation>
+    </message>
+    <message>
+        <source>Copy text</source>
+        <translation>複製文字</translation>
+    </message>
+    <message>
+        <source>Copied</source>
+        <translation>已複製</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlFloatingToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>按右鍵查看可用操作</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlWindowedToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>按右鍵查看可用操作</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>配對裝置</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>顯示配對碼</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>輸入配對碼</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>使用 IP 位址配對</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>在另一台電腦選擇「配對裝置 → 輸入配對碼」。</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>正在檢查網路…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  已啟用裝置探索</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>網路設定</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>請手動開啟網路設定。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>裝置探索受限。請檢查網路和防火牆。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>裝置探索受限。請在「隱私權與安全性 → 區域網路」允許 SnapTray。</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>裝置探索受限。請確認防火牆允許 SnapTray 使用私人網路。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>開啟裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>我的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>接收模式</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>接收他人傳送</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>透過區域網路，把截圖傳到自己的其他電腦，或傳給附近的人。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>只有開啟時 SnapTray 才會在區域網路上接收連線。圖片會加密傳送，且不會離開你的網路。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>此裝置名稱</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>其他人看到的此裝置名稱為「%1 · %2」。接收圖片前，請確認這四個字元相符。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>你自己的電腦。彼此傳送的圖片不需確認就會收到。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>此裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>在線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>離線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>要離開嗎？此裝置需要重新配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>要移除嗎？該裝置需要重新配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>離開</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>移除</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>尚無其他裝置。在一台電腦上選「加入我的裝置」顯示代碼，再到另一台選「新增裝置」並輸入代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>在你的另一台裝置上選「新增裝置」，然後輸入：</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>%1 後失效</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>另一台裝置上的代碼</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>配對中…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>配對</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>新增裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>加入我的裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>將來自我的裝置的圖片放到剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>關閉時：會跳出卡片顯示圖片，由你決定如何處理。無論如何，圖片都會加入素材庫。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>在一段時間內讓附近的人傳圖片給你。每張圖片都由你決定是否接收；接收後會儲存到下方資料夾，且絕不會自動複製。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>還會接收 %1。其他人看到你的名稱為「%2 · %3」。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>接收的圖片儲存到</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>進階</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>如果裝置之間找不到彼此（例如網路封鎖了裝置探索），請連線到另一台裝置的 IP 位址。可在該裝置的網路設定中查到。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>連線到位址</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>連線</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>連線中…對方回應後裝置就會出現。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>請輸入 IPv4 位址，例如 192.168.1.20。</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>你的裝置都沒有在該位址回應。請檢查位址，並確認那台裝置上的 SnapTray 正在執行且已開啟裝置同步。</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>自動探索受限。請檢查區域網路權限，或使用 IP 位址配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>預覽</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>拒絕</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>接收</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>在資料夾中顯示</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>開啟</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>釘選</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>已從我的裝置中移除</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>你的另一台裝置移除了這台裝置。請重新配對以同步。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>無法啟動裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray 無法開啟網路連接埠，請檢查防火牆設定。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>此裝置已與其他裝置配對。請改從這裡新增新裝置：選「新增裝置」，並輸入新裝置顯示的代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>無法開始配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>請輸入另一台裝置上顯示的六位數代碼。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>正在尋找裝置…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>選擇接收圖片的資料夾</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>裝置同步未開啟</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>已配對的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>目前沒有裝置在線</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>尚未配對任何裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>傳給所有已連線的配對裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>附近的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>附近沒有開放接收圖片的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 已離線</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 已停止接收</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>正在等待 %1 接收…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>請到「設定 &gt; 裝置同步」開啟。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>剪貼簿上沒有圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>請確認你的其他裝置在同一個網路上，且正在執行 SnapTray。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>尚未收到任何圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>已複製到剪貼簿</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>已傳送到 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 拒絕了這張圖片。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 正忙碌中，請稍後再試。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 已停止接收。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>圖片太大，無法傳送。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 未及時回應。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>無法連線到 %1。請確認兩台裝置在同一個網路上。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>傳送到 %1 失敗。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>未傳送</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>已與 %1 配對。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>已與 %1 配對</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>代碼不符，請檢查後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>沒有等待配對的裝置。請在另一台裝置上選「加入我的裝置」後再試一次。兩台裝置必須在同一個網路上。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>代碼已過期。請顯示新的代碼後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>錯誤代碼次數過多。請顯示新的代碼後再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>配對失敗，請再試一次。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>來自 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>圖片已放到剪貼簿。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>無法儲存圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>請到「設定 &gt; 裝置同步」檢查資料夾。</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2，來自你的裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>已儲存到 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 想傳一張圖片給你</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>裝置同步</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>接收附近裝置傳來的圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>關閉</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>接收中，剩 %n 分鐘</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>將剪貼簿圖片傳給所有已連線的配對裝置</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>複製上次從配對裝置收到的圖片</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>裝置同步設定…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>未收到圖片</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>來自 %1 的圖片未完整送達，請對方再傳一次。</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>裝置同步已重新開始</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray 無法讀取已儲存的配對資料，因此這台裝置已不再配對。請重新配對你的裝置。</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>裝置同步無法儲存</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray 重新啟動後，裝置的變更將會遺失。請確認 SnapTray 能寫入它的設定資料夾。</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>裝置同步無法搜尋裝置</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法讀取或儲存裝置金鑰。請確認 SnapTray 能寫入它的設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>無法準備要傳送的圖片。</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>無法驗證 %1。如果它已重設或重新安裝，請重新配對。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray 無法儲存配對資料。請確認 SnapTray 能寫入它的設定資料夾，然後再試一次。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray 無法使用你的區域網路。請檢查防火牆；在 macOS 上，請到「系統設定」&gt;「隱私權與安全性」&gt;「區域網路」允許 SnapTray。</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray 無法存取保護裝置金鑰的系統鑰匙圈。請解鎖鑰匙圈（在 Linux 上，請確認 GNOME Keyring 或 KWallet 等金鑰圈正在執行），然後重試。</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>系統鑰匙圈中保護 SnapTray 裝置金鑰的金鑰已損壞。請從鑰匙圈中刪除 "SnapTray Device Sync" 項目，然後重試。你需要重新配對這台裝置。</translation>
     </message>
 </context>
 </TS>

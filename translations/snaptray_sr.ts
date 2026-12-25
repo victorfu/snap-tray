@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Ивица</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Извези...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Провидно</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Слика</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Изаберите позадинску слику</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Слике</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Изаберите слику</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Учитавање слике…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Слика није доступна. Изаберите другу слику.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Изабери слику…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Поравнање</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Горе лево</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Горе у средини</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Горе десно</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Лево у средини</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Средина</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Десно у средини</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Доле лево</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Доле у средини</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Доле десно</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Дабар</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Лењири</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Паметни фокус</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Прикажи савете за пречице</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Аутоматско замућење</translation>
+        <source>Copy screenshots as</source>
+        <translation>Копирај снимке екрана као</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Како се лица и текст скривају при аутоматском замућењу.</translation>
+        <source>Image</source>
+        <translation>Слика</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Тип замућења</translation>
+        <source>Image and PNG file</source>
+        <translation>Слика и PNG датотека</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Пикселизација</translation>
+        <source>PNG file</source>
+        <translation>PNG датотека</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Гаусово</translation>
+        <source>Show screenshot action card</source>
+        <translation>Прикажи картицу са радњама за снимак екрана</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Интензитет замућења</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Аутоматски копирај сваки снимак екрана</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Аутоматски сачувај сваки снимак екрана</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Померите точкић да промените област фокуса</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Поново прикажи историју снимања</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Пребаци режим више области</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Боја је постављена на %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Откажи опсецање</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Примени</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Примени опсецање</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Откажи исецање</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Примени</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Примени исецање</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Покретање, језик, тема и дозволе које су потребне SnapTray-у.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Белешке</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Помоћ при поравнавању белешки</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Поравнава објекте и распоређује их на једнаким размацима током превлачења. Држите Alt/Option за паузу или искључите ову опцију ако управљач прозорима користи Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Није могуће започети снимање. Покушајте поново.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Историја</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Резолуција: %2
 Величина датотеке: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Извези...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ File size: %3</source>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Пречице на тастатури за сваки задатак, груписане по намени.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Извези слику</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Сачувајте мању копију. Оригинал остаје непромењен.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Величина</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Оригинална величина</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Размера у процентима</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Ограничи дужу страницу</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Размера</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Дужа страница</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Формат</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (без губитака)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (са губицима)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG квалитет</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Оригинал: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Излаз: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Величина датотеке: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Извези...</translation>
     </message>
 </context>
 <context>
@@ -1465,6 +1704,38 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>Откажи одложено снимање</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Пронађене сесије снимања</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray је пронашао %1 сесија снимања којима је потребна пажња; %2 се могу опоравити из менија системске траке.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Снимак није доступан</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Снимак се можда користи или се више не може опоравити. Поново отворите „Опорави снимке“ да освежите листу.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Опоравак пројекта није успео</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Није могуће отворити копију за опоравак. Проверите слободан простор на диску и дозволе датотека. Оригинални пројекат је сачуван.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Снимак је опорављен</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Отворен је засебан пројекат за опоравак. Измене оригиналног пројекта није могуће прочитати; оригинална фасцикла је сачувана.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1478,30 +1749,16 @@ File size: %3</source>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Области</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Држите %1 на почетку превлачења да бисте измерили правоугаоник.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Област %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Замени</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Обриши</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Пређите показивачем да измерите. Вредности су процене на основу слике.</translation>
     </message>
 </context>
 <context>
@@ -1561,6 +1818,18 @@ File size: %3</source>
         <source>%1 (edited)</source>
         <translation>%1 (измењено)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Покушај поново као вертикални текст</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Прикажи оригинал</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1578,6 +1847,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (измењено)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Препознавање као вертикални текст...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Није пронађен текст за вертикални покушај</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Није једна колона вертикалног текста</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Вертикални покушај није пронашао текст</translation>
     </message>
 </context>
 <context>
@@ -1764,13 +2049,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Паузирано</translation>
+        <source>Paused</source>
+        <translation>Паузирано</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Уживо</translation>
+        <source>Live</source>
+        <translation>Уживо</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1801,11 +2086,6 @@ Size: %2</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Аутоматски откријте и замаглите лица и акредитиве</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1872,6 +2152,143 @@ Size: %2</source>
         <source>White</source>
         <translation>Бела</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Опсеци</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Слободно</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Слободан однос страница</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Оригинал</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Оригинални однос страница</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Однос страница %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Исеци траку</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Уклони</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Уклони траку и споји остатак</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Уметни</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Уметни провидну траку</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Хоризонтално</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Хоризонтална трака</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Вертикално</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Вертикална трака</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Вратите зум на 100% да бисте исекли траку</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Изабрани објекти: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Изабрани објекти: %1 · Мешовито: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Боја</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Дебљина</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Крајеви линије</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Стил линије</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Испуна</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Фонт</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Ручно</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Мерење превлачењем линије</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Аутоматски</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Процена размака око показивача на основу слике</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Мерење</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1931,6 +2348,26 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Одбаци</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Сачувај</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Сачувати измене пре затварања ове закачене слике?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Несачуване измене закачене слике</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2307,13 +2744,6 @@ Size: %2</source>
         <translation>Копирано у привремену меморију</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Сачекајте да се аутоматско замућење заврши</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2370,26 +2800,6 @@ Size: %2</source>
         <translation>Ажурирање уживо (L за заустављање, P за паузу)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Зауставите снимање уживо пре покретања аутоматског замућења</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Детекција лица није доступна</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Детекција није доступна</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Није могуће направити снимак тренутне слике</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2427,9 +2837,102 @@ Size: %2</source>
         <source>Save Beautified Screenshot</source>
         <translation>Сачувај улепшани снимак екрана</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Зауставите ажурирање уживо пре исецања траке</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Ова трака се не може применити</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Анотације прелазе преко ове траке. Прво их померите или обришите.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Слика би постала превелика</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Вратите зум на 100% да бисте исекли траку</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Није могуће опсећи ову селекцију</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Паузирајте ажурирање уживо да бисте опсекли</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Извези као...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Претходна слика се још увек извози</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Уклони позадину</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Уклањање позадине није подржано на овом систему</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Слика је превелика за уклањање позадине</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Није пронађен објекат који треба задржати</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Није пронађена позадина за уклањање</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Није могуће уклонити позадину</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Зауставите ажурирање уживо пре уклањања позадине</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Позадина тренутно не може да се уклони</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Слика је промењена, па позадина није уклоњена</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Тражи потврду пре затварања измењених закачених слика</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2531,6 +3034,31 @@ Size: %2</source>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>Тамна</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Снимак екрана</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Платно</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Привремена меморија</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Закачи</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Снимање</translation>
     </message>
 </context>
 <context>
@@ -3340,6 +3868,14 @@ Size: %2</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Није могуће сачувати приказ тастера. Снимање ће се наставити без њега.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Снимање екрана привремено користи режим компатибилности</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Суфлер захтева засебан екран.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3354,8 +3890,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>маске: %1, утиснуте у извоз; привремена датотека без маски се брише након чувања</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>маске: %1, утиснуте у извоз</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5382,6 +5918,294 @@ Size: %2</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Можете задржати највише %1 сачуваних стилова. Обришите један да бисте сачували други.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Прстен</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Таласи</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Рефлектор</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Зраци</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Боја клика</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Друга боја за десни клик</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Боја десног клика</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Одскок при притиску</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Аутоматски је додато %1 увећања</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Опозови</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Немој поново аутоматски додавати</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Затвори</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Стрелица</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Правоугаоник</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Елипса</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Линија</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Истицање</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Број корака</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Облик</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Аудио-клип</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Брзина прегледа (приближна)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Преглед је ограничен на 0,25×–2×. Извоз користи тачну брзину клипа и чува висину тона.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Превуците по прегледу да нацртате овај облик</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Додај звук…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Увези музику или нарацију (до 30 минута и 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF и WebP не садрже звук. Изаберите MP4 да додате звук.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Облици</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Аудио-клип %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Брзина репродукције овог клипа у извезеној датотеци</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Задржи звук</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Задржи изворну висину тона при промени брзине клипа</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Стил показивача</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Оштро поново исцртава препознате стандардне показиваче при увећању; прилагођени показивачи задржавају снимљену слику</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Снимљени</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Оштро</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Исправи путању</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Смањује мала скретања пре изглађивања. Кликови и превлачења задржавају снимљене положаје.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Повратак на почетак</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Повратак на почетак је доступан за GIF и WebP извоз</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Враћа показивач и камеру на почетак. Показивач се враћа само ако су обе крајње тачке видљиве у исечку.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Стабилизуј облик показивача</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Сакриј кратке промене облика осим близу клика</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF и WebP не садрже звук. Изаберите MP4 за уређивање аудио-клипова.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Јачина звука</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Понављај звук</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Понављај аудио-датотеку да попуни опсег овог клипа</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Помак извора (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Постепено појачавање (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Постепено утишавање (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Почетак звука</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Крај звука</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Обриши аудио-клип</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Координатни простор</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Садржај — прати увећање</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Екран — фиксни положај</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Ширина линије</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Стил стрелице</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Испуњена стрелица</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Контурна стрелица</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Отворена стрелица</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Оба краја</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Оба краја, контура</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Почетак облика</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Крај облика</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Обриши облик</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Прилагођена ширина</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Ограничите дужу страну или задајте ширину. Слика се никада не увећава.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Понављај бесконачно</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Мања датотека (спорије)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Ове опције важе у уређивачу. Брзи режим директно користи величину и брзину кадрова снимања.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Замућење кретања камере</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Ублажи кретање камере уз очување оштрине показивача и преклопа</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5581,6 +6405,110 @@ Size: %2</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Сачувано у %1, али снимак није могао да се задржи као пројекат за уређивање. И даље је отворен овде: сачувај поново или га затвори да би га одбацио.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Стварна величина датотеке приказује се после извоза.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Извезена датотека: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Преко 25 MB; смањите величину или брзину кадрова за дељење.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Преко 10 MB; смањите величину или брзину кадрова за дељење.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Припрема звучног прегледа…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Пратећа датотека увезеног звука недостаје или је оштећена.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Нема доступних снимљених података о кликовима.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Нема видљивих кликова у исечку и задржаним клиповима.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Додато зумирања: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Сва предложена увећања преклапају се са додатим или измењеним увећањима.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Предложено увећање је премало за додавање.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Додај звук</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Аудио-датотеке (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Све датотеке (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Снимак може садржати до 128 аудио-клипова.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Увоз звука…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Измене звука нису могле бити сачуване за опоравак после пада.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Није могуће припремити звучни преглед: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Није могуће увести звук: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Опоравак измена снимка</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Вратити несачуване измене снимка?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Нацрт је оштећен, некомпатибилан или припада другом снимку.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Одбацивање нацрта отвара последњу сачувану верзију. Отказивање задржава нацрт.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Врати</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Одбаци нацрт</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Није могуће уклонити нацрт.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Није могуће сачувати нацрт. Проверите слободан простор и дозволе датотеке па покушајте поново.</translation>
     </message>
 </context>
 <context>
@@ -5902,11 +6830,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>Сви тастери, укључујући откуцани текст</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>За наговештаје пречица у прегледу. Тастери остају уз привремени снимак и бришу се са њим; никада нису у сачуваној датотеци.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Још није доступно на овом систему</translation>
@@ -6037,6 +6960,27 @@ Audio is not supported for GIF recordings.</source>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Како почиње снимање екрана, шта се снима и шта се дешава по заустављању.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Аутоматски додај увећања новим снимцима</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Увећај снимљене кликове при отварању уређивача. Ово можете поништити једним кораком.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Заобљени углови</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Закључај однос страница</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6086,31 +7030,6 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 област</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 области</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Сачекајте да се аутоматско замућење заврши</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Грешка</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Спајање области неуспешно. Покушајте поново.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6143,41 +7062,6 @@ Audio is not supported for GIF recordings.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR код није пронађен</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Детекција лица није доступна</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Детекција није доступна</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Замућено: %1 лица, %2 акредитива</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Замућено лица: %1</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Замућено: %1 акредитива</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Нису откривена лица ни акредитиви</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Откривање неуспешно</translation>
     </message>
 </context>
 <context>
@@ -6374,9 +7258,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Изабрани екран није препознат. Снимање се врши са главног екрана.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Није могуће препознати изабрани екран. Покушајте поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Изабрани екран више није доступан за снимање. Покушајте поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Положај или величина изабраног екрана су промењени. Покушајте поново.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6401,6 +7295,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Преглед текста</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6483,13 +7381,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>За наговештаје пречица у прегледу: тастери са Ctrl, Alt или Super и тастери као Enter или Esc. Чувају се само уз привремени снимак.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>За наговештаје пречица у прегледу: тастери са Ctrl, Alt или Super и тастери као Enter или Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>За наговештаје пречица у прегледу: тастери са Ctrl, Alt или Win и тастери као Enter или Esc. Чувају се само уз привремени снимак.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>За наговештаје пречица у прегледу: тастери са Ctrl, Alt или Win и тастери као Enter или Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6565,6 +7463,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Снима се само област.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Аутоматски додај увећања</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Екран суфлера</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Искључено</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Суфлер захтева засебан екран.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Унесите или налепите текст за овај снимак</translation>
     </message>
 </context>
 <context>
@@ -6692,6 +7610,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>Ниједно подешавање не одговара упиту „%1“</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Синхронизација уређаја</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6720,6 +7643,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>У сукобу са: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Ctrl+Alt+F1 до F12 на Linuxu мењају виртуелни терминал и не могу се користити као пречице.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Снимање целог екрана</translation>
     </message>
@@ -6734,6 +7661,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Покрени одбројавање, а затим сними област</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Пошаљи на Моје уређаје</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Пошаљи слику из привремене меморије на своје друге уређаје</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Копирај са Мојих уређаја</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Стави у привремену меморију последњу слику са својих других уређаја</translation>
     </message>
 </context>
 <context>
@@ -6834,6 +7777,77 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG слика (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG слика (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Извези слику</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 већ постоји. Изаберите име које се завршава на .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Извоз слике није успео: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 бајтова)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Кодирање није успело: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Рачунање...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG је без губитака: сваки пиксел излазне величине се чува тачно.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG је са губицима: текст и танке линије губе детаље, а мања датотека није иста слика.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Ова слика има провидна подручја која JPEG не може да сачува.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Непозната грешка</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Провидне области се попуњавају белом бојом.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6864,6 +7878,22 @@ It may be in use by another application.</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Сачувана датотека је премештена или обрисана</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Нечитљив пројекат</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Отворите снимак без измена, прикажите фасциклу или га обришите.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Прикажите фасциклу пројекта или га обришите.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Враћено из претходног чувања</translation>
     </message>
 </context>
 <context>
@@ -6907,6 +7937,14 @@ It may be in use by another application.</source>
         <source>Open in the preview</source>
         <translation>Отворено у прегледу</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Нечитљив пројекат</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Враћено из претходног чувања</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6944,6 +7982,18 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>снимљен је цео екран; отвара се исечен на изабрану област</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Одбацивање није завршено. Изаберите „Одбаци“ да поновите чишћење.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Одбацивање није успело. Проверите дозволе датотека и изаберите „Одбаци“ да покушате поново.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Није могуће приступити овом снимку. Проверите дозволе датотека и покушајте поново.</translation>
     </message>
 </context>
 <context>
@@ -7007,6 +8057,10 @@ It may be in use by another application.</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Чека се дозвола за микрофон...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Унесите текст и за снимање изаберите екран различит од екрана суфлера.</translation>
     </message>
 </context>
 <context>
@@ -7401,14 +8455,15 @@ It may be in use by another application.</source>
         <translation>Излаз</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Снимање више области</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Исеци траку</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Заврши снимање области</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Пошаљи слику на уређај</translation>
     </message>
 </context>
 <context>
@@ -7898,6 +8953,805 @@ It may be in use by another application.</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Поравнај са текстом: потези маркера се поравнавају са препознатим редовима текста</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Повежи објекте</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Повежите крајеве стрелица са облицима или текстом. Превуците на празан простор да раскинете везу.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Распореди слике</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Преглед распореда пре примене</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Распоред</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ручно</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Изворне величине</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Водоравно, једнака висина</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Усправно, једнака ширина</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Не увећавај изворне пикселе</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Користи најмањи извор као ограничење величине</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Размак</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Редослед слика (бројеви одговарају платну)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Слика %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Раније</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Помери слику %1 раније</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Касније</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Помери слику %1 касније</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Изаберите Ручно да вратите слободан распоред и померате слике на платну.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Примени</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Распоред премашује ограничења излаза или садржи неисправне слике.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Излаз: %1 × %2 пиксела</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Суфлер</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Смањи текст</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Повећај текст</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Копирање није завршено. Садржај оставе се можда променио. Покушајте поново.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Пројекти који се могу уређивати чувају изворни снимак и забележене притиске тастера.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Без пројекта који се може уређивати, чувањем се бришу привремени снимак и подаци о притисцима тастера.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Упари уређај</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Прикажи код</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Унеси код</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Упари преко IP адресе</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>На другом рачунару изаберите Упари уређај → Унеси код.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Провера мреже…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Откривање је активно</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Подешавања мреже</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ручно отворите подешавања мреже.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Откривање је ограничено. Проверите мрежу и заштитни зид.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Откривање је ограничено. Дозволите SnapTray у Приватност и безбедност → Локална мрежа.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Откривање је ограничено. Проверите да ли заштитни зид дозвољава SnapTray на приватним мрежама.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Укључи синхронизацију уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Моји уређаји</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Режим примања</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Примање од других</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Синхронизација уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Шаљите снимке екрана на своје друге рачунаре или некоме у близини преко локалне мреже.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>Док је ово укључено, SnapTray ослушкује само на локалној мрежи. Слике се шаљу шифроване и никада не напуштају вашу мрежу.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Име овог уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Други виде овај уређај као „%1 · %2“. Пре него што прихватите слику, проверите да се четири знака поклапају.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Ваши сопствени рачунари. Слике које се шаљу између њих стижу без питања.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Овај уређај</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>На мрежи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Ван мреже</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Напустити? Овај уређај ће морати поново да се упари.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Уклонити? Мораће поново да се упари.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Напусти</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Уклони</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Још нема других уређаја. На једном рачунару изаберите Придружи се Мојим уређајима да бисте приказали код, а на другом изаберите Додај уређај и унесите га.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>На другом уређају изаберите Додај уређај и унесите:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Истиче за %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Код са другог уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Упаривање…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Упари</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Откажи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Додај уређај…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Заустави</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Придружи се Мојим уређајима…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Стављај слике са мојих уређаја у привремену меморију</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Искључено: картица приказује слику, а ви бирате шта ћете урадити. У оба случаја слика се додаје у Библиотеку.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Дозволите људима у близини да вам неко време шаљу слике. Сваку прихватате појединачно; чува се у фасцикли испод и никада се не копира аутоматски.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Искључено</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n минута</numerusform>
+            <numerusform>%n минуте</numerusform>
+            <numerusform>%n минута</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Примање још %1. Други вас виде као „%2 · %3“.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Сачувај примљене слике у</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Напредно</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Ако уређаји не могу да пронађу један другог, на пример на мрежама које блокирају откривање, повежите се на IP адресу другог уређаја. Пронаћи ћете је у мрежним подешавањима другог уређаја.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Повежи се на адресу</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Повежи се</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Повезивање… Уређај ће се појавити када одговори.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Унесите IPv4 адресу, на пример 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Покушај поново</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Ниједан од ваших уређаја није одговорио на тој адреси. Проверите адресу и да ли SnapTray тамо ради са укљученом синхронизацијом уређаја.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Аутоматско откривање је ограничено. Проверите приступ локалној мрежи или упарите преко IP адресе.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Преглед</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Одбиј</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Прихвати</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Прикажи у фасцикли</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Отвори</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Закачи</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Копирај</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Уклоњено из Мојих уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Неки други ваш уређај је уклонио овај. Поново упарите да бисте синхронизовали.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Покретање синхронизације уређаја није успело</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray није могао да отвори мрежни порт. Проверите подешавања заштитног зида.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Овај уређај је већ упарен са другима. Нови уређај додајте одавде: изаберите Додај уређај и унесите код који он приказује.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Покретање упаривања није успело.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Унесите шестоцифрени код приказан на другом уређају.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Тражење уређаја…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Изаберите фасциклу за примљене слике</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Синхронизација уређаја је искључена</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Упарени уређаји</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Нема уређаја на мрежи</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Нема упарених уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Пошаљи на све моје уређаје на мрежи</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Оближњи уређаји</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Ниједан оближњи уређај не прима слике</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 је ван мреже</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 више не прима</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Чека се да %1 прихвати…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Укључите је у Подешавања &gt; Синхронизација уређаја.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Нема слике у привременој меморији</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Уверите се да су ваши други уређаји на истој мрежи и да је SnapTray покренут на њима.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Још ништа није примљено</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Копирано у привремену меморију</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Послато на %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 је одбио слику.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 је заузет. Покушајте поново за тренутак.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 више не прима.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Слика је превелика за слање.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 није одговорио на време.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Није могуће повезати се са %1. Проверите да ли су оба уређаја на истој мрежи.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Пренос на %1 није успео.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Није послато</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Упарено са %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Упарено са %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Код се не поклапа. Проверите га и покушајте поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Ниједан уређај не чека упаривање. На другом уређају изаберите Придружи се Мојим уређајима, па покушајте поново. Оба уређаја морају бити на истој мрежи.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Код је истекао. Прикажите нови да бисте покушали поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Превише погрешних кодова. Прикажите нови код да бисте покушали поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Упаривање није успело. Покушајте поново.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Од %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Слика је у привременој меморији.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Чување слике није успело</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Проверите фасциклу у Подешавања &gt; Синхронизација уређаја.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 са вашег уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Сачувано у %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 жели да вам пошаље слику</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Синхронизација уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Примај слике са оближњих уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Искључено</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n минута</numerusform>
+            <numerusform>%n минуте</numerusform>
+            <numerusform>%n минута</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Примање, преостала %n минута</numerusform>
+            <numerusform>Примање, преостале %n минуте</numerusform>
+            <numerusform>Примање, преостало %n минута</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Пошаљи слику из оставе на моје уређаје на мрежи</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Копирај последњу слику примљену са мојих уређаја</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Подешавања синхронизације уређаја…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Слика није примљена</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Слика од %1 није стигла исправна. Замолите да је пошаље поново.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Синхронизација уређаја је почела изнова</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray није могао да прочита сачувано упаривање, па овај уређај више није упарен. Поново упарите своје уређаје.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Синхронизација уређаја није могла да сачува</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Промене на вашим уређајима биће изгубљене када се SnapTray поново покрене. Проверите да ли SnapTray може да пише у своју фасциклу подешавања.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Синхронизација уређаја не може да тражи уређаје</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray није могао да прочита или сачува кључеве уређаја. Проверите да ли SnapTray може да пише у своју фасциклу подешавања, па покушајте поново.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Слика није могла да се припреми за слање.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Није могуће потврдити %1. Ако је ресетован или поново инсталиран, поново га упарите.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray није могао да сачува упаривање. Проверите да ли SnapTray може да пише у своју фасциклу подешавања, па покушајте поново.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray не може да користи вашу локалну мрежу. Проверите заштитни зид, а на macOS-у дозволите SnapTray у Системским подешавањима &gt; Приватност и безбедност &gt; Локална мрежа.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray није могао да приступи системском привеску кључева који штити кључеве уређаја. Откључајте привезак кључева (на Linux-у проверите да ли ради привезак као што је GNOME Keyring или KWallet), па покушајте поново.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Кључ који штити кључеве уређаја за SnapTray у системском привеску кључева је оштећен. Обришите ставку "SnapTray Device Sync" из привеска кључева, па покушајте поново. Овај уређај ћете морати поново да упарите.</translation>
     </message>
 </context>
 </TS>

@@ -56,6 +56,22 @@ const char* modeName(KeyRecordingMode mode)
 
 namespace KeyCapturePolicy {
 
+int printableKey(const QString& text)
+{
+    const auto points = text.toUcs4();
+    if (points.size() != 1 || !QChar::isPrint(points.front())) return 0;
+    return int(QChar::toUpper(points.front()));
+}
+
+bool isAltGrText(bool rightAlt, Qt::KeyboardModifiers modifiers, const QString& text, const QString& plain)
+{
+    const auto command = modifiers & (Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier);
+    if (!rightAlt || command != (Qt::ControlModifier | Qt::AltModifier) || text == plain || text.isEmpty())
+        return false;
+    const auto points = text.toUcs4();
+    return std::all_of(points.begin(), points.end(), [](char32_t point) { return QChar::isPrint(point); });
+}
+
 bool isNamedKey(int key)
 {
     if (key >= Qt::Key_F1 && key <= Qt::Key_F35) return true;

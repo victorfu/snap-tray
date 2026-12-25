@@ -1,4 +1,5 @@
 #include "recording/RecordingProject.h"
+#include "recording/RecordingDraft.h"
 
 #include "recording/AudioTracks.h"
 #include "recording/CursorTimeline.h"
@@ -6,6 +7,11 @@
 #include "recording/WindowTimelineSidecar.h"
 
 #include <QDebug>
+#include <QHash>
+#include <QSignalBlocker>
+#include <QCryptographicHash>
+#include <QUuid>
+#include <QUrl>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -13,11 +19,14 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QLocale>
+#include <QLockFile>
+#include <QRegularExpression>
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <filesystem>
 #include <utility>
 
 namespace SnapTray {
@@ -26,9 +35,26 @@ namespace {
 
 constexpr auto kRecipeType = "snaptray-recipe";
 constexpr auto kManifestName = "project.json";
-constexpr auto kThumbnailName = "thumbnail.png";
+constexpr auto kPreviousManifestName = "manifest.prev.json";
+bool failManifestRead = false;
+QString openProjectDir;
+QString pendingDraftDir;
 constexpr auto kManifestType = "snaptray-project";
 constexpr int kManifestVersion = 1;
+
+// Application-thread cache of the last loaded/committed revision. Role reads
+// never reparse manifests; refresh and publication are the disk boundaries.
+QHash<QString, QString>& currentThumbnails()
+{
+    static QHash<QString, QString> paths;
+    return paths;
+}
+
+QJsonObject thumbnailRecipe(QJsonObject recipe)
+{
+    recipe.remove(QStringLiteral("export")); // output format/quality do not alter the poster
+    return recipe;
+}
 
 QString& rootOverride()
 {
@@ -48,28 +74,97 @@ QRect rectFromJson(const QJsonValue& value)
     return QRect(a[0].toInt(), a[1].toInt(), a[2].toInt(), a[3].toInt());
 }
 
-// Moves a file; across file systems, copies and removes.
-bool moveFile(const QString& from, const QString& to)
-{
-    if (QFile::rename(from, to)) return true;
-    if (!QFile::copy(from, to)) return false;
-    QFile::remove(from);
-    return true;
-}
-
 bool& failNextManifestWrite()
 {
     static bool fail = false;
     return fail;
 }
 
+std::function<void()>& beforeManifestWrite()
+{
+    static std::function<void()> callback;
+    return callback;
+}
+
+bool& failNextProjectCleanup()
+{
+    static bool fail = false;
+    return fail;
+}
+
+const QString kPendingPrefix = QStringLiteral(".creating-");
+const QString kPendingSuffix = QStringLiteral(".pending");
+
+QString pendingMarker(const QDir& root, const QString& id)
+{
+    return root.filePath(kPendingPrefix + id + kPendingSuffix);
+}
+
+void retryIncompleteProjects(const QDir& projects)
+{
+    // Only this transaction protocol's markers authorize cleanup. Legacy
+    // manifest-less folders may contain the only copy of a recording.
+    static const QRegularExpression idPattern(QStringLiteral("^[0-9]{8}-[0-9]{6}-[0-9]{3}-[0-9a-f]{1,4}$"));
+    for (const QString& marker : projects.entryList({kPendingPrefix + '*' + kPendingSuffix}, QDir::Files | QDir::Hidden)) {
+        const QString id = marker.mid(kPendingPrefix.size(), marker.size() - kPendingPrefix.size() - kPendingSuffix.size());
+        if (!idPattern.match(id).hasMatch()) continue;
+        const QString markerPath = projects.filePath(marker);
+        QLockFile lock(markerPath + QStringLiteral(".lock"));
+        lock.setStaleLockTime(0);
+        if (!lock.tryLock(0)) continue; // another create() still owns it
+        if (QFileInfo(projects.filePath(id)).isSymLink()) continue;
+        QDir dir(projects.filePath(id));
+        // A crash after commit must never turn a valid project into cleanup.
+        if (QFileInfo::exists(dir.filePath(QLatin1String(kManifestName)))
+            || !dir.exists() || dir.removeRecursively()) {
+            QFile::remove(markerPath);
+        }
+    }
+}
+
+bool validManifest(const QJsonObject& object)
+{
+    return object.value(QStringLiteral("type")).toString() == QLatin1String(kManifestType)
+        && object.value(QStringLiteral("version")).toInt(-1) == kManifestVersion
+        && object.value(QStringLiteral("recipe")).isObject();
+}
+
+enum class ManifestRead { Valid, Missing, Corrupt, IoError, UnsupportedVersion };
+ManifestRead readManifest(const QString& path, QJsonObject& object)
+{
+    QFile file(path);
+    if (!file.exists()) return ManifestRead::Missing;
+    if (!file.open(QIODevice::ReadOnly)) return ManifestRead::IoError;
+    const QByteArray bytes = file.readAll();
+    if (file.error() != QFileDevice::NoError) return ManifestRead::IoError;
+    QJsonParseError error;
+    object = QJsonDocument::fromJson(bytes, &error).object();
+    if (error.error == QJsonParseError::NoError
+        && object.value(QStringLiteral("type")).toString() == QLatin1String(kManifestType)
+        && object.value(QStringLiteral("version")).toDouble(-1) > kManifestVersion)
+        return ManifestRead::UnsupportedVersion;
+    return error.error == QJsonParseError::NoError && validManifest(object)
+        ? ManifestRead::Valid : ManifestRead::Corrupt;
+}
+
+bool commitJson(const QString& path, const QJsonObject& object)
+{
+    QSaveFile file(path);
+    const QByteArray bytes = QJsonDocument(object).toJson(QJsonDocument::Indented);
+    return file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
+}
+
 bool writeJson(const QString& path, const QJsonObject& object)
 {
+    if (auto callback = std::exchange(beforeManifestWrite(), {})) callback();
     if (std::exchange(failNextManifestWrite(), false)) return false;
-    QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly)) return false;
-    file.write(QJsonDocument(object).toJson(QJsonDocument::Indented));
-    return file.commit();
+    QJsonObject previous;
+    const auto status = readManifest(path, previous);
+    if (status == ManifestRead::IoError || status == ManifestRead::UnsupportedVersion) return false;
+    if (status == ManifestRead::Valid
+        && !commitJson(QFileInfo(path).dir().filePath(QLatin1String(kPreviousManifestName)), previous)) return false;
+    // A corrupt primary must never replace the last valid backup.
+    return commitJson(path, object);
 }
 
 QJsonObject manifestOf(const RecordingProject& p)
@@ -81,7 +176,9 @@ QJsonObject manifestOf(const RecordingProject& p)
             {QStringLiteral("modified"), p.modified.toString(Qt::ISODateWithMs)},
             {QStringLiteral("durationMs"), double(p.durationMs)},
             {QStringLiteral("savedPath"), p.savedPath},
-            {QStringLiteral("recipe"), p.recipe}};
+            {QStringLiteral("recoveredFromProjectId"), p.recoveredFromProjectId},
+            {QStringLiteral("recipe"), p.recipe},
+            {QStringLiteral("thumbnailGeneration"), p.thumbnailGeneration}};
 }
 
 } // namespace
@@ -100,7 +197,9 @@ QJsonObject toJson(const PreviewEditState& s, const QJsonObject& exportChoices)
                            {QStringLiteral("timeline"), s.timeline.toJson()},
                            {QStringLiteral("keys"), s.keys.toJson()},
                            {QStringLiteral("overlays"), s.overlays.toJson()},
-                           {QStringLiteral("audio"), s.audio.toJson()}};
+                           {QStringLiteral("shapes"), s.shapes.toJson()},
+                           {QStringLiteral("audio"), s.audio.toJson()},
+                           {QStringLiteral("audioClips"), s.audioClips.toJson()}};
     return {{QStringLiteral("type"), QLatin1String(kRecipeType)},
             {QStringLiteral("version"), kVersion},
             {QStringLiteral("edit"), edit},
@@ -138,8 +237,10 @@ std::optional<PreviewEditState> editState(const QJsonObject& input)
     s.appearance = RecordingAppearance::fromJson(e.value(QStringLiteral("appearance")).toObject());
     s.timeline = TimelineEdit::fromJson(e.value(QStringLiteral("timeline")).toObject());
     s.keys = KeyOverlaySettings::fromJson(e.value(QStringLiteral("keys")).toObject());
+    s.shapes = ShapeTrack::fromJson(e.value(QStringLiteral("shapes")).toObject());
     s.overlays = OverlayTrack::fromJson(e.value(QStringLiteral("overlays")).toObject());
     s.audio = AudioMixSettings::fromJson(e.value(QStringLiteral("audio")).toObject());
+    s.audioClips = AudioClipTrack::fromJson(e.value(QStringLiteral("audioClips")).toObject());
     return s;
 }
 
@@ -157,7 +258,25 @@ QString RecordingProject::videoPath() const
 
 QString RecordingProject::thumbnailPath() const
 {
-    return QDir(dir).filePath(QLatin1String(kThumbnailName));
+    if (m_thumbnailPath.isEmpty() || m_thumbnailRecipe != recipe || m_thumbnailGeneration != thumbnailGeneration) {
+        // Legacy thumbnail.png never participates. Cache the digest on this
+        // loaded snapshot; export-only choices do not change poster pixels.
+        const QByteArray revision = QCryptographicHash::hash(
+            QJsonDocument(thumbnailRecipe(recipe)).toJson(QJsonDocument::Compact) + thumbnailGeneration.toUtf8(),
+            QCryptographicHash::Sha256).toHex();
+        m_thumbnailPath = QStringLiteral("thumbnail-v1-%1.png").arg(QString::fromLatin1(revision));
+        m_thumbnailRecipe = recipe;
+        m_thumbnailGeneration = thumbnailGeneration;
+    }
+    return QDir(dir).filePath(m_thumbnailPath);
+}
+
+QString RecordingProject::thumbnailUrl() const
+{
+    if (unreadable || RecordingProjects::hasDraft(*this)) return {};
+    const QString path = thumbnailPath();
+    if (currentThumbnails().value(dir) != path || !QFileInfo(path).isFile()) return {};
+    return QUrl::fromLocalFile(path).toString();
 }
 
 QString RecordingProject::title() const
@@ -179,6 +298,24 @@ qint64 RecordingProject::sizeBytes() const
 
 namespace RecordingProjects {
 
+RecordingProjectEvents* events()
+{
+    static RecordingProjectEvents notifier;
+    return &notifier;
+}
+
+bool publishThumbnail(const RecordingProject& snapshot, const QImage& image)
+{
+    const auto current = load(snapshot.dir);
+    if (image.isNull() || !current || current->thumbnailPath() != snapshot.thumbnailPath()) return false;
+    if (QFileInfo(snapshot.thumbnailPath()).isFile()) return true; // immutable URL contents
+    // Never create a directory here: a deleted project must stay deleted.
+    QSaveFile file(snapshot.thumbnailPath());
+    if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "PNG") || !file.commit()) return false;
+    emit events()->thumbnailChanged(snapshot.dir);
+    return true;
+}
+
 QString root()
 {
     if (!rootOverride().isEmpty()) return rootOverride();
@@ -189,29 +326,82 @@ QString root()
 void setRootForTests(const QString& path)
 {
     rootOverride() = path;
+    openProjectDir.clear();
+    pendingDraftDir.clear();
+    failManifestRead = false;
+    currentThumbnails().clear();
 }
+
+void setOpenProjectDir(const QString& dir) { openProjectDir = dir; }
+
+std::unique_ptr<QLockFile> lockEditor(const QString& dir)
+{
+    const QFileInfo info(dir);
+    if (!info.isDir() || info.isSymLink()
+        || info.absoluteDir().canonicalPath() != QDir(root()).canonicalPath()) return {};
+    auto lock = std::make_unique<QLockFile>(info.absoluteFilePath() + QStringLiteral(".edit.lock"));
+    lock->setStaleLockTime(0);
+    if (!lock->tryLock()) return {};
+    return lock;
+}
+
+void setPendingDraft(const QString& dir, bool pending)
+{
+    if (pending == (dir == pendingDraftDir)) return;
+    pendingDraftDir = pending ? dir : QString();
+    emit events()->thumbnailChanged(dir);
+}
+
+bool hasDraft(const RecordingProject& project)
+{
+    return project.dir == pendingDraftDir || RecordingDraft::exists(project.videoPath());
+}
+
+void failNextManifestReadForTests() { failManifestRead = true; }
 
 void failNextManifestWriteForTests()
 {
     failNextManifestWrite() = true;
 }
 
+void beforeNextManifestWriteForTests(std::function<void()> callback)
+{
+    beforeManifestWrite() = std::move(callback);
+}
+
+void failNextProjectCleanupForTests()
+{
+    failNextProjectCleanup() = true;
+}
+
 QStringList sidecarSuffixes()
 {
     return {QLatin1String(WindowTimelineSidecar::kSuffix), QLatin1String(CursorTimelineSidecar::kSuffix),
             QLatin1String(KeyTimelineSidecar::kSuffix), QLatin1String(AudioTracks::kMicrophoneSuffix),
-            QLatin1String(AudioTracks::kSystemAudioSuffix)};
+            QLatin1String(AudioTracks::kSystemAudioSuffix), QLatin1String(AudioClipTrack::kSuffix), QLatin1String(AudioClipTrack::kMixedSuffix), QStringLiteral(".imports.json")};
 }
 
 std::optional<RecordingProject> create(const QString& videoPath, bool copy, const QJsonObject& recipe,
-                                       const QImage& thumbnail, qint64 durationMs, const QString& savedPath)
+                                       const QImage& thumbnail, qint64 durationMs, const QString& savedPath,
+                                       const RecipePreparer& prepareRecipe, const QString& recoveredFromProjectId)
 {
     if (!QFileInfo::exists(videoPath)) return std::nullopt;
+    QDir projects(root());
+    if (!projects.mkpath(QStringLiteral("."))) return std::nullopt;
+    retryIncompleteProjects(projects);
     const QDateTime now = QDateTime::currentDateTime();
     const QString id = now.toString(QStringLiteral("yyyyMMdd-HHmmss-zzz")) + QLatin1Char('-')
         + QString::number(QRandomGenerator::global()->bounded(0x10000), 16);
-    QDir projects(root());
-    if (!projects.mkpath(id)) return std::nullopt;
+    const QString markerPath = pendingMarker(projects, id);
+    QLockFile creationLock(markerPath + QStringLiteral(".lock"));
+    creationLock.setStaleLockTime(0);
+    if (!creationLock.tryLock(0) || !projects.mkdir(id)) return std::nullopt;
+    QFile marker(markerPath);
+    if (!marker.open(QIODevice::WriteOnly | QIODevice::NewOnly)) {
+        projects.rmdir(id);
+        return std::nullopt;
+    }
+    marker.close();
     RecordingProject project;
     project.dir = projects.filePath(id);
     const QString suffix = QFileInfo(videoPath).suffix();
@@ -220,43 +410,104 @@ std::optional<RecordingProject> create(const QString& videoPath, bool copy, cons
     project.durationMs = durationMs;
     project.savedPath = savedPath;
     project.recipe = recipe;
-    // What was moved, so a failure can put it back: the recording is the
-    // only full-quality copy and must survive a half-made project
-    // (PR #203 review).
-    QList<QPair<QString, QString>> moved;
-    const auto transfer = [copy, &moved](const QString& from, const QString& to) {
-        if (copy) return QFile::copy(from, to);
-        if (!moveFile(from, to)) return false;
-        moved.append({from, to});
+    project.recoveredFromProjectId = recoveredFromProjectId;
+    project.thumbnailGeneration = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    // No source is removed before the complete recipe and all assets have
+    // committed. A failed save can retry using exactly the same source paths,
+    // without relying on a rollback move that could itself fail.
+    bool ok = true;
+    if (prepareRecipe) {
+        const auto prepared = prepareRecipe(project.dir, recipe);
+        ok = prepared.has_value();
+        if (prepared) project.recipe = *prepared;
+    }
+    QStringList sources;
+    const auto transfer = [copy, &sources](const QString& from, const QString& to) {
+        bool linked = false;
+        if (!copy && !QFileInfo(from).isSymLink()) {
+            // A second name keeps the original path retryable without copying
+            // media on the same filesystem. QFile::link is a symlink on Unix,
+            // so use the C++17 hard-link API with UTF-8 path conversion.
+            std::error_code error;
+            std::filesystem::create_hard_link(std::filesystem::u8path(from.toUtf8().constData()),
+                                              std::filesystem::u8path(to.toUtf8().constData()), error);
+            linked = !error;
+        }
+        // Cross-volume/unsupported filesystems retain the previous copy path.
+        // Explicit copy mode must remain independent, never a shared inode.
+        if (!linked && !QFile::copy(from, to)) return false;
+        sources.append(from);
         return true;
     };
-    bool ok = transfer(videoPath, project.videoPath());
+    ok = ok && transfer(videoPath, project.videoPath());
     for (const QString& sidecar : sidecarSuffixes()) {
         if (ok && QFileInfo::exists(videoPath + sidecar)) ok = transfer(videoPath + sidecar, project.videoPath() + sidecar);
     }
-    if (ok && !thumbnail.isNull()) thumbnail.save(project.thumbnailPath(), "PNG");
+    // The only commit point: no partially prepared project is published.
     ok = ok && writeJson(QDir(project.dir).filePath(QLatin1String(kManifestName)), manifestOf(project));
     if (!ok) {
-        qWarning() << "RecordingProjects: could not create a project in" << project.dir;
-        bool restored = true;
-        for (auto it = moved.crbegin(); it != moved.crend(); ++it) {
-            if (!moveFile(it->second, it->first)) restored = false;
+        qWarning() << "RecordingProjects: could not create a project";
+        if (!std::exchange(failNextProjectCleanup(), false) && QDir(project.dir).removeRecursively()) {
+            QFile::remove(markerPath);
+        } else {
+            // The marker lives outside the folder so partial recursive cleanup
+            // cannot erase the evidence needed to retry on the next save.
+            qWarning() << "RecordingProjects: could not remove an incomplete project; cleanup will retry";
         }
-        // Never delete the only copy of something that could not go back.
-        if (restored) QDir(project.dir).removeRecursively();
-        else qWarning() << "RecordingProjects: kept" << project.dir << "- files could not be moved back";
         return std::nullopt;
     }
+    QFile::remove(markerPath); // the committed manifest also protects this directory
+    if (!copy) {
+        for (const QString& source : sources) {
+            if (!QFile::remove(source)) {
+                qWarning() << "RecordingProjects: could not remove a committed project's temporary source";
+            }
+        }
+    }
+    currentThumbnails().insert(project.dir, project.thumbnailPath());
+    // A preparer may change visual edits as well as asset paths. A supplied
+    // poster belongs to the input recipe and cannot stand in for new edits.
+    if (!thumbnail.isNull() && thumbnailRecipe(project.recipe) == thumbnailRecipe(recipe))
+        publishThumbnail(project, thumbnail);
+    emit events()->changed();
     return project;
+}
+
+std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, qint64 durationMs)
+{
+    if (!damaged.unreadable || !damaged.sourceRecoverable || !contains(damaged.dir)) return std::nullopt;
+    const QString sourceId = QFileInfo(damaged.dir).fileName();
+    for (const auto& project : list()) {
+        if (!project.unreadable && project.recoveredFromProjectId == sourceId) return project;
+    }
+    return create(damaged.videoPath(), true, RecordingRecipe::toJson({}, {}), {}, durationMs, {}, {}, sourceId);
 }
 
 std::optional<RecordingProject> load(const QString& dir)
 {
-    QFile file(QDir(dir).filePath(QLatin1String(kManifestName)));
-    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
-    const QJsonObject m = QJsonDocument::fromJson(file.readAll()).object();
-    if (m.value(QStringLiteral("type")).toString() != QLatin1String(kManifestType)) return std::nullopt;
+    currentThumbnails().remove(dir);
+    QJsonObject m;
+    auto status = std::exchange(failManifestRead, false) ? ManifestRead::IoError
+        : readManifest(QDir(dir).filePath(QLatin1String(kManifestName)), m);
+    if (status == ManifestRead::IoError) {
+        qWarning() << "RecordingProjects: cannot read project.json";
+        return std::nullopt;
+    }
+    if (status == ManifestRead::UnsupportedVersion) {
+        qWarning() << "RecordingProjects: unsupported manifest version; leaving the project untouched";
+        return std::nullopt;
+    }
+    const bool recovered = status != ManifestRead::Valid;
+    if (recovered) {
+        status = readManifest(QDir(dir).filePath(QLatin1String(kPreviousManifestName)), m);
+        if (status != ManifestRead::Valid) {
+            qWarning() << "RecordingProjects: no readable manifest";
+            return std::nullopt;
+        }
+        qWarning() << "RecordingProjects: recovered manifest.prev.json";
+    }
     RecordingProject p;
+    p.recoveredFromBackup = recovered;
     p.dir = dir;
     p.videoName = QFileInfo(m.value(QStringLiteral("video")).toString()).fileName(); // never a path out of the folder
     p.created = QDateTime::fromString(m.value(QStringLiteral("created")).toString(), Qt::ISODateWithMs);
@@ -264,17 +515,35 @@ std::optional<RecordingProject> load(const QString& dir)
     if (!p.modified.isValid()) p.modified = p.created;
     p.durationMs = qint64(m.value(QStringLiteral("durationMs")).toDouble(0));
     p.savedPath = m.value(QStringLiteral("savedPath")).toString();
+    p.recoveredFromProjectId = m.value(QStringLiteral("recoveredFromProjectId")).toString();
+    p.thumbnailGeneration = m.value(QStringLiteral("thumbnailGeneration")).toString();
     p.recipe = RecordingRecipe::migrate(m.value(QStringLiteral("recipe")).toObject());
     if (p.videoName.isEmpty() || !QFileInfo::exists(p.videoPath())) return std::nullopt;
+    currentThumbnails().insert(dir, p.thumbnailPath());
     return p;
 }
 
 bool update(RecordingProject& project, const QJsonObject& recipe, const QString& savedPath)
 {
-    project.recipe = recipe;
-    if (!savedPath.isEmpty()) project.savedPath = savedPath;
-    project.modified = QDateTime::currentDateTime();
-    return writeJson(QDir(project.dir).filePath(QLatin1String(kManifestName)), manifestOf(project));
+    const auto committed = load(project.dir);
+    if (!committed) return false;
+    const bool changed = thumbnailRecipe(committed->recipe) != thumbnailRecipe(recipe);
+    RecordingProject next = *committed;
+    next.recipe = recipe;
+    if (!savedPath.isEmpty()) next.savedPath = savedPath;
+    next.modified = QDateTime::currentDateTime();
+    if (changed) next.thumbnailGeneration = QUuid::createUuid().toString(QUuid::WithoutBraces);
+    if (!writeJson(QDir(next.dir).filePath(QLatin1String(kManifestName)), manifestOf(next))) return false;
+    next.recoveredFromBackup = false;
+    project = next;
+    currentThumbnails().insert(project.dir, project.thumbnailPath());
+    if (changed) {
+        const QDir dir(project.dir);
+        for (const QString& name : dir.entryList({QStringLiteral("thumbnail*.png")}, QDir::Files))
+            QFile::remove(dir.filePath(name));
+    }
+    emit events()->changed();
+    return true;
 }
 
 QList<RecordingProject> list()
@@ -282,18 +551,58 @@ QList<RecordingProject> list()
     QList<RecordingProject> projects;
     const QDir dir(root());
     for (const QString& name : dir.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (auto project = load(dir.filePath(name))) projects.append(*project);
+        const QString path = dir.filePath(name);
+        if (QFileInfo(path).isSymLink()) continue;
+        const QString marker = pendingMarker(dir, name);
+        if (QFileInfo::exists(marker)) {
+            QLockFile lock(marker + QStringLiteral(".lock"));
+            lock.setStaleLockTime(0);
+            if (!lock.tryLock(0) || !QFileInfo::exists(QDir(path).filePath(QLatin1String(kManifestName))))
+                continue;
+            // The manifest was committed before the creator stopped.
+            QFile::remove(marker);
+        }
+        if (auto project = load(path)) projects.append(*project);
+        else {
+            RecordingProject damaged;
+            damaged.dir = path;
+            damaged.unreadable = true;
+            damaged.created = damaged.modified = QFileInfo(path).lastModified();
+            const QDir folder(path);
+            const auto videos = folder.entryList({QStringLiteral("recording.mp4"), QStringLiteral("recording.gif"),
+                                                  QStringLiteral("recording.webp")}, QDir::Files | QDir::NoSymLinks);
+            if (!videos.isEmpty()) damaged.videoName = videos.front();
+            QJsonObject ignored;
+            const auto primary = readManifest(folder.filePath(QLatin1String(kManifestName)), ignored);
+            const auto backup = readManifest(folder.filePath(QLatin1String(kPreviousManifestName)), ignored);
+            damaged.sourceRecoverable = !damaged.videoName.isEmpty() && !RecordingDraft::exists(damaged.videoPath())
+                && primary != ManifestRead::IoError && backup != ManifestRead::IoError
+                && primary != ManifestRead::UnsupportedVersion && backup != ManifestRead::UnsupportedVersion;
+            projects.append(damaged);
+        }
     }
     std::sort(projects.begin(), projects.end(),
               [](const RecordingProject& a, const RecordingProject& b) { return a.modified > b.modified; });
     return projects;
 }
 
-bool remove(const RecordingProject& project)
+static bool removeProject(const RecordingProject& project, bool automatic)
 {
+    auto lock = lockEditor(project.dir);
+    if (!lock || (automatic && hasDraft(project))) return false;
     // Only ever a folder inside the projects root.
     if (!contains(project.dir) || QDir::cleanPath(project.dir) == QDir::cleanPath(root())) return false;
-    return QDir(project.dir).removeRecursively();
+    const bool removed = QDir(project.dir).removeRecursively();
+    if (removed) {
+        currentThumbnails().remove(project.dir);
+        emit events()->changed();
+    }
+    return removed;
+}
+
+bool remove(const RecordingProject& project)
+{
+    return removeProject(project, false);
 }
 
 qint64 totalBytes()
@@ -307,9 +616,14 @@ int removeOlderThan(int days, const QDateTime& now)
 {
     if (days <= 0) return 0;
     int removed = 0;
-    for (const auto& project : list()) {
-        if (project.modified.daysTo(now) >= days && remove(project)) ++removed;
+    {
+        const QSignalBlocker batch(events());
+        for (const auto& project : list()) {
+            if (project.unreadable || project.dir == openProjectDir || RecordingDraft::exists(project.videoPath())) continue;
+            if (project.modified.daysTo(now) >= days && removeProject(project, true)) ++removed;
+        }
     }
+    if (removed) emit events()->changed();
     return removed;
 }
 

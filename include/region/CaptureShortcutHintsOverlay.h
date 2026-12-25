@@ -24,6 +24,7 @@ public:
 
     CaptureShortcutHintsOverlay() = default;
 
+    void setSmartFocusEnabled(bool enabled) { m_smartFocusEnabled = enabled; }
     void setMagnifierEnabled(bool enabled) { m_magnifierEnabled = enabled; }
     void draw(QPainter& painter, const QSize& viewportSize) const;
 
@@ -44,6 +45,7 @@ private:
     QVector<QPair<QStringList, QString>> hintRows() const;
 
     bool m_magnifierEnabled = true;
+    bool m_smartFocusEnabled = false;
 };
 
 #endif // CAPTURESHORTCUTHINTSOVERLAY_H

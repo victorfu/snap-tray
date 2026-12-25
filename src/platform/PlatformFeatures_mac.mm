@@ -1,21 +1,24 @@
 #include "PlatformFeatures.h"
+#include "platform/ClipboardImageFile.h"
+#include "platform/ClipboardImageFile_mac.h"
 #include "platform/MacCLIInstaller.h"
 #include "OCRManager.h"
 #include "WindowDetector.h"
 #include <QBuffer>
 #include <QClipboard>
+#include <QDebug>
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QMetaObject>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
 #include <QProcess>
 
 #import <AppKit/AppKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #import <ApplicationServices/ApplicationServices.h>
 
 // ScreenCaptureKit availability check
@@ -141,46 +144,99 @@ QPixmap PlatformFeatures::createTrayPixmap() const
     return pixmap;
 }
 
-bool PlatformFeatures::copyImageToClipboardPersistently(const QImage& image) const
+bool PlatformFeatures::copyImageOnlyPersistently(const QImage& image) const
 {
     return writePngImageToGeneralPasteboard(image);
 }
 
-bool PlatformFeatures::copyImageToClipboardForGui(const QImage& image) const
+bool PlatformFeatures::clipboardIsDefinitelyEmpty()
 {
-    if (image.isNull()) {
-        return false;
-    }
+    NSArray* types = [NSPasteboard generalPasteboard].types;
+    return types != nil && types.count == 0;
+}
 
-    if (QClipboard* clipboard = QGuiApplication::clipboard()) {
-        clipboard->setImage(image);
-        return true;
+bool PlatformFeatures::clipboardImageIsFileIcon()
+{
+    @autoreleasepool {
+        NSString* icon = UTTypeICNS.identifier;
+        bool hasIcon = false;
+        for (NSPasteboardItem* item in [NSPasteboard generalPasteboard].pasteboardItems) {
+            for (NSPasteboardType type in item.types) {
+                if ([type isEqualToString:icon]) {
+                    hasIcon = true;
+                    continue;
+                }
+                UTType* contentType = [UTType typeWithIdentifier:type];
+                if (contentType && [contentType conformsToType:UTTypeImage]) {
+                    return false;   // Other picture data: an image copy, not just an icon.
+                }
+            }
+        }
+        return hasIcon;
     }
+}
+
+bool PlatformFeatures::isShortcutReservedBySystem(const QKeySequence&)
+{
     return false;
 }
 
-void PlatformFeatures::copyImageToClipboardForGuiAsync(
-    const QImage& image,
-    QObject* context,
-    ClipboardCopyCompletion completion) const
+quint64 PlatformFeatures::nativeClipboardRevision()
 {
-    QObject* target = context ? context : QCoreApplication::instance();
-    if (!target) {
-        const bool success = copyImageToClipboardForGui(image);
-        if (completion) {
-            completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
-        }
-        return;
-    }
+    return [NSPasteboard generalPasteboard].changeCount;
+}
 
-    QMetaObject::invokeMethod(target,
-        [this, image, completion = std::move(completion)]() mutable {
-            const bool success = copyImageToClipboardForGui(image);
-            if (completion) {
-                completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
+PlatformFeatures::ClipboardCopyResult PlatformFeatures::publishClipboardImageFile(
+    const QImage& image, SnapTray::ClipboardImageFile& file, bool includePixels, bool persistent) const
+{
+    Q_UNUSED(persistent);
+    Q_UNUSED(image);
+    return SnapTray::writeClipboardImageFile([NSPasteboard generalPasteboard], file, includePixels);
+}
+
+PlatformFeatures::ClipboardCopyResult SnapTray::writeClipboardImageFile(
+    NSPasteboard* board, ClipboardImageFile& file, bool includePixels)
+{
+    using Result = PlatformFeatures::ClipboardCopyResult;
+    @autoreleasepool {
+        NSURL* url = [NSURL fileURLWithPath:file.path.toNSString()];
+        NSData* png = includePixels
+            ? [NSData dataWithBytes:file.png.constData() length:file.png.size()] : nil;
+        if (!url || !board || (includePixels && !png))
+            return Result::Failed;
+        id<NSPasteboardWriting> object = url;
+        if (includePixels) {
+            NSPasteboardItem* item = [[[NSPasteboardItem alloc] init] autorelease];
+            // Carry the native NSURL representations alongside the rendered PNG.
+            for (NSPasteboardType type in [url writableTypesForPasteboard:board]) {
+                id value = [url pasteboardPropertyListForType:type];
+                BOOL prepared;
+                if ([value isKindOfClass:[NSString class]])
+                    prepared = [item setString:value forType:type];
+                else if ([value isKindOfClass:[NSData class]])
+                    prepared = [item setData:value forType:type];
+                else
+                    prepared = value && [item setPropertyList:value forType:type];
+                if (!prepared) {
+                    qWarning() << "Cannot prepare clipboard file URL:" << file.path << QString::fromNSString(type);
+                    return Result::Failed;
+                }
             }
-        },
-        Qt::QueuedConnection);
+            if (![item.types containsObject:NSPasteboardTypeFileURL] || ![item setData:png forType:NSPasteboardTypePNG]) {
+                qWarning() << "Cannot prepare clipboard PNG:" << file.path << file.png.size();
+                return Result::Failed;
+            }
+            object = item;
+        }
+        [board clearContents];
+        // From here the pasteboard server may have received the URL.
+        file.offeredToClipboard = true;
+        if (![board writeObjects:@[object]]) {
+            qWarning() << "Pasteboard rejected screenshot after clearing:" << file.path;
+            return Result::Incomplete;
+        }
+        return Result::Success;
+    }
 }
 
 QString PlatformFeatures::getAppExecutablePath() const
@@ -193,6 +249,15 @@ QString PlatformFeatures::getAppExecutablePath() const
     dir.cdUp(); // Contents
     dir.cdUp(); // SnapTray.app
     return dir.absolutePath();
+}
+
+bool PlatformFeatures::openNetworkSettings()
+{
+    @autoreleasepool {
+        NSWorkspace *workspace = [NSWorkspace sharedWorkspace];
+        return [workspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork"]]
+            || [workspace openURL:[NSURL URLWithString:@"x-apple.systempreferences:com.apple.preference.security"]];
+    }
 }
 
 bool PlatformFeatures::isCLIInstalled() const

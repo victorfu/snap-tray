@@ -16,6 +16,11 @@ inline bool isAnnotationTool(ToolId id)
     return ToolRegistry::instance().isAnnotationTool(id);
 }
 
+inline bool requiresOCR(ToolId id)
+{
+    return ToolRegistry::instance().requiresOCR(id);
+}
+
 inline bool isToolManagerHandledTool(ToolId id)
 {
     // All annotation tools (including Text) are handled by ToolManager.

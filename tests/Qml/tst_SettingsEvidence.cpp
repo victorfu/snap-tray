@@ -2,6 +2,7 @@
 // (#227), for docs/developer/ui-design-guidelines.md. Runs only when its
 // variables are set:
 //   SNAPTRAY_SETTINGS_DESIGN_DIR    screenshots
+//   SNAPTRAY_SETTINGS_MATRIX        all supported pages at minimum and enlarged sizes
 //   SNAPTRAY_SETTINGS_TRANSLATION   a .qm to load (language added to the names)
 #include <QtTest>
 #include <QFileInfo>
@@ -106,6 +107,9 @@ void tst_SettingsEvidence::screenshots()
     // Settings: the same view setup as QmlSettingsWindow, without its window chrome.
     {
         SnapTray::SettingsBackend backend;
+        // Keep local account names out of the generated screenshots.
+        backend.setScreenshotPath(QStringLiteral("/Demo/Projects/Release checklist/Design review/Screenshots"));
+        backend.setRecordingPath(QStringLiteral("/Demo/Projects/Release checklist/Design review/Recordings"));
         QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
         view.rootContext()->setContextProperty(QStringLiteral("settingsBackend"), &backend);
         view.setResizeMode(QQuickView::SizeRootObjectToView);
@@ -134,6 +138,29 @@ void tst_SettingsEvidence::screenshots()
             }
             save(&view, name);
         };
+        if (qEnvironmentVariableIsSet("SNAPTRAY_SETTINGS_MATRIX")) {
+            // No native Print Screen conflict prompt in the isolated test profile.
+            SnapTray::getSettings().setValue("hotkeys/ignorePrintScreenSnippingPrompt", true);
+            for (const auto& key : root->property("pageKeys").toStringList()) {
+                QVariant opened;
+                QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                                  Q_ARG(QVariant, key)));
+                if (!opened.toBool()) continue;
+                auto* loader = root->findChild<QQuickItem*>("settingsPageLoader_" + key);
+                QVERIFY(loader);
+                QTRY_VERIFY(loader->isVisible() && !loader->childItems().isEmpty());
+                for (QSize size : {QSize(860, 560), QSize(1100, 720)}) {
+                    view.resize(size);
+                    QTRY_COMPARE(view.size(), size);
+                    QTRY_VERIFY(loader->width() > 0 && loader->width() <= size.width());
+                    save(&view, key + "-" + QString::number(size.width()));
+                    const auto* pageItem = loader->childItems().first();
+                    if (pageItem->property("contentWidth").isValid())
+                        QVERIFY(pageItem->property("contentWidth").toReal() <= loader->width() + 1);
+                }
+            }
+            return;
+        }
         page(QStringLiteral("capture"), QSize(1000, 680), QStringLiteral("01-settings-capture"));
         page(QStringLiteral("saving"), QSize(1000, 680), QStringLiteral("02-settings-saving"), true);
         page(QStringLiteral("pins"), QSize(860, 560), QStringLiteral("03-settings-pins-minimum"));

@@ -27,10 +27,12 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {g, p}; };
     // Assist group
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
+    set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);
-    set(ToolId::MultiRegion, ToolbarGroup::Assist, 30);
+    set(ToolId::LiveText, ToolbarGroup::Assist, 19);
     set(ToolId::Measure, ToolbarGroup::Assist, 35);
     set(ToolId::Crop, ToolbarGroup::Assist, 36);
+    set(ToolId::CutOut, ToolbarGroup::Assist, 34);
     set(ToolId::Beautify, ToolbarGroup::Assist, 37);
     set(ToolId::CanvasBlackboard, ToolbarGroup::Assist, 38);
     set(ToolId::CanvasWhiteboard, ToolbarGroup::Assist, 39);
@@ -43,12 +45,12 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Eraser, ToolbarGroup::Draw, 60);
     set(ToolId::Mosaic, ToolbarGroup::Draw, 70);
     // Finish group
+    set(ToolId::SendToDevice, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Pin, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Save, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Copy, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Cancel, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Exit, ToolbarGroup::Finish, kNeverCollapse);
-    set(ToolId::MultiRegionDone, ToolbarGroup::Finish, kNeverCollapse);
     return t;
 }
 inline constexpr auto kTable = makeTable();

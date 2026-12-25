@@ -12,7 +12,7 @@ route_key: privacy
 
 ## Overview
 
-SnapTray is a local-first screenshot and annotation application with recording on macOS and Windows. Linux beta supports screenshots and annotation only. It only connects to the network when the optional update checker runs. We are committed to protecting your privacy and being transparent about our practices.
+SnapTray is a local-first screenshot, annotation, and screen recording application for macOS, Windows, and Ubuntu 22.04 X11. It only connects to the network when the optional update checker runs. We are committed to protecting your privacy and being transparent about our practices.
 
 **The short version:** SnapTray is local-first with no telemetry, tracking, or analytics. Network access is limited to optional update checking (version string only).
 
@@ -33,7 +33,7 @@ All data generated or used by SnapTray is stored locally on your device:
 | Data Type | Storage Location | Purpose |
 |-----------|------------------|---------|
 | Screenshots | User-specified folder (default: Pictures) | Your captured images |
-| Recordings | User-specified folder (default: Downloads) | Your screen recordings on macOS and Windows only. Linux beta does not include recording. |
+| Recordings | User-specified folder (default: Downloads) | Your exported screen recordings |
 | Settings | OS settings storage* | Your preferences |
 
 *Settings storage locations:

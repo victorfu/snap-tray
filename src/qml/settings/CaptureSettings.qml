@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import SnapTrayQml
 
 /**
- * CaptureSettings (#227): what follows a capture, region selector helpers, Auto Blur.
+ * CaptureSettings (#227): what follows a capture and region selector helpers.
  */
 Flickable {
     id: root
@@ -38,6 +38,39 @@ Flickable {
             onActivated: function(index) { settingsBackend.fullScreenCaptureAction = index }
         }
 
+        SettingsToggle {
+            resetKey: "postCaptureCard"
+            label: qsTr("Show screenshot action card")
+            checked: settingsBackend.postCaptureCard
+            onToggled: function(enabled) { settingsBackend.postCaptureCard = enabled }
+        }
+
+        SettingsToggle {
+            resetKey: "postCaptureCopy"
+            label: qsTr("Automatically copy each screenshot")
+            checked: settingsBackend.postCaptureCopy
+            onToggled: function(enabled) { settingsBackend.postCaptureCopy = enabled }
+        }
+
+        SettingsToggle {
+            resetKey: "postCaptureSave"
+            label: qsTr("Automatically save each screenshot")
+            checked: settingsBackend.postCaptureSave
+            onToggled: function(enabled) { settingsBackend.postCaptureSave = enabled }
+        }
+
+        SettingsCombo {
+            resetKey: "clipboardImageMode"
+            label: qsTr("Copy screenshots as")
+            model: [
+                { text: qsTr("Image"), value: 0 },
+                { text: qsTr("Image and PNG file"), value: 1 },
+                { text: qsTr("PNG file"), value: 2 }
+            ]
+            currentIndex: settingsBackend.clipboardImageMode
+            onActivated: function(index) { settingsBackend.clipboardImageMode = index }
+        }
+
         SettingsSection { title: qsTr("Region Selector") }
 
         SettingsCombo {
@@ -47,7 +80,9 @@ Flickable {
             model: [
                 { text: qsTr("Off"), value: 0 },
                 { text: qsTr("Magnifier"), value: 1 },
-                { text: qsTr("Beaver"), value: 2 }
+                { text: qsTr("Beaver"), value: 2 },
+                { text: qsTr("Rulers"), value: 3 },
+                { text: qsTr("Smart Focus"), value: 4 }
             ]
             currentIndex: settingsBackend.cursorCompanionStyle
             onActivated: function(index) { settingsBackend.cursorCompanionStyle = index }
@@ -59,33 +94,6 @@ Flickable {
             label: qsTr("Show shortcut hints")
             checked: settingsBackend.shortcutHintsEnabled
             onToggled: function(checked) { settingsBackend.shortcutHintsEnabled = checked }
-        }
-
-        SettingsSection {
-            title: qsTr("Auto Blur")
-            description: qsTr("How faces and text are hidden when you use Auto Blur.")
-        }
-
-        SettingsCombo {
-            resetKey: "blurType"
-            objectName: "blurTypeCombo"
-            label: qsTr("Blur type")
-            model: [
-                { text: qsTr("Pixelate"), value: 0 },
-                { text: qsTr("Gaussian"), value: 1 }
-            ]
-            currentIndex: settingsBackend.blurType
-            onActivated: function(index) { settingsBackend.blurType = index }
-        }
-
-        SettingsSlider {
-            resetKey: "blurIntensity"
-            objectName: "blurIntensitySlider"
-            label: qsTr("Blur intensity")
-            value: settingsBackend.blurIntensity
-            from: 1
-            to: 100
-            onMoved: function(value) { settingsBackend.blurIntensity = value }
         }
     }
 }

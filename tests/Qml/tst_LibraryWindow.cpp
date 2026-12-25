@@ -65,6 +65,7 @@ private slots:
     void init();
     void cleanup();
     void sectionsAndCounts();
+    void emptyActions();
     void showSectionOpensRecordings();
     void screenshotActions();
     void recordingActions();
@@ -81,6 +82,7 @@ private slots:
     void cancelledDeleteReturnsFocus();
     void itemsAndSectionsReadTheirSelection();
     void solidSurfacesAndSelectionCue();
+    void projectThumbnailRefreshesVisibleImage();
 
 private:
     QQuickItem* item(const char* name) const;
@@ -242,6 +244,42 @@ void tst_LibraryWindow::itemsAndSectionsReadTheirSelection()
     QTRY_VERIFY(unselected->state().checked);
 }
 
+void tst_LibraryWindow::emptyActions()
+{
+    QVERIFY(!item("libraryEmptyAction"));
+    QMetaObject::invokeMethod(root(), "showSmartFolder", Q_ARG(QVariant, 2));
+    QTRY_VERIFY(item("libraryEmptyAction"));
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QTRY_COMPARE(library()->source(), int(LibraryModel::AllCaptures));
+    QTRY_COMPARE(library()->rowCount(), 3);
+
+    m_window.reset();
+    qputenv("SNAPTRAY_HISTORY_DIR", m_dir->filePath("empty-history").toLocal8Bit());
+    SnapTray::RecordingProjects::setRootForTests(m_dir->filePath("empty-projects"));
+    RecordingSettingsManager::instance().setKeepProjects(false);
+    m_window = std::make_unique<QmlHistoryWindow>(nullptr, [](const QString&) { return false; });
+    m_window->show();
+    QVERIFY(QTest::qWaitForWindowExposed(m_window->view()));
+    QSignalSpy capture(m_window.get(), &QmlHistoryWindow::captureRequested);
+    QSignalSpy settings(m_window.get(), &QmlHistoryWindow::recordingSettingsRequested);
+    QTRY_VERIFY(item("libraryEmptyAction"));
+    item("libraryEmptyAction")->forceActiveFocus();
+    QTest::keyClick(m_window->view(), Qt::Key_Return);
+    QCOMPARE(capture.size(), 1);
+    root()->setProperty("recordingSupported", true);
+    m_window->showSection(LibraryModel::Recordings);
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QCOMPARE(settings.size(), 1);
+    QVERIFY(!RecordingSettingsManager::instance().keepProjects());
+    root()->setProperty("recordingSupported", false);
+    QVERIFY(item("libraryEmptyAction"));
+    QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
+    QCOMPARE(settings.size(), 1);
+    QCOMPARE(library()->source(), int(LibraryModel::AllCaptures));
+}
+
 void tst_LibraryWindow::sectionsAndCounts()
 {
     QCOMPARE(m_window->view()->title(), QStringLiteral("Library"));
@@ -280,7 +318,7 @@ void tst_LibraryWindow::screenshotActions()
     QCOMPARE(library()->kindAt(root()->property("selectedIndex").toInt()), int(LibraryModel::Screenshot));
     QCOMPARE(item("librarySelectionLabel")->property("text").toString(), QStringLiteral("Screenshot selected"));
     for (const char* name : {"libraryAction_edit", "libraryAction_pin", "libraryAction_copy", "libraryAction_save",
-                             "libraryAction_delete"})
+                             "libraryAction_export", "libraryAction_delete"})
         QVERIFY2(item(name)->isVisible(), name);
     for (const char* name : {"libraryAction_open", "libraryAction_showSaved", "libraryAction_showFolder",
                              "libraryAction_deleteProject"})
@@ -313,6 +351,14 @@ void tst_LibraryWindow::deleteScreenshotAsksFirst()
     click("libraryAction_delete");
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     QVERIFY(item("libraryConfirmText")->property("text").toString().contains(QStringLiteral("Files you saved from it stay")));
+    for (const char* name : {"libraryConfirmDelete", "libraryConfirmCancel"}) {
+        auto* button = item(name);
+        QVERIFY2(button, name);
+        auto* label = button->findChild<QQuickItem*>(QStringLiteral("historyActionLabel"));
+        QVERIFY2(label, name);
+        QTRY_VERIFY2(qAbs(label->mapToItem(button, label->boundingRect().center()).x()
+                          - button->boundingRect().center().x()) <= 0.5, name);
+    }
     QVERIFY(QFileInfo::exists(m_shotDir));
     click("libraryConfirmCancel");
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
@@ -519,6 +565,55 @@ void tst_LibraryWindow::solidSurfacesAndSelectionCue()
     QVERIFY(cardBorder(m_savedProject) > 0);
     QQuickItem* selected = item(QByteArray("libraryCard_" + m_project.toUtf8()).constData());
     QVERIFY(selected->property("radius").toReal() <= 8);
+}
+
+// Exercise the displayed QML Image, including invalidation before completion.
+void tst_LibraryWindow::projectThumbnailRefreshesVisibleImage()
+{
+    m_window->showSection(LibraryModel::Recordings);
+    root()->setProperty("listMode", false);
+    auto project = SnapTray::RecordingProjects::load(m_project);
+    QVERIFY(project);
+    const QByteArray cardName = (QStringLiteral("libraryCard_") + m_project).toUtf8();
+    const auto previewImage = [&]() -> QQuickItem* {
+        QQuickItem* card = item(cardName.constData());
+        if (!card) return nullptr;
+        const auto find = [&](const auto& self, QQuickItem* node) -> QQuickItem* {
+            if (node->metaObject()->indexOfProperty("source") >= 0
+                && node->metaObject()->indexOfProperty("status") >= 0) return node;
+            for (QQuickItem* child : node->childItems())
+                if (auto* result = self(self, child)) return result;
+            return nullptr;
+        };
+        return find(find, card);
+    };
+    QTRY_VERIFY(previewImage() && previewImage()->property("status").toInt() == 1); // Image.Ready
+    const auto displayedCenter = [&]() -> QColor {
+        QQuickItem* preview = previewImage();
+        if (!preview) return {};
+        const QImage shot = m_window->view()->grabWindow();
+        if (shot.isNull()) return {};
+        const QPointF center = preview->mapToScene(QPointF(preview->width() / 2, preview->height() / 2));
+        return shot.pixelColor(qRound(center.x() * shot.width() / m_window->view()->width()),
+                               qRound(center.y() * shot.height() / m_window->view()->height()));
+    };
+    QTRY_COMPARE(displayedCenter(), QColor(Qt::blue));
+    const QString oldUrl = project->thumbnailUrl();
+    SnapTray::PreviewEditState state;
+    state.redaction.masks.push_back({QRect(0, 0, 32, 18), 0, -1, SnapTray::RedactionMask::Style::Solid});
+    QVERIFY(SnapTray::RecordingProjects::update(*project, SnapTray::RecordingRecipe::toJson(state, {}), {}));
+    QTRY_VERIFY(previewImage() && previewImage()->property("source").toUrl().isEmpty());
+    QTRY_VERIFY(displayedCenter() != QColor(Qt::blue));
+    // The renderer's pixel correctness is covered by RecordingPreviewExport;
+    // this check isolates QML image refresh and its cached URL.
+    QImage masked(32, 18, QImage::Format_RGB32);
+    masked.fill(Qt::black);
+    QVERIFY(SnapTray::RecordingProjects::publishThumbnail(*project, masked));
+    QVERIFY(project->thumbnailUrl() != oldUrl);
+    QTRY_VERIFY(previewImage() && previewImage()->property("status").toInt() == 1);
+    QTRY_COMPARE(displayedCenter(), QColor(Qt::black));
+    const QString evidence = qEnvironmentVariable("SNAPTRAY_PROJECT_THUMBNAIL_EVIDENCE");
+    if (!evidence.isEmpty()) QVERIFY(m_window->view()->grabWindow().save(evidence));
 }
 
 QTEST_MAIN(tst_LibraryWindow)

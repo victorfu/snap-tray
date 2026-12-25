@@ -1,6 +1,13 @@
+#include "../ClipboardTestIsolation.h"
+#include "annotations/ShapeAnnotation.h"
 #include <QtTest/QtTest>
 
 #include <QApplication>
+#include <QQuickView>
+#include <QQuickItem>
+#include <QFileDialog>
+#include <QCloseEvent>
+#include "settings/PinWindowSettingsManager.h"
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QPainter>
@@ -13,17 +20,32 @@
 
 #include "PinWindow.h"
 #include "annotations/ArrowAnnotation.h"
+#include "annotation/AnnotationSelectionController.h"
+#include "annotation/AnnotationStyleEditor.h"
 #include "annotations/TextBoxAnnotation.h"
 #include "region/TextAnnotationEditor.h"
+#include "InlineTextEditor.h"
+#include <QTextEdit>
 #include "annotations/EmojiStickerAnnotation.h"
 #include "PinWindowManager.h"
+#include "SnapTrayApplication.h"
 #include "pinwindow/PinWindowPlacement.h"
+#include "history/HistoryRecorder.h"
+#include "pinwindow/PinExportJob.h"
+#include "pinwindow/PinClosePrompt.h"
+#include <QClipboard>
+#include <QMimeData>
 #include "PlatformFeatures.h"
 #include "qml/PinToolOptionsViewModel.h"
 #include "qml/PinToolbarViewModel.h"
 #include "qml/QmlEmojiPickerPopup.h"
 #include "qml/QmlBeautifyPanel.h"
 #include "qml/QmlFloatingSubToolbar.h"
+#include "../ToolbarHostKeys.h"
+#include "qml/QmlToast.h"
+#include "detection/OCRTypes.h"
+#include "settings/OCRSettingsManager.h"
+#include <QAccessible>
 #include "qml/QmlWindowedToolbar.h"
 #include "annotations/PolylineAnnotation.h"
 #include "annotations/MosaicRectAnnotation.h"
@@ -160,6 +182,99 @@ private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
 
 private slots:
+    void testDirectOcrFeedback()
+    {
+        REQUIRE_ISOLATED_QT_CLIPBOARD();
+        const bool active = QAccessible::isActive();
+        QAccessible::setActive(true);
+        static QStringList announcements;
+        announcements.clear();
+        auto previous = QAccessible::installUpdateHandler([](QAccessibleEvent* event) {
+            if (event->type() == QAccessible::Announcement)
+                announcements << static_cast<QAccessibleAnnouncementEvent*>(event)->message();
+        });
+        auto& settings = OCRSettingsManager::instance();
+        const auto behavior = settings.behavior();
+        auto restore = qScopeGuard([&] {
+            settings.setBehavior(behavior);
+            QAccessible::installUpdateHandler(previous);
+            QAccessible::setActive(active);
+        });
+        if (!QAccessible::isActive())
+            QSKIP("Platform plugin cannot activate accessibility");
+        settings.setBehavior(OCRBehavior::DirectCopy);
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        QSignalSpy completed(&window, &PinWindow::ocrCompleted);
+        // Mirror the screen-level notification provided by MainApplication.
+        connect(&window, &PinWindow::ocrCompleted, &window, [](bool ok, const QString& message) {
+            using Toast = SnapTray::QmlToast;
+            Toast::screenToast().showToast(ok ? Toast::Level::Success : Toast::Level::Error,
+                                           QStringLiteral("OCR"), message);
+        });
+        const QString secret = QStringLiteral("Private OCR input");
+        for (bool success : {true, false}) {
+            OCRResult result;
+            result.success = success;
+            if (success) result.text = secret;
+            else result.error = secret;
+            window.onOCRComplete(result);
+            QCOMPARE(completed.size(), 1);
+            const auto feedback = completed.takeFirst();
+            QCOMPARE(feedback.first().toBool(), success);
+            const QString message = feedback.last().toString();
+            QVERIFY(!message.isEmpty() && !message.contains(secret));
+            QTRY_COMPARE(announcements.size(), 1);
+            QVERIFY(announcements.takeFirst().contains(message));
+        }
+    }
+
+    void testMouseSelectionLeavesPaletteNavigation()
+    {
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        window.show();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Pencil));
+        auto& sub = *window.m_subToolbar;
+        sub.showForTool(static_cast<int>(ToolId::Pencil));
+        auto* view = qobject_cast<QQuickView*>(sub.window());
+        QVERIFY(view && view->rootObject());
+        QTRY_VERIFY(view->isExposed());
+        auto* root = view->rootObject();
+        QTest::keyClick(&window, Qt::Key_Tab);
+        QCOMPARE(root->property("paletteIndex").toInt(), 0);
+        auto* second = findPaletteSwatch(root, 1);
+        QVERIFY(second && second->isVisible());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                          second->mapToScene(second->boundingRect().center()).toPoint());
+        const QColor picked = sub.viewModel()->colorPalette().at(1).value<QColor>();
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QCOMPARE(root->property("paletteIndex").toInt(), -1);
+        QTest::keyClick(&window, Qt::Key_Space);
+        QCOMPARE(sub.viewModel()->currentColor(), picked);
+        QVERIFY(!window.m_toolbarVisible);
+    }
+
+    void testHostToolbarKeys()
+    {
+        PinWindow window(createTestPixmap(640, 360), QPoint(0, 0));
+        window.show();
+        window.showToolbar();
+        window.handleToolbarToolSelected(static_cast<int>(ToolId::Pencil));
+        verifyToolbarHostKeys(window, *window.m_subToolbar, window.m_toolbar->viewModel(),
+                              window.m_textEditor, Qt::Key_Return);
+    }
+
+    void closeChoiceBeforeWait();
+    void cancelClosePreservesCroppedPinAndRemainder();
+    void closeAllWithPendingRegionLayout();
+    void mergeInheritsUnsavedEdits_data();
+    void mergeInheritsUnsavedEdits();
+    void saveOnCloseCanRetry();
+    void closeDuringFailedSaveOrClipboardRender();
+    void lateTextEditSurvivesCloseDuringSave();
+    void beautifiedFileCopySurvivesPinDestruction();
+    void arrowBindingUsesReleasePosition();
+    void arrowControlReleaseKeepsLastDragPosition();
     void testLongScreenshotAnnotationToolbar();
     void initTestCase();
     void testUsesAuthorityModeByDefault();
@@ -172,24 +287,32 @@ private slots:
     void annotationSnapRelease_data();
     void annotationSnapRelease();
     void emojiMoveIsUndoable();
+    void multiSelectionGroupEditsAreSingleSteps();
     void escapeMidDragRestores();
     void toolbarUndoDisabledWhileDragging();
+    void horizontalWheelPreservesZoomAndOpacity();
+    void textReEditUsesEditorColor_data();
+    void textReEditUsesEditorColor();
     void textDragEscapeRestores();
     void testMosaicPresetsUpdateCursorWithoutChangingStrokeWidth();
     void testNonAnnotationEdgeHoverUsesCorrectResizeCursor();
     void testOverlayRestoreReturnsArrowToolCursor();
     void testPolylineReleaseRecomputesHoverCursor();
     void testReleaseOverFloatingToolbarFinishesWindowDrag();
-    void testAutoBlurMapsRotatedDisplayRectToAnnotationSpace();
-    void testAutoBlurGaussianCoversMappedHiDpiRegion();
+    void testUnorientedDisplaySourceUndoesRotation();
+    void testMosaicGaussianCoversHiDpiRegion();
     void testAutomaticSavesPreserveEarlierImage_data();
     void testAutomaticSavesPreserveEarlierImage();
-    void testAutoBlurMapsFlippedDisplayRectToAnnotationSpace();
-    void testAutoBlurMapsCombinedRotationAndFlips_data();
-    void testAutoBlurMapsCombinedRotationAndFlips();
-    void testAutoBlurAnnotationSourceRestoresCombinedOrientation();
-    void testAutoBlurGenerationInvalidatesOnTransformChange();
-    void testLiveCaptureWaitsForAutoBlur();
+    void testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data();
+    void testSaveIsWrittenOffTheGuiThreadFromItsSnapshot();
+    void testClosingAPinMidSaveStillReportsIt_data();
+    void testClosingAPinMidSaveStillReportsIt();
+    void testFailedSaveIsReported_data();
+    void testFailedSaveIsReported();
+    void testBeautifyCopyBlocksSaveAndYieldsToANewerCopy();
+    void testQuittingFinishesASaveInFlight();
+    void testUnorientedDisplaySourceUndoesFlip();
+    void testUnorientedDisplaySourceRestoresCombinedOrientation();
     void testLiveCaptureVersionGate_data();
     void testLiveCaptureVersionGate();
     void testPopupRestoreReturnsMosaicCursor();
@@ -471,8 +594,9 @@ void TestPinWindowStyleSync::testAutomaticSavesPreserveEarlierImage()
         first.saveToFile();
         second.saveToFile();
     }
-    QCOMPARE(a.count(), 1);
-    QCOMPARE(b.count(), 1);
+    // Saves finish off the GUI thread (#353).
+    QTRY_COMPARE(a.count(), 1);
+    QTRY_COMPARE(b.count(), 1);
     const QString firstPath = a.first().at(1).toString();
     const QString secondPath = b.first().at(1).toString();
     QVERIFY(firstPath != secondPath);
@@ -480,15 +604,592 @@ void TestPinWindowStyleSync::testAutomaticSavesPreserveEarlierImage()
     QCOMPARE(QImage(secondPath).pixelColor(12, 12), QColor(Qt::blue));
 }
 
-void TestPinWindowStyleSync::testAutoBlurGaussianCoversMappedHiDpiRegion()
+namespace {
+class ScopedCloseProtection
+{
+public:
+    ScopedCloseProtection() { settings.saveProtectUnsavedEdits(true); }
+    ~ScopedCloseProtection() { settings.saveProtectUnsavedEdits(previous); }
+private:
+    PinWindowSettingsManager& settings = PinWindowSettingsManager::instance();
+    bool previous = settings.loadProtectUnsavedEdits();
+};
+
+QObject* closeButton(const QString& name)
+{
+    for (auto* window : QGuiApplication::topLevelWindows()) {
+        auto* view = qobject_cast<QQuickView*>(window);
+        if (view && view->isVisible() && view->rootObject()
+            && view->rootObject()->objectName() == "pinCloseDialog") {
+            return view->rootObject()->findChild<QObject*>(name);
+        }
+    }
+    return nullptr;
+}
+
+void whenCloseButtonShown(QObject* context, const QString& name,
+                          std::function<void(QObject*)> action)
+{
+    auto* timer = new QTimer(context);
+    QObject::connect(timer, &QTimer::timeout, timer, [timer, name, action] {
+        if (auto* button = closeButton(name)) {
+            timer->stop();
+            timer->deleteLater();
+            action(button);
+        }
+    });
+    timer->start(10);
+}
+
+void chooseCloseAction(QObject* context, const QString& name)
+{
+    whenCloseButtonShown(context, name, [](QObject* button) {
+        QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    });
+}
+} // namespace
+
+void TestPinWindowStyleSync::closeChoiceBeforeWait()
+{
+    PinClosePrompt prompt;
+    prompt.save();
+    QTimer::singleShot(0, &prompt, &PinClosePrompt::cancel);
+    QCOMPARE(prompt.waitForChoice(), PinClosePrompt::Save);
+}
+
+void TestPinWindowStyleSync::cancelClosePreservesCroppedPinAndRemainder()
+{
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* edited = manager.createPinWindow(createTestPixmap(), {}, false);
+    manager.createPinWindow(createTestPixmap(), {}, false);
+    edited->setZoomLevel(1.5);
+    edited->setOpacity(0.5);
+    QVERIFY(!edited->hasUnsavedEdits());
+    edited->applyCrop(QRect(0, 0, 40, 40));
+    QVERIFY(edited->hasUnsavedEdits());
+    edited->undoCrop();
+    QVERIFY(!edited->hasUnsavedEdits());
+    edited->redoCrop();
+    whenCloseButtonShown(this, "cancelClose", [&](QObject* button) {
+        QCloseEvent repeated;
+        QApplication::sendEvent(edited, &repeated);
+        QVERIFY(!repeated.isAccepted());
+        QVERIFY(!manager.closeAllWindows());
+        QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+    });
+    QVERIFY(!manager.closeAllWindows());
+    QCOMPARE(manager.windowCount(), 2);
+
+    static_cast<SnapTrayApplication*>(qApp)->setPinWindowManager(&manager);
+    QEvent quit(QEvent::Quit);
+    whenCloseButtonShown(this, "cancelClose", [](QObject* button) {
+        auto* cancel = qobject_cast<QQuickItem*>(button);
+        QVERIFY(cancel && cancel->window());
+        cancel->forceActiveFocus();
+        QTest::keyClick(cancel->window(), Qt::Key_Escape);
+    });
+    QApplication::sendEvent(qApp, &quit);
+    QVERIFY(!quit.isAccepted());
+    QCOMPARE(manager.windowCount(), 2);
+    chooseCloseAction(this, "discardEdits");
+    QVERIFY(manager.closeAllWindows());
+}
+
+void TestPinWindowStyleSync::closeAllWithPendingRegionLayout()
+{
+    ScopedCloseProtection guard;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    PinWindowManager manager;
+    auto* pin = manager.createPinWindow(createTestPixmap(160, 40), {}, false);
+    manager.createPinWindow(createTestPixmap(), {}, false);
+    LayoutRegion left;
+    left.index = 1;
+    left.rect = left.originalRect = QRect(0, 0, 80, 40);
+    left.image = createTestPixmap(80, 40).toImage();
+    auto right = left;
+    right.index = 2;
+    right.rect = right.originalRect = left.rect.translated(80, 0);
+    right.image.fill(Qt::blue);
+    pin->setMultiRegionData({left, right});
+    pin->showRegionLayoutDialog();
+    QVERIFY(pin->isRegionLayoutMode());
+    auto* layout = pin->m_regionLayoutManager;
+    QVERIFY(!pin->hasUnsavedEdits());
+    layout->setArrangementMode(3); // Vertical
+    layout->setArrangementGap(0);
+    QVERIFY(pin->hasUnsavedEdits());
+    layout->setArrangementMode(0); // Restore free arrangement
+    QVERIFY(!pin->hasUnsavedEdits());
+    layout->setArrangementMode(3);
+
+    chooseCloseAction(pin, "cancelClose");
+    QVERIFY(!manager.closeAllWindows());
+    QCOMPARE(manager.windowCount(), 2);
+    QVERIFY(pin->isRegionLayoutMode());
+    QCOMPARE(layout->regions().at(1).rect, QRect(0, 40, 80, 40));
+
+    QSignalSpy saved(&manager, &PinWindowManager::saveCompleted);
+    layout->setArrangementGap(PinLayoutGeometry::MaxCanvasExtent);
+    QVERIFY(!layout->arrangementValid());
+    chooseCloseAction(pin, "saveEdits");
+    QVERIFY(!manager.confirmApplicationQuit());
+    QVERIFY(pin->isRegionLayoutMode());
+    QCOMPARE(saved.count(), 0);
+
+    layout->setArrangementGap(0);
+    chooseCloseAction(pin, "saveEdits");
+    QVERIFY(manager.closeAllWindows());
+    QCOMPARE(manager.windowCount(), 0);
+    QCOMPARE(saved.count(), 1);
+    const QImage written(saved.first().at(1).toString());
+    QCOMPARE(written.size(), QSize(80, 80));
+    QCOMPARE(written.pixelColor(40, 20), QColor(Qt::red));
+    QCOMPARE(written.pixelColor(40, 60), QColor(Qt::blue));
+}
+
+void TestPinWindowStyleSync::mergeInheritsUnsavedEdits_data()
+{
+    QTest::addColumn<bool>("edited");
+    QTest::addColumn<bool>("draftLayout");
+    QTest::newRow("clean sources") << false << false;
+    QTest::newRow("one edited source") << true << false;
+    QTest::newRow("unapplied layout in source") << false << true;
+}
+
+void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
+{
+    QFETCH(bool, edited);
+    QFETCH(bool, draftLayout);
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* first = manager.createPinWindow(createTestPixmap(), {});
+    auto* second = manager.createPinWindow(createTestPixmap(), {});
+    if (edited) {
+        second->applyCrop(QRect(0, 0, 40, 40));
+    }
+    if (draftLayout) {
+        LayoutRegion left;
+        left.index = 1;
+        left.rect = left.originalRect = QRect(0, 0, 80, 40);
+        left.image = createTestPixmap(80, 40).toImage();
+        auto right = left;
+        right.index = 2;
+        right.rect = right.originalRect = left.rect.translated(80, 0);
+        second->setMultiRegionData({left, right});
+        second->enterRegionLayoutMode();
+        second->m_regionLayoutManager->setArrangementMode(3);
+    }
+    first->mergePinsFromContextMenu();
+    QCOMPARE(manager.windowCount(), 1);
+    QCOMPARE(manager.windows().first()->hasUnsavedEdits(), edited || draftLayout);
+}
+
+void TestPinWindowStyleSync::saveOnCloseCanRetry()
+{
+    const bool previous = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
+    qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto restore = qScopeGuard([previous] {
+        qApp->setAttribute(Qt::AA_DontUseNativeDialogs, previous);
+    });
+    ScopedCloseProtection guard;
+    PinWindow window(createTestPixmap(), {});
+    window.setAttribute(Qt::WA_DeleteOnClose, false);
+    window.applyCrop(QRect(0, 0, 40, 40));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile blocker(dir.filePath("file"));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    auto& settings = FileSettingsManager::instance();
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveScreenshotPath(blocker.fileName() + "/sub");
+    QSignalSpy failed(&window, &PinWindow::saveFailed);
+    settings.saveAutoSaveScreenshots(false);
+    QTimer pickerPoll;
+    connect(&pickerPoll, &QTimer::timeout, this, [&] {
+        if (auto* picker = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+            pickerPoll.stop();
+            static_cast<QDialog*>(picker)->reject();
+        }
+    });
+    whenCloseButtonShown(this, "saveEdits", [&](QObject* saveButton) {
+        pickerPoll.start(10);
+        QVERIFY(QMetaObject::invokeMethod(saveButton, "clicked"));
+    });
+    QVERIFY(!window.close());
+    QVERIFY(window.hasUnsavedEdits());
+    QCOMPARE(failed.count(), 0);
+
+    settings.saveAutoSaveScreenshots(true);
+    chooseCloseAction(this, "saveEdits");
+    QVERIFY(!window.close());
+    QCOMPARE(failed.count(), 1);
+    QVERIFY(window.hasUnsavedEdits());
+
+    settings.saveScreenshotPath(dir.path());
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+    chooseCloseAction(this, "saveEdits");
+    QVERIFY(window.close());
+    QCOMPARE(saved.count(), 1);
+    window.show();
+    window.undoCrop();
+    QVERIFY(window.hasUnsavedEdits());
+    window.applyCrop(QRect(0, 0, 40, 40));
+    QVERIFY(!window.hasUnsavedEdits());
+    saved.clear();
+    window.saveToFile();
+    QVERIFY(window.m_exportRunner->isBusy());
+    QVERIFY(window.close());
+    QCOMPARE(saved.count(), 1);
+    QVERIFY(!window.hasUnsavedEdits());
+}
+
+void TestPinWindowStyleSync::closeDuringFailedSaveOrClipboardRender()
+{
+    REQUIRE_DISPOSABLE_CLIPBOARD();
+    ScopedCloseProtection guard;
+    PinWindow window(createTestPixmap(), {});
+    window.setAttribute(Qt::WA_DeleteOnClose, false);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile blocker(dir.filePath("file"));
+    QVERIFY(blocker.open(QIODevice::WriteOnly));
+    auto& settings = FileSettingsManager::instance();
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveScreenshotPath(blocker.fileName() + "/sub");
+    window.saveToFile();
+    QVERIFY(window.m_exportRunner->isBusy());
+    QVERIFY(!window.close());
+    QVERIFY(!window.hasUnsavedEdits());
+
+    window.applyCrop(QRect(0, 0, 40, 40));
+    window.onBeautifyCopy(BeautifySettings{});
+    QVERIFY(window.m_exportRunner->isBusy());
+    QTimer poll;
+    connect(&poll, &QTimer::timeout, this, [&poll] {
+        if (auto* discard = closeButton("discardEdits")) {
+            poll.stop();
+            QVERIFY(QMetaObject::invokeMethod(discard, "clicked"));
+        }
+    });
+    poll.start(5);
+    QVERIFY(window.close());
+    QVERIFY(!poll.isActive());
+}
+
+void TestPinWindowStyleSync::beautifiedFileCopySurvivesPinDestruction()
+{
+#ifndef CLIPBOARD_PROBE_PATH
+    QSKIP("Requires the private X11 clipboard test");
+#else
+    if (qEnvironmentVariable("SNAPTRAY_TEST_X11_CLIPBOARD") != "1"
+        || QGuiApplication::platformName() != QStringLiteral("xcb"))
+        QSKIP("Requires a private Xvfb clipboard");
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto previousData = qgetenv("XDG_DATA_HOME");
+    const auto previousAppImage = qgetenv("APPIMAGE");
+    auto& settings = FileSettingsManager::instance();
+    const auto previousMode = settings.clipboardImageMode();
+    const auto restore = qScopeGuard([&] {
+        settings.setClipboardImageMode(previousMode);
+        if (previousData.isNull()) qunsetenv("XDG_DATA_HOME"); else qputenv("XDG_DATA_HOME", previousData);
+        if (previousAppImage.isNull()) qunsetenv("APPIMAGE"); else qputenv("APPIMAGE", previousAppImage);
+    });
+    qputenv("XDG_DATA_HOME", dir.path().toUtf8());
+    qputenv("APPIMAGE", CLIPBOARD_PROBE_PATH);
+    settings.setClipboardImageMode(FileSettingsManager::ClipboardImageMode::ImageAndFile);
+    auto* clipboard = QGuiApplication::clipboard();
+    clipboard->setText(QStringLiteral("sentinel"));
+    QCoreApplication::processEvents();
+    {
+        QPixmap source(160, 100);
+        source.fill(Qt::red);
+        PinWindow pin(source, {});
+        pin.initializeAnnotationComponents();
+        pin.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(0, 0, 160, 100), ShapeType::Rectangle, Qt::black, 2, true));
+        pin.m_annotationLayer->addItem(std::make_unique<TextBoxAnnotation>(
+            QPointF(5, 5), QStringLiteral("Visible"), QFont(), Qt::white));
+        BeautifySettings look;
+        look.backgroundType = BeautifyBackgroundType::Transparent;
+        look.padding = 12;
+        look.cornerRadius = 0;
+        look.shadowEnabled = false;
+        pin.onBeautifyCopy(look);
+    }
+    QTRY_VERIFY_WITH_TIMEOUT(!clipboard->mimeData()->urls().isEmpty(), 15000);
+    const auto urls = clipboard->mimeData()->urls();
+    QCOMPARE(urls.size(), 1);
+    const QImage file = QImage(urls.first().toLocalFile()).convertToFormat(QImage::Format_ARGB32);
+    QCOMPARE(file.size(), QSize(184, 124));
+    QCOMPARE(clipboard->image().convertToFormat(file.format()), file);
+    QCOMPARE(file.pixelColor(0, 0).alpha(), 0);
+    QCOMPARE(file.pixelColor(90, 62), QColor(Qt::black));
+    bool hasText = false;
+    for (int y = 12; y < 112; ++y) {
+        for (int x = 12; x < 172; ++x) {
+            const QColor pixel = file.pixelColor(x, y);
+            QCOMPARE(pixel.red(), pixel.green()); // the underlying red pixels are fully masked
+            hasText |= pixel.red() > 0;
+        }
+    }
+    QVERIFY(hasText);
+    clipboard->setText(QStringLiteral("done"));
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+#endif
+}
+
+void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()
+{
+    ScopedCloseProtection guard;
+    PinWindow window(createTestPixmap(), {});
+    window.setAttribute(Qt::WA_DeleteOnClose, false);
+    window.initializeAnnotationComponents();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    connect(&window, &PinWindow::saveCompleted, &window, [&] {
+        window.m_textAnnotationEditor->startEditing({10, 10}, window.rect(), Qt::blue);
+        window.m_textEditor->textEdit()->setPlainText("Late edit");
+    });
+    window.saveToFile();
+    QVERIFY(!window.close());
+    QVERIFY(window.hasUnsavedEdits());
+    QCOMPARE(window.m_annotationLayer->itemCount(), size_t(1));
+}
+
+void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("pin") << false;
+    QTest::newRow("beautify") << true;
+}
+
+// #353: a pin's save returns before the save is reported, writes the picture
+// as it was when Save was pressed, and a second press meanwhile starts nothing.
+void TestPinWindowStyleSync::testSaveIsWrittenOffTheGuiThreadFromItsSnapshot()
+{
+    QFETCH(bool, beautify);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("snapshot.png");
+    QPixmap red(64, 64);
+    red.fill(Qt::red);
+    PinWindow window(red, QPoint(0, 0));
+    window.showToolbar();
+    QVERIFY(window.m_annotationLayer != nullptr);
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+    QSignalSpy failed(&window, &PinWindow::saveFailed);
+    BeautifySettings style;
+    style.padding = 0;
+    style.cornerRadius = 0;
+    style.shadowEnabled = false;
+    const auto save = [&] {
+        if (beautify) {
+            window.onBeautifySave(style);
+        } else {
+            window.saveToFile();
+        }
+    };
+
+    save();
+    QCOMPARE(saved.count(), 0);
+    // An edit made while the file is written, and a second press.
+    window.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+        QRect(0, 0, 64, 64), ShapeType::Rectangle, QColor(Qt::blue), 4, true));
+    save();
+
+    QTRY_COMPARE(saved.count(), 1);
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(QImage(saved.first().at(1).toString()).pixelColor(32, 32), QColor(Qt::red));
+    QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1);
+
+    QVERIFY(window.hasUnsavedEdits());
+    window.m_annotationLayer->undo();
+    QVERIFY(!window.hasUnsavedEdits());
+    window.m_annotationLayer->redo();
+    QVERIFY(window.hasUnsavedEdits());
+
+    // Once it has finished, the next save takes the edited picture.
+    save();
+    QTRY_COMPARE(saved.count(), 2);
+    QVERIFY(!window.hasUnsavedEdits());
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(QImage(saved.last().at(1).toString()).pixelColor(32, 32), QColor(Qt::blue));
+}
+
+void TestPinWindowStyleSync::testClosingAPinMidSaveStillReportsIt_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("pin") << false;
+    QTest::newRow("beautify") << true;
+}
+
+// #353: a pin closed while its save is written waits for it and reports it
+// exactly once, with the picture it had when Save was pressed.
+void TestPinWindowStyleSync::testClosingAPinMidSaveStillReportsIt()
+{
+    QFETCH(bool, beautify);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("closing.png");
+    QPixmap red(1600, 1200);
+    red.fill(Qt::red);
+    auto* window = new PinWindow(red, QPoint(0, 0));
+    QSignalSpy saved(window, &PinWindow::saveCompleted);
+    QSignalSpy failed(window, &PinWindow::saveFailed);
+    BeautifySettings style;
+    style.padding = 0;
+    style.cornerRadius = 0;
+    style.shadowEnabled = false;
+    if (beautify) {
+        window->onBeautifySave(style);
+    } else {
+        window->saveToFile();
+    }
+    QCOMPARE(saved.count(), 0);
+
+    delete window;
+    QCOMPARE(saved.count(), 1);
+    QCOMPARE(failed.count(), 0);
+    QCOMPARE(QImage(saved.first().at(1).toString()).pixelColor(800, 600), QColor(Qt::red));
+    QCoreApplication::sendPostedEvents();
+    QCOMPARE(saved.count(), 1);
+}
+
+void TestPinWindowStyleSync::testFailedSaveIsReported_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("pin") << false;
+    QTest::newRow("beautify") << true;
+}
+
+// #353: a save that cannot be written is reported as failed, never as saved,
+// and the pin can try again.
+void TestPinWindowStyleSync::testFailedSaveIsReported()
+{
+    QFETCH(bool, beautify);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString blocker = dir.filePath(QStringLiteral("file"));
+    {
+        QFile file(blocker);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+    }
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(blocker + QStringLiteral("/sub"));
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("failed.png");
+    QPixmap red(32, 32);
+    red.fill(Qt::red);
+    PinWindow window(red, QPoint(0, 0));
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+    QSignalSpy failed(&window, &PinWindow::saveFailed);
+    BeautifySettings style;
+    style.padding = 0;
+    style.cornerRadius = 0;
+    style.shadowEnabled = false;
+    const auto save = [&] {
+        if (beautify) {
+            window.onBeautifySave(style);
+        } else {
+            window.saveToFile();
+        }
+    };
+
+    save();
+    QTRY_COMPARE(failed.count(), 1);
+    QCOMPARE(saved.count(), 0);
+    QVERIFY(!window.m_exportRunner->isBusy());
+    save();
+    QTRY_COMPARE(failed.count(), 2);
+    QCOMPARE(saved.count(), 0);
+}
+
+// #353: a Beautify copy and a save share one job at a time, and a copy made
+// while the beautified picture renders is not overwritten by it.
+void TestPinWindowStyleSync::testBeautifyCopyBlocksSaveAndYieldsToANewerCopy()
+{
+    REQUIRE_DISPOSABLE_CLIPBOARD();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("blocked.png");
+    QPixmap red(64, 64);
+    red.fill(Qt::red);
+    PinWindow window(red, QPoint(0, 0));
+    QSignalSpy saved(&window, &PinWindow::saveCompleted);
+    QSignalSpy failed(&window, &PinWindow::saveFailed);
+    const QImage clipboardBefore = QGuiApplication::clipboard()->image();
+
+    window.onBeautifyCopy(BeautifySettings());
+    QVERIFY(window.m_exportRunner->isBusy());
+    window.saveToFile(); // rejected: the copy is still rendering
+    // Another copy requested meanwhile (as a plain Copy would).
+    PlatformFeatures::reserveClipboardRequest();
+
+    QTRY_VERIFY(!window.m_exportRunner->isBusy());
+    QCoreApplication::sendPostedEvents();
+    QCoreApplication::processEvents();
+    QCOMPARE(saved.count(), 0);
+    QCOMPARE(failed.count(), 0);
+    QVERIFY(QDir(dir.path()).entryList(QDir::Files).isEmpty());
+    // The stale beautified picture was dropped, not written to the clipboard.
+    QCOMPARE(QGuiApplication::clipboard()->image(), clipboardBefore);
+}
+
+// #353: on quit, closing a pin no longer deletes it, so the manager finishes
+// a save still being written instead of leaving it half-written.
+void TestPinWindowStyleSync::testQuittingFinishesASaveInFlight()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    auto& settings = FileSettingsManager::instance();
+    settings.saveScreenshotPath(dir.path());
+    settings.saveAutoSaveScreenshots(true);
+    settings.saveFilenameTemplate("quit.png");
+    QPixmap red(3000, 2000);
+    red.fill(Qt::red);
+    auto* manager = new PinWindowManager;
+    QPointer<PinWindow> window = manager->createPinWindow(red, QPoint(0, 0), false);
+    QVERIFY(window);
+    QSignalSpy saved(window.data(), &PinWindow::saveCompleted);
+    window->saveToFile();
+
+    delete manager;
+    // Published, with no staging file left, and not reported to a UI that
+    // is going away.
+    const QStringList files = QDir(dir.path()).entryList(QDir::Files | QDir::Hidden);
+    QCOMPARE(files.size(), 1);
+    QCOMPARE(QImage(dir.filePath(files.first())).pixelColor(1500, 1000), QColor(Qt::red));
+    QCOMPARE(saved.count(), 0);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    delete window.data();
+}
+
+void TestPinWindowStyleSync::testMosaicGaussianCoversHiDpiRegion()
 {
     QPixmap display(200, 240);
     display.fill(Qt::red);
     display.setDevicePixelRatio(2.0);
-    const QPixmap source = PinWindow::buildAutoBlurAnnotationSource(display, 90, false, false);
-    const QRect rect = PinWindow::mapAutoBlurDetectionRect(
-        QRect(20, 40, 60, 80), 2.0, display.size() / 2, source.size() / 2, 90, false, false);
-    QVERIFY(!rect.isEmpty());
+    const QPixmap source = PinWindow::buildUnorientedDisplaySource(display, 90, false, false);
+    QCOMPARE(source.size(), QSize(240, 200));
+    const QRect rect(40, 10, 40, 30);
     MosaicRectAnnotation annotation(rect, std::make_shared<const QPixmap>(source),
                                      12, MosaicBlurType::Gaussian);
     QImage output(source.size(), QImage::Format_ARGB32);
@@ -500,74 +1201,37 @@ void TestPinWindowStyleSync::testAutoBlurGaussianCoversMappedHiDpiRegion()
             QCOMPARE(output.pixelColor(x, y), QColor(Qt::red));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsRotatedDisplayRectToAnnotationSpace()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceUndoesRotation()
 {
     QPixmap rotatedDisplay(100, 200);
     rotatedDisplay.fill(Qt::red);
     rotatedDisplay.setDevicePixelRatio(1.0);
 
-    const QPixmap annotationSource = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap annotationSource = PinWindow::buildUnorientedDisplaySource(
         rotatedDisplay, 90, false, false);
     QCOMPARE(annotationSource.size(), QSize(200, 100));
-
-    const QRect mapped = PinWindow::mapAutoBlurDetectionRect(
-        QRect(10, 20, 30, 40),
-        1.0,
-        QSize(100, 200),
-        QSize(200, 100),
-        90,
-        false,
-        false);
-    QCOMPARE(mapped, QRect(20, 60, 40, 30));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsFlippedDisplayRectToAnnotationSpace()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceUndoesFlip()
 {
     QPixmap flippedDisplay(200, 100);
-    flippedDisplay.fill(Qt::red);
+    flippedDisplay.fill(Qt::transparent);
+    {
+        QPainter painter(&flippedDisplay);
+        painter.fillRect(QRect(0, 0, 100, 100), Qt::red);
+        painter.fillRect(QRect(100, 0, 100, 100), Qt::green);
+    }
     flippedDisplay.setDevicePixelRatio(1.0);
 
-    const QPixmap annotationSource = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap annotationSource = PinWindow::buildUnorientedDisplaySource(
         flippedDisplay, 0, true, false);
     QCOMPARE(annotationSource.size(), QSize(200, 100));
-
-    const QRect mapped = PinWindow::mapAutoBlurDetectionRect(
-        QRect(10, 20, 30, 40),
-        1.0,
-        QSize(200, 100),
-        QSize(200, 100),
-        0,
-        true,
-        false);
-    QCOMPARE(mapped, QRect(160, 20, 30, 40));
+    const QImage restored = annotationSource.toImage();
+    QCOMPARE(restored.pixelColor(25, 50), QColor(Qt::green));
+    QCOMPARE(restored.pixelColor(175, 50), QColor(Qt::red));
 }
 
-void TestPinWindowStyleSync::testAutoBlurMapsCombinedRotationAndFlips_data()
-{
-    QTest::addColumn<qreal>("dpr");
-    for (qreal dpr : {1.0, 1.25, 1.5, 2.0}) {
-        QTest::addRow("dpr-%g", dpr) << dpr;
-    }
-}
-
-void TestPinWindowStyleSync::testAutoBlurMapsCombinedRotationAndFlips()
-{
-    QFETCH(qreal, dpr);
-    const QSize displaySize(100, 200);
-    const QSize annotationSize(200, 100);
-    const QRect detectionRect(12 * dpr, 20 * dpr, 32 * dpr, 40 * dpr);
-
-    QCOMPARE(PinWindow::mapAutoBlurDetectionRect(
-                 detectionRect, dpr, displaySize, annotationSize,
-                 90, true, false),
-             QRect(140, 56, 40, 32));
-    QCOMPARE(PinWindow::mapAutoBlurDetectionRect(
-                 detectionRect, dpr, displaySize, annotationSize,
-                 90, false, true),
-             QRect(20, 12, 40, 32));
-}
-
-void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrientation()
+void TestPinWindowStyleSync::testUnorientedDisplaySourceRestoresCombinedOrientation()
 {
     QPixmap annotation(200, 100);
     annotation.fill(Qt::transparent);
@@ -584,7 +1248,7 @@ void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrienta
     orientation.scale(-1.0, 1.0);
     const QPixmap display = annotation.transformed(
         orientation, Qt::SmoothTransformation);
-    const QPixmap restored = PinWindow::buildAutoBlurAnnotationSource(
+    const QPixmap restored = PinWindow::buildUnorientedDisplaySource(
         display, 90, true, false);
 
     QCOMPARE(restored.size(), annotation.size());
@@ -593,36 +1257,6 @@ void TestPinWindowStyleSync::testAutoBlurAnnotationSourceRestoresCombinedOrienta
     QCOMPARE(restoredImage.pixelColor(175, 25), QColor(Qt::green));
     QCOMPARE(restoredImage.pixelColor(25, 75), QColor(Qt::blue));
     QCOMPARE(restoredImage.pixelColor(175, 75), QColor(Qt::yellow));
-}
-
-void TestPinWindowStyleSync::testAutoBlurGenerationInvalidatesOnTransformChange()
-{
-    PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    const quint64 requestGeneration = window.m_autoBlurContentGeneration;
-    QVERIFY(window.isAutoBlurRequestCurrent(requestGeneration));
-
-    window.rotateRight();
-
-    QVERIFY(!window.isAutoBlurRequestCurrent(requestGeneration));
-}
-
-void TestPinWindowStyleSync::testLiveCaptureWaitsForAutoBlur()
-{
-    PinWindow window(createTestPixmap(240, 160), QPoint(0, 0));
-    QScreen* screen = QGuiApplication::primaryScreen();
-    QVERIFY(screen);
-
-    const QRect sourceRegion(screen->geometry().topLeft(), QSize(100, 80));
-    window.setSourceRegion(sourceRegion, screen);
-    window.m_autoBlurInProgress = true;
-    const quint64 requestGeneration = window.m_autoBlurContentGeneration;
-
-    window.startLiveCapture();
-
-    QVERIFY(!window.m_isLiveMode);
-    QVERIFY(!window.m_captureEngine);
-    QCOMPARE(window.m_autoBlurContentGeneration, requestGeneration);
-    window.m_autoBlurInProgress = false;
 }
 
 void TestPinWindowStyleSync::testLiveCaptureVersionGate_data()
@@ -1275,6 +1909,86 @@ void TestPinWindowStyleSync::emojiMoveIsUndoable()
     QCOMPARE(emoji()->position(), QPoint(100, 80));
 }
 
+// #370: Shift+click builds a group on a rotated pin; dragging, nudging and
+// deleting it are each one undo step, and Esc clears it without closing.
+void TestPinWindowStyleSync::multiSelectionGroupEditsAreSingleSteps()
+{
+    auto window = arrowPin(createTestPixmap(240, 160));
+    window->rotateRight();
+    auto* layer = window->m_annotationLayer;
+    layer->addItem(std::make_unique<ShapeAnnotation>(QRect(80, 20, 30, 30), ShapeType::Rectangle, Qt::red, 3, true));
+    layer->addItem(std::make_unique<ShapeAnnotation>(QRect(160, 20, 30, 30), ShapeType::Rectangle, Qt::blue, 3, true));
+    // Kept clear of the floating toolbar along the pin's top edge.
+    auto rectAt = [layer](int i) { return static_cast<ShapeAnnotation*>(layer->itemAt(i))->rectF(); };
+    const auto view = [&](QPoint original) { return window->mapFromOriginalCoords(original); };
+    auto send = [&window](QEvent::Type type, QPoint pos, Qt::KeyboardModifiers modifiers) {
+        const Qt::MouseButtons held = type == QEvent::MouseButtonRelease ? Qt::NoButton : Qt::LeftButton;
+        QMouseEvent event(type, QPointF(pos), QPointF(window->mapToGlobal(pos)),
+                          type == QEvent::MouseMove ? Qt::NoButton : Qt::LeftButton, held, modifiers);
+        if (type == QEvent::MouseButtonPress) window->mousePressEvent(&event);
+        else if (type == QEvent::MouseMove) window->mouseMoveEvent(&event);
+        else window->mouseReleaseEvent(&event);
+    };
+    for (QPoint center : {QPoint(95, 35), QPoint(175, 35)}) {
+        send(QEvent::MouseButtonPress, view(center), Qt::ShiftModifier);
+        send(QEvent::MouseButtonRelease, view(center), Qt::ShiftModifier);
+    }
+    QCOMPARE(layer->selectionCount(), 2);
+    QCOMPARE(layer->itemCount(), size_t(2));   // the Arrow tool drew nothing
+
+    const auto history = layer->historyCommandCount();
+    const QPoint from = view(QPoint(95, 35));
+    const QPoint to = from + QPoint(12, 7);
+    send(QEvent::MouseButtonPress, from, Qt::NoModifier);
+    send(QEvent::MouseMove, from + QPoint(4, 2), Qt::NoModifier);
+    send(QEvent::MouseMove, to, Qt::NoModifier);
+    send(QEvent::MouseButtonRelease, to, Qt::NoModifier);
+    const QPointF moved = window->mapToOriginalCoords(QPointF(to)) - window->mapToOriginalCoords(QPointF(from));
+    QCOMPARE(rectAt(0), QRectF(80, 20, 30, 30).translated(moved.toPoint()));
+    QCOMPARE(rectAt(1), QRectF(160, 20, 30, 30).translated(moved.toPoint()));
+    QCOMPARE(layer->historyCommandCount(), history + 1);
+    window->handleToolbarUndo();
+    QCOMPARE(rectAt(0), QRectF(80, 20, 30, 30));
+    QCOMPARE(rectAt(1), QRectF(160, 20, 30, 30));
+
+    // Right on screen, through the rotation.
+    QTest::keyClick(window.get(), Qt::Key_Right);
+    const QPointF step = window->mapToOriginalCoords(QPointF(1, 0)) - window->mapToOriginalCoords(QPointF(0, 0));
+    QCOMPARE(rectAt(0), QRectF(80, 20, 30, 30).translated(step.toPoint()));
+    QVERIFY(!step.toPoint().isNull());
+
+    QTest::keyClick(window.get(), Qt::Key_Delete);
+    QCOMPARE(layer->itemCount(), size_t(0));
+    window->handleToolbarUndo();
+    QCOMPARE(layer->itemCount(), size_t(2));
+
+    QTest::keyClick(window.get(), Qt::Key_A, Qt::ControlModifier);
+    QCOMPARE(layer->selectionCount(), 2);
+    QTest::keyClick(window.get(), Qt::Key_Escape);
+    QCOMPARE(layer->selectionCount(), 0);
+    QVERIFY(window->m_annotationMode);   // Esc ended the group, not the tools
+
+    // A rotation in the middle of a group drag puts the group back.
+    QTest::keyClick(window.get(), Qt::Key_A, Qt::ControlModifier);
+    const QRectF beforeDrag = rectAt(0);
+    const QPoint grab = view(QPoint(95, 35));
+    send(QEvent::MouseButtonPress, grab, Qt::NoModifier);
+    send(QEvent::MouseMove, grab + QPoint(10, 10), Qt::NoModifier);
+    QVERIFY(rectAt(0) != beforeDrag);
+    window->rotateRight();
+    QCOMPARE(rectAt(0), beforeDrag);
+    QVERIFY(!window->m_multiSelection->isActive());
+    QVERIFY(layer->canUndo());
+
+    // With the Emoji tool, Shift+click only selects: its release places nothing.
+    window->handleToolbarToolSelected(static_cast<int>(ToolId::EmojiSticker));
+    const QPoint second = view(QPoint(175, 35));
+    send(QEvent::MouseButtonPress, second, Qt::ShiftModifier);
+    send(QEvent::MouseButtonRelease, second, Qt::ShiftModifier);
+    QCOMPARE(layer->selectionCount(), 1);
+    QCOMPARE(layer->itemCount(), size_t(2));
+}
+
 void TestPinWindowStyleSync::escapeMidDragRestores()
 {
     auto window = arrowPin(createTestPixmap(240, 160));
@@ -1313,6 +2027,55 @@ void TestPinWindowStyleSync::toolbarUndoDisabledWhileDragging()
     QVERIFY(window->m_toolbar->viewModel()->canUndo());
 }
 
+void TestPinWindowStyleSync::horizontalWheelPreservesZoomAndOpacity()
+{
+    PinWindow window(createTestPixmap(240, 160), {});
+    const qreal zoom = window.zoomLevel();
+    const qreal opacity = window.opacity();
+    for (Qt::KeyboardModifier modifier : {Qt::NoModifier, Qt::ControlModifier}) {
+        QWheelEvent wheel({10, 10}, {10, 10}, {}, {120, 0}, Qt::NoButton, modifier,
+                          Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&window, &wheel);
+        QVERIFY(!wheel.isAccepted());
+        QCOMPARE(window.zoomLevel(), zoom);
+        QCOMPARE(window.opacity(), opacity);
+    }
+}
+
+void TestPinWindowStyleSync::textReEditUsesEditorColor_data()
+{
+    QTest::addColumn<bool>("changeColor");
+    QTest::newRow("retain original") << false;
+    QTest::newRow("choose new color") << true;
+}
+
+void TestPinWindowStyleSync::textReEditUsesEditorColor()
+{
+    QFETCH(bool, changeColor);
+    PinWindow window(createTestPixmap(240, 160), {});
+    window.initializeAnnotationComponents();
+    window.m_annotationMode = true;
+    // Keep the native floating style toolbar closed during the editor test.
+    const QSignalBlocker blockToolbar(window.m_styleEditor);
+    window.onColorSelected(Qt::blue);
+    window.m_annotationLayer->addItem(std::make_unique<TextBoxAnnotation>(
+        QPointF(30, 30), QStringLiteral("Pin text"), QFont(), Qt::red));
+    auto* text = static_cast<TextBoxAnnotation*>(window.m_annotationLayer->itemAt(0));
+    const QPoint pos = window.mapFromOriginalCoords(text->center()).toPoint();
+    QMouseEvent event(QEvent::MouseButtonDblClick, pos, window.mapToGlobal(pos),
+                      Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    window.mouseDoubleClickEvent(&event);
+    QVERIFY(window.m_textEditor->isEditing());
+    QCOMPARE(window.m_textEditor->color(), QColor(Qt::red));
+    if (changeColor) {
+        window.onColorSelected(Qt::green);
+    }
+    window.m_textEditor->textEdit()->setPlainText(QStringLiteral("Updated"));
+    window.m_textEditor->finishEditing();
+    QCOMPARE(text->text(), QStringLiteral("Updated"));
+    QCOMPARE(text->color(), QColor(changeColor ? Qt::green : Qt::red));
+}
+
 // Review #237-1: Escape during a text drag in a pin puts the text back.
 void TestPinWindowStyleSync::textDragEscapeRestores()
 {
@@ -1331,5 +2094,62 @@ void TestPinWindowStyleSync::textDragEscapeRestores()
     QVERIFY(!window->m_annotationLayer->isGestureActive());
 }
 
-QTEST_MAIN(TestPinWindowStyleSync)
+
+void TestPinWindowStyleSync::arrowBindingUsesReleasePosition()
+{
+    auto& settings = AnnotationSettingsManager::instance();
+    settings.saveArrowBinding(true);
+    const auto reset = qScopeGuard([&] { settings.saveArrowBinding(false); });
+    auto window = arrowPin(createTestPixmap(500,300));
+    auto* layer = window->m_annotationLayer;
+
+    layer->addItem(std::make_unique<ShapeAnnotation>(QRect(200,0,100,100),ShapeType::Rectangle,Qt::red,2));
+    layer->addItem(std::make_unique<ArrowAnnotation>(QPoint(20,20),QPoint(120,20),Qt::red,2));
+    layer->setSelectedIndex(1);
+    auto* arrow = static_cast<ArrowAnnotation*>(layer->itemAt(1));
+    const auto press = [&](QPoint p) { return window->handleArrowAnnotationPress(window->mapFromOriginalCoords(p)); };
+    const auto move = [&](QPoint p) { window->handleArrowAnnotationMove(window->mapFromOriginalCoords(p)); };
+    const auto release = [&](QPoint p) { window->handleArrowAnnotationRelease(window->mapFromOriginalCoords(p)); };
+    QVERIFY(press(QPoint(120,20)));
+    move(QPoint(250,20));
+    QVERIFY(!arrow->binding(true).targetId.isNull());
+    release(QPoint(350,20));
+    QCOMPARE(arrow->end(),QPoint(350,20));
+    QVERIFY(arrow->binding(true).targetId.isNull());
+    layer->undo(); QCOMPARE(arrow->end(),QPoint(120,20));
+    layer->redo(); QCOMPARE(arrow->end(),QPoint(350,20));
+    layer->setSelectedIndex(1);
+    QVERIFY(press(QPoint(350,20)));
+    release(QPoint(250,20)); // release without a move event must bind too
+    QCOMPARE(arrow->binding(true).targetId,layer->itemAt(0)->persistentId());
+    layer->undo(); QVERIFY(arrow->binding(true).targetId.isNull());
+}
+
+void TestPinWindowStyleSync::arrowControlReleaseKeepsLastDragPosition()
+{
+    auto& settings = AnnotationSettingsManager::instance();
+    const auto reset = qScopeGuard([&] { settings.saveArrowBinding(false); });
+    for (bool linking : {false, true}) {
+        settings.saveArrowBinding(linking);
+        auto window = arrowPin(createTestPixmap(500,300));
+        auto* layer = window->m_annotationLayer;
+
+        layer->addItem(std::make_unique<ArrowAnnotation>(QPoint(20,20),QPoint(120,20),Qt::red,2));
+        layer->setSelectedIndex(0);
+        auto* arrow = static_cast<ArrowAnnotation*>(layer->itemAt(0));
+        const auto press = [&](QPoint p) { return window->handleArrowAnnotationPress(window->mapFromOriginalCoords(p)); };
+        const auto move = [&](QPoint p) { window->handleArrowAnnotationMove(window->mapFromOriginalCoords(p)); };
+        const auto release = [&](QPoint p) { window->handleArrowAnnotationRelease(window->mapFromOriginalCoords(p)); };
+        const QPointF originalControl = arrow->controlPoint();
+        QVERIFY(press(QPoint(70,20)));
+        move(QPoint(80,50));
+        const QPointF draggedControl = arrow->controlPoint();
+        QVERIFY(draggedControl != originalControl);
+        release(QPoint(350,200));
+        QCOMPARE(arrow->controlPoint(),draggedControl);
+        layer->undo(); QCOMPARE(arrow->controlPoint(),originalControl);
+        layer->redo(); QCOMPARE(arrow->controlPoint(),draggedControl);
+    }
+}
+QTEST_MAIN_WRAPPER(TestPinWindowStyleSync, QTEST_QAPP_SETUP(SnapTrayApplication))
 #include "tst_StyleSync.moc"

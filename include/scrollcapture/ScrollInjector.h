@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QList>
+#include <QPoint>
 #include <QString>
 
 #include <chrono>
@@ -32,6 +33,9 @@ struct ScrollRequest {
     double percent = 0.0;
     // macOS: deliver with CGEventPostToPid instead of moving the cursor.
     bool postToProcess = false;
+    // macOS: pin wheel routing to the original hit. Never search for
+    // another pane if this point no longer reaches the retained element.
+    std::optional<QPoint> targetPoint;
 };
 
 struct InjectResult {
@@ -46,7 +50,7 @@ struct InjectResult {
 };
 
 // Sends scroll input to a scroll area found by ScrollAreaLocator. Wheel
-// methods move the cursor (except postToProcess) to a point where the area is
+// methods target a point (without warping for pinned macOS input) where the area is
 // the innermost scroll area, because the system routes wheel input there; on
 // Windows they refuse when wheel routing follows focus and the target is not
 // focused.

@@ -9,6 +9,8 @@ import SnapTrayQml
  */
 Item {
     id: root
+    // The host constrains this to the available screen, not the selection.
+    property real maximumWidth: Number.POSITIVE_INFINITY
     property var viewModel: typeof pinToolOptionsViewModel !== "undefined"
         ? pinToolOptionsViewModel
         : null
@@ -17,9 +19,15 @@ Item {
     readonly property int targetLabelInset: 8
     readonly property int targetLabelPixelSize: 11
     Accessible.name: root.hasViewModel ? root.viewModel.targetLabel : ""
-    property bool autoBlurHintActive: false
-    // A control asks for a tooltip (Auto Blur, the eyedropper #305, Snap to text
-    // #304). QmlFloatingSubToolbar draws it outside this window, anchored to the
+    // Nonactivating hosts route navigation through this index.
+    property int paletteIndex: -1
+    onPaletteIndexChanged: {
+        if (paletteIndex >= 0)
+            viewport.reveal(colorPaletteSection.swatchAt(paletteIndex))
+    }
+
+    // A control asks for a tooltip (the eyedropper #305, Snap to text #304).
+    // QmlFloatingSubToolbar draws it outside this window, anchored to the
     // control it finds by controlName (its objectName).
     signal controlTooltipRequested(string controlName, string text)
     signal controlTooltipDismissed(string controlName)
@@ -72,7 +80,7 @@ Item {
 
     GlassSurface {
         id: glassBg
-        width: contentWidth + root.panelRightMargin
+        width: Math.min(root.maximumWidth, root.contentWidth + root.panelRightMargin)
         height: 36  // 28px content + 8px padding
         glassRadius: 6
     }
@@ -93,12 +101,40 @@ Item {
         }
     }
 
+    Flickable {
+        id: viewport
+        anchors.fill: parent
+        contentWidth: root.contentWidth + root.panelRightMargin
+        contentHeight: height
+        flickableDirection: Flickable.HorizontalFlick
+        interactive: contentWidth > width
+        clip: interactive
+        boundsBehavior: Flickable.StopAtBounds
+        onContentWidthChanged: returnToBounds()
+        onWidthChanged: returnToBounds()
+        function reveal(item) {
+            if (!interactive || !item) return
+            const x = item.mapToItem(sectionRow, 0, 0).x
+            contentX = Math.max(0, Math.min(contentWidth - width,
+                Math.min(x, Math.max(contentX, x + item.width - width))))
+        }
+        Connections {
+            target: root.Window.window
+            function onActiveFocusItemChanged() {
+                const item = root.Window.window.activeFocusItem
+                if (!viewport.interactive || !item) return
+                let ancestor = item
+                while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
+                if (!ancestor) return
+                viewport.reveal(item)
+            }
+        }
+    }
+
     Row {
         id: sectionRow
-        anchors.left: glassBg.left
-        anchors.leftMargin: 0
-        anchors.top: glassBg.top
-        anchors.topMargin: 4
+        parent: viewport.contentItem
+        y: 4
         spacing: 8
         height: 28
         z: 1
@@ -132,8 +168,7 @@ Item {
         Row {
             visible: root.hasViewModel
                      && (root.viewModel.showWidthSection
-                         || root.viewModel.showColorSection
-                         || root.viewModel.showAutoBlurSection)
+                         || root.viewModel.showColorSection)
             spacing: {
                 if (!root.hasViewModel)
                     return 0
@@ -143,10 +178,6 @@ Item {
                     return root.markerTextSnapGap - colorPaletteSection.sectionPadding
                 if (root.viewModel.showWidthSection && root.viewModel.showColorSection)
                     return -2
-                if (root.viewModel.showWidthSection
-                        && !root.viewModel.showColorSection
-                        && root.viewModel.showAutoBlurSection)
-                    return 1
                 return 0
             }
             anchors.verticalCenter: parent.verticalCenter
@@ -159,6 +190,8 @@ Item {
 
             ColorPaletteSection {
                 id: colorPaletteSection
+                hostFocusIndex: root.paletteIndex
+                onVisibleChanged: if (!visible) root.paletteIndex = -1
                 visible: root.hasViewModel && root.viewModel.showColorSection
                 viewModel: root.viewModel
                 anchors.verticalCenter: parent.verticalCenter
@@ -221,16 +254,22 @@ Item {
                     onClicked: markerTextSnapToggle.toggle()
                 }
             }
+        }
 
-            AutoBlurSection {
-                visible: root.hasViewModel && root.viewModel.showAutoBlurSection
-                viewModel: root.viewModel
-                hintActive: root.autoBlurHintActive
-                anchors.verticalCenter: parent.verticalCenter
-                onButtonHovered: root.controlTooltipRequested(
-                    "autoBlurButton", root.hasViewModel ? root.viewModel.autoBlurHintText : "")
-                onButtonHoverExited: root.controlTooltipDismissed("autoBlurButton")
-            }
+        LineStyleSection {
+            id: lineStyleSection
+            visible: root.hasViewModel && root.viewModel.showLineStyleSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+            onMenuOpened: arrowStyleSection.closeMenu()
+        }
+
+        Rectangle {
+            visible: arrowStyleSection.visible
+            width: 1
+            height: 16
+            anchors.verticalCenter: parent.verticalCenter
+            color: ComponentTokens.toolbarSeparator
         }
 
         ArrowStyleSection {
@@ -241,12 +280,49 @@ Item {
             onMenuOpened: lineStyleSection.closeMenu()
         }
 
-        LineStyleSection {
-            id: lineStyleSection
-            visible: root.hasViewModel && root.viewModel.showLineStyleSection
-            viewModel: root.viewModel
+        Rectangle {
+            id: arrowBindingToggle
+            objectName: "arrowBindingToggle"
+            visible: root.hasViewModel && root.viewModel.showArrowStyleSection && root.viewModel.arrowBindingAvailable
             anchors.verticalCenter: parent.verticalCenter
-            onMenuOpened: arrowStyleSection.closeMenu()
+            width: bindingLabel.implicitWidth + 16
+            height: 24
+            radius: 4
+            activeFocusOnTab: visible
+            readonly property bool checked: root.hasViewModel && root.viewModel.arrowBindingEnabled
+            readonly property string tooltipText: qsTr("Link arrow endpoints to shapes or text. Drag onto empty space to unlink.")
+            color: checked ? DesignSystem.accentDefault
+                           : bindingMouse.containsMouse ? root.controlHoverBg : "transparent"
+            border.width: activeFocus ? 1 : 0
+            border.color: ComponentTokens.toolbarIconActive
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Link objects")
+            Accessible.description: tooltipText
+            Accessible.checkable: true
+            Accessible.checked: checked
+            Accessible.onToggleAction: toggle()
+            Accessible.onPressAction: toggle()
+            Keys.onSpacePressed: toggle()
+            Keys.onReturnPressed: toggle()
+            function toggle() {
+                if (root.hasViewModel) root.viewModel.arrowBindingEnabled = !checked
+            }
+            Text {
+                id: bindingLabel
+                anchors.centerIn: parent
+                text: qsTr("Link objects")
+                font.pixelSize: 11
+                color: arrowBindingToggle.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
+            }
+            MouseArea {
+                id: bindingMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: CursorTokens.toolbarControl
+                onClicked: arrowBindingToggle.toggle()
+                onEntered: root.controlTooltipRequested(arrowBindingToggle.objectName, arrowBindingToggle.tooltipText)
+                onExited: root.controlTooltipDismissed(arrowBindingToggle.objectName)
+            }
         }
 
         TextFormattingSection {
@@ -267,10 +343,38 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
         }
 
+        // Crop draft controls (#358).
+        CropSection {
+            objectName: "toolOptionsCropSection"
+            visible: root.hasViewModel && root.viewModel.showCropSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Cut-out strip controls (#371).
+        CutOutSection {
+            objectName: "toolOptionsCutOutSection"
+            visible: root.hasViewModel && root.viewModel.showCutOutSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        // Measure mode (#348).
+        MeasureSection {
+            objectName: "toolOptionsMeasureSection"
+            visible: root.hasViewModel && root.viewModel.showMeasureSection
+            viewModel: root.viewModel
+            anchors.verticalCenter: parent.verticalCenter
+            onTooltipRequested: (name, text) => root.controlTooltipRequested(name, text)
+            onTooltipDismissed: name => root.controlTooltipDismissed(name)
+        }
+
         // Drawing order of the selected annotation (#268).
         ArrangeSection {
             objectName: "toolOptionsArrangeSection"
+            // Drawing order moves one annotation; a group has none (#370).
             visible: root.hasViewModel && root.viewModel.editingSelection
+                     && !root.viewModel.multiSelection
             viewModel: root.viewModel
             anchors.verticalCenter: parent.verticalCenter
         }

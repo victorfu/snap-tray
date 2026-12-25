@@ -3,7 +3,7 @@ last_modified_at: 2026-05-18
 layout: docs
 title: Troubleshooting
 seo_title: "SnapTray Troubleshooting: Fix Permissions, Hotkeys and Recording"
-description: Fix permission, startup, Qt deployment, encoding, and hotkey issues, plus recording issues on macOS and Windows.
+description: Fix permission, startup, Qt deployment, encoding, and hotkey issues, plus recording issues on macOS, Windows, and Ubuntu 22.04 X11.
 permalink: /docs/troubleshooting/
 lang: en
 route_key: docs_troubleshooting
@@ -81,10 +81,9 @@ Global hotkeys require an X11 session and may conflict with desktop environment
 shortcuts. Open Settings > Hotkeys to see which shortcut failed and assign a
 different key sequence.
 
-## Recording issues (macOS and Windows only)
+## Recording issues
 
-Linux beta does not include recording. For Linux beta startup, hotkey, or
-Wayland issues, use the Linux beta notes above.
+On X11, audio recording requires PulseAudio or PipeWire’s PulseAudio compatibility service.
 
 - Lower frame rate if you see dropped frames
 - Prefer MP4 for longer recordings

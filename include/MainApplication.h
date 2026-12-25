@@ -32,11 +32,13 @@ class QLocalSocket;
 class QJsonObject;
 
 namespace SnapTray {
+struct RecordingProject;
 class QmlSettingsWindow;
 class QmlHistoryWindow;
 class QmlDialog;
 class ScreenPickerViewModel;
 class QmlRecordingAreaSelector;
+class WindowScrollCapture;
 }
 
 class MainApplication : public QObject
@@ -57,10 +59,13 @@ public slots:
 private slots:
     void onRegionCapture();
     void onFullScreenCapture();
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    void onScrollCapture();
+#endif
     void onDelayedCaptureHotkey();
     void onCancelDelayedCapture();
     void onDelayedCaptureStateChanged(bool pending);
-    void onQuickPin();
+    void startQuickCapture(SnapTray::HotkeyAction action);
     void onScreenCanvas();
     void onPasteFromClipboard();
     void onCheckForUpdates();
@@ -81,12 +86,16 @@ private:
     friend class tst_MainApplicationTrayMenu;
     void pinFromClipboard(std::optional<QPoint> position = std::nullopt);
     void loadImageForPin(const QString& filePath, std::optional<QPoint> position = std::nullopt);
+    void loadImageForPin(const QStringList& filePaths, std::optional<QPoint> position,
+                        QPointer<QScreen> preferredScreen = {});
     void onImageLoaded(const QString& filePath, const QImage& image,
-                       std::optional<QPoint> position = std::nullopt);
+                       std::optional<QPoint> position, QScreen* preferredScreen);
 
     void startRegionCapture(bool showShortcutHintsOnEntry);
     void startDelayedCapture(int delaySeconds);
     void updateDelayedCaptureMenu();
+    void populateDeviceSyncMenu();
+    void showDeviceSyncSettings();
     void runDeferredCLICommands();
     bool canStartRegionCapture() const;
     bool startHistoryReplay(const QString& entryId);
@@ -101,17 +110,17 @@ private:
     void updatePinsVisibilityActionText();
     void updateRecordingActionText();
     void showRecoveryDialog();
-    void showRecordingLibrary();
     void openRecordingProject(const QString& projectDir);
     void updateRecoveryAction();
-    bool acceptRecordingHotkey(SnapTray::HotkeyAction action);
+    bool acceptSinglePress(SnapTray::HotkeyAction action);
     SnapTray::QmlSettingsWindow* ensureSettingsWindow();
     void startScreenRecordingFlow(QScreen* preferredScreen = nullptr);
     void attachScreenPicker(SnapTray::QmlDialog* dialog,
                             SnapTray::ScreenPickerViewModel* viewModel);
     void onScreenPickerChosen(QScreen* screen);
     // Starts recording `screen`, after choosing an area when that is on (#194).
-    void startRecordingOn(QScreen* screen);
+    void openRecordingPreview(const QString& path, int format, bool intermediate, const SnapTray::RecordingProject* project);
+    void startRecordingOn(QScreen* screen, QPointer<QScreen> promptDisplay = {}, const QString& script = {}, int fontSize = 28);
     // The recording setup is on screen: the screen picker, or the area
     // selector after it (#194). Captures and other overlays wait.
     bool recordingSetupActive() const;
@@ -132,6 +141,10 @@ private:
     RecordingManager *m_recordingManager;
     QAction *m_regionCaptureAction;
     QAction *m_fullScreenCaptureAction = nullptr;
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    QAction* m_scrollCaptureAction = nullptr;
+    SnapTray::WindowScrollCapture* m_scrollCapture = nullptr;
+#endif
     QMenu *m_delayedCaptureMenu = nullptr;
     QList<QAction*> m_delayedCapturePresetActions;
     QAction *m_cancelDelayedCaptureAction = nullptr;
@@ -139,6 +152,7 @@ private:
     QAction *m_pasteAction;
     QAction *m_pinFromImageAction;
     QAction *m_historyAction;
+    QMenu *m_deviceSyncMenu = nullptr;
     QAction *m_togglePinsVisibilityAction;
     QAction *m_closeAllPinsAction;
     QAction *m_disableClickThroughAction = nullptr;
@@ -148,7 +162,6 @@ private:
     QAction *m_copyRecordingDiagnosticsAction = nullptr;
     QAction *m_recoverRecordingsAction = nullptr;
     QPointer<SnapTray::QmlDialog> m_recoveryDialog;
-    QAction *m_recordingLibraryAction = nullptr;
     QStringList m_recoverablePaths;  // left-behind recordings still offered
     QAction *m_checkForUpdatesAction;
     QPointer<SnapTray::QmlSettingsWindow> m_settingsWindow;
@@ -171,9 +184,9 @@ private:
     void flushHeldRecordingWarnings();
     QStringList m_heldRecordingWarnings;
     std::function<void(const QString& title, const QString& text)> m_recordingWarningToast;
-    // A held recording hotkey counts once (#147 review): on m_recordingHotkeyClock.
-    QElapsedTimer m_recordingHotkeyClock;
-    SnapTray::HotkeyHoldFilter m_recordingHotkeyHolds;
+    // A held toggle hotkey counts once (#147 review): on m_hotkeyClock.
+    QElapsedTimer m_hotkeyClock;
+    SnapTray::HotkeyHoldFilter m_hotkeyHolds;
     // CLI commands received while a full screen capture was still exporting.
     struct DeferredCLICommand {
         QByteArray data;

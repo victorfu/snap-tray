@@ -1,0 +1,1378 @@
+# Scrolling capture acceptance
+
+**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
+
+Last evidence review **2026-12-14** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+
+This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
+
+## Current macOS scope
+
+| Target | What the evidence supports | Release blocker |
+|---|---|---|
+| Chrome | Separate CDP and visible viewport candidates on Stable. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
+| Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
+| Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
+| Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
+| Other applications | Partial detection and motion evidence only | No qualified support matrix |
+
+**Next decision.** Test more applications, display scales, focus transitions,
+sticky and moving content, input speed and memory limits. Resolve the
+cross-source pixel differences before changing the product capability.
+Keep the historical browser probes separate from the automatic desktop path.
+
+## Windows
+
+**Windows Debug integrated in `877facd1` (base `b885a467`).**
+Chrome and Edge passed a controlled article comparison at native 125%.
+The production capability remains off. Windows coverage and unknown
+weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
+and macOS evidence separate.
+
+### Historical Windows evidence
+
+This summary comes from [issue #265](https://github.com/victorfu/snap-tray/issues/265)
+through 2026-11-27, including [#427](https://github.com/victorfu/snap-tray/issues/427)
+and [#437](https://github.com/victorfu/snap-tray/pull/437). It has not been
+rerun for this handoff. The merged Windows baseline was `1be013ba`,
+probe schema 9, with 6/6 focused CTest suites passing. The probe at
+`cdcadbd6` declares schema 21. Record the schema emitted by each new run.
+
+| Evidence | Result | Remaining question |
+|---|---|---|
+| Native 100% exports | Eleven exports across Chrome, Edge, Notepad, File Explorer and Display Settings passed sampled pixel comparisons. | Verify every output row against independent whole-document references. |
+| Edge MDN outer pane, 100% | Whole-region alignment succeeded 0/10 times. Content moved 40 physical px on each of ten steps, SD 0 px, strict settle p95 153 ms. | Keep fixed UI and scrolling content distinct. Verify Chrome's outer target independently. |
+| Native boundaries and endpoints | RFC in Chrome and Edge had zero observed edge error at 100%. The MDN inner edge error was at most 0.5 px. The tested Edge PDF had endpoint evidence. | Complete missing edge and endpoint checks at both required scales. |
+| 150% | Earlier native captures exist. Replay rejected a Chrome line-ending crop and cursor-halo cases. | Obtain fresh native frames on the current revision. Replay cannot certify current desktop behavior. |
+| Negative controls | After #437 the tested VS Code cases stopped safely. Terminal and Qt Assistant reported unsupported for specific targets. UIPI refusal and overlay exclusion were exercised. | Check again in the integrated app, including focus loss and nested panes. |
+| Cold start | Three Chrome cold launches and three isolated Edge launches first returned position on query two. | Record all retries and failures. Do not assume a fixed retry count. |
+
+The original Windows machine may still have `build/issue427-merged-validation/`
+and `build/issue427-fix-final/`. Check provenance before replaying them.
+If missing, regenerate the data. A remote desktop locked to 100% cannot
+supply a native 150% result. Mark that gap and continue other cases.
+
+### Next Windows matrix
+
+| Priority | Targets | Required comparisons |
+|---|---|---|
+| P0 | Chrome and Edge article, Notepad | Cold and warm discovery, actual tray command, both directions, first/last lines and all seams |
+| P1 | Browser fixed sidebar, MDN inner and outer panes, controlled conversation, Edge PDF | Correct target or safe refusal, no wheel leakage, line endings and independent endpoint proof |
+| P2 | File Explorer, Display Settings, Windows Terminal, VS Code and a Qt app | Compare UIA and visual motion, verify unsupported cases, hover effects and elevated target handling |
+
+Measure each applicable case at 100% and 150% first. Add 125%, 200%,
+mixed-DPI and negative-origin displays when available. Record Windows
+build, Qt and app versions, window geometry, scaling, wheel routing,
+`SPI_GETWHEELSCROLLLINES`, UIA query count and integrity-level constraints.
+Test JetBrains or Flutter when accessible. Record unavailable Slack,
+Teams or Acrobat environments. Per #265, exclude Word and Excel from
+the Windows denominator and use Edge PDF for the document case.
+
+Apply the [acceptance rules](#acceptance-rules). Record UIA percentage,
+view size and the actual input unit separately from physical pixel travel.
+For each new run append a row below, using an explicit outcome such as
+verified segment, safe refusal, wrong target, incorrect output or untested.
+Do not merge the historical samples into a new success rate.
+
+| Run / revision / schema | App, pane, scale | Method and input count | Bounds and endpoints | Shift SD / strict p95 / total | Output check or rejection | Local evidence key |
+|---|---|---|---|---|---|---|
+| W1 / b885a467 + changes / app | Chrome 125% | SetPercent down ×10 | top → bottom | 9 × 160 + 87 px / unmeasured / 20.861 s | 1293 × 2396 exact | chrome-down |
+| W2 / same | Chrome 125% | SetPercent up ×10 | bottom → top | 9 × 160 + 87 px / unmeasured / 20.596 s | 1293 × 2396 exact | chrome-up |
+| W3 / same | Edge 125% | SetPercent down ×10 | top → bottom | 9 × 160 + 83 px / unmeasured / 16.143 s | 1283 × 2396 exact | edge-down2 |
+| W4 / same | Edge 125% | SetPercent up ×10 | bottom → top | 9 × 160 + 83 px / unmeasured / 15.736 s | 1283 × 2396 exact | edge-up2 |
+| W5 / same | Chrome 125% | Early finish | top → 320 px | 2 × 160 / unmeasured / 13.531 s | 1293 × 1189 exact | chrome-finish |
+| W6 / same | Edge 125% | Cancel | first join accepted | ≥1 × 160 / unmeasured / 7.259 s | No preview or result | edge-cancel2 |
+| W7 / 877facd1 + test changes | Chrome 125% | Down ×11 | top → bottom | SD 0 / — / 11.894 s | 1293 × 2396 identical to W1 | ten-chrome |
+| W8 / same | Edge 125% | Down ×11 | top → bottom | SD 0 / — / 12.483 s | 1283 × 2396 identical to W3 | ten-edge |
+| W9 / same | Edge 125% | Up, partial cover | first join | — / — / 4.305 s | Rejected, retry passed | cover2 |
+| W10 / same | Edge 125% | Up, foreground change | first join | — / — / 4.507 s | Rejected, retry passed | focus2 |
+| W11 / same | Edge 125% | Up, move 25 px right | first join | — / — / 4.135 s | Rejected, no preview | move2 |
+| W12 / same | Notepad 125% | Down ×3 | 001 → 070 | 160, 160, 58 / — / 7.862 s | 1294 × 1223, 399 differing pixels | note2 |
+| W13 / same | Notepad 125% | Up | changed frame | — / — / 2.490 s | Rejected | note-up |
+| W14 / same | Notepad 125% | Up | position mismatch | 158 px / — / 3.983 s | Rejected | note-up2 |
+
+### Windows application evidence
+
+Windows 11 26H2 build 26300, Qt 6.12.0 MSVC Debug, 1920 × 1200,
+125% display scale, default browser zoom, visible right scrollbar, medium
+integrity, routing 2 and three wheel lines. Chrome 158.0.8127.108 and
+Edge 159.0.4402.55 (Guest) used a disposable local 60-row HTML page.
+The [reproduction fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+generates the same rows as the static test pages.
+Each row has 32 CSS px line height, 18 px Consolas, 32 px side padding,
+a numbered sentence and a right-floated matching END number. Unique
+background colors encode row identity. Native window (80,40,1350,990)
+in physical pixels. One UIA lookup per attached trial. Chrome UIA bounds
+(89,149) to (1422,1022) exclusive, view 36.375%. Edge (94,140) to
+(1417,1017) exclusive, view 36.54167%. The 2400 px document and
+independent endpoint offsets agree with those heights. UIA percentages
+0 ↔ 100 describe these controls. No general endpoint claim.
+
+Run from the repository root with Qt bin first on PATH. Set the PID to
+the disposable root window owner and use a fresh evidence directory per
+run. Keep the fixture in front covering logical (180,240,850,400).
+Use `SNAPTRAY_SCROLL_TEST_UP=1` only for W2/W4 and
+`SNAPTRAY_SCROLL_TEST_STOP=finish` or `cancel` for W5/W6 respectively.
+
+```bat
+set "PATH=%QT_PATH%\bin;%PATH%"
+set "SNAPTRAY_SCROLL_TEST_PID=<fixture PID>"
+set "SNAPTRAY_SCROLL_TEST_EVIDENCE=<private run directory>"
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive
+```
+
+The test triggers the tray action, selects via QML, checks HUD separation,
+saves via the preview, compares the PNG to memory and pins it. Only the
+first pair, HUD, result and preview were retained for W1–W14.
+Times include initialization and delivery. The controller polls at 80 ms
+and requires 150 ms stable pixels plus live endpoint checks. SetPercent
+targets the retained element directly. The last step is clipped, leaving
+nine equal inputs, insufficient for the ten-step gate. No app strict p95
+was measured. Never substitute probe latency.
+
+Independent Home, Page Down, Page Down and End screenshots gave Chrome
+offsets 0/763/1526/1527 and Edge 0/767/1523/1523 using the colored rows.
+Interior references overlap by more than 100 rows. Comparing their common
+interiors after excluding six frame-edge rows at internal joins gave
+zero differences. The initial Edge reference used a two-row inset and
+differed on two rows at the top shadow. Both rows matched the preceding
+reference exactly. No output pixels were excluded from comparison.
+Chrome output spans document y=[2,2398), Edge [3,2399), both starting
+10 px from the UIA left edge. Every RGB pixel in all five saved segments
+matched the corresponding reference, including both line labels and seams.
+All six first pairs matched at 160 px. Both frames of each of the five
+exported first pairs also matched their assembled positions, with the
+upward captures reversed for this comparison.
+The right gutter and frame are reserved **before** input. Edge-aligned
+content outside the crop remains a risk. The output is a segment.
+Observed wrong targets 0/6, wrong saved segments 0/5. These counts apply
+only to W1–W6. Earlier 8 logical px vertical insets left text close to
+the edges. The final inset is 2. An early finish test previously clicked
+before any join due to fractional rounding and now waits for canFinish.
+
+In the actual Debug executable the tray menu opened selection. Edge
+produced a 1283 × 2076 segment from an intermediate offset. The first
+preview required showing the native window after a hidden process launch.
+Selecting the address bar stopped without a result. Retry and Shift-click
+on the article produced a visible upward preview and an explicit pin.
+On a normal launch, Shift-click in Chrome from the real tray produced
+a visible 1293 × 2396 preview with row 001 first. The native system
+clipboard was left untouched. Offscreen copy passed.
+
+W7–W8 used the same SetPercent method in a shorter 1350 × 850 window.
+Chrome viewport height 733 px, Edge 737 px. The first ten image shifts
+were all 160 physical px, followed by 67 px and 63 px respectively.
+Each saved PNG was byte-identical to its taller window control. One UIA
+lookup per run. App strict p95 and full raw-pair retention remain open.
+
+W9–W11 used the upward test on Edge. W9 and W11 used the shorter window.
+Set `SNAPTRAY_SCROLL_TEST_STOP=cover` to cover a 32 × 32 logical square
+near the corner without taking focus. Use `focus` for an activating
+window outside the capture. Click that test window if Windows declines
+activation. The initial request alone did not establish focus loss and
+the test reached preview (`focus1`). W10 verified the actual foreground
+HWND before counting a refusal. Both tests require no image, a released
+backend and a successful retry to selection. W11 moved the disposable
+window externally after the first join. The positive smoke assertion
+failed as expected with a changed-source error. An earlier move trial
+started at the bottom and stopped before the planned movement.
+
+Notepad 11.2609.11.0 used a 70-line numbered text file with matching
+END labels. UIA rectangle (88,133) to (1422,982), one lookup each.
+All labels appeared in order in W12. The initial 845 rows matched an
+independent desktop capture. Comparing the bottom 845 rows at offset
+378 found 399 differing pixels within x=83–151 near spelling marks.
+This output is unverified. W13 and W14 produced no image. The W14 raw
+pair had an exact 158 px displacement and failed the position check.
+Investigate provider rounding, changing spellcheck rendering and caret
+timing before considering support. No position tolerance changed.
+
+### Notepad follow-up
+
+2026-12-25, `273cb21b`, no product code change. Notepad 11.2609.11.0
+with the same 70-line file, native window (495,1480,1350,990) on a
+125% display beside a 150% primary. A standalone UIA script, not
+SnapTray, set ScrollPattern percentages with the app's step formula,
+waited 700 ms and captured the window. Image position is the exact
+vertical match of the app's 1294 × 845 crop against the top capture.
+Treat this as one session, not a reliability estimate.
+
+- **W13.** The stored desktop captures show the content 1 px lower
+  after the refusal, 378 → 377 px. The app stopped before sending any
+  input. The shift did not recur here across a wait and a focus change.
+
+- **Position.** The Document rectangle measured 1334 × 849 px and the
+  view size 69.1446%. That derives 378.86 px of travel. The image moved
+  378 px. Across 11 distinct percentages the image position minus the
+  UIA-derived position ranged from −1.00 to +0.14 px. Each percentage
+  gave the same pixel position from either direction.
+- **Steps.** Down measured 159, 160 and 59 px against W12's 160, 160
+  and 58. Up from 100% measured 159, 160 and 59 px. The first 160 px
+  step from either endpoint missed UIA by 1.00 px and fails the
+  half-pixel gate. W14's 158 px equals 377 → 219, the same landing
+  position. The refusal follows position and session, not direction.
+- **Keyboard end.** Ctrl+End rested at 394 px, 16 px beyond the 378 px
+  reached by SetPercent 100, while UIA still reported 100%. The next
+  upward step moved 175 px against 160 px by UIA. An upward capture
+  started after Ctrl+End must stop under the current gate.
+- **Spelling underline.** Consecutive pairs matched at every pixel in
+  both directions. The top view after one round trip differed from the
+  first top capture at 272 pixels in x=83–151 on 15 lines, 263 of them
+  reddish. Notepad repaints the underline of the flagged fixture word
+  at a different intensity. All 399 W12 pixels sit in the same columns
+  on two rows of each underline. The W12 end reference was captured
+  after the run. This points to reference timing, not a seam.
+
+W12 stays unverified until a rerun compares exactly. Use a fixture
+without flagged words and capture the end reference before focus moves.
+Repeat at 100% and 150%. Decide whether Notepad stays unsupported at
+fractional scales. No tolerance changed.
+
+### Chromium at 100 and 150
+
+2026-12-14, working tree on `fe87802f`, Debug application harness,
+no probe schema. Same machine, Qt, browsers, integrity and wheel settings
+as W1–W6. Windows display scale 100% or 150% (96 or 144 DPI), default
+browser zoom. Guest windows at logical (40,24,1120,700), native right
+scrollbar. Use the [application command](#windows-application-evidence)
+with a fresh evidence directory and click (604,439). No CDP or wheel
+input. The Qt test drives the tray action and QML in the test executable.
+These runs do not count as separate manual main-executable trials.
+
+- Open [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) or
+  [MDN overflow](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow).
+  Use `SNAPTRAY_SCROLL_TEST_STOP=finish` for MDN and the outer control.
+  Set `SNAPTRAY_SCROLL_TEST_LEFT_PANE=1` only for the MDN sidebar
+  trials. This moves the click to (180,439) and checks that the selected
+  pane contains the point and ends before the centre of the test region.
+- Append `?mode=sticky`, `?mode=change`, `?mode=inner` or `?mode=outer`
+  to the local [fixture](../../../tests/ScrollCapture/fixtures/windows-article.html).
+  The 48 CSS px header is stationary or changes on the first scroll.
+  For `up`, use sticky, press End and set `SNAPTRAY_SCROLL_TEST_UP=1`.
+  Clear optional variables between runs. The two nested controls put
+  the same click inside or beside an overflow region above a long article.
+- For inner, set `SNAPTRAY_SCROLL_TEST_REGION=x,y,width,height` to the
+  expected logical crop below. Assert that selection before the first input.
+  The outer document and inner pane have different scroll ranges.
+
+| Browser / scale | Document UIA physical edges (exclusive right/bottom) | Inner UIA physical edges | Expected inner logical crop |
+|---|---|---|---|
+| Chrome 100% | 48,111,1152,716 | 188,163,948,583 | 196,165,727,416 |
+| Edge 100% | 52,104,1148,712 | 192,156,952,576 | 200,158,727,416 |
+| Chrome 150% | 71,167,1730,1076 | 281,245,1421,875 | 195,165,727,417 |
+| Edge 150% | 77,156,1724,1070 | 287,234,1427,864 | 199,158,727,416 |
+
+**Superseded failures.** Before header handling, the stationary band broke
+the full-frame seam. Chrome lost the original inner hit after the first
+input. In both `fix1` and `fix2`, Edge 100% selected the document and
+exported the **wrong target** (1063 × 2388) on the inner control.
+At 150% it moved the outer page and stopped without export, also a
+wrong target. Repeated discovery and control-view subtree checks alone
+did not fix this. Raw UIA inspection showed a scrollable Group with
+`IsControlElement=false`. Use raw-view hits, retained identity and a
+separate raw descendant check before sending SetPercent. Keep the
+earlier launcher/focus failures and accidental horizontal overflow in
+`base` separate from the reruns.
+
+**Reading the runs.** SetPercent started at 0% (100% for up), at most
+one quarter viewport or 160 physical px per input, 80 ms poll and
+150 ms stable period. Save each accepted frame as `accepted-<rows>.png`.
+Match the complete moving overlap in those PNGs at each possible shift
+under half the body height. Require one match and check every frame at
+its accumulated offset against the export, including the repeated header
+against its single output copy. Compare independent desktop crops before
+and after the run to the first and last frames. Counts below are differing
+pixels at start/end. H is the fixed band in physical pixels after insets.
+SD is the first ten equal downward commands only, excluding a clipped
+last step. Times include PNG writes and preview delivery.
+
+| Local run | Discovery queries / UIA view ratio | Measured shift px × count | Sample SD px | Total ms | Output px, endpoint differences, header |
+|---|---|---|---|---|---|
+| live-100-chrome-change | 5 / 0.307419 | 1 attempted | — | 3205 | Refused, no export |
+| live-100-chrome-mdn | 5 / 0.0334994 | 1 attempted | — | 3531 | Refused, no export |
+| live-100-chrome-outer | 5 / 0.252926 | 151 | — | 5277 | 1071 × 752, 0/0, H=0 |
+| live-100-chrome-rfc | 5 / 0.362493 | 151 × 7 + 7 | — | 8675 | 1071 × 1665, 0/0, H=0 |
+| live-100-chrome-sticky | 4 / 0.307419 | 151 × 9 + 4 | — | 9870 | 1071 × 1964, 0/111755, H=46 |
+| live-100-chrome-up | 5 / 0.307419 | 151 × 9 + 4 | — | 9984 | 1071 × 1964, 0/0, H=46 |
+| live-100-edge-change | 5 / 0.308943 | 1 attempted | — | 3082 | Refused, no export |
+| live-100-edge-mdn | 5 / 0.0335726 | 1 attempted | — | 3675 | Refused, no export |
+| live-100-edge-outer | 5 / 0.254181 | 152 × 2 | — | 5552 | 1063 × 908, 0/0, H=0 |
+| live-100-edge-rfc | 5 / 0.36429 | 152 × 6 + 149 | — | 8400 | 1063 × 1665, 0/0, H=0 |
+| live-100-edge-sticky | 5 / 0.308943 | 152 × 8 + 144 | — | 9810 | 1063 × 1964, 0/0, H=46 |
+| live-100-edge-up | 5 / 0.308943 | 152 × 8 + 144 | — | 10303 | 1063 × 1964, 0/0, H=46 |
+| live-150-chrome-change | 5 / 0.307927 | 1 attempted | — | 3245 | Refused, no export |
+| live-150-chrome-mdn | 4 / 0.0337579 | 1 attempted | — | 4316 | Refused, no export |
+| live-150-chrome-outer | 5 / 0.253344 | 160 × 2 | — | 7246 | 1610 × 1225, 0/0, H=0 |
+| live-150-chrome-rfc | 5 / 0.355495 | 160 × 10 + 48 | 0.000 | 12900 | 1610 × 2553, 0/0, H=0 |
+| live-150-chrome-sticky | 5 / 0.307927 | 160 × 12 + 123 | 0.000 | 14586 | 1610 × 2948, 0/0, H=69 |
+| live-150-chrome-up | 5 / 0.307927 | 160 × 12 + 123 | — | 14531 | 1610 × 2948, 0/0, H=69 |
+| live-150-edge-change | 4 / 0.309621 | 1 attempted | — | 3480 | Refused, no export |
+| live-150-edge-mdn | 5 / 0.0339021 | 1 attempted | — | 3723 | Refused, no export |
+| live-150-edge-outer | 5 / 0.254738 | 160 × 2 | — | 7315 | 1598 × 1229, 0/0, H=0 |
+| live-150-edge-rfc | 5 / 0.35745 | 160 × 10 + 43 | 0.000 | 13036 | 1598 × 2552, 0/0, H=0 |
+| live-150-edge-sticky | 5 / 0.309621 | 160 × 12 + 118 | 0.000 | 14385 | 1598 × 2947, 0/0, H=69 |
+| live-150-edge-up | 5 / 0.309621 | 160 × 12 + 118 | — | 14724 | 1598 × 2947, 0/0, H=69 |
+| raw-100-chrome-inner | 4 / 0.21875 | 105 × 14 + 30 | 0.000 | 15872 | 727 × 1916, 0/0, H=0 |
+| raw-100-edge-inner | 5 / 0.21875 | 105 × 14 + 30 | 0.000 | 15689 | 727 × 1916, 0/0, H=0 |
+| raw-150-chrome-inner | 4 / 0.21875 | 157–158 × 14 + 40 | 0.422 | 19145 | 1091 × 2876, 0/0, H=0 |
+| raw-150-edge-inner | 5 / 0.21875 | 157–158 × 14 + 40 | 0.422 | 19055 | 1091 × 2874, 0/0, H=0 |
+
+In the 28 raw and live reruns, all four inner selections matched their
+expected crop. The outer controls stopped early. All 20 exports matched
+every accepted frame. Each inner and sticky image contained rows 001–060
+in order. Four changing headers and four MDN main views failed the shift
+check after one input. The positive smoke assertion fails on these
+refusals. No image was delivered. MDN includes two side columns and
+changing top content. A stationary top band alone cannot model this view.
+
+The four sticky pairs (same browser and scale, opposite directions)
+produced byte-identical PNGs. The immediate Chrome 100% downward
+desktop end reference differed at 111,755 pixels. Keep this as a failed
+comparison. A separate window at End before the upward run matched that
+same last frame at every pixel. No tolerance was applied.
+
+**MDN left pane.** At the page top all four runs stopped during
+attachment, before the first input or preview. No UIA rectangle or
+query count was logged for these refusals. The combined bounds and
+visibility error does not identify a specific failed check. Compare with
+the separate `inset` trials after pressing Page Down once in the document
+before invoking the test. Keep the same target and guards.
+
+| Run | Inputs | Total ms | Result |
+|---|---|---|---|
+| sidebar-100-chrome-left | 0 | 1944 | Attachment refused |
+| sidebar-100-edge-left | 0 | 1936 | Attachment refused |
+| sidebar-150-chrome-left | 0 | 1883 | Attachment refused |
+| sidebar-150-edge-left | 0 | 1931 | Attachment refused |
+| inset-100-chrome-left | 1 | 3476 | Group (48,209)–(304,716), 4 queries, ratio 0.0499212, shift refused |
+| inset-100-edge-left | 1 | 3094 | Group (52,202)–(308,712), 5 queries, ratio 0.0502166, shift refused |
+| inset-150-chrome-left | 1 | 3414 | Group (71,314)–(455,1076), 5 queries, ratio 0.0500263, shift refused |
+| inset-150-edge-left | 1 | 3210 | Group (77,303)–(461,1070), 5 queries, ratio 0.0503545, shift refused |
+
+All four inset trials found two levels and targeted the inner one at
+0%. The central article sample (window-relative logical x=305–797,
+y=235–675, exclusive ends) was unchanged across the input. Chrome 100%
+shows a hover background changing rows and text fading under the filter.
+No verified shift or export. Do not remove those pixels to force a match.
+
+Strict settle p95 was not measured. The existing horizontal insets,
+scrollbar reservation and outward-rounded bounds still require independent
+four-edge verification within 2 pt. Neither matched crops nor 60 ordered
+row colors certify an uncropped document. Keep the release gate closed.
+
+### Windows physical pane proof
+
+Working tree on `ce0c17e7`, same desktop, versions, guest launch, UIA
+SetPercent, polling and live harness as above. Windows only. The old
+8 pt frame reserve discarded real content inside rectangular panes.
+For a nested Chromium Group, reserve the classic 15 CSS px scrollbar
+before capture, preserving physical edges inside an enclosing logical
+occlusion check. Custom, overlay and left scrollbars are unverified.
+Keep the previous conservative margins for rounded browser documents.
+
+Use `?mode=inner` and the same command above, replacing the expected
+logical crop with the value below. After preview delivery, capture the
+same guest window at rest as `end.png`. With the pointer still inside the
+pane, take 11 independent desktop captures `ref0.png` through `ref10.png`
+at 650 ms intervals after upward wheel inputs of 240 units each. No UIA
+position or app pixels are used to construct this reference. With Pillow
+installed, run `python tests/ScrollCapture/verify_windows_inner.py <run-directory>`.
+The [checker](../../../tests/ScrollCapture/verify_windows_inner.py)
+uses both colored edges and row transitions to locate the pane, proves
+continuous reference coverage, checks every accepted frame, and compares
+the full PNG including the first and last rows and END markers.
+
+| Run | Logical crop | Queries | Output | First ten shift SD px | Strict / confirmed p95 ms | Total ms |
+|---|---|---|---|---|---|---|
+| proof-100-chrome-inner | 188,163,745,420 | 4 | 745 × 1920 | 0 | 160 / 355 | 12609 |
+| proof-100-edge-inner | 192,156,745,420 | 5 | 745 × 1920 | 0 | 156 / 355 | 11337 |
+| proof-150-chrome-inner | 187,163,745,421 | 5 | 1117 × 2880 | 0.422 | 130 / 310 | 13312 |
+| proof-150-edge-inner | 191,156,745,420 | 5 | 1117 × 2880 | 0.422 | 178 / 377 | 13453 |
+
+All four runs matched all four edges and every reference pixel. All
+started at 0%, view ratio 0.21875. At 100% the shifts were 14 × 105
+then 30. At 150% steps 5 and 10 were 157, the other twelve were 158
+and the last was 40. Nearest-rank p95 includes all 15 accepted moves
+per run, with no timeouts. The clock starts before the backend call,
+including its preflight. Strict measures the first frame in the final
+identical run, confirmed includes the 150 ms stability check. Count only
+accepted joins and report refusals separately. These results certify
+this fixture only. The app still labels output as a segment.
+
+### Windows article and list segments
+
+Windows-only working tree on `7ec0c1e3`. Use the same desktop, Qt,
+browser versions, visible classic scrollbars, guest window geometry,
+SetPercent and application harness as the physical pane proof. No probe
+schema. Scope is checked segments. macOS has a separate release decision.
+
+The Windows backend inspects the document and main landmark's direct
+children before input. A main region flanked by two aligned navigation
+or complementary regions can supply a fixed body column. Recheck the
+retained elements before capture and input. The first crop must stay
+inside the unobstructed column even when the site header collapses.
+Reserve one logical pixel at the document bottom before sampling. The
+125% development trial `col1` exposed a browser border across one entire
+physical row. No overlap mismatch is removed after input.
+
+In a nested navigation pane with a separate filter header, bind both
+the stationary header and its scrolling parent. Use the list bounds,
+preserving the anchor and full pane checks. Move the pointer out of the
+list when prompted. SnapTray never moves it. The earlier `col3` side
+trials excluded the filter and parked the pointer but still included
+the window corner. At Chrome 100% eleven pixels disagreed. All four
+were refused. The later list rectangle is fixed by UIA before sampling.
+
+#### Structural controls
+
+Use the command above with `?mode=rails` for a sticky header and side
+regions, or `?mode=drift` to move the right rail inward on the first
+scroll. Clear the previous expected inner crop. Start at the top.
+All four rails reruns matched every accepted frame and both independent
+desktop endpoints. The output excludes the site header and rails.
+At 100% there are fewer than ten equal steps before the clipped step.
+At 150% the first ten were all 160 px. These exports exclude the
+reserved bottom strip. They do not certify every document pixel.
+The independently observed colored body began at the exact left, top
+and right crop edges. Bottom errors in the order below were 1, 1, ⅔
+and 1⅓ logical points. All 60 background runs retained their order.
+
+| Run | Inputs and measured px | Strict / confirmed p95 ms | Total ms | Result |
+|---|---|---|---|---|
+| col3-100-chrome-rails | 9 × 151 + 4 | 141 / 341 | 9099 | 769 × 1919 |
+| col3-100-edge-rails | 8 × 152 + 144 | 174 / 343 | 9229 | 761 × 1919 |
+| col3-150-chrome-rails | 12 × 160 + 123 | 153 / 334 | 12929 | 1156 × 2878 |
+| col3-150-edge-rails | 12 × 160 + 118 | 109 / 292 | 12425 | 1144 × 2878 |
+| col2-100-chrome-drift | 1 attempted | — | 2910 | Lost binding, no output |
+| col2-100-edge-drift | 1 attempted | — | 2858 | Lost binding, no output |
+| col2-150-chrome-drift | 1 attempted | — | 3129 | Lost binding, no output |
+| col2-150-edge-drift | 1 attempted | — | 3633 | Lost binding, no output |
+
+An earlier Chrome 150% rails trial had a desktop notification across
+the raw overlap and stopped. Two Edge 150% launches had ambiguous guest
+PIDs and made no app input. Reruns used the new guest window's owner.
+Keep these separate from capture attempts.
+
+#### MDN public page
+
+Open [MDN overflow](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/overflow).
+Use `SNAPTRAY_SCROLL_TEST_STOP=sequence` and
+`SNAPTRAY_SCROLL_TEST_JOINS=11` for an explicit early finish after at
+least eleven joins. For the main article set `SNAPTRAY_SCROLL_TEST_X=860`
+at the top. For the side list, clear X, press Page Down once in the main
+article first and set `SNAPTRAY_SCROLL_TEST_LEFT_PANE=1` and
+`SNAPTRAY_SCROLL_TEST_PARK=1` to simulate the user moving to the HUD.
+Keep the original click as the hit-test point. The page-top sidebar
+extending outside the visible viewport remains unsupported.
+
+The initial centre click (604,439) in `col2` at 100% reached a nested
+editor on the second step in both browsers. Both stopped without an
+image. At 150% both delivered one-step segments. The right margin click
+stays within the measured main column on this layout. No automatic
+retargeting. Recheck on responsive layouts or after site changes.
+
+Record independent start/end desktop screenshots and step back with
+240-unit wheel inputs over the same target, moving off the list after
+each input to remove hover. Save nine settled window captures as
+`ref0.png` through `ref8.png`. Run
+`python tests/ScrollCapture/verify_windows_segment.py <run-directory>`
+with Pillow. The [checker](../../../tests/ScrollCapture/verify_windows_segment.py)
+requires unique exact matches for full-width app frames, both desktop
+endpoints and overlapping independent wheel views spanning every row.
+Measure shift from the resulting frame positions. Log confirmation
+separately from strict settle. An independent crop comparison cannot
+certify an entire website or establish universal layout support.
+
+| Local run | Queries / view ratio | Window-local physical x,y,w,h | Shift px × count | SD px | Strict / confirmed p95 ms | Total ms | PNG px |
+|---|---|---|---|---|---|---|---|
+| cert-100-chrome-mdn | 5 / 0.0334994 | 296,276,545,415 | 151 × 12 | 0 | 317 / 636 | 16010 | 545 × 2227 |
+| cert-100-edge-mdn | 4 / 0.0335726 | 300,269,537,418 | 152 × 12 | 0 | 323 / 513 | 17015 | 537 × 2242 |
+| cert-150-chrome-mdn | 4 / 0.0337579 | 443,414,820,624 | 160 × 12 | 0 | 290 / 635 | 17846 | 820 × 2544 |
+| cert-150-edge-mdn | 5 / 0.0339021 | 449,403,808,629 | 160 × 12 | 0 | 269 / 478 | 13733 | 808 × 2549 |
+| cert-100-chrome-left | 5 / 0.0499212 | 24,261,209,430 | 127 × 12 | 0 | 166 / 366 | 9549 | 209 × 1954 |
+| cert-100-edge-left | 5 / 0.0502166 | 28,254,209,433 | 127–128 × 12 | 0.483 | 215 / 466 | 12639 | 209 × 1965 |
+| cert-150-chrome-left | 5 / 0.0500263 | 35,391,313,647 | 160 × 12 | 0 | 204 / 466 | 13581 | 313 × 2567 |
+| cert-150-edge-left | 5 / 0.0503545 | 41,380,313,652 | 160 × 12 | 0 | 227 / 486 | 13810 | 313 × 2572 |
+
+All eight started at 0% in the selected pane. Finish drained a pending
+step. Every exported pixel matched the independent wheel sequence and
+all 96 joins were checked. No timeouts. Strict p95 and first-ten SD
+passed separately per run. Confirmation exceeded 500 ms on three runs.
+This is segment evidence only. The full articles, other responsive
+layouts and arbitrary dynamic lists are unverified. Builds ran alongside
+part of this batch. All desktop samples and profiles stay local.
+
+### Windows maximized browser edges
+
+2026-12-14, working tree on `5ac6b25e`, same live Debug setup as above,
+default page zoom. Windows display scale varies. Require a visible direct
+renderer child of the maximized root, same process, spanning the monitor
+work area horizontally and reaching its bottom. Recheck it throughout.
+Only identical UIA geometry or a one-pixel downward translation qualifies.
+Use the intersection. Both initial Chrome 150% trials refused before input.
+After the change the renderer starts at y=130 and ends at 1128 exclusive,
+while UIA reports 131 to 1129. The visible crop starts at (0,131) and
+measures 1897 × 997. At 100% it starts at (0,87) and measures 1905 × 1065.
+
+Run `tests/ScrollCapture/verify_windows_segment.py --maximized` on each
+`maxproof2` directory, adding `--sticky` for the fixed 48 CSS px header.
+All four visible outputs matched overlapping independent desktop frames
+from the bottom back to the start (240 wheel units per step). No timeout.
+**None passed all whole-page gates.** Times are milliseconds.
+
+| Chrome | UIA queries | Output px | Shifts px | Strict / confirmed p95 | Qt run | Failed gate |
+|---|---:|---|---|---|---:|---|
+| 100% sticky | 5 | 1905 × 1968 | 5 × 160 + 103 | 180 / 389 | 17329 | Short sample |
+| 100% RFC 1149 | 4 | 1905 × 1669 | 3 × 160 + 124 | 173 / 399 | 14583 | Short sample |
+| 150% sticky | 4 | 1897 × 2951 | 12 × 160 + 34 | 174 / 375 | 21495 | Incomplete last row |
+| 150% RFC 1149 | 5 | 1897 × 2556 | 9 × 160 + 119 | 189 / 380 | 20241 | Short sample |
+
+Only 150% sticky had ten equal nonterminal steps (SD 0). The 72 px
+header appeared once, then 59 rows of 48 px and one of 47 px. Expected
+height was 2952. The warning rerun checked the preview message and
+produced an identical PNG SHA-256. Keep this a segment. Maximized Edge
+still showed inset rounded bounds (4,80)–(1901,1148) and
+(7,120)–(1891,1122). Its conservative 8 pt side margins and those of
+restored Chrome remain outside the 2 pt gate.
+
+With `SNAPTRAY_SCROLL_TEST_STOP=reject`, run both `drift` (moving side
+column) and `change` (changing header) in both browsers at both scales.
+All eight checks observed input, zero accepted joins, backend teardown,
+no image and no preview. A file lock prevented the initial Chrome 100%
+change launch. Its separate retry passed. A preflight refusal cannot
+satisfy this test.
+
+### Windows build checks
+
+On `5ac6b25e` plus the maximized renderer changes, both build scripts
+succeeded. The final Debug warning build and focused 12/12 (29.28 s)
+passed, as did both Release offscreen checks. No full-suite rerun.
+
+The working tree on `7ec0c1e3` passed both Windows build scripts and
+the two Release offscreen checks below. With Qt bin first on PATH,
+`ctest --test-dir build -R "^(ScrollCapture_.*|App_MainApplicationTrayMenu|App_ScrollCaptureClipboard|Docs_.*)$" --output-on-failure`
+passed 12/12 in 29.43 s. The preceding physical pane milestone passed
+the same selection in 27.23 s. This subset does not include the separate
+hotkey suite timeout below.
+
+For the 2026-12-14 working tree, both Windows build scripts succeeded.
+With Qt bin first on PATH, `ctest --test-dir build -R ScrollCapture --output-on-failure`
+passed 9/9 in 9.42 s. The Release tray and hotkey checks below passed
+again with the offscreen platform. The 285-suite results below predate
+the raw-view and stationary header changes.
+
+The focused command with both Docs suites passed 12/13. Hotkey_HotkeyManager
+exceeded 60 s twice, including an isolated CTest retry. Running
+`build\bin\Hotkey_HotkeyManager.exe -o build/w265/keyfull.log,txt`
+directly took 136.026 s with 38 passes, zero failures and one Linux-only
+skip. The CTest timeout remains unresolved and unchanged. The rebuilt
+Debug executable launched normally after restoring 125% display scale.
+
+**Previous baseline**
+
+`scripts\build.bat` and `scripts\build-release.bat` succeeded. After
+prepending Qt bin to PATH, the [focused command](../scrolling-capture-handoff.md#4-verify-before-handing-off)
+passed eight ScrollCapture tests plus the tray and clipboard suites.
+Hotkey_HotkeyManager timed out during concurrent builds and passed alone
+in 22.96 s under the same 60 s timeout. The desktop live test is opt-in
+and was run separately above. Release passed both
+`App_MainApplicationTrayMenu.exe -platform offscreen initialize_addsDelayedCaptureMenuAfterFullScreenCapture`
+and `Hotkey_HotkeyManager.exe testGetConfigsByCategory_FilterCorrectly`.
+The Release executable contains translated strings but no scroll shortcut
+key, QML module or controller. Do not infer exposure from string matches.
+
+On this host `scripts\run-tests.bat` reported no tests at its registration
+check. With Qt bin first on PATH, `ctest --test-dir build -N` listed 285.
+`ctest --test-dir build --interactive-debug-mode 0 --output-on-failure`
+passed 284 in 1218.28 s, including the hotkey suite. Docs_SiteAnalytics
+could not start due to an obsolete cached Node path. Reconfiguring with
+`-DNODE_EXECUTABLE:FILEPATH=<installed node.exe>` and rerunning
+`ctest --test-dir build -R "^Docs_" --output-on-failure` passed both docs
+tests. All 285 suites passed across runs. The tray suite skips live capture
+and native clipboard by default. The separate clipboard suite uses Qt
+offscreen. W9 and W10 exercised the additional opt-in rejection checks
+after rebuilding the tray test.
+
+### Windows probe controls
+
+Pre-integration schema 21 under `build/w265/`. Run
+`build\bin\SnapTrayScrollProbe.exe measure --delay 1 --frames-dir <run>\frames --output <run>\results.jsonl --content-output <run>\content.png`
+with the following flags. Default timing, raw pairs enabled.
+
+- Chrome `wheel120` overhung the screen and failed before input.
+  `wheel2` with `--scroll wheel-delta --amount 120 --repeats 10` timed
+  out on seven steps including the clipped last one. `pct` with
+  `--scroll pattern-set-percent --percent 0 --repeats 1` returned to
+  the top. `small` with `--scroll pattern-small-increment --amount 1 --repeats 2`
+  moved approximately 50 px per step. Neither yielded a strict settle.
+- Edge `edge40` encountered a first-run dialog and found no target in
+  three lookups. Guest `guest40` with `--scroll wheel-delta --amount 40 --repeats 10`
+  found a target on query one. Whole-region matches 0/10, content
+  83–84 px, SD 0.483 px, strict p95 312 ms. The seventh UIA reading
+  implied 77.04 px against 83 px visually. The probe exported under its
+  search window. This discrepancy fails the app's half-pixel check.
+  The app uses no wheel fallback.
+
+## Linux X11 beta
+
+`ScrollCapturePlatform_stub.cpp` reports unavailable detection and injection.
+No native scrolling trial is recorded. Keep Linux separate from the
+Windows and macOS evidence. Record X11 and Wayland independently if
+either is implemented.
+
+## macOS Debug application
+
+**2026-12-13, working tree on `4c531c4e`.** Window attachment and
+automatic scrolling replace manual rectangle capture in the Debug tray.
+Neither browser extension nor debugger is used.
+
+```bash
+./scripts/build.sh
+open build/bin/SnapTray-Debug.app
+```
+
+Quit an older Debug instance first. Allow Screen Recording and Accessibility
+for SnapTray-Debug in macOS settings. Choose **Scrolling Capture (Debug)**
+or **長截圖（Debug）** in the tray. The optional hotkey is unassigned.
+
+- Hover over the target window and click inside the article or message
+  list. Shift-click to capture upward. Start at the desired position.
+  Keep the window visible on a single screen. Do not scroll or switch
+  windows during capture.
+- A click locks the PID, window ID and bounds. After activating that
+  window, resolve the innermost AX scroll area under the click, including
+  an explicitly identified AXApplicationLog. Poll up to 4.5 s on cold
+  launch. If Chrome initially exposes only a placeholder, temporarily
+  request its enhanced accessibility tree. Release that request on
+  completion, cancellation or failure. Track AX document identity and
+  URL when available without recording the URL.
+- Keep the toolbar outside the viewport. The pointer can be parked at
+  the source margin to avoid hover popups and is restored only if still
+  parked. Wheel events target the original AX hit point. Each event
+  requires a new hit identifying the retained element. The step is at
+  most 128 pt or a quarter of the measured crop. A different window,
+  changed position evidence or a broken seam stops the attempt.
+- Wait for the automatic stop, choose **提前完成** after the first verified
+  join, or cancel with the toolbar, tray action or Escape if registered.
+  A pending step must settle before early completion. The attempt limit
+  is 128 accepted pairs. After 1.4 s without motion, only an existing
+  verified segment may enter final checks. No movement alone is never
+  endpoint proof. A result retains the partial-range label.
+- Preview in reading order and explicitly copy, save or pin. The source
+  remains at the last position. Native input never auto-reverses.
+
+### Automatic window evidence
+
+macOS 27.2.1 arm64, Chrome Stable 158, Qt 6.12.1, 2×, isolated 960 × 720 pt
+window. The native tray integration test clicks once at a verified point.
+Playwright opens the controlled tab and reads the final position. Only
+SnapTray sends scroll events. The opt-in live test checks PNG reload
+against the preview and creates a real pin.
+
+Direct process delivery left Chrome at y=0. A continuous pixel wheel
+routed to the original point moved it by 128 pt. Two raw first-pair
+comparisons each failed at 25,877 pixels concentrated in the first
+14 and last two physical rows. The fixed capture policy now excludes
+7 pt at the top of a full-width view, reserves 8 pt at window edges
+and 16 pt on the right for scrollbars. This intentionally captures an
+inset segment. Text at those edges may be omitted. It does not meet
+the four-edge full-page criterion. All pixels inside the crop still
+have to agree. Normalizing upward frames vertically before assembly and
+flipping the final result back preserves reading order.
+
+Cold AX lookups while the picker owned focus failed on both the article
+and chat fixture. Retaining the outer scroll area alone caused one inner
+chat movement followed by a rejected join. Activation, bounded AX warm-up
+and retaining the log itself are required for the successful chat runs.
+An unmarked or virtualized web chat is not qualified by that fixture.
+The initial Debian trial was blocked before dispatch. Rechecking
+occlusion and moving the pointer away from hover targets allowed a retry.
+
+Evidence is local under `build/mac265/auto/`. Run the opt-in
+`App_MainApplicationTrayMenu scrollCaptureLive` only with a disposable
+window identified by `SNAPTRAY_SCROLL_TEST_PID` over the test coordinates.
+`SNAPTRAY_SCROLL_TEST_UP=1` selects upward input.
+`SNAPTRAY_SCROLL_TEST_STOP=finish` or `cancel` exercises interruption.
+Set `SNAPTRAY_SCROLL_TEST_EVIDENCE` only to a private test directory.
+The test driver and images are not distributed.
+
+The final six controlled runs all saved and pinned an image. They did
+not demonstrate whole-page pixel acceptance. Times are Qt test totals,
+including activation, capture, save and pin. Steps count accepted pairs,
+excluding a stationary terminal probe.
+
+| Case | Steps | Output px | Test time | Observations |
+|---|---:|---|---:|---|
+| Article | 12 | 1872 × 4082 | 13.46 s | y=0 → 1479 pt, 546460 differing pixels |
+| Conversation down | 14 | 1468 × 4080 | 12.29 s | Log y=0 → 1583, outer y=0 |
+| Conversation up | 14 | 1468 × 4080 | 14.15 s | Log y=1583 → 0, outer y=0, same PNG hash as down |
+| RFC 1149 | 9 | 1872 × 3308 | 11.69 s | y=1092, 166150 differing pixels |
+| W3C | 40 | 1872 × 11340 | 26.83 s | y=5108, 1054008 differing pixels |
+| Debian | 30 | 1872 × 8690 | 22.33 s | y=3783, 3185293 differing pixels |
+
+The comparison uses matching crops of historical phase 15 browser PNGs,
+excluding only the margins outside the captured area. Maximum channel
+differences were 11, 22, 32 and 36 respectively. The source of those
+differences is unresolved. No tolerance was applied to seams. There is
+no independent full reference for the simulated conversation. In separate
+runs early completion delivered a 1872 × 1380 segment after the first
+128 pt input and cancellation delivered nothing. No strict p95, signed-in
+conversation, virtualized feed or cross-application coverage is claimed.
+
+In the local evidence directory, `bash test debian-park verified-park chat-park`,
+`SNAPTRAY_SCROLL_TEST_UP=1 bash test chat-parkup` and
+`bash test w3-park rfc-park` exercised fresh Chrome profiles. See
+`measurements.jsonl`, `final-report.log` and per-case logs. The focused
+Debug and Release runs passed 11/11 and 10/10 suites, respectively. The
+Release executable has no WindowScrollCapture symbols.
+
+### Window capture backend boundary
+
+The [controller](../../../src/scrollcapture/debug/WindowScrollCapture.cpp)
+owns selection and toolbar state, frame timing, screen and scale checks,
+pixel validation, assembly, preview and delivery. Each attempt obtains
+a [WindowScrollBackend](../../../src/scrollcapture/debug/WindowScrollBackend.h).
+The [macOS implementation](../../../src/scrollcapture/debug/WindowScrollBackend_mac.mm)
+owns permission handling, window identity and focus, AX lookup, Chromium
+warm-up, cursor parking, viewport margins and wheel dispatch. Discarding
+the backend releases the selected element and temporary accessibility
+and cursor state. A lost target is distinct from a valid target without
+an absolute offset. Both cases still require the existing pixel gates.
+
+Regression against `c417ad4e` used the same isolated Chrome fixtures
+under `build/mac265/auto/`. Article down, conversation down and up, and
+early completion produced byte-identical PNGs to their pre-refactor
+counterparts. Cancellation produced no segment. See `verified-refactor`,
+`chat-refactor`, `chat-refactorup`, `verified-refactorearly` and
+`verified-refactorcancel`. A test backend also exercises pending and
+invalid attachments, cancellation, permission handoff and loss of the
+target before input. These checks confirm parity only. The application
+entry remains limited to macOS Debug.
+
+### Historical manual evidence at `4c531c4e`
+
+The prior manual implementation required screen recording access, a
+dragged rectangle and small downward wheel inputs. The following results
+and reproduction steps apply to that revision only.
+
+macOS 27.2.1, Qt 6.12.1, Chrome Stable 158 in a disposable profile, 2×.
+Qt Test initialized the real MainApplication and triggered its tray
+QAction, dragged the native picker and clicked the QML controls. A
+Playwright driver waited for each ready marker before one 128 pt wheel
+event in the browser. The chosen desktop rectangle was (180, 240),
+850 × 400 pt. Ten measured shifts of 256 physical pixels each (SD 0)
+produced a 1700 × 3360 segment. No extension, browser screenshot or
+DOM coordinate was used by the application. Success required a PNG
+save/reload matching the memory image and a pin window. Copy was tested
+separately on the isolated offscreen Qt clipboard.
+
+| Target | Observed result |
+|---|---|
+| Controlled article | Both final runs matched every pixel of the corresponding area of five independent phase 10 references. Identical PNG SHA-256. |
+| W3C Cool URIs | Two exports had identical bytes. 2,802 pixels differed from the browser reference, confined to its colored header artwork. |
+| Debian introduction | Pointer over content stopped at step four. Moving the pointer to a blank edge allowed both retries to finish. 68,512 pixels differed from the browser reference. |
+
+Desktop PNGs carry the display profile. Color conversion did not eliminate
+the public-page differences. Neither public page counts as a full pixel
+acceptance pass. An earlier run read the target too soon after hiding the
+picker. Two runs with a narrower toolbar margin and native shadow failed
+the first step. Disabling that shadow at the same margin restored the
+two exact fixture runs. No overlap pixels were exempted.
+
+Local-only evidence lives under `build/mac265/live/`. `solid1/`, `solid2/`,
+`w3/`, `w3-margin/` and `debian-margin/` hold segment and UI snapshots.
+The comparison uses the independent reference crop at x=60, y=58 for
+the article and x=60, y=74 for the browser samples. See `pixels.log`
+in each solid directory and `public-pixels.log`. The opt-in
+`App_MainApplicationTrayMenu scrollCaptureLive` test requires
+`SNAPTRAY_SCROLL_TEST_PID` for a controlled external source covering that
+rectangle. Set `SNAPTRAY_SCROLL_TEST_EVIDENCE` only to a private test
+directory. On the original machine `bash batch solid1 solid2` in that
+directory drives the fixture. Keep raw images out of Git.
+
+Focused Debug tests passed 11/11, including the isolated clipboard
+test. Release passed 10/10. The Release executable contained no
+ManualScrollCapture symbols. No automatic or whole-page acceptance,
+Windows/Linux support or native system clipboard verification is implied.
+
+## Offline QML review
+
+The standalone `SnapTrayScrollReview` target is built only with
+`BUILD_TESTING=ON`. It has no tray entry, global hotkey, browser dependency,
+desktop capture, clipboard or export action. Its theme uses
+the shared design system and a private temporary settings store. The
+development window renders only the current viewport and compact overview.
+
+From a configured Debug checkout on macOS:
+
+```bash
+cmake --build build --parallel 6 --target SnapTrayScrollReview ScrollCapture_Review
+build/bin/SnapTrayScrollReview build/mac265/phase15/checked/w3.png
+```
+
+Only the original four [checked fixtures](#visible-viewport-review) are
+accepted, by SHA-256 before decoding. Without an argument the tool tries
+the local W3C image relative to the Debug executable. On a clean checkout
+the images are absent. The viewer offers a file chooser. No test
+screenshot or user-specific directory is packaged.
+
+1. Scroll to the desired start, then drag a box with **框選** or keep the
+   entire viewport. **檢視原圖** opens the complete sample for inspection.
+2. Click **開始擷取**. Scroll down in short movements with a pause between
+   them or use **向下捲動**. Finish becomes available after a confirmed
+   pair. Escape cancels the attempt. Resize during capture also cancels.
+3. The model samples physical-pixel crops of the immutable local image.
+   It compares unconstrained row-hash motion with the known displacement
+   and requires exact assembly. It checks the entire output against the
+   corresponding source rectangle on a worker before in-memory review.
+   Manual results always carry the partial-range label.
+4. Drag the overview, try Home/End, zoom between fit and 300%, and switch
+   System/Light/Dark without retinting the image. Re-select to start over.
+
+This is deterministic replay. The 120 ms input debounce is not a desktop
+settle measurement. The toolbar is inside the review window and outside
+the sampled image. Delivery, independent live endpoints and exclusion of
+a separate native HUD have not been qualified.
+
+### Verification on macOS
+
+```bash
+SNAPTRAY_SCROLL_REVIEW_FIXTURES="$PWD/build/mac265/phase15/checked" \
+  ctest --test-dir build -R '^ScrollCapture_' --output-on-failure
+```
+
+Without the fixture variable, the file-based integration case skips.
+The input rejection, session, cancellation, layout and interaction tests
+still run with deterministic test pixels. Set
+`SNAPTRAY_SCROLL_REVIEW_EVIDENCE` to an existing local directory to
+opt in to test-window snapshots. This writes fixed filenames.
+
+On macOS 27.2.1 arm64 with Qt 6.12.1, the Debug application built and
+both Debug and Release passed 8/8 focused suites with the fixtures.
+The Cocoa run of `ScrollCapture_Review` passed 9 Qt Test entries including
+setup and cleanup, with zero skips. One-step segments on all four samples
+matched the source exactly. The selected W3C preview interior was
+identical between themes at 1× offscreen and 2× on Cocoa. Local logs
+and UI captures are in `build/mac265/qml/`, including `native/`.
+This evidence does not change the application support matrix.
+
+## Acceptance rules
+
+Evaluate each application, content type, scroll level and display configuration separately. Use logical coordinates for geometry, platform-specific units for input and physical pixels for image displacement. Record the OS, application and Qt versions, build, probe schema, display scale, scrollbar style, permissions, AX or UIA query count, injection mode and starting position.
+
+1. **Bounds.** Compare all four edges with an independent reference. Maximum error is 2 pt. Exclude application chrome, fixed sidebars and list headings. Record a sticky web header separately from the outer viewport.
+2. **Position.** Confirm the actual scrolling target and independently check top and bottom against the displayed content. A stationary image cannot establish an endpoint. A changed target or contradictory position stops the run.
+3. **Motion.** Use the first ten equal downward inputs and independently measured content shifts. Sample SD must be ≤1 px. Keep a clipped terminal step in the sequence and distinguish it from the constant-input sample.
+4. **Settle.** Strict settle p95 must be ≤500 ms. Report confirmation latency when available, timeouts and end-to-end duration separately. Never count an undelivered input as a fast settle.
+5. **Output check.** The four gates alone cannot certify a long image. Check seams, first and last lines, line endings and moving columns against raw pairs and independent references. A segment stays a segment. Report incorrect images separately from safe refusals. Cross-run pixel differences below are observations, never tolerance allowances.
+
+### Controlled matrix
+
+Phase 9, schema 17, macOS 27.2.1 arm64, Retina 2×, automatic overlay scrollbars, level 0, Release, continuous fixed steps, zero extra interval, raw PNG saving enabled. Wall time includes the probe, PNG export and record writing. See the [eight per-run rows](scroll-probe-macos-phase9.csv) for exact rectangles, input amounts and terminal steps.
+
+| Configuration and viewport (pt) | Inputs | First ten shifts | Strict p95 (ms) | Wall (s) | Verified output |
+|---|---:|---:|---:|---:|---|
+| Safari 27.2 article, 890 × 510 | 10 | 10 × 128 | 100 | 4.45 | 1780 × 2295 |
+| Safari 48 pt sticky header, 890 × 510 | 10 | 10 × 128 | 123 | 4.49 | 1780 × 2295 |
+| Preview 11.0 two pages, 890 × 585 | 16 | 10 × 128 | 299 | 8.26 | 1780 × 3210 |
+| Preview three-page ledger, 890 × 619 | 28 | 10 × 128 | 55 | 13.19 | 1780 × 4814 |
+| Preview four pages, 960 × 716 | 39 | 10 × 128 | 50 | 21.26 | 1920 × 6416 |
+| Preview two pages, 960 × 642 | 16 | 10 × 128 | 301 | 8.19 | Refused moving-column crop |
+| Finder 27.2 list, 665 × 435 | 10 twice | 10 × 76 each | 79 / 67 | 3.82 / 3.65 | Both refused moving-column crop |
+
+**Five of seven configurations exported.** All eight trials had zero measured edge error, fraction 0 → 1, first-ten SD 0 and no timeouts. All 139 content shifts synchronized with position, although whole-viewport matches were 0/139. Observed wrong targets and false endpoints were each 0/8. Incorrect verified bodies were 0/5. Three refusals produced no partial PNG. Earlier incorrect exports remain documented below. These small-sample counts do not estimate platform reliability.
+
+- Safari references combined window-server geometry, DOM viewport and offset reporting, independent system screenshots and non-scrolling reference pages. Both documents travelled 640 pt. The 47- and 45-line bodies matched, and the sticky header appeared once.
+- Preview references used separate toolbar frames, page origins and system captures. Travel was 1024, 1792, 2496 and 967 pt. Text-bearing endpoint centers matched. Common columns matched phase 5 for all three exports. Outer backgrounds, margins and scrollbars could differ.
+- Finder's top separator and sidebar divider located the body at (385,135)–(1050,570), exclusive lower edges. The first row moved 140 → −240 pt. IDs 040 and 001 were visible at the endpoints. The original 28 pt header error was fixed by checking AXHeader against the scrollbar track. The filename region still failed exact assembly.
+- All exported overlaps matched the original frames at accumulated offsets. The overlap can be narrower than the selected viewport. Excluded columns can be transparent after the initial prefix.
+
+### Platform decision
+
+The provisional 100-point plan splits each item equally between 1× and 2× with automatic scrollbars. These weights are proposals, not usage telemetry or an agreed release denominator.
+
+| Scenario | Points |
+|---|---:|
+| Safari ordinary / sticky / nested inner / nested outer | 8 / 5 / 4 / 3 |
+| Chrome ordinary / sticky / nested inner / nested outer | 8 / 5 / 4 / 3 |
+| Preview PDF / Finder list | 10 / 8 |
+| Mail / Notes / System Settings | 6 / 6 / 3 |
+| VS Code editor / sidebar / Slack | 5 / 2 / 4 |
+| Word / Excel | 5 / 4 |
+| Terminal / Qt / negative control | 3 / 2 / 2 |
+
+Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, leaving 70.5 without comparable observations at that checkpoint. Later fixture passes do not qualify entire application categories. **Current weighted coverage is unknown.** Neither 5/7 nor 29.5% is a platform pass rate.
+
+Under #265, divide the weight of qualifying cases by the entire agreed scope, including unknowns. Continue at ≥80% only with near-zero false positives and reliable unsupported detection. Conditional continuation covers 50% to below 80% or a concentrated gap with a testable remedy. Stop below 50%, for persistent false positives or for generally unpredictable motion. Never offset known wrong images with coverage.
+
+## Chrome
+
+The following browser trials ran on macOS. See [Windows](#windows) for the separate UIA baseline.
+
+### Visible viewport review
+
+**Phase 16, 2026-12-13, working tree on `5f4c3d08`.** This is a narrow
+design milestone. No release gate or platform percentage changes. Use
+the four checked images below for a developer preview, with copy, save,
+history, pin and production entry points disabled. Never route an
+arbitrary candidate to a verified state based on its engine or URL.
+
+Chrome Stable 158.0.8127.109, isolated profile, 960 × 577 pt content at
+2× on macOS 27.2.1. The [viewport extension](../../../tools/scroll-probe/README.md#visible-viewport-experiment-without-debugger-permission)
+has activeTab, scripting and nativeMessaging permissions. It scrolls a
+finite document from the top in steps of 287 pt or less. Each viewport
+is captured twice and compared in full. The final live image is checked
+once more before commit. Strict majority overlap, exact pixels, distinct
+rows, unambiguous displacement, target identity, budget and geometry
+checks are mandatory. The output remains a local candidate.
+
+| Checked case | PNG pixels | Viewports | Listener time | Cross-run result |
+|---|---|---:|---:|---|
+| Controlled article | 1920 × 4112 | 7 | 14574 ms | Exact |
+| RFC 1149 | 1920 × 3338 | 5 | 10306 ms | Exact |
+| W3C Cool URIs | 1920 × 11370 | 19 | 37729 ms | Exact |
+| Debian introduction | 1920 × 8720 | 15 | 29792 ms | Exact |
+| SQLite | — | — | 32293 ms | Fractional bottom, refused |
+| Sticky header and MDN | — | — | — | Overlap changed, refused |
+| Second-click cancellation | — | — | — | Disconnected, no PNG |
+
+Verification uses a separate foreground session and two endpoints from
+the test harness. Compare every original RGBA pixel in each overlapping
+reference strip, covering all rows including the edges. No trimming or
+alignment search is allowed. The three public examples matched all 39
+independent viewports. W3C and Debian had previously failed by three
+and seven endpoint pixels respectively under CDP. This was a targeted
+follow-up, not a second 20-site survey.
+
+The original viewport prototype stopped at 4438 pt on SQLite. All
+17 matching-position samples agreed, but a separately clamped final
+viewport at 4438.5 pt differed by 162,718 pixels. That earlier export
+is invalid. The updated last jump requests the document height so
+Chrome clamps the position. It rejects an inexact readback. Never round
+away a remaining physical pixel. The fixed waits for scrollbar fade
+and repeat capture do not establish a strict settle p95. Total time,
+coverage, other display scales, repeated-row pages and interruption
+recovery remain open for product work.
+
+Evidence under local `build/mac265/phase15/` includes `visible2.log`
+and `low-*` for the independent sequence, `strict/` for the intermediate
+build and `checked/` for the final run. From that directory the original
+machine ran `RELOAD=1 bash checkrun rfc w3 debian sqlite article sticky mdn cancel`.
+Run `bash proof checked` to repeat the offline comparison. Only the
+checked hashes listed by the [offline checker](../../../tools/scroll-probe/README.md#independent-review-evidence)
+are suitable for the prototype. No PNG or browser profile belongs in Git.
+
+### Chrome Stable and lazy images
+
+**Phase 15, 2026-12-13, working tree on `7943baac`.** Chrome Stable
+158.0.8127.109 on macOS 27.2.1 at 2×, 960 × 720 pt window, 960 × 577 pt
+viewport. The load-extension flag did not install the worker. Loading
+the unpacked extension in the isolated profile through the Extensions
+page worked. Native Messaging was registered only in the temporary
+profile. Playwright activated the action on existing HTTP tabs. The
+test did not use a personal profile or signed-in sites.
+
+| Stable control | Evidence |
+|---|---|
+| Article | 1920 × 4112, 922 ms listener time. Exact top, bottom and five independent body references. Starting at y=350 retained that offset and produced identical PNG bytes. |
+| Lazy image | Default probe rejected the pending image. Explicit preload decoded one image and restored its lazy attribute. 1920 × 9232, 1010 ms. Byte-identical to the eager control with both viewport comparisons exact. Broken image still rejected. |
+| Sticky header | One sticky block detected. The complete PNG matched the static in-flow header control byte-for-byte. The actual scrolled reference still differed by 29,956 pixels. |
+| Fixed header | One fixed block detected. Exact initial viewport and 4,768 different bottom pixels. |
+| Refusals | Inner-only scroller, excessive dimensions, reflow and second-click cancellation produced no PNG. |
+
+From local `build/mac265/phase15/` the harness ran `RELOAD=1 bash matrix article nopreload image eager sticky plain fixed lazy mid nested huge dynamic cancel`.
+See `controls.log` and `control-results.log`. Use the
+[probe instructions](../../../tools/scroll-probe/README.md#separate-cdp-root-document-experiment)
+for the explicit preload permission and its side effects. Untouched
+sticky/fixed layers may differ between full-document and scrolled
+renderings. Retain those differences in the acceptance record.
+
+
+#### Twenty-site CDP trial
+
+Same Chrome Stable setup as the controls, with explicit image preload.
+Each public page was opened in an isolated test profile and measured once.
+The references are full-width viewport PNGs at the top and after an
+independent scroll to the bottom. All pixel differences count. Listener
+time excludes page load and the external reference capture. A refusal is
+included even if no PNG was transferred. Numbers are per-run observations.
+
+| Site | PNG height at 1920 px width | Listener ms | Top / bottom differing pixels or refusal |
+|---|---:|---:|---|
+| [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) | 3338 | 717 | 0 / 0 |
+| [Wikipedia](https://en.wikipedia.org/wiki/Scroll_bar) | 16904 | 5085 | 165 / 26,961 |
+| [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY) | 6956 | 1040 | 1,102 / 199,542 |
+| [W3C](https://www.w3.org/Provider/Style/URI.html) | 11370 | 1340 | 1 / 2 |
+| [Python](https://docs.python.org/3/tutorial/introduction.html) | — | 1406 | raster_changed |
+| [Rust](https://doc.rust-lang.org/book/ch01-01-installation.html) | 6932 | 876 | 0 / 88,886 |
+| [Git](https://git-scm.com/docs/git-status) | — | 683 | geometry_changed |
+| [Go](https://go.dev/doc/install) | 3184 | 957 | 38 / 322,915 |
+| [SQLite](https://www.sqlite.org/whentouse.html) | 10030 | 1257 | 8 / 162,718 |
+| [GNU](https://www.gnu.org/philosophy/free-sw.html) | — | 3835 | raster_changed |
+| [Linux kernel](https://docs.kernel.org/process/howto.html) | 20606 | 4796 | 0 / 181,159 |
+| [Qt](https://doc.qt.io/qt-6/qpoint.html) | — | 2 | unsupported_root |
+| [Chrome](https://developer.chrome.com/docs/extensions/reference/api/debugger) | — | 486 | tile_budget |
+| [Playwright](https://playwright.dev/docs/screenshots) | 4034 | 709 | 0 / 239,222 |
+| [Mozilla](https://www.mozilla.org/en-US/about/manifesto/) | — | 72 | preload_reflow |
+| [Apple](https://support.apple.com/en-us/102646) | 10252 | 1764 | 26,652 / 36 |
+| [GitHub](https://docs.github.com/en/get-started/start-your-journey/hello-world) | — | 1439 | raster_changed |
+| [IETF](https://www.ietf.org/about/introduction/) | 10508 | 1163 | 96 / 31,425 |
+| [Debian](https://www.debian.org/intro/about) | 8720 | 1064 | 1 / 6 |
+| [NumPy](https://numpy.org/doc/stable/user/absolute_beginners.html) | — | 2 | scale_or_budget |
+
+Twelve candidates, eight refusals, one exact endpoint pair. This sample
+does not measure usage-weighted coverage. Wikipedia loaded four images
+but the document measured 8452 pt during capture and 8447 pt after the
+external scroll. MDN had two sticky nodes and one scrollable pane. SQLite
+reported a 4438.5 pt final offset for a 5015 pt document with a 577 pt
+viewport. A one-physical-pixel displacement explained interior differences
+in a diagnostic comparison. Neither shifted nor cropped comparisons count
+as passes. W3C missed by just three pixels across two references.
+
+The fixture tests and this matrix used the worker and host from
+`1eac6037`. In `build/mac265/phase15/`, `bash sites` invokes the
+isolated browser harness with the URLs in `urls.json`. `sites.log`,
+`public.jsonl`, `report.log` and `summary.py` preserve the comparisons.
+Earlier phases below describe the evidence at their respective revisions.
+
+### Chrome CDP root document
+
+**Phase 14, 2026-12-13.** The [separate prototype](../../../tools/scroll-probe/README.md#separate-cdp-root-document-experiment)
+attaches to an existing test tab through Native Messaging and the extension
+debugger API. Chrome for Testing 159.0.8154.6, headed, macOS 27.2.1,
+960 × 720 pt window, 2×. No personal profile or persistent debugging port.
+Playwright opened the pages and triggered the extension action. The
+extension issued the screenshot commands. During capture no wheel or page
+scroll was requested. The harness independently scrolled to the bottom
+**after** capture to obtain the second viewport reference.
+
+The debugger notice reduced the initial 633 pt viewport to 577 pt.
+An early capture failed during that transition. Wait for stable geometry,
+require the original document width, height and scroll offset and verify
+the viewport again before commit. Scroll positions 0 and 350 pt on the
+controlled page produced byte-identical PNGs, preserving the original
+position in each case. All CDP results retain `complete=false`.
+Wheel SD and settle p95 are inapplicable to this path. The figures below
+are single-run observations, not substitutions for those gates.
+
+| Case | Candidate px | First raster ms | Listener ms | Different pixels at top / bottom |
+|---|---|---:|---:|---|
+| 85 paragraphs | 1920 × 4112 | 207 | 904 | 0 / 0, also zero across five independent body references |
+| RFC 1149 | 1920 × 3338 | 107 | 680 | 0 / 0 |
+| W3C Cool URIs | 1920 × 11370 | 436 | 1356 | 1 / 2 |
+| MDN scrollY | 1920 × 6956 | 260 | 986 | 1102 / 199542 |
+| Wikipedia Scrollbar | Rejected | — | 3 | Pending image |
+| Sticky header | 1920 × 4184 | 215 | 908 | 0 / 29956 |
+| Six copies of the article | 1920 × 24512 | 2315 | 5959 | 0 / 0, zero across the repeated body |
+
+First raster sums the first screenshot command for each clip. Listener
+time includes attachment, stabilization, repeat capture, local transfer
+and validation, excluding page load and external references. Each reference
+is 1920 × 1154 px. The earlier headless size-only check was insufficient.
+MDN also failed an earlier repeat-raster comparison. The sticky fixture
+shows why a scrolled viewport can differ from a root rendering. No pixels
+are exempted from comparison. The public-page differences remain open.
+
+**Long documents.** Two identical 24,512-row single captures still
+duplicated content around row 16,394, displacing later rows by 64 px.
+The first single-raster result is invalid. A conservative local switch
+above 16,384 rows now selects overlapping clips. This is an empirical
+guard, not a universal Chrome limit. The 16-clip run matched all six
+repetitions and both endpoint references. The non-scrolling root with a
+scrollable inner pane, pending lazy image, excessive height and changing
+height were rejected. A second click cancelled the active session
+without publishing a PNG.
+
+**Lower permission comparison.** A separate temporary activeTab and
+scripting harness used actual DOM scrolling and `captureVisibleTab`.
+A 633 pt viewport advanced by at most 315 pt. No output was certified.
+Times cover the sampling loop, excluding assembly. The middle-column
+comparison below is diagnostic only. All full-width overlap checks still
+apply.
+
+| Case | Frames | Sampling ms | Observation |
+|---|---:|---:|---|
+| Article | 6 | 3503 | Every pair had differences in the outer 40 px strips only |
+| RFC 1149 | 5 | 2715 | Same edge issue |
+| W3C | 18 | 10910 | Same edge issue |
+| MDN | 11 | 6585 | All ten pairs also differed in the interior |
+| Wikipedia | 1 retained | 893 | Geometry changed, stopped |
+
+**Decision.** Continue CDP as an opt-in research path. Keep the existing
+observer free of debugger permission. Do not ship a default extension or
+enable a menu. Require four-edge, complete body and sticky/lazy validation
+on representative Stable Chrome tabs and an explicit permissions decision
+first. The current prototype does not capture the hidden contents of
+nested scrollers or automatically force lazy resources to load.
+
+**Local evidence.** Under `build/mac265/phase14`, `final/test` ran the 13
+final cases, including the mid-page control and cancellation. From
+`final/` run `bash test` on the original machine with a fresh output
+directory. `run.log`, `measurements.jsonl`, `verify.log` and `SHA256SUMS`
+describe that run. `single/` retains the failed long capture, `initial/`
+the first developer run. A cached earlier worker also failed against
+newer host metadata. Subsequent runs used fresh profiles. The low-permission
+control lives in `lowrun`, `low.log`, `low-results.log` and `inner.log`.
+No captures or browser profiles are tracked in Git.
+
+### Chrome Native Messaging
+
+**Phase 13, schema 21, 2026-12-13.** An extension action on an already open
+test tab supplied live document coordinates without a page title or an
+automation controller in the evidence path. A direct Chrome-launched
+probe had no macOS capture or AX permission and stopped before input.
+In the [one-shot configuration](../../../tools/scroll-probe/README.md#optional-chrome-native-messaging-experiment-macos)
+a separately started, permission-checked probe captures the screen. Chrome
+only relays measurements. No personal Chrome profile was registered.
+
+| Run | View height (pt) | Inputs | Strict p95 (ms) | Result |
+|---|---:|---:|---:|---|
+| Schema 20 controller | 633 | 11 | 107 / 94 | 1920 × 4107, missing five bottom rows |
+| Schema 21 controller `tall` | 633 | 12 | 92 | 1920 × 4112 |
+| Schema 20 controller `third` | 577 | 4 | — | Overlay hit moving-column veto |
+| Schema 21 controller `compact2` | 577 | 13 | 91 | 1920 × 4112 after a rejected attempt |
+| Extension `assisted`, `second`, `final` | 633 | 12 each | 100 / 98 / 115 | Three 1920 × 4112 exports on the same local article |
+| Extension `cancelTest` | 633 | Interrupted | — | Second action at observed y=256 pt. STOP, no PNG |
+| Controller `dynamic` | 633 | 1 | 89 | Rejected changed geometry |
+
+The first ten equal inputs measured 256 px each at 633 pt and 236 px at
+577 pt (SD 0 px). Maximum extension confirmation time was 240 ms. All
+five listed positive schema 21 images matched the five phase 10 references
+at x=40–1879, y=16–4095 with zero differing pixels. Controller exports
+also matched all recorded body pairs. The extension saved no raw pairs.
+The first two extension PNG hashes matched. The final build differed at
+35 pixels inside x=1917–1919, y=1222–1246 in the full-width first frame.
+The reason for this edge variation is unverified. Do not claim four-edge
+acceptance, full-width fidelity or general Chrome support.
+
+**Bottom and overlay.** The area-maximizing overlap rectangle excluded
+five rows near rounded corners. Recover only rows unique to the final
+shift below the last visible block. Require a majority-width blank strip
+covering that block and all measured moving columns, inside the common
+horizontal span, identical to a fresh capture. The recovered strip was
+1760 × 5 px at x=80. Sides remain transparent. A conservative thumb travel
+estimate limits input size without changing validation. The first attempt
+(`full`) left just 4 px of travel and correctly rejected the 5 px extension.
+Splitting the last two inputs avoided that case. The intermediate `short`
+succeeded, while `compact` failed with `web_target_changed` after one input.
+Do not remove either result from the record.
+
+**Public pages.** Zero of four pages qualified. All seven measurements
+stopped before the first wheel event. Reported child counts describe the
+AX observation and do not establish the actual DOM structure.
+
+| Target | Attempts | Observed blocker |
+|---|---:|---|
+| [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) | 2 controller | Zero AX items, including an HTTP 200 retry |
+| [Wikipedia Scrollbar](https://en.wikipedia.org/wiki/Scroll_bar) | 1 controller | Zero AX items |
+| [MDN scrollY](https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY) | 1 controller, 1 extension | Six direct items, fewer than three eligible visible blocks on extension recheck |
+| [W3C Cool URIs](https://www.w3.org/Provider/Style/URI.html) | 2 extension | 88 direct items, visible AXSplitter rejected on diagnostic recheck |
+
+**Reproduction.** macOS 27.2.1, 2× overlay, Release, 960 pt wide.
+Stable 158.0.8127.109 used the phase 12 fixture command with 776 or
+720 pt window height. Chrome for Testing 159.0.8154.6 used a 960 × 720 pt
+window and an isolated temporary profile. From `build/mac265/phase13`,
+`bash bridge final` starts `../../../tools/scroll-probe/chrome-host.py --listen`
+and the local harness. Playwright opens the loopback copy of `verified.html`,
+checks the target PID and title, warms AX at the pointer and triggers
+the extension action. The browser observer uses the isolated main document.
+The probe uses continuous adaptive wheel input from the top, zero interval
+and six allowed locate attempts. Cold launch and wall time remain unqualified.
+The evidence index counts completed scroll records, excluding the
+permission preflight and interrupted session. Debug and Release passed
+7/7 focused suites each. Worker lifecycle tests passed 3/3.
+
+### Controlled Chrome observer
+
+**Phase 12, schema 20, 2026-12-12.** The same 85-paragraph fixture that
+yielded only a segment in phase 11 now has measured endpoints. A disposable
+Chrome instance supplies live root geometry through a private pipe. No page
+title, wheel count or stationary image determines completion. This is a
+trusted-fixture experiment. The AX-only mode still cannot authorize a full page.
+
+Use the [controller](../../../tools/scroll-probe/README.md#controlled-chrome-document-geometry-macos-research-only)
+with `build/mac265/phase12/verified.html`. From that directory run
+`node ../../../tools/scroll-probe/chrome-fixture.cjs ../../scroll-release/SnapTrayScrollProbe verified.html full > full.json`
+with a fresh stem. The measured harness also activated the test PID and
+hit-tested the fixture with `./param <pid> verified.html` during countdown.
+This warms AX. The title check only guards the test driver. macOS 27.2.1,
+Chrome 158.0.8127.109, 2× overlay, Release, raw pairs on, continuous wheel,
+0 ms interval, one locate attempt in each successful final run. The controller
+window was 960 × 776 pt. The AX and browser viewports both measured 960 × 633 pt.
+
+| Run | Inputs | Strict p95 | Decision |
+|---|---:|---:|---|
+| Phase 11 `recorded` | 12 | 94 ms | 1920 × 4105 segment, absolute endpoints unavailable |
+| `full` | 11 | 107 ms | 1920 × 4107, verified travel, exact body |
+| `full2` | 11 | 94 ms | Same PNG SHA-256 as `full` |
+| `mid2` | 0 | — | Started at 200 pt, rejected before input |
+| `dynamic` | 1 | — | Added paragraph changed geometry, rejected |
+| `withdrawn` | 11 | — | Fault injection withheld the second bottom reply. All 11 pairs accepted, final read rejected, no PNG |
+
+Both final positive runs measured 0 → 1423 pt on a 2056 pt document.
+Ten 128 pt inputs yielded 256 px each (sample SD 0 px), followed by 143 pt
+and 286 px. Maximum reported position confirmation was 229 ms. Each output
+matched all 22 retained body regions and five independent non-scrolling
+references (x 40–1879, y 16–4095) with zero differing pixels. The assembler
+retained a 1887 × 1247 px overlap viewport at (15, 14). The output omits
+5 bottom pixels versus 4112 px and has transparent side strips after the
+initial frame. The missing margin alone is 2.5 pt. **Do not claim the 2 pt
+boundary gate, full-bleed fidelity or general website acceptance.** Wall
+time and independent four-edge acceptance remain unmeasured for this batch.
+
+Intermediate builds exposed three failures. `first` and `second` read old AX
+coordinates after pixels moved. `match` mixed two offsets in one enumeration.
+Re-read the same document without injecting another wheel event, then require
+all original AX and image checks. `third` at 577 pt viewport height triggered
+the moving-column veto near the overlay scrollbar. It remains a failed
+configuration. `repeat` was an intermediate success. `middle` and `growth`
+were earlier negative controls. Debug and Release passed 7/7 focused suites.
+Keep ordinary Chrome, controlled Chrome and simulated UI results separate.
+
+### Chrome visible blocks
+
+**Phase 11, schema 19, experimental.** On Chrome 158.0.8127.109 without forced renderer accessibility, the tree could expose 85 paragraph boxes while character queries returned empty rectangles. `--chrome-visible` tracks the original ordered set of at most 256 direct web children. Every shared fully visible block must agree on travel, with at least three shared blocks spanning half the viewport. The coordinate is local to the segment. Both per-step and cumulative displacement must agree with the image within half a physical pixel.
+
+In `recorded`, 20–25 blocks overlapped per step. Eleven 256 px shifts and a final 30 px shift produced a 1920 × 4105 segment in 6.67 s, strict p95 94 ms. DOM y moved 0 → 1423 pt for a 2056 pt document and a 633 pt viewport. The probe did not consume the DOM values. The body matched all 4080 rows of five independent references and every retained pair. **The result remains `complete=false`.**
+
+Six initial empty-tree trials sent no input, including one with 45 lookups. Successful retries followed external focus and hit checks. A retry must revalidate the target. Appended content, edge-aligned text and a single large node were refused. Two development runs (`visible`, `last`) had frame-directory collisions. Exclude them from raw-pair claims. The final recorded run has all 12 pairs. No general website or automatic endpoint claim is justified.
+
+### Character anchors and accessibility
+
+Phases 7–10 tested ordinary and isolated Chrome sessions. Manual accessibility returned −25205 (attribute unsupported). Renderer accessibility exposed an AXWebArea, but its frame stayed at the viewport size. A single clipped text box changed from y=150, height 630 to y=147, height 633 after 192 pt of travel. Separate paragraphs were more useful. In four 128 px steps, immediate AX readings were 128, 0, 0 and 128 px. The middle readings caught up at 383 and 479 ms after dispatch.
+
+With forced renderer accessibility, `AXBoundsForRange` could retain offscreen coordinates. A leading glyph gave 258 px against an observed 256 px. The fixed-anchor strategy therefore selects three separated trailing elements before input and never exchanges them during capture. The 85-paragraph fixture exported a 1920 × 4107 segment in 6.81 s, p95 120 ms, peak RSS 487,669,760 bytes. All 85 lines and x=[40,1880) across 4080 reference rows matched. A separate short run stopped at DOM y=320. Changing the child count or losing visual evidence rejected export. A single node and automatic mode were refused before input.
+
+### False endpoints on 2026-11-10
+
+At `2e9dcca6`, Chrome 156.0.8078.81 on macOS 27.0.1 arm64, 1470 × 956 logical at 2×, reported an AXWebArea identical to the 1470 × 836 viewport on the sticky GitHub issue page. No vertical scrollbar was exposed. Assuming native document geometry incorrectly set both endpoints true and stopped before any of ten requested inputs. Manual scrolling proved the page moved. No settle or SD statistic can be derived from that aborted run.
+
+The local fix left unsupported web geometry unknown. All five retest records had empty position sources. For 120 pt wheel and continuous wheel, 10/10 inputs moved in each run but no nonzero shift passed. The 240 px candidates matched only 20.2–31.5% and 20.4–29.1% of moving rows, below 50%. Settle / confirmation p95 was 239 / 329 and 136 / 220 ms respectively. Posting to PID produced 10 unchanged frames, then ordinary input moved the page again. The exact PID failure remains unknown. Starting positions differed. Wrong-window harness attempts were excluded. The historical post-fix host suite passed 247/247 after sandbox GUI failures.
+
+Tracked [original records](scroll-probe-2026-11-10/chrome.jsonl), [post-fix records](scroll-probe-2026-11-10/chrome-fixed.jsonl) and [computed summary](scroll-probe-2026-11-10/chrome-fixed-summary.json) preserve the original controls.
+
+## Safari
+
+The default path rejects a fraction without an offset. Early controls measured 10 × 144 px with SD 0 yet refused export. A 1230 pt page in a 510 pt viewport advanced in tenths, while a nested scroller moved 144 px with the outer fraction fixed at zero. Growing content changed the fractions at constant image motion. The original `dynamic` fixture contained a faulty append expression. Only the corrected `growth` run supports the height-change conclusion.
+
+Schema 10 stopped conflicting targets after one input. Schema 12 compared web origin, fraction and visual shift diagnostically. Schema 13 added an explicit origin experiment for one matching Safari level. It still requires stable geometry, strict settle, independent visual agreement, endpoint and live final-body checks. **Known wrong export:** `fixed2` lost part of the first digit at a 17 px left crop. Individual moving columns now veto that crop at both 300 and 0 ms intervals. The 51-line ordinary and sticky controls matched 2448 non-scrolling reference rows, with final DOM offsets 720 and 768 pt.
+
+### Public pages and recovery
+
+| Page | Evidence and remaining limits |
+|---|---|
+| [RFC 1149](https://www.rfc-editor.org/rfc/rfc1149.html) | 890 × 620, eight inputs, p95 87 ms, 1780 × 3333 export. Central 3324 rows matched a 730 pt tall viewport. The latter still rejected a side crop at both tested waits. |
+| [Wikipedia Screenshot](https://en.wikipedia.org/wiki/Screenshot) | Height 4227 → 4222 pt. At step 2 the origin moved 142 px and the image 151 px, including after pre-scrolling. Returning to the top restored 4227 pt, blocking restart. At 1240 × 750 no common overlap remained after five steps. |
+| [MDN scrollHeight](https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollHeight) | 71 adaptive inputs reached fraction 1, p95 93 ms. Moving columns prevented export. The fixed-step control hit 128 inputs at fraction 0.9077. |
+| [MDN lazy loading guide](https://developer.mozilla.org/en-US/docs/Web/Performance/Guides/Lazy_loading) | A 34-input run reached the bottom but failed the crop check. With a 62 pt cap, early rejection cut 68 inputs to 27 and 20.49 s to 8.19 s. A separate local deferred-load fixture demonstrated actual height growth. |
+| [W3C Cool URIs](https://www.w3.org/Provider/Style/URI.html) | The 126 px overlay thumb moved opposite the content. A 256 px content shift generated 26 false motion votes in a right-edge column. Limiting input to 50 pt removed the conflict without masking pixels. |
+
+W3C comparisons used the same 5964 pt article. All successful runs matched the long-wait body in common columns x=[15,1762). Outer chrome differed. The final shorter input is separate from the constant-step sample.
+
+| Viewport (pt) | Extra wait (ms) | Raw pairs | Inputs | Wall (s) | Result |
+|---|---:|---|---:|---:|---|
+| 890 × 620 | 0 | saved | 43 | 19.23 | rejected |
+| 890 × 620 | 1200 | saved | 43 | 72.43 | 11914 central rows matched other captures |
+| 890 × 620 | 0 | saved | 107 | 45.17 | 50 pt cap, exported |
+| 890 × 620 | 0 | omitted | 107 | 32.34 | exported |
+| 890 × 825 | 0 | omitted | 56 | 19.78 / 20.03 | 92 pt cap, final p95 104 ms |
+
+The overlay estimate only limits input when the step budget permits. Geometry, elapsed wait and frame saving all affect time. Do not attribute the whole difference to one change.
+
+### Session safety
+
+Cancellation during capture or while waiting for the top preserved an existing file. Attempt identities prevent stale callbacks, duplicate steps and a late writer from replacing a new result. Cancellation competes with the atomic commit transition. A committed file retains its success record.
+
+A controlled 52-line page grew from 1248 to 1440 pt. With explicit restart enabled, two failed steps were discarded. After an external return to the top, the same foreground element, URL, height, bounds and identical pixels had to remain valid for at least 300 ms. Eight new steps reached offset 930 pt, p95 75 ms. The 1780 × 2875 result matched all 60 lines and all common columns of the static control. The retry shares the original budget. Navigation, a second change, height reversion, timeout after ten seconds or exhaustion of four total steps all prevented output. The probe never injects reverse input.
+
+## Initial baseline and native applications
+
+### Initial comparison
+
+Phase 1 used 2× lossless captures and continuous wheel input. Every constant ten-step series had SD 0 px. Whole-viewport matching accepted 0/10 except Preview at 128 pt (3/10). The table compares fresh runs. The same-frame replays below isolate the assembler.
+
+| Target | Input (pt) | Content shift (px) | Strict p95 before → after (ms) | Result |
+|---|---:|---|---:|---|
+| Finder, 80 files | 57 | 10 × 114 | 160 → 135 | clipped icons → fresh run retained icons |
+| Finder, 80 files | 112 | 10 × 224 then 6 | 134 → 138 | both 1330 × 3285 |
+| Preview, four pages | 72 | 10 × 144 | 83 → 72 | both rejected |
+| Preview, four pages | 128 | 10 × 256 | 79 → 109 | refused → 1780 × 3653 segment |
+| Safari, local article | 72 | 10 × 144 | 160 → 157 | both lacked an accepted offset |
+
+### Preview geometry
+
+- At 72 pt, page-gap discrepancies entered the overlap on pair 4 and eliminated the common region at pair 8. At 128 pt, two pairs differed only at x=262 in the measured interior. A wider exact rectangle (19,298,1742,795) preserved the seam and all moving columns. The original failed at prefix 5. Replay and retest recovered 141 ordered lines, fraction 0.00394 → 0.48442, a segment only.
+- On two pages, 64 and 128 pt steps at 585 pt viewport height agreed across x=[19,1761) and 3209 independently captured rows. The 457 pt viewport failed at pair 9. Changing width can change the background and page gaps. No comparison tolerance is applied during assembly.
+- Four pages failed at 890 × 588 (pair 37, no unique votes), 890 × 908 (lost moving columns), 960 × 588 (weak evidence) and 960 × 908 (endpoint disagreement). At 960 × 716 a raised seam preserved the full prefix and appended 370 final rows once. All overlapping observations of both ends had to agree. The first live run timed out at pair 38. An unchanged retry produced 1920 × 6421, 39 × 128 px, p95 144 ms and 200 ordered lines. The body matched 6412 rows at another height. A different width changed 235,596 aligned pixels by up to 8 channel values.
+- The 145-row ledger passed at 890 and 960 × 619 but failed at 960 × 668. The two-page PDF passed at 960 × 649 but failed at 960 × 642. Combining short final inputs did not resolve either refusal. Never resize a user's window to force a passing case.
+
+### Finder rows
+
+- **Known wrong exports.** The early 57 pt run dropped the first 80 px of icons. The 40 pt run aligned with a repeating pattern until the 66 px final shift and lost 62,880 pixels. Replays now reject both. Repeating columns can veto a crop but never establish displacement.
+- At 38 pt, ten 76 px shifts matched all 2,135,936 body pixels in a single tall reference. On 80 files, different earlier strides differed at 1,934 pixels in row 026, maximum channel delta 2. Later phase 9 refusals still reproduce from pair 1.
+- Three retained AXRows now corroborate native offsets and terminal row visibility. On 40 files the 38 pt control took 3.90 s and the adaptive run took 2.74 s (five 128 px shifts and a final 120 px). The common bodies agreed. A tall system capture differed by one channel value at 1,978,620 pixels. The 80-file run took 7.22 s, 17 × 128 plus 70 px, p95 89 ms. All IDs were present. Three rows still differed across runs at 9,776 pixels, maximum delta 2. Fresh successes did not establish a rendering fix.
+
+### Other macOS targets
+
+System Settings reported 13 × 76 px plus a final 48 px, p95 78 ms and both endpoints. Its height changed from 1294 to 1237 pt, so the diagnostic sweep is not a verified export. Notes yielded no area at two points with unknown content. VS Code 1.145.2 exposed no position under manual accessibility. Forced accessibility exposed a fixed web viewport, and four 64 pt requests moved 160 px each without a usable text anchor. These cases remain outside the browser-first release claim.
+
+## Performance controls
+
+Wall times include process startup, configured waits and export, excluding fixture setup. Use within-batch controls. Retained payload and peak RSS measure different things.
+
+| Change | Comparison | Result |
+|---|---|---|
+| Compressed replay, phase 3 | 80 files / wide two-page / four-page failure | Raw ARGB 331,968,000 / 287,539,200 / 686,595,840 bytes. Retained 33,939,388 / 41,770,965 / 76,125,858 bytes. The four-page refusal remained mandatory. |
+| Exact patches, phase 4 | Eight sequences, three alternating runs per binary, including PNG decode | Median 14.28 → 9.65 s, peak RSS 229,376,000 → 164,642,816 bytes. Four successful pixel hashes and four rejection causes unchanged. |
+| Release and interval, phase 5 | Two pages, 890 × 585 | Debug without raw pairs 14.51 s. Release with raw pairs 13.46 s. Without raw pairs, medians 10.85 → 5.53 s for 300 → 0 ms. Three trials per setting, identical body. |
+| Idle wait only, phase 5 | Four pages, 960 × 716 | 27.10 → 13.43 s. Both runs matched in common columns. |
+| Crop before Qt conversion, phase 6 | Two pages, three runs per configuration, zero interval, no raw pairs | Baseline 5.63 s / 401.2 MiB median peak RSS. Native crop 5.48 s / 258.3 MiB. Adaptive 3.27 s / 222.2 MiB. All common columns matched. |
+| Adaptive steps, phase 6 | Four pages / three-page ledger | 20 steps in 7.62 s / 14 steps in 5.42 s. Each matched its phase 5 control. |
+
+The compressed payload, previous frame and constraint map share a 256 MiB limit. The output has its own 64 × 1024 × 1024 pixel limit. Neither includes all capture, decoding and encoding buffers. The four-page phase 4 retry reached 418,250,752 bytes RSS and took 96.82 s in Debug with raw pairs. The 177.15 s earlier failure included unrelated desktop slowdown. A low settle p95 alone does not guarantee interactive performance.
+
+## Evidence index
+
+The November records and phase 9 CSV linked above are tracked. December runs used macOS 27.2.1 arm64, Retina 2×, automatic overlay scrollbars and Qt 6.12.1 in the initial series. December baseline `1448b2d2` used new fixtures because the original #428 PNGs were unavailable. Do not treat these as replays of #428.
+
+Windows batches W1–W14 use local-only `build/w265/` with the run keys above,
+`cref/`, `eref4/`, `trial.py`, `ref.py` and `compare.py`. Keep profiles and
+desktop captures private. See [Windows](#windows) for pre-integration controls.
+
+| Windows application batch | Local evidence under `build/w265/` |
+|---|---|
+| [Notepad follow-up](#notepad-follow-up) | `note-uia-20261225/` with `probe.ps1`, window captures, `positions.log` and the comparison scripts |
+| [Maximized edges and refusals](#windows-maximized-browser-edges) | `maxcheck-*`, `maxinfo-*`, `maxproof-*`, `maxproof2-*`, `maxwarn-*`, `reject-*`, `reject2-*`, `outer-*.log`, `warn.log`, `last-tests.log`, `finaltray.log`, `finalkey.log` |
+| [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
+| [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
+| [Chromium 100% and 150%](#chromium-at-100-and-150) | `raw-*`, `live-*`, `sidebar-*`, `inset-*`, `matrix.py`, `report.py`, `sidecheck.py`, accepted frames, desktop endpoints, HUD, preview and PNG. Superseded runs in `base-*`, `fix1-*` and `fix2-*`. |
+
+The following paths are **local only** under Git-ignored `build/mac265/`. Each directory has a `measurements.jsonl` manifest. Counts include controls, preflight refusals and intermediate builds, so do not combine them into a success rate. For full historical prose, inspect the pre-consolidation tree with `git ls-tree -r --name-only 437d4b64 -- docs/developer/validation` and `git show 437d4b64:<path>` in Git.
+
+| Phase | Directory | Schema | Records | Inputs | Strict settles | Raw PNGs | Evidence to inspect |
+|---|---|---|---:|---:|---:|---:|---|
+| 1 | root | 9 | 16 | 134 | 134 | 268 | `comparison.log`, `finder`, `icons`, `stride`, `retest`, `preview`, `small` |
+| 2 | `phase2/` | 9–10 | 12 | 105 | 105 | 210 | `tall.png`, `short`, `fresh`, `second`, `half`, `final` |
+| 3 | `phase3/` | 11 | 10 | 165 | 165 | 330 | `cancel.log`, `diagnosis.log`, `proof.log`, `compare.log` |
+| 4 | `phase4/` | 11–12 | 9 | 209 | 208 | 418 | `original.results`, `replay.results`, `proof.log`, `repeat` |
+| 5 | `phase5/` | 13 | 27 | 406 | 406 | 232 | `verified.log`, `compare.log`, `text.log`, `fixed2`, `edge`, `flush` |
+| 6 | `phase6/` | 13–14 | 35 | 748 | 748 | 1028 | `results.log`, `w3.log`, `rfc.log`, `pixels.log`, `SHA256SUMS` |
+| 7 | `phase7/` | 15 | 19 | 496 | 496 | 292 | `geometry.log`, `pixels.log`, `thumb.log`, `mdnEarly` |
+| 8 | `phase8/` | 15–16 | 21 | 81 | 81 | 116 | `identity.log`, `validation.log`, `results.log` |
+| 9 | `phase9/` | 16–17 | 21 | 261 | 261 | 522 | `matrix-results.json`, `matrix.py`, `verify.log`, `cancel2.log`. Only the eight CSV rows are formal trials. |
+| 10 | `phase10/` | 17–18 | 30 | 232 | 232 | 400 | `summary.log`, `replay.log`, `verified`, `ref0.png` through `ref4.png` |
+| 11 | `phase11/` | 19 | 16 | 87 | 87 | 146 | Working tree. `report.log`, `pixels.log`, `recorded`, `unready`, `changed`, `edge` |
+| 12 | `phase12/` | 20 | 12 | 64 | 64 | 128 | Working tree. `full`, `full2`, `withdrawn`, `dynamic`, `mid2`, `pixels.log`, `SHA256SUMS` |
+| 13 | `phase13/` | 21 | 16 | 88 | 88 | 104 | Working tree. `summary.log`, `pixels.log`, `diff.log`, `SHA256SUMS`, `final.png`, `w3final.json`, `mdnfinal.json` |
+| 14 | `phase14/final/` | CDP | 13 | 0 | — | 0 | Separate candidate protocol. Seven candidates, twelve viewport references, six refusals or cancellations. No wheel pairs. |
+| 15 | `phase15/` | Stable CDP | 33 | 0 | — | 0 | 13 controls and 20 public sites, 19 candidates. Independent reference images are outside the wheel-pair counts. |
+| 16 | `phase15/checked/` | Stable viewport | 8 | 0 wheel | — | 0 | 4 candidates, 4 stops. Separate DOM jumps and 46 independent reference frames for the four candidates. See `proof.log`. |
+
+The automatic application trial is indexed separately in [automatic window evidence](#automatic-window-evidence). Inputs include discarded attempts recorded inside a session. Raw PNGs count the paths in the records, excluding separate window references and cancelled runs without a record. A disabled or failed frame save leaves fewer PNGs than twice the number of inputs.
+
+## Updating this document
+
+1. Update the decision and the relevant platform and application sections in place. Update the [handoff](../scrolling-capture-handoff.md) when the next milestone changes. Add one evidence-index row for a new batch. Keep contrary results, superseded defects and the revision that changed the conclusion. Do not create a new phase report.
+2. Record the revision or working-tree base, schema, fixture, OS, app version, scale, scrollbar mode, viewport, step policy, interval, raw-saving mode and exact command. Follow the [probe guide](../../../tools/scroll-probe/README.md) for build, permissions and options. Run `ctest --test-dir build -R ScrollCapture --output-on-failure` and record the result separately from native trials.
+3. Keep raw captures, window titles, browser profiles and machine-specific logs local. Track only reviewed summaries and sanitized fixture data. The validation directory is not excluded by the documentation site configuration.
+4. Use separate per-run rows for new formal trials. Keep the original phase 9 CSV immutable. Report zero-input stops, discarded attempts, incorrect targets, false endpoints, wrong images and verified exports with separate denominators. Recalculate coverage only with an agreed scope and complete accounting for unknowns.

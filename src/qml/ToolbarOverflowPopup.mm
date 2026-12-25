@@ -63,6 +63,7 @@ bool ToolbarOverflowPopup::ensureView()
     m_cursorSurfaceId = CursorSurfaceSupport::registerManagedSurface(
         m_view, QStringLiteral("ToolbarOverflow"));
     connect(m_rootItem, SIGNAL(actionTriggered(int)), this, SLOT(onActionTriggered(int)));
+    connect(m_rootItem, SIGNAL(dismissRequested()), this, SLOT(hide()));
     connect(m_view, &QWindow::heightChanged, this, &ToolbarOverflowPopup::position);
     return true;
 }
@@ -136,12 +137,16 @@ bool ToolbarOverflowPopup::handleKey(QKeyEvent* key)
 {
     if (!isVisible() || !key) return false;
     const int code = key->key();
-    if (code != Qt::Key_Escape && code != Qt::Key_Up && code != Qt::Key_Down
+    const bool actions = code == Qt::Key_F10 && key->modifiers() == Qt::ShiftModifier;
+    if (!actions && code != Qt::Key_Escape && code != Qt::Key_Up && code != Qt::Key_Down
         && code != Qt::Key_Return && code != Qt::Key_Enter)
         return false;
     key->accept();
     if (key->type() == QEvent::ShortcutOverride) return true;
-    if (code == Qt::Key_Escape) {
+    if (actions) {
+        if (!key->isAutoRepeat() && !QMetaObject::invokeMethod(m_rootItem, "showSelectedSuggestions"))
+            qWarning() << "ToolbarOverflowPopup: missing showSelectedSuggestions";
+    } else if (code == Qt::Key_Escape) {
         hide();
     } else if (code == Qt::Key_Up || code == Qt::Key_Down) {
         QMetaObject::invokeMethod(m_rootItem, "moveSelection",

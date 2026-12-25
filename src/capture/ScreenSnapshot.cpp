@@ -7,16 +7,84 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QScreen>
+#include <chrono>
 #include <optional>
 #include <utility>
 
 #ifdef Q_OS_MACOS
 #include <ApplicationServices/ApplicationServices.h>
 #endif
+#ifdef Q_OS_WIN
+#include <Windows.h>
+#endif
 
 namespace snaptray::capture {
 
 namespace {
+
+#ifdef Q_OS_WIN
+QRect nativeScreenRect(QScreen* screen)
+{
+    const auto* native = screen->nativeInterface<QNativeInterface::QWindowsScreen>();
+    MONITORINFO info{sizeof(MONITORINFO)};
+    if (!native || !GetMonitorInfoW(native->handle(), &info)) {
+        return {};
+    }
+    return QRect(QPoint(info.rcMonitor.left, info.rcMonitor.top),
+                 QPoint(info.rcMonitor.right - 1, info.rcMonitor.bottom - 1));
+}
+
+// Copies the same pixels as QScreen::grabWindow(0). Uses no Qt GUI objects, so
+// it is safe on a worker while the GUI thread handles screen changes.
+QImage copyDesktop(const QRect& nativeRect)
+{
+    const int width = nativeRect.width();
+    const int height = nativeRect.height();
+    BITMAPINFO info{};
+    info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth = width;
+    info.bmiHeader.biHeight = -height; // top-down, like QImage
+    info.bmiHeader.biPlanes = 1;
+    info.bmiHeader.biBitCount = 32;
+    info.bmiHeader.biCompression = BI_RGB;
+
+    HDC desktop = GetDC(nullptr);
+    HDC memory = desktop ? CreateCompatibleDC(desktop) : nullptr;
+    void* pixels = nullptr;
+    HBITMAP bitmap = memory
+        ? CreateDIBSection(desktop, &info, DIB_RGB_COLORS, &pixels, nullptr, 0) : nullptr;
+
+    QImage image;
+    if (bitmap) {
+        const HGDIOBJ previous = SelectObject(memory, bitmap);
+        const bool copied = BitBlt(memory, 0, 0, width, height, desktop,
+                                   nativeRect.x(), nativeRect.y(), SRCCOPY | CAPTUREBLT);
+        GdiFlush();
+        if (copied) {
+            image = QImage(width, height, QImage::Format_RGB32);
+        }
+        if (!image.isNull()) {
+            // GDI leaves the unused byte undefined; RGB32 requires it opaque.
+            const auto* source = static_cast<const quint32*>(pixels);
+            for (int y = 0; y < height; ++y, source += width) {
+                auto* target = reinterpret_cast<quint32*>(image.scanLine(y));
+                for (int x = 0; x < width; ++x) {
+                    target[x] = source[x] | 0xff000000u;
+                }
+            }
+        }
+        SelectObject(memory, previous);
+        DeleteObject(bitmap);
+    }
+    if (memory) {
+        DeleteDC(memory);
+    }
+    if (desktop) {
+        ReleaseDC(nullptr, desktop);
+    }
+    return image;
+}
+#endif
 
 #ifdef Q_OS_MACOS
 constexpr qsizetype kIccColorSpaceCacheCapacity = 8;
@@ -248,6 +316,86 @@ QPixmap captureScreenSnapshot(QScreen* screen)
 #endif
 
     return screen->grabWindow(0);
+}
+
+PendingScreenSnapshot::PendingScreenSnapshot(QScreen* screen)
+    : m_screen(screen)
+{
+#ifdef Q_OS_WIN
+    const QRect nativeRect = screen ? nativeScreenRect(screen) : QRect();
+    if (!nativeRect.isEmpty()) {
+        m_image = std::async(std::launch::async, copyDesktop, nativeRect);
+        return;
+    }
+#endif
+    m_snapshot = captureScreenSnapshot(screen);
+}
+
+PendingScreenSnapshot::PendingScreenSnapshot(const QPixmap& snapshot)
+    : m_snapshot(snapshot)
+{
+}
+
+bool PendingScreenSnapshot::isReady() const
+{
+    return !m_image.valid()
+        || m_image.wait_for(std::chrono::seconds::zero()) == std::future_status::ready;
+}
+
+QPixmap PendingScreenSnapshot::take()
+{
+    if (m_image.valid()) {
+        QImage image = m_image.get();
+        if (image.isNull()) {
+            m_snapshot = captureScreenSnapshot(m_screen);
+        } else {
+            m_snapshot = QPixmap::fromImage(std::move(image), Qt::NoOpaqueDetection);
+            if (m_screen) {
+                m_snapshot.setDevicePixelRatio(m_screen->devicePixelRatio());
+            }
+        }
+    }
+    return std::exchange(m_snapshot, {});
+}
+
+QImage captureScreenRegionSnapshot(QScreen* screen, const QRect& bounds)
+{
+    if (!screen || bounds.isEmpty() || !screen->geometry().contains(bounds)) return {};
+    const auto geometry = screen->geometry();
+    const QRect local = bounds.translated(-geometry.topLeft());
+    const auto pixels = [&](double scale) {
+        return QRect(qRound(local.x() * scale), qRound(local.y() * scale),
+                     qRound(local.width() * scale), qRound(local.height() * scale));
+    };
+#ifdef Q_OS_MACOS
+    // Crop before allocating a full-size Qt bitmap and pixmap. Use the
+    // actual capture dimensions, including on scaled Retina displays.
+    if (const auto display = displayIdForScreen(screen)) {
+        if (auto full = CGDisplayCreateImage(*display)) {
+            const double scale = double(CGImageGetWidth(full)) / geometry.width();
+            const QRect rect = pixels(scale);
+            auto part = CGImageCreateWithImageInRect(full, CGRectMake(rect.x(), rect.y(),
+                                                                      rect.width(), rect.height()));
+            CGImageRelease(full);
+            if (part) {
+                auto image = createQImageFromCGImage(part, display);
+                CGImageRelease(part);
+                if (!image.isNull() && image.size() == rect.size()) {
+                    image.setDevicePixelRatio(scale);
+                    return image;
+                }
+            }
+        }
+    }
+#endif
+    const auto full = captureScreenSnapshot(screen);
+    if (full.isNull()) return {};
+    const double scale = double(full.width()) / geometry.width();
+    const QRect rect = pixels(scale);
+    if (!full.rect().contains(rect)) return {};
+    auto image = full.copy(rect).toImage();
+    image.setDevicePixelRatio(scale);
+    return image;
 }
 
 } // namespace snaptray::capture

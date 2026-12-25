@@ -1,6 +1,6 @@
 #include <QtTest>
 #include <QPainter>
-#include <opencv2/imgproc.hpp>
+#include "reference/ReferenceGaussianBlur.h"
 
 #include "annotations/MosaicRectAnnotation.h"
 
@@ -37,16 +37,14 @@ QImage reference(const QPixmap& source, const QRect& rect, qreal targetDpr)
     const QRect clipped = deviceRect.intersected(source.rect());
     QImage patch = source.toImage().copy(clipped).convertToFormat(QImage::Format_RGB32);
     patch.setDevicePixelRatio(1);
-    cv::Mat input(patch.height(), patch.width(), CV_8UC4, patch.bits(), patch.bytesPerLine());
-    cv::Mat blurred;
-    cv::GaussianBlur(input, blurred, cv::Size(), qMax(1.0, 12 * dpr / 2));
+    const QImage blurred = ReferenceBlur::gaussianBlur(patch, qMax(1.0, 12 * dpr / 2));
     QImage canvas(deviceRect.size(), QImage::Format_ARGB32);
     canvas.fill(Qt::transparent);
     const QPoint offset = clipped.topLeft() - deviceRect.topLeft();
     // Copy the reference pixel-by-pixel; do not repeat the production drawImage path.
-    for (int y = 0; y < blurred.rows; ++y) {
-        const QRgb* row = reinterpret_cast<const QRgb*>(blurred.ptr(y));
-        for (int x = 0; x < blurred.cols; ++x)
+    for (int y = 0; y < blurred.height(); ++y) {
+        const QRgb* row = reinterpret_cast<const QRgb*>(blurred.constScanLine(y));
+        for (int x = 0; x < blurred.width(); ++x)
             canvas.setPixel(offset.x() + x, offset.y() + y, row[x]);
     }
     QPixmap overlay = QPixmap::fromImage(canvas);
@@ -93,12 +91,18 @@ void TestMosaicRectAnnotation::gaussianCoverage()
     QFETCH(QRect, rect);
     auto source = std::make_shared<const QPixmap>(sourcePixmap(sourceDpr));
     MosaicRectAnnotation annotation(rect, source, 12, MosaicBlurType::Gaussian);
-    QCOMPARE(render(annotation, sourceDpr), reference(*source, rect, sourceDpr));
-    QCOMPARE(render(annotation, targetDpr), reference(*source, rect, targetDpr));
-    QCOMPARE(render(annotation, targetDpr), reference(*source, rect, targetDpr));
+    // The fixed-point blur stays within one level of the exact one; drawing at
+    // a different DPR can add one more.
+    const auto near = [](const QImage& actual, const QImage& expected) {
+        const int difference = ReferenceBlur::maxChannelDifference(actual, expected);
+        return difference >= 0 && difference <= 2;
+    };
+    QVERIFY(near(render(annotation, sourceDpr), reference(*source, rect, sourceDpr)));
+    QVERIFY(near(render(annotation, targetDpr), reference(*source, rect, targetDpr)));
+    QVERIFY(near(render(annotation, targetDpr), reference(*source, rect, targetDpr)));
     auto replacement = std::make_shared<const QPixmap>(sourcePixmap(sourceDpr, true));
     annotation.setSourcePixmap(replacement);
-    QCOMPARE(render(annotation, targetDpr), reference(*replacement, rect, targetDpr));
+    QVERIFY(near(render(annotation, targetDpr), reference(*replacement, rect, targetDpr)));
 }
 
 QTEST_MAIN(TestMosaicRectAnnotation)

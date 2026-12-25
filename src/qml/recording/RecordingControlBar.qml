@@ -32,6 +32,7 @@ Item {
     property bool isPaused: false
     property bool isPreparing: false
     property string preparingStatus: ""
+    readonly property int preparingLabelId: 2 // QmlRecordingControlBar::kPreparingLabel
     property bool audioEnabled: false
     // Accessible names; the same strings label the tray actions and tooltips.
     property string pauseButtonName: qsTr("Pause Recording")
@@ -168,55 +169,71 @@ Item {
         z: 1
 
         // ── Recording indicator (animated circle) ──
-        Canvas {
-            id: indicatorCanvas
+        Item {
+            id: indicator
+            objectName: "recordingIndicator"
             Layout.preferredWidth: ComponentTokens.recordingControlBarIndicatorSize
             Layout.preferredHeight: ComponentTokens.recordingControlBarIndicatorSize
-            renderStrategy: Canvas.Threaded
 
             property real gradientAngle: 0.0
+            // One turn every eight seconds while recording.
+            readonly property real recordingStep: 0.125
 
+            // Smooth only while preparing. The bar sits on the recorded screen:
+            // an animation there makes the compositor present every refresh,
+            // so a still screen never looks still to the capture and every
+            // frame is encoded (#417). While recording, the gradient advances
+            // with the duration, once a second.
             NumberAnimation on gradientAngle {
                 from: 0
                 to: 1
                 duration: ComponentTokens.recordingIndicatorDuration
                 loops: Animation.Infinite
-                running: !root.isPaused
+                running: root.isPreparing
             }
 
-            onGradientAngleChanged: requestPaint()
-            // Pre-extract gradient RGB from tokens for Canvas rendering
-            readonly property color gradColor0: ComponentTokens.recordingBoundaryGradientStart
-            readonly property color gradColor1: ComponentTokens.recordingBoundaryGradientMid1
-            readonly property color gradColor2: ComponentTokens.recordingBoundaryGradientMid2
+            Connections {
+                target: root
+                function onDurationChanged() {
+                    if (root.isPreparing || root.isPaused) return
+                    indicator.gradientAngle =
+                        (indicator.gradientAngle + indicator.recordingStep) % 1
+                }
+            }
 
-            onPaint: {
-                var ctx = getContext("2d")
-                ctx.reset()
-                ctx.clearRect(0, 0, width, height)
-                var cx = width / 2
-                var cy = height / 2
-                var rad = Math.min(cx, cy)
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                visible: root.isPreparing || root.isPaused
+                color: root.isPreparing ? Qt.rgba(180/255, 180/255, 180/255, 1)
+                                        : ComponentTokens.recordingBoundaryPaused
+                opacity: root.isPreparing ? (128 + 64 * Math.sin(indicator.gradientAngle * 2 * Math.PI)) / 255 : 1
+            }
 
-                if (root.isPreparing) {
-                    // Gray with sine pulse alpha: 128 ± 64
-                    var alpha = (128 + 64 * Math.sin(gradientAngle * 2 * Math.PI)) / 255
-                    ctx.fillStyle = Qt.rgba(180/255, 180/255, 180/255, alpha)
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, rad, 0, 2 * Math.PI)
-                    ctx.fill()
-                } else if (root.isPaused) {
-                    ctx.fillStyle = ComponentTokens.recordingBoundaryPaused
-                    ctx.beginPath()
-                    ctx.arc(cx, cy, rad, 0, 2 * Math.PI)
-                    ctx.fill()
-                } else {
-                    // Conical gradient: blue → indigo → purple → blue
+            Canvas {
+                anchors.fill: parent
+                visible: !root.isPreparing && !root.isPaused
+                rotation: indicator.gradientAngle * 360
+                renderStrategy: Canvas.Immediate
+
+                readonly property color gradColor0: ComponentTokens.recordingBoundaryGradientStart
+                readonly property color gradColor1: ComponentTokens.recordingBoundaryGradientMid1
+                readonly property color gradColor2: ComponentTokens.recordingBoundaryGradientMid2
+                onGradColor0Changed: requestPaint()
+                onGradColor1Changed: requestPaint()
+                onGradColor2Changed: requestPaint()
+
+                onPaint: {
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    ctx.clearRect(0, 0, width, height)
+                    var cx = width / 2
+                    var cy = height / 2
+                    var rad = Math.min(cx, cy)
                     var c0r = gradColor0.r, c0g = gradColor0.g, c0b = gradColor0.b
                     var c1r = gradColor1.r, c1g = gradColor1.g, c1b = gradColor1.b
                     var c2r = gradColor2.r, c2g = gradColor2.g, c2b = gradColor2.b
                     var segments = 48
-                    var angleOffset = gradientAngle * 2 * Math.PI
                     for (var i = 0; i < segments; i++) {
                         var t = i / segments
                         var r, g, b
@@ -237,8 +254,8 @@ Item {
                             b = c2b + (c0b - c2b) * p3
                         }
 
-                        var startAngle = angleOffset + (i / segments) * 2 * Math.PI
-                        var endAngle = angleOffset + ((i + 1) / segments) * 2 * Math.PI
+                        var startAngle = (i / segments) * 2 * Math.PI
+                        var endAngle = ((i + 1) / segments) * 2 * Math.PI
 
                         ctx.fillStyle = Qt.rgba(r, g, b, 1.0)
                         ctx.beginPath()
@@ -267,7 +284,32 @@ Item {
                 ? Qt.rgba(root.themeText.r, root.themeText.g,
                           root.themeText.b, 180/255)
                 : root.themeText
-            Layout.preferredWidth: Math.max(implicitWidth, 55)
+            // Reserve the longest state up front. Device-specific progress
+            // strings may be longer, but must never push Stop sideways.
+            FontMetrics { id: durationMetrics; font: durationLabel.font }
+            readonly property int reservedWidth: Math.ceil(Math.max(
+                durationMetrics.advanceWidth(qsTr("Preparing...")),
+                durationMetrics.advanceWidth(qsTr("Paused %1").arg("888:88:88")),
+                durationMetrics.advanceWidth("888:88:88"))) + 2
+            Layout.minimumWidth: reservedWidth
+            Layout.maximumWidth: reservedWidth
+            Layout.preferredWidth: reservedWidth
+            elide: root.isPreparing ? Text.ElideRight : Text.ElideLeft
+            verticalAlignment: Text.AlignVCenter
+            onTextChanged: if (statusHover.hovered) statusHover.updateTooltip()
+            HoverHandler {
+                id: statusHover
+                enabled: root.isPreparing && durationLabel.truncated
+                onHoveredChanged: updateTooltip()
+                function updateTooltip() {
+                    if (hovered) {
+                        const p = durationLabel.mapToItem(root, 0, 0)
+                        root.buttonHovered(root.preparingLabelId, p.x, p.y, durationLabel.width, durationLabel.height)
+                    } else {
+                        root.buttonUnhovered()
+                    }
+                }
+            }
         }
 
     }
@@ -286,7 +328,16 @@ Item {
 
         width: root.buttonSize
         height: root.buttonSize
-        opacity: root.isPreparing ? 0.5 : 1.0
+        enabled: !root.isPreparing
+        opacity: enabled ? 1 : 0.5
+        activeFocusOnTab: enabled
+        Keys.onPressed: event => {
+            if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
+                event.accepted = true
+                if (enabled && !event.isAutoRepeat) control.activated()
+            }
+        }
+        FocusFrame { showFocus: control.activeFocus }
 
         Accessible.role: Accessible.Button
         Accessible.name: accessibleName

@@ -4,6 +4,7 @@
 #include "qml/ToolbarViewModelBase.h"
 #include "cursor/CursorSurfaceSupport.h"
 #include "platform/WindowLevel.h"
+#include "qml/OverlayViewPool.h"
 #include "qml/QmlOverlayManager.h"
 
 #include <QQuickView>
@@ -11,6 +12,7 @@
 #include <QQmlContext>
 #include <QScreen>
 #include <QGuiApplication>
+#include <QKeyEvent>
 #include <QTimer>
 #include <QMouseEvent>
 #include <QCursor>
@@ -24,6 +26,7 @@
 
 #include <array>
 #include <limits>
+#include <utility>
 
 #ifdef Q_OS_MACOS
 #import <Cocoa/Cocoa.h>
@@ -104,6 +107,7 @@ void QmlFloatingToolbar::connectSelectionTiming()
 }
 
 namespace {
+constexpr char kToolbarSource[] = "qrc:/SnapTrayQml/toolbar/FloatingToolbar.qml";
 constexpr int kParentCursorRestoreRetryDelayMs = 16;
 constexpr int kParentCursorRestoreMaxAttempts = 6;
 constexpr int kToolbarPlacementMargin = 8;
@@ -339,7 +343,24 @@ QmlFloatingToolbar::~QmlFloatingToolbar()
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         m_view->removeEventFilter(this);
     }
-    destroyQuickView(m_view, m_rootItem);
+    releaseView();
+}
+
+void QmlFloatingToolbar::prewarmSharedView()
+{
+    OverlayViewPool::instance().prewarm(
+        QUrl(QString::fromLatin1(kToolbarSource)),
+        {{QStringLiteral("viewModel"), QVariant::fromValue<QObject*>(nullptr)}});
+}
+
+void QmlFloatingToolbar::releaseView()
+{
+    for (const auto& connection : m_timingConnections) {
+        disconnect(connection);
+    }
+    m_timingConnections.clear();
+    m_rootItem = nullptr;
+    OverlayViewPool::instance().release(std::exchange(m_view, nullptr));
 }
 
 void QmlFloatingToolbar::ensureView()
@@ -348,7 +369,14 @@ void QmlFloatingToolbar::ensureView()
         return;
 
     recordSelectionTiming("createView.begin");
-    m_view = QmlOverlayManager::instance().createScreenOverlay();
+    // Go by position: QWidget::screen() is not reliable before the host exists.
+    const QScreen* screen = m_parentWidget
+        ? QGuiApplication::screenAt(m_parentWidget->mapToGlobal(m_parentWidget->rect().center()))
+        : nullptr;
+    if (!screen) {
+        screen = QGuiApplication::primaryScreen();
+    }
+    m_view = OverlayViewPool::instance().acquire(screen ? screen->devicePixelRatio() : 1.0);
     recordSelectionTiming("createView.end");
     m_view->installEventFilter(this);
     connectSelectionTiming();
@@ -361,7 +389,7 @@ void QmlFloatingToolbar::ensureView()
     m_view->setInitialProperties(initialProperties);
     recordSelectionTiming("setSource.begin");
     m_view->setSource(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/toolbar/FloatingToolbar.qml")));
+        QUrl(QString::fromLatin1(kToolbarSource)));
     recordSelectionTiming("setSource.end");
 
     if (m_view->status() == QQuickView::Error) {
@@ -463,8 +491,8 @@ void QmlFloatingToolbar::setupConnections()
     connectOrWarn(SIGNAL(overflowRequested(double,double,double,double)),
                   SLOT(onOverflowRequested(double,double,double,double)), "overflowRequested");
     if (auto* vm = qobject_cast<ToolbarViewModelBase*>(m_viewModel)) {
-        // The active tool never collapses, and the button set can change
-        // (multi-region mode), so both re-run the last layout.
+        connect(vm, &ToolbarViewModelBase::suggestionsRequested, this, &QmlFloatingToolbar::hideTooltip);
+        // Recompute overflow when the active tool or available buttons change.
         auto relayout = [this] {
             if (!m_overflowBounds.isEmpty()) applyOverflowLayout(m_overflowBounds);
         };
@@ -647,8 +675,66 @@ void QmlFloatingToolbar::prewarm()
 #endif
 }
 
+bool QmlFloatingToolbar::hasKeyboardFocus() const
+{
+    return isVisible() && m_rootItem && m_rootItem->property("keyboardActive").toBool();
+}
+
+void QmlFloatingToolbar::clearKeyboardFocus()
+{
+    if (m_rootItem)
+        m_rootItem->setProperty("keyboardButton", m_rootItem->property("noKeyboardButton"));
+}
+
+bool QmlFloatingToolbar::handleNavigationKey(QKeyEvent* event)
+{
+    if (!isVisible() || !m_rootItem) return false;
+
+    const int key = event->key();
+    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
+    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
+        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
+    if (!tab && (!hasKeyboardFocus() || mods != Qt::NoModifier)) return false;
+
+    switch (key) {
+    case Qt::Key_Tab:
+    case Qt::Key_Backtab:
+    case Qt::Key_Left:
+    case Qt::Key_Right: {
+        // Tab leaves at either end; arrows stay inside and wrap.
+        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
+        if (m_overflow) m_overflow->hide();
+        QMetaObject::invokeMethod(m_rootItem, "moveKeyboardFocus",
+                                  Q_ARG(QVariant, backwards ? -1 : 1), Q_ARG(QVariant, !tab));
+        break;
+    }
+    case Qt::Key_Escape:
+        clearKeyboardFocus();
+        break;
+    case Qt::Key_Return:
+    case Qt::Key_Enter:
+    case Qt::Key_Space:
+        // Accept first: the action can close the host.
+        event->accept();
+        if (!event->isAutoRepeat())
+            QMetaObject::invokeMethod(m_rootItem, "activateKeyboardButton");
+        return true;
+    case Qt::Key_Shift:
+    case Qt::Key_Control:
+    case Qt::Key_Alt:
+    case Qt::Key_Meta:
+        return false; // Keep focus while a combination such as Shift+Tab starts.
+    default:
+        clearKeyboardFocus();
+        return false;
+    }
+    event->accept();
+    return true;
+}
+
 void QmlFloatingToolbar::hide()
 {
+    clearKeyboardFocus();
     if (m_overflow) m_overflow->hide();
     hideTooltip();
     if (m_view) {
@@ -677,7 +763,7 @@ void QmlFloatingToolbar::close()
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_parentWidget);
         });
     }
-    destroyQuickView(m_view, m_rootItem);
+    releaseView();
     destroyQuickView(m_tooltipView, m_tooltipRootItem);
 }
 
@@ -777,18 +863,27 @@ void QmlFloatingToolbar::positionForSelection(const QRect& selectionRect,
     if (!m_view)
         return;
 
-    // Fit the row to the viewport first so placement never has to clip it.
-    const QRect viewportLocal = insetViewportRect(QRect(0, 0, viewportWidth, viewportHeight),
-                                                  kToolbarPlacementViewportInset);
-    applyOverflowLayout(viewportLocal.translated(
-        m_parentWidget ? m_parentWidget->mapToGlobal(QPoint()) : QPoint()));
+    // Use the same work area as the options strip. In particular, X11 window
+    // managers can move a toolbar out of a reserved panel/dock area after show().
+    const QPoint globalOrigin = m_parentWidget
+        ? m_parentWidget->mapToGlobal(QPoint()) : QPoint();
+    QRect viewport(0, 0, viewportWidth, viewportHeight);
+    if (QScreen* screen = QGuiApplication::screenAt(viewport.center() + globalOrigin)) {
+        const QRect available = viewport.intersected(
+            screen->availableGeometry().translated(-globalOrigin));
+        if (!available.isEmpty()) {
+            viewport = available;
+        }
+    }
+    applyOverflowLayout(insetViewportRect(viewport, kToolbarPlacementViewportInset)
+                            .translated(globalOrigin));
 
     const int w = m_view->width();
     const int h = m_view->height();
     const QPoint topLeft = resolveTopLeftForSelection(
         selectionRect,
         QSize(w, h),
-        QRect(0, 0, viewportWidth, viewportHeight),
+        viewport,
         alignment,
         avoidRect);
 
@@ -1092,6 +1187,11 @@ bool QmlFloatingToolbar::eventFilter(QObject* obj, QEvent* event)
     }
     if (obj == m_view) {
         switch (event->type()) {
+        case QEvent::Move:
+        case QEvent::Resize:
+            emit geometryChanged();
+            syncCursorSurface();
+            break;
         case QEvent::Enter:
         case QEvent::HoverEnter:
         case QEvent::HoverMove:
@@ -1133,6 +1233,8 @@ void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double an
         QVariantMap map = btn.toMap();
         if (map["id"].toInt() == buttonId) {
             tip = map["tooltip"].toString();
+            if (m_viewModel->property("suggestedTools").toList().contains(buttonId))
+                tip += QStringLiteral(" · ") + tr("Right-click for actions") + QStringLiteral(" (Shift+F10)");
             break;
         }
     }

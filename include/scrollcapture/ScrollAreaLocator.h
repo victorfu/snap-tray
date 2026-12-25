@@ -75,6 +75,13 @@ struct LocateOptions {
     // it time to build the rest.
     int maxAttempts = 1;
     int retryDelayMs = 150;
+    // Opt in to comparing the original AX web document across snapshots.
+    // No document URL is returned in diagnostics.
+    bool verifyWebDocument = false;
+    bool trackStructureAnchors = false;
+    bool trackVisibleChromeRows = false;
+    // Recheck an available AX document identity without exposing its URL.
+    bool retainDocument = false;
 };
 
 // Ways to ask a Chromium/Electron application to build the accessibility

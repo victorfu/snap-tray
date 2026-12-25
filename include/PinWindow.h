@@ -10,16 +10,22 @@
 #include <QElapsedTimer>
 #include <QPointer>
 #include <QVector>
+#include <QHash>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 
 
 // Shared pixmap type for explicit memory sharing across mosaic annotations
 using SharedPixmap = std::shared_ptr<const QPixmap>;
+#include "beautify/BeautifySettings.h"
 #include "WatermarkRenderer.h"
 #include "LoadingSpinnerRenderer.h"
 #include "pinwindow/ResizeHandler.h"
+#include "pinwindow/PinLayoutGeometry.h"
+#include "pinwindow/ForegroundCutout.h"
 #include "tools/ToolId.h"
 #include "annotation/AnnotationHostAdapter.h"
 #include "region/ShapeAnnotationEditor.h"
@@ -37,6 +43,7 @@ class QScreen;
 class QPainter;
 class ICaptureEngine;
 class OCRManager;
+class RecognitionSession;
 struct OCRResult;
 class QRCodeManager;
 class PinWindowManager;
@@ -49,19 +56,29 @@ class QmlWindowedToolbar;
 class QmlFloatingSubToolbar;
 class QmlEmojiPickerPopup;
 class QmlBeautifyPanel;
+class PinExportRunner;
+class ForegroundCutoutRunner;
+struct PinExportRequest;
+class QmlDialog;
+class ImageExportDialogController;
+struct CaptureSessionWriteRequest;
 class ToolbarTooltipController;
 }
 class PinToolbarViewModel;
 class PinToolOptionsViewModel;
 class AnnotationStyleEditor;
+class AnnotationSelectionController;
 class ColorPickOverlay;
 struct ColorPickSource;
 class AnnotationLayer;
 class AnnotationItem;
 class ToolManager;
+class CropToolHandler;
+class CutOutToolHandler;
+class MeasureToolHandler;
+namespace ImageStrip { struct Request; }
 class InlineTextEditor;
 class TextAnnotationEditor;
-class AutoBlurManager;
 class TextBoxAnnotation;
 class EmojiStickerAnnotation;
 class ShapeAnnotation;
@@ -71,8 +88,8 @@ class RegionLayoutManager;
 class RegionSettingsHelper;
 struct LayoutRegion;
 class AnnotationContext;
-struct BeautifySettings;
 class TestPinWindowCropUndo;
+class TestPinWindowStripCutOut;
 
 namespace snaptray {
 namespace colorwidgets {
@@ -114,6 +131,10 @@ public:
 
     // Pin window manager
     void setPinWindowManager(PinWindowManager* manager);
+    // Finishes a save or Beautify export still being written, without
+    // reporting it. Called when the app quits, where closing a pin no longer
+    // deletes it, so the file is never left half-written (#353).
+    void finishExportBeforeQuit();
 
     // Click-through mode
     void setClickThrough(bool enabled);
@@ -132,6 +153,10 @@ public:
 
     // Live capture mode
     void setSourceRegion(const QRect& region, QScreen* screen);
+    // The history entry this pin's picture came from, and the Beautify
+    // settings to continue from when that entry was itself beautified (#344).
+    void setHistoryOrigin(const QString& entryId, const std::optional<BeautifySettings>& beautify);
+    void showBeautifyPanel();
     void startLiveCapture();
     void stopLiveCapture();
     QList<WId> liveCaptureExcludedWindowIds();
@@ -151,8 +176,8 @@ public:
     void exitRegionLayoutMode(bool apply);
     bool isRegionLayoutMode() const;
     void prepareForMerge();
+    PinLayoutGeometry::Source mergeSourceGeometry() const;
     QPixmap exportPixmapForMerge() const;
-    bool isAutoBlurInProgress() const { return m_autoBlurInProgress; }
 
 signals:
     void closed(PinWindow* window);
@@ -184,12 +209,17 @@ protected:
 
 private:
     friend class TestPinWindowCropUndo;
+    friend class TestPinWindowStripCutOut;
+    friend class TestPinWindowMeasure;
+    friend class TestPinWindowRemoveBackground;
     friend class TestPinMergeHelper;
     friend class TestPinWindowStyleSync;
     friend class TestPinWindowTransform;
+    friend class TestOCRBusyRepaint;
     friend class TestPinHoverIntegration;
     friend class TestPinContextMenuLayout;
     friend class TestPinWindowEvidence;
+    friend class TestPinWindowBeautifyHistory;
     friend class TestPinWindowTextToolFormatting;
     friend class TestEraserHostRouting;
     struct CropUndoEntry;
@@ -213,17 +243,46 @@ private:
     void updateSize(bool liveFrame = false);
     void createContextMenu();
     void refreshMoveToScreenMenu();
+    void refreshSendToDeviceMenu();
+    void showSendToDeviceMenu();
+    QImage imageForSending() const;
     void moveToScreen(QScreen* targetScreen);
     void handleApplicationStateChanged(Qt::ApplicationState state);
     QString screenMenuLabel(QScreen* screen, int index, bool isPrimary) const;
     void mergePinsFromContextMenu();
+    void showRegionLayoutDialog();
     int eligibleMergePinCount() const;
     void adjustOpacityByStep(int direction);
     void saveToFile();
     void copyToClipboard();
-    bool ensureAutoBlurReadyForExport();
-    QPixmap getExportPixmapCore(bool includeDisplayEffects) const;
-    void drawAnnotationsForExport(QPainter& painter, const QSize& logicalSize) const;
+    // Remove Background (#363): segments the base image off the GUI thread
+    // and replaces it with the cut-out as one crop-undo step. Annotations
+    // stay editable on top; mosaics resample the new image.
+    void removeBackground();
+    // Any task the loading spinner stands for; one place for its timer and
+    // its painting, so the two cannot disagree.
+    bool hasSpinnerTask() const;
+    // Esc while it runs: drops the job, the pin stays as it was.
+    bool cancelBackgroundRemoval();
+    void onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Result& result,
+                                     qint64 sourceCacheKey);
+    // Why the image cannot be replaced right now, or an empty string.
+    QString backgroundRemovalBlocker() const;
+    bool applyForegroundCutout(const QImage& image);
+    // While an earlier save, Beautify save or Beautify copy of this pin is
+    // still running, tells the user and returns true; otherwise false.
+    bool rejectIfExportInProgress();
+    // Composes (beautified when request.beautify is set) and writes the
+    // request's snapshot off the GUI thread, then reports it with
+    // saveCompleted/saveFailed once the file is published or has failed.
+    // `snapshot` is the pixmap saveCompleted reports for an unbeautified
+    // save. Edits made meanwhile are not part of the file (#353).
+    void startFileExport(SnapTray::PinExportRequest request, const QPixmap& snapshot,
+                         bool rememberDirectoryOnSuccess,
+                         std::optional<SnapTray::CaptureSessionWriteRequest> history);
+    QPixmap getExportPixmapCore(bool includeDisplayEffects, bool nativeResolution = false) const;
+    void drawAnnotationsForExport(QPainter& painter, const QSize& logicalSize,
+                                  bool nativeResolution = false) const;
     QPixmap getExportPixmap() const;
 
     // Performance optimization: ensure transform cache is valid
@@ -239,30 +298,24 @@ private:
     void applyClickThroughState(bool enabled);
     void updateClickThroughForCursor();
 
+    // Undoes the display's rotation/flip so the pixmap lines up with the
+    // unrotated annotation space (the mosaic tools' sampling source).
+    static QPixmap buildUnorientedDisplaySource(const QPixmap& displayPixmap,
+                                                int rotationAngle,
+                                                bool flipHorizontal,
+                                                bool flipVertical);
+
     // OCR methods
-    void updateToolbarAutoBlurState();
-    void invalidateAutoBlurRequest();
-    bool isAutoBlurRequestCurrent(quint64 generation) const;
-    static QPixmap buildAutoBlurAnnotationSource(const QPixmap& displayPixmap,
-                                                 int rotationAngle,
-                                                 bool flipHorizontal,
-                                                 bool flipVertical);
-    static QRect mapAutoBlurDetectionRect(const QRect& physicalRect,
-                                          qreal devicePixelRatio,
-                                          const QSize& displayLogicalSize,
-                                          const QSize& annotationLogicalSize,
-                                          int rotationAngle,
-                                          bool flipHorizontal,
-                                          bool flipVertical);
     OCRManager* ensureOCRManager();
     void updateLoadingSpinnerState();
     void performOCR();
-    void onOCRComplete(const OCRResult& result);
-    void showOCRResultDialog(const OCRResult& result);
+    void onOCRComplete(const OCRResult& result, const QPixmap& source = QPixmap());
+    void showOCRResultDialog(const OCRResult& result, const QPixmap& source = QPixmap());
 
     // QR Code methods
     void performQRCodeScan();
-    void onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error);
+    void onQRCodeComplete(bool success, const QString& text, const QString& format, const QString& error,
+                          const QPixmap& image = {});
 
     // Info methods
     void copyAllInfo();
@@ -309,6 +362,7 @@ private:
     void updateUndoRedoState();
     bool isAnnotationTool(ToolId toolId) const;
     QPixmap getExportPixmapWithAnnotations() const;
+    QPixmap beautifySourcePixmap() const;
     QSize regionLayoutContentViewSize(const QSize& layoutSize) const;
     QSize regionLayoutViewportSize(const QSize& layoutSize) const;
     QRect regionLayoutControlsRect(const QSize& layoutSize) const;
@@ -318,7 +372,8 @@ private:
     void keepRegionLayoutControlsOnScreen();
     void drawRegionLayoutAnnotations(QPainter& painter,
                                      const QSize& layoutSize,
-                                     bool normalizeToRecomposedOrigin) const;
+                                     bool normalizeToRecomposedOrigin,
+                                     bool nativeResolution = false) const;
     void updateSubToolbarPosition();
     void hideSubToolbar();
     void showEmojiPickerPopup();
@@ -326,7 +381,66 @@ private:
     void rebuildManagedCursorAt(const QPoint& localPos);
     void restoreAnnotationCursorAt(const QPoint& localPos);
     void syncFloatingUiCursor();
+    // Crops to a rect in tool (view) coordinates, widened to whole logical
+    // pixels. The crop tool commits through applyCropSourcePixels() instead;
+    // both end in commitCropGeometry().
     void applyCrop(const QRect& cropRect);
+    // Crops to a rect in source pixels (the crop draft's units, #358).
+    // Returns false, leaving the image and annotations as they are, when the
+    // rect cannot be applied (an annotation drag in progress is cancelled
+    // either way). A rect covering the whole image returns true: it leaves
+    // the crop tool without changing the image or adding an undo entry.
+    bool applyCropSourcePixels(const QRect& sourcePixelRect);
+    // Enter, Apply and double-click: applies the crop draft, or tells the
+    // user that it could not be applied.
+    bool commitCropDraft();
+    // Abandons a crop drag whose release may never come.
+    void cancelImageEditGesture();
+    // Any annotation, shown or kept in undo/redo history.
+    bool hasOwnedAnnotations() const;
+    // Grid for the crop draft's corner; see CropDraftModel::setPositionStep().
+    QSize cropPositionStep() const;
+    bool commitCropGeometry(const QRectF& exactPhysicalCropRect,
+                            const QSize& croppedLogicalSize,
+                            const QPointF& annotationOffsetDisplay);
+    void leaveCropTool();
+    QSize cropSourcePixelSize() const;
+    CropToolHandler* cropToolHandler() const;
+    bool isCropToolActive() const;
+    void syncCropDraftUi();
+    bool handleCropDraftKey(QKeyEvent* event);
+    void refreshCropCursor();
+    // Cut-out tool (#371): removes a band across the image or inserts a blank
+    // one, as one undoable image change. Returns false, changing nothing,
+    // when the strip cannot be applied.
+    bool applyStrip(const ImageStrip::Request& request);
+    CutOutToolHandler* cutOutToolHandler() const;
+    bool isCutOutToolActive() const;
+    // Crop or cut-out: tools that edit the image and own every pointer press.
+    bool isImageEditToolActive() const;
+    void syncCutOutDraftUi();
+    // Measure tool (#348): auto mode scans the image under the pointer.
+    MeasureToolHandler* measureToolHandler() const;
+    bool isMeasureHoverActive() const;
+    void setMeasureAutoMode(bool enabled);
+    // The image under the annotations in its own pixels, unrotated; rebuilt
+    // only when the image or its sample rect changes, never per pointer move.
+    // Annotations are not measured.
+    std::shared_ptr<const QImage> measureRaster() const;
+    // The source pixels the pin shows, starting at the column and row the
+    // display path draws first (it snaps a fractional origin at native zoom).
+    QRect measureSourcePixelRect() const;
+    // A hover position as the center of the displayed device pixel under it,
+    // in tool coordinates, so flips and rotations pick the pixel shown there.
+    QPointF measureHoverToolPosition(const QPointF& displayPos) const;
+    // Rotation and flip from source pixels to the oriented pixmap.
+    QTransform sourceOrientationTransform() const;
+    // Enter, Apply and double-click for the cut-out band.
+    bool commitCutOutDraft();
+    bool handleCutOutDraftKey(QKeyEvent* event);
+    // An arrow key as a step in unrotated source pixels (1, or 10 with Shift).
+    // False for any other key or modifier.
+    bool arrowKeySourceStep(const QKeyEvent* event, QPoint* sourceStep) const;
     void undoCrop();
     void redoCrop();
     bool canUndoCrop();
@@ -346,7 +460,6 @@ private:
     void onFontFamilyDropdownRequested(const QPoint& pos);
     void onFontSizeSelected(int size);
     void onFontFamilySelected(const QString& family);
-    void onAutoBlurRequested();
     void onMoreColorsRequested();
     // Eyedropper (#271): picks from the pinned image, not its annotations.
     void startColorPick();
@@ -422,9 +535,35 @@ private:
     void applyStepBadgeOrientationCompensation(StepBadgeAnnotation* badgeItem) const;
     void compensateNewestStepBadgeIfNeeded(const AnnotationItem* previousLastItem) const;
 
-    // Original members
+    struct EditSnapshot {
+        QPixmap image;
+        bool uneditedFrame = true;
+        int rotation = 0;
+        bool flipHorizontal = false;
+        QByteArray annotations;
+
+        bool operator==(const EditSnapshot& other) const;
+    };
+    EditSnapshot editSnapshot() const;
+    bool hasUnsavedEdits() const;
+    void finishPendingTextEdit();
+    void finishPendingPolyline();
+    bool confirmClose();
+    enum class FileSaveOutcome { NoFileSave, Saved, Failed };
+    FileSaveOutcome waitForActiveExport();
+    friend class PinWindowManager;
+    bool m_internalClose = false;
+    bool m_confirmingClose = false;
+    bool m_choosingSavePath = false;
+    qint64 m_uneditedImageKey = 0;
+    std::optional<EditSnapshot> m_savedEdits;
+
     QPixmap m_originalPixmap;
     SharedPixmap m_sharedSourcePixmap;  // Shared for mosaic tool memory efficiency
+    mutable std::shared_ptr<const QImage> m_measureRaster;
+    mutable qint64 m_measureRasterKey = 0;
+    mutable QRect m_measureRasterRect;
+    mutable int m_measureRasterBuildCount = 0;   // for tests: rebuilds stay rare
     bool m_mosaicSourceDirty = false;
     bool m_hasVisibleMosaicAnnotations = false;
     QPixmap m_displayPixmap;
@@ -441,6 +580,7 @@ private:
     bool m_hasPendingDragPosition = false;
     QMenu* m_contextMenu;
     QMenu* m_moveToScreenMenu = nullptr;
+    QMenu* m_sendToDeviceMenu = nullptr;
     QMenu* m_infoMenu = nullptr;
     QMenu* m_arrangeMenu = nullptr;   // drawing order of the selected annotation (#268)
     QAction* m_showToolbarAction = nullptr;
@@ -506,6 +646,9 @@ private:
 
     // OCR members
     OCRManager* m_ocrManager;
+    RecognitionSession* m_recognition = nullptr;
+    RecognitionSession* recognition();
+    void recognitionSourceChanged();
     bool m_ocrInProgress;
     LoadingSpinnerRenderer* m_loadingSpinner;
 
@@ -544,6 +687,7 @@ private:
     bool m_toolbarVisible = false;
     bool m_annotationMode = false;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
+    std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
     struct CropUndoEntry {
         QPixmap pixmap;
         QSize contentLogicalSize;
@@ -553,6 +697,7 @@ private:
         bool flipV;
         QVector<LayoutRegion> storedRegions;
         bool hasMultiRegionData = false;
+        bool nativeResolutionExport = false;
         QPixmap croppedPixmap;
         QSize croppedContentLogicalSize;
         QRectF croppedSourceSampleRect;
@@ -561,22 +706,26 @@ private:
         bool croppedFlipV = false;
         QVector<LayoutRegion> croppedStoredRegions;
         bool croppedHasMultiRegionData = false;
-        QPoint annotationOffsetDisplay;
+        bool croppedNativeResolutionExport = false;
+        QPointF annotationOffsetDisplay;
         std::uint64_t annotationHistoryState = 0;
+        bool isLayout = false;
+        // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.
+        bool isStrip = false;
+        qreal layoutViewScale = 1.0;
+        std::uint64_t layoutHistoryCeiling = 0;
+        QHash<QPair<quint64, quint64>, QPointF> layoutAnnotationOffsets;
     };
     QVector<CropUndoEntry> m_cropUndoStack;
     QVector<CropUndoEntry> m_cropRedoStack;
     static constexpr int kMaxCropUndoSize = 10;
+    // Arrow keys move the crop draft by this many source pixels (#358).
+    static constexpr int kCropNudgeStep = 1;
+    static constexpr int kCropNudgeLargeStep = 10;   // with Shift
     ToolId m_currentToolId = ToolId::Selection;
     QColor m_annotationColor;
     int m_annotationWidth = 3;
     StepBadgeSize m_stepBadgeSize = StepBadgeSize::Medium;
-
-    // AutoBlur
-    AutoBlurManager* m_autoBlurManager = nullptr;
-    bool m_autoBlurInProgress = false;
-    QPointer<QFutureWatcherBase> m_autoBlurWatcher;
-    quint64 m_autoBlurContentGeneration = 0;
 
     // Color picker dialog
     std::unique_ptr<snaptray::colorwidgets::ColorPickerDialogCompat> m_colorPickerDialog;
@@ -587,14 +736,23 @@ private:
 
     // Region Layout Mode
     RegionLayoutManager* m_regionLayoutManager = nullptr;
+    QPointer<SnapTray::QmlDialog> m_regionLayoutDialog;
+    quint64 m_exportDialogRevision = 0;
+    SnapTray::ImageExportDialogController* m_imageExport = nullptr;   // child of this
     QVector<LayoutRegion> m_storedRegions;
     bool m_hasMultiRegionData = false;
+    // Save and Copy use the image's own resolution instead of the zoomed
+    // window size. Set for a merged pin and kept when Remove Background
+    // drops its regions; a crop or strip clears it with the regions.
+    bool m_nativeResolutionExport = false;
     QPoint m_layoutModeMousePos;  // Widget/view coordinates for layout chrome hover
     QPoint m_regionLayoutOriginalWindowPos;
     bool m_hasRegionLayoutOriginalWindowPos = false;
 
     // Live capture mode
     QRect m_sourceRegion;
+    // Cumulative crop translation survives undo-history eviction and rotation.
+    QPointF m_liveSourceOffset;
     QPointer<QScreen> m_sourceScreen;
     bool m_isDestructing = false;
     bool m_isLiveMode = false;
@@ -605,10 +763,42 @@ private:
     bool m_livePaused = false;
 
     // Beautify
-    void showBeautifyPanel();
+    void rememberBeautifyLook(const BeautifySettings& settings);
     void onBeautifyCopy(const BeautifySettings& settings);
-    void onBeautifySave(const BeautifySettings& settings);
+    void onBeautifySave(BeautifySettings settings);
+    void onBeautifyExport(const BeautifySettings& settings);
+    // Export dialog (#357): a smaller copy of the composed image. The pin,
+    // its annotations and its history entry are left as they are.
+    void exportImage();
+    void openImageExport(const QPixmap& composed);
+    SnapTray::ImageExportDialogController* imageExportController();
+    // Image or annotations changed: what an open Export dialog would write is out of date.
+    void closeStaleImageExport();
+    // What the Beautify panel opens with: this pin's settings, else the
+    // global last-used ones.
+    BeautifySettings beautifyPanelSettings() const;
+    // The new history entry for a beautified export of `source` with
+    // `settings`. Built when the export's snapshot is taken so the document
+    // matches it; the caller sets resultImage to the rendered picture and
+    // submits it once the export has succeeded. Existing entries are never
+    // rewritten.
+    SnapTray::CaptureSessionWriteRequest beautifiedHistoryRequest(
+        const QPixmap& source, const BeautifySettings& settings) const;
+    // The pin's save, Beautify save and Beautify copy, one at a time (#353).
+    std::unique_ptr<SnapTray::PinExportRunner> m_exportRunner;
+    // Remove Background (#363); created on first use.
+    std::unique_ptr<SnapTray::ForegroundCutoutRunner> m_cutoutRunner;
+    SnapTray::ForegroundCutout::MaskProvider m_foregroundMaskProvider;
+    bool m_backgroundRemovalInProgress = false;
     std::unique_ptr<SnapTray::QmlBeautifyPanel> m_beautifyPanel;
+    // This pin's own Beautify settings once it has any; the panel opens with
+    // them rather than with the global last-used ones.
+    std::optional<BeautifySettings> m_beautifySettings;
+    // History entry holding the editable document of this pin's picture, and
+    // the picture that document produces. The entry is only reused while the
+    // pin still exports exactly that picture.
+    QString m_historyDocumentEntryId;
+    QPixmap m_historyDocumentPixmap;
 
     // ========================================================================
     // Local constants (previously in Constants.h but only used by PinWindow)

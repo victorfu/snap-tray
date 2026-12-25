@@ -8,24 +8,26 @@
  * Builds a button list from ToolRegistry::getToolsForToolbar(RegionSelector),
  * tracks active tool and undo/redo state, and forwards QML clicks
  * back to RegionSelector via signals.
- *
- * Supports multi-region mode which rebuilds the button list to show
- * only Done and Cancel buttons.
  */
 class RegionToolbarViewModel : public ToolbarViewModelBase
 {
     Q_OBJECT
+    Q_PROPERTY(bool captureToolbar READ captureToolbar CONSTANT)
+    Q_PROPERTY(bool canDelayCapture READ canDelayCapture NOTIFY canDelayCaptureChanged)
 
 public:
+    bool captureToolbar() const { return true; }
     explicit RegionToolbarViewModel(QObject* parent = nullptr);
 
-    /**
-     * @brief Switch between normal and multi-region toolbar layouts.
-     */
-    void setMultiRegionMode(bool enabled);
-    bool multiRegionMode() const { return m_multiRegionMode; }
+    RegionToolbarViewModel(QObject* parent, bool ocrAvailable);
+
+    bool canDelayCapture() const { return m_canDelayCapture; }
+    void setCanDelayCapture(bool enabled);
 
 signals:
+    void canDelayCaptureChanged();
+    void delayedCaptureClicked();
+    void sendToDeviceClicked();
     // Action signals (QML → C++)
     void toolSelected(int toolId);
     void undoClicked();
@@ -36,14 +38,11 @@ signals:
     void pinClicked();
     void saveClicked();
     void copyClicked();
-    void multiRegionToggled();
-    void multiRegionDoneClicked();
 
 public slots:
     void handleButtonClicked(int buttonId);
 
 private:
+    bool m_canDelayCapture = true;
     void buildButtonList();
-    void buildMultiRegionButtonList();
-    bool m_multiRegionMode = false;
 };

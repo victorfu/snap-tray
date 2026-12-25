@@ -5,26 +5,24 @@ Item {
     id: root
 
     required property QtObject viewModel
+    readonly property int mainY: viewModel.popupBelow ? 0 : popupHeight + gapHeight
+    readonly property int popupY: viewModel.popupBelow ? mainHeight + gapHeight : 0
+    readonly property int gapY: viewModel.popupBelow ? mainHeight : popupHeight
     property var windowMaskRects: sliderPopup.visible
         ? [
-            Qt.rect(0, 0, root.popupWidth, root.popupHeight),
-            Qt.rect(0, root.popupHeight, radiusToggle.width, root.gapHeight),
-            Qt.rect(0, root.popupHeight + root.gapHeight, mainRow.width, root.mainHeight)
+            Qt.rect(0, root.popupY, root.popupWidth, root.popupHeight),
+            Qt.rect(0, root.gapY, radiusToggle.width, root.gapHeight),
+            root.attachmentAnchorRect
         ]
-        : [
-            Qt.rect(0, root.popupHeight + root.gapHeight, mainRow.width, root.mainHeight)
-        ]
+        : [root.attachmentAnchorRect]
 
-    // Root includes popup space above the main panel.
-    // Layout: [popup 28px] [gap 4px] [main 28px]
-    // When popup is hidden the top area is transparent.
     readonly property int popupHeight: 28
     readonly property int gapHeight: 4
     readonly property int mainHeight: 28
     readonly property int popupWidth: 200
     readonly property rect attachmentAnchorRect: Qt.rect(
         0,
-        root.popupHeight + root.gapHeight,
+        root.mainY,
         mainRow.width,
         root.mainHeight)
 
@@ -39,23 +37,30 @@ Item {
     readonly property color activeBg: SemanticTokens.accentDefault
     readonly property color activeIconColor: SemanticTokens.textOnAccent
 
-    // --- Main panel (bottom portion) ---
+    // --- Main panel ---
     GlassSurface {
         id: mainPanel
-        x: 0; y: root.popupHeight + root.gapHeight
+        x: 0; y: root.mainY
         width: mainRow.implicitWidth; height: root.mainHeight
         glassRadius: PrimitiveTokens.radiusSmall
     }
 
     Row {
         id: mainRow
-        y: root.popupHeight + root.gapHeight
+        y: root.mainY
         height: root.mainHeight
 
         // Radius toggle button
         Item {
             id: radiusToggle
+            objectName: "regionRadiusToggle"
             width: 36; height: root.mainHeight
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Rounded corners")
+            Accessible.checkable: true
+            Accessible.checked: root.viewModel.radiusEnabled
+            Accessible.onToggleAction: root.viewModel.toggleRadius()
+            Accessible.onPressAction: root.viewModel.toggleRadius()
 
             Rectangle {
                 anchors.fill: parent
@@ -87,6 +92,14 @@ Item {
             id: ratioButton
             width: root.viewModel.ratioLocked ? 95 : 36
             height: root.mainHeight
+            objectName: "regionRatioButton"
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Lock aspect ratio")
+            Accessible.description: root.viewModel.ratioLocked ? root.viewModel.ratioText : ""
+            Accessible.checkable: true
+            Accessible.checked: root.viewModel.ratioLocked
+            Accessible.onToggleAction: root.viewModel.toggleLock()
+            Accessible.onPressAction: root.viewModel.toggleLock()
             Behavior on width { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
 
             Rectangle {
@@ -129,7 +142,7 @@ Item {
         }
     }
 
-    // --- Slider popup (top portion, overlapping gap + toggle for hover bridge) ---
+    // --- Slider popup (overlapping gap + toggle for hover bridge) ---
     Item {
         id: sliderPopupArea
         x: 0
@@ -147,7 +160,7 @@ Item {
             Behavior on opacity { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
 
             width: root.popupWidth; height: root.popupHeight
-            anchors.top: parent.top
+            y: root.popupY
 
             GlassSurface {
                 anchors.fill: parent
@@ -178,6 +191,13 @@ Item {
                 // Slider track
                 Item {
                     id: sliderTrack
+                    objectName: "regionRadiusSlider"
+                    readonly property real minimumValue: 0
+                    readonly property real maximumValue: root.viewModel.maxRadius
+                    Accessible.role: Accessible.Slider
+                    Accessible.name: qsTr("Rounded corners") + ", " + root.viewModel.currentRadius
+                    Accessible.onIncreaseAction: root.viewModel.incrementRadius()
+                    Accessible.onDecreaseAction: root.viewModel.decrementRadius()
                     width: parent.width - 22 - 22 - 28 - 3 * 4
                     height: parent.height
 

@@ -3,6 +3,7 @@
 #include "settings/Settings.h"
 
 #include <QFont>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QOperatingSystemVersion>
 #include <QSettings>
@@ -233,6 +234,8 @@ QString DesignSystem::fontFamily() const
 {
 #ifdef Q_OS_MACOS
     return QStringLiteral(".AppleSystemUIFont");
+#elif defined(Q_OS_WIN)
+    return QGuiApplication::font().family();
 #else
     return QStringLiteral("Segoe UI");
 #endif
@@ -302,7 +305,7 @@ QColor DesignSystem::backgroundOverlay() const  { return m_isDark ? darkSurfaceO
 // Semantic: Text
 // ============================================================================
 QColor DesignSystem::textPrimary() const   { return m_isDark ? gray200() : gray900(); }
-QColor DesignSystem::textSecondary() const { return m_isDark ? gray500() : gray600(); }
+QColor DesignSystem::textSecondary() const { return m_isDark ? gray500() : gray700(); }
 QColor DesignSystem::textTertiary() const  { return m_isDark ? gray600() : gray500(); }
 QColor DesignSystem::textInverse() const   { return m_isDark ? gray900() : white(); }
 QColor DesignSystem::textOnAccent() const  { return white(); }
@@ -374,13 +377,6 @@ QColor DesignSystem::captureOverlayIconNormal() const     { return QColor(224, 2
 QColor DesignSystem::captureOverlayIconActive() const     { return primaryPurple(); }
 QColor DesignSystem::captureOverlayIconDimmed() const     { return QColor(224, 224, 238, 102); }
 QColor DesignSystem::captureOverlayControlHoverBg() const { return QColor(255, 255, 255, 20); }
-QColor DesignSystem::captureOverlayListItemHover() const  { return QColor(255, 255, 255, 15); }
-QColor DesignSystem::captureOverlayListItemActive() const { return QColor(255, 255, 255, 25); }
-QColor DesignSystem::captureOverlayListButtonBg() const   { return QColor(255, 255, 255, 20); }
-QColor DesignSystem::captureOverlayListButtonHover() const { return QColor(255, 255, 255, 38); }
-QColor DesignSystem::captureOverlaySliderTrack() const     { return QColor(255, 255, 255, 40); }
-QColor DesignSystem::captureOverlaySliderFill() const      { return QColor(108, 92, 231); }  // primaryPurple
-QColor DesignSystem::captureOverlaySliderKnob() const      { return QColor(255, 255, 255); }
 
 // ============================================================================
 // Semantic: Icon overlay (theme-dependent)
@@ -608,7 +604,7 @@ int DesignSystem::settingsToastTopMargin() const   { return spacing12(); }
 // Component: Form controls
 // ============================================================================
 QColor DesignSystem::toggleTrackOn() const  { return accentDefault(); }
-QColor DesignSystem::toggleTrackOff() const { return m_isDark ? gray700() : gray300(); }
+QColor DesignSystem::toggleTrackOff() const { return gray600(); }
 QColor DesignSystem::toggleKnob() const     { return white(); }
 int DesignSystem::toggleWidth() const       { return 36; }
 int DesignSystem::toggleHeight() const      { return 20; }

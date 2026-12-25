@@ -2,6 +2,7 @@
 #define TABLEDETECTOR_H
 
 #include <QString>
+#include <QStringList>
 #include <QVector>
 
 #include "detection/OCRTypes.h"
@@ -14,6 +15,12 @@ struct TableDetectionResult {
     QString tsv;
     int rowCount = 0;
     int columnCount = 0;
+    QVector<QStringList> cells;
+    QString layout;
+    QString code;
+
+    QString markdown() const;
+    QString html() const;
 };
 
 /**

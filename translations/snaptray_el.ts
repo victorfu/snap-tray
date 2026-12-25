@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Περίγραμμα</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Εξαγωγή...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Διαφανές</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Εικόνα</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Επιλογή εικόνας φόντου</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Εικόνες</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Επιλέξτε εικόνα</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Φόρτωση εικόνας…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Η εικόνα δεν είναι διαθέσιμη. Επιλέξτε άλλη εικόνα.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Επιλογή εικόνας…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Στοίχιση</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Επάνω αριστερά</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Επάνω στο κέντρο</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Επάνω δεξιά</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Μέση αριστερά</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Κέντρο</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Μέση δεξιά</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Κάτω αριστερά</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Κάτω στο κέντρο</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Κάτω δεξιά</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Κάστορας</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Χάρακες</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Έξυπνη εστίαση</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Εμφάνιση υποδείξεων συντομεύσεων</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Αυτόματη θόλωση</translation>
+        <source>Copy screenshots as</source>
+        <translation>Αντιγραφή στιγμιοτύπων ως</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Πώς κρύβονται πρόσωπα και κείμενο όταν χρησιμοποιείτε την αυτόματη θόλωση.</translation>
+        <source>Image</source>
+        <translation>Εικόνα</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Τύπος θολώματος</translation>
+        <source>Image and PNG file</source>
+        <translation>Εικόνα και αρχείο PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Εικονοστοιχειοποίηση</translation>
+        <source>PNG file</source>
+        <translation>Αρχείο PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Γκαουσιανό</translation>
+        <source>Show screenshot action card</source>
+        <translation>Εμφάνιση κάρτας ενεργειών στιγμιότυπου</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Ένταση θολώματος</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Αυτόματη αντιγραφή κάθε στιγμιότυπου</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Αυτόματη αποθήκευση κάθε στιγμιότυπου</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Κύλιση για αλλαγή περιοχής εστίασης</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Επανάληψη ιστορικού λήψεων</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Εναλλαγή λειτουργίας πολλαπλών περιοχών</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Το χρώμα ορίστηκε σε %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Άκυρο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Ακύρωση περικοπής</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Εφαρμογή περικοπής</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Άκυρο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Ακύρωση αποκοπής</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Εφαρμογή αποκοπής</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Εκκίνηση, γλώσσα, θέμα και τα δικαιώματα που χρειάζεται το SnapTray.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Σχολιασμοί</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Βοήθεια στοίχισης σχολιασμών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Στοιχίζει τα αντικείμενα και τα τοποθετεί σε ίσες αποστάσεις κατά τη μεταφορά. Κρατήστε πατημένο το Alt/Option για παύση ή απενεργοποιήστε το αν ο διαχειριστής παραθύρων χρησιμοποιεί το Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Δεν ήταν δυνατή η έναρξη της λήψης. Δοκιμάστε ξανά.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Ιστορικό</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Ανάλυση: %2
 Μέγεθος αρχείου: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Εξαγωγή...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ File size: %3</source>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Συντομεύσεις πληκτρολογίου για κάθε εργασία, ομαδοποιημένες ανά λειτουργία.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Εξαγωγή εικόνας</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Αποθήκευση μικρότερου αντιγράφου. Το πρωτότυπο παραμένει ως έχει.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Μέγεθος</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Αρχικό μέγεθος</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Κλιμάκωση κατά ποσοστό</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Περιορισμός μεγάλης πλευράς</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Κλίμακα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Μεγάλη πλευρά</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Μορφή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (χωρίς απώλειες)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (με απώλειες)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>Ποιότητα JPEG</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Αρχικό: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Έξοδος: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Μέγεθος αρχείου: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Άκυρο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Εξαγωγή...</translation>
     </message>
 </context>
 <context>
@@ -1464,6 +1703,38 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>Ακύρωση καθυστερημένης καταγραφής</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Βρέθηκαν συνεδρίες εγγραφής</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>Το SnapTray βρήκε %1 συνεδρίες εγγραφής που χρειάζονται προσοχή· %2 μπορούν να ανακτηθούν από το μενού της περιοχής ειδοποιήσεων.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Η εγγραφή δεν είναι διαθέσιμη</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Η εγγραφή μπορεί να χρησιμοποιείται ή να μην είναι πλέον ανακτήσιμη. Ανοίξτε ξανά την «Ανάκτηση εγγραφών» για ανανέωση της λίστας.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Αποτυχία ανάκτησης έργου</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Δεν ήταν δυνατό το άνοιγμα του αντιγράφου ανάκτησης. Ελέγξτε τον ελεύθερο χώρο και τα δικαιώματα αρχείων. Το αρχικό έργο διατηρείται.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Η εγγραφή ανακτήθηκε</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Άνοιξε το ξεχωριστό έργο ανάκτησης. Δεν ήταν δυνατή η ανάγνωση των αλλαγών του αρχικού έργου· ο αρχικός φάκελος διατηρείται.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1477,30 +1748,16 @@ File size: %3</source>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Περιοχές</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Κρατήστε πατημένο το %1 όταν αρχίζετε να σύρετε για να μετρήσετε ένα ορθογώνιο.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Περιοχή %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Αντικατάσταση</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Διαγραφή</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Περάστε τον δείκτη για μέτρηση. Οι τιμές είναι εκτιμήσεις από την εικόνα.</translation>
     </message>
 </context>
 <context>
@@ -1560,6 +1817,18 @@ File size: %3</source>
         <source>%1 (edited)</source>
         <translation>%1 (επεξεργασμένο)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Επανάληψη ως κάθετο κείμενο</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Εμφάνιση αρχικού</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1577,6 +1846,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (επεξεργασμένο)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Αναγνώριση ως κάθετο κείμενο...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Δεν βρέθηκε κείμενο για κάθετη επανάληψη</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Δεν είναι μία στήλη κάθετου κειμένου</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Η κάθετη επανάληψη δεν βρήκε κείμενο</translation>
     </message>
 </context>
 <context>
@@ -1763,13 +2048,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Σε παύση</translation>
+        <source>Paused</source>
+        <translation>Σε παύση</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Ζωντανά</translation>
+        <source>Live</source>
+        <translation>Ζωντανά</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1800,11 +2085,6 @@ Size: %2</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Αυτόματος εντοπισμός και θόλωση προσώπων και διαπιστευτηρίων</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1871,6 +2151,143 @@ Size: %2</source>
         <source>White</source>
         <translation>Λευκό</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Περικοπή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Ελεύθερη</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Ελεύθερη αναλογία διαστάσεων</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Αρχική</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Αρχική αναλογία διαστάσεων</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Αναλογία διαστάσεων %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Αποκοπή λωρίδας</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Αφαίρεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Αφαίρεση της λωρίδας και ένωση των υπόλοιπων τμημάτων</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Εισαγωγή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Εισαγωγή διαφανούς λωρίδας</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Οριζόντια</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Οριζόντια λωρίδα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Κάθετα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Κάθετη λωρίδα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Επαναφέρετε το ζουμ στο 100% για να αποκόψετε μια λωρίδα</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Επιλεγμένα αντικείμενα: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Επιλεγμένα αντικείμενα: %1 · Μικτά: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Χρώμα</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Πάχος</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Άκρα γραμμής</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Στυλ γραμμής</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Γέμισμα</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Γραμματοσειρά</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Χειροκίνητα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Μέτρηση σύροντας μια γραμμή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Αυτόματα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Εκτίμηση των αποστάσεων γύρω από τον δείκτη από την εικόνα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Μέτρηση</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1930,6 +2347,26 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Απόρριψη</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Αποθήκευση</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Να αποθηκευτούν οι αλλαγές πριν κλείσει η καρφιτσωμένη εικόνα;</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Μη αποθηκευμένες αλλαγές στην καρφιτσωμένη εικόνα</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2306,13 +2743,6 @@ Size: %2</source>
         <translation>Αντιγράφηκε στο πρόχειρο</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Περιμένετε να ολοκληρωθεί το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2369,26 +2799,6 @@ Size: %2</source>
         <translation>Ζωντανή ενημέρωση (L για διακοπή, P για παύση)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Διακόψτε τη ζωντανή λήψη πριν από το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Η ανίχνευση προσώπου δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Η ανίχνευση δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Δεν είναι δυνατή η λήψη στιγμιότυπου της τρέχουσας εικόνας</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2426,9 +2836,102 @@ Size: %2</source>
         <source>Save Beautified Screenshot</source>
         <translation>Αποθήκευση ομορφοποιημένου στιγμιοτύπου</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Σταματήστε τη ζωντανή ενημέρωση πριν από την αποκοπή λωρίδας</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Αυτή η λωρίδα δεν μπορεί να εφαρμοστεί</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Σχολιασμοί διασχίζουν αυτή τη λωρίδα. Μετακινήστε ή διαγράψτε τους πρώτα.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Η εικόνα θα γινόταν πολύ μεγάλη</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Επαναφέρετε το ζουμ στο 100% για να αποκόψετε μια λωρίδα</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Δεν είναι δυνατή η περικοπή αυτής της επιλογής</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Κάντε παύση της ζωντανής ενημέρωσης για περικοπή</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Εξαγωγή ως...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Η προηγούμενη εικόνα εξάγεται ακόμα</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Αφαίρεση φόντου</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Η αφαίρεση φόντου δεν υποστηρίζεται σε αυτό το σύστημα</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Η εικόνα είναι πολύ μεγάλη για αφαίρεση του φόντου</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Δεν βρέθηκε θέμα για διατήρηση</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Δεν βρέθηκε φόντο για αφαίρεση</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Δεν ήταν δυνατή η αφαίρεση του φόντου</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Σταματήστε τη ζωντανή ενημέρωση πριν αφαιρέσετε το φόντο</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Δεν είναι δυνατή η αφαίρεση του φόντου αυτή τη στιγμή</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Η εικόνα άλλαξε, επομένως το φόντο δεν αφαιρέθηκε</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Επιβεβαίωση πριν από το κλείσιμο τροποποιημένων καρφιτσωμένων εικόνων</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2530,6 +3033,31 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="186" />
         <source>No barcode found in image</source>
         <translation>Δεν βρέθηκε γραμμωτός κώδικας στην εικόνα</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Λήψη</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Καμβάς</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Καρφίτσωμα</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Εγγραφή</translation>
     </message>
 </context>
 <context>
@@ -3339,6 +3867,14 @@ Size: %2</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Δεν ήταν δυνατή η αποθήκευση των ενδείξεων πλήκτρων. Η εγγραφή θα συνεχιστεί χωρίς αυτές.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Η λήψη οθόνης χρησιμοποιεί προσωρινά λειτουργία συμβατότητας</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Ο υποβολέας απαιτεί ξεχωριστή οθόνη.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3353,8 +3889,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>μάσκες: %1, ενσωματωμένες στην εξαγωγή· το προσωρινό αρχείο χωρίς μάσκες διαγράφεται μετά την αποθήκευση</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>μάσκες: %1, ενσωματωμένες στην εξαγωγή</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5378,6 +5914,294 @@ Size: %2</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Μπορείτε να διατηρήσετε έως %1 αποθηκευμένα στυλ. Διαγράψτε ένα για να αποθηκεύσετε άλλο.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Δακτύλιος</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Κυματισμός</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Προβολέας</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Ακτίνες</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Χρώμα κλικ</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Διαφορετικό χρώμα δεξιού κλικ</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Χρώμα δεξιού κλικ</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Αναπήδηση στο πάτημα</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Προστέθηκαν αυτόματα %1 μεγεθύνσεις</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Αναίρεση</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Να μην προστίθενται ξανά αυτόματα</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Κλείσιμο</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Βέλος</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Ορθογώνιο</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Έλλειψη</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Γραμμή</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Επισήμανση</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Αριθμός βήματος</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Σχήμα</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Κλιπ ήχου</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Ταχύτητα προεπισκόπησης (κατά προσέγγιση)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Η προεπισκόπηση περιορίζεται σε 0,25×–2×. Η εξαγωγή χρησιμοποιεί την ακριβή ταχύτητα του κλιπ και διατηρεί το τονικό ύψος.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Σύρετε στην προεπισκόπηση για να σχεδιάσετε αυτό το σχήμα</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Προσθήκη ήχου…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Εισαγωγή μουσικής ή αφήγησης (έως 30 λεπτά και 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>Τα GIF και WebP δεν περιέχουν ήχο. Επιλέξτε MP4 για προσθήκη ήχου.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Σχήματα</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Κλιπ ήχου %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Ταχύτητα αναπαραγωγής αυτού του κλιπ στο εξαγόμενο αρχείο</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Διατήρηση ήχου</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Διατήρηση αρχικού τονικού ύψους κατά την αλλαγή ταχύτητας του κλιπ</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Στυλ δείκτη</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Το Ευκρινές επανασχεδιάζει αναγνωρισμένους τυπικούς δείκτες όταν μεγεθύνονται· οι προσαρμοσμένοι διατηρούν την καταγεγραμμένη εικόνα</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Καταγεγραμμένο</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Ευκρινές</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Ευθυγράμμιση διαδρομής</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Μειώνει μικρές καμπές πριν την εξομάλυνση. Τα κλικ και οι μεταφορές διατηρούν τις καταγεγραμμένες θέσεις.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Επιστροφή στην αρχή</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Η επιστροφή στην αρχή διατίθεται για εξαγωγές GIF και WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Επιστρέφει τον δείκτη και την κάμερα στην αρχή. Ο δείκτης επιστρέφει μόνο όταν και τα δύο άκρα είναι ορατά στην περικοπή.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Σταθεροποίηση σχήματος δείκτη</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Απόκρυψη σύντομων αλλαγών σχήματος εκτός κοντά σε κλικ</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>Τα GIF και WebP δεν περιέχουν ήχο. Επιλέξτε MP4 για επεξεργασία κλιπ ήχου.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Ένταση</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Επανάληψη ήχου</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Επανάληψη του αρχείου ήχου για να καλύψει το εύρος του κλιπ</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Μετατόπιση πηγής (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Σταδιακή ενίσχυση (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Σταδιακή εξασθένηση (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Αρχή ήχου</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Τέλος ήχου</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Διαγραφή κλιπ ήχου</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Χώρος συντεταγμένων</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Περιεχόμενο — ακολουθεί τη μεγέθυνση</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Οθόνη — σταθερή θέση</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Πάχος γραμμής</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Στυλ βέλους</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Γεμάτο βέλος</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Βέλος περιγράμματος</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Ανοιχτό βέλος</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Και τα δύο άκρα</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Και τα δύο άκρα, περίγραμμα</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Αρχή σχήματος</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Τέλος σχήματος</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Διαγραφή σχήματος</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Προσαρμοσμένο πλάτος</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Περιορίστε τη μεγαλύτερη πλευρά ή ορίστε πλάτος. Η εικόνα δεν μεγεθύνεται ποτέ.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Ατέρμονη επανάληψη</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Μικρότερο αρχείο (πιο αργά)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Αυτές οι επιλογές ισχύουν στον επεξεργαστή. Η γρήγορη λειτουργία χρησιμοποιεί απευθείας το μέγεθος και τον ρυθμό καρέ εγγραφής.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Θόλωση κίνησης κάμερας</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Απαλύνει την κίνηση της κάμερας διατηρώντας ευκρινείς δείκτες και επικαλύψεις</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5577,6 +6401,110 @@ Size: %2</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Αποθηκεύτηκε στο %1, αλλά η εγγραφή δεν διατηρήθηκε ως επεξεργάσιμο έργο. Είναι ακόμη ανοιχτή εδώ: αποθηκεύστε ξανά ή κλείστε την για να απορριφθεί.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Το πραγματικό μέγεθος αρχείου εμφανίζεται μετά την εξαγωγή.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Εξαγόμενο αρχείο: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Πάνω από 25 MB· μειώστε μέγεθος ή ρυθμό καρέ για κοινή χρήση.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Πάνω από 10 MB· μειώστε μέγεθος ή ρυθμό καρέ για κοινή χρήση.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Προετοιμασία προεπισκόπησης ήχου…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Το συνοδευτικό αρχείο εισαγόμενου ήχου λείπει ή έχει καταστραφεί.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Δεν υπάρχουν καταγεγραμμένα δεδομένα κλικ.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Δεν απομένουν ορατά κλικ στην περικοπή και στα διατηρημένα κλιπ.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Ζουμ που προστέθηκαν: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Όλες οι προτεινόμενες μεγεθύνσεις επικαλύπτουν μεγεθύνσεις που προσθέσατε ή αλλάξατε.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Η προτεινόμενη μεγέθυνση είναι πολύ μικρή για να προστεθεί.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Προσθήκη ήχου</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Αρχεία ήχου (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Όλα τα αρχεία (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Μια εγγραφή μπορεί να περιέχει έως 128 κλιπ ήχου.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Εισαγωγή ήχου…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Δεν αποθηκεύτηκαν οι αλλαγές ήχου για ανάκτηση μετά από κατάρρευση.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Αδυναμία προετοιμασίας προεπισκόπησης ήχου: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Αδυναμία εισαγωγής ήχου: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Ανάκτηση αλλαγών εγγραφής</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Να επαναφερθούν οι μη αποθηκευμένες αλλαγές στην εγγραφή;</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Το πρόχειρο είναι κατεστραμμένο, ασύμβατο ή ανήκει σε άλλη εγγραφή.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Η απόρριψη ανοίγει την τελευταία αποθηκευμένη έκδοση. Η ακύρωση διατηρεί το πρόχειρο.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Επαναφορά</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Απόρριψη προχείρου</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Δεν ήταν δυνατή η διαγραφή του προχείρου.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Δεν ήταν δυνατή η αποθήκευση του προχείρου. Ελέγξτε τον ελεύθερο χώρο και τα δικαιώματα του αρχείου και δοκιμάστε ξανά.</translation>
     </message>
 </context>
 <context>
@@ -5898,11 +6826,6 @@ Audio is not supported for GIF recordings.</source>
         <translation>Όλα τα πλήκτρα, μαζί με το κείμενο</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση. Τα πλήκτρα μένουν με την προσωρινή εγγραφή και διαγράφονται μαζί της· δεν μπαίνουν ποτέ στο αποθηκευμένο αρχείο.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Δεν είναι ακόμα διαθέσιμο σε αυτό το σύστημα</translation>
@@ -6033,6 +6956,27 @@ Audio is not supported for GIF recordings.</source>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Πώς ξεκινούν οι εγγραφές οθόνης, τι καταγράφουν και τι συμβαίνει όταν σταματάτε.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Αυτόματη προσθήκη μεγεθύνσεων σε νέες εγγραφές</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Μεγέθυνση στα καταγεγραμμένα κλικ όταν ανοίγει ο επεξεργαστής. Μπορείτε να το αναιρέσετε σε ένα βήμα.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Στρογγυλεμένες γωνίες</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Κλείδωμα αναλογίας διαστάσεων</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6082,31 +7026,6 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 περιοχή</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 περιοχές</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Περιμένετε να ολοκληρωθεί το αυτόματο θόλωμα</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Σφάλμα</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Αποτυχία συγχώνευσης περιοχών. Παρακαλώ δοκιμάστε ξανά.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6139,41 +7058,6 @@ Audio is not supported for GIF recordings.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Δεν βρέθηκε κωδικός QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Η ανίχνευση προσώπου δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Η ανίχνευση δεν είναι διαθέσιμη</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Εφαρμόστηκε θόλωση σε %1 πρόσωπο(α), %2 διαπιστευτήριο(α)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Θολώθηκαν %1 πρόσωπα</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Εφαρμόστηκε θόλωση σε %1 διαπιστευτήριο(α)</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Δεν ανιχνεύθηκαν πρόσωπα ή διαπιστευτήρια</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Αποτυχία ανίχνευσης</translation>
     </message>
 </context>
 <context>
@@ -6370,9 +7254,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Δεν ήταν δυνατή η αντιστοίχιση της επιλεγμένης οθόνης. Η εγγραφή θα γίνει από την κύρια οθόνη.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Δεν ήταν δυνατή η αναγνώριση της επιλεγμένης οθόνης. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Η επιλεγμένη οθόνη δεν είναι πλέον διαθέσιμη για καταγραφή. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Άλλαξε η θέση ή το μέγεθος της επιλεγμένης οθόνης. Δοκιμάστε ξανά.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6397,6 +7291,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Προεπισκόπηση κειμένου</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6479,13 +7377,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Super και πλήκτρα όπως Enter ή Esc. Κρατούνται μόνο με την προσωρινή εγγραφή.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Super και πλήκτρα όπως Enter ή Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Win και πλήκτρα όπως Enter ή Esc. Κρατούνται μόνο με την προσωρινή εγγραφή.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Για υποδείξεις συντομεύσεων στην προεπισκόπηση: πλήκτρα με Ctrl, Alt ή Win και πλήκτρα όπως Enter ή Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6561,6 +7459,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Εγγράφεται μόνο η περιοχή.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Αυτόματη προσθήκη μεγεθύνσεων</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Οθόνη υποβολέα</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Ανενεργό</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Ο υποβολέας απαιτεί ξεχωριστή οθόνη.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Πληκτρολογήστε ή επικολλήστε το κείμενο της εγγραφής</translation>
     </message>
 </context>
 <context>
@@ -6688,6 +7606,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>Καμία ρύθμιση δεν ταιριάζει με «%1»</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6716,6 +7639,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>Σύγκρουση με: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Τα Ctrl+Alt+F1 έως F12 αλλάζουν το εικονικό τερματικό στο Linux και δεν μπορούν να χρησιμοποιηθούν ως συντομεύσεις.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Καταγραφή πλήρους οθόνης</translation>
     </message>
@@ -6730,6 +7657,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Έναρξη αντίστροφης μέτρησης και στη συνέχεια καταγραφή περιοχής</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Αποστολή στις συσκευές μου</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Αποστολή της εικόνας του προχείρου στις άλλες συσκευές σας</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Αντιγραφή από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Τοποθέτηση της τελευταίας εικόνας από τις άλλες συσκευές σας στο πρόχειρο</translation>
     </message>
 </context>
 <context>
@@ -6830,6 +7773,77 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>Εικόνα JPEG (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>Εικόνα PNG (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Εξαγωγή εικόνας</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>Το %1 υπάρχει ήδη. Επιλέξτε όνομα που τελειώνει σε .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Αποτυχία εξαγωγής εικόνας: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 byte)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Αδυναμία κωδικοποίησης: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Υπολογισμός...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>Το PNG είναι χωρίς απώλειες: κάθε εικονοστοιχείο του μεγέθους εξόδου διατηρείται ακριβώς.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>Το JPEG είναι με απώλειες: το κείμενο και οι λεπτές γραμμές χάνουν λεπτομέρεια και ένα μικρότερο αρχείο δεν είναι η ίδια εικόνα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Αυτή η εικόνα έχει διαφανείς περιοχές, τις οποίες το JPEG δεν μπορεί να διατηρήσει.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Άγνωστο σφάλμα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Οι διαφανείς περιοχές γεμίζουν με λευκό.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6860,6 +7874,22 @@ It may be in use by another application.</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Το αποθηκευμένο αρχείο μετακινήθηκε ή διαγράφηκε</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Μη αναγνώσιμο έργο</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Άνοιγμα εγγραφής χωρίς αλλαγές, εμφάνιση φακέλου ή διαγραφή.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Εμφάνιση φακέλου έργου ή διαγραφή.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
     </message>
 </context>
 <context>
@@ -6903,6 +7933,14 @@ It may be in use by another application.</source>
         <source>Open in the preview</source>
         <translation>Ανοιχτό στην προεπισκόπηση</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Μη αναγνώσιμο έργο</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Επαναφορά από την προηγούμενη αποθήκευση</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6940,6 +7978,18 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>εγγράφηκε όλη η οθόνη· ανοίγει περικομμένη στην επιλεγμένη περιοχή</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Η απόρριψη δεν ολοκληρώθηκε. Επιλέξτε «Απόρριψη» για νέα προσπάθεια εκκαθάρισης.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Η απόρριψη απέτυχε. Ελέγξτε τα δικαιώματα των αρχείων και επιλέξτε ξανά «Απόρριψη».</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Δεν είναι δυνατή η πρόσβαση σε αυτή την εγγραφή. Ελέγξτε τα δικαιώματα των αρχείων και δοκιμάστε ξανά.</translation>
     </message>
 </context>
 <context>
@@ -7003,6 +8053,10 @@ It may be in use by another application.</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Αναμονή για άδεια μικροφώνου...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Πληκτρολογήστε το κείμενο και επιλέξτε για εγγραφή διαφορετική οθόνη από εκείνη του υποβολέα.</translation>
     </message>
 </context>
 <context>
@@ -7397,14 +8451,15 @@ It may be in use by another application.</source>
         <translation>Έξοδος</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Καταγραφή πολλαπλών περιοχών</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Αποκοπή λωρίδας</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Ολοκλήρωση καταγραφής πολλαπλών περιοχών</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Αποστολή εικόνας σε συσκευή</translation>
     </message>
 </context>
 <context>
@@ -7894,6 +8949,802 @@ It may be in use by another application.</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Προσκόλληση σε κείμενο: οι πινελιές του μαρκαδόρου ευθυγραμμίζονται με τις γραμμές κειμένου που εντοπίστηκαν</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Σύνδεση αντικειμένων</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Συνδέστε τα άκρα των βελών με σχήματα ή κείμενο. Σύρετε σε κενό χώρο για αποσύνδεση.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Διάταξη εικόνων</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Προεπισκόπηση της διάταξης πριν την εφαρμογή</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Διάταξη</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Χειροκίνητη</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Αρχικά μεγέθη</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Οριζόντια, ίδιο ύψος</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Κατακόρυφα, ίδιο πλάτος</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Χωρίς μεγέθυνση των αρχικών pixel</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Χρήση της μικρότερης πηγής ως ορίου μεγέθους</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Διάκενο</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Σειρά εικόνων (οι αριθμοί αντιστοιχούν στον καμβά)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Εικόνα %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Νωρίτερα</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Μετακίνηση της εικόνας %1 νωρίτερα</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Αργότερα</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Μετακίνηση της εικόνας %1 αργότερα</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Επιλέξτε Χειροκίνητη για να επαναφέρετε την ελεύθερη διάταξη και να μετακινήσετε εικόνες στον καμβά.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Εφαρμογή</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Η διάταξη υπερβαίνει τα όρια εξόδου ή περιέχει μη έγκυρες εικόνες.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Έξοδος: %1 × %2 pixel</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Υποβολέας</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Μείωση μεγέθους κειμένου</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Αύξηση μεγέθους κειμένου</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Η αντιγραφή δεν ολοκληρώθηκε. Το πρόχειρο ενδέχεται να έχει αλλάξει. Δοκιμάστε ξανά.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Τα επεξεργάσιμα έργα διατηρούν την αρχική εγγραφή και όσα πατήματα πλήκτρων καταγράφηκαν.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Χωρίς επεξεργάσιμο έργο, η αποθήκευση διαγράφει την προσωρινή εγγραφή και τα δεδομένα πλήκτρων της.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Σύζευξη συσκευής</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Εμφάνιση κωδικού</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Εισαγωγή κωδικού</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Σύζευξη με διεύθυνση IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Στον άλλο υπολογιστή επιλέξτε Σύζευξη συσκευής → Εισαγωγή κωδικού.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Έλεγχος δικτύου…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Ενεργός εντοπισμός</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ρυθμίσεις δικτύου</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Ανοίξτε τις ρυθμίσεις δικτύου χειροκίνητα.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Περιορισμένος εντοπισμός. Ελέγξτε το δίκτυο και το τείχος προστασίας.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Περιορισμένος εντοπισμός. Επιτρέψτε το SnapTray στο Απόρρητο και ασφάλεια → Τοπικό δίκτυο.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Περιορισμένος εντοπισμός. Ελέγξτε αν το τείχος προστασίας επιτρέπει το SnapTray σε ιδιωτικά δίκτυα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Ενεργοποίηση συγχρονισμού συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Οι συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Λειτουργία λήψης</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Λήψη από άλλους</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Στείλτε στιγμιότυπα οθόνης στους άλλους υπολογιστές σας ή σε κάποιον κοντά σας, μέσω του τοπικού δικτύου.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>Το SnapTray ακούει στο τοπικό δίκτυο μόνο όσο αυτό είναι ενεργό. Οι εικόνες αποστέλλονται κρυπτογραφημένες και δεν βγαίνουν ποτέ από το δίκτυό σας.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Όνομα αυτής της συσκευής</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Οι άλλοι βλέπουν αυτή τη συσκευή ως «%1 · %2». Ελέγξτε ότι οι τέσσερις χαρακτήρες ταιριάζουν πριν αποδεχτείτε μια εικόνα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Οι δικοί σας υπολογιστές. Οι εικόνες που στέλνονται μεταξύ τους φτάνουν χωρίς ερώτηση.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Αυτή η συσκευή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Σε σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Εκτός σύνδεσης</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Αποχώρηση; Αυτή η συσκευή θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Αφαίρεση; Θα χρειαστεί ξανά ζεύξη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Αποχώρηση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Αφαίρεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Δεν υπάρχουν ακόμα άλλες συσκευές. Σε έναν υπολογιστή επιλέξτε «Συμμετοχή στις συσκευές μου» για να εμφανιστεί ένας κωδικός και, στη συνέχεια, σε έναν άλλον επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε τον.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Στην άλλη συσκευή σας, επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Λήγει σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Κωδικός από την άλλη συσκευή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Γίνεται σύζευξη…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Σύζευξη</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Προσθήκη συσκευής…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Διακοπή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Συμμετοχή στις συσκευές μου…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Τοποθέτηση εικόνων από τις συσκευές μου στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Ανενεργό: μια κάρτα εμφανίζει την εικόνα και εσείς επιλέγετε τι θα κάνετε. Σε κάθε περίπτωση προστίθεται στη Βιβλιοθήκη.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Επιτρέψτε σε άτομα κοντά σας να σας στέλνουν εικόνες για λίγο. Αποδέχεστε κάθε μία ξεχωριστά· αποθηκεύεται στον παρακάτω φάκελο και δεν αντιγράφεται ποτέ αυτόματα.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Ανενεργό</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n λεπτό</numerusform>
+            <numerusform>%n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Λήψη για ακόμα %1. Οι άλλοι σας βλέπουν ως «%2 · %3».</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Αποθήκευση ληφθεισών εικόνων σε</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Για προχωρημένους</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Αν οι συσκευές δεν μπορούν να βρουν η μία την άλλη, για παράδειγμα σε δίκτυα που μπλοκάρουν τον εντοπισμό, συνδεθείτε στη διεύθυνση IP της άλλης συσκευής. Θα τη βρείτε στις ρυθμίσεις δικτύου της άλλης συσκευής.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Σύνδεση σε διεύθυνση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Γίνεται σύνδεση… Η συσκευή θα εμφανιστεί μόλις απαντήσει.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Εισαγάγετε μια διεύθυνση IPv4, π.χ. 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Δοκιμάστε ξανά</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Καμία από τις συσκευές σας δεν απάντησε σε αυτή τη διεύθυνση. Ελέγξτε τη διεύθυνση και ότι το SnapTray εκτελείται εκεί με ενεργό τον συγχρονισμό συσκευών.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Περιορισμένος αυτόματος εντοπισμός. Ελέγξτε την πρόσβαση στο τοπικό δίκτυο ή κάντε σύζευξη με διεύθυνση IP.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Προεπισκόπηση</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Απόρριψη</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Αποδοχή</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Εμφάνιση στον φάκελο</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Άνοιγμα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Καρφίτσωμα</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Αντιγραφή</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Αφαιρέθηκε από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Μια άλλη από τις συσκευές σας αφαίρεσε αυτήν τη συσκευή. Κάντε ξανά σύζευξη για συγχρονισμό.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Δεν ήταν δυνατή η εκκίνηση του συγχρονισμού συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>Το SnapTray δεν μπόρεσε να ανοίξει θύρα δικτύου. Ελέγξτε τις ρυθμίσεις του τείχους προστασίας.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Αυτή η συσκευή έχει ήδη σύζευξη με άλλες. Προσθέστε τη νέα συσκευή από εδώ: επιλέξτε «Προσθήκη συσκευής» και πληκτρολογήστε τον κωδικό που εμφανίζει.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Δεν ήταν δυνατή η έναρξη της σύζευξης.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Εισαγάγετε τον εξαψήφιο κωδικό που εμφανίζεται στην άλλη συσκευή.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Αναζήτηση της συσκευής…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Επιλέξτε φάκελο για τις ληφθείσες εικόνες</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Ο συγχρονισμός συσκευών είναι ανενεργός</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Συζευγμένες συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Καμία συσκευή σε σύνδεση</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Καμία συσκευή σε σύζευξη</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Αποστολή σε όλες τις συνδεδεμένες συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Κοντινές συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Δεν υπάρχουν κοντινές συσκευές που δέχονται εικόνες</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>Η συσκευή %1 είναι εκτός σύνδεσης</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>Η συσκευή %1 δεν κάνει πλέον λήψη</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Αναμονή για αποδοχή από %1…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Ενεργοποιήστε τον στις Ρυθμίσεις &gt; Συγχρονισμός συσκευών.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Δεν υπάρχει εικόνα στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Βεβαιωθείτε ότι οι άλλες συσκευές σας βρίσκονται στο ίδιο δίκτυο και εκτελούν το SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Δεν έχει ληφθεί τίποτα ακόμα</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Αντιγράφηκε στο πρόχειρο</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Στάλθηκε σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>Η συσκευή %1 απέρριψε την εικόνα.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>Η συσκευή %1 είναι απασχολημένη. Δοκιμάστε ξανά σε λίγο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>Η συσκευή %1 δεν κάνει πλέον λήψη.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Η εικόνα είναι πολύ μεγάλη για αποστολή.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>Η συσκευή %1 δεν απάντησε εγκαίρως.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Δεν ήταν δυνατή η σύνδεση με %1. Ελέγξτε ότι και οι δύο συσκευές βρίσκονται στο ίδιο δίκτυο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Η μεταφορά σε %1 απέτυχε.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Δεν στάλθηκε</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Έγινε σύζευξη με %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Έγινε σύζευξη με %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Ο κωδικός δεν ταιριάζει. Ελέγξτε τον και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Καμία συσκευή δεν περιμένει σύζευξη. Στην άλλη συσκευή επιλέξτε «Συμμετοχή στις συσκευές μου» και δοκιμάστε ξανά. Και οι δύο συσκευές πρέπει να βρίσκονται στο ίδιο δίκτυο.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Ο κωδικός έληξε. Εμφανίστε νέο κωδικό για να δοκιμάσετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Πάρα πολλοί λανθασμένοι κωδικοί. Εμφανίστε νέο κωδικό για να δοκιμάσετε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Η σύζευξη απέτυχε. Δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Από %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Η εικόνα βρίσκεται στο πρόχειρό σας.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Δεν ήταν δυνατή η αποθήκευση της εικόνας</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Ελέγξτε τον φάκελο στις Ρυθμίσεις &gt; Συγχρονισμός συσκευών.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 από τη συσκευή σας</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Αποθηκεύτηκε σε %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2: θέλει να σας στείλει μια εικόνα</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Συγχρονισμός συσκευών</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Λήψη εικόνων από κοντινές συσκευές</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Ανενεργό</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n λεπτό</numerusform>
+            <numerusform>%n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Λήψη, απομένει %n λεπτό</numerusform>
+            <numerusform>Λήψη, απομένουν %n λεπτά</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Αποστολή εικόνας προχείρου στις συνδεδεμένες συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Αντιγραφή της τελευταίας εικόνας από τις συσκευές μου</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Ρυθμίσεις συγχρονισμού συσκευών…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Η εικόνα δεν παραλήφθηκε</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Η εικόνα από %1 δεν έφτασε ακέραιη. Ζητήστε να σταλεί ξανά.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Ο συγχρονισμός συσκευών ξεκίνησε από την αρχή</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει την αποθηκευμένη σύζευξη, οπότε αυτή η συσκευή δεν είναι πλέον συζευγμένη. Κάντε ξανά σύζευξη των συσκευών σας.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπόρεσε να αποθηκεύσει</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Οι αλλαγές στις συσκευές σας θα χαθούν όταν γίνει επανεκκίνηση του SnapTray. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Ο συγχρονισμός συσκευών δεν μπορεί να αναζητήσει συσκευές</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να διαβάσει ή να αποθηκεύσει τα κλειδιά της συσκευής. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Δεν ήταν δυνατή η προετοιμασία της εικόνας για αποστολή.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Δεν ήταν δυνατή η επαλήθευση του %1. Αν έγινε επαναφορά ή επανεγκατάσταση, κάντε ξανά σύζευξη.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να αποθηκεύσει τη σύζευξη. Ελέγξτε ότι το SnapTray μπορεί να γράψει στον φάκελο ρυθμίσεών του και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>Το SnapTray δεν μπόρεσε να χρησιμοποιήσει το τοπικό σας δίκτυο. Ελέγξτε το τείχος προστασίας και στο macOS επιτρέψτε το SnapTray στις Ρυθμίσεις συστήματος &gt; Απόρρητο και ασφάλεια &gt; Τοπικό δίκτυο.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>Το SnapTray δεν μπόρεσε να αποκτήσει πρόσβαση στην κλειδοθήκη του συστήματος που προστατεύει τα κλειδιά της συσκευής. Ξεκλειδώστε την κλειδοθήκη (στο Linux, βεβαιωθείτε ότι εκτελείται μια κλειδοθήκη όπως το GNOME Keyring ή το KWallet) και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Το κλειδί που προστατεύει τα κλειδιά συσκευής του SnapTray στην κλειδοθήκη του συστήματος είναι κατεστραμμένο. Διαγράψτε το στοιχείο "SnapTray Device Sync" από την κλειδοθήκη και δοκιμάστε ξανά. Θα χρειαστεί να αντιστοιχίσετε ξανά αυτή τη συσκευή.</translation>
     </message>
 </context>
 </TS>

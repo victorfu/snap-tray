@@ -3,6 +3,8 @@
 #include "scrollcapture/ScrollAreaLocator.h"
 #include "scrollcapture/ScrollInjector.h"
 #include "scrollcapture/ScrollTargetPoints.h"
+#include "scrollcapture/WinScrollGeometry.h"
+#include "scrollcapture/WinScrollTarget.h"
 
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -96,11 +98,34 @@ QString controlTypeName(CONTROLTYPEID id)
     return QStringLiteral("ControlType%1").arg(id);
 }
 
+bool containsPhysicalPoint(const RECT& bounds, const POINT& point)
+{
+    return point.x >= bounds.left && point.x < bounds.right
+        && point.y >= bounds.top && point.y < bounds.bottom;
+}
+
 QString takeBstr(BSTR value)
 {
     QString text = value ? QString::fromWCharArray(value, static_cast<int>(SysStringLen(value))) : QString();
     SysFreeString(value);
     return text;
+}
+
+// Chromium exposes Monaco's composite split view as a scrollable Group
+// even when neither its editor nor its file tree exposes its own pattern.
+// The split view's offset describes the layout, not either child pane.
+bool isScrollTarget(IUIAutomationElement* element, const POINT& point)
+{
+    RECT bounds{};
+    if (FAILED(element->get_CurrentBoundingRectangle(&bounds))
+        || !containsPhysicalPoint(bounds, point)) {
+        return false;
+    }
+    BSTR className = nullptr;
+    if (FAILED(element->get_CurrentClassName(&className))) {
+        return true;
+    }
+    return !takeBstr(className).split(QLatin1Char(' ')).contains(QLatin1String("split-view-container"));
 }
 
 QString hresultText(HRESULT hr)
@@ -110,37 +135,20 @@ QString hresultText(HRESULT hr)
 
 // Qt keeps each screen's top-left corner in native pixels and scales from
 // there, so logical and physical points map through the screen they are on.
-QPoint logicalToPhysical(const QPoint& point)
+QScreen* screenForLogicalPoint(const QPoint& point)
 {
     QScreen* screen = QGuiApplication::screenAt(point);
-    if (!screen) {
-        screen = QGuiApplication::primaryScreen();
-    }
+    return screen ? screen : QGuiApplication::primaryScreen();
+}
+
+QPoint logicalToPhysical(const QPoint& point)
+{
+    const QScreen* screen = screenForLogicalPoint(point);
     if (!screen) {
         return point;
     }
     const QPoint origin = screen->geometry().topLeft();
     return origin + (point - origin) * screen->devicePixelRatio();
-}
-
-QPointF physicalToLogical(const QPointF& point)
-{
-    for (QScreen* screen : QGuiApplication::screens()) {
-        const qreal ratio = screen->devicePixelRatio();
-        const QRect geometry = screen->geometry();
-        const QRectF native(QPointF(geometry.topLeft()), QSizeF(geometry.size()) * ratio);
-        if (native.contains(point)) {
-            return QPointF(geometry.topLeft()) + (point - QPointF(geometry.topLeft())) / ratio;
-        }
-    }
-    return point;
-}
-
-QRect physicalToLogical(const RECT& rect)
-{
-    const QPointF topLeft = physicalToLogical(QPointF(rect.left, rect.top));
-    const QPointF bottomRight = physicalToLogical(QPointF(rect.right, rect.bottom));
-    return QRectF(topLeft, bottomRight).toAlignedRect();
 }
 
 QJsonObject rectToJson(const RECT& rect)
@@ -227,13 +235,31 @@ ProcessInfo readProcessInfo(DWORD processId)
     return info;
 }
 
+// Chromium overflow containers can be raw-view Groups with
+// IsControlElement=false. A control-view hit can skip the scroller entirely.
+ComPtr<IUIAutomationCacheRequest> rawViewRequest(IUIAutomation* automation)
+{
+    ComPtr<IUIAutomationCacheRequest> request;
+    ComPtr<IUIAutomationCondition> raw;
+    if (FAILED(automation->CreateCacheRequest(&request))
+        || FAILED(automation->get_RawViewCondition(&raw))
+        || FAILED(request->put_TreeFilter(raw.Get()))) return {};
+    return request;
+}
+
+HRESULT rawHit(IUIAutomation* automation, POINT point, IUIAutomationElement** element)
+{
+    auto request = rawViewRequest(automation);
+    return request ? automation->ElementFromPointBuildCache(point, request.Get(), element) : E_FAIL;
+}
+
 class WinScrollArea final : public ScrollArea
 {
 public:
     WinScrollArea(ComPtr<IUIAutomation> automation, ComPtr<IUIAutomationTreeWalker> walker,
                   ComPtr<IUIAutomationElement> element, ComPtr<IUIAutomationScrollPattern> pattern,
                   HWND rootWindow, DWORD processId, int level, int availableLevels, ProcessInfo process,
-                  QJsonObject hitDiagnostics)
+                  const QPoint& logicalHitPoint, QJsonObject hitDiagnostics)
         : m_automation(std::move(automation))
         , m_walker(std::move(walker))
         , m_element(std::move(element))
@@ -243,26 +269,175 @@ public:
         , m_level(level)
         , m_availableLevels(availableLevels)
         , m_process(std::move(process))
+        , m_logicalHitPoint(logicalHitPoint)
         , m_hitDiagnostics(std::move(hitDiagnostics))
     {
     }
 
     IUIAutomationScrollPattern* pattern() const { return m_pattern.Get(); }
     HWND rootWindow() const { return m_rootWindow; }
+    QPoint hitPoint() const { return m_logicalHitPoint; }
+    int level() const { return m_level; }
+
+    struct Column {
+        ComPtr<IUIAutomationElement> main, left, right;
+        QRect pixels;
+    };
+
+    static QRect elementBounds(IUIAutomationElement* element)
+    {
+        RECT r{};
+        if (!element || FAILED(element->get_CurrentBoundingRectangle(&r))) return {};
+        return QRect(r.left, r.top, r.right - r.left, r.bottom - r.top);
+    }
+
+    // A filter in a separate header above a navigation list may cast a
+    // translucent shadow. Only the accessible header's own bounds can be
+    // reserved. Never infer an exclusion from differences between frames.
+    QRect bindFilter()
+    {
+        BSTR role = nullptr;
+        if (FAILED(m_element->get_CurrentAriaRole(&role))) return {};
+        const QString aria = takeBstr(role);
+        if (aria != "complementary" && aria != "navigation") return {};
+        VARIANT type{};
+        type.vt = VT_I4;
+        type.lVal = UIA_EditControlTypeId;
+        ComPtr<IUIAutomationCondition> condition;
+        ComPtr<IUIAutomationElement> edit, header, list;
+        auto request = rawViewRequest(m_automation.Get());
+        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_ControlTypePropertyId,
+                                                                    type, &condition))
+            || FAILED(m_element->FindFirstBuildCache(TreeScope_Descendants, condition.Get(),
+                                                     request.Get(), &edit)) || !edit
+            || FAILED(m_walker->GetParentElement(edit.Get(), &header)) || !header
+            || FAILED(m_walker->GetParentElement(header.Get(), &list)) || !list) return {};
+        const QRect pane = elementBounds(m_element.Get());
+        const QRect band = elementBounds(header.Get());
+        const QRect field = elementBounds(edit.Get());
+        const QRect content = elementBounds(list.Get());
+        if (band.isEmpty() || field.isEmpty() || !pane.contains(band) || !band.contains(field)
+            || band.top() != pane.top() || band.height() > pane.height() / 4
+            || field.width() < pane.width() / 2 || !content.contains(band)
+            || content.left() < pane.left() || content.right() > pane.right()
+            || content.height() <= pane.height() || content.bottom() < pane.bottom()) return {};
+        m_filter = header;
+        m_filterBounds = band;
+        m_list = list;
+        m_listBounds = content;
+        return QRect(content.left(), band.bottom() + 1, content.width(), pane.bottom() - band.bottom());
+    }
+
+    QRect measureColumn(const Column& column) const
+    {
+        return articleColumn(elementBounds(m_element.Get()), elementBounds(column.main.Get()),
+                             elementBounds(column.left.Get()), elementBounds(column.right.Get()),
+                             logicalToPhysical(m_logicalHitPoint));
+    }
+
+    bool columnStillVisible() const
+    {
+        if (m_filter) {
+            const QRect list = elementBounds(m_list.Get());
+            if (elementBounds(m_filter.Get()) != m_filterBounds || list.left() != m_listBounds.left()
+                || list.size() != m_listBounds.size()) return false;
+        }
+        if (!m_column) return true;
+        const QRect current = measureColumn(*m_column);
+        // A sticky header can move up. Never grow or move the original crop.
+        return current.contains(m_column->pixels) && current.width() == m_column->pixels.width();
+    }
+
+    QRect bindColumn()
+    {
+        // Inspect only the document and main landmark's immediate children.
+        // No page text, CSS selectors or site-specific dimensions.
+        Column column;
+        const QPoint hit = logicalToPhysical(m_logicalHitPoint);
+        const auto inspect = [&](IUIAutomationElement* parent, bool document) {
+            constexpr int kMaxChildren = 64;
+            ComPtr<IUIAutomationElement> node;
+            if (FAILED(m_walker->GetFirstChildElement(parent, &node))) return false;
+            for (int i = 0; node && i < kMaxChildren; ++i) {
+                RECT r{};
+                BSTR value = nullptr;
+                if (FAILED(node->get_CurrentBoundingRectangle(&r))) return false;
+                if (r.top <= hit.y() && r.bottom > hit.y() && r.right > r.left) {
+                    if (FAILED(node->get_CurrentAriaRole(&value))) return false;
+                    const QString role = takeBstr(value);
+                    if (document && role == "main") {
+                        if (column.main) return false;
+                        column.main = node;
+                    } else if (role == "complementary" || role == "navigation") {
+                        auto& side = r.right <= hit.x() ? column.left : column.right;
+                        if (side || (r.left <= hit.x() && r.right > hit.x())) return false;
+                        side = node;
+                    }
+                }
+                ComPtr<IUIAutomationElement> next;
+                if (FAILED(m_walker->GetNextSiblingElement(node.Get(), &next))) return false;
+                node = next;
+            }
+            return !node;
+        };
+        if (!inspect(m_element.Get(), true) || !column.main
+            || !inspect(column.main.Get(), false)) return {};
+        column.pixels = measureColumn(column);
+        if (!column.pixels.isEmpty()) m_column = column;
+        return column.pixels;
+    }
+
+    // Chromium can return the document itself from ElementFromPoint over a
+    // scrollable child. Veto that hit independently, never retarget input.
+    bool clearOfNestedPanes(const POINT& point) const
+    {
+        VARIANT available{};
+        available.vt = VT_BOOL;
+        available.boolVal = VARIANT_TRUE;
+        ComPtr<IUIAutomationCondition> condition;
+        ComPtr<IUIAutomationElementArray> panes;
+        int count = 0;
+        constexpr int kMaxPanes = 64;
+        auto request = rawViewRequest(m_automation.Get());
+        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_IsScrollPatternAvailablePropertyId,
+                                                        available, &condition))
+            || FAILED(m_element->FindAllBuildCache(TreeScope_Descendants, condition.Get(),
+                                                   request.Get(), &panes))
+            || !panes || FAILED(panes->get_Length(&count)) || count > kMaxPanes) return false;
+        for (int i = 0; i < count; ++i) {
+            ComPtr<IUIAutomationElement> pane;
+            RECT bounds{};
+            if (FAILED(panes->GetElement(i, &pane)) || !pane
+                || FAILED(pane->get_CurrentBoundingRectangle(&bounds))) return false;
+            if (!containsPhysicalPoint(bounds, point)) continue;
+            ComPtr<IUIAutomationScrollPattern> pattern;
+            BOOL vertical = FALSE;
+            if (FAILED(pane->GetCurrentPatternAs(UIA_ScrollPatternId, IID_PPV_ARGS(&pattern)))
+                || !pattern || FAILED(pattern->get_CurrentVerticallyScrollable(&vertical))
+                || vertical) {
+                qDebug() << "Scroll capture conflicting nested pane" << rectToJson(bounds);
+                return false;
+            }
+        }
+        return true;
+    }
 
     // Whether this area is the innermost vertically scrollable element at a
     // physical point, i.e. the one wheel input there would scroll.
     bool isInnermostScrollAreaAt(const POINT& point) const
     {
         ComPtr<IUIAutomationElement> current;
-        if (FAILED(m_automation->ElementFromPoint(point, &current))) {
+        const HWND hitWindow = WindowFromPoint(point);
+        if (!hitWindow || GetAncestor(hitWindow, GA_ROOT) != m_rootWindow
+            || FAILED(rawHit(m_automation.Get(), point, &current))) {
             return false;
         }
         for (int depth = 0; depth < kMaxAncestorWalk && current; ++depth) {
             ComPtr<IUIAutomationScrollPattern> pattern;
             BOOL vertical = FALSE;
             if (SUCCEEDED(current->GetCurrentPatternAs(UIA_ScrollPatternId, IID_PPV_ARGS(&pattern))) && pattern &&
-                SUCCEEDED(pattern->get_CurrentVerticallyScrollable(&vertical)) && vertical) {
+                SUCCEEDED(pattern->get_CurrentVerticallyScrollable(&vertical)) && vertical
+                && isScrollTarget(current.Get(), point)) {
                 BOOL same = FALSE;
                 return SUCCEEDED(m_automation->CompareElements(current.Get(), m_element.Get(), &same)) && same;
             }
@@ -303,14 +478,25 @@ public:
             snapshot.diagnostics.insert(QStringLiteral("boundsReadable"), false);
             return snapshot;
         }
-        snapshot.bounds = physicalToLogical(rect);
+        const QRectF physicalBounds(QPointF(rect.left, rect.top), QPointF(rect.right, rect.bottom));
+        const auto* screen = screenForLogicalPoint(m_logicalHitPoint);
+        if (screen) {
+            // Keep the full UIA rectangle in the hit screen's coordinate space.
+            // A corner can overhang the screen or land on a different-DPI monitor.
+            snapshot.bounds = logicalScrollBounds(physicalBounds, screen->geometry().topLeft(),
+                                                  screen->devicePixelRatio());
+        } else {
+            snapshot.bounds = physicalBounds.toAlignedRect();
+        }
         snapshot.diagnostics.insert(QStringLiteral("physicalBounds"), rectToJson(rect));
-        readPosition(snapshot);
+        // The aligned logical rectangle can span extra rows on fractional
+        // displays. UIA percentages refer to the original physical viewport.
+        readPosition(snapshot, physicalBounds.height() / (screen ? screen->devicePixelRatio() : 1));
         return snapshot;
     }
 
 private:
-    void readPosition(ScrollAreaSnapshot& snapshot) const
+    void readPosition(ScrollAreaSnapshot& snapshot, double viewport) const
     {
         ScrollPosition& position = snapshot.position;
         double percent = 0.0;
@@ -337,13 +523,13 @@ private:
             return;
         }
 
-        position.fraction = std::clamp(percent / kPercentScale, 0.0, 1.0);
+        if (!(percent >= 0 && percent <= kPercentScale)) return;
+        position.fraction = percent / kPercentScale;
         position.sources << QStringLiteral("ScrollPattern.VerticalScrollPercent");
         position.atTop = percent <= kEdgePercentEpsilon;
         position.atBottom = percent >= kPercentScale - kEdgePercentEpsilon;
-        if (SUCCEEDED(viewResult) && viewSize > 0.0) {
-            const double ratio = std::min(1.0, viewSize / kPercentScale);
-            const double viewport = snapshot.bounds.height();
+        if (SUCCEEDED(viewResult) && viewSize > 0.0 && viewSize <= kPercentScale) {
+            const double ratio = viewSize / kPercentScale;
             position.viewportRatio = ratio;
             position.contentHeight = viewport / ratio;
             position.offset = *position.fraction * (*position.contentHeight - viewport);
@@ -360,7 +546,13 @@ private:
     int m_level = 0;
     int m_availableLevels = 0;
     ProcessInfo m_process;
+    QPoint m_logicalHitPoint;
     QJsonObject m_hitDiagnostics;
+    std::optional<Column> m_column;
+    ComPtr<IUIAutomationElement> m_filter;
+    QRect m_filterBounds;
+    ComPtr<IUIAutomationElement> m_list;
+    QRect m_listBounds;
 };
 
 class WinScrollAreaLocator final : public ScrollAreaLocator
@@ -477,7 +669,7 @@ private:
         }
 
         ComPtr<IUIAutomationElement> current;
-        const HRESULT hitResult = m_automation->ElementFromPoint(point, &current);
+        const HRESULT hitResult = rawHit(m_automation.Get(), point, &current);
         if (FAILED(hitResult) || !current) {
             result.status = LocateStatus::NoScrollArea;
             result.detail = QStringLiteral("ElementFromPoint failed (%1)").arg(hresultText(hitResult));
@@ -491,6 +683,7 @@ private:
         std::vector<Candidate> candidates;
         QJsonArray rolePath;
         int horizontalOnly = 0;
+        int excluded = 0;
         for (int depth = 0; depth < kMaxAncestorWalk && current; ++depth) {
             CONTROLTYPEID controlType = 0;
             current->get_CurrentControlType(&controlType);
@@ -500,7 +693,11 @@ private:
             if (SUCCEEDED(current->GetCurrentPatternAs(UIA_ScrollPatternId, IID_PPV_ARGS(&pattern))) && pattern) {
                 BOOL vertical = FALSE;
                 if (SUCCEEDED(pattern->get_CurrentVerticallyScrollable(&vertical)) && vertical) {
-                    candidates.push_back({current, pattern});
+                    if (isScrollTarget(current.Get(), point)) {
+                        candidates.push_back({current, pattern});
+                    } else {
+                        ++excluded;
+                    }
                 } else {
                     ++horizontalOnly;
                 }
@@ -519,12 +716,15 @@ private:
         }
         hitDiagnostics.insert(QStringLiteral("rolePath"), rolePath);
         hitDiagnostics.insert(QStringLiteral("nonVerticalScrollPatterns"), horizontalOnly);
+        hitDiagnostics.insert(QStringLiteral("excludedScrollPatterns"), excluded);
 
         const int available = static_cast<int>(candidates.size());
         if (level < 0 || level >= available) {
             result.status = LocateStatus::NoScrollArea;
             result.detail = available == 0
-                ? QStringLiteral("no vertically scrollable ScrollPattern between the point and its window")
+                ? (excluded > 0
+                    ? QStringLiteral("no eligible scroll target; UIA reported only composite or out-of-point scroll areas")
+                    : QStringLiteral("no vertically scrollable ScrollPattern between the point and its window"))
                 : QStringLiteral("only %1 nested scroll area(s) under the point").arg(available);
             return result;
         }
@@ -533,7 +733,7 @@ private:
         result.status = LocateStatus::Found;
         result.area = std::make_unique<WinScrollArea>(
             m_automation, m_walker, chosen.element, chosen.pattern, root, processId, level, available, std::move(process),
-            std::move(hitDiagnostics));
+            globalPos, std::move(hitDiagnostics));
         return result;
     }
 
@@ -588,13 +788,15 @@ private:
                     .arg(*routing));
         }
         const QRect bounds = area.snapshot().bounds;
-        if (bounds.isEmpty()) {
-            return InjectResult::failed(QStringLiteral("scroll area bounds are not readable"));
+        if (!bounds.contains(area.hitPoint())) {
+            return InjectResult::failed(QStringLiteral("scroll target no longer contains the original point"));
         }
-        // Wheel input goes to the innermost scroll area under the cursor, so
-        // use a point where that is the selected area itself.
+        // Preserve the selected pane for the innermost area. Only an explicit
+        // outer selection can relocate the wheel to bypass a nested area.
+        const QList<QPoint> points = area.level() == 0
+            ? QList<QPoint>{area.hitPoint()} : scrollTargetPoints(bounds);
         std::optional<QPoint> chosen;
-        for (const QPoint& point : scrollTargetPoints(bounds)) {
+        for (const QPoint& point : points) {
             const QPoint physical = logicalToPhysical(point);
             if (area.isInnermostScrollAreaAt(POINT{physical.x(), physical.y()})) {
                 chosen = physical;
@@ -602,8 +804,9 @@ private:
             }
         }
         if (!chosen) {
-            return InjectResult::failed(QStringLiteral("no point inside the selected scroll area reaches it: "
-                                                       "nested scroll areas or other windows cover every probe point"));
+            return InjectResult::failed(area.level() == 0
+                ? QStringLiteral("the original point no longer reaches the selected scroll area")
+                : QStringLiteral("nested scroll areas or other windows cover every wheel probe point"));
         }
         const QPoint centre = *chosen;
         if (!SetCursorPos(centre.x(), centre.y())) {
@@ -637,6 +840,35 @@ private:
 };
 
 } // namespace
+
+bool canControlScrollWindow(quint32 pid)
+{
+    const auto own = processIntegrityLevel(GetCurrentProcessId());
+    const auto target = processIntegrityLevel(pid);
+    return own && target && *target <= *own && *target < SECURITY_MANDATORY_HIGH_RID;
+}
+
+bool matchesScrollHit(const ScrollArea& area, quintptr window)
+{
+    const auto* native = dynamic_cast<const WinScrollArea*>(&area);
+    if (!native || native->rootWindow() != reinterpret_cast<HWND>(window)) return false;
+    const auto point = logicalToPhysical(native->hitPoint());
+    const POINT physical{point.x(), point.y()};
+    return native->columnStillVisible() && native->clearOfNestedPanes(physical)
+        && native->isInnermostScrollAreaAt(physical);
+}
+
+QRect bindArticleColumn(ScrollArea& area)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->bindColumn() : QRect{};
+}
+
+QRect bindPaneFilter(ScrollArea& area)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->bindFilter() : QRect{};
+}
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()
 {

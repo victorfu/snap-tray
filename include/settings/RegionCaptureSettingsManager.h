@@ -13,7 +13,9 @@ public:
     enum class CursorCompanionStyle {
         None = 0,
         Magnifier = 1,
-        Beaver = 2
+        Beaver = 2,
+        Rulers = 3,  // Rulers on the screen's top and left edges marking the cursor
+        SmartFocus = 4
     };
 
     // What Full Screen Capture does with the image.
@@ -28,6 +30,12 @@ public:
     CursorCompanionStyle cursorCompanionStyle() const;
     void setCursorCompanionStyle(CursorCompanionStyle style);
 
+    bool postCaptureCard() const;
+    void setPostCaptureCard(bool enabled);
+    bool postCaptureCopy() const;
+    void setPostCaptureCopy(bool enabled);
+    bool postCaptureSave() const;
+    void setPostCaptureSave(bool enabled);
     bool isMagnifierEnabled() const;
     void setMagnifierEnabled(bool enabled);
     bool isShortcutHintsEnabled() const;
@@ -54,7 +62,7 @@ public:
 
     static constexpr bool kDefaultShortcutHintsEnabled = true;
     static constexpr CursorCompanionStyle kDefaultCursorCompanionStyle =
-        CursorCompanionStyle::Beaver;
+        CursorCompanionStyle::None;
     static constexpr FullScreenCaptureAction kDefaultFullScreenCaptureAction =
         FullScreenCaptureAction::CopyToClipboard;
     static constexpr std::array<int, 3> kDelayedCapturePresetSeconds = {3, 5, 10};

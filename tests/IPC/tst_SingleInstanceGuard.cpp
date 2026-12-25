@@ -1,6 +1,6 @@
 #include <QtTest>
 
-#include <QCryptographicHash>
+#include "InstanceServerName.h"
 #include <QDataStream>
 #include <QElapsedTimer>
 #include <QLocalSocket>
@@ -32,8 +32,7 @@ private:
 
 QString tst_SingleInstanceGuard::serverNameForAppId(const QString& appId)
 {
-    return QString("snaptray-%1")
-        .arg(QString(QCryptographicHash::hash(appId.toUtf8(), QCryptographicHash::Md5).toHex()));
+    return SnapTray::instanceServerName(appId);
 }
 
 QByteArray tst_SingleInstanceGuard::buildLengthPrefixedPacket(const QByteArray& payload)

@@ -35,6 +35,7 @@ class RecordingInitTask;
 namespace SnapTray {
 class QmlRecordingControlBar;
 class QmlRecordingBoundary;
+class RecordingPrompter;
 }
 class QmlCountdownOverlay;
 class NativeGifEncoder;
@@ -74,6 +75,7 @@ public:
     bool isPaused() const;          // Recording is paused
     bool isPreviewing() const;      // Preview window is open
     QString activeScreenSummary() const;
+    void prewarmRecordingControls();
     // Per-source audio outcome of the current recording; Off/Off when idle.
     SnapTray::RecordingAudioStatus audioStatus() const { return m_audioStatus; }
     // True while frames are being lost (sustained, not a single hiccup).
@@ -99,13 +101,17 @@ public:
     // counters, for the user to copy. Empty until a recording has finished.
     QString lastDiagnostics() const { return m_lastDiagnostics; }
     State state() const { return m_state; }
+    bool previewIsNewRecording() const { return m_previewIsNewRecording; }
+    void setTrayMenuOpen(bool open);
+    void setTrayIconGeometryProvider(std::function<QRect()> provider) { m_trayIconGeometry = std::move(provider); }
 
 public slots:
     // Records full screen using screen-first semantics. `area` (#194, logical
     // global coordinates on `screen`) is an area chosen beforehand: the
     // preview's initial crop in edit mode, the recorded region in quick mode.
     // Fractional: at 150% a pixel edge can be 233.33 logical (#210).
-    void startScreenRecording(QScreen* screen = nullptr, const QRectF& area = QRectF());
+    void startScreenRecording(QScreen* screen = nullptr, const QRectF& area = QRectF(),
+                              QScreen* promptDisplay = nullptr, const QString& script = {}, int fontSize = 28);
     void stopRecording();           // Stop and save recording
     void cancelRecording();         // Cancel without saving
     void pauseRecording();          // Pause recording
@@ -128,6 +134,8 @@ public:
                                   QString *savedPath = nullptr);
 public slots:
 
+    QString captureStatus() const { return m_captureStatus; }
+
 signals:
     void recordingStarted();
     void recordingStopped(const QString &outputPath);
@@ -142,6 +150,7 @@ signals:
     void stateChanged(State state);
     void audioStatusChanged();
     void droppingFramesChanged(bool dropping);
+    void captureStatusChanged();
     void lowDiskSpaceChanged(bool low);
     void recoveriesFound(const QList<SnapTray::RecordingSession::Recoverable>& recoveries);
     // A recording ended for a reason other than Stop; emitted once per recording.
@@ -169,6 +178,7 @@ private:
     friend class tst_MainApplicationTrayMenu;
 
     void startFrameCapture();
+    void prepareRecordingControls();
     void initializeStartState();
     void prepareAudioPermission();
     void finishAudioPermission(quint64 generation, bool granted);
@@ -180,7 +190,9 @@ private:
     // Moves every source currently in `from` to `to` (e.g. Starting -> Active).
     void transitionAudioSources(SnapTray::AudioSourceState from, SnapTray::AudioSourceState to);
     void configureAudioCapture();
-    void beginAsyncInitialization();   // Start async initialization
+    void finishAudioStart(bool success);
+    void beginAsyncInitialization();
+    void initializeWithFreeSpace(const QString& outputPath, qint64 freeBytes);   // Start async initialization
     void onInitializationComplete(const QSharedPointer<RecordingInitTask> &task,
                                   quint64 generation);   // Handle async init completion
     void startCaptureTimers();         // Start capture and duration timers
@@ -231,11 +243,18 @@ private:
 private:
     // Recording state
     QPointer<SnapTray::QmlRecordingControlBar> m_controlBar;
+#ifdef Q_OS_WIN
+    QPointer<SnapTray::QmlRecordingControlBar> m_standbyControlBar;
+#endif
     // The area chosen before recording (#194) and its frame on screen.
     QRect m_preselectedArea;
     // The same area unrounded, for the initial crop in video pixels (#210).
     QRectF m_preselectedAreaExact;
     QRect m_pendingInitialCrop;
+    QPointer<QScreen> m_promptDisplay;
+    QString m_promptScript;
+    int m_promptFontSize = 28;
+    std::unique_ptr<SnapTray::RecordingPrompter> m_prompter;
     QPointer<SnapTray::QmlRecordingBoundary> m_areaBoundary;
     void showAreaBoundary();
     void closeAreaBoundary();
@@ -274,7 +293,8 @@ private:
     // With m_durationMutex held: true and the encoder time when a frame
     // captured at `sourceTimeNs` belongs in the video. `paced` applies the
     // frame pacer (backends that capture on their own thread).
-    bool admitFrameLocked(qint64 sourceTimeNs, bool paced, qint64* encoderTimeMs);
+    QString m_captureStatus;
+    bool admitFrameLocked(qint64 sourceTimeNs, bool paced, qint64* encoderTimeMs, qint64* encoderTimeNs = nullptr);
 
     // Recording health: counters shared with the encoding worker, checked
     // once a second for sustained frame loss.
@@ -316,9 +336,11 @@ private:
     SnapTray::RecordingSessionInfo m_session;
     std::unique_ptr<class QLockFile> m_sessionLock;
     int m_sessionHeartbeat = 0;
-    void beginSession(const QString& videoPath, const QSize& frameSize, bool audioRequired);
+    bool m_previewIsNewRecording = false;
+    SnapTray::RecordingSessionInfo makeSessionInfo(const QString& videoPath, const QSize& frameSize, bool audioRequired) const;
     void updateSession(SnapTray::RecordingSessionInfo::State state);
     void endSession(bool removeManifest);
+    void reportEncodingFailure(const QString& outputPath, bool crashSafeOutput, const QString& errorMsg);
     SnapTray::RecordingHealth::ClockCounters clockCountersLocked() const;
 
     // Pause tracking
@@ -330,6 +352,8 @@ private:
     // Audio capture
     AudioEnginePtr m_audioEngine;       // Audio engine with callback-draining deferred disposal
     bool m_audioEnabled;
+    QTimer m_audioStartTimer;
+    bool m_audioStartPending = false;
     SnapTray::RecordingAudioStatus m_audioStatus;
     int m_audioSource;  // 0=Microphone, 1=SystemAudio, 2=Both
     QString m_audioDevice;
@@ -355,10 +379,9 @@ private:
     std::function<bool()> m_captureExcludesOverlays;
     // Free bytes on the volume holding `path`; replaced by tests.
     std::function<qint64(const QString&)> m_freeBytesForPath;
-    bool chooseIntermediateQuality(const QString& outputDirectory, const QSize& frameSize);
     // Whether this start records the high-quality intermediate; also stored in
     // m_recordedAsIntermediate. Without preview the disk is never queried.
-    bool decideIntermediateQuality(bool showPreview, const QString& outputDirectory, const QSize& frameSize);
+    bool decideIntermediateQuality(bool showPreview, qint64 freeBytes, const QSize& frameSize);
     bool m_recordedAsIntermediate = false;
     void warnAboutVisibleCaptureControls();
     QStringList m_startupAudioWarnings;
@@ -389,6 +412,7 @@ private:
     // Watermark for recording (settings stored, rendering done by EncodingWorker)
     WatermarkRenderer::Settings m_watermarkSettings;
     std::unique_ptr<SnapTray::WindowTimelineRecorder> m_windowTimelineRecorder;
+    std::function<QRect()> m_trayIconGeometry;
     std::unique_ptr<SnapTray::CursorTimelineRecorder> m_cursorRecorder;
     // Keys for shortcut hints (#187), only when switched on before recording.
     std::unique_ptr<SnapTray::KeyTimelineRecorder> m_keyRecorder;

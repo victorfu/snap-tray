@@ -120,6 +120,11 @@ bool ArrowAnnotation::containsPoint(const QPoint &pos) const
     return geometry().containsPoint(pos, m_width);
 }
 
+bool ArrowAnnotation::intersects(const QRect &rect) const
+{
+    return geometry().intersects(QRectF(rect), m_width);
+}
+
 bool ArrowAnnotation::isCurved() const
 {
     // Check if control point deviates from the line segment between start and end
@@ -180,5 +185,8 @@ std::unique_ptr<AnnotationItem> ArrowAnnotation::clone() const
 {
     auto cloned = std::make_unique<ArrowAnnotation>(m_start, m_end, m_color, m_width, m_lineEndStyle, m_lineStyle);
     cloned->setControlPoint(m_controlPoint);
+    cloned->setPersistentId(persistentId());
+    cloned->m_startBinding = m_startBinding;
+    cloned->m_endBinding = m_endBinding;
     return cloned;
 }

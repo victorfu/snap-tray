@@ -35,12 +35,20 @@ struct PlatformCapabilities {
     // Live pin capture is safe only when the platform can exclude the pin
     // window itself from the captured desktop.
     bool supportsLiveCapture = false;
+    // The platform can keep one of SnapTray's own windows out of a screen
+    // copy while the window stays visible. Without it the window has to be
+    // hidden before the copy.
+    bool supportsCaptureExclusion = false;
     bool supportsInAppUpdates = false;
     // Long screenshots of system-reported scroll areas (#265). Stays off on
     // every platform until real-application measurements validate the
     // ScrollAreaLocator/ScrollInjector platform layer; the developer probe
     // (tools/scroll-probe) does not depend on it.
     bool supportsScrollCapture = false;
+    // Removing the background of a pinned image (#363). Only macOS has a
+    // validated on-device segmenter (Vision, macOS 14+, the deployment
+    // target); other platforms hide the action rather than fetch a model.
+    bool supportsForegroundCutout = false;
     bool isRuntimeSupported = false;
     DisplayServerKind displayServer = DisplayServerKind::Unknown;
     QString unsupportedRuntimeMessage;

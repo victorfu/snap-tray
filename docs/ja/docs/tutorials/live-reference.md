@@ -60,4 +60,4 @@ doc_order: 4
 
 ## 次のチュートリアル
 
-macOS または Windows で動的な動作を説明する必要がある場合は [録画デモ（macOS/Windows のみ）](/ja/docs/tutorials/recording-demo/) に進んでください。Linux beta ユーザーは録画チュートリアルをスキップできます。
+macOS、Windows、Ubuntu 22.04 X11 で動的な動作を説明する必要がある場合は [録画デモ](/ja/docs/tutorials/recording-demo/) に進んでください。

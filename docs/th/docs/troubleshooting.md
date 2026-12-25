@@ -3,7 +3,7 @@ last_modified_at: 2026-06-13
 layout: docs
 title: การแก้ไขปัญหา
 seo_title: "การแก้ไขปัญหา SnapTray: แก้ไขสิทธิ์ ปุ่มลัด และการบันทึก"
-description: แก้ไขปัญหาสิทธิ์ การเริ่มต้น การติดตั้ง Qt การเข้ารหัส และปุ่มลัด รวมถึงปัญหาการบันทึกบน macOS และ Windows
+description: แก้ไขปัญหาสิทธิ์ การเริ่มต้น การติดตั้ง Qt การเข้ารหัส และปุ่มลัด รวมถึงปัญหาการบันทึกบน macOS, Windows และ Ubuntu 22.04 X11
 permalink: /th/docs/troubleshooting/
 lang: th
 route_key: docs_troubleshooting
@@ -78,9 +78,9 @@ Ubuntu 22.04 beta รองรับเฉพาะ X11 session หน้าจ�
 
 ปุ่มลัดส่วนกลางต้องการ X11 session และอาจขัดแย้งกับปุ่มลัดของ desktop environment เปิด Settings > Hotkeys เพื่อดูว่าปุ่มลัดใดล้มเหลวและกำหนดลำดับคีย์ใหม่
 
-## ปัญหาการบันทึก (เฉพาะ macOS และ Windows)
+## ปัญหาการบันทึก
 
-Linux beta ไม่รวมการบันทึก สำหรับปัญหาการเริ่มต้น ปุ่มลัด หรือ Wayland ของ Linux beta ใช้หมายเหตุ Linux beta ด้านบน
+การบันทึกเสียงบน X11 ต้องใช้ PulseAudio หรือบริการที่เข้ากันได้กับ PulseAudio ของ PipeWire
 
 - ลดเฟรมเรตหากพบ dropped frames
 - ควรใช้ MP4 สำหรับการบันทึกยาว

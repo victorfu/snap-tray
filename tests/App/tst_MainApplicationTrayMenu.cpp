@@ -1,8 +1,23 @@
+#include "../ClipboardTestIsolation.h"
 #include "MainApplication.h"
+#include "SnapTrayApplication.h"
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#include "WindowScrollCapture.h"
+#ifdef Q_OS_MACOS
+#include "WindowScrollBackend_mac.h"
+#endif
+#include "settings/FileSettingsManager.h"
+#include "qml/QmlOverlayManager.h"
+#include <QtQml/qqmlextensionplugin.h>
+Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
+#endif
 #include "PlatformFeatures.h"
 #include "qml/QmlRecordingAreaSelector.h"
 #include "platform/PlatformCapabilities.h"
 #include "ImageColorSpaceHelper.h"
+#include "utils/CoordinateHelper.h"
+#include <QQuickItem>
+#include <QQuickView>
 #include <QClipboard>
 #include <QCursor>
 #include <QWindow>
@@ -10,6 +25,7 @@
 #include "IVideoEncoder.h"
 
 #include "cli/IPCProtocol.h"
+#include "capture/PostCaptureCard.h"
 #include "cli/CLIResult.h"
 #include "cli/commands/GuiCommand.h"
 #include "RegionSelector.h"
@@ -20,6 +36,7 @@
 #include "qml/QmlSettingsWindow.h"
 #include "RecordingManager.h"
 #include "CaptureManager.h"
+#include "qml/QmlHistoryWindow.h"
 #include "PinWindowManager.h"
 #include "PinWindow.h"
 #include "pinwindow/PinWindowPlacement.h"
@@ -40,12 +57,21 @@
 #include <QLocalSocket>
 #include <QUuid>
 #include <QImageReader>
+#include <QFutureWatcher>
+#include <QMimeData>
 #include <QTemporaryDir>
+#include <QThreadPool>
+#include <QScopeGuard>
+#include <QUrl>
 #include <QScreen>
 #include <QPainter>
 #include <QSet>
 #include <QSystemTrayIcon>
 #include <QtTest>
+
+#ifdef Q_OS_MACOS
+#include "FinderClipboard_mac.h"
+#endif
 
 namespace {
 
@@ -203,11 +229,20 @@ private slots:
     void cleanup();
     void cleanupTestCase();
 
+    void trayMenu_groupsPinActions();
+    void deviceSyncMenu_opensSettingsWhenOff();
+    void deviceSyncMenu_preservesActionsWhenOpened();
     void updateTrayMenuHotkeyText_updatesPasteAction();
     void updateTrayMenuHotkeyText_updatesFullScreenCaptureAction();
     void fullScreenCapture_usesTranslatedHotkeyAndTrayLabels();
     void updateTrayMenuHotkeyText_updatesDelayedCaptureMenu();
     void initialize_addsDelayedCaptureMenuAfterFullScreenCapture();
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    void scrollCaptureGuards();
+    void scrollBackendLifecycle();
+    void scrollCaptureClipboard();
+    void scrollCaptureLive();
+#endif
     void delayedCapture_trayPresetStartsCountdownAndRemembersDelay();
     void delayedCapture_hotkeyTogglesCountdownWithRememberedDelay();
     void updateTrayMenuHotkeyText_marksFailedHotkeyUnavailable();
@@ -219,6 +254,7 @@ private slots:
     void recordingWarnings_stayOffTheRecordedScreen();
     void onCheckForUpdates_usesSharedSettingsWindowFlowWithoutShowingSettings();
     void initialize_externalManaged_disablesCheckForUpdatesAction();
+    void dismissCaptureCardAcknowledgedDuringCountdown();
     void handleCLICommand_removedRecordCommandIsIgnored();
     void handleCLICommand_deferredUntilFullScreenExportFinishes();
     void scriptedGui_finishRepliesWithSelectionAndImage();
@@ -228,14 +264,47 @@ private slots:
     void scriptedGui_recordsLastRegion();
     void screenPickerClosed_deletesWrapperAndViewModel();
     void trayDisableClickThroughItem();
+    void libraryCaptureRechecksBusyState()
+    {
+        installFakeUpdateService(InstallSource::DirectDownload, false);
+        MainApplication app;
+        app.initialize();
+        app.onHistoryWindow();
+        auto* history = app.m_historyWindow.data();
+        QVERIFY(history);
+        auto* view = history->view();
+        QVERIFY(view && view->rootObject());
+        QSignalSpy started(app.m_captureManager, &CaptureManager::captureStarted);
+        app.m_captureManager->m_delayedCapturePending = true;
+        emit history->captureRequested();
+        QVERIFY(view->isVisible());
+        QVERIFY(view->rootObject()->property("captureBlocked").toBool());
+        app.m_captureManager->m_delayedCapturePending = false;
+        view->rootObject()->setProperty("captureBlocked", false);
+        emit history->captureRequested();
+        QVERIFY(!view->isVisible());
+        app.m_captureManager->m_delayedCapturePending = true;
+        QTRY_VERIFY(view->isVisible());
+        QVERIFY(view->rootObject()->property("captureBlocked").toBool());
+        QCOMPARE(started.size(), 0);
+        app.m_captureManager->m_delayedCapturePending = false;
+
+        QTRY_VERIFY(!view->rootObject()->property("captureBlocked").toBool());
+        emit history->recordingSettingsRequested();
+        const bool supported = PlatformFeatures::instance().capabilities().supportsRecording;
+        QCOMPARE(bool(app.m_settingsWindow && app.m_settingsWindow->isVisible()), supported);
+    }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void quitPreservesActiveRecording();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
     void cliClipboardPinPosition_data();
     void cliClipboardPinPosition();
     void cliFilePinUsesImageLoader_data();
     void cliFilePinUsesImageLoader();
+    void pasteClipboardFile_data();
+    void pasteClipboardFile();
 
 private:
     void clearAllTestSettings();
@@ -274,6 +343,69 @@ void tst_MainApplicationTrayMenu::cleanup()
 void tst_MainApplicationTrayMenu::cleanupTestCase()
 {
     manager().shutdown();
+}
+
+void tst_MainApplicationTrayMenu::deviceSyncMenu_opensSettingsWhenOff()
+{
+    QTranslator translator;
+    QVERIFY(translator.load(translationFilePath()));
+    QVERIFY(QCoreApplication::installTranslator(&translator));
+    MainApplication application;
+    QMenu menu;
+    application.m_deviceSyncMenu = &menu;
+    application.populateDeviceSyncMenu();
+    QList<QAction*> visible;
+    for (auto* action : menu.actions()) {
+        if (action->isVisible()) {
+            visible.append(action);
+        }
+    }
+    QCOMPARE(visible.size(), 1);
+    QCOMPARE(visible.first()->text(), QStringLiteral("裝置同步設定…"));
+    QVERIFY(visible.first()->isEnabled());
+    QCoreApplication::removeTranslator(&translator);
+}
+
+void tst_MainApplicationTrayMenu::deviceSyncMenu_preservesActionsWhenOpened()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+
+    auto* menu = application.m_deviceSyncMenu;
+    QVERIFY(menu);
+    QVERIFY(!menu->actions().isEmpty());
+    QPointer<QAction> settings = menu->actions().last();
+    emit menu->aboutToShow();
+    QVERIFY(settings);
+    QCOMPARE(menu->actions().last(), settings.data());
+    QVERIFY(settings->isVisible());
+    QVERIFY(settings->isEnabled());
+}
+
+void tst_MainApplicationTrayMenu::trayMenu_groupsPinActions()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+
+    const auto actions = application.m_trayMenu->actions();
+    const int canvas = actions.indexOf(application.m_screenCanvasAction);
+    QVERIFY(canvas > 0 && canvas + 2 < actions.size());
+    QVERIFY(actions.at(canvas - 1)->isSeparator());
+    auto* pins = actions.at(canvas + 1)->menu();
+    QVERIFY(pins);
+    QCOMPARE(actions.at(canvas + 2), application.m_historyAction);
+    const auto pinActions = pins->actions();
+    QCOMPARE(pinActions.size(), 6);
+    QCOMPARE(pinActions.at(0), application.m_pasteAction);
+    QCOMPARE(pinActions.at(1), application.m_pinFromImageAction);
+    QVERIFY(pinActions.at(2)->isSeparator());
+    QCOMPARE(pinActions.at(3), application.m_togglePinsVisibilityAction);
+    QCOMPARE(pinActions.at(4), application.m_closeAllPinsAction);
+    QCOMPARE(pinActions.at(5), application.m_disableClickThroughAction);
+    for (auto* action : pinActions)
+        QVERIFY(!actions.contains(action));
 }
 
 void tst_MainApplicationTrayMenu::updateTrayMenuHotkeyText_updatesPasteAction()
@@ -363,8 +495,16 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
     const QList<QAction*> actions = application.m_trayMenu->actions();
     const int fullScreenIndex = actions.indexOf(application.m_fullScreenCaptureAction);
     QVERIFY(fullScreenIndex >= 0);
-    QCOMPARE(actions.at(fullScreenIndex + 1), application.m_delayedCaptureMenu->menuAction());
-    QCOMPARE(actions.at(fullScreenIndex + 2), application.m_cancelDelayedCaptureAction);
+    int next = fullScreenIndex + 1;
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+    QVERIFY(application.m_scrollCaptureAction);
+    QCOMPARE(actions.at(next++), application.m_scrollCaptureAction);
+#else
+    for (const auto* action : actions)
+        QVERIFY(!action->text().contains(MainApplication::tr("Scrolling Capture (Debug)")));
+#endif
+    QCOMPARE(actions.at(next++), application.m_delayedCaptureMenu->menuAction());
+    QCOMPARE(actions.at(next), application.m_cancelDelayedCaptureAction);
     QVERIFY(!application.m_cancelDelayedCaptureAction->isVisible());
     QVERIFY(application.m_delayedCaptureMenu->isEnabled());
 
@@ -381,6 +521,416 @@ void tst_MainApplicationTrayMenu::initialize_addsDelayedCaptureMenuAfterFullScre
                  presets[i] == RegionCaptureSettingsManager::kDefaultDelayedCaptureSeconds);
     }
 }
+
+#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
+{
+    using SnapTray::WindowScrollCapture;
+    struct Calls {
+        int released = 0;
+        int inputs = 0;
+        int settings = 0;
+        int positions = 0;
+    } calls;
+    struct Backend final : SnapTray::WindowScrollBackend {
+        explicit Backend(Calls& calls) : calls(calls) {}
+        ~Backend() override { ++calls.released; }
+        QString permissionError() const override { return {}; }
+        void openPermissions() const override { ++calls.settings; }
+        SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
+        bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
+        Attachment attach(QWindow*) override { return next; }
+        std::optional<snaptray::scrollcapture::ScrollPosition> position() const override {
+            ++calls.positions;
+            return std::nullopt; // Target vanished before the first input.
+        }
+        bool scroll(bool) override { ++calls.inputs; return true; }
+        Attachment next;
+        Calls& calls;
+    };
+
+    WindowScrollCapture controller(nullptr);
+    controller.m_backend = std::make_unique<Backend>(calls);
+    controller.setPhase(WindowScrollCapture::Permission);
+    controller.openPermissions();
+    QCOMPARE(calls.settings, 1);
+    QCOMPARE(calls.released, 1);
+    QVERIFY(!controller.active());
+
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const auto prepare = [&]() {
+        auto backend = std::make_unique<Backend>(calls);
+        auto* instance = backend.get();
+        controller.m_backend = std::move(backend);
+        controller.m_screen = screen;
+        controller.m_screenRect = screen->geometry();
+        controller.m_scale = screen->devicePixelRatio();
+        controller.m_view = new QQuickView;
+        controller.m_view->setFlag(Qt::WindowDoesNotAcceptFocus);
+        controller.m_unsettled.start();
+        controller.setPhase(WindowScrollCapture::Attaching);
+        return instance;
+    };
+    prepare();
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("attaching"));
+    controller.cancel();
+    QCOMPARE(calls.released, 2);
+
+    const QRect viewport(screen->availableGeometry().topLeft(), QSize(240, 150));
+    prepare()->next = {Backend::Attachment::Attached, viewport, viewport.adjusted(-1, 0, 0, 0)};
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(calls.released, 3);
+    controller.cancel();
+
+    prepare()->next = {Backend::Attachment::Attached, viewport, viewport};
+    controller.attach();
+    QCOMPARE(controller.status(), QStringLiteral("arming"));
+    controller.m_view->show();
+    controller.setPhase(WindowScrollCapture::Capturing);
+    controller.m_previous = QImage(240, 150, QImage::Format_ARGB32);
+    controller.dispatch();
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(calls.released, 4);
+    QCOMPARE(calls.positions, 1);
+    QCOMPARE(calls.inputs, 0);
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureGuards()
+{
+    using namespace snaptray::scrollcapture;
+    using SnapTray::WindowScrollCapture;
+#ifdef Q_OS_MACOS
+    QCOMPARE(SnapTray::mac::stepSize(577), 128);
+    QCOMPARE(SnapTray::mac::stepSize(400), 100);
+    const QRect chrome(150, 60, 960, 720);
+    QCOMPARE(SnapTray::mac::captureBounds({150, 203, 960, 577}, chrome), QRect(158, 210, 936, 562));
+    QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 248, 734, 457));
+    QVERIFY(SnapTray::mac::captureBounds({110, 60, 960, 720}, chrome).isEmpty());
+    QVERIFY(SnapTray::mac::captureBounds({350, 270, 70, 64}, chrome).isEmpty());
+#endif
+    WindowScrollCapture cancelled(nullptr);
+    cancelled.m_attempt = cancelled.m_session.start(128, 1, false);
+    cancelled.setPhase(WindowScrollCapture::Capturing);
+    cancelled.m_sent = true;
+    cancelled.m_rows = 480;
+    cancelled.m_previous = QImage(400, 320, QImage::Format_ARGB32);
+    const auto old = cancelled.m_attempt;
+    cancelled.finish();
+    QVERIFY(!cancelled.canFinish());
+    QVERIFY(cancelled.active());
+    cancelled.cancel();
+    QVERIFY(old.cancelled());
+    QVERIFY(!cancelled.active());
+    QVERIFY(!cancelled.m_sent);
+    QVERIFY(cancelled.image().isNull());
+    const QRect display(-1280, 24, 1280, 800);
+    const QRect area(-1170, 54, 870, 500);
+    const auto dock = WindowScrollCapture::placeControls(display, area);
+    QVERIFY(display.contains(dock));
+    QVERIFY(!area.intersects(dock));
+    QVERIFY(WindowScrollCapture::placeControls(display, display).isEmpty());
+    const auto maximized = display.adjusted(0, 87, 0, 0);
+    const auto compact = WindowScrollCapture::placeControls(display, maximized);
+    QVERIFY(!compact.isEmpty() && display.contains(compact) && !compact.intersects(maximized));
+
+    QImage doc(400, 820, QImage::Format_ARGB32);
+    for (int y = 0; y < doc.height(); ++y)
+        for (int x = 0; x < doc.width(); ++x)
+            doc.setPixel(x, y, qRgb(y % 256, y / 256, x % 256));
+    const auto a = doc.copy(0, 0, 400, 480);
+    const auto b = doc.copy(0, 125, 400, 480);
+    int shift = 0;
+    ScrollContentStream stream;
+    QCOMPARE(WindowScrollCapture::append(stream, a, b, shift), QString());
+    QCOMPARE(shift, 125);
+    QCOMPARE(stream.finish().image, doc.copy(0, 0, 400, 605));
+    auto broken = b;
+    broken.setPixel(399, 18, qRgb(11, 37, 90));
+    for (const auto& bad : {a, broken, doc.copy(0, 240, 400, 480)}) {
+        ScrollContentStream reject;
+        QVERIFY(!WindowScrollCapture::append(reject, a, bad, shift).isEmpty());
+        QCOMPARE(reject.count(), 0);
+    }
+    ScrollContentStream reverse;
+    QVERIFY(!WindowScrollCapture::append(reverse, b, a, shift).isEmpty());
+
+    // A sticky header is allowed only on the opt-in position-checked path.
+    constexpr int headerHeight = 48;
+    const auto withHeader = [&](int offset) {
+        QImage frame(400, 480, QImage::Format_ARGB32);
+        QPainter painter(&frame);
+        painter.drawImage(0, 0, doc, 0, 700, 400, headerHeight);
+        painter.drawImage(0, headerHeight, doc, 0, offset, 400, 480 - headerHeight);
+        painter.end();
+        return frame;
+    };
+    const auto top = withHeader(0);
+    const auto mid = withHeader(125);
+    const auto bottom = withHeader(250);
+    ScrollContentStream ordinary;
+    QVERIFY(!WindowScrollCapture::append(ordinary, top, mid, shift).isEmpty());
+    for (bool up : {false, true}) {
+        const auto orient = [up](const QImage& image) {
+            return up ? image.flipped(Qt::Vertical) : image;
+        };
+        ScrollContentStream body;
+        int fixed = 0;
+        const auto first = orient(up ? bottom : top);
+        const auto second = orient(mid);
+        const auto third = orient(up ? top : bottom);
+        QCOMPARE(WindowScrollCapture::append(body, first, second, shift, &fixed, up), QString());
+        QCOMPARE(fixed, headerHeight);
+        QCOMPARE(shift, 125);
+        auto changed = third;
+        changed.setPixel(0, up ? 479 : 0, qRgb(12, 23, 34));
+        QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed, up).isEmpty());
+        changed = third;
+        changed.setPixel(399, 200, qRgb(12, 23, 34));
+        QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed, up).isEmpty());
+        QCOMPARE(body.count(), 1);
+        QCOMPARE(WindowScrollCapture::append(body, second, third, shift, &fixed, up), QString());
+        QCOMPARE(orient(body.finish().image), doc.copy(0, 0, 400, 480 - headerHeight + 250));
+    }
+
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication app;
+    app.initialize();
+    QVERIFY(!PlatformFeatures::instance().capabilities().supportsScrollCapture);
+    app.m_captureManager->m_delayedCapturePending = true;
+    app.m_scrollCaptureAction->trigger();
+    QVERIFY(!app.m_scrollCapture->active());
+    app.m_captureManager->m_delayedCapturePending = false;
+    QTest::failOnWarning(QRegularExpression(".*(ReferenceError|TypeError|qrc:/scroll/|Final member).*"));
+    for (const auto* name : {"Select", "Controls", "Preview"}) {
+        QQuickView view(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
+        view.setInitialProperties({{"controller", QVariant::fromValue(static_cast<QObject*>(app.m_scrollCapture))}});
+        view.setSource(QUrl(QStringLiteral("qrc:/scroll/%1.qml").arg(QString::fromLatin1(name))));
+        QCOMPARE(view.status(), QQuickView::Ready);
+    }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureClipboard()
+{
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
+    FileSettingsManager::instance().setClipboardImageMode(FileSettingsManager::ClipboardImageMode::ImageOnly);
+    SnapTray::WindowScrollCapture scroll(nullptr);
+    QImage doc(96, 480, QImage::Format_ARGB32);
+    doc.fill(Qt::darkGreen);
+    scroll.m_result = doc;
+    scroll.setPhase(SnapTray::WindowScrollCapture::Preview);
+    scroll.copy();
+    QTRY_VERIFY(!scroll.delivering());
+    QCOMPARE(QGuiApplication::clipboard()->image().convertToFormat(QImage::Format_ARGB32), doc);
+}
+
+// Opt-in native smoke test. The application drives all scrolling. Never sample an arbitrary foreground app.
+void tst_MainApplicationTrayMenu::scrollCaptureLive()
+{
+    const auto pid = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_PID").toLongLong();
+    if (pid <= 0) QSKIP("Requires an explicitly supplied disposable test window");
+    const QRect region(180, 240, 850, 400);
+    const auto platform = SnapTray::WindowScrollBackend::create();
+    QVERIFY(platform);
+    QCOMPARE(platform->targetAt(region).pid, pid);
+    QTemporaryDir output;
+    QVERIFY(output.isValid());
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication app;
+    app.initialize();
+    auto* scroll = app.m_scrollCapture;
+    const auto find = [](const QString& file) -> QQuickView* {
+        for (auto* window : QGuiApplication::topLevelWindows()) {
+            auto* view = qobject_cast<QQuickView*>(window);
+            if (view && view->isVisible() && view->source().fileName() == file + ".qml") return view;
+        }
+        return nullptr;
+    };
+    const auto click = [](QQuickView* view, const QString& name) {
+        auto* button = view->rootObject()->findChild<QQuickItem*>(name);
+        QVERIFY(button && button->isVisible() && button->isEnabled());
+        QTest::mouseClick(view, Qt::LeftButton, {}, button->mapToScene(button->boundingRect().center()).toPoint());
+    };
+    app.m_scrollCaptureAction->trigger();
+    QTRY_VERIFY(find("Select"));
+    auto* picker = find("Select");
+    QVERIFY(QTest::qWaitForWindowExposed(picker));
+    QVERIFY(!app.canStartRegionCapture());
+    auto hit = region.center();
+    if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_X")) {
+        hit.setX(qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_X"));
+        QVERIFY(region.contains(hit));
+    }
+    const bool leftPane = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_LEFT_PANE");
+    if (leftPane) hit.setX(region.left());
+    const auto point = hit - picker->position();
+    QCursor::setPos(hit);
+    QTest::mouseMove(picker, point);
+    QTRY_VERIFY2_WITH_TIMEOUT(!scroll->highlight().isEmpty(), qPrintable(scroll->message()), 3500);
+    QCOMPARE(platform->targetAt(region, picker).pid, pid);
+    const bool upward = qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_UP");
+    QTest::mouseClick(picker, Qt::LeftButton, upward ? Qt::ShiftModifier : Qt::NoModifier, point);
+    QCOMPARE(scroll->upward(), upward);
+    QTRY_VERIFY2(find("Controls"), qPrintable(scroll->message()));
+    auto* controls = find("Controls");
+    QVERIFY(QTest::qWaitForWindowExposed(controls));
+    QTRY_VERIFY_WITH_TIMEOUT(scroll->status() != "attaching", 6000);
+    QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
+    const auto attached = scroll->m_region;
+    qInfo() << "SCROLL_TEST_TARGET" << attached;
+    const auto nativeCrop = scroll->m_backend->nativePixelCrop();
+    const bool clipped = scroll->m_backend->hasClippedDocument();
+    qInfo() << "SCROLL_TEST_NATIVE" << nativeCrop;
+    const auto expected = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_REGION");
+    if (!expected.isEmpty()) {
+        const auto actual = QString("%1,%2,%3,%4").arg(attached.x()).arg(attached.y())
+                                .arg(attached.width()).arg(attached.height());
+        QCOMPARE(actual, expected);
+    }
+    if (leftPane) {
+        QVERIFY(attached.contains(hit));
+        QVERIFY(attached.right() < region.center().x());
+    }
+    QVERIFY(!controls->frameGeometry().intersects(attached));
+    if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_PARK"))
+        QCursor::setPos(controls->frameGeometry().center());
+    QVERIFY(controls->flags().testFlag(Qt::NoDropShadowWindowHint));
+    const auto logDir = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_EVIDENCE");
+    int last = 0;
+    int joins = 0;
+    bool sentInput = false;
+    bool savedPair = false;
+    QObject evidenceLifetime;
+    connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
+        sentInput |= scroll->m_sent;
+        if (scroll->m_busy && !savedPair && !logDir.isEmpty()) {
+            savedPair = true;
+            scroll->m_previous.save(QDir(logDir).filePath("before.png"));
+            scroll->grab().save(QDir(logDir).filePath("after.png"));
+        }
+        if (scroll->pixels() > last) {
+            if (last > 0) {
+                ++joins;
+                QVERIFY(scroll->m_confirmedMs >= scroll->m_firstStableMs + 150);
+                qInfo() << "SCROLL_TEST_SETTLE" << scroll->m_firstStableMs << scroll->m_confirmedMs;
+            }
+            last = scroll->pixels();
+            qInfo() << "SCROLL_TEST_ROWS" << last;
+            if (!logDir.isEmpty())
+                QVERIFY(scroll->m_previous.save(QDir(logDir).filePath(QString("accepted-%1.png").arg(last))));
+        }
+    });
+    const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
+    if (stop == "reject") {
+        // A preflight error is not proof of a post-input guard.
+        QTRY_COMPARE_WITH_TIMEOUT(scroll->status(), QStringLiteral("failed"), 6500);
+        QVERIFY(sentInput);
+        QCOMPARE(joins, 0);
+        QVERIFY(!scroll->m_backend);
+        QVERIFY(scroll->image().isNull());
+        QVERIFY(!find("Preview"));
+        qInfo() << "SCROLL_TEST_REJECTED" << scroll->message();
+        scroll->cancel();
+        return;
+    }
+    // A rounded first frame can already exceed the fractional device height.
+    // Wait for an accepted join before testing either interruption.
+    QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish()
+        || scroll->status() == "failed", qPrintable(scroll->message()), 6500);
+    QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
+    if (!logDir.isEmpty()) QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
+    if (stop == "cover" || stop == "focus") {
+        // Separate a small interior occlusion from losing the foreground.
+        // Neither window covers the original click or the entire viewport.
+        const bool cover = stop == "cover";
+        QWindow blocker;
+        blocker.setFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint);
+        blocker.setFlag(Qt::WindowDoesNotAcceptFocus, cover);
+        const QPoint origin = cover ? attached.topLeft() : controls->geometry().topLeft();
+        blocker.setGeometry(QRect(origin + QPoint(12, 12), QSize(32, 32)));
+        QVERIFY(!blocker.geometry().contains(region.center()));
+        QCOMPARE(blocker.geometry().intersects(attached), cover);
+        blocker.show();
+        if (!cover) blocker.requestActivate();
+        QVERIFY(QTest::qWaitForWindowExposed(&blocker));
+#ifdef Q_OS_WIN
+        // Windows may decline requestActivate(). Never count an active
+        // Qt tool group as evidence of an actual foreground change.
+        const auto foreground = [&] {
+            return GetForegroundWindow() == reinterpret_cast<HWND>(blocker.winId());
+        };
+        QTRY_COMPARE(foreground(), !cover);
+#else
+        QTRY_COMPARE(blocker.isActive(), !cover);
+#endif
+        QTRY_COMPARE(scroll->status(), QStringLiteral("failed"));
+        QVERIFY(!scroll->m_backend);
+        QVERIFY(scroll->image().isNull());
+        QVERIFY(!find("Preview"));
+        blocker.hide();
+        click(controls, "retry");
+        QTRY_VERIFY(find("Select"));
+        scroll->cancel();
+        QVERIFY(!scroll->active());
+        return;
+    }
+    if (stop == "cancel") {
+        click(controls, "cancel");
+        QTest::qWait(500);
+        QVERIFY(!scroll->active());
+        QVERIFY(scroll->image().isNull());
+        QVERIFY(!find("Preview"));
+        return;
+    }
+    if (stop == "sequence") {
+        const int minimum = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_JOINS");
+        QVERIFY(minimum >= 10);
+        QTRY_VERIFY_WITH_TIMEOUT(joins >= minimum || scroll->status() == "failed", 30000);
+        QVERIFY2(scroll->canFinish(), qPrintable(scroll->message()));
+        click(controls, "finish");
+    }
+    if (stop == "finish") click(controls, "finish");
+    QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed", 45000);
+    QVERIFY2(find("Preview"), qPrintable(scroll->message()));
+    auto* preview = find("Preview");
+    QVERIFY(QTest::qWaitForWindowExposed(preview));
+    QTest::qWait(200);
+    const auto image = scroll->image();
+    if (clipped) QVERIFY(!scroll->message().isEmpty());
+    const auto scale = image.devicePixelRatio();
+    QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
+    QCOMPARE(image.height(), last);
+    if (stop == "finish") QVERIFY(image.height() < attached.height() * scale * 2);
+    QVERIFY(image.height() > qRound(attached.height() * scale));
+    qInfo() << "SCROLL_TEST_RESULT" << image.size() << scale;
+    FileSettingsManager::instance().saveScreenshotPath(output.path());
+    FileSettingsManager::instance().saveAutoSaveScreenshots(true);
+    click(preview, "save");
+    QTRY_VERIFY(!scroll->delivering());
+    const auto files = QDir(output.path()).entryList({"*.png"}, QDir::Files);
+    QCOMPARE(files.size(), 1);
+    const auto saved = QImage(output.filePath(files.first())).convertToFormat(QImage::Format_ARGB32);
+    QCOMPARE(saved.size(), image.size());
+    QVERIFY(saved.constBits());
+    QVERIFY(std::equal(saved.constBits(), saved.constBits() + saved.sizeInBytes(), image.constBits()));
+    if (!logDir.isEmpty()) {
+        QTest::qWait(240);
+        QVERIFY(saved.save(QDir(logDir).filePath("segment.png")));
+        QVERIFY(preview->grabWindow().save(QDir(logDir).filePath("preview.png")));
+    }
+    if (hasDisposableClipboard()) {
+        click(preview, "copy");
+        QTRY_VERIFY(!scroll->delivering());
+        QCOMPARE(QGuiApplication::clipboard()->image().size(), image.size());
+    }
+    click(preview, "pin");
+    QTRY_COMPARE(app.m_pinWindowManager->windowCount(), 1);
+    QVERIFY(!scroll->active());
+    QVERIFY(app.canStartRegionCapture());
+}
+#endif
 
 void tst_MainApplicationTrayMenu::delayedCapture_trayPresetStartsCountdownAndRemembersDelay()
 {
@@ -590,14 +1140,14 @@ void tst_MainApplicationTrayMenu::pauseResumeHotkey_ignoresRepeatsAndOnlyActsWhi
     // Idle, preparing or finishing: the hotkey does nothing.
     for (State state : {State::Idle, State::Preparing, State::Countdown, State::Encoding}) {
         recording->m_state = state;
-        application.m_recordingHotkeyHolds = {};
+        application.m_hotkeyHolds = {};
         application.onHotkeyAction(SnapTray::HotkeyAction::PauseResumeRecording);
         QCOMPARE(recording->state(), state);
     }
 
     recording->m_elapsedTimer.start();
     recording->m_state = State::Recording;
-    application.m_recordingHotkeyHolds = {};
+    application.m_hotkeyHolds = {};
     application.onHotkeyAction(SnapTray::HotkeyAction::PauseResumeRecording);
     QCOMPARE(recording->state(), State::Paused);
     // Holding the key: auto-repeat for longer than the old 400 ms throttle
@@ -718,6 +1268,35 @@ void tst_MainApplicationTrayMenu::initialize_externalManaged_disablesCheckForUpd
     QVERIFY(!application.m_checkForUpdatesAction->isEnabled());
 }
 
+void tst_MainApplicationTrayMenu::dismissCaptureCardAcknowledgedDuringCountdown()
+{
+    using namespace SnapTray::CLI;
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    auto* manager = application.m_captureManager;
+    auto& prefs = RegionCaptureSettingsManager::instance();
+    prefs.setPostCaptureCard(true);
+    auto restore = qScopeGuard([&prefs] { prefs.setPostCaptureCard(false); });
+    QPixmap sample(48, 32);
+    sample.fill(Qt::blue);
+    manager->afterScreenshot(sample, ScreenshotOrigin{QStringLiteral("cli-card")}, QGuiApplication::primaryScreen(),
+                             CaptureManager::PrimaryAction::Pin, manager->m_postCaptureGeneration);
+    QPointer<PostCaptureCard> card = manager->m_postCaptureCard;
+    QVERIFY(card && card->isVisible());
+    manager->startDelayedRegionCapture(10);
+    CLISocketPair pair;
+    QVERIFY(pair.open());
+    const IPCMessage dismiss{IPCProtocol::kDismissCaptureCard, {}};
+    application.handleCLICommand(dismiss.toJson(), pair.serverSide);
+    IPCResponse response;
+    QVERIFY(pair.readResponse(&response));
+    QVERIFY(response.success);
+    QVERIFY(!card || !card->isVisible());
+    QVERIFY(manager->isDelayedCapturePending());
+    manager->cancelCapture();
+}
+
 void tst_MainApplicationTrayMenu::handleCLICommand_deferredUntilFullScreenExportFinishes()
 {
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -735,9 +1314,9 @@ void tst_MainApplicationTrayMenu::handleCLICommand_deferredUntilFullScreenExport
         pixmap.setDevicePixelRatio(screen->devicePixelRatio());
         return pixmap;
     };
-    std::function<void(bool)> finishClipboardWrite;
+    PlatformFeatures::ClipboardCopyCompletion finishClipboardWrite;
     captureManager->m_clipboardWriterOverride =
-        [&finishClipboardWrite](const QImage&, std::function<void(bool)> done) {
+        [&finishClipboardWrite](const QImage&, PlatformFeatures::ClipboardCopyCompletion done) {
             finishClipboardWrite = std::move(done);
         };
     captureManager->startFullScreenCaptureOnScreen(QGuiApplication::primaryScreen());
@@ -761,7 +1340,7 @@ void tst_MainApplicationTrayMenu::handleCLICommand_deferredUntilFullScreenExport
     QCOMPARE(created.count(), 0);
     QCOMPARE(application.m_deferredCLICommands.size(), 1);
 
-    finishClipboardWrite(true);
+    finishClipboardWrite(PlatformFeatures::ClipboardCopyResult::Success);
     QVERIFY(!captureManager->isFullScreenCaptureInProgress());
     QTRY_COMPARE(created.count(), 1);
     QVERIFY(application.m_deferredCLICommands.isEmpty());
@@ -842,6 +1421,10 @@ void tst_MainApplicationTrayMenu::scriptedGui_finishRepliesWithSelectionAndImage
     // Nothing is answered until the user finishes.
     QTest::qWait(50);
     QCOMPARE(pair.client.bytesAvailable(), qint64(0));
+    // Processing events may close the selector (for example, when the desktop
+    // is locked). Report a failed precondition instead of aborting the suite
+    // inside QTest::keyClick with a null widget.
+    QVERIFY2(selector, "Region selector closed while waiting for user input; check desktop availability");
 
     QTest::keyClick(selector.data(), Qt::Key_Return);
 
@@ -859,7 +1442,10 @@ void tst_MainApplicationTrayMenu::scriptedGui_finishRepliesWithSelectionAndImage
     QImage image;
     QVERIFY(image.loadFromData(response.data, "PNG"));
     const qreal dpr = response.result[GuiCommand::kResultDevicePixelRatio].toDouble();
-    QCOMPARE(image.size(), (QSizeF(region.size()) * dpr).toSize());
+    // Fractional-DPI capture covers both pixel edges, including a fractional
+    // origin. Scaling only the size misses the extra edge row at 125%.
+    const QRect localRegion = region.translated(-QGuiApplication::primaryScreen()->geometry().topLeft());
+    QCOMPARE(image.size(), CoordinateHelper::toPhysicalCoveringRect(localRegion, dpr).size());
 
     // Script destinations replace the default pin.
     QTRY_VERIFY(!selector);
@@ -1131,6 +1717,8 @@ void tst_MainApplicationTrayMenu::clearAllTestSettings()
     clearSetting(SnapTray::kSettingsKeyPauseResumeRecordingHotkey);
     clearSetting(SnapTray::kSettingsKeyShowRecordingControlsHotkey);
     clearSetting(SnapTray::kSettingsKeyDelayedRegionCaptureHotkey);
+    clearSetting(SnapTray::kSettingsKeySendToDeviceHotkey);
+    clearSetting(SnapTray::kSettingsKeyPasteFromDeviceHotkey);
 
     auto settings = SnapTray::getSettings();
     settings.remove(QString::fromLatin1(SnapTray::kSettingsKeyHotkeyRegistrationCounter));
@@ -1178,11 +1766,14 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader_data()
     QTest::addColumn<int>("orientation");
     QTest::addColumn<bool>("large");
     QTest::addColumn<bool>("positioned");
-    QTest::newRow("rotate90") << 6 << false << false;
-    QTest::newRow("rotate270") << 8 << false << false;
-    QTest::newRow("mirror") << 2 << false << true;
-    QTest::newRow("large") << 1 << true << false;
-    QTest::newRow("large-positioned") << 1 << true << true;
+    QTest::addColumn<bool>("clipboardFile");
+    QTest::newRow("rotate90") << 6 << false << false << false;
+    QTest::newRow("rotate270") << 8 << false << false << false;
+    QTest::newRow("mirror") << 2 << false << true << false;
+    QTest::newRow("large") << 1 << true << false << false;
+    QTest::newRow("large-positioned") << 1 << true << true << false;
+    QTest::newRow("clipboard-rotate90") << 6 << false << false << true;
+    QTest::newRow("clipboard-large-positioned") << 1 << true << true << true;
 }
 
 void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
@@ -1190,10 +1781,13 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
     QFETCH(int, orientation);
     QFETCH(bool, large);
     QFETCH(bool, positioned);
+    QFETCH(bool, clipboardFile);
+    if (clipboardFile) REQUIRE_ISOLATED_QT_CLIPBOARD();
     installFakeUpdateService(InstallSource::DirectDownload, false);
     MainApplication application;
     application.initialize();
-    QScreen* screen = QGuiApplication::primaryScreen();
+    QScreen* screen = clipboardFile && !positioned ? QGuiApplication::screenAt(QCursor::pos()) : nullptr;
+    if (!screen) screen = QGuiApplication::primaryScreen();
     QVERIFY(screen);
     const QSize size = large ? screen->availableGeometry().size() * 2 : QSize(120, 80);
     QImage input(size, QImage::Format_RGB32);
@@ -1208,7 +1802,7 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
     QByteArray segment = QByteArray::fromHex("ffe10022") + exif;
     jpeg.insert(2, segment);
     QTemporaryDir dir;
-    const QString path = dir.filePath("oriented.jpg");
+    const QString path = dir.filePath(QStringLiteral("oriented \u5716\u7247.jpg"));
     QFile file(path);
     QVERIFY(file.open(QIODevice::WriteOnly));
     QCOMPARE(file.write(jpeg), qint64(jpeg.size()));
@@ -1223,7 +1817,33 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
     const QPoint position = screen->availableGeometry().topLeft() + QPoint(37, 43);
     SnapTray::CLI::IPCMessage command;
     command.command = "pin";
-    command.options = {{"file", path}};
+    auto* clipboard = QGuiApplication::clipboard();
+    if (clipboardFile) {
+        const QString removedPath = dir.filePath("removed.jpg");
+        QImage sibling(24, 18, QImage::Format_RGB32);
+        sibling.fill(Qt::green);
+        QVERIFY(sibling.save(removedPath + QStringLiteral(".png")));
+        const QString corruptPath = dir.filePath("corrupt.jpg");
+        QFile corrupt(corruptPath);
+        QVERIFY(corrupt.open(QIODevice::WriteOnly));
+        QVERIFY(corrupt.write("Not a JPEG") > 0);
+        corrupt.close();
+        QUrl fileUrl = QUrl::fromLocalFile(path);
+        if (positioned) {
+            fileUrl.setHost(QStringLiteral("localhost"));
+        }
+        auto* mime = new QMimeData;
+        mime->setUrls({QUrl(QStringLiteral("https://example.invalid/image.jpg")),
+                       QUrl(QStringLiteral("file://example.invalid/share/image.jpg")),
+                       QUrl(QStringLiteral("file::/icons/icons/snaptray.png")),
+                       QUrl::fromLocalFile(removedPath),
+                       QUrl::fromLocalFile(dir.path()), QUrl::fromLocalFile(corruptPath),
+                       fileUrl});
+        clipboard->setMimeData(mime);
+        command.options = {{"clipboard", true}};
+    } else {
+        command.options = {{"file", path}};
+    }
     if (positioned) { command.options["x"] = position.x(); command.options["y"] = position.y(); }
     QSignalSpy created(application.m_pinWindowManager, &PinWindowManager::windowCreated);
     // A pin first shown at its unzoomed size can reach a neighbouring monitor;
@@ -1232,7 +1852,9 @@ void tst_MainApplicationTrayMenu::cliFilePinUsesImageLoader()
     connect(application.m_pinWindowManager, &PinWindowManager::windowCreated, application.m_pinWindowManager,
             [&sizeWhenShown](PinWindow* window) { if (window->isVisible()) sizeWhenShown = window->size(); });
     application.handleCLICommand(command.toJson());
+    if (clipboardFile) clipboard->setText(QStringLiteral("Replacement clipboard contents"));
     QTRY_COMPARE(created.count(), 1);
+    if (clipboardFile) clipboard->clear();
     PinWindow* pin = application.m_pinWindowManager->windows().first();
     const auto placement = computeInitialPinWindowPlacement(QPixmap::fromImage(expected), screen->availableGeometry());
     QCOMPARE(sizeWhenShown, placement.displaySize);
@@ -1265,6 +1887,7 @@ void tst_MainApplicationTrayMenu::cliClipboardPinPosition_data()
 
 void tst_MainApplicationTrayMenu::cliClipboardPinPosition()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QFETCH(bool, text);
     QFETCH(int, coordinates);
     installFakeUpdateService(InstallSource::DirectDownload, false);
@@ -1297,6 +1920,137 @@ void tst_MainApplicationTrayMenu::cliClipboardPinPosition()
     application.m_pinWindowManager->closeAllWindows();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     clipboard->clear();
+}
+
+void tst_MainApplicationTrayMenu::pasteClipboardFile_data()
+{
+    QTest::addColumn<bool>("hasPixels");
+    QTest::addColumn<bool>("fileRemoved");
+    QTest::addColumn<bool>("quitDuringLoad");
+    QTest::addColumn<bool>("secondaryScreen");
+    QTest::addColumn<bool>("finderCopy");
+    QTest::newRow("transparent-png") << false << false << false << false << false;
+    QTest::newRow("pixels-url-and-text") << true << false << false << false << false;
+    QTest::newRow("removed-file-and-text") << false << true << false << false << false;
+    QTest::newRow("quit-during-load") << false << false << true << false << false;
+    QTest::newRow("secondary-screen-pixels") << true << false << false << true << false;
+    QTest::newRow("secondary-screen-file") << false << false << false << true << false;
+    // Finder adds the file type icon (com.apple.icns): the file is pinned, not its icon (#414).
+    QTest::newRow("finder-file-icon") << false << false << false << false << true;
+}
+
+void tst_MainApplicationTrayMenu::pasteClipboardFile()
+{
+    QFETCH(bool, hasPixels);
+    QFETCH(bool, fileRemoved);
+    QFETCH(bool, quitDuringLoad);
+    QFETCH(bool, secondaryScreen);
+    QFETCH(bool, finderCopy);
+    if (finderCopy) REQUIRE_DISPOSABLE_CLIPBOARD();
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
+#ifndef Q_OS_MACOS
+    if (finderCopy) {
+        QSKIP("Finder pasteboard contents are macOS only");
+    }
+#endif
+    QScreen* targetScreen = nullptr;
+    const QPoint originalCursorPosition = QCursor::pos();
+    const auto restoreCursor = qScopeGuard([&] {
+        if (targetScreen) {
+            QCursor::setPos(originalCursorPosition);
+        }
+    });
+    if (secondaryScreen) {
+        for (QScreen* screen : QGuiApplication::screens()) {
+            if (screen != QGuiApplication::primaryScreen()) {
+                targetScreen = screen;
+                break;
+            }
+        }
+        if (!targetScreen) {
+            QSKIP("This case requires a second screen");
+        }
+        QCursor::setPos(targetScreen->geometry().center());
+        QTRY_COMPARE(QGuiApplication::screenAt(QCursor::pos()), targetScreen);
+    }
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    auto application = std::make_unique<MainApplication>();
+    application->initialize();
+
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath("transparent.png");
+    const QSize fileSize = targetScreen && !hasPixels
+        ? targetScreen->availableGeometry().size() * 2
+        : QSize(96, 72);
+    QImage fileImage(fileSize, QImage::Format_ARGB32);
+    fileImage.fill(Qt::transparent);
+    fileImage.setPixelColor(20, 20, Qt::red);
+    QVERIFY(fileImage.save(path));
+    auto* mime = new QMimeData;
+    mime->setUrls({QUrl::fromLocalFile(path)});
+    mime->setText(QStringLiteral("Clipboard file description"));
+    if (hasPixels) {
+        QPixmap clipboardPixels(fileSize);
+        clipboardPixels.fill(Qt::green);
+        mime->setImageData(clipboardPixels);
+    }
+    auto* clipboard = QGuiApplication::clipboard();
+    if (finderCopy) {
+        delete mime;
+#ifdef Q_OS_MACOS
+        writeFinderFileCopyToPasteboard(path);
+#endif
+        QVERIFY(clipboard->mimeData()->hasImage());
+        QVERIFY(clipboard->mimeData()->hasUrls());
+    } else {
+        clipboard->setMimeData(mime);
+    }
+    if (fileRemoved) {
+        QVERIFY(QFile::remove(path));
+    }
+
+    QSignalSpy created(application->m_pinWindowManager, &PinWindowManager::windowCreated);
+    application->onPasteFromClipboard();
+    if (secondaryScreen && !hasPixels) {
+        QCursor::setPos(QGuiApplication::primaryScreen()->geometry().center());
+    }
+    clipboard->clear();
+    if (hasPixels) {
+        QCOMPARE(created.count(), 1);
+    } else {
+        QVERIFY(application->findChild<QFutureWatcherBase*>());
+        if (quitDuringLoad) {
+            application.reset();
+            QVERIFY(QThreadPool::globalInstance()->waitForDone(5000));
+            QCOMPARE(created.count(), 0);
+            return;
+        }
+        QTRY_VERIFY(!application->findChild<QFutureWatcherBase*>());
+        QCOMPARE(created.count(), fileRemoved ? 0 : 1);
+    }
+    if (!fileRemoved) {
+        const auto* pin = application->m_pinWindowManager->windows().first();
+        if (targetScreen) {
+            QCOMPARE(QGuiApplication::screenAt(pin->geometry().center()), targetScreen);
+            if (!hasPixels) {
+                const auto placement = computeInitialPinWindowPlacement(
+                    QPixmap::fromImage(fileImage), targetScreen->availableGeometry());
+                QCOMPARE(pin->pos(), placement.position);
+                QCOMPARE(pin->size(), placement.displaySize);
+                QCOMPARE(pin->zoomLevel(), placement.zoomLevel);
+            }
+        }
+        const QImage pixels = pin->exportPixmapForMerge().toImage();
+        const QColor expectedColor = hasPixels
+            ? QColor(Qt::green)
+            : convertImageForDisplay(fileImage).pixelColor(20, 20);
+        QCOMPARE(pixels.size(), fileImage.size());
+        QCOMPARE(pixels.pixelColor(20, 20), expectedColor);
+        QCOMPARE(pixels.pixelColor(0, 0).alpha(), hasPixels ? 255 : 0);
+    }
+    application->m_pinWindowManager->closeAllWindows();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
 void tst_MainApplicationTrayMenu::recordingWarnings_stayOffTheRecordedScreen()
@@ -1353,7 +2107,24 @@ void tst_MainApplicationTrayMenu::trayDisableClickThroughItem()
     application.m_pinWindowManager->closeAllWindows();
 }
 
-QTEST_MAIN(tst_MainApplicationTrayMenu)
+void tst_MainApplicationTrayMenu::quitPreservesActiveRecording()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication application;
+    application.initialize();
+    using State = RecordingManager::State;
+    auto* recording = application.m_recordingManager;
+    for (const auto state : {State::Recording, State::Paused, State::Encoding}) {
+        recording->m_state = state;
+        QEvent quit(QEvent::Quit);
+        QApplication::sendEvent(qApp, &quit);
+        QVERIFY(!quit.isAccepted());
+        QCOMPARE(recording->state(), State::Encoding);
+    }
+    recording->m_state = State::Idle;
+}
+
+QTEST_MAIN_WRAPPER(tst_MainApplicationTrayMenu, QTEST_QAPP_SETUP(SnapTrayApplication))
 #include "tst_MainApplicationTrayMenu.moc"
 
 void tst_MainApplicationTrayMenu::previewCloseDiscardsTemporaryFile_data()

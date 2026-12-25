@@ -2,6 +2,8 @@
 
 #include "ImageColorSpaceHelper.h"
 #include "PlatformFeatures.h"
+#include "cli/IPCProtocol.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "utils/CoordinateHelper.h"
 #include "utils/FilenameTemplateEngine.h"
@@ -101,6 +103,21 @@ QString resolveOutputFilePath(
 
 } // namespace
 
+QPixmap grabDesktopForCommand(QScreen* screen)
+{
+    // These commands grab in a separate process. X11 has no per-window
+    // capture exclusion, so wait for the tray to unmap its card first.
+    if (RegionCaptureSettingsManager::instance().postCaptureCard()) {
+        IPCProtocol ipc;
+        if (ipc.isMainInstanceRunning()) {
+            const IPCMessage dismiss{IPCProtocol::kDismissCaptureCard, {}};
+            if (!ipc.sendCommand(dismiss, true, IPCProtocol::kConnectionTimeout).success)
+                return {};
+        }
+    }
+    return screen->grabWindow(0);
+}
+
 void applyOptionalDelay(int delayMs)
 {
     if (delayMs > 0) {
@@ -129,10 +146,12 @@ CLIResult emitCaptureOutput(
         QImage clipboardImage = prepareImageForClipboard(screenshot, metadata.sourceScreen);
 
         // Use native clipboard API for reliable persistence in CLI mode
-        if (PlatformFeatures::instance().copyImageToClipboardPersistently(clipboardImage)) {
+        QString error;
+        if (PlatformFeatures::instance().copyImageToClipboardPersistently(clipboardImage, &error)) {
             return CLIResult::success("Screenshot copied to clipboard");
         }
-        return CLIResult::error(CLIResult::Code::GeneralError, "Failed to copy to clipboard");
+        return CLIResult::error(CLIResult::Code::GeneralError,
+            error.isEmpty() ? QStringLiteral("Failed to copy to clipboard") : error);
     }
 
     ImageSaveUtils::UniqueSaveSpec uniqueSpec;

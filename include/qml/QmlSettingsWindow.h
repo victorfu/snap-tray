@@ -24,15 +24,20 @@ public:
 
     void checkForUpdates();
     void show();
+    // Shows the window on the page with this key (see SettingsWindow.qml pageKeys).
+    void showPage(const QString& pageKey);
     void raise();
     void activateWindow();
     bool isVisible() const;
 
 signals:
+    void dismissed();
+    void postCaptureCardDisabled();
     void ocrLanguagesChanged(const QStringList& languages);
 
 private:
     void ensureView();
+    void refreshExternalSettings();
     void syncCursorSurface();
     bool eventFilter(QObject* watched, QEvent* event) override;
 

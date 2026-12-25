@@ -1,0 +1,59 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>SnapTray Windows scroll fixture</title>
+<style>
+  body { margin: 0; font: 18px/32px Consolas; color: #173552; }
+  div { padding: 0 32px; }
+  b { float: right; }
+</style>
+<body>
+<script>
+  const mode = new URLSearchParams(location.search).get("mode");
+  let pane;
+  let article = document.body;
+  if (mode === "rails" || mode === "drift") {
+    document.body.style.cssText = "display:grid;grid-template-columns:160px 1fr 160px";
+    const header = document.createElement("header");
+    header.style.cssText = "position:sticky;top:0;grid-column:1/-1;background:white;height:48px";
+    header.textContent = "Sticky site navigation";
+    const side = document.createElement("aside");
+    side.style.cssText = "position:sticky;top:48px;height:calc(100vh - 48px);background:#eee";
+    side.textContent = "Left sidebar";
+    const right = side.cloneNode();
+    right.textContent = "Right sidebar";
+    article = document.createElement("main");
+    document.body.append(header, side, article, right);
+    if (mode === "drift") {
+      addEventListener("scroll", () => { right.style.transform = "translateX(-24px)"; }, { once: true });
+    }
+  } else if (mode === "sticky" || mode === "change") {
+    const header = document.createElement("header");
+    header.style.cssText = "position:sticky;top:0;background:#263855;color:white;font:bold 18px/48px Consolas;text-align:center";
+    header.textContent = "Fixed article header";
+    document.body.append(header);
+    if (mode === "change") {
+      addEventListener("scroll", () => { header.textContent = "Updated"; }, { once: true });
+    }
+  } else if (mode === "inner" || mode === "outer") {
+    const header = document.createElement("header");
+    header.style.height = "52px";
+    header.textContent = "Outer article start";
+    pane = document.createElement("section");
+    pane.style.cssText = "height:420px;overflow:auto;" + (mode === "inner"
+      ? "width:760px;margin-left:140px" : "width:350px;margin-left:670px");
+    document.body.append(header, pane);
+  }
+  // 1920 CSS pixels at normal width. Distinct row colors make the reference
+  // offsets observable without asking the browser for its scroll position.
+  for (let n = 1; n <= 60; ++n) {
+    const id = String(n).padStart(3, '0');
+    const row = document.createElement('div');
+    row.style.backgroundColor = `rgb(${200 + n % 52}, ${250 - n % 45}, ${225 + n % 30})`;
+    const end = document.createElement('b');
+    end.textContent = `END ${id}`;
+    row.append(end, `Row ${id} | SnapTray test article ${String(n ** 3).padStart(7, '0')} | Windows`);
+    if (pane) pane.append(row.cloneNode(true));
+    article.append(row);
+  }
+</script>
+</body>

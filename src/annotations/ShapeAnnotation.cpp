@@ -1,5 +1,7 @@
 #include "annotations/ShapeAnnotation.h"
 #include <QPainter>
+#include <QPainterPath>
+#include <QPainterPathStroker>
 #include <QtMath>
 #include <cmath>
 
@@ -115,6 +117,22 @@ bool ShapeAnnotation::containsPoint(const QPoint &point) const
     return containsTransformedPoint(transformedPoint);
 }
 
+bool ShapeAnnotation::intersects(const QRect &rect) const
+{
+    QPainterPath outline;
+    if (m_type == ShapeType::Rectangle) outline.addRect(normalizedRect());
+    else outline.addEllipse(normalizedRect());
+    // The pen in local space, so it scales with the shape as in draw().
+    QPainterPathStroker stroker;
+    stroker.setWidth(m_width);
+    QPainterPath area = stroker.createStroke(outline);
+    if (m_filled) area = area.united(outline);
+    const QPointF c = center();
+    const QTransform paint = QTransform::fromTranslate(-c.x(), -c.y()) * localLinearTransform()
+        * QTransform::fromTranslate(c.x(), c.y());
+    return paint.map(area).intersects(QRectF(rect));
+}
+
 void ShapeAnnotation::draw(QPainter &painter) const
 {
     painter.save();
@@ -157,29 +175,14 @@ void ShapeAnnotation::draw(QPainter &painter) const
 
 QRect ShapeAnnotation::boundingRect() const
 {
-    const QRectF rect = normalizedRect();
-    QPolygonF visualPoly;
-    visualPoly << rect.topLeft()
-               << rect.topRight()
-               << rect.bottomRight()
-               << rect.bottomLeft();
-
+    // The mitered corners and the rest of the pen rotate and scale with the shape.
+    const qreal halfStroke = m_width / 2.0;
+    const QRectF stroked = normalizedRect().adjusted(-halfStroke, -halfStroke, halfStroke, halfStroke);
     const QPointF c = center();
-    const QTransform linear = localLinearTransform();
-    for (int i = 0; i < visualPoly.size(); ++i) {
-        visualPoly[i] = c + linear.map(visualPoly[i] - c);
-    }
-
-    const QPointF mappedUnitX = linear.map(QPointF(1.0, 0.0));
-    const QPointF mappedUnitY = linear.map(QPointF(0.0, 1.0));
-    const qreal scaleX = qHypot(mappedUnitX.x(), mappedUnitX.y());
-    const qreal scaleY = qHypot(mappedUnitY.x(), mappedUnitY.y());
-    const qreal maxScale = qMax(scaleX, scaleY);
-
-    const int baseMargin = m_width / 2 + 2;
-    const int margin = qMax(1, static_cast<int>(qCeil(static_cast<qreal>(baseMargin) * maxScale)));
-    return visualPoly.boundingRect().toAlignedRect().adjusted(
-        -margin, -margin, margin, margin);
+    const QRectF mapped = localLinearTransform().mapRect(stroked.translated(-c)).translated(c);
+    // Antialiasing can touch the adjacent screen pixel even when the shape is scaled down.
+    const qreal padding = qMax(1.0, qMax(m_scaleX, m_scaleY));
+    return mapped.adjusted(-padding, -padding, padding, padding).toAlignedRect();
 }
 
 std::unique_ptr<AnnotationItem> ShapeAnnotation::clone() const
@@ -189,6 +192,7 @@ std::unique_ptr<AnnotationItem> ShapeAnnotation::clone() const
     cloned->setRectF(m_rect);   // keep fractional geometry (undo snapshots)
     cloned->setRotation(m_rotation);
     cloned->setScale(m_scaleX, m_scaleY);
+    cloned->setPersistentId(persistentId());
     return cloned;
 }
 
@@ -200,6 +204,7 @@ void ShapeAnnotation::translate(const QPointF& delta)
 void ShapeAnnotation::setRect(const QRect &rect)
 {
     m_rect = rect;
+    geometryChanged();
 }
 
 void ShapeAnnotation::setRotation(qreal degrees)
@@ -212,15 +217,18 @@ void ShapeAnnotation::setRotation(qreal degrees)
         normalized = 0.0;
     }
     m_rotation = normalized;
+    geometryChanged();
 }
 
 void ShapeAnnotation::setScale(qreal scaleX, qreal scaleY)
 {
     m_scaleX = qBound(kMinScale, scaleX, kMaxScale);
     m_scaleY = qBound(kMinScale, scaleY, kMaxScale);
+    geometryChanged();
 }
 
 void ShapeAnnotation::moveBy(const QPointF& delta)
 {
     m_rect.translate(delta.x(), delta.y());
+    geometryChanged();
 }

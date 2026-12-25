@@ -1,7 +1,12 @@
 #include "recording/CursorTimelineRecorder.h"
 
+#include <QElapsedTimer>
+
 #include <QCryptographicHash>
 #include <QDebug>
+
+#include <algorithm>
+#include <limits>
 
 namespace SnapTray {
 
@@ -27,17 +32,24 @@ bool isFullyTransparent(const QImage& image)
 
 CursorTimelineRecorder::CursorTimelineRecorder(std::unique_ptr<CursorProbe> probe, Clock clock,
                                                WindowFrameMapping mapping, const QString& sidecarPath,
-                                               bool cursorInVideo, QObject* parent)
+                                               bool cursorInVideo, QObject* parent, Clock wallClock)
     : QObject(parent)
+    , m_wallClock(std::move(wallClock))
     , m_probe(std::move(probe))
     , m_clock(std::move(clock))
     , m_mapping(mapping)
     , m_writer(sidecarPath)
     , m_cursorInVideo(cursorInVideo)
 {
+    if (!m_wallClock) {
+        QElapsedTimer timer;
+        timer.start();
+        m_wallClock = [timer] { return timer.elapsed(); };
+    }
     if (m_probe) {
         m_capabilities = m_probe->capabilities();
         connect(m_probe.get(), &CursorProbe::buttonChanged, this, &CursorTimelineRecorder::onButtonChanged);
+        connect(m_probe.get(), &CursorProbe::buttonEventsLost, this, &CursorTimelineRecorder::onButtonEventsLost);
     }
     m_sampleTimer.setInterval(kSampleIntervalMs);
     m_sampleTimer.setTimerType(Qt::PreciseTimer);
@@ -112,12 +124,15 @@ void CursorTimelineRecorder::stop()
     m_stopped = true;
     m_sampleTimer.stop();
     m_flushTimer.stop();
-    m_writer.finish();
+    if (m_probe) m_probe->stop();
+    m_writer.finish(m_skippedUiClicks);
 }
 
 void CursorTimelineRecorder::sampleNow()
 {
     if (!m_running || m_paused || !m_probe) return;
+    writePendingButtons(m_wallClock() - kMenuOpenerGraceMs);
+    rememberExcludedRects();
     const auto state = m_probe->poll();
     if (!state) return;
     CursorSample sample;
@@ -153,11 +168,12 @@ quint32 CursorTimelineRecorder::currentShapeId()
     hash.addData(QByteArrayView(reinterpret_cast<const char*>(image.constBits()), image.sizeInBytes()));
     hash.addData(QByteArray::number(image.width()) + 'x' + QByteArray::number(image.height()) + '@'
                  + QByteArray::number(shape->hotspot.x()) + ',' + QByteArray::number(shape->hotspot.y()));
+    hash.addData(shape->kind.toUtf8());
     const QByteArray key = hash.result();
     if (const auto it = m_shapeIds.constFind(key); it != m_shapeIds.cend()) {
         return it.value();
     }
-    CursorShape stored{m_nextShapeId, shape->hotspot, image};
+    CursorShape stored{m_nextShapeId, shape->hotspot, image, shape->kind};
     // Shapes that cannot be stored (too large, too many) are recorded as
     // "unknown"; positions keep going either way.
     const quint32 id = m_writer.addShape(stored) ? m_nextShapeId++ : 0;
@@ -165,15 +181,28 @@ quint32 CursorTimelineRecorder::currentShapeId()
     return id;
 }
 
-void CursorTimelineRecorder::onButtonChanged(Qt::MouseButton button, bool down, qint64 ageMs)
+void CursorTimelineRecorder::onButtonChanged(Qt::MouseButton button, bool down, qint64 ageMs,
+                                             std::optional<QPoint> physicalPosition, std::optional<QPoint> logicalPosition)
 {
-    if (!m_running || m_paused || !m_capabilities.clicks) return;
-    // Position the click where it happened, not up to one poll later.
+    if (!m_running || !m_capabilities.clicks) return;
+    // Keep the pointer samples current, including for sources without event coordinates.
     sampleNow();
     // A queued event happened ageMs before it reached us. One from before
     // the recording (re)started, i.e. during a pause, is not recorded.
     const qint64 happenedMs = m_clock() - qMax<qint64>(0, ageMs);
-    if (happenedMs < m_activeSinceMs) return;
+    const QPoint position = physicalPosition ? m_mapping.toVideoPointFromPhysical(*physicalPosition)
+        : logicalPosition ? m_mapping.toVideoPoint(*logicalPosition) : positionAt(happenedMs);
+    if (m_ignored.testFlag(button)) {
+        if (!down) m_ignored.setFlag(button, false);
+        return;
+    }
+    if (down && !m_held.testFlag(button) && excludedAt(position, ageMs)) {
+        m_ignored.setFlag(button);
+        ++m_skippedUiClicks;
+        m_lastSkippedPressWallMs = m_wallClock() - qMax<qint64>(0, ageMs);
+        return;
+    }
+    if (m_paused || happenedMs < m_activeSinceMs) return;
     if (m_held.testFlag(button) == down) return; // a press from before start/resume, or a repeat
     m_held.setFlag(button, down);
     CursorButtonEvent event;
@@ -182,10 +211,73 @@ void CursorTimelineRecorder::onButtonChanged(Qt::MouseButton button, bool down, 
     m_buttonFloorMs = event.tMs;
     event.button = button;
     event.down = down;
-    // Where the recorded pointer was then: for a late event, not where it
-    // has moved to since (#174 review).
-    event.position = positionAt(event.tMs);
-    m_writer.addButton(event);
+    // Prefer the event source's exact position: a click can fall between
+    // polls, or arrive after the pointer has moved during a GUI stall.
+    // Sources without event coordinates still use the recorded history.
+    event.position = position;
+    m_pendingButtons.push_back({event, m_wallClock() - qMax<qint64>(0, ageMs)});
+}
+
+void CursorTimelineRecorder::onButtonEventsLost()
+{
+    m_ignored = {};
+    // Losses from a pause are of events that would have been dropped anyway.
+    if (!m_running || m_paused) return;
+    ++m_buttonEventLosses;
+    // A lost release would leave its button held: the next real press would
+    // be taken for a repeat and its release would close the stale press, one
+    // long drag instead of two clicks. Start from "nothing held" instead.
+    sampleNow();
+    releaseHeldButtons();
+}
+
+void CursorTimelineRecorder::setMenuOpen(bool open)
+{
+    if (m_menuOpen == open) return;
+    // Drain queued clicks while the previous menu state still applies.
+    if (m_probe && m_running) m_probe->poll();
+    const qint64 now = m_wallClock();
+    if (open) {
+        m_menuIntervals.push_back({now, -1});
+        dropMenuOpeningClick(now);
+    }
+    else if (!m_menuIntervals.empty()) m_menuIntervals.back().end = now;
+    m_menuOpen = open;
+    while (m_menuIntervals.size() > 1 && m_menuIntervals.front().end >= 0
+           && now - m_menuIntervals.front().end > kRecentPositionsMs) m_menuIntervals.pop_front();
+}
+
+void CursorTimelineRecorder::rememberExcludedRects()
+{
+    if (!m_excludedRects) return;
+    const qint64 now = m_wallClock();
+    const auto rects = m_excludedRects();
+    if (m_exclusionHistory.empty() || m_exclusionHistory.back().rects != rects)
+        m_exclusionHistory.push_back({now, rects});
+    while (m_exclusionHistory.size() > 1 && now - m_exclusionHistory[1].wallMs > kRecentPositionsMs)
+        m_exclusionHistory.pop_front();
+}
+
+bool CursorTimelineRecorder::excludedAt(const QPoint& videoPosition, qint64 ageMs) const
+{
+    const qint64 wallMs = m_wallClock() - qMax<qint64>(0, ageMs);
+    for (const auto& interval : m_menuIntervals) {
+        if (wallMs >= interval.start && (interval.end < 0 || wallMs <= interval.end)) return true;
+    }
+    const QList<QRect>* rects = nullptr;
+    for (auto it = m_exclusionHistory.crbegin(); it != m_exclusionHistory.crend(); ++it) {
+        if (it->wallMs <= wallMs) { rects = &it->rects; break; }
+    }
+    // Pauses stop position polling, but the resume control is still interactive.
+    const auto current = m_paused && m_excludedRects ? m_excludedRects() : QList<QRect>();
+    if (m_paused) rects = &current;
+    if (!rects) return false;
+    for (const QRect& rect : *rects) {
+        // Do not clip to the video: controls can sit outside a cropped recording.
+        const QRect mapped(m_mapping.toVideoPoint(rect.topLeft()), m_mapping.toVideoPoint(rect.bottomRight()));
+        if (mapped.contains(videoPosition)) return true;
+    }
+    return false;
 }
 
 void CursorTimelineRecorder::rememberSample(const CursorSample& sample)
@@ -207,8 +299,45 @@ QPoint CursorTimelineRecorder::positionAt(qint64 tMs) const
     return m_last ? m_last->position : QPoint();
 }
 
+void CursorTimelineRecorder::writePendingButtons(qint64 wallMs)
+{
+    while (!m_pendingButtons.empty() && m_pendingButtons.front().wallMs <= wallMs) {
+        m_writer.addButton(m_pendingButtons.front().event);
+        m_pendingButtons.pop_front();
+    }
+}
+
+void CursorTimelineRecorder::dropMenuOpeningClick(qint64 openedWallMs)
+{
+    // Only the latest press, and only a recent one: an earlier click was on
+    // something else, and one long ago did not open this menu. Where the
+    // tray icon has a known geometry its press was already skipped.
+    const auto press = std::find_if(m_pendingButtons.rbegin(), m_pendingButtons.rend(),
+                                    [](const PendingButton& pending) { return pending.event.down; });
+    if (press == m_pendingButtons.rend() || openedWallMs - press->wallMs > kMenuOpenerGraceMs
+        || m_lastSkippedPressWallMs >= press->wallMs) {
+        return;
+    }
+    const Qt::MouseButton button = press->event.button;
+    auto it = std::prev(press.base());
+    it = m_pendingButtons.erase(it);
+    const auto release = std::find_if(it, m_pendingButtons.end(), [button](const PendingButton& pending) {
+        return pending.event.button == button && !pending.event.down;
+    });
+    if (release != m_pendingButtons.end()) {
+        m_pendingButtons.erase(release);
+    } else if (m_held.testFlag(button)) {
+        // Still down: its release is not recorded either.
+        m_held.setFlag(button, false);
+        m_ignored.setFlag(button);
+    }
+    ++m_skippedUiClicks;
+}
+
 void CursorTimelineRecorder::releaseHeldButtons()
 {
+    // Everything held back comes before the releases written here.
+    writePendingButtons(std::numeric_limits<qint64>::max());
     if (!m_held) return;
     const qint64 t = m_clock();
     for (const Qt::MouseButton button : kRecordedButtons) {

@@ -58,7 +58,10 @@ DialogBase {
                 // Generated QR preview
                 Rectangle {
                     width: parent.width
-                    height: 176
+                    objectName: "qrPreview"
+                    visible: !!viewModel && (viewModel.hasGeneratedImage
+                        || (viewModel.text.length > 0 && !viewModel.canGenerate))
+                    height: viewModel && viewModel.hasGeneratedImage ? 176 : 32
                     radius: DesignSystem.inputRadius
                     color: DesignSystem.inputBackground
                     border.width: 1
@@ -109,8 +112,10 @@ DialogBase {
 
                 DialogButton {
                     id: copyBtn
+                    objectName: "qrCopy"
+                    enabled: !!viewModel && viewModel.text.length > 0
                     text: qsTr("Copy")
-                    style: "secondary"
+                    style: "primary"
                     feedbackText: qsTr("\u2713 Copied!")
                     width: btnWidth()
                     onClicked: {
@@ -129,7 +134,7 @@ DialogBase {
 
                 DialogButton {
                     text: qsTr("Generate")
-                    style: "primary"
+                    style: "secondary"
                     enabled: viewModel ? viewModel.canGenerate : false
                     width: btnWidth()
                     onClicked: if (viewModel) viewModel.generateQR()

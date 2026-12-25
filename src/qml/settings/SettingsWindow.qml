@@ -12,7 +12,7 @@ Item {
 
     // One Loader per page, in this order (#227). The sidebar decides which
     // pages are offered; unsupported ones are never loaded.
-    readonly property var pageKeys: ["general", "capture", "pins", "recording", "saving", "ocr", "hotkeys", "updates", "about"]
+    readonly property var pageKeys: ["general", "capture", "pins", "recording", "saving", "ocr", "devicesync", "hotkeys", "updates", "about"]
 
     function stackIndexForKey(key) {
         var index = pageKeys.indexOf(key)
@@ -55,7 +55,6 @@ Item {
         if (!selectPage(page))
             return false
         pendingReveal = { page: page, target: target || "" }
-        revealTimer.restart()
         return true
     }
 
@@ -64,10 +63,8 @@ Item {
             return
         var loader = pageLoader(pendingReveal.page)
         var flick = loader ? loader.item : null
-        if (!flick) {
-            revealTimer.restart() // the page is still loading
+        if (!flick)
             return
-        }
         var target = pendingReveal.target
         pendingReveal = null
         if (target.length === 0) {
@@ -98,7 +95,11 @@ Item {
     }
 
     Timer {
-        id: revealTimer
+        // Recording starts device discovery on first visit. Wait until the
+        // input row replaces the loading panel before measuring its position.
+        running: root.pendingReveal !== null
+            && (root.pendingReveal.target !== "settingsInputDevice" || settingsBackend.recordingAudioDevicesLoaded)
+        repeat: true
         interval: 16
         onTriggered: root.finishReveal()
     }
@@ -120,6 +121,7 @@ Item {
 
     Connections {
         target: sidebar
+        function onCurrentKeyChanged() { root.pendingReveal = null }
         function onSettingRequested(page, target) { root.revealSetting(page, target) }
     }
 
@@ -128,6 +130,8 @@ Item {
             return settingsBackend.recordingSupported
         if (key === "ocr")
             return settingsBackend.ocrSettingsVisible
+        if (key === "devicesync")
+            return settingsBackend.deviceSync !== null
         return true
     }
 
@@ -172,6 +176,7 @@ Item {
             PageLoader { pageKey: "recording"; sourceComponent: recordingSettingsPage }
             PageLoader { pageKey: "saving"; sourceComponent: savingSettingsPage }
             PageLoader { pageKey: "ocr"; sourceComponent: ocrSettingsPage }
+            PageLoader { pageKey: "devicesync"; sourceComponent: deviceSyncSettingsPage }
             PageLoader { pageKey: "hotkeys"; sourceComponent: hotkeySettingsPage }
             PageLoader { pageKey: "updates"; sourceComponent: updatesSettingsPage }
             PageLoader { pageKey: "about"; sourceComponent: aboutSettingsPage }
@@ -195,6 +200,7 @@ Item {
     Component { id: recordingSettingsPage; RecordingSettings {} }
     Component { id: savingSettingsPage; SavingSettings {} }
     Component { id: ocrSettingsPage; OCRSettings {} }
+    Component { id: deviceSyncSettingsPage; DeviceSyncSettings {} }
     Component { id: hotkeySettingsPage; HotkeySettings {} }
     Component { id: updatesSettingsPage; UpdatesSettings {} }
     Component { id: aboutSettingsPage; AboutSettings {} }

@@ -13,10 +13,12 @@ private slots:
     void testConservativeSceneDirtyForcesFullRegion();
     void testConservativeRenderStateChangeForcesFullRegion();
     void testConservativeStateDirtyForcesFullRegion();
+    void testHoverTransitionCoversBothTargets();
     void testForcedRepaintUsesFullRegion();
     void testStableStateWithoutDirtyRegionSkipsRepaint();
     void testNonConservativePlanCombinesDirtyRegions();
     void testCurrentPlatformPolicyIsWired();
+    void testSpinnerFramesStayLocalButStateChangesClearFully();
 };
 
 namespace {
@@ -111,6 +113,19 @@ void tst_CaptureChromeDirtyRegionPlanner::testConservativeStateDirtyForcesFullRe
     QCOMPARE(actual, QRegion(input.windowRect));
 }
 
+void tst_CaptureChromeDirtyRegionPlanner::testHoverTransitionCoversBothTargets()
+{
+    auto input = baseInput();
+    input.conservativeStateCompositing = true;
+    input.renderStateChanged = true;
+    input.hoverOnly = true;
+    input.stateDirtyRegion = QRegion(QRect(10, 10, 120, 60)) + QRect(560, 400, 120, 60);
+    QCOMPARE(snaptray::region::planCaptureChromeDirtyRegion(input),
+             input.stateDirtyRegion.intersected(input.windowRect));
+    input.sceneDirtyRegion = QRect(20, 20, 30, 30);
+    QCOMPARE(snaptray::region::planCaptureChromeDirtyRegion(input), QRegion(input.windowRect));
+}
+
 void tst_CaptureChromeDirtyRegionPlanner::testForcedRepaintUsesFullRegion()
 {
     auto input = baseInput();
@@ -161,6 +176,23 @@ void tst_CaptureChromeDirtyRegionPlanner::testCurrentPlatformPolicyIsWired()
     expected += input.sceneDirtyRegion;
     QCOMPARE(actual, expected);
 #endif
+}
+
+void tst_CaptureChromeDirtyRegionPlanner::testSpinnerFramesStayLocalButStateChangesClearFully()
+{
+    snaptray::region::CaptureChromePendingDirtyRegions pending;
+    const QRegion spinner(QRect(200, 200, 50, 50));
+    pending.add(spinner, snaptray::region::CaptureChromeDirtyReason::BusySpinner);
+    const auto dirty = pending.take();
+    QCOMPARE(dirty.busySpinner, spinner);
+    QVERIFY(dirty.scene.isEmpty());
+    QVERIFY(pending.busySpinner.isEmpty());
+    auto input = baseInput();
+    input.conservativeStateCompositing = true;
+    input.spinnerDirtyRegion = dirty.busySpinner;
+    QCOMPARE(snaptray::region::planCaptureChromeDirtyRegion(input), spinner);
+    input.renderStateChanged = true;
+    QCOMPARE(snaptray::region::planCaptureChromeDirtyRegion(input), QRegion(input.windowRect));
 }
 
 QTEST_APPLESS_MAIN(tst_CaptureChromeDirtyRegionPlanner)

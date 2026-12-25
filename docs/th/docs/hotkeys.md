@@ -24,10 +24,11 @@ doc_order: 3
 
 - Full Screen Capture
 - Delayed Capture
+- Quick OCR (Windows และ macOS)
 - Pin from Image
 - Pin History
 - Toggle Hide/Show All Pins
-- Record Screen (เฉพาะ macOS/Windows)
+- Record Screen
 
 ## หมวดหมู่ปุ่มลัด
 
@@ -37,7 +38,7 @@ doc_order: 3
 - Canvas
 - Clipboard
 - Pin
-- Recording (เฉพาะ macOS/Windows; ซ่อนใน Linux beta)
+- Recording
 
 ## กลยุทธ์การแก้ไขการชนกัน
 
@@ -46,6 +47,8 @@ doc_order: 3
 1. เปลี่ยนการกำหนดการดำเนินการใน Settings > Hotkeys
 2. ทดสอบทริกเกอร์ทันที
 3. เก็บการดำเนินการที่ใช้บ่อยไว้บนคีย์คอมโบเดียว
+
+บน Linux ปุ่ม Ctrl+Alt+F1 ถึง F12 จะสลับเทอร์มินัลเสมือนก่อนที่แอปใดจะได้รับ SnapTray จึงไม่ลงทะเบียนปุ่มเหล่านี้เป็นปุ่มลัด และ Settings > Hotkeys จะแสดงว่าขัดแย้ง
 
 ## คำแนะนำสำหรับทีม
 

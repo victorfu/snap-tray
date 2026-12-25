@@ -64,7 +64,7 @@ Rectangle {
                         border.width: 2
                         border.color: optionItem.isSelected
                             ? SemanticTokens.accentDefault
-                            : SemanticTokens.textTertiary
+                            : SemanticTokens.textSecondary
                         color: "transparent"
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -97,18 +97,20 @@ Rectangle {
                     id: optionArea
                     anchors.fill: parent
                     cursorShape: CursorTokens.clickable
-                    focus: true
+                    activeFocusOnTab: enabled
 
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: optionItem.modelData.text
                     Accessible.checked: optionItem.isSelected
 
-                    onClicked: {
+                    Accessible.onPressAction: activate()
+                    onClicked: activate()
+                    Keys.onSpacePressed: activate()
+                    Keys.onReturnPressed: activate()
+
+                    function activate() {
+                        if (!enabled) return
                         forceActiveFocus()
-                        root.currentValue = optionItem.modelData.value
-                        root.activated(optionItem.modelData.value)
-                    }
-                    Keys.onSpacePressed: {
                         root.currentValue = optionItem.modelData.value
                         root.activated(optionItem.modelData.value)
                     }

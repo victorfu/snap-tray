@@ -2,21 +2,25 @@
 #include "RegionSelector.h"
 #include "PinWindowManager.h"
 #include "PinWindow.h"
+#include "ImageColorSpaceHelper.h"
 #include "capture/OwnWindowCaptureHider.h"
 #include "capture/ScreenSnapshot.h"
+#include "capture/PostCaptureCard.h"
+#include "pinwindow/PinWindowPlacement.h"
 #include "platform/WindowLevel.h"
 #include "WindowDetector.h"
 #include "PlatformFeatures.h"
 #include "annotations/AnnotationLayer.h"
 #include "history/AnnotationSerializer.h"
 #include "history/HistoryRecorder.h"
+#include "history/HistoryReplayDocument.h"
 #include "history/HistoryStore.h"
 #include "region/RegionExportManager.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "region/CapturePerfRecorder.h"
-#include "region/MultiRegionManager.h"
 #include "pinwindow/RegionLayoutManager.h"
 #include "qml/QmlDelayedCaptureIndicator.h"
+#include "qml/QmlToast.h"
 
 #include <QDebug>
 #include <QGuiApplication>
@@ -68,6 +72,7 @@ SnapTray::CaptureSessionWriteRequest makeFullScreenHistoryRequest(
     const AnnotationLayer emptyAnnotations;
 
     SnapTray::CaptureSessionWriteRequest request;
+    request.id = SnapTray::HistoryStore::newEntryId(request.createdAt);
     request.canvasImage = snapshot.toImage();
     request.resultImage = resultImage;
     request.selectionRect = localRect;
@@ -76,6 +81,15 @@ SnapTray::CaptureSessionWriteRequest makeFullScreenHistoryRequest(
     request.canvasLogicalSize = screen->geometry().size();
     request.maxEntries = PinWindowSettingsManager::instance().loadMaxCacheFiles();
     return request;
+}
+
+void applyScreenshotOrigin(PinWindow* pin, const ScreenshotOrigin& origin, QScreen* screen)
+{
+    pin->setHistoryOrigin(origin.id, origin.beautify);
+    if (screen && !origin.globalRect.isEmpty() && PlatformFeatures::instance().capabilities().supportsLiveCapture)
+        pin->setSourceRegion(origin.globalRect, screen);
+    if (!origin.layout.isEmpty())
+        pin->setMultiRegionData(origin.layout);
 }
 
 QScreen* chooseReplayScreen(const SnapTray::HistoryEntry& entry)
@@ -101,10 +115,15 @@ CaptureManager::CaptureManager(PinWindowManager *pinManager, QObject *parent)
     , m_windowDetector(PlatformFeatures::instance().createWindowDetector(this))
     , m_ownWindowHider(std::make_unique<snaptray::capture::OwnWindowCaptureHider>())
 {
+    connect(this, &CaptureManager::captureStarted, this, [this] {
+        dismissPostCaptureCard();
+        m_activeCaptureGeneration = m_postCaptureGeneration;
+    });
 }
 
 CaptureManager::~CaptureManager()
 {
+    delete m_postCaptureCard.data();
 }
 
 bool CaptureManager::isActive() const
@@ -112,7 +131,8 @@ bool CaptureManager::isActive() const
     // A full-screen capture owns the screen until it is grabbed and exported, and
     // a delayed capture owns it while counting down, so other capture, canvas and
     // recording entry points must stay out.
-    return (m_regionSelector && m_regionSelector->isVisible())
+    return (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings()
+                                 || m_regionSelector->isSaveDialogOpen()))
         || isFullScreenCaptureInProgress()
         || m_delayedCapturePending;
 }
@@ -131,6 +151,13 @@ void CaptureManager::triggerFinishSelection()
     }
 }
 
+void CaptureManager::setRegionPausedForSettings(bool paused)
+{
+    if (m_regionSelector && (!paused || hasCompleteSelection())) {
+        m_regionSelector->setPausedForSettings(paused);
+    }
+}
+
 void CaptureManager::cancelCapture()
 {
     if (m_delayedCapturePending) {
@@ -143,7 +170,7 @@ void CaptureManager::cancelCapture()
         abortPendingFullScreenCapture();
     }
 
-    if (m_regionSelector && m_regionSelector->isVisible()) {
+    if (m_regionSelector && (m_regionSelector->isVisible() || m_regionSelector->isPausedForSettings())) {
         qDebug() << "CaptureManager: Cancelling active capture via CLI";
         m_regionSelector->close();
     }
@@ -172,7 +199,8 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
 
 bool CaptureManager::startHistoryReplay(const QString& entryId)
 {
-    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending) {
+    if (entryId.isEmpty() || isFullScreenCaptureInProgress() || m_delayedCapturePending
+        || (m_regionSelector && (m_regionSelector->isPausedForSettings() || m_regionSelector->isSaveDialogOpen()))) {
         return false;
     }
 
@@ -189,6 +217,14 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
         return false;
     }
 
+    // Find out that the entry opens before the screen is grabbed and a
+    // selector covers it: a damaged entry starts no capture at all.
+    QString replayError;
+    if (!SnapTray::loadHistoryReplayDocument(*entry, &replayError)) {
+        qWarning() << "CaptureManager: cannot replay history entry" << entryId << "-" << replayError;
+        return false;
+    }
+
     emit captureStarted();
     QScreen* targetScreen = chooseReplayScreen(*entry);
     if (!targetScreen) {
@@ -201,10 +237,12 @@ bool CaptureManager::startHistoryReplay(const QString& entryId)
 
     QWidget* popup = QApplication::activePopupWidget();
     QWidget* modal = QApplication::activeModalWidget();
+    SnapTray::QmlToast::keepScreenToastOutOfCapture();
     const QPixmap preCapture = snaptray::capture::captureScreenSnapshot(targetScreen);
     closeTransientWindows(popup, modal);
 
-    initializeRegionSelector(targetScreen, preCapture, false, false);
+    createRegionSelectorForMode(CaptureEntryMode::Region, false);
+    initializeRegionSelector(targetScreen, preCapture, CaptureEntryMode::Region);
     if (!m_regionSelector || !m_regionSelector->beginHistoryReplay(entryId)) {
         if (m_regionSelector) {
             m_regionSelector->close();
@@ -226,15 +264,28 @@ void CaptureManager::startQuickPinCapture()
     startCaptureInternal(CaptureEntryMode::QuickPin, false);
 }
 
+void CaptureManager::startQuickOCRCapture()
+{
+    if (!PlatformFeatures::instance().isOCRAvailable()) {
+        // A saved shortcut still fires when OCR later becomes unavailable
+        // (for example a removed Windows language pack): say why nothing opens.
+        qWarning() << "CaptureManager: Quick OCR requested but OCR is unavailable";
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
+            RegionSelector::tr("OCR"), RegionSelector::tr("OCR is unavailable"));
+        return;
+    }
+    startCaptureInternal(CaptureEntryMode::QuickOCR, false);
+}
+
 void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortcutHintsOnEntry)
 {
-    snaptray::region::CapturePerfScope capturePerfScope("CaptureManager.startCaptureInternal");
-
     // Skip if already in capture mode
     if (isActive()) {
         return;
     }
 
+    const auto timeline = snaptray::region::CaptureTimeline::start();
+    snaptray::region::CapturePerfScope capturePerfScope("CaptureManager.startCaptureInternal");
     // Clean up any existing selector (QPointer auto-nulls when deleted)
     if (m_regionSelector) {
         m_regionSelector->close();
@@ -247,6 +298,8 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
     if (!targetScreen) {
         if (mode == CaptureEntryMode::QuickPin) {
             qCritical() << "CaptureManager: No valid screen available for quick pin capture";
+        } else if (mode == CaptureEntryMode::QuickOCR) {
+            qCritical() << "CaptureManager: No valid screen available for quick OCR capture";
         } else {
             qCritical() << "CaptureManager: No valid screen available for region capture";
         }
@@ -259,26 +312,46 @@ void CaptureManager::startCaptureInternal(CaptureEntryMode mode, bool showShortc
             "CaptureManager.refreshWindowDetectorForCapture");
         refreshWindowDetectorForCapture(targetScreen);
     }
+    timeline.mark("Capture.detectorReturned");
 
-    // 3. Capture screenshot while popup/modal is still visible
+    // 3. Capture screenshot while popup/modal is still visible. The selector
+    //    and its native windows are created hidden while the frame is copied.
     QWidget *popup = QApplication::activePopupWidget();
     QWidget *modal = QApplication::activeModalWidget();
 
     QPixmap preCapture;
+    const QPointer<QScreen> capturedScreen(targetScreen);
+    // A toast from the previous action may still be on screen.
+    SnapTray::QmlToast::keepScreenToastOutOfCapture();
     {
         snaptray::region::CapturePerfScope snapshotPerfScope(
             "CaptureManager.captureScreenSnapshot");
-        preCapture = captureSnapshot(targetScreen);
+        auto snapshot = m_snapshotOverride
+            ? snaptray::capture::PendingScreenSnapshot(m_snapshotOverride(targetScreen))
+            : snaptray::capture::PendingScreenSnapshot(targetScreen);
+        createRegionSelectorForMode(mode, showShortcutHintsOnEntry, timeline);
+        m_regionSelector->prepareHiddenWindows(targetScreen, mode == CaptureEntryMode::Region,
+                                               [&snapshot] { return !snapshot.isReady(); });
+        timeline.mark("Capture.windowsPrepared");
+        preCapture = snapshot.take();
     }
+    timeline.mark("Capture.snapshotReturned");
 
     // 4. Close popup/modal AFTER screenshot
     closeTransientWindows(popup, modal);
 
-    const bool quickPinMode = (mode == CaptureEntryMode::QuickPin);
+    if (!capturedScreen) {
+        // Creating windows can deliver a display removal.
+        qWarning() << "CaptureManager: Target screen disconnected during capture";
+        m_regionSelector->close();
+        emit captureCancelled();
+        return;
+    }
+
     {
         snaptray::region::CapturePerfScope selectorPerfScope(
             "CaptureManager.initializeRegionSelector");
-        initializeRegionSelector(targetScreen, preCapture, quickPinMode, showShortcutHintsOnEntry);
+        initializeRegionSelector(targetScreen, preCapture, mode, timeline);
     }
 }
 
@@ -315,6 +388,14 @@ void CaptureManager::startDelayedRegionCapture(int delaySeconds, bool showShortc
         m_regionSelector->close();
     }
 
+    beginCountdown(indicatorScreen, delaySeconds, showShortcutHintsOnEntry);
+}
+
+void CaptureManager::beginCountdown(QScreen* indicatorScreen, int delaySeconds,
+                                    bool showShortcutHintsOnEntry, const QRect& localRegion)
+{
+    m_delayedRegionScreen = indicatorScreen;
+    m_delayedLocalRegion = localRegion;
     if (!m_delayedCaptureTimer) {
         m_delayedCaptureTimer = new QTimer(this);
         connect(m_delayedCaptureTimer, &QTimer::timeout,
@@ -329,8 +410,7 @@ void CaptureManager::startDelayedRegionCapture(int delaySeconds, bool showShortc
     m_delayedCaptureShowShortcutHints = showShortcutHintsOnEntry;
     m_delayedCaptureRemainingSeconds = delaySeconds;
 
-    // The indicator stays on the screen where the countdown started; the capture
-    // itself targets the screen under the cursor when the countdown ends.
+    // Only a toolbar countdown locks the target to the original display.
     m_delayedCaptureIndicator->show(indicatorScreen, m_delayedCaptureRemainingSeconds);
     m_delayedCaptureTimer->start(m_delayedCaptureTickIntervalMs);
 
@@ -369,11 +449,32 @@ void CaptureManager::tickDelayedCapture()
 
 void CaptureManager::finishDelayedCaptureCountdown()
 {
+    const auto screen = m_delayedRegionScreen;
+    const QRect localRegion = m_delayedLocalRegion;
     const bool showShortcutHints = m_delayedCaptureShowShortcutHints;
     clearDelayedCaptureState();
     emit delayedCaptureStateChanged(false);
 
-    // From here on this is an ordinary region capture of the screen under the cursor.
+    if (localRegion.isValid()) {
+        // A disconnected or resized display must not redirect a preset to another monitor.
+        if (!screen || !QRect(QPoint(), screen->size()).contains(localRegion)) {
+            emit captureCancelled();
+            return;
+        }
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
+        const auto snapshot = captureSnapshot(screen);
+        if (snapshot.isNull() || !screen) {
+            emit captureCancelled();
+            return;
+        }
+        startPresetRegionCapture(screen, localRegion.translated(screen->geometry().topLeft()), snapshot);
+        // The cursor may have moved to another display during the countdown.
+        if (m_regionSelector)
+            m_regionSelector->deferScreenSwitchUntilCursorReturns();
+        return;
+    }
+
+    // Tray and hotkey captures still follow the cursor.
     startCaptureInternal(CaptureEntryMode::Region, showShortcutHints);
 }
 
@@ -391,6 +492,8 @@ void CaptureManager::cancelDelayedCapture()
 void CaptureManager::clearDelayedCaptureState()
 {
     ++m_delayedCaptureGeneration;
+    m_delayedRegionScreen.clear();
+    m_delayedLocalRegion = {};
     m_delayedCapturePending = false;
     m_delayedCaptureRemainingSeconds = 0;
     if (m_delayedCaptureTimer) {
@@ -408,55 +511,18 @@ void CaptureManager::onRegionSelected(const QPixmap &screenshot, const QPoint &g
     const bool scripted = m_scriptedCapturePending;
     const bool createPin = !scripted || m_scriptedCapture.pinResult;
 
-    // Use the global coordinates computed by RegionSelector
+    ScreenshotOrigin origin = m_regionSelector ? m_regionSelector->lastScreenshotOrigin() : ScreenshotOrigin{};
+    origin.globalRect = globalRect;
+    QScreen* targetScreen = globalRect.isEmpty() ? nullptr : QGuiApplication::screenAt(globalRect.center());
+    if (!targetScreen)
+        targetScreen = QGuiApplication::screenAt(globalPosition);
+    if (!targetScreen && m_regionSelector)
+        targetScreen = m_regionSelector->screen();
+
     if (m_pinManager && createPin) {
-        QScreen *targetScreen = nullptr;
-        if (!globalRect.isEmpty()) {
-            targetScreen = QGuiApplication::screenAt(globalRect.center());
-        }
-        if (!targetScreen) {
-            targetScreen = QGuiApplication::screenAt(globalPosition);
-        }
-        if (!targetScreen && m_regionSelector) {
-            targetScreen = m_regionSelector->screen();
-        }
-
-        PinWindow *window = m_pinManager->createPinWindow(screenshot, globalPosition, false);
-        if (window
-            && PlatformFeatures::instance().capabilities().supportsLiveCapture
-            && !globalRect.isEmpty()
-            && targetScreen) {
-            window->setSourceRegion(globalRect, targetScreen);
-        }
-
-        // Pass multi-region data if this was a multi-region capture
-        if (window && m_regionSelector && m_regionSelector->isMultiRegionCapture()) {
-            MultiRegionManager* mrm = m_regionSelector->multiRegionManager();
-            if (mrm && mrm->count() > 1) {
-                qreal dpr = screenshot.devicePixelRatio();
-                QVector<QImage> images = mrm->separateImages(
-                    m_regionSelector->backgroundPixmap(), dpr);
-                auto regions = mrm->regions();
-                QRect bounds = mrm->boundingBox();
-
-                QVector<LayoutRegion> layoutRegions;
-                for (int i = 0; i < regions.size() && i < images.size(); ++i) {
-                    LayoutRegion lr;
-                    // Convert region rect to be relative to bounding box
-                    lr.rect = regions[i].rect.translated(-bounds.topLeft());
-                    lr.originalRect = lr.rect;
-                    lr.image = images[i];
-                    lr.color = regions[i].color;
-                    lr.index = regions[i].index;
-                    lr.isSelected = false;
-                    layoutRegions.append(lr);
-                }
-
-                window->setMultiRegionData(layoutRegions);
-            }
-        }
-
+        PinWindow* window = m_pinManager->createPinWindow(screenshot, globalPosition, false);
         if (window) {
+            applyScreenshotOrigin(window, origin, targetScreen);
             window->showPreparedWindow();
             if (m_pinManager->arePinsHidden()) {
                 m_pinManager->setAllPinsVisible(true);
@@ -464,6 +530,9 @@ void CaptureManager::onRegionSelected(const QPixmap &screenshot, const QPoint &g
         }
     }
 
+    if (!scripted && m_regionSelector && !globalRect.isEmpty()) {
+        afterScreenshot(screenshot, origin, targetScreen, PrimaryAction::Pin, m_activeCaptureGeneration);
+    }
     if (scripted) {
         m_scriptedCapturePending = false;
         emit scriptedCaptureFinished(screenshot, globalRect);
@@ -511,6 +580,7 @@ bool CaptureManager::startScriptedRegionCapture(const ScriptedCaptureOptions& op
         emit captureStarted();
         QWidget* popup = QApplication::activePopupWidget();
         QWidget* modal = QApplication::activeModalWidget();
+        SnapTray::QmlToast::keepScreenToastOutOfCapture();
         const QPixmap preCapture = captureSnapshot(screen);
         closeTransientWindows(popup, modal);
         startPresetRegionCapture(screen,
@@ -526,6 +596,7 @@ bool CaptureManager::startScriptedRegionCapture(const ScriptedCaptureOptions& op
     m_scriptedCapture = options;
     m_scriptedCapturePending = options.reportResult;
     if (m_scriptedCapturePending) {
+        m_regionSelector->setPostCaptureActionsEnabled(false);
         // Copy, Save and other actions also close the selector; the script
         // then gets no capture, which is reported like a cancel.
         connect(m_regionSelector, &QObject::destroyed, this, [this]() {
@@ -718,70 +789,80 @@ void CaptureManager::exportFullScreenCapture(QScreen* screen,
     SnapTray::CaptureSessionWriteRequest historyRequest =
         makeFullScreenHistoryRequest(snapshot, prepared.image, localRect, screen);
 
+    // Retain the same image and history ID across the primary export, including
+    // a failed export when the user wants a retry card or another automatic action.
+    const QPixmap pixmap = prepared.pixmap;
+    auto complete = [this, pixmap, source = QPointer<QScreen>(screen), geometry = screen->geometry(),
+                     generation = m_activeCaptureGeneration, historyRequest = std::move(historyRequest)](
+                         PrimaryAction primary, const QString& error = {}, quint64 automaticCopyRequest = 0) {
+        const auto& settings = RegionCaptureSettingsManager::instance();
+        if (!error.isEmpty() && !settings.postCaptureCard() && !settings.postCaptureSave()
+            && !settings.postCaptureCopy())
+            return;
+        SnapTray::HistoryRecorder::instance().submitCaptureSession(historyRequest);
+        ScreenshotOrigin origin;
+        origin.id = historyRequest.id;
+        origin.globalRect = geometry;
+        afterScreenshot(pixmap, origin, source, primary, generation, error, automaticCopyRequest);
+    };
+
     if (action == FullScreenCaptureAction::CopyToClipboard) {
-        const QPixmap pixmap = prepared.pixmap;
-        auto finishCopy = [this, pixmap, historyRequest = std::move(historyRequest)](
+        auto finishCopy = [this, pixmap, complete](
                               PlatformFeatures::ClipboardCopyResult result) mutable {
             finishFullScreenExport();
             switch (result) {
             case PlatformFeatures::ClipboardCopyResult::Success:
-                SnapTray::HistoryRecorder::instance().submitCaptureSession(
-                    std::move(historyRequest));
+                complete(PrimaryAction::Copy);
                 emit copyCompleted(pixmap);
                 emit captureCompleted(pixmap);
                 break;
+            case PlatformFeatures::ClipboardCopyResult::Incomplete:
             case PlatformFeatures::ClipboardCopyResult::Failed:
                 qWarning() << "CaptureManager: Failed to copy full screen capture to clipboard";
-                emit copyFailed();
+                complete(PrimaryAction::Copy, PlatformFeatures::clipboardErrorMessage(result));
+                emit copyFailed(PlatformFeatures::clipboardErrorMessage(result));
                 break;
-            case PlatformFeatures::ClipboardCopyResult::Superseded:
+            case PlatformFeatures::ClipboardCopyResult::Superseded: {
+                const auto& settings = RegionCaptureSettingsManager::instance();
+                if (settings.postCaptureCard() || settings.postCaptureSave())
+                    complete(PrimaryAction::Copy);
                 emit captureCancelled();
                 break;
             }
+            }
         };
 
-        if (m_clipboardWriterOverride) {
-            const QPointer<CaptureManager> guard(this);
-            m_clipboardWriterOverride(
-                prepared.image,
-                [guard, finishCopy = std::move(finishCopy)](bool success) mutable {
-                    if (guard) {
-                        finishCopy(success ? PlatformFeatures::ClipboardCopyResult::Success
-                                           : PlatformFeatures::ClipboardCopyResult::Failed);
-                    }
-                });
-        } else {
-            PlatformFeatures::instance().copyImageToClipboardForGuiAsync(
-                prepared.image, this, std::move(finishCopy));
-        }
+        copyScreenshotImage(prepared.image, std::move(finishCopy));
         return;
     }
 
     const RegionExportManager::SaveRequest saveRequest =
-        exporter->createSaveRequest(localRect, nullptr);
+        exporter->createSaveRequest(localRect, nullptr, RegionCaptureSettingsManager::instance().postCaptureSave());
     if (saveRequest.cancelled) {
         finishFullScreenExport();
         emit captureCancelled();
         return;
     }
+    const quint64 automaticCopyRequest = RegionCaptureSettingsManager::instance().postCaptureCopy()
+        ? PlatformFeatures::reserveClipboardRequest() : 0;
     if (!saveRequest.error.isEmpty()) {
         finishFullScreenExport();
+        complete(PrimaryAction::Save, saveRequest.error, automaticCopyRequest);
         emit saveFailed(saveRequest.filePath, saveRequest.error);
         return;
     }
 
     connect(exporter, &RegionExportManager::saveCompleted, this,
-        [this, historyRequest = std::move(historyRequest)](
-            const QPixmap& pixmap, const QImage& image, const QString& filePath) mutable {
+        [this, complete, automaticCopyRequest](const QPixmap& pixmap, const QImage&, const QString& filePath) {
             finishFullScreenExport();
-            historyRequest.resultImage = image;
-            SnapTray::HistoryRecorder::instance().submitCaptureSession(std::move(historyRequest));
+            complete(PrimaryAction::Save, {}, automaticCopyRequest);
             emit saveCompleted(pixmap, filePath);
             emit captureCompleted(pixmap);
         });
     connect(exporter, &RegionExportManager::saveFailed, this,
-        [this](const QString& filePath, const QString& error) {
+        [this, complete, automaticCopyRequest](const QString& filePath, const QString& error) {
             finishFullScreenExport();
+            complete(PrimaryAction::Save, error, automaticCopyRequest);
             emit saveFailed(filePath, error);
         });
     exporter->savePreparedExportAsync(std::move(prepared), saveRequest);
@@ -796,21 +877,29 @@ void CaptureManager::finishFullScreenExport()
     }
 }
 
-void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
-                                              const QPixmap &preCapture,
-                                              bool quickPinMode,
-                                              bool showShortcutHintsOnEntry)
+void CaptureManager::createRegionSelectorForMode(CaptureEntryMode mode,
+                                                 bool showShortcutHintsOnEntry,
+                                                 snaptray::region::CaptureTimeline timeline)
 {
     m_regionSelector = createRegionSelector(showShortcutHintsOnEntry);
+    m_regionSelector->setCaptureTimeline(timeline);
 
-    if (quickPinMode) {
+    if (mode == CaptureEntryMode::QuickOCR) {
+        m_regionSelector->setQuickOCRMode();
+    } else if (mode == CaptureEntryMode::QuickPin) {
         m_regionSelector->setQuickPinMode(true);
     }
 
     if (m_windowDetector) {
         m_regionSelector->setWindowDetector(m_windowDetector);
     }
+}
 
+void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
+                                              const QPixmap &preCapture,
+                                              CaptureEntryMode mode,
+                                              snaptray::region::CaptureTimeline timeline)
+{
     m_regionSelector->initializeForScreen(targetScreen, preCapture);
 
     // Core signals (always connected)
@@ -820,7 +909,7 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
             this, &CaptureManager::onSelectionCancelled);
 
     // Additional signals for full region capture mode
-    if (!quickPinMode) {
+    if (mode == CaptureEntryMode::Region) {
         connect(m_regionSelector, &RegionSelector::saveCompleted,
                 this, &CaptureManager::saveCompleted);
         connect(m_regionSelector, &RegionSelector::saveFailed,
@@ -828,6 +917,7 @@ void CaptureManager::initializeRegionSelector(QScreen *targetScreen,
     }
 
     showPreparedRegionSelector(targetScreen);
+    timeline.mark("Capture.showReturned");
 }
 
 void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
@@ -846,6 +936,10 @@ void CaptureManager::showPreparedRegionSelector(QScreen *targetScreen)
 #else
     m_regionSelector->show();
 #endif
+    m_regionSelector->paintShownWindowsNow();
+    if (!m_regionSelector || !m_regionSelector->isVisible()) {
+        return; // Painting can deliver a display removal, which cancels.
+    }
     raiseWindowAboveMenuBar(m_regionSelector);
 
     m_regionSelector->activateWindow();
@@ -877,7 +971,10 @@ void CaptureManager::refreshWindowDetectorForCapture(QScreen *screen)
     }
 
     m_windowDetector->setScreen(screen);
-#ifdef Q_OS_MACOS
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    // Activating the selector dismisses menus and other transient popups.
+    // Collect the top-level targets now, so they still match the captured
+    // frame. Child controls are refined later on a worker.
     m_windowDetector->refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
 #else
     m_windowDetector->refreshWindowListAsync(WindowDetector::QueryMode::TopLevelOnly);
@@ -897,6 +994,192 @@ void CaptureManager::refreshWindowDetectorAsync(QScreen *screen)
 RegionSelector *CaptureManager::createRegionSelector(bool showShortcutHintsOnEntry)
 {
     auto *selector = new RegionSelector();
+    connect(selector, &RegionSelector::delayedCaptureRequested, this,
+            [this, selector](int seconds, QScreen* screen, const QRect& localRegion) {
+        if (selector != m_regionSelector || !selector->isVisible() || !screen
+            || !localRegion.isValid() || m_scriptedCapturePending || m_delayedCapturePending
+            || !RegionCaptureSettingsManager::isValidDelayedCaptureSeconds(seconds)) {
+            return;
+        }
+        if (selector->close())
+            beginCountdown(screen, seconds, false, localRegion);
+    });
+    const quint64 generation = m_activeCaptureGeneration;
+    connect(selector, &RegionSelector::copyRequested, this, [this, selector, generation](const QPixmap& pixmap) {
+        if (selector->postCaptureActionsEnabled())
+            afterScreenshot(pixmap, selector->lastScreenshotOrigin(), selector->screen(), PrimaryAction::Copy, generation);
+    });
+    connect(selector, &RegionSelector::saveCompleted, this, [this, selector, generation](const QPixmap& pixmap) {
+        if (selector->postCaptureActionsEnabled())
+            afterScreenshot(pixmap, selector->lastScreenshotOrigin(), selector->screen(),
+                            PrimaryAction::Save, generation, {}, selector->postCaptureSaveCopyRequest());
+    });
     selector->setShowShortcutHintsOnEntry(showShortcutHintsOnEntry);
     return selector;
+}
+
+void CaptureManager::copyScreenshotImage(const QImage& image, PlatformFeatures::ClipboardCopyCompletion done,
+                                         quint64 reservedRequest)
+{
+    if (m_clipboardWriterOverride) {
+        if (reservedRequest && !PlatformFeatures::isLatestClipboardRequest(reservedRequest)) {
+            done(PlatformFeatures::ClipboardCopyResult::Superseded);
+            return;
+        }
+        m_clipboardWriterOverride(image, [guard = QPointer<CaptureManager>(this), done = std::move(done)](PlatformFeatures::ClipboardCopyResult result) {
+            if (guard)
+                done(result);
+        });
+    } else {
+        PlatformFeatures::instance().copyImageToClipboardForGuiAsync(image, this, std::move(done), reservedRequest);
+    }
+}
+
+void CaptureManager::dismissPostCaptureCard()
+{
+    ++m_postCaptureGeneration;
+    if (m_postCaptureCard) {
+        m_postCaptureCard->close();
+        m_postCaptureCard.clear();
+        // Flush the native unmap before an immediately following desktop grab.
+        QGuiApplication::sync();
+    }
+}
+
+void CaptureManager::afterScreenshot(const QPixmap& pixmap, ScreenshotOrigin origin, QScreen* screen,
+                                     PrimaryAction primary, quint64 generation, const QString& error,
+                                     quint64 automaticCopyRequest)
+{
+    using Action = PostCaptureCard::Action;
+    const auto& settings = RegionCaptureSettingsManager::instance();
+    const bool copy = settings.postCaptureCopy() &&
+        (primary == PrimaryAction::Pin || (primary == PrimaryAction::Save && automaticCopyRequest));
+    const bool save = settings.postCaptureSave() && primary != PrimaryAction::Save;
+    const bool showCard = settings.postCaptureCard() && generation == m_postCaptureGeneration;
+    if ((!showCard && !copy && !save) || pixmap.isNull())
+        return;
+
+    const QPointer<QScreen> source(screen);
+    QPointer<PostCaptureCard> card;
+    QScreen* display = source ? source.data() : QGuiApplication::primaryScreen();
+    if (showCard && display) {
+        if (m_postCaptureCard)
+            m_postCaptureCard->close();
+        card = new PostCaptureCard(pixmap, display);
+        m_postCaptureCard = card;
+    }
+
+    // Each callback addresses only its original window. An evicted card's
+    // save may finish on disk, without changing the replacement card.
+    auto finish = [card, hadCard = bool(card)](Action action, const std::optional<QString>& message) {
+        if (!hadCard)
+            return true; // Automatic actions without a card use normal notifications.
+        if (!card || !card->isVisible())
+            return false;
+        if (message)
+            card->setError(action, *message);
+        card->setBusy(action, false);
+        return true;
+    };
+
+    const QImage image = normalizeImageForExport(pixmap.toImage(), source);
+    auto copyImage = [this, card, pixmap, image, finish](quint64 reservedRequest) {
+        if (card)
+            card->setBusy(Action::Copy, true);
+        copyScreenshotImage(image,
+            [this, finish, pixmap](PlatformFeatures::ClipboardCopyResult result) {
+                using Result = PlatformFeatures::ClipboardCopyResult;
+                if (result == Result::Success) {
+                    if (finish(Action::Copy, QString()))
+                        emit copyCompleted(pixmap);
+                } else if (result == Result::Superseded) {
+                    finish(Action::Copy, std::nullopt);
+                } else {
+                    const QString detail = PlatformFeatures::clipboardErrorMessage(result);
+                    if (finish(Action::Copy, detail))
+                        emit copyFailed(detail);
+                }
+            }, reservedRequest);
+    };
+    auto saveImage = [this, card, pixmap, image, source, origin, finish](bool automatic) {
+        if (card)
+            card->setBusy(Action::Save, true);
+        auto* exporter = new RegionExportManager(this);
+        exporter->setSourceScreen(source);
+        exporter->setWindowMetadata(origin.windowTitle, origin.ownerApp);
+        exporter->setRegionIndex(origin.regionIndex);
+        exporter->setMonitorIdentifier(monitorIdentifier(source));
+        const QRect bounds(QPoint(), pixmap.deviceIndependentSize().toSize());
+        // The dialog runs a nested event loop. A new capture can evict the
+        // card during that loop, so the card cannot own the dialog.
+        const auto request = exporter->createSaveRequest(bounds, nullptr, automatic);
+        if (!request.isValid()) {
+            exporter->deleteLater();
+            if (request.cancelled) {
+                finish(Action::Save, std::nullopt);
+            } else if (finish(Action::Save, request.error)) {
+                emit saveFailed(request.filePath, request.error);
+            }
+            return;
+        }
+        connect(exporter, &RegionExportManager::saveCompleted, this,
+            [this, exporter, finish](const QPixmap& saved, const QImage&, const QString& path) {
+                exporter->deleteLater();
+                if (finish(Action::Save, QString()))
+                    emit saveCompleted(saved, path);
+            });
+        connect(exporter, &RegionExportManager::saveFailed, this,
+            [this, exporter, finish](const QString& path, const QString& detail) {
+                exporter->deleteLater();
+                if (finish(Action::Save, detail))
+                    emit saveFailed(path, detail);
+            });
+        exporter->savePreparedExportAsync({pixmap, image}, request);
+    };
+    if (card) {
+        // Region captures can queue the history submission until after the
+        // selector closes. Enable Edit only once this exact document is ready.
+        connect(&SnapTray::HistoryRecorder::instance(), &SnapTray::HistoryRecorder::captureSessionWritten,
+                card, [card, id = origin.id](const QString& writtenId, bool success) {
+                    if (writtenId == id && card)
+                        card->setReplayAvailable(success);
+                }, Qt::QueuedConnection);
+        const auto entry = SnapTray::HistoryStore::loadEntry(origin.id);
+        card->setReplayAvailable(entry && entry->replayAvailable);
+        if (!error.isEmpty())
+            card->setError(primary == PrimaryAction::Save ? Action::Save : Action::Copy, error);
+        connect(card, &PostCaptureCard::actionRequested, this,
+            [this, card, source, pixmap, origin, copyImage, saveImage](Action action) {
+                if (!card || card != m_postCaptureCard || !card->isVisible())
+                    return;
+                switch (action) {
+                case Action::Copy: copyImage(0); return;
+                case Action::Save: saveImage(false); return;
+                case Action::Edit:
+                    if (!startHistoryReplay(origin.id) && card && card->isVisible())
+                        card->setError(action, QCoreApplication::translate("PinHistoryWindow", "Failed to load cached screenshot."));
+                    return;
+                case Action::Pin:
+                case Action::Beautify:
+                    if (m_pinManager) {
+                        const auto placement = computeInitialPinWindowPlacement(
+                            pixmap, card->screen()->availableGeometry());
+                        auto* pin = m_pinManager->createPinWindow(pixmap, placement.position, true, placement.zoomLevel);
+                        if (pin) {
+                            applyScreenshotOrigin(pin, origin, source);
+                            if (action == Action::Beautify)
+                                pin->showBeautifyPanel();
+                            card->close();
+                            return;
+                        }
+                    }
+                    card->setError(action, QCoreApplication::translate("PinHistoryWindow", "Pin Failed"));
+                    return;
+                }
+            });
+    }
+    if (copy)
+        copyImage(automaticCopyRequest);
+    if (save)
+        saveImage(true);
 }

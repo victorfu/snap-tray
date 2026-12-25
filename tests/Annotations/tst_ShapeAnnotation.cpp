@@ -67,6 +67,8 @@ private slots:
     void testTransform_SetRotationAndScale();
     void testTransform_ContainsPointAfterRotation();
     void testTransform_BoundingRectExpandsAfterRotation();
+    void paintedStrokeFitsBounds_data();
+    void paintedStrokeFitsBounds();
     void testTransform_BoundingRectDoesNotIncludeHitMargin();
     void testTransform_BoundingRectScalesStrokeMargin();
     void testTransform_HitMarginStaysStableWhenScaled();
@@ -519,6 +521,45 @@ void TestShapeAnnotation::testTransform_BoundingRectExpandsAfterRotation()
 
     QVERIFY(after.width() > before.width());
     QVERIFY(after.height() > before.height());
+}
+
+void TestShapeAnnotation::paintedStrokeFitsBounds_data()
+{
+    QTest::addColumn<bool>("ellipse");
+    QTest::addColumn<QRectF>("rect");
+    QTest::addColumn<int>("width");
+    QTest::addColumn<qreal>("scale");
+    QTest::addColumn<qreal>("rotation");
+    QTest::newRow("rotated-miter") << false << QRectF(80, 80, 100, 100) << 30 << 1.0 << 45.0;
+    QTest::newRow("scaled-antialiased-edge") << true << QRectF(100.3, 100.3, 40, 30) << 1 << 0.1 << 0.0;
+}
+
+void TestShapeAnnotation::paintedStrokeFitsBounds()
+{
+    QFETCH(bool, ellipse);
+    QFETCH(QRectF, rect);
+    QFETCH(int, width);
+    QFETCH(qreal, scale);
+    QFETCH(qreal, rotation);
+    ShapeAnnotation shape(rect.toAlignedRect(), ellipse ? ShapeType::Ellipse : ShapeType::Rectangle,
+                          Qt::red, width);
+    shape.setRectF(rect);
+    shape.setScale(scale, scale);
+    shape.setRotation(rotation);
+    QImage image(260, 260, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    shape.draw(painter);
+    painter.end();
+
+    QRect paintedBounds;
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            if (qAlpha(image.pixel(x, y))) paintedBounds |= QRect(x, y, 1, 1);
+        }
+    }
+    QVERIFY(!paintedBounds.isEmpty());
+    QVERIFY(shape.boundingRect().contains(paintedBounds));
 }
 
 void TestShapeAnnotation::testTransform_BoundingRectDoesNotIncludeHitMargin()

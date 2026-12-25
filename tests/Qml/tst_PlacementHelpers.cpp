@@ -5,6 +5,7 @@
 #include "qml/QmlToast.h"
 
 #include <QGuiApplication>
+#include <QWidget>
 #include <QQuickItem>
 #include <QQuickView>
 
@@ -40,6 +41,27 @@ private slots:
     void testQmlToast_screenTopRightPositionForGeometry();
     void testQmlToast_screenToastDoesNotAcceptInputOrFocus();
     void testQmlToast_hidesNativeWindowAfterDisplayDuration();
+    void testQmlToast_keptOutOfCapture_data();
+    void testQmlToast_keptOutOfCapture();
+    void testQmlToast_captureDoesNotWaitWithoutToast();
+    void testQmlToast_narrowParent()
+    {
+        // Avoid the platform minimum size imposed by native title bars.
+        QWidget parent(nullptr, Qt::FramelessWindowHint);
+        parent.resize(48, 30);
+        parent.move(100, 100);
+        parent.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&parent));
+        SnapTray::QmlToast toast(&parent);
+        const QString title = QStringLiteral("Narrow parent");
+        toast.showNearRect(SnapTray::QmlToast::Level::Info, title, parent.rect());
+        QQuickView* view = nullptr;
+        QTRY_VERIFY((view = findToastViewWithTitle(title)) && view->isVisible());
+        QVERIFY(view->width() > parent.width());
+        const QPoint offset = parent.mapFromGlobal(view->position());
+        QVERIFY(qAbs(offset.x() - 4) <= 1);
+        QVERIFY(qAbs(offset.y() - 4) <= 1);
+    }
     void testQmlToast_screenToastCleanupForShutdown();
 };
 
@@ -164,7 +186,81 @@ void tst_PlacementHelpers::testQmlToast_hidesNativeWindowAfterDisplayDuration()
     QQuickView* view = nullptr;
     QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
     QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
+    toast.showToast(SnapTray::QmlToast::Level::Warning, title, QString(160, 'W'), 2000);
+    QTRY_VERIFY(view->height() > 60);
+    QTest::qWait(350);
+    QVERIFY(view->isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 3000);
+}
+
+// A toast still on screen must not end up in the frame Region Capture copies.
+// Where the platform cannot exclude the window, it is closed and the caller
+// waits for the compositor; elsewhere it stays up and nothing waits.
+void tst_PlacementHelpers::testQmlToast_keptOutOfCapture_data()
+{
+    QTest::addColumn<bool>("platformExcludesToast");
+    QTest::newRow("no-exclusion-closes-and-waits") << false;
+    QTest::newRow("exclusion-leaves-toast-up") << true;
+}
+
+void tst_PlacementHelpers::testQmlToast_keptOutOfCapture()
+{
+    if (QGuiApplication::screens().isEmpty()) {
+        QSKIP("QQuickView visibility checks require a real screen");
+    }
+    QFETCH(bool, platformExcludesToast);
+
+    const QString title = QStringLiteral("Capture toast ") + QString::fromLatin1(QTest::currentDataTag());
+    auto& toast = SnapTray::QmlToast::screenToast();
+    toast.showToast(SnapTray::QmlToast::Level::Success, title, QString(), 5000);
+
+    QQuickView* view = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
+
+    // Stands for a queued capture hotkey or CLI request. Dispatching it here
+    // would start a second capture inside the one that is still starting.
+    bool queuedRequestRan = false;
+    QMetaObject::invokeMethod(this, [&queuedRequestRan]() { queuedRequestRan = true; },
+                              Qt::QueuedConnection);
+
+    QElapsedTimer timer;
+    timer.start();
+    SnapTray::QmlToast::keepScreenToastOutOfCapture(platformExcludesToast);
+    const qint64 elapsedMs = timer.elapsed();
+
+    // Checked without running the event loop: the caller copies the screen next.
+    QVERIFY(!queuedRequestRan);
+    QCOMPARE(view->isVisible(), platformExcludesToast);
+    if (platformExcludesToast) {
+        QVERIFY2(elapsedMs < SnapTray::QmlToast::kCaptureSettleDelayMs, qPrintable(QString::number(elapsedMs)));
+    } else {
+        QVERIFY2(elapsedMs >= SnapTray::QmlToast::kCaptureSettleDelayMs, qPrintable(QString::number(elapsedMs)));
+    }
+
+    // The next toast still shows after one was closed for a capture.
+    toast.showToast(SnapTray::QmlToast::Level::Info, title, QString(), 100);
+    QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 3000);
+}
+
+void tst_PlacementHelpers::testQmlToast_captureDoesNotWaitWithoutToast()
+{
+    if (QGuiApplication::screens().isEmpty()) {
+        QSKIP("QQuickView visibility checks require a real screen");
+    }
+    const QString title = QStringLiteral("Capture toast already gone");
+    auto& toast = SnapTray::QmlToast::screenToast();
+    toast.showToast(SnapTray::QmlToast::Level::Info, title, QString(), 100);
+    QQuickView* view = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((view = findToastViewWithTitle(title)) != nullptr, 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(view->isVisible(), 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(!view->isVisible(), 3000);
+
+    QElapsedTimer timer;
+    timer.start();
+    SnapTray::QmlToast::keepScreenToastOutOfCapture(false);
+    QVERIFY2(timer.elapsed() < SnapTray::QmlToast::kCaptureSettleDelayMs, qPrintable(QString::number(timer.elapsed())));
 }
 
 void tst_PlacementHelpers::testQmlToast_screenToastCleanupForShutdown()

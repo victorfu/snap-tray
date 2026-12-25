@@ -29,21 +29,21 @@ private slots:
     // Default opacity tests
     void testLoadDefaultOpacity_DefaultValue();
     void testSaveLoadDefaultOpacity_Roundtrip();
-    void testLoadDefaultOpacity_ClampMin();
-    void testLoadDefaultOpacity_ClampMax();
+    void testLoadDefaultOpacity_Clamp_data();
+    void testLoadDefaultOpacity_Clamp();
     void testDefaultOpacity_BoundaryValues();
 
     // Opacity step tests
     void testLoadOpacityStep_DefaultValue();
     void testSaveLoadOpacityStep_Roundtrip();
-    void testLoadOpacityStep_ClampMin();
-    void testLoadOpacityStep_ClampMax();
+    void testLoadOpacityStep_Clamp_data();
+    void testLoadOpacityStep_Clamp();
 
     // Zoom step tests
     void testLoadZoomStep_DefaultValue();
     void testSaveLoadZoomStep_Roundtrip();
-    void testLoadZoomStep_ClampMin();
-    void testLoadZoomStep_ClampMax();
+    void testLoadZoomStep_Clamp_data();
+    void testLoadZoomStep_Clamp();
 
     // Shadow enabled tests
     void testLoadShadowEnabled_DefaultValue();
@@ -57,8 +57,8 @@ private slots:
     // Max cache files tests
     void testLoadMaxCacheFiles_DefaultValue();
     void testSaveLoadMaxCacheFiles_Roundtrip();
-    void testLoadMaxCacheFiles_ClampMin();
-    void testLoadMaxCacheFiles_ClampMax();
+    void testLoadMaxCacheFiles_Clamp_data();
+    void testLoadMaxCacheFiles_Clamp();
     void testMaxCacheFiles_ValidRange();
 
     // Constants tests
@@ -124,24 +124,22 @@ void tst_PinWindowSettingsManager::testSaveLoadDefaultOpacity_Roundtrip()
     QCOMPARE(manager.loadDefaultOpacity(), 0.5);
 }
 
-void tst_PinWindowSettingsManager::testLoadDefaultOpacity_ClampMin()
+void tst_PinWindowSettingsManager::testLoadDefaultOpacity_Clamp_data()
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/defaultOpacity", 0.05);  // Below minimum
-    settings.sync();
-
-    qreal opacity = PinWindowSettingsManager::instance().loadDefaultOpacity();
-    QCOMPARE(opacity, 0.1);  // Clamped to minimum
+    QTest::addColumn<double>("stored");
+    QTest::addColumn<double>("expected");
+    QTest::newRow("below-minimum") << 0.05 << 0.1;
+    QTest::newRow("above-maximum") << 1.5 << 1.0;
 }
 
-void tst_PinWindowSettingsManager::testLoadDefaultOpacity_ClampMax()
+void tst_PinWindowSettingsManager::testLoadDefaultOpacity_Clamp()
 {
+    QFETCH(double, stored);
+    QFETCH(double, expected);
     auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/defaultOpacity", 1.5);  // Above maximum
+    settings.setValue("pinWindow/defaultOpacity", stored);
     settings.sync();
-
-    qreal opacity = PinWindowSettingsManager::instance().loadDefaultOpacity();
-    QCOMPARE(opacity, 1.0);  // Clamped to maximum
+    QCOMPARE(PinWindowSettingsManager::instance().loadDefaultOpacity(), expected);
 }
 
 void tst_PinWindowSettingsManager::testDefaultOpacity_BoundaryValues()
@@ -183,24 +181,22 @@ void tst_PinWindowSettingsManager::testSaveLoadOpacityStep_Roundtrip()
     QCOMPARE(manager.loadOpacityStep(), 0.02);
 }
 
-void tst_PinWindowSettingsManager::testLoadOpacityStep_ClampMin()
+void tst_PinWindowSettingsManager::testLoadOpacityStep_Clamp_data()
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/opacityStep", 0.001);  // Below minimum
-    settings.sync();
-
-    qreal step = PinWindowSettingsManager::instance().loadOpacityStep();
-    QCOMPARE(step, 0.01);  // Clamped to minimum
+    QTest::addColumn<double>("stored");
+    QTest::addColumn<double>("expected");
+    QTest::newRow("below-minimum") << 0.001 << 0.01;
+    QTest::newRow("above-maximum") << 0.5 << 0.20;
 }
 
-void tst_PinWindowSettingsManager::testLoadOpacityStep_ClampMax()
+void tst_PinWindowSettingsManager::testLoadOpacityStep_Clamp()
 {
+    QFETCH(double, stored);
+    QFETCH(double, expected);
     auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/opacityStep", 0.5);  // Above maximum
+    settings.setValue("pinWindow/opacityStep", stored);
     settings.sync();
-
-    qreal step = PinWindowSettingsManager::instance().loadOpacityStep();
-    QCOMPARE(step, 0.20);  // Clamped to maximum
+    QCOMPARE(PinWindowSettingsManager::instance().loadOpacityStep(), expected);
 }
 
 // ============================================================================
@@ -225,24 +221,22 @@ void tst_PinWindowSettingsManager::testSaveLoadZoomStep_Roundtrip()
     QCOMPARE(manager.loadZoomStep(), 0.03);
 }
 
-void tst_PinWindowSettingsManager::testLoadZoomStep_ClampMin()
+void tst_PinWindowSettingsManager::testLoadZoomStep_Clamp_data()
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/zoomStep", 0.005);  // Below minimum
-    settings.sync();
-
-    qreal step = PinWindowSettingsManager::instance().loadZoomStep();
-    QCOMPARE(step, 0.01);  // Clamped to minimum
+    QTest::addColumn<double>("stored");
+    QTest::addColumn<double>("expected");
+    QTest::newRow("below-minimum") << 0.005 << 0.01;
+    QTest::newRow("above-maximum") << 0.50 << 0.20;
 }
 
-void tst_PinWindowSettingsManager::testLoadZoomStep_ClampMax()
+void tst_PinWindowSettingsManager::testLoadZoomStep_Clamp()
 {
+    QFETCH(double, stored);
+    QFETCH(double, expected);
     auto settings = SnapTray::getSettings();
-    settings.setValue("pinWindow/zoomStep", 0.50);  // Above maximum
+    settings.setValue("pinWindow/zoomStep", stored);
     settings.sync();
-
-    qreal step = PinWindowSettingsManager::instance().loadZoomStep();
-    QCOMPARE(step, 0.20);  // Clamped to maximum
+    QCOMPARE(PinWindowSettingsManager::instance().loadZoomStep(), expected);
 }
 
 // ============================================================================
@@ -303,24 +297,22 @@ void tst_PinWindowSettingsManager::testSaveLoadMaxCacheFiles_Roundtrip()
     QCOMPARE(manager.loadMaxCacheFiles(), 100);
 }
 
-void tst_PinWindowSettingsManager::testLoadMaxCacheFiles_ClampMin()
+void tst_PinWindowSettingsManager::testLoadMaxCacheFiles_Clamp_data()
 {
-    auto settings = SnapTray::getSettings();
-    settings.setValue("history/maxEntries", 2);  // Below minimum
-    settings.sync();
-
-    int maxFiles = PinWindowSettingsManager::instance().loadMaxCacheFiles();
-    QCOMPARE(maxFiles, 5);  // Clamped to minimum
+    QTest::addColumn<int>("stored");
+    QTest::addColumn<int>("expected");
+    QTest::newRow("below-minimum") << 2 << 5;
+    QTest::newRow("above-maximum") << 500 << 200;
 }
 
-void tst_PinWindowSettingsManager::testLoadMaxCacheFiles_ClampMax()
+void tst_PinWindowSettingsManager::testLoadMaxCacheFiles_Clamp()
 {
+    QFETCH(int, stored);
+    QFETCH(int, expected);
     auto settings = SnapTray::getSettings();
-    settings.setValue("history/maxEntries", 500);  // Above maximum
+    settings.setValue("history/maxEntries", stored);
     settings.sync();
-
-    int maxFiles = PinWindowSettingsManager::instance().loadMaxCacheFiles();
-    QCOMPARE(maxFiles, 200);  // Clamped to maximum
+    QCOMPARE(PinWindowSettingsManager::instance().loadMaxCacheFiles(), expected);
 }
 
 void tst_PinWindowSettingsManager::testMaxCacheFiles_ValidRange()

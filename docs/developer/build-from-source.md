@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-03-26
+last_modified_at: 2026-12-25
 layout: docs
 title: Build from Source
 seo_title: "Build SnapTray from Source: macOS, Windows and Linux Beta Toolchain"
@@ -41,12 +41,14 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 - Ninja
 - Git
 - X11 development libraries required by Qt and QHotkey
+- zlib development headers (`zlib1g-dev`), used by libspng for PNG thumbnails
 - FFmpeg, PulseAudio, and XCB shared-memory development packages (see Linux recording below)
 
 ### Auto-fetched dependencies
 
 - [QHotkey](https://github.com/Skycoder42/QHotkey) for global hotkeys
-- [OpenCV 4.10.0](https://github.com/opencv/opencv) for face and structure detection
+- [libspng 0.7.4](https://github.com/randy408/libspng) for streaming PNG thumbnails
+- [Monocypher 4.0.2](https://monocypher.org/) for Device Sync encryption (X25519, ChaCha20-Poly1305, BLAKE2b)
 - [libwebp 1.3.2](https://github.com/webmproject/libwebp) for WebP animation encoding
 - [ZXing-CPP v2.2.1](https://github.com/zxing-cpp/zxing-cpp) for QR and barcode processing
 
@@ -88,6 +90,31 @@ When switching Qt versions, move aside or remove `build`, `release`, and
 Qt package paths. For a clean verification build, also set `CCACHE_DISABLE=1`
 to compile without reusing compiler-cache results.
 
+#### Run Linux tests in Docker
+
+On a Linux x86-64 host with a local Docker Engine, run the suite on a private
+Xvfb desktop. The container mounts the checkout and the Linux Qt SDK read-only.
+The media tests use their own PulseAudio server with generated audio.
+
+```bash
+export QT_ROOT_DIR="$HOME/Qt/6.12.0/gcc_64"
+./scripts/run-tests-docker.sh
+./scripts/run-tests-docker.sh -R '^Encoding_LinuxMedia$'  # Run one CTest suite
+```
+
+The first run downloads the Ubuntu 22.04 image dependencies and builds the
+Release targets. Later runs reuse the image layers and the separate
+`cmake-build-docker/build/` directory. The build and test container defaults
+to four CPUs and 8 GiB of memory, with four parallel build jobs. Override these
+with `SNAPTRAY_DOCKER_CPUS`, `SNAPTRAY_DOCKER_MEMORY`, and
+`CMAKE_BUILD_PARALLEL_LEVEL`.
+
+Each run prints its host directory under `cmake-build-docker/results/`.
+Open `test-results.xml` for JUnit results or `LastTest.log` for CTest output.
+Failed runs retain the available reports, and the script returns the failure
+status. If setup or compilation fails before CTest starts, see
+`image-build.log` or `run.log` in the same directory.
+
 ### Windows
 
 ```batch
@@ -100,94 +127,17 @@ scripts\build-and-run-release.bat   REM Release build + run app
 
 `scripts\run-tests.bat` prepends `%QT_PATH%\bin` to `PATH` before `ctest`. If you run Windows debug tests manually, do the same first so `Qt6Testd.dll` and other Qt debug DLLs can be found.
 
+The local deployment helper also refreshes Qt Test and the offscreen platform
+plugin from the selected SDK. Tests that set `QT_QPA_PLATFORM=offscreen` need
+`build\bin\platforms\qoffscreend.dll` in a Debug build; `windeployqt` alone
+deploys the application's Windows platform plugin and can leave this test-only
+plugin missing.
+
 The Windows scripts reconfigure an existing build directory when its cached Qt installation differs from `QT_PATH` or its build type differs from the script's Debug/Release mode. They preserve unrelated CMake options, refresh cached Qt package paths, and redeploy the selected Qt runtime before running the app or tests. Failed configuration, builds, or deployment stop the script; the next run retries the pending update.
 
 For validation, prefer `build.sh` / `build.bat` and the test scripts. Running the app is useful for manual QA but not required for every change.
 
-## Windows capture toolbar timing
-
-Set `SNAPTRAY_TOOLBAR_TIMING=1` before launching SnapTray to trace single-region
-selection toolbar latency. This opt-in trace uses `qInfo`, so it works in both
-Debug and Release builds. Exit the existing instance first so the new process
-receives the environment variable. For a Debug build, run from PowerShell:
-
-```powershell
-$env:SNAPTRAY_TOOLBAR_TIMING = '1'
-$env:QT_FORCE_STDERR_LOGGING = '1'
-& .\build\bin\SnapTray-Debug.exe 2> toolbar-timing.log
-```
-
-For Release, use the same environment variables and run:
-
-```powershell
-Start-Process .\release\bin\SnapTray.exe -Wait -RedirectStandardError toolbar-timing.log
-```
-
-Unset the timing variable after collecting traces. Record the build configuration,
-GPU and driver version alongside the log, and compare the first capture after
-launch with several subsequent captures.
-
-`ToolbarTiming` records have a selection ID and monotonic `elapsedMs` measured
-from the canvas mouse-release handler. Subtract timestamps with the same ID:
-
-| Milestones | What the interval measures |
-|---|---|
-| `mouseRelease` → `selectionComplete.handoffPending` | Selection completion processing |
-| `selectionComplete.handoffPending` → `createView.begin` | Toolbar preparation starts immediately, without waiting for the selection-border paint |
-| `createView.begin` → `createView.end` | QQuickView creation, including shared QML engine initialization if needed |
-| `setSource.begin` → `setSource.end` | Loading and instantiating the toolbar QML |
-| `syncTransientParent.begin` → `syncTransientParent.end` | Native parent/style setup; `nativeSurface.created` marks surface creation |
-| `nativeShow.begin` → `nativeShow.end` | Native show call |
-| `nativeShow.end` → `show.end` | Window policy, shadow, raise and cursor setup |
-| `nativeShow.begin` → `firstBeforeRendering` → `firstAfterRendering` → `firstFrameSwapped` | First render and frame submission milestones |
-
-Render callbacks timestamp directly on the emitting thread; log lines may
-interleave with GUI-thread events. `firstFrameSwapped` is a Qt frame-submission
-milestone, **not proof that the desktop compositor has presented the pixels**.
-Likewise, `chromePaint.callback` is a paint-event callback, not presentation.
-Backend-dependent signals may be absent, and scene-graph initialization is absent
-when already initialized. The trace logs the Qt graphics API enum when initialized
-(Software = 1, Direct3D11 = 4, Direct3D12 = 8).
-Attempts cancelled before showing the toolbar can have incomplete traces.
-Logging itself adds some overhead; use this to locate large delays rather than
-as a precise benchmark. It does not enable prewarming or change display ordering.
-The toolbar is positioned and shown synchronously on selection completion.
-The detached chrome handoff still gates the control panel, but no longer gates
-the toolbar. Its later `chromePaint.callback` and `handoff.queuedCallback` stages
-normally fall after the toolbar's GUI-thread timing session has ended and are absent.
-
-### Profiling inside the toolbar QML load
-
-For a backend A/B comparison, the `RegionSelector_StyleSync` test executable
-accepts `SNAPTRAY_TEST_TOOLBAR_BACKEND=software` or `default`. Run the
-`testSelectionCompletionShowsToolbarBeforeChromePaint` test in a fresh process
-for each sample with `SNAPTRAY_TOOLBAR_TIMING=1`, alternate backend order, and
-check the logged `graphicsApi` rather than assuming the selected policy's result.
-Unset the override afterward. This override applies only to the test executable;
-it does not change the application's platform policy. `QSG_INFO=1` can additionally
-identify the graphics adapter in a separate diagnostic run.
-
-The `RegionSelector_StyleSync` test supports opt-in QML profiling without enabling
-debugging in the application. Build that target, then run the single handoff test
-in a fresh process to capture the first toolbar load:
-
-```powershell
-$env:PATH = "C:\Qt\6.12.0\msvc2022_64\bin;$env:PATH"
-$env:SNAPTRAY_TOOLBAR_TIMING = '1'
-$env:SNAPTRAY_PROFILE_TOOLBAR = '1'
-Start-Process C:\Qt\6.12.0\msvc2022_64\bin\qmlprofiler.exe -Wait -WindowStyle Hidden -ArgumentList '--include compiling,creating,binding -o build/toolbar-focused.qmltrace build/bin/RegionSelector_StyleSync.exe testSelectionCompletionShowsToolbarBeforeChromePaint -o build/toolbar-focused-test.txt,txt'
-Remove-Item Env:SNAPTRAY_PROFILE_TOOLBAR
-Remove-Item Env:SNAPTRAY_TOOLBAR_TIMING
-```
-
-Open the `.qmltrace` in Qt Creator's QML Profiler. The test enables only profiling
-services and explicitly ends recording before process exit because the shared
-overlay engine normally survives until process termination. Profiling mode adds
-a two-second flush wait; ordinary tests do not enable debugging or wait.
-Use the limited feature set above to reduce measurement overhead. Nested event
-durations overlap and must not be summed. The profiler's `Compiling` category is
-a QML loading/compilation interval, not proof that all that time is spent compiling
-source. Compare findings against unprofiled timing runs before drawing conclusions.
+The build and test scripts default to four parallel build jobs to limit peak memory use. Set `CMAKE_BUILD_PARALLEL_LEVEL` to override the default, for example `CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh` on Linux or macOS, or `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` before running the script in PowerShell.
 
 ## PowerShell with MSVC
 
@@ -208,7 +158,7 @@ Use manual configure/build only when you need custom flags or when debugging the
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-cmake --build build --parallel
+cmake --build build --parallel 4
 # Output: build/bin/SnapTray-Debug.app
 ```
 
@@ -216,7 +166,7 @@ cmake --build build --parallel
 
 ```bash
 cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-cmake --build release --parallel
+cmake --build release --parallel 4
 # Output: release/bin/SnapTray.app
 ```
 
@@ -224,7 +174,7 @@ cmake --build release --parallel
 
 ```batch
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build build --parallel
+cmake --build build --parallel 4
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 ```
 
@@ -232,7 +182,7 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 
 ```batch
 cmake -S . -B release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build release --parallel
+cmake --build release --parallel 4
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 ```
 
@@ -241,7 +191,7 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 - `Debug` builds use the display name `SnapTray-Debug` and a debug bundle identifier on macOS
 - `Release` builds use the shipping app name `SnapTray`
 
-### Linux recording with system FFmpeg
+## Linux recording with system FFmpeg
 
 Linux X11 builds enable `SNAPTRAY_ENABLE_LINUX_RECORDING` by default. The backend
 links the distribution's FFmpeg and PulseAudio libraries directly; it does not
@@ -249,11 +199,16 @@ launch the `ffmpeg` executable. Windows and macOS retain their native backends.
 Existing `SNAPTRAY_ENABLE_FFMPEG_PROTOTYPE` build caches migrate to the new option.
 
 ```bash
-sudo apt install pkg-config libavcodec-dev libavformat-dev libavutil-dev \
+sudo apt install zlib1g-dev pkg-config libavcodec-dev libavformat-dev libavutil-dev \
   libswscale-dev libswresample-dev libpulse-dev libxcb-shm0-dev libxcb-randr0-dev \
-  libxfixes-dev libxi-dev
+  libxfixes-dev libxi-dev libsecret-1-dev
 ./scripts/build-and-run.sh
 ```
+
+`libsecret-1-dev` lets Device Sync keep the key for its saved files in the
+user's keyring (GNOME Keyring, KWallet). It is required by default; configure
+with `-DSNAPTRAY_USE_LIBSECRET=OFF` to build without it, in which case those
+files are protected by file permissions only.
 
 `libxfixes-dev` and `libxi-dev` let recordings keep the pointer's shape and clicks
 for editing after recording; without them only its position is kept.
@@ -334,11 +289,38 @@ Precompiled headers and Unity builds are intentionally avoided because they conf
 
 ## Local verification
 
-Preferred validation sequence:
+Pass one or more case-sensitive CTest module names (the prefix before the first
+underscore) to build their executables and dependencies and run matching tests.
+For example, `PinWindow` selects `PinWindow_*`. Include related modules explicitly.
 
-1. Run the platform build script
-2. Run the platform test script
-3. Manually open the app only when UI or runtime behavior needs verification
+```bash
+./scripts/run-tests.sh PinWindow Qml
+```
+
+```batch
+scripts\run-tests.bat PinWindow Qml
+```
+
+An unknown or unavailable module fails the command. Omit all arguments to build
+everything and run the full suite. Use the full suite for broad changes, uncertain
+impact and release preparation. Run the application build separately if the
+selected tests do not compile your changes. Open the app for manual UI checks
+when needed.
+
+On macOS, start native UI and capture tests with the display awake and the
+desktop unlocked. `run-tests.sh` uses `caffeinate -d` to prevent idle display
+sleep during the build and test run. A dry run leaves display sleep unchanged.
+
+Use `scripts/run-tests.sh --affected --dry-run` or
+`scripts\run-tests.bat --affected --dry-run` to preview the selection for
+local changes. Omit `--dry-run` to build and test it. The preview may configure
+the build directory. The selector checks staged, unstaged and non-ignored
+untracked files. It does not compare committed branches. A clean checkout
+requires an explicit module selection or the no-argument full run.
+
+The mapping in `scripts/affected-tests.cmake` includes related modules for
+known source paths. Unmapped files, shared code, missing modules and Git
+errors select the full suite. Keep this mapping in sync with new dependencies.
 
 On Windows debug builds, manual `ctest` runs should inherit a `PATH` that starts with `%QT_PATH%\bin`, matching `scripts\run-tests.bat`.
 
@@ -366,3 +348,4 @@ Replace the Qt path if your installation lives elsewhere.
 
 - Go to [Release & Packaging](release-packaging.md) when you need distributable artifacts
 - Go to [Architecture Overview](architecture.md) when you need repository structure or subsystem guidance
+- Go to [Region capture performance checks](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md) when you need capture or toolbar timing traces

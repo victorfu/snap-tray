@@ -2,6 +2,8 @@
 
 #include <QApplication>
 #include <QDir>
+#include <QFile>
+#include <QMenu>
 #include <QPixmap>
 #include <QPointer>
 #include <QQuickItem>
@@ -10,8 +12,17 @@
 #include <QSignalSpy>
 #include <QtMath>
 
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+#include "../RegionSelector/RegionSelectorTestAccess.h"
+#include "qml/RegionToolbarViewModel.h"
+#include "region/RegionSettingsHelper.h"
+#include "tools/ToolId.h"
 #include "CaptureManager.h"
 #include "RegionSelector.h"
+#include "WindowDetector.h"
 #include "capture/OwnWindowCaptureHider.h"
 #include "qml/QmlDelayedCaptureIndicator.h"
 #include "settings/RegionCaptureSettingsManager.h"
@@ -48,7 +59,12 @@ class tst_DelayedCapture : public QObject
     Q_OBJECT
 
 private slots:
+    void testCaptureStartCollectsTopLevelTargetsBeforeReveal();
+    void captureOverModal_ignoresEventsFromClosingIt();
+    void selectorTakesClicksAsSoonAsItIsShown();
+    void profileRegionStartup();
     void cleanup();
+    void toolbar_recapturesOriginalSelection();
 
     void countdown_ticksHidesIndicatorThenOpensRegionSelector();
     void cancel_stopsCountdownWithoutGrabbing();
@@ -132,6 +148,69 @@ void tst_DelayedCapture::countdown_ticksHidesIndicatorThenOpensRegionSelector()
     QVERIFY(!manager.isDelayedCapturePending());
 
     closeSelector(manager);
+}
+
+void tst_DelayedCapture::toolbar_recapturesOriginalSelection()
+{
+    QVERIFY(QFile::exists(QStringLiteral(":/icons/icons/timer.svg")));
+    CaptureManager manager(nullptr);
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    const QRect localRegion(16, 20, 140, 90);
+    const QRect globalRegion = localRegion.translated(screen->geometry().topLeft());
+    auto original = solidSnapshot(screen);
+    original.fill(Qt::red);
+    manager.startPresetRegionCapture(screen, globalRegion, original);
+    QPointer<RegionSelector> first = manager.m_regionSelector;
+    auto* toolbar = first->findChild<RegionToolbarViewModel*>();
+    auto* helper = first->findChild<RegionSettingsHelper*>();
+    QVERIFY(toolbar && helper);
+    QTRY_VERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(*first));
+    QTRY_VERIFY(toolbar->canDelayCapture());
+
+    int grabs = 0;
+    QScreen* grabbedScreen = nullptr;
+    manager.m_snapshotOverride = [&](QScreen* target) {
+        ++grabs;
+        grabbedScreen = target;
+        return solidSnapshot(target);
+    };
+    QList<int> presets;
+    // Present the menu without a native popup: macOS closes popups when the app's
+    // activation changes, which on CI can end QMenu::exec() before the test acts.
+    bool menuPresented = false;
+    helper->m_menuPresenter = [&](QMenu* menu, const QPoint&) {
+        menuPresented = true;
+        const auto actions = menu->actions();
+        for (auto* action : actions)
+            presets << action->data().toInt();
+        if (!actions.isEmpty()) actions.first()->trigger();
+        return true;
+    };
+    toolbar->handleButtonClicked(int(ToolId::DelayedCapture));
+    QVERIFY(menuPresented);
+    QCOMPARE(presets, QList<int>({3, 5, 10}));
+    QTRY_VERIFY(manager.isDelayedCapturePending());
+    QVERIFY(!first || !first->isVisible());
+    QCOMPARE(grabs, 0);
+    QCOMPARE(manager.delayedCaptureRemainingSeconds(), 3);
+    for (int i = 0; i < 3; ++i)
+        manager.tickDelayedCapture();
+    QTRY_COMPARE(grabs, 1);
+    QCOMPARE(grabbedScreen, screen);
+    QVERIFY(manager.hasCompleteSelection());
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(*manager.m_regionSelector), localRegion);
+    QCOMPARE(manager.m_regionSelector->backgroundPixmap().toImage().pixelColor(0, 0),
+             QColor(Qt::darkCyan));
+    // Repeating from the restored toolbar can be cancelled without another grab.
+    auto* restored = manager.m_regionSelector.data();
+    emit restored->delayedCaptureRequested(5, screen, localRegion);
+    QVERIFY(manager.isDelayedCapturePending());
+    manager.cancelDelayedCapture();
+    QVERIFY(!manager.isActive());
+    QVERIFY(manager.m_delayedLocalRegion.isEmpty());
+    QVERIFY(!manager.m_delayedRegionScreen);
+    QCOMPARE(grabs, 1);
 }
 
 void tst_DelayedCapture::cancel_stopsCountdownWithoutGrabbing()
@@ -339,6 +418,117 @@ void tst_DelayedCapture::indicator_fitsContentAcrossScreens()
         }
         indicator.hide();
     }
+}
+
+void tst_DelayedCapture::profileRegionStartup()
+{
+#ifdef QT_DEBUG
+    QSKIP("Use a Release build for timing");
+#endif
+    if (!qEnvironmentVariableIntValue("SNAPTRAY_PROFILE_REGION_STARTUP"))
+        QSKIP("Opt-in synthetic capture");
+
+    CaptureManager manager(nullptr);
+    manager.m_snapshotOverride = solidSnapshot;
+    QElapsedTimer timer;
+    timer.start();
+    manager.startRegionCapture(true);
+    const auto ns = timer.nsecsElapsed();
+    QVERIFY(manager.m_regionSelector);
+    QVERIFY(manager.m_regionSelector->isVisible());
+    QVERIFY(RegionSelectorTestAccess::initialRevealStateIsRevealed(*manager.m_regionSelector));
+    qInfo().noquote() << QStringLiteral("CapturePerf Synthetic.startReturned elapsedMs=%1")
+                            .arg(ns / 1'000'000.0, 0, 'f', 3);
+    QCoreApplication::processEvents();
+    closeSelector(manager);
+}
+
+void tst_DelayedCapture::testCaptureStartCollectsTopLevelTargetsBeforeReveal()
+{
+#if defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    CaptureManager manager(nullptr);
+    if (!manager.m_windowDetector) {
+        QSKIP("No window detector on this platform");
+    }
+    // Menus close when the selector activates, so the targets must already
+    // be cached when the refresh returns, not after a worker finishes.
+    manager.refreshWindowDetectorForCapture(QGuiApplication::primaryScreen());
+    QVERIFY(manager.m_windowDetector->isRefreshComplete());
+    QVERIFY(manager.m_windowDetector->isWindowCacheReady(WindowDetector::QueryMode::TopLevelOnly));
+#else
+    QSKIP("Checked on Windows and macOS only. Linux also collects targets synchronously");
+#endif
+}
+
+void tst_DelayedCapture::captureOverModal_ignoresEventsFromClosingIt()
+{
+    // Closing the window in the frame moves the focus. The selector exists by
+    // then, but must not take that for losing the focus itself.
+    class FocusMovingModal : public QWidget
+    {
+    public:
+        bool closed = false;
+
+    protected:
+        void hideEvent(QHideEvent* event) override
+        {
+            QWidget::hideEvent(event);
+            closed = true;
+            QEvent activate(QEvent::WindowActivate);
+            QCoreApplication::sendEvent(this, &activate);
+            QEvent deactivate(QEvent::ApplicationDeactivate);
+            QCoreApplication::sendEvent(qApp, &deactivate);
+        }
+    };
+
+    FocusMovingModal modal;
+    modal.setWindowModality(Qt::ApplicationModal);
+    modal.resize(120, 80);
+    modal.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&modal));
+    QCOMPARE(QApplication::activeModalWidget(), &modal);
+
+    CaptureManager manager(nullptr);
+    bool visibleInFrame = false;
+    manager.m_snapshotOverride = [&](QScreen* screen) {
+        visibleInFrame = modal.isVisible();
+        return solidSnapshot(screen);
+    };
+    QSignalSpy cancelled(&manager, &CaptureManager::captureCancelled);
+    manager.startRegionCapture(false);
+
+    QVERIFY(visibleInFrame);
+    QVERIFY(modal.closed);
+    // A selector that closed itself is only deleted by the event loop.
+    QCoreApplication::processEvents();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCOMPARE(cancelled.count(), 0);
+    QVERIFY(manager.m_regionSelector && manager.m_regionSelector->isVisible());
+    QVERIFY(manager.isActive());
+
+    closeSelector(manager);
+}
+
+void tst_DelayedCapture::selectorTakesClicksAsSoonAsItIsShown()
+{
+#ifdef Q_OS_WIN
+    // Checked before the event loop runs again: clicks pass through a
+    // translucent window that has not painted yet.
+    CaptureManager manager(nullptr);
+    manager.m_snapshotOverride = solidSnapshot;
+    manager.startRegionCapture(false);
+    QVERIFY(manager.m_regionSelector && manager.m_regionSelector->isVisible());
+
+    RECT bounds;
+    const HWND selector = reinterpret_cast<HWND>(manager.m_regionSelector->winId());
+    QVERIFY(GetWindowRect(selector, &bounds));
+    const POINT center{(bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2};
+    QCOMPARE(WindowFromPoint(center), selector);
+
+    closeSelector(manager);
+#else
+    QSKIP("Only Windows lets clicks through unpainted translucent windows");
+#endif
 }
 
 QTEST_MAIN(tst_DelayedCapture)

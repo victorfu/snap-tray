@@ -30,6 +30,9 @@ struct CaptureScreenInfo
     // mixed-DPI logical screen origin/size heuristically.
     QRect physicalGeometry;
     qreal devicePixelRatio = 1.0;
+    // macOS CGDirectDisplayID resolved on the GUI thread when the screen was
+    // chosen. 0 means the selected screen has no confirmed native display.
+    quint32 nativeDisplayId = 0;
 
     bool isValid() const
     {
@@ -90,6 +93,10 @@ public:
      */
     virtual void setExcludedWindows(const QList<WId> &windowIds) { Q_UNUSED(windowIds); }
 
+    // A reader that must remain outside the captured area. X11 watches its
+    // placement on the same connection that reads the output pixels.
+    virtual void setSeparateDisplayWindow(quintptr id) { Q_UNUSED(id); }
+
     // Pre-resolved native capture identifiers for asynchronous initialization.
     // Unlike Qt WId on macOS, these are CGWindowIDs, not NSView pointers.
     virtual void setExcludedCaptureWindowIds(const QList<quintptr>& ids) { Q_UNUSED(ids); }
@@ -99,6 +106,15 @@ public:
      * @return true if started successfully
      */
     virtual bool start() = 0;
+
+    /**
+     * @brief start(), also returning the first error() it emitted.
+     *
+     * Initialization can run before any receiver is connected, so callers
+     * use this to carry the engine's own reason into their result. Only
+     * errors emitted synchronously on the calling thread are collected.
+     */
+    bool startCollectingError(QString *errorMessage);
 
     /**
      * @brief Stop the capture engine and release resources
@@ -143,8 +159,13 @@ public:
     // nothing has to draw on them. Takes effect from the next captured frame.
     virtual void setNativeFrameOutput(bool enabled) { Q_UNUSED(enabled); }
 
-    // Asynchronous backends can deliver completed frames directly to the
-    // encoding queue instead of depending on GUI-thread polling.
+    // True when the encoder must extend samples between sparse arrivals.
+    virtual bool allowsSparseFrames() const { return false; }
+    // True when capture has fallen back to a compatibility path.
+    virtual bool usesCompatibilityMode() const { return false; }
+    // Request an immediate current picture when the recording gate opens.
+    virtual void requestFrame() {}
+    // Asynchronous backends deliver directly instead of GUI-thread polling.
     virtual bool deliversFrames() const { return false; }
 
     // True when captured frames already contain the pointer. Backends leave
@@ -183,6 +204,8 @@ signals:
      * @param message Warning description
      */
     void warning(const QString &message);
+    // Persistent tray status; deliberately separate from notifications.
+    void compatibilityModeChanged(bool active, const QString& detail);
 
 protected:
     QRect m_captureRegion;

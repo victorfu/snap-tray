@@ -7,6 +7,7 @@
 #include <QWindow>
 #include <QtQml/qqmlextensionplugin.h>
 
+#include "../Qml/ToolbarFrame.h"
 #include "pinwindow/PinHoverBar.h"
 #include "qml/PinHoverBarViewModel.h"
 
@@ -32,6 +33,48 @@ private slots:
     void tinyPinNeverShows();
     void barNeverWiderThanPin();
     void compactWhenFullBarDoesNotFit();
+    void narrowLiveControls()
+    {
+        m_vm->setStatus(PinHoverBarViewModel::Live);
+        m_bar->showNow();
+        auto* view = qobject_cast<QQuickView*>(m_bar->barWindow());
+        QVERIFY(view && view->rootObject());
+        auto* root = view->rootObject();
+        auto* annotate = root->findChild<QQuickItem*>("pinHoverAnnotate");
+        auto* more = root->findChild<QQuickItem*>("pinHoverMore");
+        auto* status = root->findChild<QQuickItem*>("pinHoverStatus");
+        QVERIFY(annotate && more && status);
+        annotate->forceActiveFocus();
+        const int threshold = qCeil(root->property("captionedCompactWidth").toReal());
+        for (int delta : {1, 0, -1, -25, -26, -27}) {
+            const int available = threshold + delta;
+            m_bar->setPinGeometry(QRect(pinRect().topLeft(),
+                QSize(available + 2 * PinHoverBar::kBottomInset, 200)));
+            QVERIFY(m_vm->compact());
+            QVERIFY(m_bar->isBarVisible());
+            QVERIFY(m_bar->barGeometry().width() <= available);
+            QVERIFY(more->hasFocus());
+            QVERIFY(status->isVisible());
+        }
+        QSignalSpy paused(m_vm.get(), &PinHoverBarViewModel::pauseRequested);
+        QSignalSpy menu(m_vm.get(), &PinHoverBarViewModel::moreRequested);
+        auto click = [view](QQuickItem* item) {
+            QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
+                              item->mapToScene(item->boundingRect().center()).toPoint());
+        };
+        QTRY_VERIFY(more->mapToScene(QPointF(more->width(), 0)).x() <= view->width());
+        auto* zoom = root->findChild<QQuickItem*>("pinHoverZoom");
+        auto* opacity = root->findChild<QQuickItem*>("pinHoverOpacity");
+        QVERIFY(zoom && opacity);
+        click(zoom);
+        QCOMPARE(m_vm->panel(), int(PinHoverBarViewModel::ZoomPanel));
+        click(opacity);
+        QCOMPARE(m_vm->panel(), int(PinHoverBarViewModel::OpacityPanel));
+        click(status);
+        QCOMPARE(paused.size(), 1);
+        click(more);
+        QCOMPARE(menu.size(), 1);
+    }
     void reappearsWhenSuppressionLifts();
     void shortWidePinNeverShows();
     void otherKeyClosesPanel();
@@ -300,12 +343,18 @@ void tst_PinHoverBar::iconButtonHoverShowsTooltip()
     QVERIFY(m_bar->isBarVisible());
     auto* view = qobject_cast<QQuickView*>(m_bar->barWindow());
     QVERIFY(view);
-    QVERIFY(QTest::qWaitForWindowExposed(view));
+    QVERIFY(SnapTray::Test::waitForToolbarFrame(view));
+    const auto moveCursor = [&](QPoint position) {
+        m_cursor = view->mapToGlobal(position);
+        QTest::mouseMove(view, position);
+    };
+    const QPoint outsideButtons(1, 1);
+    moveCursor(outsideButtons);
     for (const QString& name : {QStringLiteral("pinHoverAnnotate"), QStringLiteral("pinHoverMore")}) {
         auto* button = view->rootObject()->findChild<QQuickItem*>(name);
         QVERIFY(button);
         const QPoint center = button->mapToScene(QPointF(button->width() / 2, button->height() / 2)).toPoint();
-        QTest::mouseMove(view, center);
+        moveCursor(center);
         QTRY_VERIFY(m_bar->tooltipWindow() && m_bar->tooltipWindow()->isVisible());
         auto* tooltip = qobject_cast<QQuickView*>(m_bar->tooltipWindow());
         QVERIFY(tooltip);
@@ -323,7 +372,7 @@ void tst_PinHoverBar::iconButtonHoverShowsTooltip()
         QCOMPARE(affinity, expected);
 #endif
         // Leaving the button hides content without changing a prepared window's ID.
-        QTest::mouseMove(view, QPoint(1, 1));
+        moveCursor(outsideButtons);
         QTRY_VERIFY(!tooltip->isVisible() || !tooltip->rootObject()->isVisible());
         if (prepareCapture) {
             QVERIFY(tooltip->isVisible());

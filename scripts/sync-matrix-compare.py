@@ -29,11 +29,30 @@ def load(directory):
     return reports
 
 
+# Expectations from the matrix that wrote reports before mustPass was recorded.
+LEGACY_MUST_PASS = {
+    "clean-360p30-mic", "clean-360p60-none", "clean-360p30-system",
+    "clean-1080p30-mixed", "clean-1080p60-mixed", "jitter-and-bursts",
+    "drops-duplicates-backward", "early-and-repeated-pauses", "static-screen",
+    "audio-gap-one-source", "audio-clock-offset-and-drift", "slow-encoder",
+    "full-2160p30-mixed", "full-2160p60-mic", "full-long-1080p30-mixed",
+}
+LEGACY_MUST_DETECT = {
+    "detect-ignored-pause", "detect-shifted-audio", "detect-truncated-tail",
+    "detect-reordered-timestamps", "detect-late-audio-engine",
+}
+
+
 def succeeded(report):
     """Whether the row's test passed: detect-* rows pass when the analysis fails."""
     if "testSucceeded" in report:
         return report["testSucceeded"]
-    return report["passed"]  # reports from before the field existed
+    name = report["scenario"]["name"]
+    if name in LEGACY_MUST_PASS:
+        return report["passed"]
+    if name in LEGACY_MUST_DETECT:
+        return not report["passed"]
+    raise SystemExit(f"error: unknown legacy test expectation for {name}")
 
 
 def delta(before, after):
@@ -65,7 +84,7 @@ def main():
         status = f"{'pass' if succeeded(a) else 'FAIL'} -> {'pass' if succeeded(b) else 'FAIL'}"
         print(f"{name}: {status}")
         if succeeded(a) and not succeeded(b):
-            why = "; ".join(b["failures"]) if b.get("mustPass", True) else "the injected error is no longer detected"
+            why = "; ".join(b["failures"]) if b.get("mustPass", name not in LEGACY_MUST_DETECT) else "the injected error is no longer detected"
             regressions.append(f"{name}: now fails: {why}")
         for key in QUALITY_KEYS:
             va, vb = a["measured"].get(key), b["measured"].get(key)

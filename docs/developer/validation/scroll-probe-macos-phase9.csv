@@ -1,0 +1,9 @@
+case,app,schema,dpr,level,left_pt,top_pt,right_exclusive_pt,bottom_exclusive_pt,reference_left_pt,reference_top_pt,reference_right_exclusive_pt,reference_bottom_exclusive_pt,start_fraction,end_fraction,travel_pt,input_pt,inputs,first10_shift_px,first10_sd_px,last_shift_px,p95_ms,timeouts,wall_seconds,full_viewport_shifts,output_width_px,output_height_px,result
+safari3,Safari,17,2,0,160,145,1050,655,160,145,1050,655,0,1,640,64,10,128,0.0,128,100,0,4.45,0,1780,2295,exported
+sticky3,Safari,17,2,0,160,145,1050,655,160,145,1050,655,0,1,640,64,10,128,0.0,128,123,0,4.49,0,1780,2295,exported
+preview3,Preview,17,2,0,160,107,1050,692,160,107.0,1050,692,0,1,1024.0,64,16,128,0.0,128,299,0,8.26,0,1780,3210,exported
+ledger,Preview,17,2,0,160,107,1050,726,160,107.0,1050,726,0,1,1792.0,64,28,128,0.0,128,55,0,13.19,0,1780,4814,exported
+multi,Preview,17,2,0,160,107,1120,823,160,107.0,1120,823,0,1,2496.0,64,39,128,0.0,128,50,0,21.26,0,1920,6416,exported
+adverse,Preview,17,2,0,160,107,1120,749,160,107.0,1120,749,0,1,967.0,64,16,128,0.0,14,301,0,8.19,0,,,moving_content_outside_crop
+finder4,Finder,17,2,0,385,135,1050,570,385.0,135.0,1050,570,0,1,380.0,38,10,76,0.0,76,79,0,3.82,0,,,moving_content_outside_crop
+finder5,Finder,17,2,0,385,135,1050,570,385.0,135.0,1050,570,0,1,380.0,38,10,76,0.0,76,67,0,3.65,0,,,moving_content_outside_crop

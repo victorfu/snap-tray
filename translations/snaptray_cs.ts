@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Rámeček</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Exportovat...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Průhledné</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Obrázek</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Vybrat obrázek pozadí</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Obrázky</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Vyberte obrázek</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Načítání obrázku…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Obrázek není dostupný. Vyberte jiný obrázek.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Vybrat obrázek…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Zarovnání</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Vlevo nahoře</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Nahoře uprostřed</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Vpravo nahoře</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Vlevo uprostřed</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Uprostřed</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Vpravo uprostřed</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Vlevo dole</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Dole uprostřed</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Vpravo dole</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Bobr</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Pravítka</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Inteligentní zaostření</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Zobrazovat nápovědu klávesových zkratek</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Automatické rozmazání</translation>
+        <source>Copy screenshots as</source>
+        <translation>Kopírovat snímky obrazovky jako</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Jak se při automatickém rozmazání skrývají obličeje a text.</translation>
+        <source>Image</source>
+        <translation>Obrázek</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Typ rozmazání</translation>
+        <source>Image and PNG file</source>
+        <translation>Obrázek a soubor PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pixelizace</translation>
+        <source>PNG file</source>
+        <translation>Soubor PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussovské</translation>
+        <source>Show screenshot action card</source>
+        <translation>Zobrazit kartu akcí snímku obrazovky</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Intenzita rozmazání</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Automaticky kopírovat každý snímek obrazovky</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Automaticky uložit každý snímek obrazovky</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Posouváním změníte rozsah zaměření</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Znovu přehrát historii snímání</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Přepnout režim více oblastí</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Barva nastavena na %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Zrušit oříznutí</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Použít</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Použít oříznutí</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Zrušit vyjmutí pruhu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Použít</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Použít vyjmutí pruhu</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Spuštění, jazyk, motiv a oprávnění, která SnapTray potřebuje.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Anotace</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Pomoc se zarovnáním anotací</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Při tažení zarovnává objekty a rozmisťuje je se stejnými mezerami. Podržením Alt/Option ji pozastavíte. Pokud Alt používá váš správce oken, vypněte ji.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Snímání se nepodařilo spustit. Zkuste to znovu.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Historie</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Rozlišení: %2
 Velikost souboru: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Exportovat...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Velikost souboru: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Klávesové zkratky pro každou úlohu, seskupené podle funkce.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Exportovat obrázek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Uložit menší kopii. Originál zůstane beze změny.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Velikost</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Původní velikost</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Měřítko v procentech</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Omezit delší stranu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Měřítko</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Delší strana</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Formát</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (bezeztrátový)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (ztrátový)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>Kvalita JPEG</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Původní: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Výstup: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Velikost souboru: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Exportovat...</translation>
     </message>
 </context>
 <context>
@@ -1465,6 +1704,38 @@ Velikost souboru: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Zrušit zpožděné zachycení</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Nalezeny relace nahrávání</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray našel %1 relací nahrávání vyžadujících pozornost; %2 lze obnovit z nabídky v oznamovací oblasti.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Nahrávka není dostupná</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Nahrávka se možná používá nebo ji již nelze obnovit. Znovu otevřete „Obnovit nahrávky“ pro aktualizaci seznamu.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Obnovení projektu selhalo</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Kopii pro obnovení nelze otevřít. Zkontrolujte volné místo na disku a oprávnění souborů. Původní projekt zůstává zachován.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Záznam obnoven</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Byl otevřen samostatný obnovený projekt. Úpravy původního projektu nelze přečíst; původní složka zůstává zachována.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1478,30 +1749,16 @@ Velikost souboru: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Oblasti</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Chcete-li změřit obdélník, podržte %1 při zahájení tažení.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Oblast %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Nahradit</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Smazat</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Měřte najetím ukazatele. Hodnoty jsou odhady z obrázku.</translation>
     </message>
 </context>
 <context>
@@ -1561,6 +1818,18 @@ Velikost souboru: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (upraveno)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Zkusit znovu jako svislý text</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Zobrazit původní</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1578,6 +1847,22 @@ Velikost souboru: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (upraveno)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Rozpoznávání jako svislý text...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Pro svislý pokus nebyl nalezen žádný text</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Nejde o jeden sloupec svislého textu</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Svislý pokus nenašel žádný text</translation>
     </message>
 </context>
 <context>
@@ -1764,13 +2049,13 @@ Velikost: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Pozastaveno</translation>
+        <source>Paused</source>
+        <translation>Pozastaveno</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Živě</translation>
+        <source>Live</source>
+        <translation>Živě</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1801,11 +2086,6 @@ Velikost: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Automaticky rozpoznat a rozmazat obličeje a přihlašovací údaje</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1872,6 +2152,143 @@ Velikost: %2</translation>
         <source>White</source>
         <translation>Bílá</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Oříznout</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Volný</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Volný poměr stran</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Původní</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Původní poměr stran</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Poměr stran %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Vyjmout pruh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Odstranit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Odstranit pruh a spojit zbytek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Vložit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Vložit průhledný pruh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Vodorovně</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Vodorovný pruh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Svisle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Svislý pruh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Pro vyříznutí pruhu obnovte přiblížení na 100 %</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Vybrané objekty: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Vybrané objekty: %1 · Smíšené: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Barva</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Šířka</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Konce čáry</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Styl čáry</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Výplň</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Písmo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Ručně</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Měřit tažením čáry</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Automaticky</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Odhadnout rozměry kolem ukazatele z obrázku</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Měření</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1931,6 +2348,26 @@ Velikost: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Uložit</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Uložit úpravy před zavřením tohoto připnutého obrázku?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Neuložené úpravy připnutého obrázku</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2307,13 +2744,6 @@ Velikost: %2</translation>
         <translation>Zkopírováno do schránky</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Počkejte prosím na dokončení automatického rozmazání</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2370,26 +2800,6 @@ Velikost: %2</translation>
         <translation>Živá aktualizace (L pro ukončení, P pro pozastavení)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Před spuštěním automatického rozmazání zastavte živé snímání</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Detekce obličeje není dostupná</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Detekce není dostupná</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Nelze pořídit snímek aktuálního obrázku</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2427,9 +2837,102 @@ Velikost: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Uložit zkrášlený snímek obrazovky</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Před vyjmutím pruhu zastavte živou aktualizaci</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Tento pruh nelze použít</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Anotace procházejí tímto pruhem. Nejprve je přesuňte nebo smažte.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Obrázek by byl příliš velký</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Pro vyříznutí pruhu obnovte přiblížení na 100 %</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Tento výběr nelze oříznout</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Pro oříznutí pozastavte živou aktualizaci</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Exportovat jako...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Předchozí obrázek se stále exportuje</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Odstranit pozadí</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Odstranění pozadí není v tomto systému podporováno</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Obrázek je příliš velký na odstranění pozadí</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Nebyl nalezen žádný objekt k zachování</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Nebylo nalezeno žádné pozadí k odstranění</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Pozadí nelze odstranit</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Před odstraněním pozadí zastavte živou aktualizaci</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Pozadí teď nelze odstranit</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Obrázek se změnil, a proto pozadí nebylo odstraněno</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Potvrdit zavření upravených připnutých obrázků</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2531,6 +3034,31 @@ Velikost: %2</translation>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>Tmavý</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Zachycení</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Plátno</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Schránka</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Připnout</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Nahrávání</translation>
     </message>
 </context>
 <context>
@@ -3340,6 +3868,14 @@ Velikost: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Nápovědy kláves se nepodařilo uložit. Nahrávání bude pokračovat bez nich.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Snímání obrazovky dočasně používá režim kompatibility</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Čtecí zařízení vyžaduje samostatnou obrazovku.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3354,8 +3890,8 @@ Velikost: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>masky: %1, vypálené do exportu; dočasný soubor bez masek se po uložení smaže</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>masky: %1, vypálené do exportu</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5382,6 +5918,294 @@ Velikost: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Můžete uchovat až %1 uložených stylů. Chcete-li uložit další, jeden smažte.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Kruh</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Vlnění</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Bodové světlo</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Paprsky</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Barva kliknutí</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Jiná barva pravého kliknutí</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Barva pravého kliknutí</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Odpružení při stisku</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Automaticky přidáno %1 přiblížení</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Zpět</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Příště nepřidávat automaticky</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Zavřít</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Šipka</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Obdélník</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipsa</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Čára</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Zvýraznění</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Číslo kroku</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Tvar</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Zvukový klip</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Rychlost náhledu (přibližná)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Náhled je omezen na 0,25×–2×. Export používá přesnou rychlost klipu a zachovává výšku tónu.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Přetažením v náhledu nakreslíte tento tvar</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Přidat zvuk…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Importovat hudbu nebo komentář (nejvýše 30 minut a 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF a WebP neobsahují zvuk. Pro přidání zvuku zvolte MP4.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Tvary</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Zvukový klip %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Rychlost přehrávání tohoto klipu v exportovaném souboru</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Zachovat zvuk</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Při změně rychlosti klipu zachovat původní výšku tónu</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Styl ukazatele</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Ostrý režim při zvětšení překreslí rozpoznané standardní ukazatele; vlastní ukazatele si ponechají zaznamenaný obrázek</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Zaznamenaný</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Ostrý</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Narovnat dráhu</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Omezí malé ohyby před vyhlazením. Kliknutí a tažení zachovají zaznamenané pozice.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Návrat na začátek</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Návrat na začátek je dostupný pro export GIF a WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Vrátí ukazatel a kameru na začátek. Ukazatel se vrátí pouze tehdy, jsou-li oba koncové body viditelné v ořezu.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Stabilizovat tvar ukazatele</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Skrýt krátké změny tvaru kromě okolí kliknutí</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF a WebP neobsahují zvuk. Pro úpravu zvukových klipů zvolte MP4.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Hlasitost</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Opakovat zvuk</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Opakovat zvukový soubor po celou dobu tohoto klipu</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Posun zdroje (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Zesílení na začátku (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Zeslabení na konci (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Začátek zvuku</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Konec zvuku</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Smazat zvukový klip</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Souřadnicový prostor</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Obsah — sleduje přiblížení</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Obrazovka — pevná pozice</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Šířka čáry</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Styl šipky</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Vyplněná šipka</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Obrysová šipka</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Otevřená šipka</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Oba konce</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Oba konce, obrys</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Začátek tvaru</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Konec tvaru</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Smazat tvar</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Vlastní šířka</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Omezte delší stranu nebo nastavte vlastní šířku. Obrázek se nikdy nezvětšuje.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Opakovat donekonečna</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Menší soubor (pomalejší)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Tyto volby platí v editoru. Rychlý režim přímo používá velikost a snímkovou frekvenci záznamu.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Pohybové rozmazání kamery</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Zjemnit pohyb kamery a zachovat ostré ukazatele a překryvy</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5581,6 +6405,110 @@ Velikost: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Uloženo do %1, ale záznam se nepodařilo uchovat jako upravitelný projekt. Je stále otevřený zde: uložte znovu, nebo ho zavřením zahoďte.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Skutečná velikost souboru se zobrazí po exportu.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Exportovaný soubor: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Přes 25 MB; pro sdílení snižte velikost nebo snímkovou frekvenci.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Přes 10 MB; pro sdílení snižte velikost nebo snímkovou frekvenci.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Příprava zvukového náhledu…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Doprovodný soubor importovaného zvuku chybí nebo je poškozen.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Nejsou k dispozici zaznamenaná kliknutí.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>V ořezu a ponechaných klipech nejsou viditelná kliknutí.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Přidaná přiblížení: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Všechna navržená přiblížení se překrývají s přidanými nebo upravenými přiblíženími.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Navržené zvětšení je příliš malé pro přidání přiblížení.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Přidat zvuk</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Zvukové soubory (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Všechny soubory (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Záznam může obsahovat nejvýše 128 zvukových klipů.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Import zvuku…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Úpravy zvuku se nepodařilo uložit pro obnovu po pádu.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Nelze připravit zvukový náhled: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Nelze importovat zvuk: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Obnovit úpravy záznamu</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Obnovit neuložené úpravy záznamu?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Koncept je poškozený, nekompatibilní nebo patří k jinému záznamu.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Zahozením konceptu otevřete poslední uloženou verzi. Zrušením koncept zachováte.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Obnovit</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Zahodit koncept</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Koncept nelze odstranit.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Koncept nelze uložit. Zkontrolujte volné místo a oprávnění souboru a zkuste to znovu.</translation>
     </message>
 </context>
 <context>
@@ -5902,11 +6830,6 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
         <translation>Všechny klávesy včetně psaného textu</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Pro nápovědy zkratek v náhledu. Klávesy zůstávají u dočasné nahrávky a smažou se s ní; nikdy nejsou v uloženém souboru.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>V tomto systému zatím není k dispozici</translation>
@@ -6037,6 +6960,27 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Jak se spouští nahrávání obrazovky, co zachycuje a co se stane po zastavení.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Automaticky přidávat přiblížení do nových záznamů</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Při otevření editoru přiblížit zaznamenaná kliknutí. Akci lze vrátit jedním krokem.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Zaoblené rohy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Uzamknout poměr stran</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6086,31 +7030,6 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 oblast</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 oblastí</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Počkejte prosím na dokončení automatického rozmazání</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Chyba</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Sloučení oblastí se nezdařilo. Zkuste to prosím znovu.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6143,41 +7062,6 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Nebyl nalezen žádný QR kód</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Detekce obličeje není dostupná</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Detekce není dostupná</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Rozmazáno: %1 obličej(ů), %2 přihlašovacích údajů</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Rozmazáno %1 obličejů</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Rozmazáno: %1 přihlašovacích údajů</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Nebyly detekovány obličeje ani přihlašovací údaje</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Detekce se nezdařila</translation>
     </message>
 </context>
 <context>
@@ -6374,9 +7258,19 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Nepodařilo se najít vybranou obrazovku. Nahrávání probíhá z hlavního displeje.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Vybranou obrazovku se nepodařilo rozpoznat. Zkuste to prosím znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Vybraná obrazovka již není k dispozici pro snímání. Zkuste to prosím znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Změnila se poloha nebo velikost vybrané obrazovky. Zkuste to prosím znovu.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6401,6 +7295,10 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Náhled textu</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6483,13 +7381,13 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Super a klávesy jako Enter nebo Esc. Uloží se jen k dočasné nahrávce.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Super a klávesy jako Enter nebo Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Win a klávesy jako Enter nebo Esc. Uloží se jen k dočasné nahrávce.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Win a klávesy jako Enter nebo Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6565,6 +7463,26 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Nahrává se jen oblast.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Automaticky přidávat přiblížení</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Obrazovka čtecího zařízení</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Čtecí zařízení vyžaduje samostatnou obrazovku.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Napište nebo vložte text pro tento záznam</translation>
     </message>
 </context>
 <context>
@@ -6692,6 +7610,11 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <source>No settings match “%1”</source>
         <translation>Nastavení odpovídající „%1“ nebylo nalezeno</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Synchronizace zařízení</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6720,6 +7643,10 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Konflikt s: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Ctrl+Alt+F1 až F12 v Linuxu přepínají virtuální terminál a nelze je použít jako klávesové zkratky.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Zachycení celé obrazovky</translation>
     </message>
@@ -6734,6 +7661,22 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Spustit odpočet a poté zachytit oblast</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Odeslat do mých zařízení</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Odeslat obrázek ze schránky do vašich dalších zařízení</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Kopírovat z mých zařízení</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Vložit do schránky poslední obrázek z vašich dalších zařízení</translation>
     </message>
 </context>
 <context>
@@ -6834,6 +7777,77 @@ Může být používána jinou aplikací.</translation>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>Obrázek JPEG (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>Obrázek PNG (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Exportovat obrázek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 již existuje. Zvolte název končící na .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Export obrázku se nezdařil: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 bajtů)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Kódování se nezdařilo: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Počítá se...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG je bezeztrátový: každý pixel ve výstupní velikosti zůstane zachován přesně.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG je ztrátový: text a tenké čáry ztrácejí detaily a menší soubor není stejný obrázek.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Tento obrázek obsahuje průhledné oblasti, které JPEG nedokáže zachovat.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Neznámá chyba</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Průhledné oblasti se vyplní bílou.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6864,6 +7878,22 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Uložený soubor byl přesunut nebo smazán</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nečitelný projekt</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Otevřít záznam bez úprav, zobrazit složku nebo jej smazat.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Zobrazit složku projektu nebo jej smazat.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Obnoveno z předchozího uložení</translation>
     </message>
 </context>
 <context>
@@ -6907,6 +7937,14 @@ Může být používána jinou aplikací.</translation>
         <source>Open in the preview</source>
         <translation>Otevřeno v náhledu</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nečitelný projekt</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Obnoveno z předchozího uložení</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6944,6 +7982,18 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>nahrávala se celá obrazovka; otevře se oříznutý na zvolenou oblast</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Zahození není dokončeno. Pro opakování úklidu zvolte „Zahodit“.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Zahození se nezdařilo. Zkontrolujte oprávnění souborů a zkuste znovu zvolit „Zahodit“.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>K této nahrávce nelze přistupovat. Zkontrolujte oprávnění souborů a zkuste to znovu.</translation>
     </message>
 </context>
 <context>
@@ -7007,6 +8057,10 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Čeká se na oprávnění k mikrofonu...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Zadejte text a pro nahrávání zvolte jinou obrazovku než pro čtecí zařízení.</translation>
     </message>
 </context>
 <context>
@@ -7401,14 +8455,15 @@ Může být používána jinou aplikací.</translation>
         <translation>Ukončit</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Zachycení více oblastí</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Vyjmout pruh</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Dokončit zachycení více oblastí</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Odeslat obrázek do zařízení</translation>
     </message>
 </context>
 <context>
@@ -7898,6 +8953,805 @@ Může být používána jinou aplikací.</translation>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Přichytit k textu: tahy zvýrazňovače se zarovnají na rozpoznané řádky textu</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Propojit objekty</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Připojte konce šipek k tvarům nebo textu. Přetažením do prázdného místa propojení zrušíte.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Uspořádat obrázky</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Náhled rozložení před použitím</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Rozložení</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ručně</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Původní velikosti</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Vodorovně, stejná výška</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Svisle, stejná šířka</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Nezvětšovat zdrojové pixely</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Použít nejmenší zdroj jako limit velikosti</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Mezery</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Pořadí obrázků (čísla odpovídají plátnu)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Obrázek %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Dříve</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Přesunout obrázek %1 dříve</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Později</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Přesunout obrázek %1 později</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Zvolte Ručně pro obnovení volného rozložení a přesouvání obrázků na plátně.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Použít</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Rozložení překračuje limity výstupu nebo obsahuje neplatné obrázky.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Výstup: %1 × %2 pixelů</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Čtecí zařízení</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Zmenšit text</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Zvětšit text</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Kopírování nebylo dokončeno. Obsah schránky se mohl změnit. Zkuste kopírování znovu.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Upravitelné projekty uchovávají původní nahrávku i zaznamenané stisky kláves.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Bez upravitelného projektu se při uložení dočasná nahrávka a údaje o stiscích kláves smažou.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Spárovat zařízení</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Zobrazit kód</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Zadat kód</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Spárovat přes IP adresu</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Na druhém počítači vyberte Spárovat zařízení → Zadat kód.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Kontrola sítě…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Vyhledávání aktivní</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Nastavení sítě</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Otevřete nastavení sítě ručně.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Vyhledávání omezeno. Zkontrolujte síť a firewall.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Vyhledávání omezeno. Povolte SnapTray v Soukromí a zabezpečení → Místní síť.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Vyhledávání omezeno. Ověřte, že firewall povoluje SnapTray v privátních sítích.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Zapnout synchronizaci zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Moje zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Režim příjmu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Přijímat od ostatních</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Synchronizace zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Posílejte snímky obrazovky přes místní síť do svých dalších počítačů nebo někomu v okolí.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray naslouchá v místní síti, jen když je tato možnost zapnutá. Obrázky se odesílají šifrovaně a nikdy neopustí vaši síť.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Název tohoto zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Ostatní vidí toto zařízení jako „%1 · %2“. Než přijmete obrázek, ověřte, že se čtyři znaky shodují.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Vaše vlastní počítače. Obrázky odeslané mezi nimi dorazí bez dotazu.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Toto zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Opustit? Toto zařízení bude nutné znovu spárovat.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Odstranit? Bude nutné jej znovu spárovat.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Opustit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Odstranit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Zatím žádná další zařízení. Na jednom počítači zvolte Připojit k mým zařízením, aby se zobrazil kód, a na druhém zvolte Přidat zařízení a kód zadejte.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Na svém druhém zařízení zvolte Přidat zařízení a zadejte:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Vyprší za %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Kód z druhého zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Párování…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Spárovat</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Přidat zařízení…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Zastavit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Připojit k mým zařízením…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Vkládat obrázky z mých zařízení do schránky</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Vypnuto: zobrazí se karta s obrázkem a vy rozhodnete, co s ním. V obou případech se obrázek přidá do knihovny.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Umožněte lidem v okolí, aby vám po určitou dobu posílali obrázky. Každý přijímáte zvlášť; uloží se do složky níže a nikdy se automaticky nekopíruje.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuta</numerusform>
+            <numerusform>%n minuty</numerusform>
+            <numerusform>%n minut</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Příjem ještě %1. Ostatní vás vidí jako „%2 · %3“.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Ukládat přijaté obrázky do</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Pokročilé</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Pokud se zařízení navzájem nenajdou, například v sítích, které blokují vyhledávání, připojte se k IP adrese druhého zařízení. Najdete ji v nastavení sítě druhého zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Připojit k adrese</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Připojit</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Připojování… Zařízení se zobrazí, jakmile odpoví.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Zadejte adresu IPv4, například 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Zkusit znovu</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Na této adrese neodpovědělo žádné z vašich zařízení. Zkontrolujte adresu a to, že tam běží SnapTray se zapnutou synchronizací zařízení.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatické vyhledávání omezeno. Zkontrolujte přístup k místní síti nebo spárujte přes IP adresu.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Náhled</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Odmítnout</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Přijmout</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Zobrazit ve složce</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Otevřít</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Připnout</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopírovat</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Odstraněno z Mých zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Jedno z vašich dalších zařízení toto zařízení odstranilo. Pro synchronizaci je znovu spárujte.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Synchronizaci zařízení se nepodařilo spustit</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray nemohl otevřít síťový port. Zkontrolujte nastavení brány firewall.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Toto zařízení je již spárováno s jinými. Přidejte nové zařízení raději odsud: zvolte Přidat zařízení a zadejte kód, který nové zařízení zobrazuje.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Párování se nepodařilo spustit.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Zadejte šestimístný kód zobrazený na druhém zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Hledání zařízení…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Vyberte složku pro přijaté obrázky</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Synchronizace zařízení je vypnutá</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Spárovaná zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Žádná zařízení nejsou online</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Žádná spárovaná zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Odeslat do všech mých online zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Zařízení v okolí</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Žádné zařízení v okolí nepřijímá obrázky</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>Zařízení %1 je offline</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>Zařízení %1 už nepřijímá</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Čeká se, až zařízení %1 přijme…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Zapněte ji v Nastavení &gt; Synchronizace zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Ve schránce není žádný obrázek</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Ujistěte se, že jsou vaše další zařízení ve stejné síti a běží na nich SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Zatím nic nepřijato</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Zkopírováno do schránky</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Odesláno do zařízení %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>Zařízení %1 obrázek odmítlo.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>Zařízení %1 je zaneprázdněné. Zkuste to za chvíli znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>Zařízení %1 už nepřijímá.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Obrázek je příliš velký k odeslání.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>Zařízení %1 neodpovědělo včas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Zařízení %1 není dostupné. Zkontrolujte, že jsou obě zařízení ve stejné síti.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Přenos do zařízení %1 se nezdařil.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Neodesláno</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Spárováno se zařízením %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Spárováno se zařízením %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Kód nesouhlasí. Zkontrolujte ho a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Žádné zařízení nečeká na spárování. Na druhém zařízení zvolte Připojit k mým zařízením a zkuste to znovu. Obě zařízení musí být ve stejné síti.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Platnost kódu vypršela. Zobrazte nový a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Příliš mnoho chybných kódů. Zobrazte nový kód a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Párování se nezdařilo. Zkuste to znovu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Ze zařízení %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Obrázek je ve vaší schránce.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Obrázek se nepodařilo uložit</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Zkontrolujte složku v Nastavení &gt; Synchronizace zařízení.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 z vašeho zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Uloženo do %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 vám chce poslat obrázek</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Synchronizace zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Přijímat obrázky ze zařízení v okolí</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Vypnuto</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuta</numerusform>
+            <numerusform>%n minuty</numerusform>
+            <numerusform>%n minut</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Přijímání, zbývá %n minuta</numerusform>
+            <numerusform>Přijímání, zbývají %n minuty</numerusform>
+            <numerusform>Přijímání, zbývá %n minut</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Odeslat obrázek ze schránky do mých online zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopírovat poslední obrázek přijatý z mých zařízení</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Nastavení synchronizace zařízení…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Obrázek nebyl přijat</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Obrázek od %1 nedorazil v pořádku. Požádejte o opětovné odeslání.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Synchronizace zařízení začala znovu</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray nemohl načíst uložené párování, takže toto zařízení už není spárované. Spárujte svá zařízení znovu.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Synchronizace zařízení nemohla uložit změny</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Změny vašich zařízení se po restartu SnapTray ztratí. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Synchronizace zařízení nemůže hledat zařízení</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nemohl načíst ani uložit klíče zařízení. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení, a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Obrázek se nepodařilo připravit k odeslání.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Zařízení %1 nelze ověřit. Pokud bylo resetováno nebo přeinstalováno, spárujte ho znovu.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nemohl uložit párování. Zkontrolujte, že SnapTray může zapisovat do své složky nastavení, a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray nemůže používat vaši místní síť. Zkontrolujte firewall a v macOS povolte SnapTray v Nastavení systému &gt; Soukromí a zabezpečení &gt; Místní síť.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray se nemohl připojit k systémové klíčence, která chrání klíče zařízení. Odemkněte klíčenku (v Linuxu ověřte, že běží správce klíčů, například GNOME Keyring nebo KWallet), a zkuste to znovu.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Klíč, který v systémové klíčence chrání klíče zařízení SnapTray, je poškozený. Odstraňte z klíčenky položku "SnapTray Device Sync" a zkuste to znovu. Toto zařízení bude potřeba znovu spárovat.</translation>
     </message>
 </context>
 </TS>

@@ -10,7 +10,8 @@ namespace {
 
 bool isExportActionTool(ToolId toolId)
 {
-    static constexpr std::array<ToolId, 3> kExportActionTools = {
+    static constexpr std::array<ToolId, 4> kExportActionTools = {
+        ToolId::SendToDevice,
         ToolId::Pin,
         ToolId::Save,
         ToolId::Copy,
@@ -90,24 +91,29 @@ void ToolbarViewModelBase::setOCRAvailable(bool value)
     }
 }
 
-bool ToolbarViewModelBase::autoBlurProcessing() const
+bool ToolbarViewModelBase::handleLiveTextButton(int buttonId)
 {
-    return m_autoBlurProcessing;
-}
-
-void ToolbarViewModelBase::setAutoBlurProcessing(bool value)
-{
-    if (m_autoBlurProcessing != value) {
-        m_autoBlurProcessing = value;
-        emit autoBlurProcessingChanged();
+    if (activeTool() == static_cast<int>(ToolId::LiveText)) {
+        if (buttonId == static_cast<int>(ToolId::Copy)) {
+            emit liveTextCopyRequested();
+            return true;
+        }
+        // Dismissal restores the tool that was active before. Clicking that
+        // tool only leaves text selection; passing the click on would toggle
+        // the tool off.
+        emit liveTextDismissed();
+        return buttonId == static_cast<int>(ToolId::LiveText) || buttonId == activeTool();
     }
+    if (buttonId != static_cast<int>(ToolId::LiveText)) return false;
+    if (ocrAvailable()) emit liveTextRequested();
+    return true;
 }
 
 ToolbarViewModelBase::ToolButtonOptions ToolbarViewModelBase::defaultToolButtonOptions(ToolId toolId) const
 {
     ToolButtonOptions options;
     options.isDrawing = ToolTraits::isAnnotationTool(toolId);
-    options.isOCR = (toolId == ToolId::OCR);
+    options.isOCR = ToolTraits::requiresOCR(toolId);
     options.isUndo = (toolId == ToolId::Undo);
     options.isRedo = (toolId == ToolId::Redo);
     options.isExportAction = isExportActionTool(toolId);
@@ -125,7 +131,8 @@ QVariantMap ToolbarViewModelBase::buildToolButtonEntry(ToolId toolId,
     if (!resolved.collapsePriority) resolved.collapsePriority = toolbarCollapsePriority(toolId);
     return buildCustomButtonEntry(static_cast<int>(toolId),
                                   def.iconKey,
-                                  QStringLiteral("qrc:/icons/icons/%1.svg").arg(def.iconKey),
+                                  QStringLiteral("qrc:/icons/icons/%1.%2").arg(def.iconKey,
+                                      toolId == ToolId::SendToDevice ? QStringLiteral("png") : QStringLiteral("svg")),
                                   tooltipOverride.isNull()
                                       ? registry.getTooltipWithShortcut(toolId)
                                       : tooltipOverride,

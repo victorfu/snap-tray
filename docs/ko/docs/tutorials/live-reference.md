@@ -60,4 +60,4 @@ doc_order: 4
 
 ## 다음 튜토리얼
 
-macOS 또는 Windows에서 동적 동작을 설명해야 할 때 [녹화 데모 (macOS/Windows 전용)](/ko/docs/tutorials/recording-demo/)로 이어가세요. Linux beta 사용자는 녹화 튜토리얼을 건너뛸 수 있습니다.
+macOS, Windows, Ubuntu 22.04 X11에서 동적 동작을 설명해야 할 때 [녹화 데모](/ko/docs/tutorials/recording-demo/)로 이어가세요.

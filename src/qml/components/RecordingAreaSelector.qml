@@ -50,8 +50,14 @@ Item {
     }
 
     function clampSelection() {
-        selW = Math.max(minSide, Math.min(selW, width))
-        selH = Math.max(minSide, Math.min(selH, height))
+        if (ratio > 0) {
+            const minimumWidth = Math.max(minSide, minSide * ratio)
+            selW = Math.min(width, height * ratio, Math.max(minimumWidth, selW))
+            selH = selW / ratio
+        } else {
+            selW = Math.min(width, Math.max(minSide, selW))
+            selH = Math.min(height, Math.max(minSide, selH))
+        }
         selX = Math.max(0, Math.min(selX, width - selW))
         selY = Math.max(0, Math.min(selY, height - selH))
     }

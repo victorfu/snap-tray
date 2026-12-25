@@ -4,6 +4,10 @@
 #include <QTemporaryDir>
 #include <QDir>
 #include <QFile>
+#include <QScopeGuard>
+#include <thread>
+#include "settings/RecordingSettingsManager.h"
+#include "settings/Settings.h"
 #include <type_traits>
 #include <utility>
 #include "RecordingInitTask.h"
@@ -48,6 +52,11 @@ private slots:
 
     // Configuration tests
     void testDefaultConfig();
+    void windowsGraphicsCaptureDefaultsAndPreference();
+#ifdef Q_OS_WIN
+    void graphicsCaptureFallbackReasons_data();
+    void graphicsCaptureFallbackReasons();
+#endif
     void testConfigWithRegion();
     void testConfigWithAudio();
     void testConfigWithGif();
@@ -57,6 +66,8 @@ private slots:
     void testNormalizedRegionFrameSizeAlignment();
     void testScreenMetadataSnapshot();
     void testSckInitializationUsesScreenSnapshot();
+    void testCaptureStartErrorReachesResult();
+    void testStartErrorIgnoresOtherThreads();
 
     // Cancellation tests
     void testCancelBeforeRun();
@@ -67,6 +78,7 @@ private slots:
     // Result tests
     void testResultDefaultValues();
     void testResultCleanupNullPointers();
+    void pendingSessionProtectsManifestUntilAdoptedOrDiscarded();
     void testResultCleanupWithResources();
 
     // Signal tests
@@ -257,6 +269,63 @@ void TestRecordingInitTask::testSckInitializationUsesScreenSnapshot()
     QVERIFY(!content.contains("d->targetScreen"));
 }
 
+void TestRecordingInitTask::testCaptureStartErrorReachesResult()
+{
+    // The engine reports why it refused the source while the worker is still
+    // initializing, before RecordingManager connects to its signals.
+    class Capture : public ICaptureEngine {
+    public:
+        bool setRegion(const QRect&, QScreen*) override { return true; }
+        bool setRegion(const QRect&, const CaptureScreenInfo&) override { return true; }
+        bool start() override
+        {
+            emit error(QStringLiteral("The selected screen is no longer available"));
+            return false;
+        }
+        void stop() override {}
+        bool isRunning() const override { return false; }
+        QImage captureFrame() override { return {}; }
+        QString engineName() const override { return "test capture"; }
+    };
+    auto config = createTestConfig();
+    config.preferGraphicsCapture = false;
+    RecordingInitTask task(config);
+    task.m_createFallbackCapture = []() -> ICaptureEngine* { return new Capture; };
+
+    QVERIFY(!task.initializeCaptureEngine());
+    QVERIFY(!task.result().captureEngineStarted);
+    QCOMPARE(task.result().error, QStringLiteral("The selected screen is no longer available"));
+    task.result().cleanup();
+    QVERIFY(!task.result().captureEngine);
+}
+
+void TestRecordingInitTask::testStartErrorIgnoresOtherThreads()
+{
+    // Native callback threads (WGC frame pool, X11 capture loop) can emit
+    // error() while start() runs. Only the starting thread's own report is
+    // collected; another thread must never write the caller's result.
+    class Capture : public ICaptureEngine {
+    public:
+        bool setRegion(const QRect&, QScreen*) override { return true; }
+        bool setRegion(const QRect&, const CaptureScreenInfo&) override { return true; }
+        bool start() override
+        {
+            std::thread callback([this] { emit error(QStringLiteral("from callback thread")); });
+            callback.join();
+            emit error(QStringLiteral("from start"));
+            return false;
+        }
+        void stop() override {}
+        bool isRunning() const override { return false; }
+        QImage captureFrame() override { return {}; }
+        QString engineName() const override { return "test capture"; }
+    };
+    Capture engine;
+    QString startError;
+    QVERIFY(!engine.startCollectingError(&startError));
+    QCOMPARE(startError, QStringLiteral("from start"));
+}
+
 // ============================================================================
 // Cancellation Tests
 // ============================================================================
@@ -326,6 +395,27 @@ void TestRecordingInitTask::testResultDefaultValues()
     QVERIFY(!result.captureEngineStarted);
 }
 
+void TestRecordingInitTask::pendingSessionProtectsManifestUntilAdoptedOrDiscarded()
+{
+    RecordingInitTask owner(createTestConfig());
+    auto& pending = owner.result();
+    pending.session.videoPath = m_tempDir->filePath("pending.mp4");
+    QVERIFY(pending.beginSession());
+    QVERIFY(SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+
+    RecordingInitTask contender(createTestConfig());
+    contender.result().session = pending.session;
+    QVERIFY(!contender.result().beginSession());
+    contender.discardResult();
+    QVERIFY(SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+
+    owner.cancel();
+    owner.discardResult();
+    QVERIFY(!SnapTray::RecordingSession::hasSession(pending.session.videoPath));
+    QVERIFY(contender.result().beginSession());
+    contender.discardResult();
+}
+
 void TestRecordingInitTask::testResultCleanupNullPointers()
 {
     RecordingInitTask::Result result;
@@ -382,3 +472,61 @@ void TestRecordingInitTask::testFinishedSignalEmitted()
 
 QTEST_MAIN(TestRecordingInitTask)
 #include "tst_InitTask.moc"
+
+void TestRecordingInitTask::windowsGraphicsCaptureDefaultsAndPreference()
+{
+    auto storage = SnapTray::getSettings();
+    const QString key = "recording/windowsGraphicsCapture";
+    const auto previous = storage.value(key);
+    const auto restore = qScopeGuard([&] {
+        if (previous.isValid()) storage.setValue(key, previous); else storage.remove(key);
+    });
+    storage.remove(key);
+    auto& settings = RecordingSettingsManager::instance();
+    QVERIFY(settings.windowsGraphicsCapture());
+    settings.setWindowsGraphicsCapture(false);
+    QVERIFY(!settings.windowsGraphicsCapture());
+    settings.setWindowsGraphicsCapture(true);
+    QVERIFY(settings.windowsGraphicsCapture());
+}
+#ifdef Q_OS_WIN
+void TestRecordingInitTask::graphicsCaptureFallbackReasons_data()
+{
+    QTest::addColumn<int>("outcome");
+    QTest::newRow("unavailable") << 0;
+    QTest::newRow("cannot start") << 1;
+    QTest::newRow("started") << 2;
+}
+void TestRecordingInitTask::graphicsCaptureFallbackReasons()
+{
+    QFETCH(int, outcome);
+    class Capture : public ICaptureEngine {
+    public:
+        explicit Capture(bool starts) : m_starts(starts) {}
+        bool setRegion(const QRect&, QScreen*) override { return true; }
+        bool setRegion(const QRect&, const CaptureScreenInfo&) override { return true; }
+        bool start() override { return m_starts; }
+        void stop() override {}
+        bool isRunning() const override { return m_starts; }
+        QImage captureFrame() override { return {}; }
+        QString engineName() const override { return "test capture"; }
+    private:
+        bool m_starts;
+    };
+    auto config = createTestConfig();
+    config.preferGraphicsCapture = true;
+    RecordingInitTask task(config);
+    int fallbacks = 0;
+    task.m_createGraphicsCapture = [outcome]() -> ICaptureEngine* {
+        return outcome == 0 ? nullptr : new Capture(outcome == 2);
+    };
+    task.m_createFallbackCapture = [&]() -> ICaptureEngine* { ++fallbacks; return new Capture(true); };
+    QVERIFY(task.initializeCaptureEngine());
+    QCOMPARE(fallbacks, outcome == 2 ? 0 : 1);
+    QVERIFY(task.result().captureEngineStarted);
+    QVERIFY(task.result().error.isEmpty());
+    if (outcome == 0) QVERIFY(task.result().captureFallbackReason.contains("WGC unavailable"));
+    if (outcome == 1) QVERIFY(task.result().captureFallbackReason.contains("WGC start failed"));
+    if (outcome == 2) QVERIFY(task.result().captureFallbackReason.isEmpty());
+}
+#endif

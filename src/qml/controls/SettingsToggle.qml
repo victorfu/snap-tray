@@ -13,6 +13,7 @@ Column {
     property string label: ""
     property string description: ""
     property bool checked: false
+    property bool trailingSwitch: false
     property string resetKey: ""
     property bool searchHighlight: false
 
@@ -30,7 +31,9 @@ Column {
     spacing: 0
 
     SettingsRow {
+        id: settingsRow
         label: root.label
+        labelWidth: root.trailingSwitch ? Math.max(0, width - track.width) : preferredLabelWidth
         width: root.width
         resetKey: root.resetKey
         searchHighlight: root.searchHighlight
@@ -42,6 +45,7 @@ Column {
             // Toggle track
             Rectangle {
                 id: track
+                opacity: root.enabled ? 1 : 0.45
                 anchors.verticalCenter: parent.verticalCenter
                 width: ComponentTokens.toggleWidth
                 height: ComponentTokens.toggleHeight
@@ -88,7 +92,8 @@ Column {
 
                 onClicked: root.activateToggle()
                 Keys.onSpacePressed: function(event) {
-                    root.activateToggle()
+                    if (!event.isAutoRepeat)
+                        root.activateToggle()
                     event.accepted = true
                 }
             }
@@ -98,12 +103,12 @@ Column {
     // Optional description
     Text {
         text: root.description
-        color: SemanticTokens.textTertiary
+        color: SemanticTokens.textSecondary
         font.pixelSize: SemanticTokens.fontSizeCaption
         font.family: SemanticTokens.fontFamily
         font.letterSpacing: SemanticTokens.letterSpacingDefault
         visible: root.description.length > 0
-        leftPadding: ComponentTokens.toggleLabelIndent
+        leftPadding: root.trailingSwitch ? 0 : settingsRow.effectiveLabelWidth
         topPadding: 2
         width: root.width
         wrapMode: Text.WordWrap

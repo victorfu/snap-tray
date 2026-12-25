@@ -18,6 +18,7 @@
 #include "qml/RecordingLibraryViewModel.h"
 #include "qml/QuickSaveAction.h"
 #include "qml/QmlRecordingAreaSelector.h"
+#include "../ClipboardTestIsolation.h"
 #include <QClipboard>
 #include <QMimeData>
 #include "recording/RecordingProject.h"
@@ -491,6 +492,7 @@ void TestRecordingSetup::dialogShowsSetup()
 
     auto* viewModel = new SnapTray::ScreenPickerViewModel({source});
     viewModel->setAudioEngineFactory(factory());
+    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
     SnapTray::QmlDialog dialog(QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
                                viewModel, QStringLiteral("viewModel"));
     viewModel->setParent(&dialog);
@@ -509,6 +511,24 @@ void TestRecordingSetup::dialogShowsSetup()
     QVERIFY(find("setupMicrophoneToggle"));
     QVERIFY(find("setupSystemAudioToggle"));
     QVERIFY(find("setupShowBeforeRecordingToggle"));
+    auto* reader = find("setupScriptReader");
+    auto* editor = find("setupScriptEditor");
+    auto* previewToggle = find("setupPreviewScript");
+    QVERIFY(reader && editor && previewToggle);
+    QVERIFY(!reader->isVisible());
+    viewModel->setProperty("prompterDisplay", 0);
+    editor->setProperty("text", QStringLiteral("Local script 稿件"));
+    QVERIFY(QMetaObject::invokeMethod(previewToggle, "activateToggle"));
+    QTRY_VERIFY(reader->isVisible());
+    QCOMPARE(reader->property("script").toString(), viewModel->prompterScript());
+    reader->setProperty("fontPixels", 36);
+    QCOMPARE(viewModel->prompterFontSize(), 36);
+    viewModel->setSources({});
+    QVERIFY(!reader->isVisible());
+    QVERIFY(reader->property("script").toString().isEmpty());
+    viewModel->setSources({source});
+    QVERIFY(!viewModel->prompterScreen());
+
     // One screen: an explicit Start button.
     QVERIFY(find("setupStartButton"));
     QVERIFY(find("setupStartButton")->isVisible());
@@ -516,10 +536,11 @@ void TestRecordingSetup::dialogShowsSetup()
     QTRY_VERIFY(viewModel->devicesLoaded());
     QVERIFY(find("setupMicrophoneTest")->isVisible());
 
-    viewModel->toggleMicrophoneTest();
-    viewModel->levelMonitor().setPermissionFunctions([] { return Permission::Authorized; }, {});
-    viewModel->stopMicrophoneTest();
-    viewModel->toggleMicrophoneTest();
+    // One accessible press starts the test; a second handler would stop it again.
+    QAccessibleInterface* testButton = QAccessible::queryAccessibleInterface(find("setupMicrophoneTestButton"));
+    QVERIFY(testButton && testButton->actionInterface());
+    testButton->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QVERIFY(viewModel->microphoneTestActive());
     QTRY_VERIFY(find("setupMicrophoneLevel")->isVisible());
     viewModel->cancel();
     QVERIFY(!viewModel->microphoneTestActive());
@@ -830,6 +851,7 @@ void TestRecordingSetup::quickSaveActionsDoWhatTheySay()
     std::unique_ptr<QMimeData> data(SnapTray::QuickSaveAction::fileMimeData(path));
     QCOMPARE(data->urls(), QList<QUrl>{QUrl::fromLocalFile(QFileInfo(path).absoluteFilePath())});
     QCOMPARE(data->text(), QFileInfo(path).absoluteFilePath());
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     QVERIFY(SnapTray::QuickSaveAction::apply(RecordingSettingsManager::QuickSaveCopyFile, path, openUrl));
     const QMimeData* copied = QGuiApplication::clipboard()->mimeData();
     QVERIFY(copied);
@@ -883,6 +905,12 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 3)); // 1:1
     QCOMPARE(root->property("selW").toReal(), root->property("selH").toReal());
     QCOMPARE(root->property("selH").toReal(), 180.0);
+    const qreal minSide = root->property("minSide").toReal();
+    root->setProperty("selW", minSide);
+    root->setProperty("selH", minSide);
+    QVERIFY(QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 1)));
+    QCOMPARE(root->property("selH").toReal(), minSide);
+    QVERIFY(qFuzzyCompare(root->property("selW").toReal() / minSide, 16.0 / 9.0));
     // Drawn past the edge: kept on this screen.
     QMetaObject::invokeMethod(root, "applyRatio", Q_ARG(QVariant, 0));
     QMetaObject::invokeMethod(root, "drawTo", Q_ARG(QVariant, root->width() - 50), Q_ARG(QVariant, 10),
@@ -934,16 +962,17 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
 
 void TestRecordingSetup::lostMicrophoneEndsTheTest_data()
 {
-    QTest::addColumn<bool>("viaDeviceLost");
+    QTest::addColumn<int>("failure");
     QTest::addColumn<int>("expected");
     // Windows reports deviceLost; macOS and PulseAudio report no active source.
-    QTest::newRow("deviceLost") << true << int(AudioLevelMonitor::State::DeviceMissing);
-    QTest::newRow("no active source") << false << int(AudioLevelMonitor::State::Unavailable);
+    QTest::newRow("deviceLost") << 0 << int(AudioLevelMonitor::State::DeviceMissing);
+    QTest::newRow("async startup") << 1 << int(AudioLevelMonitor::State::Unavailable);
+    QTest::newRow("no active source") << 2 << int(AudioLevelMonitor::State::Unavailable);
 }
 
 void TestRecordingSetup::lostMicrophoneEndsTheTest()
 {
-    QFETCH(bool, viaDeviceLost);
+    QFETCH(int, failure);
     QFETCH(int, expected);
     AudioLevelMonitor monitor;
     FakeLevelEngine* engine = nullptr;
@@ -952,7 +981,9 @@ void TestRecordingSetup::lostMicrophoneEndsTheTest()
     monitor.setPermissionFunctions([] { return Permission::Authorized; }, {});
     monitor.start(QString());
     QCOMPARE(monitor.state(), AudioLevelMonitor::State::Listening);
-    if (viaDeviceLost) {
+    if (failure == 1) {
+        emit engine->startCompleted(false);
+    } else if (failure == 0) {
         emit engine->deviceLost(IAudioCaptureEngine::AudioSource::Microphone);
     } else {
         emit engine->activeSourceChanged(IAudioCaptureEngine::AudioSource::None);

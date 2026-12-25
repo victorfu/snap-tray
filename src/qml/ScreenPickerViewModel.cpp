@@ -1,5 +1,6 @@
 #include "qml/ScreenPickerViewModel.h"
 #include "recording/KeyProbe.h"
+#include "qml/RecordingPrompter.h"
 
 #include "qml/DialogImageProvider.h"
 #include "recording/RecordingAudioStatus.h"
@@ -85,6 +86,7 @@ ScreenPickerViewModel::ScreenPickerViewModel(const QVector<ScreenSourceInfo>& so
 
 ScreenPickerViewModel::~ScreenPickerViewModel()
 {
+    setEditingScript(false);
     m_levelMonitor.stop();
     clearThumbnails();
 }
@@ -179,10 +181,22 @@ bool ScreenPickerViewModel::preselectArea() const
     return RecordingSettingsManager::instance().preselectArea();
 }
 
+bool ScreenPickerViewModel::autoZoomOnOpen() const
+{
+    return RecordingSettingsManager::instance().autoZoomOnOpen();
+}
+
 void ScreenPickerViewModel::setPreselectArea(bool value)
 {
     if (preselectArea() == value) return;
     RecordingSettingsManager::instance().setPreselectArea(value);
+    emit recordingModeChanged();
+}
+
+void ScreenPickerViewModel::setAutoZoomOnOpen(bool value)
+{
+    if (autoZoomOnOpen() == value) return;
+    RecordingSettingsManager::instance().setAutoZoomOnOpen(value);
     emit recordingModeChanged();
 }
 
@@ -323,6 +337,7 @@ QString ScreenPickerViewModel::microphoneTestStatus() const
 
 void ScreenPickerViewModel::setSources(const QVector<ScreenSourceInfo>& sources)
 {
+    const QPointer<QScreen> selectedDisplay = prompterScreen();
     clearThumbnails();
     m_screens.clear();
     m_screenRefs.clear();
@@ -353,9 +368,23 @@ void ScreenPickerViewModel::setSources(const QVector<ScreenSourceInfo>& sources)
         m_screenIds.append(source.id);
     }
 
+    // A hotplug or reordered display list must not redirect a private script.
+    const int index = selectedDisplay ? m_screenRefs.indexOf(selectedDisplay) : -1;
+    if (m_prompterDisplay != index) {
+        m_prompterDisplay = index;
+        m_prompterError.clear();
+        emit prompterChanged();
+    }
     ++m_thumbnailCacheBuster;
     emit thumbnailCacheBusterChanged();
     emit screensChanged();
+}
+
+void ScreenPickerViewModel::setEditingScript(bool editing)
+{
+    if (m_editingScript == editing) return;
+    m_editingScript = editing;
+    emit editingScriptChanged(editing);
 }
 
 void ScreenPickerViewModel::chooseScreen(int index)
@@ -372,6 +401,13 @@ void ScreenPickerViewModel::chooseScreen(int index)
         }
     }
 
+    if (m_prompterDisplay >= 0
+        && (!RecordingPrompter::separate(screen, prompterScreen()) || m_prompterScript.trimmed().isEmpty())) {
+        m_prompterError = tr("Enter a script and choose a recording screen separate from the teleprompter.");
+        emit prompterChanged();
+        return;
+    }
+    setEditingScript(false);
     // Release the test microphone before recording opens its own capture.
     m_levelMonitor.stop();
     emit screenChosen(screen);
@@ -379,6 +415,7 @@ void ScreenPickerViewModel::chooseScreen(int index)
 
 void ScreenPickerViewModel::cancel()
 {
+    setEditingScript(false);
     m_levelMonitor.stop();
     emit cancelled();
 }

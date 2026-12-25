@@ -5,12 +5,12 @@
 {% for l in site.data.languages %}{% if l.code == lang %}{% assign current_name = l.name %}{% endif %}{% endfor %}
 
 <div class="language-switcher" data-lang-switcher>
-  <button type="button" class="lang-current" aria-haspopup="true" aria-expanded="false" aria-controls="language-menu" aria-label="{{ site.data.i18n[lang].language.label }}" data-lang-toggle>
+  <button type="button" class="lang-current" aria-expanded="false" aria-controls="language-menu" aria-label="{{ site.data.i18n[lang].language.label }}" data-lang-toggle>
     <svg class="lang-current__globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>
     <span class="lang-current__label">{{ current_name }}</span>
     <svg class="lang-current__chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
   </button>
-  <ul id="language-menu" class="lang-menu" role="menu" data-lang-menu>
+  <ul id="language-menu" class="lang-menu" data-lang-menu>
 {% for l in site.data.languages %}
     {% assign code = l.code %}
     {% comment %}
@@ -24,7 +24,7 @@
       {% assign target = home[code] %}
     {% endif %}
     {% if target %}
-    <li role="none"><a role="menuitem" href="{{ target | relative_url }}" class="lang-link{% if lang == code %} is-active{% endif %}"{% if lang == code %} aria-current="true"{% endif %}>{{ l.name }}</a></li>
+    <li><a href="{{ target | relative_url }}" class="lang-link{% if lang == code %} is-active{% endif %}" lang="{{ l.hreflang }}" hreflang="{{ l.hreflang }}"{% if lang == code %} aria-current="true"{% endif %}>{{ l.name }}</a></li>
     {% endif %}
 {% endfor %}
   </ul>

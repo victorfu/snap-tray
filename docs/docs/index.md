@@ -19,7 +19,7 @@ If your goal is to get work done quickly, start in [Tutorials](/docs/tutorials/)
 
 1. Need a reproducible issue report: [Bug Report Workflow](/docs/tutorials/bug-report/)
 2. Need always-visible references: [Live Reference with Pin](/docs/tutorials/live-reference/)
-3. Need a short demo video: [Recording Demo (macOS/Windows only)](/docs/tutorials/recording-demo/)
+3. Need a short demo video: [Recording Demo](/docs/tutorials/recording-demo/)
 
 ## Build your foundation
 
@@ -42,8 +42,9 @@ Use these pages when you need complete option details.
 ### Workflow and delivery
 
 - [Pin Window](/docs/pin-window/)
-- [Recording (macOS/Windows only)](/docs/recording/)
+- [Recording](/docs/recording/)
 - [Hotkeys](/docs/hotkeys/)
+- [Device Sync](/docs/device-sync/)
 
 ### Advanced and support
 

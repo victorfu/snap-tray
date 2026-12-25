@@ -34,8 +34,7 @@ public:
     bool isVisible() const;
     bool isMinimized() const;
 
-    // Selects a Library section (LibraryModel::Source), e.g. Recordings from
-    // the tray's "Recording Library...".
+    // Selects a Library section (LibraryModel::Source).
     void showSection(int source);
     // The project open in the recording preview: it cannot be opened again
     // or deleted from the Library.
@@ -44,6 +43,8 @@ public:
     LibraryModel* libraryModel() const { return m_library; }
 
 signals:
+    void captureRequested();
+    void recordingSettingsRequested();
     void openProjectRequested(const QString& projectDir);
 
 private:

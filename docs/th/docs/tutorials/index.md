@@ -21,7 +21,7 @@ doc_order: 1
 |---|---|---|
 | รายงานบักพร้อมหลักฐานชัดเจน | [ขั้นตอนรายงานบัก](/th/docs/tutorials/bug-report/) | [เครื่องมือมาร์กอัป](/th/docs/annotation-tools/) |
 | เก็บอ้างอิงให้มองเห็นขณะทำงาน | [อ้างอิงสดด้วยการปักหมุด](/th/docs/tutorials/live-reference/) | [หน้าต่างปักหมุด](/th/docs/pin-window/) |
-| บันทึกและแชร์สาธิตผลิตภัณฑ์ (เฉพาะ macOS/Windows) | [สาธิตการบันทึก (เฉพาะ macOS/Windows)](/th/docs/tutorials/recording-demo/) | [การบันทึกหน้าจอ (เฉพาะ macOS/Windows)](/th/docs/recording/) |
+| บันทึกและแชร์สาธิตผลิตภัณฑ์ | [สาธิตการบันทึก](/th/docs/tutorials/recording-demo/) | [การบันทึกหน้าจอ](/th/docs/recording/) |
 
 ## รูปแบบบทช่วยสอน
 
@@ -42,5 +42,5 @@ doc_order: 1
 - [การจับภาพเฉพาะส่วน](/th/docs/region-capture/)
 - [เครื่องมือมาร์กอัป](/th/docs/annotation-tools/)
 - [หน้าต่างปักหมุด](/th/docs/pin-window/)
-- [การบันทึกหน้าจอ (เฉพาะ macOS/Windows)](/th/docs/recording/)
+- [การบันทึกหน้าจอ](/th/docs/recording/)
 - [CLI](/th/docs/cli/)

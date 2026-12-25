@@ -31,7 +31,6 @@ public:
     void setCurrentTool(ToolId tool) { m_currentTool = tool; }
     void setShowSubToolbar(bool show) { m_showSubToolbar = show; }
     void setStepBadgeSize(StepBadgeSize size);
-    void setMultiRegionMode(bool enabled) { m_multiRegionMode = enabled; }
 
 signals:
     // Tool state changes
@@ -47,9 +46,6 @@ signals:
     void copyRequested();
     void ocrRequested();
     void qrCodeRequested();
-    void multiRegionToggled(bool enabled);
-    void multiRegionDoneRequested();
-    void multiRegionCancelRequested();
 
 private:
     using ClickHandler = void (RegionToolbarHandler::*)(ToolId);
@@ -75,8 +71,6 @@ private:
     void handlePinAction(ToolId button);
     void handleSaveAction(ToolId button);
     void handleCopyAction(ToolId button);
-    void handleMultiRegionToggle(ToolId button);
-    void handleMultiRegionDone(ToolId button);
 
     ToolManager* m_toolManager = nullptr;
     AnnotationLayer* m_annotationLayer = nullptr;
@@ -84,7 +78,6 @@ private:
     ToolId m_currentTool;
     bool m_showSubToolbar = true;
     StepBadgeSize m_stepBadgeSize;
-    bool m_multiRegionMode = false;
 };
 
 #endif // REGIONTOOLBARHANDLER_H

@@ -25,16 +25,21 @@ private slots:
     void testRecordingControlBarContext();
     void testPhase4PanelContexts();
     void testMainApplicationTrayContext();
+    void testScrollingCaptureInChinese();
     void testHotkeyConflictGuidanceTranslatedForAllLocales();
     void testRememberLastFolderTranslatedForAllLocales();
     void testTaskSettingsAndBeautifyTranslatedForAllLocales();
-    void testAutoBlurHintTranslatedForAllLocales();
     void testStyleStripNamesTranslatedForAllLocales();
+    void testCropDraftControlsTranslatedForAllLocales();
+    void testImageExportTranslatedForAllLocales();
     void testSharedFrameStylesTranslatedForAllLocales();
     void testRecordingPreviewAudioNoticeTranslatedForAllLocales();
     void testRecordingPreviewCropTranslatedForAllLocales();
     void testRecordingWarningTitleTranslatedForAllLocales();
     void testRecordingAudioWarningsTranslatedForAllLocales();
+    void testRecoveryDiscardTranslatedForAllLocales();
+    void testDeviceSyncTranslatedForAllLocales();
+    void testHotkeyCategoryNamesTranslatedForAllLocales();
 
 private:
     QTranslator m_translator;
@@ -46,6 +51,26 @@ void tst_QmlTranslations::initTestCase()
              qPrintable(QStringLiteral("Failed to load translation file: %1")
                             .arg(translationFilePath())));
     QVERIFY(QCoreApplication::installTranslator(&m_translator));
+}
+
+void tst_QmlTranslations::testScrollingCaptureInChinese()
+{
+    const QDir dir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    for (const auto* locale : {"zh_TW", "zh_HK", "zh_CN"}) {
+        QTranslator translator;
+        QVERIFY(translator.load(dir.filePath(QStringLiteral("snaptray_%1.qm").arg(locale))));
+        const bool simplified = QString::fromLatin1(locale) == QStringLiteral("zh_CN");
+        QCOMPARE(translator.translate("MainApplication", "Scrolling Capture (Debug)"),
+                 simplified ? QStringLiteral("长截图（Debug）") : QStringLiteral("長截圖（Debug）"));
+        QCOMPARE(translator.translate("Select", "Open System Settings"),
+                 simplified ? QStringLiteral("打开系统设置") : QStringLiteral("開啟系統設定"));
+        QCOMPARE(translator.translate("Controls", "Scrolling down · %1 px"),
+                 simplified ? QStringLiteral("向下截图 · %1 px") : QStringLiteral("向下擷取 · %1 px"));
+        QCOMPARE(translator.translate("Preview", "Copy segment"),
+                 simplified ? QStringLiteral("复制片段") : QStringLiteral("複製片段"));
+        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture", "Saved to %1"),
+                 simplified ? QStringLiteral("已保存至 %1") : QStringLiteral("已儲存至 %1"));
+    }
 }
 
 void tst_QmlTranslations::testQmlSettingsContexts()
@@ -241,8 +266,9 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
     // contexts, and the new page names and Beautify strings are translated.
     const QList<QPair<QByteArray, QByteArray>> messages = {
         {"CaptureSettings", "Cursor companion"},
+        {"CaptureSettings", "Rulers"},
+        {"CaptureSettings", "Smart Focus"},
         {"CaptureSettings", "After full screen capture"},
-        {"CaptureSettings", "Auto Blur"},
         {"PinWindowSettings", "Default opacity"},
         {"PinWindowSettings", "Show controls on hover"},
         {"PinWindowSettings", "Pin Windows"},
@@ -296,35 +322,6 @@ void tst_QmlTranslations::testTaskSettingsAndBeautifyTranslatedForAllLocales()
     }
 }
 
-void tst_QmlTranslations::testAutoBlurHintTranslatedForAllLocales()
-{
-    const QByteArray context = "PinToolOptionsViewModel";
-    const QByteArray source = "Automatically detect and blur faces and credentials";
-
-    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
-    const QStringList qmFiles = translationsDir.entryList(
-        {QStringLiteral("snaptray_*.qm")},
-        QDir::Files,
-        QDir::Name);
-    QVERIFY(!qmFiles.isEmpty());
-
-    for (const QString& qmFile : qmFiles) {
-        QTranslator translator;
-        const QString path = translationsDir.filePath(qmFile);
-        QVERIFY2(translator.load(path),
-                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
-
-        const QString translated = translator.translate(context.constData(),
-                                                        source.constData());
-        QVERIFY2(!translated.isEmpty(),
-                 qPrintable(QStringLiteral("%1 is missing the auto-blur hint")
-                                .arg(qmFile)));
-        QVERIFY2(translated != QString::fromUtf8(source),
-                 qPrintable(QStringLiteral("%1 fell back to English for the auto-blur hint")
-                                .arg(qmFile)));
-    }
-}
-
 // #248: the names screen readers hear for the style strip, the pin window and
 // the arrow/line style menus (which were English-only before) are translated.
 void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
@@ -354,6 +351,15 @@ void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
         {"AnnotationStyleLabels", "Both Ends Outline"},
         {"AnnotationStyleLabels", "Dashed"},
         {"PinWindow", "Pinned image"},
+        // #370: a multi-object selection in the strip.
+        {"PinToolOptionsViewModel", "Selected objects: %1"},
+        {"PinToolOptionsViewModel", "Selected objects: %1 · Mixed: %2"},
+        // "Color" is left out: it is the same word in Spanish.
+        {"PinToolOptionsViewModel", "Width"},
+        {"PinToolOptionsViewModel", "Line ends"},
+        {"PinToolOptionsViewModel", "Line style"},
+        {"PinToolOptionsViewModel", "Fill"},
+        {"PinToolOptionsViewModel", "Font"},
     };
 
     const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
@@ -371,6 +377,128 @@ void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
             QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
                      qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
                                     .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
+        }
+    }
+}
+
+// #358: the crop strip (aspect presets, Apply, Cancel) is translated.
+void tst_QmlTranslations::testCropDraftControlsTranslatedForAllLocales()
+{
+    const QList<QPair<QByteArray, QByteArray>> messages = {
+        {"PinToolOptionsViewModel", "Crop"},
+        {"PinToolOptionsViewModel", "Free"},
+        {"PinToolOptionsViewModel", "Free aspect ratio"},
+        {"PinToolOptionsViewModel", "Original aspect ratio"},
+        {"PinToolOptionsViewModel", "Aspect ratio %1"},
+        {"CropSection", "Cancel"},
+        {"CropSection", "Cancel crop"},
+        {"CropSection", "Apply"},
+        {"CropSection", "Apply crop"},
+        // #371: the cut-out tool.
+        {"ToolRegistry", "Cut Out"},
+        {"PinToolOptionsViewModel", "Cut Out"},
+        {"PinToolOptionsViewModel", "Remove"},
+        {"PinToolOptionsViewModel", "Remove the strip and join the rest"},
+        {"PinToolOptionsViewModel", "Insert"},
+        {"PinToolOptionsViewModel", "Insert a transparent strip"},
+        {"PinToolOptionsViewModel", "Horizontal strip"},
+        {"PinToolOptionsViewModel", "Vertical strip"},
+        {"CutOutSection", "Cancel cut out"},
+        {"CutOutSection", "Apply cut out"},
+        {"PinWindow", "Stop Live Update before cutting out a strip"},
+        {"PinWindow", "This strip cannot be applied"},
+        {"PinWindow", "Annotations cross this strip. Move or delete them first."},
+        {"PinWindow", "The image would become too large"},
+        {"PinWindow", "Reset zoom to 100% to cut out a strip"},
+        {"PinToolOptionsViewModel", "Reset zoom to 100% to cut out a strip"},
+        // #348: the Measure tool's modes.
+        {"PinToolOptionsViewModel", "Measure"},
+        {"PinToolOptionsViewModel", "Measure by dragging a line"},
+        {"PinToolOptionsViewModel", "Estimate the spans around the pointer from the image"},
+        {"MeasureSection", "Hover to measure. Values are image estimates."},
+        {"MeasureSection", "Hold %1 when you start dragging to measure a box."},
+        {"PinWindow", "Unable to crop this selection"},
+        {"PinWindow", "Pause Live Update to crop"},
+    };
+
+    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const QStringList qmFiles = translationsDir.entryList(
+        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QVERIFY(!qmFiles.isEmpty());
+
+    for (const QString& qmFile : qmFiles) {
+        QTranslator translator;
+        const QString path = translationsDir.filePath(qmFile);
+        QVERIFY2(translator.load(path),
+                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
+        for (const auto& [context, source] : messages) {
+            const QString translated = translator.translate(context.constData(), source.constData());
+            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
+                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
+                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
+        }
+        // "Original" is spelled the same in several languages; it only has to exist.
+        QVERIFY2(!translator.translate("PinToolOptionsViewModel", "Original").isEmpty(),
+                 qPrintable(qmFile));
+        // So are the Measure modes "Manual" and "Auto" (#348).
+        for (const char* source : {"Manual", "Auto"}) {
+            QVERIFY2(!translator.translate("PinToolOptionsViewModel", source).isEmpty(),
+                     qPrintable(QStringLiteral("%1: %2").arg(qmFile, QLatin1String(source))));
+        }
+    }
+}
+
+// #357: the still-image Export dialog and its three entry points.
+void tst_QmlTranslations::testImageExportTranslatedForAllLocales()
+{
+    const QList<QPair<QByteArray, QByteArray>> messages = {
+        {"ImageExportDialog", "Export Image"},
+        {"ImageExportDialog", "Save a smaller copy. The original stays as it is."},
+        {"ImageExportDialog", "Size"},
+        {"ImageExportDialog", "Original size"},
+        {"ImageExportDialog", "Scale by percent"},
+        {"ImageExportDialog", "Limit long edge"},
+        {"ImageExportDialog", "PNG (lossless)"},
+        {"ImageExportDialog", "JPEG (lossy)"},
+        {"ImageExportDialog", "JPEG quality"},
+        {"ImageExportDialog", "File size: %1"},
+        {"ImageExportDialog", "Export..."},
+        {"SnapTray::ImageExportViewModel", "Calculating..."},
+        {"SnapTray::ImageExportViewModel",
+         "JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image."},
+        {"SnapTray::ImageExportViewModel", "This image has transparent areas, which JPEG cannot keep."},
+        {"SnapTray::ImageExportViewModel", "Transparent areas are filled with white."},
+        {"SnapTray::ImageExportViewModel", "Could not encode: %1"},
+        {"SnapTray::ImageExportDialogController", "Export Image"},
+        {"SnapTray::ImageExportDialogController", "Failed to export image: %1"},
+        {"SnapTray::ImageExportDialogController", "%1 already exists. Choose a name ending in .%2."},
+        {"BeautifyPanel", "Export..."},
+        {"HistoryWindow", "Export..."},
+        {"PinWindow", "Export As..."},
+    };
+
+    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const QStringList qmFiles = translationsDir.entryList(
+        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QVERIFY(!qmFiles.isEmpty());
+
+    for (const QString& qmFile : qmFiles) {
+        QTranslator translator;
+        const QString path = translationsDir.filePath(qmFile);
+        QVERIFY2(translator.load(path),
+                 qPrintable(QStringLiteral("Failed to load translation file: %1").arg(path)));
+        for (const auto& [context, source] : messages) {
+            const QString translated = translator.translate(context.constData(), source.constData());
+            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(source),
+                     qPrintable(QStringLiteral("%1 has no translation for %2 \"%3\"")
+                                    .arg(qmFile, QString::fromUtf8(context), QString::fromUtf8(source))));
+            // A dropped placeholder would lose the size or the error detail.
+            for (const char* placeholder : {"%1", "%2"}) {
+                if (source.contains(placeholder)) {
+                    QVERIFY2(translated.contains(QLatin1String(placeholder)),
+                             qPrintable(QStringLiteral("%1: %2").arg(qmFile, translated)));
+                }
+            }
         }
     }
 }
@@ -571,6 +699,126 @@ void tst_QmlTranslations::testRecordingAudioWarningsTranslatedForAllLocales()
             QVERIFY2(translated != QString::fromUtf8(source),
                      qPrintable(QStringLiteral(
                                     "%1 fell back to English for a recording-audio warning: %2")
+                                    .arg(qmFile, QString::fromUtf8(source))));
+        }
+    }
+}
+
+void tst_QmlTranslations::testRecoveryDiscardTranslatedForAllLocales()
+{
+    const QList<QPair<QByteArray, QByteArray>> messages = {
+        {"MainApplication", "Recording Sessions Found"},
+        {"MainApplication", "SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu."},
+        {"MainApplication", "Recording Unavailable"},
+        {"MainApplication", "The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list."},
+        {"SnapTray::RecordingRecoveryViewModel", "Discard is incomplete. Choose Discard to retry cleanup."},
+        {"SnapTray::RecordingRecoveryViewModel", "Discard failed. Check file permissions and choose Discard to retry."},
+        {"SnapTray::RecordingRecoveryViewModel", "Cannot access this recording. Check file permissions and try again."},
+    };
+    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
+    QCOMPARE(files.size(), 24);
+    for (const auto& file : files) {
+        QTranslator translator;
+        QVERIFY(translator.load(directory.filePath(file)));
+        for (const auto& message : messages) {
+            const auto translated = translator.translate(message.first.constData(), message.second.constData());
+            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(message.second),
+                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.second)));
+            for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
+                QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
+            }
+        }
+    }
+}
+
+void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
+{
+    const QList<QPair<QByteArray, QByteArray>> messages = {
+        {"SettingsSidebar", "Device Sync"},
+        {"DeviceSyncSettings", "Turn on Device Sync"},
+        {"DeviceSyncSettings", "Pair device"},
+        {"DeviceSyncSettings", "Enter code"},
+        {"DeviceSyncSettings", "Show code"},
+        {"DeviceSyncSettings", "Pair using IP address"},
+        {"DeviceSyncSettings", "Network settings"},
+        {"DeviceSyncSettings", "Receive from Others"},
+        {"DeviceSyncSettings", "Others see this device as \u201c%1 \u00b7 %2\u201d. Check the four characters match before you accept a picture."},
+        {"DeviceSyncSettings", "Put pictures from my devices on the clipboard"},
+        {"SnapTray::DeviceSyncController", "%1 \u00b7 %2 wants to send you a picture"},
+        {"SnapTray::DeviceSyncController",
+         "The key that protects SnapTray's device keys in the system keychain is damaged. Delete the \"SnapTray "
+         "Device Sync\" item from your keychain, then try again. You will need to pair this device again."},
+        {"DeviceSyncSettings",
+         "None of your devices answered at that address. Check the address, and that SnapTray is running there with "
+         "Device Sync on."},
+        {"SnapTray::DeviceSyncController",
+         "SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain "
+         "(on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again."},
+        {"SnapTray::DeviceSyncController", "The code did not match. Check it and try again."},
+        {"SnapTray::DeviceSyncController", "Too many wrong codes. Show a new code to try again."},
+        {"SnapTray::DeviceSyncController", "Send Clipboard Image to My Online Devices"},
+        {"SnapTray::DeviceSyncController", "Copy Last Image Received from My Devices"},
+        {"SnapTray::DeviceSyncController", "Device Sync Settings…"},
+        {"SnapTray::DeviceSyncController", "Receive Images from Nearby Devices"},
+        {"SnapTray::DeviceSyncController", "Paired Devices"},
+        {"SnapTray::DeviceSyncController", "Send to All My Online Devices"},
+        {"SnapTray::DeviceSyncController", "Nearby Devices"},
+        {"SnapTray::DeviceSyncController", "No nearby devices are accepting images"},
+        {"SnapTray::DeviceSyncController", "Decline"},
+        {"SnapTray::DeviceSyncController", "Picture not received"},
+        {"SnapTray::DeviceSyncController", "Could not verify %1. If it was reset or reinstalled, pair it again."},
+        {"DeviceSyncSettings", "Try Again"},
+        {"DeviceSyncSettings", "Leave? This device will need to pair again."},
+        {"DeviceSyncSettings", "Remove? It will need to pair again."},
+        {"ToolRegistry", "Send Image to Device"},
+        {"SnapTray::HotkeyManager", "Send to My Devices"},
+        {"SnapTray::HotkeyManager", "Copy from My Devices"},
+    };
+    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
+    QCOMPARE(files.size(), 24);
+    for (const auto& file : files) {
+        QTranslator translator;
+        QVERIFY(translator.load(directory.filePath(file)));
+        for (const auto& message : messages) {
+            const auto translated = translator.translate(message.first.constData(), message.second.constData());
+            QVERIFY2(!translated.isEmpty() && translated != QString::fromUtf8(message.second),
+                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.second)));
+            for (const auto& placeholder : {QStringLiteral("%1"), QStringLiteral("%2")}) {
+                QCOMPARE(translated.count(placeholder), QString::fromUtf8(message.second).count(placeholder));
+            }
+        }
+        // Plural forms come through for every count.
+        for (const int n : {1, 2, 5, 21}) {
+            const auto minutes = translator.translate("SnapTray::DeviceSyncController",
+                                                      "Receiving, %n minute(s) left", nullptr, n);
+            QVERIFY2(!minutes.isEmpty(), qPrintable(file));
+        }
+    }
+}
+
+// The Hotkeys page headers come from getCategoryDisplayName(), which
+// translates in the QObject context.
+void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
+{
+    const QList<QByteArray> sources = {
+        QByteArray("Capture"), QByteArray("Canvas"), QByteArray("Clipboard"),
+        QByteArray("Pin"), QByteArray("Recording"),
+    };
+
+    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const QStringList qmFiles = translationsDir.entryList(
+        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QCOMPARE(qmFiles.size(), 24);
+
+    for (const QString& qmFile : qmFiles) {
+        QTranslator translator;
+        QVERIFY2(translator.load(translationsDir.filePath(qmFile)), qPrintable(qmFile));
+        for (const QByteArray& source : sources) {
+            // Some languages spell a name as English does, so only a missing entry fails.
+            QVERIFY2(!translator.translate("QObject", source.constData()).isEmpty(),
+                     qPrintable(QStringLiteral("%1 is missing the hotkey category: %2")
                                     .arg(qmFile, QString::fromUtf8(source))));
         }
     }

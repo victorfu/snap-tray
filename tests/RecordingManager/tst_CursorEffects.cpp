@@ -1,8 +1,12 @@
 #include <QtTest>
 
 #include <QImage>
+#include <QPainter>
+#include <cmath>
 
 #include "recording/CursorEffects.h"
+#include "recording/CrispCursor.h"
+#include "recording/RecordingFrameFilter.h"
 
 using namespace SnapTray;
 
@@ -46,12 +50,21 @@ class TestCursorEffects : public QObject
     Q_OBJECT
 
 private slots:
+    void loopReturnUsesOutputTimeAndStillEnd();
+    void crispPointersKeepTheirHotspotAndCustomImages();
+    void steadyShapePreservesClicksVisibilityAndCuts();
+    void straighteningPreservesEventsAndDragging();
+    void straighteningKeepsBothGapEndpoints();
     void springSteadyMotion();
     void springEventsAndSeeks();
     void springCutsDoNotLookAhead();
     void springPrecomputationBudget();
     void springJumpAndVisibility();
     void springJitterPreservesShapeBoundaries();
+    void frameFilterKeepsStylesAndMasks();
+    void legacyClickRecipesMatchOriginalFrames();
+    void clickStylesAreDeterministicAndClipped();
+    void bounceIsContinuousAndCutBounded();
     void settingsRoundTrip();
     void availabilityFollowsTheSidecar();
     void pointerDrawnAtHotspotThroughCrop();
@@ -72,6 +85,163 @@ private slots:
     void advancedEffectsDrawThroughCrop();
     void nothingReachesAcrossACut();
 };
+
+void TestCursorEffects::loopReturnUsesOutputTimeAndStillEnd()
+{
+    CursorTimeline t;
+    t.info.frameSize = {200, 100};
+    t.info.clicksAvailable = true;
+    t.samples = {{0, {10, 10}, true, 1}, {1000, {20, 20}, true, 2},
+                 {2000, {80, 40}, true, 3}, {3000, {100, 50}, true, 4}, {4000, {170, 60}, true, 5}};
+    t.buttons = {{4800, Qt::LeftButton, true, {170, 60}}};
+    const TimelineMap map({{1000, 2000, 1}, {3000, 5000, 2}});
+    CursorEffectSettings s;
+    s.loopBack = true;
+    s.stillEndMs = 1000;
+    s.clickStyle = CursorEffectSettings::ClickStyle::Ring;
+    s.showCursor = false; // Isolate the suppressed return-period click effect.
+    CursorEffectRenderer renderer(t, s, 5000);
+    renderer.setTimeline(map);
+    const QPointF first(20, 20), held(100, 50);
+    QCOMPARE(*renderer.pointerPosition(3500), held);
+    QCOMPARE(*renderer.pointerPosition(3600), held); // 1300 output ms: return starts
+    QVERIFY(renderer.pointerPosition(3900)->x() < held.x());
+    QCOMPARE(*renderer.pointerPosition(4900), first);
+    QCOMPARE(renderer.pointerShapeId(3900), 2u);
+    auto frame = blank();
+    renderer.paint(frame, 4900, {{}, frame.size(), frame.size()});
+    QCOMPARE(frame, blank());
+    const auto middle = renderer.pointerPosition(3900);
+    renderer.pointerPosition(4999);
+    renderer.pointerPosition(1000);
+    QCOMPARE(renderer.pointerPosition(3900), middle);
+    renderer.setLoopBounds(QRectF(50, 0, 150, 100));
+    QCOMPARE(*renderer.pointerPosition(4900), held); // First pointer outside the crop.
+    s.hiddenRanges = {{1000, 1100}};
+    CursorEffectRenderer hidden(t, s, 5000);
+    hidden.setTimeline(map);
+    QCOMPARE(*hidden.pointerPosition(4900), held);
+    QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
+    QVERIFY(!CursorEffectSettings::fromJson({}).loopBack);
+}
+
+void TestCursorEffects::crispPointersKeepTheirHotspotAndCustomImages()
+{
+    const QStringList kinds{"arrow", "text", "pointer", "openHand", "closedHand", "crosshair", "resizeEW",
+                            "resizeNS", "resizeNWSE", "resizeNESW", "move", "wait", "notAllowed"};
+    for (const auto& kind : kinds) {
+        QImage a(128, 128, QImage::Format_ARGB32_Premultiplied);
+        a.fill(Qt::transparent);
+        QPainter painter(&a);
+        QVERIFY(drawCrispCursor(painter, kind, {64, 64}, 64));
+        painter.end();
+        QVERIFY(a.pixelColor(64, 64).alpha() > 0 || kind == "notAllowed" || kind == "wait");
+        QImage b(a.size(), a.format());
+        b.fill(Qt::transparent);
+        QPainter repeat(&b);
+        QVERIFY(drawCrispCursor(repeat, kind, {64, 64}, 64));
+        repeat.end();
+        QCOMPARE(a, b);
+    }
+    auto t = timeline();
+    CursorEffectSettings settings;
+    settings.scale = 3;
+    settings.pointerStyle = CursorEffectSettings::PointerStyle::Crisp;
+    CursorEffectRenderer custom(t, settings);
+    auto a = blank();
+    custom.paint(a, 0, {{}, a.size(), a.size()});
+    // Unknown kinds still use the recorded image at the same hotspot.
+    QCOMPARE(a.pixelColor(20, 20), QColor(Qt::red));
+    t.shapes[0].kind = "arrow";
+    CursorEffectRenderer crisp(t, settings);
+    auto b = blank();
+    crisp.paint(b, 0, {{}, b.size(), b.size()});
+    QVERIFY(a != b);
+    QCOMPARE(CursorEffectSettings::fromJson(settings.toJson()), settings);
+    QCOMPARE(CursorEffectSettings::fromJson({}).pointerStyle, CursorEffectSettings::PointerStyle::Recorded);
+}
+
+void TestCursorEffects::steadyShapePreservesClicksVisibilityAndCuts()
+{
+    CursorTimeline t;
+    t.samples = {{0, {20, 20}, true, 1}};
+    for (int i = 0; i < 6; ++i) t.samples.push_back({400 + i * 80, {20, 20}, true, quint32(i + 2)});
+    t.samples.push_back({880, {20, 20}, true, 1});
+    CursorEffectSettings s;
+    s.steadyShape = true;
+    CursorEffectRenderer steady(t, s, 2000);
+    for (qint64 ms = 0; ms < 2000; ++ms) QCOMPARE(steady.pointerShapeId(ms), 1u);
+    t.buttons = {{600, Qt::LeftButton, true, {20, 20}}, {630, Qt::LeftButton, false, {20, 20}}};
+    CursorEffectRenderer clicked(t, s, 2000);
+    for (qint64 ms = 450; ms <= 780; ++ms) QCOMPARE(clicked.pointerShapeId(ms), t.sampleAt(ms)->shapeId);
+    QCOMPARE(clicked.pointerShapeId(440), 1u);
+    QCOMPARE(clicked.pointerShapeId(800), 1u);
+    // No previous shape or click guard leaks across an edit.
+    clicked.setTimeline(TimelineMap({{0, 400, 1}, {640, 800, 1}}));
+    QCOMPARE(clicked.pointerShapeId(650), 5u);
+    QCOMPARE(clicked.pointerShapeId(750), 5u);
+    t.samples.push_back({1000, {20, 20}, false, 7});
+    t.samples.push_back({1080, {20, 20}, true, 8});
+    t.samples.push_back({1160, {20, 20}, true, 1});
+    CursorEffectRenderer visibility(t, s, 2000);
+    QVERIFY(!visibility.pointerPosition(1040));
+    QCOMPARE(visibility.pointerShapeId(1100), 8u);
+    for (qint64 ms = 1999; ms >= 0; --ms) {
+        const auto before = visibility.pointerShapeId(ms);
+        visibility.pointerShapeId((ms * 37) % 2000);
+        QCOMPARE(visibility.pointerShapeId(ms), before);
+    }
+    QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
+    QVERIFY(!CursorEffectSettings::fromJson({}).steadyShape);
+}
+
+void TestCursorEffects::straighteningPreservesEventsAndDragging()
+{
+    CursorTimeline t;
+    for (qint64 ms = 0; ms <= 2000; ms += 8) {
+        const int jitter = ms % 256 == 0 ? 0 : ((ms / 8) % 2 ? 6 : -6);
+        t.samples.push_back({ms, {int(ms), int(ms / 2) + jitter}, true, 1});
+    }
+    CursorEffectSettings s;
+    s.smoothing = CursorEffectSettings::Smoothing::Low;
+    s.straighten = CursorEffectSettings::Straighten::High;
+    CursorEffectRenderer clean(t, s, 2200);
+    for (qint64 ms = 300; ms < 1700; ms += 8) {
+        const QPointF p = *clean.pointerPosition(ms);
+        QVERIFY2(std::abs(p.y() - p.x() / 2) < 2.0, qPrintable(QString("%1: %2 (%3, %4)").arg(ms).arg(p.y() - p.x() / 2).arg(p.x()).arg(p.y())));
+    }
+    t.buttons = {{520, Qt::LeftButton, true, {520, 265}}, {900, Qt::LeftButton, false, {900, 450}},
+                 {1500, Qt::RightButton, true, {1500, 750}}, {1530, Qt::RightButton, false, {1500, 750}}};
+    CursorEffectRenderer cleaned(t, s, 2200);
+    s.straighten = CursorEffectSettings::Straighten::Off;
+    CursorEffectRenderer recorded(t, s, 2200);
+    for (const auto& e : t.buttons) QCOMPARE(*cleaned.pointerPosition(e.tMs), QPointF(e.position));
+    for (qint64 ms = 520; ms <= 900; ++ms) QCOMPARE(cleaned.pointerPosition(ms), recorded.pointerPosition(ms));
+    std::vector<QPointF> forward;
+    for (int ms = 0; ms < 2000; ++ms) forward.push_back(*cleaned.pointerPosition(ms));
+    for (int ms = 1999; ms >= 0; --ms) QCOMPARE(*cleaned.pointerPosition(ms), forward[size_t(ms)]);
+    s.straighten = CursorEffectSettings::Straighten::High;
+    QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
+    QCOMPARE(CursorEffectSettings::fromJson({}).straighten, CursorEffectSettings::Straighten::Off);
+}
+
+void TestCursorEffects::straighteningKeepsBothGapEndpoints()
+{
+    CursorTimeline t;
+    t.samples = {{0, {0, 0}, true, 1}, {50, {50, 4}, true, 1},
+                 {100, {100, 8}, true, 1}, {1000, {200, 0}, true, 1},
+                 {1050, {250, 4}, true, 1}, {1100, {300, 8}, true, 1}};
+    CursorEffectSettings s;
+    s.smoothing = CursorEffectSettings::Smoothing::Low;
+    s.straighten = CursorEffectSettings::Straighten::High;
+    CursorEffectRenderer clean(t, s, 1500);
+    // The spring has settled during the gap. RDP must not pull the held
+    // endpoint toward the line to the distant sample at 1000 ms.
+    QVERIFY(QLineF(*clean.pointerPosition(700), QPointF(100, 8)).length() < 0.1);
+    CursorEffectRenderer replay(t, s, 1500);
+    (void)replay.pointerPosition(1100); // An out-of-order seek must produce the same held point.
+    QCOMPARE(clean.pointerPosition(700), replay.pointerPosition(700));
+}
 
 void TestCursorEffects::springSteadyMotion()
 {
@@ -192,13 +362,15 @@ void TestCursorEffects::springPrecomputationBudget()
         t.samples.push_back({qint64(i) * 1000 / 120, QPoint(i % 3840, i % 2160), true, 0});
     CursorEffectSettings s;
     s.smoothing = CursorEffectSettings::Smoothing::High;
+    s.steadyShape = true;
+    s.straighten = CursorEffectSettings::Straighten::High;
     QElapsedTimer timer;
     timer.start();
     CursorEffectRenderer r(t, s);
     const double elapsedMs = timer.nsecsElapsed() / 1e6;
     qInfo("10-minute 120 Hz spring precomputation: %.3f ms", elapsedMs);
 #ifdef NDEBUG
-    QVERIFY(elapsedMs < 50.0);
+    QVERIFY(elapsedMs < 30.0);
 #else
     QVERIFY(elapsedMs < 1000.0);
 #endif
@@ -211,7 +383,7 @@ void TestCursorEffects::settingsRoundTrip()
     s.showCursor = false;
     s.scale = 1.5;
     s.smoothing = CursorEffectSettings::Smoothing::High;
-    s.clickRipple = true;
+    s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
     // Missing keys keep defaults; out-of-range sizes are clamped.
     const auto defaults = CursorEffectSettings::fromJson({{QStringLiteral("scale"), 99.0}});
@@ -316,7 +488,7 @@ void TestCursorEffects::rippleAnchoredToThePress()
     const CursorTimeline t = timeline();
     CursorEffectSettings s;
     s.showCursor = false;
-    s.clickRipple = true;
+    s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     CursorEffectRenderer renderer(t, s);
     const CursorFrameMapping mapping{QRect(), QSize(200, 100), QSize(200, 100)};
     const QImage base = blank();
@@ -383,7 +555,7 @@ void TestCursorEffects::costAt4K()
     CursorEffectSettings s;
     s.scale = 2.0;
     s.smoothing = CursorEffectSettings::Smoothing::High;
-    s.clickRipple = true;
+    s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     s.motionBlur = CursorEffectSettings::MotionBlur::High; // the most draws per frame
     s.idleHideMs = 1000;
     s.stillEndMs = 500;
@@ -499,7 +671,7 @@ void TestCursorEffects::idleHideKeepsClicksVisible()
                  {2040, Qt::LeftButton, false, QPoint(120, 50), false}};
     CursorEffectSettings s;
     s.idleHideMs = 1000;
-    s.clickRipple = true;
+    s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     const CursorEffectRenderer renderer(t, s);
     // A click is activity: the pointer is there at the press without moving.
     QCOMPARE(renderer.pointerOpacity(2000), 1.0);
@@ -596,7 +768,7 @@ void TestCursorEffects::hiddenRangesHidePointerAndRipples()
 {
     CursorTimeline t = timeline();
     CursorEffectSettings s;
-    s.clickRipple = true;
+    s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     s.hiddenRanges = {{250, 500}};
     const CursorEffectRenderer renderer(t, s);
     QVERIFY(renderer.pointerPosition(200));
@@ -650,7 +822,7 @@ void TestCursorEffects::nothingReachesAcrossACut()
     // The click in the cut part leaves no ripple after the cut.
     CursorEffectSettings ripples;
     ripples.showCursor = false;
-    ripples.clickRipple = true;
+    ripples.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Ring;
     const QImage base = blank(QSize(400, 100));
     QImage withoutCut = base, withCut = base;
     CursorEffectRenderer(t, ripples).paint(withoutCut, 2050, mapping);
@@ -669,6 +841,131 @@ void TestCursorEffects::nothingReachesAcrossACut()
     CursorEffectRenderer(t, {}).paint(sharp, 2005, mapping);
     blurCut.paint(blurred, 2005, mapping);
     QCOMPARE(blurred, sharp);
+}
+
+void TestCursorEffects::frameFilterKeepsStylesAndMasks()
+{
+    auto t = std::make_shared<CursorTimeline>(timeline());
+    const TimelineMap map({{0, 1000, 1}});
+    for (int style = 1; style <= 4; ++style) {
+        PreviewEditState state;
+        state.cursor.clickStyle = CursorEffectSettings::ClickStyle(style);
+        state.cursor.clickColor = QColor("#4dabf7");
+        state.cursor.pressBounce = CursorEffectSettings::PressBounce::High;
+        state.redaction.masks.push_back({QRect(100, 40, 40, 40), 0, -1, RedactionMask::Style::Solid});
+        const auto filter = recordingFrameFilter(state, t->info.frameSize, map, t);
+        QImage actual = blank();
+        filter(actual, 410, 420);
+        QImage expected = blank();
+        state.redaction.apply(expected, 410, QRectF(QPointF(), t->info.frameSize), 610);
+        CursorEffectRenderer renderer(*t, state.cursor, 1000);
+        renderer.setTimeline(map);
+        renderer.paint(expected, 410, {QRect(), t->info.frameSize, expected.size()});
+        QCOMPARE(actual, expected); // shared MP4/GIF/WebP/poster filter uses the same effects
+        QImage differentSecret = blank();
+        { QPainter painter(&differentSecret); painter.fillRect(QRect(100, 40, 40, 40), Qt::magenta); }
+        filter(differentSecret, 410, 420);
+        QCOMPARE(differentSecret, actual); // even Spotlight cannot reveal masked pixels
+    }
+}
+
+void TestCursorEffects::legacyClickRecipesMatchOriginalFrames()
+{
+    const auto t = timeline();
+    const auto off = CursorEffectSettings::fromJson({{QStringLiteral("clickRipple"), false}});
+    QCOMPARE(off.clickStyle, CursorEffectSettings::ClickStyle::Off);
+    const auto old = CursorEffectSettings::fromJson({{QStringLiteral("clickRipple"), true},
+                                                     {QStringLiteral("showCursor"), false}});
+    QCOMPARE(old.clickStyle, CursorEffectSettings::ClickStyle::Ring);
+    QCOMPARE(old.pressBounce, CursorEffectSettings::PressBounce::Off);
+    // Independent reference for the original main-branch ring, for every frame.
+    for (int age = 0; age < 450; age += 7) {
+        QImage reference = blank();
+        QPainter p(&reference);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+        const double progress = double(age) / 450;
+        const double fade = 1.0 - progress;
+        const double radius = 6.0 + 22.0 * (1.0 - std::pow(1.0 - progress, 3.0));
+        p.setPen(QPen(QColor(0, 0, 0, int(220 * fade * 0.5)), 4.5));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(QPointF(120, 60), radius, radius);
+        p.setPen(QPen(QColor(255, 255, 255, int(220 * fade)), 3.0));
+        p.setBrush(QColor(255, 255, 255, int(70 * fade)));
+        p.drawEllipse(QPointF(120, 60), radius, radius);
+        p.end();
+        QImage actual = blank();
+        CursorEffectRenderer(t, old).paint(actual, 300 + age, {QRect(), t.info.frameSize, actual.size()});
+        QCOMPARE(actual, reference);
+    }
+}
+
+void TestCursorEffects::clickStylesAreDeterministicAndClipped()
+{
+    using Style = CursorEffectSettings::ClickStyle;
+    for (Style style : {Style::Ring, Style::Ripple, Style::Spotlight, Style::Burst}) {
+        auto t = timeline();
+        CursorEffectSettings s;
+        s.showCursor = false;
+        s.clickStyle = style;
+        s.scale = 3.0;
+        s.clickColor = QColor("#ffd43b");
+        s.rightClickColor = QColor("#4dabf7");
+        s.separateRightClickColor = true;
+        s.pressBounce = CursorEffectSettings::PressBounce::High;
+        QCOMPARE(CursorEffectSettings::fromJson(s.toJson()), s);
+        const CursorFrameMapping mapping{QRect(100, 50, 100, 50), t.info.frameSize, QSize(200, 100)};
+        CursorEffectRenderer r(t, s);
+        auto first = blank();
+        r.paint(first, 410, mapping);
+        QVERIFY(differingPixels(first, blank()) > 0);
+        auto other = blank();
+        r.paint(other, 800, mapping);
+        auto again = blank();
+        r.paint(again, 410, mapping);
+        QCOMPARE(first, again);
+        t.buttons.front().button = Qt::RightButton;
+        auto right = blank();
+        CursorEffectRenderer(t, s).paint(right, 410, mapping);
+        QVERIFY(differingPixels(right, first) > 0);
+        r.setTimeline(TimelineMap({{0, 250, 1}, {350, 1000, 1}}));
+        auto cut = blank();
+        r.paint(cut, 410, mapping);
+        QCOMPARE(cut, blank());
+        // Effects may touch the edge but cannot paint beyond the output viewport.
+        auto large = blank(QSize(300, 200));
+        CursorEffectRenderer(t, s).paint(large, 410, mapping);
+        QCOMPARE(large.pixel(220, 60), blank().pixel(0, 0));
+        QCOMPARE(large.pixel(50, 120), blank().pixel(0, 0));
+    }
+}
+
+void TestCursorEffects::bounceIsContinuousAndCutBounded()
+{
+    auto t = timeline();
+    t.buttons = {{100, Qt::LeftButton, true, QPoint(120, 60), false},
+                 {500, Qt::LeftButton, false, QPoint(120, 60), false},
+                 {550, Qt::LeftButton, true, QPoint(120, 60), false},
+                 {570, Qt::LeftButton, false, QPoint(120, 60), false}};
+    CursorEffectSettings s;
+    s.pressBounce = CursorEffectSettings::PressBounce::High;
+    CursorEffectRenderer r(t, s);
+    QCOMPARE(r.pointerBounceScale(99), 1.0);
+    QCOMPARE(r.pointerBounceScale(100), 1.0);
+    QCOMPARE(r.pointerBounceScale(210), 0.84);
+    QCOMPARE(r.pointerBounceScale(499), 0.84); // hold a drag at its minimum
+    QCOMPARE(r.pointerBounceScale(700), 1.0);
+    for (int ms = 1; ms < 800; ++ms) {
+        const double value = r.pointerBounceScale(ms);
+        QVERIFY(value >= 0.84 && value <= 1.0);
+        QVERIFY(std::abs(value - r.pointerBounceScale(ms - 1)) < 0.004);
+    }
+    r.setTimeline(TimelineMap({{0, 80, 1}, {400, 800, 1}}));
+    QCOMPARE(r.pointerBounceScale(400), 1.0); // press was cut away
+    QCOMPARE(r.pointerBounceScale(500), 1.0); // orphan release cannot bounce
+    QVERIFY(r.pointerBounceScale(560) < 1.0);
+    t.info.clicksAvailable = false;
+    QCOMPARE(CursorEffectRenderer(t, s).pointerBounceScale(210), 1.0);
 }
 
 QTEST_MAIN(TestCursorEffects)

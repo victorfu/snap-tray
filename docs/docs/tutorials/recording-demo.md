@@ -2,8 +2,8 @@
 last_modified_at: 2026-02-24
 layout: docs
 title: Recording Demo
-seo_title: "SnapTray Recording Demo: macOS/Windows Demos and Walkthroughs"
-description: Create a concise macOS/Windows-only recording for demos, onboarding, or issue explanation; Linux beta does not include recording.
+seo_title: "SnapTray Recording Demo: macOS, Windows, and Ubuntu 22.04 X11 Demos and Walkthroughs"
+description: Create a short recording for a demo, walkthrough, or bug report.
 permalink: /docs/tutorials/recording-demo/
 lang: en
 route_key: docs_tutorial_recording_demo
@@ -25,7 +25,7 @@ Produce a short, clear screen recording that stakeholders can understand quickly
 
 ### 1. Define recording scope
 
-Recording is available on macOS/Windows only. Linux beta does not include recording, so skip this tutorial there.
+Screen recording is available on macOS, Windows, and Ubuntu 22.04 X11.
 
 - Use full-screen recording for walkthroughs and demos.
 - Start via the tray menu or the configured recording hotkey.

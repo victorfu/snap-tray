@@ -1,12 +1,27 @@
 #ifndef CAPTUREPERFRECORDER_H
 #define CAPTUREPERFRECORDER_H
 
+#include <QElapsedTimer>
 #include <QRect>
 #include <QString>
 
 class QRegion;
 
 namespace snaptray::region {
+
+// mark() is a no-op unless SNAPTRAY_CAPTURE_PERF was enabled at start.
+// Each selector keeps its capture's time origin through late paints. On
+// Windows the detached background resets its copy after its first paint.
+class CaptureTimeline
+{
+public:
+    static CaptureTimeline start();
+    void mark(const char* stage) const;
+
+private:
+    QElapsedTimer m_timer;
+    quint64 m_id = 0;
+};
 
 class CapturePerfRecorder
 {
@@ -32,7 +47,7 @@ public:
 private:
     const char* m_scopeName = nullptr;
     const char* m_detail = nullptr;
-    qint64 m_startedMs = 0;
+    QElapsedTimer m_timer;
     bool m_enabled = false;
 };
 

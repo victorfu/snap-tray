@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Viền</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Xuất...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Trong suốt</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Hình ảnh</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Chọn ảnh nền</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Hình ảnh</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Chọn một ảnh</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Đang tải ảnh…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Không thể mở ảnh. Hãy chọn ảnh khác.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Chọn ảnh…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Căn chỉnh</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Trên trái</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Trên giữa</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Trên phải</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Giữa trái</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Chính giữa</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Giữa phải</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Dưới trái</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Dưới giữa</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Dưới phải</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Hải ly</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Thước kẻ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Lấy nét thông minh</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Hiển thị gợi ý phím tắt</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Tự động làm mờ</translation>
+        <source>Copy screenshots as</source>
+        <translation>Sao chép ảnh chụp màn hình dưới dạng</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Cách khuôn mặt và văn bản được che khi dùng tự động làm mờ.</translation>
+        <source>Image</source>
+        <translation>Hình ảnh</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Loại làm mờ</translation>
+        <source>Image and PNG file</source>
+        <translation>Hình ảnh và tệp PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Khảm điểm ảnh</translation>
+        <source>PNG file</source>
+        <translation>Tệp PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussian</translation>
+        <source>Show screenshot action card</source>
+        <translation>Hiện thẻ thao tác cho ảnh chụp màn hình</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Cường độ làm mờ</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Tự động sao chép từng ảnh chụp màn hình</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Tự động lưu từng ảnh chụp màn hình</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Cuộn để đổi vùng lấy nét</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Phát lại lịch sử chụp</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Chuyển chế độ nhiều vùng</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Đã đặt màu thành %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Hủy cắt</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Áp dụng</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Áp dụng cắt</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Hủy cắt dải</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Áp dụng</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Áp dụng cắt dải</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Khởi động, ngôn ngữ, chủ đề và các quyền SnapTray cần.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Chú thích</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Hỗ trợ căn chỉnh chú thích</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Căn chỉnh và giãn cách đều các đối tượng khi kéo. Giữ Alt/Option để tạm dừng, hoặc tắt tùy chọn này nếu trình quản lý cửa sổ của bạn dùng Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Không thể bắt đầu chụp. Hãy thử lại.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Lịch sử</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Độ phân giải: %2
 Kích thước tệp: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Xuất...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Kích thước tệp: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Phím tắt cho mọi tác vụ, nhóm theo chức năng.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Xuất ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Lưu một bản sao nhỏ hơn. Bản gốc được giữ nguyên.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Kích thước</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Kích thước gốc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Co giãn theo phần trăm</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Giới hạn cạnh dài</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Tỷ lệ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Cạnh dài</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Định dạng</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (không mất dữ liệu)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (mất dữ liệu)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>Chất lượng JPEG</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Gốc: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Đầu ra: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Kích thước tệp: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Xuất...</translation>
     </message>
 </context>
 <context>
@@ -1463,6 +1702,38 @@ Kích thước tệp: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Hủy chụp trễ</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Đã tìm thấy các phiên ghi</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray tìm thấy %1 phiên ghi cần chú ý; có thể khôi phục %2 phiên từ menu khay hệ thống.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Bản ghi không khả dụng</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Bản ghi có thể đang được sử dụng hoặc không còn khôi phục được. Mở lại «Khôi phục bản ghi» để làm mới danh sách.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Khôi phục dự án thất bại</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Không thể mở bản sao khôi phục. Hãy kiểm tra dung lượng đĩa trống và quyền truy cập tệp. Dự án gốc được giữ nguyên.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Đã khôi phục bản ghi</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Đã mở dự án khôi phục riêng. Không thể đọc các chỉnh sửa của dự án gốc; thư mục gốc được giữ nguyên.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1476,30 +1747,16 @@ Kích thước tệp: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Các vùng</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Giữ %1 khi bắt đầu kéo để đo kích thước hình chữ nhật.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Vùng %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Thay thế</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Xóa</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Di chuột để đo. Giá trị là ước tính từ hình ảnh.</translation>
     </message>
 </context>
 <context>
@@ -1559,6 +1816,18 @@ Kích thước tệp: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (đã chỉnh sửa)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Thử lại dưới dạng chữ dọc</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Hiện bản gốc</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1576,6 +1845,22 @@ Kích thước tệp: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (đã chỉnh sửa)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Đang nhận dạng dưới dạng chữ dọc...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Không tìm thấy chữ để thử lại theo chiều dọc</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Không phải một cột chữ dọc</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Lần thử theo chiều dọc không tìm thấy chữ</translation>
     </message>
 </context>
 <context>
@@ -1762,13 +2047,13 @@ Kích thước: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Đã tạm dừng</translation>
+        <source>Paused</source>
+        <translation>Đã tạm dừng</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Trực tiếp</translation>
+        <source>Live</source>
+        <translation>Trực tiếp</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1799,11 +2084,6 @@ Kích thước: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Tự động phát hiện và làm mờ khuôn mặt cùng thông tin đăng nhập</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1870,6 +2150,143 @@ Kích thước: %2</translation>
         <source>White</source>
         <translation>Trắng</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Cắt</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Tự do</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Tỷ lệ tự do</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Gốc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Tỷ lệ gốc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Tỷ lệ %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Cắt dải</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Xóa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Xóa dải và nối phần còn lại</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Chèn</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Chèn một dải trong suốt</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Ngang</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Dải ngang</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Dọc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Dải dọc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Đặt lại thu phóng về 100% để cắt một dải</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Đối tượng đã chọn: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Đối tượng đã chọn: %1 · Hỗn hợp: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Màu</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Độ dày</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Đầu đường</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Kiểu đường</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Tô màu</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Phông chữ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Thủ công</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Đo bằng cách kéo một đường</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Tự động</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Ước tính khoảng cách quanh con trỏ từ hình ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Đo</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1929,6 +2346,26 @@ Kích thước: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Bỏ</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Lưu</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Lưu thay đổi trước khi đóng ảnh đã ghim này?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Thay đổi chưa lưu trên ảnh đã ghim</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2305,13 +2742,6 @@ Kích thước: %2</translation>
         <translation>Đã sao chép vào bộ nhớ tạm</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Vui lòng đợi tự động làm mờ hoàn tất</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2368,26 +2798,6 @@ Kích thước: %2</translation>
         <translation>Cập nhật trực tiếp (L để dừng, P để tạm dừng)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Hãy dừng chụp trực tiếp trước khi chạy tự động làm mờ</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Không thể nhận diện khuôn mặt</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Không thể phát hiện</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Không thể chụp nhanh hình ảnh hiện tại</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2425,9 +2835,102 @@ Kích thước: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Lưu ảnh chụp đã làm đẹp</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Hãy dừng Cập nhật trực tiếp trước khi cắt dải</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Không thể áp dụng dải này</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Có chú thích nằm ngang qua dải này. Hãy di chuyển hoặc xóa chúng trước.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Hình ảnh sẽ trở nên quá lớn</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Đặt lại thu phóng về 100% để cắt một dải</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Không thể cắt vùng chọn này</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Tạm dừng cập nhật trực tiếp để cắt</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Xuất thành...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Vẫn đang xuất ảnh trước đó</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Hệ thống này không hỗ trợ xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Ảnh quá lớn để xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Không tìm thấy chủ thể để giữ lại</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Không tìm thấy nền để xóa</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Không thể xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Hãy dừng Cập nhật trực tiếp trước khi xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Hiện không thể xóa nền</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Ảnh đã thay đổi nên nền chưa được xóa</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Hỏi trước khi đóng ảnh đã ghim có chỉnh sửa</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2529,6 +3032,31 @@ Kích thước: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="186" />
         <source>No barcode found in image</source>
         <translation>Không tìm thấy mã vạch trong ảnh</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Chụp</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Khung vẽ</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Bộ nhớ tạm</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Ghim</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Ghi hình</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3866,14 @@ Kích thước: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Không thể lưu gợi ý phím. Quá trình ghi sẽ tiếp tục mà không có chúng.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Chụp màn hình tạm thời dùng chế độ tương thích</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Cần một màn hình riêng để nhắc lời.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3352,8 +3888,8 @@ Kích thước: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>mặt nạ: %1, được áp vào tệp xuất; tệp tạm chưa che sẽ bị xóa sau khi lưu</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>mặt nạ: %1, được áp vào tệp xuất</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5374,6 +5910,294 @@ Kích thước: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Bạn có thể giữ tối đa %1 kiểu đã lưu. Hãy xóa một kiểu để lưu kiểu khác.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Vòng tròn</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Gợn sóng</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Đèn chiếu</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Tia sáng</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Màu nhấp chuột</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Màu riêng cho nhấp chuột phải</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Màu nhấp chuột phải</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Nảy khi nhấn</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Đã tự động thêm %1 lần thu phóng</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Hoàn tác</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Không tự động thêm nữa</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Đóng</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Mũi tên</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Hình chữ nhật</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Hình elip</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Đường</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Đánh dấu</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Số bước</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Hình dạng</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Đoạn âm thanh</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Tốc độ xem trước (gần đúng)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Xem trước giới hạn ở 0,25×–2×. Xuất dùng đúng tốc độ đoạn và giữ nguyên cao độ.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Kéo trên bản xem trước để vẽ hình này</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Thêm âm thanh…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Nhập nhạc hoặc lời dẫn (tối đa 30 phút và 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF và WebP không có âm thanh. Chọn MP4 để thêm âm thanh.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Hình vẽ</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Đoạn âm thanh %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Tốc độ phát đoạn này trong tệp đã xuất</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Giữ âm thanh</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Giữ nguyên cao độ khi thay đổi tốc độ đoạn này</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Kiểu con trỏ</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Sắc nét vẽ lại con trỏ chuẩn được nhận diện khi phóng to; con trỏ tùy chỉnh giữ hình đã ghi</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Đã ghi</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Sắc nét</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Làm thẳng đường đi</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Giảm các đoạn cong nhỏ trước khi làm mượt. Nhấp và kéo giữ vị trí đã ghi.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Trở về đầu</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Trở về đầu khả dụng khi xuất GIF và WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Đưa con trỏ và máy quay về đầu. Con trỏ chỉ trở về nếu cả hai đầu đều hiển thị trong vùng cắt.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Ổn định hình dạng con trỏ</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Ẩn thay đổi hình dạng ngắn, trừ gần lần nhấp</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF và WebP không có âm thanh. Chọn MP4 để chỉnh sửa đoạn âm thanh.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Âm lượng</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Lặp âm thanh</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Lặp tệp âm thanh để lấp đầy phạm vi đoạn này</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Độ lệch nguồn (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Tăng dần (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Giảm dần (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Bắt đầu âm thanh</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Kết thúc âm thanh</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Xóa đoạn âm thanh</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Không gian tọa độ</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Nội dung — theo thu phóng</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Màn hình — vị trí cố định</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Độ rộng nét</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Kiểu mũi tên</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Mũi tên tô kín</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Mũi tên viền</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Mũi tên mở</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Hai đầu</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Hai đầu, đường viền</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Bắt đầu hình</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Kết thúc hình</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Xóa hình</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Chiều rộng tùy chỉnh</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Giới hạn cạnh dài nhất hoặc đặt chiều rộng. Hình ảnh không bao giờ được phóng to.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Lặp vô hạn</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Tệp nhỏ hơn (chậm hơn)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Các tùy chọn này áp dụng trong trình chỉnh sửa. Chế độ nhanh dùng trực tiếp kích thước và tốc độ khung hình ghi.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Nhòe chuyển động máy quay</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Làm mềm chuyển động máy quay trong khi giữ con trỏ và lớp phủ sắc nét</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5573,6 +6397,110 @@ Kích thước: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Đã lưu vào %1 nhưng không thể giữ bản ghi thành dự án có thể chỉnh sửa. Bản ghi vẫn đang mở ở đây: hãy lưu lại hoặc đóng để bỏ.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Kích thước tệp thực tế hiển thị sau khi xuất.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Tệp đã xuất: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Trên 25 MB; giảm kích thước hoặc tốc độ khung hình để chia sẻ.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Trên 10 MB; giảm kích thước hoặc tốc độ khung hình để chia sẻ.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Đang chuẩn bị xem trước âm thanh…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Tệp phụ của âm thanh đã nhập bị thiếu hoặc hỏng.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Không có dữ liệu nhấp đã ghi.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Không còn lần nhấp hiển thị trong vùng cắt và các đoạn giữ lại.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Đã thêm thu phóng: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Tất cả thu phóng đề xuất chồng lên thu phóng bạn đã thêm hoặc sửa.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Mức phóng đại đề xuất quá nhỏ để thêm thu phóng.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Thêm âm thanh</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Tệp âm thanh (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Mọi tệp (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Một bản ghi có thể chứa tối đa 128 đoạn âm thanh.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Đang nhập âm thanh…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Không thể lưu chỉnh sửa âm thanh để khôi phục sau sự cố.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Không thể chuẩn bị xem trước âm thanh: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Không thể nhập âm thanh: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Khôi phục chỉnh sửa bản ghi</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Khôi phục các chỉnh sửa bản ghi chưa lưu?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Bản nháp bị hỏng, không tương thích hoặc thuộc bản ghi khác.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Bỏ bản nháp sẽ mở phiên bản đã lưu gần nhất. Hủy sẽ giữ lại bản nháp.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Khôi phục</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Bỏ bản nháp</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Không thể xóa bản nháp.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Không thể lưu bản nháp. Hãy kiểm tra dung lượng trống và quyền truy cập tệp rồi thử lại.</translation>
     </message>
 </context>
 <context>
@@ -5894,11 +6822,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <translation>Mọi phím, kể cả văn bản đã gõ</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước. Các phím đi cùng bản ghi tạm và bị xóa cùng nó; không bao giờ có trong tệp đã lưu.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Chưa có trên hệ thống này</translation>
@@ -6029,6 +6952,27 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Cách bắt đầu ghi màn hình, nội dung được ghi và điều gì xảy ra khi bạn dừng.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Tự động thêm thu phóng vào bản ghi mới</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Phóng to các lần nhấp đã ghi khi mở trình chỉnh sửa. Bạn có thể hoàn tác bằng một bước.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Bo góc</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Khóa tỷ lệ</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6078,31 +7022,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 vùng</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 vùng</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Vui lòng đợi tự động làm mờ hoàn tất</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Lỗi</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Không thể gộp các vùng. Vui lòng thử lại.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6135,41 +7054,6 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Không tìm thấy mã QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Không thể nhận diện khuôn mặt</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Không thể phát hiện</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Đã làm mờ %1 khuôn mặt, %2 thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Đã làm mờ %1 khuôn mặt</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Đã làm mờ %1 thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Không phát hiện khuôn mặt hoặc thông tin nhạy cảm</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Phát hiện thất bại</translation>
     </message>
 </context>
 <context>
@@ -6366,9 +7250,19 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Không thể khớp màn hình đã chọn. Sẽ ghi từ màn hình chính.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Không thể xác định màn hình đã chọn. Vui lòng thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Màn hình đã chọn không còn khả dụng để chụp. Vui lòng thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Vị trí hoặc kích thước của màn hình đã chọn đã thay đổi. Vui lòng thử lại.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6393,6 +7287,10 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Xem trước kịch bản</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6475,13 +7373,13 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Super, và các phím như Enter hay Esc. Chỉ lưu cùng bản ghi tạm.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Super, và các phím như Enter hay Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Win, và các phím như Enter hay Esc. Chỉ lưu cùng bản ghi tạm.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Dùng cho gợi ý phím tắt trong bản xem trước: phím nhấn cùng Ctrl, Alt hoặc Win, và các phím như Enter hay Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6557,6 +7455,26 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Chỉ ghi vùng đó.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Tự động thêm thu phóng</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Màn hình nhắc lời</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Tắt</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Cần một màn hình riêng để nhắc lời.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Nhập hoặc dán kịch bản cho bản ghi này</translation>
     </message>
 </context>
 <context>
@@ -6684,6 +7602,11 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>No settings match “%1”</source>
         <translation>Không có cài đặt nào khớp với “%1”</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Đồng bộ thiết bị</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6712,6 +7635,10 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <translation>Xung đột với: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Trên Linux, Ctrl+Alt+F1 đến F12 dùng để chuyển terminal ảo nên không thể dùng làm phím tắt.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Chụp toàn màn hình</translation>
     </message>
@@ -6726,6 +7653,22 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Bắt đầu đếm ngược rồi chụp một vùng</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Gửi tới Thiết bị của tôi</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Gửi ảnh trong bộ nhớ tạm tới các thiết bị khác của bạn</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Sao chép từ Thiết bị của tôi</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Đặt ảnh mới nhất từ các thiết bị khác của bạn vào bộ nhớ tạm</translation>
     </message>
 </context>
 <context>
@@ -6826,6 +7769,77 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>Ảnh JPEG (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>Ảnh PNG (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Xuất ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 đã tồn tại. Hãy chọn tên kết thúc bằng .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Xuất ảnh không thành công: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 byte)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Không thể mã hóa: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Đang tính toán...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG không mất dữ liệu: mọi điểm ảnh ở kích thước đầu ra được giữ nguyên chính xác.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG làm mất dữ liệu: chữ và nét mảnh bị mất chi tiết, và tệp nhỏ hơn không còn là cùng một ảnh.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Ảnh này có vùng trong suốt mà JPEG không thể giữ lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Lỗi không xác định</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Các vùng trong suốt được tô màu trắng.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6856,6 +7870,22 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Tệp đã lưu đã bị di chuyển hoặc xóa</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Dự án không đọc được</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Mở bản ghi không có chỉnh sửa, hiện thư mục hoặc xóa.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Hiện thư mục dự án hoặc xóa dự án.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Đã khôi phục từ lần lưu trước</translation>
     </message>
 </context>
 <context>
@@ -6899,6 +7929,14 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <source>Open in the preview</source>
         <translation>Đang mở trong bản xem trước</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Dự án không đọc được</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Đã khôi phục từ lần lưu trước</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6936,6 +7974,18 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>đã ghi toàn màn hình; sẽ mở ra đã cắt theo vùng đã chọn</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Chưa bỏ xong. Chọn «Bỏ» để thử dọn dẹp lại.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Không thể bỏ. Kiểm tra quyền truy cập tệp và chọn «Bỏ» để thử lại.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Không thể truy cập bản ghi này. Kiểm tra quyền truy cập tệp rồi thử lại.</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +8049,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Đang chờ quyền micrô...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Nhập kịch bản và chọn màn hình ghi khác với màn hình nhắc lời.</translation>
     </message>
 </context>
 <context>
@@ -7393,14 +8447,15 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <translation>Thoát</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Chụp nhiều vùng</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Cắt dải</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Hoàn tất chụp nhiều vùng</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Gửi ảnh đến thiết bị</translation>
     </message>
 </context>
 <context>
@@ -7890,6 +8945,799 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Căn theo văn bản: nét bút đánh dấu tự căn theo các dòng văn bản được phát hiện</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Liên kết đối tượng</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Liên kết đầu mũi tên với hình dạng hoặc văn bản. Kéo vào vùng trống để hủy liên kết.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Sắp xếp ảnh</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Xem trước bố cục trước khi áp dụng</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Bố cục</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Thủ công</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Kích thước gốc</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Ngang, cùng chiều cao</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Dọc, cùng chiều rộng</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Không phóng to điểm ảnh nguồn</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Dùng nguồn nhỏ nhất làm giới hạn kích thước</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Khoảng cách</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Thứ tự ảnh (số khớp với vùng vẽ)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Ảnh %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Trước</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Chuyển ảnh %1 lên trước</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Sau</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Chuyển ảnh %1 ra sau</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Chọn Thủ công để khôi phục bố cục tự do và di chuyển ảnh trên vùng vẽ.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Áp dụng</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Bố cục vượt quá giới hạn đầu ra hoặc có ảnh không hợp lệ.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Đầu ra: %1 × %2 điểm ảnh</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Máy nhắc lời</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Giảm cỡ chữ</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Tăng cỡ chữ</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Sao chép chưa hoàn tất. Nội dung bảng nhớ tạm có thể đã thay đổi. Hãy thử sao chép lại.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Dự án có thể chỉnh sửa giữ lại bản ghi gốc và các lần nhấn phím đã ghi.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Nếu không giữ dự án có thể chỉnh sửa, thao tác lưu sẽ xóa bản ghi tạm và dữ liệu phím đi kèm.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Ghép nối thiết bị</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Hiện mã</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Nhập mã</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Ghép nối bằng địa chỉ IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Trên máy tính kia, chọn Ghép nối thiết bị → Nhập mã.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Đang kiểm tra mạng…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Đã bật tìm thiết bị</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Cài đặt mạng</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Mở cài đặt mạng theo cách thủ công.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Tìm kiếm bị hạn chế. Kiểm tra mạng và tường lửa.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Tìm kiếm bị hạn chế. Cho phép SnapTray trong Quyền riêng tư &amp; Bảo mật → Mạng cục bộ.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Tìm kiếm bị hạn chế. Kiểm tra xem tường lửa có cho phép SnapTray trên mạng riêng không.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Bật Đồng bộ thiết bị</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Thiết bị của tôi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Chế độ nhận</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Nhận từ người khác</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Đồng bộ thiết bị</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Gửi ảnh chụp màn hình tới các máy tính khác của bạn hoặc tới người ở gần qua mạng cục bộ.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray chỉ lắng nghe trên mạng cục bộ khi tùy chọn này được bật. Ảnh được mã hóa khi gửi và không bao giờ rời khỏi mạng của bạn.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Tên của thiết bị này</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Người khác thấy thiết bị này là “%1 · %2”. Hãy kiểm tra bốn ký tự khớp nhau trước khi chấp nhận ảnh.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Các máy tính của chính bạn. Ảnh gửi giữa các máy này sẽ đến mà không cần hỏi.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Thiết bị này</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Trực tuyến</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Ngoại tuyến</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Rời nhóm? Thiết bị này sẽ cần ghép đôi lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Xóa? Thiết bị đó sẽ cần ghép đôi lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Rời nhóm</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Xóa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Chưa có thiết bị nào khác. Trên một máy tính, chọn Tham gia Thiết bị của tôi để hiện mã, rồi trên máy kia chọn Thêm thiết bị và nhập mã đó.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Trên thiết bị kia, chọn Thêm thiết bị và nhập:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Hết hạn sau %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Mã từ thiết bị kia</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Đang ghép nối…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Ghép nối</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Thêm thiết bị…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Dừng</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Tham gia Thiết bị của tôi…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Đặt ảnh từ thiết bị của tôi vào bộ nhớ tạm</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Tắt: một thẻ sẽ hiển thị ảnh để bạn chọn việc cần làm. Dù thế nào, ảnh cũng được thêm vào Thư viện.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Cho phép người ở gần gửi ảnh cho bạn trong một khoảng thời gian. Bạn chấp nhận từng ảnh; ảnh được lưu vào thư mục bên dưới và không bao giờ được tự động sao chép.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Tắt</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n phút</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Đang nhận thêm %1. Người khác thấy bạn là “%2 · %3”.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Lưu ảnh đã nhận vào</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Nâng cao</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Nếu các thiết bị không tìm thấy nhau, chẳng hạn trên mạng chặn tính năng khám phá, hãy kết nối tới địa chỉ IP của thiết bị kia. Bạn có thể tìm địa chỉ này trong cài đặt mạng của thiết bị kia.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Kết nối tới địa chỉ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Kết nối</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Đang kết nối… Thiết bị sẽ xuất hiện khi phản hồi.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Nhập địa chỉ IPv4, ví dụ 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Thử lại</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Không có thiết bị nào của bạn trả lời tại địa chỉ đó. Hãy kiểm tra địa chỉ và đảm bảo SnapTray đang chạy ở đó với Đồng bộ thiết bị được bật.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Tự động tìm kiếm bị hạn chế. Kiểm tra quyền truy cập mạng cục bộ hoặc ghép nối bằng địa chỉ IP.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Xem trước</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Từ chối</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Chấp nhận</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Hiển thị trong thư mục</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Mở</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Ghim</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Sao chép</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Đã bị xóa khỏi Thiết bị của tôi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Một thiết bị khác của bạn đã xóa thiết bị này. Hãy ghép nối lại để đồng bộ.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Không thể khởi động Đồng bộ thiết bị</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray không thể mở cổng mạng. Hãy kiểm tra cài đặt tường lửa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Thiết bị này đã được ghép nối với thiết bị khác. Thay vào đó, hãy thêm thiết bị mới từ đây: chọn Thêm thiết bị và nhập mã hiển thị trên thiết bị mới.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Không thể bắt đầu ghép nối.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Nhập mã sáu chữ số hiển thị trên thiết bị kia.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Đang tìm thiết bị…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Chọn thư mục cho ảnh đã nhận</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Đồng bộ thiết bị đang tắt</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Thiết bị đã ghép nối</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Không có thiết bị nào trực tuyến</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Không có thiết bị nào đã ghép nối</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Gửi đến tất cả thiết bị của tôi đang trực tuyến</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Thiết bị ở gần</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Không có thiết bị nào ở gần đang nhận ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 đang ngoại tuyến</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 không còn nhận nữa</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Đang chờ %1 chấp nhận…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Bật trong Cài đặt &gt; Đồng bộ thiết bị.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Không có ảnh trong bộ nhớ tạm</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Hãy đảm bảo các thiết bị khác của bạn ở cùng mạng và đang chạy SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Chưa nhận được gì</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Đã sao chép vào bộ nhớ tạm</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Đã gửi tới %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 đã từ chối ảnh.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 đang bận. Hãy thử lại sau giây lát.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 không còn nhận nữa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Ảnh quá lớn để gửi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 không phản hồi kịp thời.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Không thể kết nối tới %1. Hãy kiểm tra cả hai thiết bị đều ở cùng một mạng.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Truyền tới %1 thất bại.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Chưa gửi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Đã ghép nối với %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Đã ghép nối với %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Mã không khớp. Hãy kiểm tra và thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Không có thiết bị nào đang chờ ghép nối. Trên thiết bị kia, chọn Tham gia Thiết bị của tôi rồi thử lại. Cả hai thiết bị phải ở cùng một mạng.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Mã đã hết hạn. Hãy hiện mã mới để thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Nhập sai mã quá nhiều lần. Hãy hiện mã mới để thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Ghép nối thất bại. Hãy thử lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Từ %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Ảnh đã có trong bộ nhớ tạm.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Không thể lưu ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Hãy kiểm tra thư mục trong Cài đặt &gt; Đồng bộ thiết bị.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 từ thiết bị của bạn</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Đã lưu vào %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 muốn gửi cho bạn một ảnh</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Đồng bộ thiết bị</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Nhận ảnh từ thiết bị ở gần</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Tắt</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n phút</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Đang nhận, còn %n phút</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Gửi ảnh trong bộ nhớ tạm đến các thiết bị trực tuyến của tôi</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Sao chép ảnh nhận gần nhất từ thiết bị của tôi</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Cài đặt đồng bộ thiết bị…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Không nhận được hình ảnh</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Hình ảnh từ %1 không đến nguyên vẹn. Hãy nhờ họ gửi lại.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Đồng bộ thiết bị đã bắt đầu lại từ đầu</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray không thể đọc thông tin ghép nối đã lưu, nên thiết bị này không còn được ghép nối. Hãy ghép nối lại các thiết bị của bạn.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Đồng bộ thiết bị không thể lưu</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Các thay đổi về thiết bị của bạn sẽ bị mất khi SnapTray khởi động lại. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Đồng bộ thiết bị không thể tìm thiết bị</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray không thể đọc hoặc lưu khóa của thiết bị. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không, rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Không thể chuẩn bị hình ảnh để gửi.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Không thể xác minh %1. Nếu thiết bị đã được đặt lại hoặc cài đặt lại, hãy ghép nối lại.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray không thể lưu thông tin ghép nối. Hãy kiểm tra xem SnapTray có thể ghi vào thư mục cài đặt của nó không, rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray không thể dùng mạng cục bộ của bạn. Hãy kiểm tra tường lửa, và trên macOS hãy cho phép SnapTray trong Cài đặt hệ thống &gt; Quyền riêng tư &amp; Bảo mật &gt; Mạng cục bộ.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray không thể truy cập chuỗi khóa hệ thống bảo vệ khóa thiết bị. Hãy mở khóa chuỗi khóa (trên Linux, đảm bảo một trình quản lý khóa như GNOME Keyring hoặc KWallet đang chạy), rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Khóa bảo vệ các khóa thiết bị của SnapTray trong chuỗi khóa hệ thống đã bị hỏng. Hãy xóa mục "SnapTray Device Sync" khỏi chuỗi khóa rồi thử lại. Bạn sẽ cần ghép nối lại thiết bị này.</translation>
     </message>
 </context>
 </TS>

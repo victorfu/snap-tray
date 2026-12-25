@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Kehys</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Vie...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Läpinäkyvä</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Kuva</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Valitse taustakuva</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Kuvat</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Valitse kuva</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Ladataan kuvaa…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Kuva ei ole käytettävissä. Valitse toinen kuva.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Valitse kuva…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Tasaus</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Vasen yläkulma</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>Ylhäällä keskellä</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Oikea yläkulma</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Vasemmalla keskellä</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Keskellä</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Oikealla keskellä</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Vasen alakulma</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>Alhaalla keskellä</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Oikea alakulma</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Majava</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Viivaimet</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Älykäs tarkennus</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Näytä pikanäppäinvihjeet</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Automaattinen sumennus</translation>
+        <source>Copy screenshots as</source>
+        <translation>Kopioi kuvakaappaukset muodossa</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Miten kasvot ja teksti piilotetaan automaattisella sumennuksella.</translation>
+        <source>Image</source>
+        <translation>Kuva</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Sumennustyyppi</translation>
+        <source>Image and PNG file</source>
+        <translation>Kuva ja PNG-tiedosto</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pikselöi</translation>
+        <source>PNG file</source>
+        <translation>PNG-tiedosto</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussinen</translation>
+        <source>Show screenshot action card</source>
+        <translation>Näytä kuvakaappauksen toimintokortti</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Sumennuksen voimakkuus</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Kopioi jokainen kuvakaappaus automaattisesti</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Tallenna jokainen kuvakaappaus automaattisesti</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Muuta kohdistusaluetta vierittämällä</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Toista kaappaushistoria</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Vaihda monialuetila</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Väriksi asetettu %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Peruuta rajaus</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Käytä</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Käytä rajausta</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Peruuta leikkaus</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Käytä</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Käytä leikkausta</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Käynnistys, kieli, teema ja SnapTrayn tarvitsemat käyttöoikeudet.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Merkinnät</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Merkintöjen kohdistusapu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Kohdistaa objektit ja asettaa ne tasavälein vedettäessä. Keskeytä pitämällä Alt/Option painettuna, tai poista käytöstä, jos ikkunanhallinta käyttää Alt-näppäintä.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Kaappausta ei voitu aloittaa. Yritä uudelleen.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Historia</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Resoluutio: %2
 Tiedoston koko: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Vie...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Tiedoston koko: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Pikanäppäimet jokaiseen tehtävään toiminnon mukaan ryhmiteltyinä.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Vie kuva</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Tallenna pienempi kopio. Alkuperäinen pysyy ennallaan.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Koko</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Alkuperäinen koko</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Skaalaa prosentteina</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Rajoita pitkää sivua</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Skaalaus</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Pitkä sivu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Muoto</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (häviötön)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (häviöllinen)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG-laatu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Alkuperäinen: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Tuloste: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Tiedostokoko: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Vie...</translation>
     </message>
 </context>
 <context>
@@ -1464,6 +1703,38 @@ Tiedoston koko: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Peruuta viivästetty kaappaus</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Tallennusistuntoja löytyi</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray löysi %1 huomiota vaativaa tallennusistuntoa; %2 voidaan palauttaa ilmaisinalueen valikosta.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Tallenne ei ole käytettävissä</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Tallenne saattaa olla käytössä tai sitä ei voi enää palauttaa. Avaa ”Palauta tallenteet” uudelleen päivittääksesi luettelon.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Projektin palautus epäonnistui</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Palautuskopiota ei voitu avata. Tarkista vapaa levytila ja tiedostojen käyttöoikeudet. Alkuperäinen projekti säilytetään.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Tallenne palautettu</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Erillinen palautusprojekti avattiin. Alkuperäisen projektin muokkauksia ei voitu lukea; alkuperäinen kansio säilytetään.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1477,30 +1748,16 @@ Tiedoston koko: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Alueet</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Mittaa suorakulmio pitämällä %1 painettuna, kun aloitat vetämisen.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Alue %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Korvaa</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Poista</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Mittaa viemällä osoitin kohteen päälle. Arvot ovat kuvasta tehtyjä arvioita.</translation>
     </message>
 </context>
 <context>
@@ -1560,6 +1817,18 @@ Tiedoston koko: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (muokattu)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Yritä uudelleen pystytekstinä</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Näytä alkuperäinen</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1577,6 +1846,22 @@ Tiedoston koko: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (muokattu)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Tunnistetaan pystytekstinä...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Pystysuuntaiseen yritykseen ei löytynyt tekstiä</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>Ei ole yksi pystytekstin sarake</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Pystysuuntainen yritys ei löytänyt tekstiä</translation>
     </message>
 </context>
 <context>
@@ -1763,13 +2048,13 @@ Koko: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Keskeytetty</translation>
+        <source>Paused</source>
+        <translation>Keskeytetty</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Live</translation>
+        <source>Live</source>
+        <translation>Live</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1800,11 +2085,6 @@ Koko: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Tunnista ja sumenna kasvot ja tunnistetiedot automaattisesti</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1871,6 +2151,143 @@ Koko: %2</translation>
         <source>White</source>
         <translation>Valkoinen</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Rajaa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Vapaa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Vapaa kuvasuhde</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Alkuperäinen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Alkuperäinen kuvasuhde</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Kuvasuhde %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Leikkaa kaista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Poista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Poista kaista ja yhdistä loput</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Lisää</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Lisää läpinäkyvä kaista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Vaaka</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Vaakakaista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Pysty</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Pystykaista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Palauta zoomaus 100 %:iin, jotta voit leikata kaistan</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Valitut objektit: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Valitut objektit: %1 · Vaihtelee: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Väri</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Leveys</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Viivan päät</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Viivatyyli</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Täyttö</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Fontti</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Manuaalinen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Mittaa vetämällä viiva</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Automaattinen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Arvioi osoittimen ympäröivät välit kuvasta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Mittaa</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1930,6 +2347,26 @@ Koko: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Hylkää</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Tallenna</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Tallennetaanko muutokset ennen kiinnitetyn kuvan sulkemista?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Kiinnitetyn kuvan tallentamattomat muutokset</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2306,13 +2743,6 @@ Koko: %2</translation>
         <translation>Kopioitu leikepöydälle</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Odota, että automaattinen sumennus valmistuu</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2369,26 +2799,6 @@ Koko: %2</translation>
         <translation>Reaaliaikainen päivitys (L lopettaa, P keskeyttää)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Pysäytä live-kaappaus ennen automaattista sumennusta</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Kasvojentunnistus ei ole käytettävissä</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Tunnistus ei ole käytettävissä</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Nykyisestä kuvasta ei voitu ottaa tilannevedosta</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2426,9 +2836,102 @@ Koko: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Tallenna kaunistettu kuvakaappaus</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Pysäytä reaaliaikainen päivitys ennen kaistan leikkaamista</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Tätä kaistaa ei voi käyttää</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Merkinnät ylittävät tämän kaistan. Siirrä tai poista ne ensin.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Kuvasta tulisi liian suuri</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Palauta zoomaus 100 %:iin, jotta voit leikata kaistan</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Tätä valintaa ei voi rajata</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Keskeytä live-päivitys rajataksesi</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Vie nimellä...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Edellistä kuvaa viedään yhä</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Poista tausta</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Taustan poistoa ei tueta tässä järjestelmässä</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Kuva on liian suuri taustan poistamiseen</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Säilytettävää kohdetta ei löytynyt</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Poistettavaa taustaa ei löytynyt</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Taustaa ei voitu poistaa</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Pysäytä live-päivitys ennen taustan poistamista</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Taustaa ei voi poistaa juuri nyt</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Kuva muuttui, joten taustaa ei poistettu</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Vahvista muokattujen kiinnitettyjen kuvien sulkeminen</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2530,6 +3033,31 @@ Koko: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="186" />
         <source>No barcode found in image</source>
         <translation>Kuvasta ei löytynyt viivakoodia</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Kaappaus</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Kangas</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Leikepöytä</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Kiinnitä</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Tallennus</translation>
     </message>
 </context>
 <context>
@@ -3339,6 +3867,14 @@ Koko: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Näppäinvihjeitä ei voitu tallentaa. Tallennus jatkuu ilman niitä.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Näytön kaappaus käyttää tilapäisesti yhteensopivuustilaa</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Lukulaite tarvitsee erillisen näytön.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3353,8 +3889,8 @@ Koko: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>peitteet: %1, poltettu vientiin; peittämätön väliaikainen tiedosto poistetaan tallennuksen jälkeen</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>peitteet: %1, poltettu vientiin</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5378,6 +5914,294 @@ Koko: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Voit säilyttää enintään %1 tallennettua tyyliä. Poista yksi tallentaaksesi uuden.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Rengas</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Väreily</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Kohdevalo</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Säteet</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Napsautuksen väri</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Eri väri oikealle napsautukselle</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Oikean napsautuksen väri</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Jousto painettaessa</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>%1 zoomausta lisättiin automaattisesti</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Kumoa</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Älä lisää automaattisesti uudelleen</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Sulje</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Nuoli</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Suorakulmio</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Ellipsi</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Viiva</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Korostus</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Vaiheen numero</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Muoto</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Äänileike</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Esikatselunopeus (likimääräinen)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Esikatselu rajoittuu välille 0,25×–2×. Vienti käyttää leikkeen tarkkaa nopeutta ja säilyttää äänenkorkeuden.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Piirrä muoto vetämällä esikatselussa</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Lisää ääntä…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Tuo musiikkia tai selostusta (enintään 30 minuuttia ja 512 Mt)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF ja WebP eivät sisällä ääntä. Lisää ääntä valitsemalla MP4.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Muodot</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Äänileike %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Leikkeen toistonopeus viedyssä tiedostossa</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Säilytä ääni</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Säilytä alkuperäinen äänenkorkeus leikkeen nopeutta muutettaessa</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Osoittimen tyyli</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Terävä piirtää tunnistetut vakio-osoittimet uudelleen suurennettaessa; mukautetut osoittimet säilyttävät tallennetun kuvansa</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Tallennettu</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Terävä</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Suorista reitti</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Vähennä pieniä mutkia ennen tasoitusta. Napsautukset ja vedot säilyttävät tallennetut sijaintinsa.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Palaa alkuun</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Alkuun palaaminen on käytettävissä GIF- ja WebP-viennissä</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Palauta osoitin ja kamera alkuun. Osoitin palaa vain, jos molemmat päätepisteet näkyvät rajauksessa.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Vakauta osoittimen muoto</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Piilota lyhyet muodonmuutokset paitsi napsautuksen lähellä</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF ja WebP eivät sisällä ääntä. Muokkaa äänileikkeitä valitsemalla MP4.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Äänenvoimakkuus</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Toista ääni silmukkana</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Toista äänitiedostoa leikkeen koko aikavälin ajan</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Lähteen siirtymä (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Häivytys sisään (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Häivytys ulos (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Äänen alku</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Äänen loppu</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Poista äänileike</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Koordinaatisto</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Sisältö — seuraa zoomausta</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Näyttö — kiinteä sijainti</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Viivan leveys</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Nuolen tyyli</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Täytetty nuoli</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Ääriviivanuoli</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Avoin nuoli</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Molemmat päät</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Molemmat päät, ääriviiva</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Muodon alku</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Muodon loppu</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Poista muoto</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Mukautettu leveys</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Rajoita pisintä sivua tai määritä leveys. Kuvaa ei koskaan suurenneta.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Toista loputtomasti</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Pienempi tiedosto (hitaampi)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Nämä asetukset koskevat editoria. Pikatila käyttää suoraan tallennuskokoa ja kuvataajuutta.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Kameran liike-epäterävyys</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Pehmennä kameran liikettä ja pidä osoittimet sekä peittokuvat terävinä</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5577,6 +6401,110 @@ Koko: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Tallennettu kohteeseen %1, mutta tallennetta ei voitu säilyttää muokattavana projektina. Se on yhä auki tässä: tallenna uudelleen tai hylkää se sulkemalla.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Todellinen tiedostokoko näytetään viennin jälkeen.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Viety tiedosto: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Yli 25 Mt; pienennä kokoa tai kuvataajuutta jakamista varten.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Yli 10 Mt; pienennä kokoa tai kuvataajuutta jakamista varten.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Valmistellaan äänen esikatselua…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Tuodun äänen oheistiedosto puuttuu tai on vioittunut.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Tallennettuja napsautustietoja ei ole saatavilla.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>Rajauksessa ja säilytetyissä leikkeissä ei ole näkyviä napsautuksia.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Lisätyt zoomaukset: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Kaikki ehdotetut zoomaukset ovat päällekkäisiä lisättyjen tai muutettujen zoomausten kanssa.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Ehdotettu suurennus on liian pieni zoomauksen lisäämiseen.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Lisää ääntä</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Äänitiedostot (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Kaikki tiedostot (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Tallenne voi sisältää enintään 128 äänileikettä.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Tuodaan ääntä…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Äänimuokkauksia ei voitu tallentaa kaatumisesta palautumista varten.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Äänen esikatselua ei voi valmistella: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Ääntä ei voi tuoda: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Palauta tallenteen muokkaukset</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Palautetaanko tallenteen tallentamattomat muokkaukset?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Luonnos on vioittunut, yhteensopimaton tai kuuluu toiseen tallenteeseen.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Hylkää luonnos avaa viimeksi tallennetun version. Peruuta säilyttää luonnoksen.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Palauta</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Hylkää luonnos</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Luonnosta ei voitu poistaa.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Luonnosta ei voitu tallentaa. Tarkista vapaa tila ja tiedoston käyttöoikeudet ja yritä uudelleen.</translation>
     </message>
 </context>
 <context>
@@ -5898,11 +6826,6 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
         <translation>Kaikki näppäimet, myös kirjoitettu teksti</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten. Näppäimet säilyvät väliaikaisen tallenteen kanssa ja poistetaan sen mukana; ne eivät koskaan ole tallennetussa tiedostossa.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Ei vielä käytettävissä tässä järjestelmässä</translation>
@@ -6033,6 +6956,27 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Miten näytön tallennus alkaa, mitä tallennetaan ja mitä tapahtuu, kun lopetat.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Lisää zoomaukset automaattisesti uusiin tallenteisiin</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Zoomaa tallennettuihin napsautuksiin editorin avautuessa. Voit kumota tämän yhdellä toiminnolla.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Pyöristetyt kulmat</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Lukitse kuvasuhde</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6082,31 +7026,6 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 alue</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 aluetta</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Odota, että automaattinen sumennus valmistuu</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Virhe</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Alueiden yhdistäminen epäonnistui. Yritä uudelleen.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6139,41 +7058,6 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR-koodia ei löytynyt</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Kasvojentunnistus ei ole käytettävissä</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Tunnistus ei ole käytettävissä</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Sumennettu %1 kasvo(a), %2 tunnistetietoa</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>%1 kasvot sumennettu</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Sumennettu %1 tunnistetietoa</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Kasvoja tai tunnistetietoja ei havaittu</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Tunnistus epäonnistui</translation>
     </message>
 </context>
 <context>
@@ -6370,9 +7254,19 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Valittua näyttöä ei voitu täsmätä. Tallennetaan sen sijaan päänäytöltä.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Valittua näyttöä ei voitu tunnistaa. Yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Valittu näyttö ei ole enää käytettävissä kaappausta varten. Yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Valitun näytön sijainti tai koko muuttui. Yritä uudelleen.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6397,6 +7291,10 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Esikatsele käsikirjoitusta</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6479,13 +7377,13 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Super-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet. Säilytetään vain väliaikaisen tallenteen kanssa.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Super-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Win-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet. Säilytetään vain väliaikaisen tallenteen kanssa.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Esikatselun pikanäppäinvihjeitä varten: Ctrl-, Alt- tai Win-näppäimen kanssa painetut sekä Enterin tai Escin kaltaiset näppäimet.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6561,6 +7459,26 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Vain alue tallennetaan.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Lisää zoomaukset automaattisesti</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Lukulaitteen näyttö</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Pois</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Lukulaite tarvitsee erillisen näytön.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Kirjoita tai liitä tämän tallenteen käsikirjoitus</translation>
     </message>
 </context>
 <context>
@@ -6688,6 +7606,11 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>No settings match “%1”</source>
         <translation>Haulla ”%1” ei löytynyt asetuksia</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Laitesynkronointi</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6716,6 +7639,10 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <translation>Ristiriita kohteen kanssa: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Ctrl+Alt+F1–F12 vaihtavat Linuxissa virtuaalipäätettä, eikä niitä voi käyttää pikanäppäiminä.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Koko näytön kaappaus</translation>
     </message>
@@ -6730,6 +7657,22 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Aloita lähtölaskenta ja kaappaa sitten alue</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Lähetä omiin laitteisiin</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Lähetä leikepöydän kuva muihin laitteisiisi</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Kopioi omista laitteista</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Laita muiden laitteidesi viimeisin kuva leikepöydälle</translation>
     </message>
 </context>
 <context>
@@ -6830,6 +7773,77 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG-kuva (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG-kuva (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Vie kuva</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 on jo olemassa. Valitse nimi, joka päättyy .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Kuvan vienti epäonnistui: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 tavua)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Koodaus epäonnistui: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Lasketaan...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG on häviötön: jokainen tulostekoon pikseli säilyy täsmälleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG on häviöllinen: teksti ja ohuet viivat menettävät yksityiskohtia, eikä pienempi tiedosto ole sama kuva.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Tässä kuvassa on läpinäkyviä alueita, joita JPEG ei voi säilyttää.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Tuntematon virhe</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Läpinäkyvät alueet täytetään valkoisella.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6860,6 +7874,22 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Tallennettu tiedosto on siirretty tai poistettu</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekti ei ole luettavissa</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Avaa tallenne ilman muokkauksia, näytä kansio tai poista se.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Näytä projektikansio tai poista projekti.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Palautettu edellisestä tallennuksesta</translation>
     </message>
 </context>
 <context>
@@ -6903,6 +7933,14 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <source>Open in the preview</source>
         <translation>Auki esikatselussa</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Projekti ei ole luettavissa</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Palautettu edellisestä tallennuksesta</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6940,6 +7978,18 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>koko näyttö tallennettiin; avautuu valittuun alueeseen rajattuna</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Hylkääminen on kesken. Valitse ”Hylkää” yrittääksesi siivousta uudelleen.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Hylkääminen epäonnistui. Tarkista tiedostojen käyttöoikeudet ja yritä uudelleen valitsemalla ”Hylkää”.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Tätä tallennetta ei voi käyttää. Tarkista tiedostojen käyttöoikeudet ja yritä uudelleen.</translation>
     </message>
 </context>
 <context>
@@ -7003,6 +8053,10 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Odotetaan mikrofonin käyttölupaa...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Kirjoita teksti ja valitse tallennettavaksi eri näyttö kuin lukulaitteelle.</translation>
     </message>
 </context>
 <context>
@@ -7397,14 +8451,15 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <translation>Lopeta</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Usean alueen kaappaus</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Leikkaa kaista</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Viimeistele usean alueen kaappaus</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Lähetä kuva laitteeseen</translation>
     </message>
 </context>
 <context>
@@ -7894,6 +8949,802 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Kohdista tekstiin: korostuskynän vedot kohdistuvat tunnistettuihin tekstiriveihin</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Yhdistä objektit</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Yhdistä nuolten päät muotoihin tai tekstiin. Irrota vetämällä tyhjään kohtaan.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Järjestä kuvat</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Esikatsele asettelua ennen käyttöönottoa</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Asettelu</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Manuaalinen</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Alkuperäiset koot</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Vaakasuora, sama korkeus</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Pystysuora, sama leveys</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Älä suurenna lähdepikseleitä</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Käytä pienintä lähdettä kokorajana</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Väli</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Kuvien järjestys (numerot vastaavat piirtoaluetta)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Kuva %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Aiemmaksi</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Siirrä kuva %1 aiemmaksi</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Myöhemmäksi</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Siirrä kuva %1 myöhemmäksi</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Valitse Manuaalinen, jos haluat palauttaa vapaan asettelun ja siirtää kuvia piirtoalueella.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Käytä</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Asettelu ylittää tulosteen rajat tai sisältää virheellisiä kuvia.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Tuloste: %1 × %2 pikseliä</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Lukulaite</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Pienennä tekstiä</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Suurenna tekstiä</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Kopiointi jäi kesken. Leikepöydän sisältö on saattanut muuttua. Yritä kopioida uudelleen.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Muokattavat projektit säilyttävät alkuperäisen tallenteen ja tallennetut näppäinpainallukset.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Ilman muokattavaa projektia tallentaminen poistaa väliaikaisen tallenteen ja sen näppäintiedot.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Pariliitä laite</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Näytä koodi</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Anna koodi</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Pariliitä IP-osoitteella</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Valitse toisella tietokoneella Pariliitä laite → Anna koodi.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Tarkistetaan verkkoa…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Laitehaku käytössä</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Verkkoasetukset</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Avaa verkkoasetukset käsin.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Hakua on rajoitettu. Tarkista verkko ja palomuuri.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Hakua on rajoitettu. Salli SnapTray kohdassa Tietosuoja ja suojaus → Lähiverkko.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Hakua on rajoitettu. Tarkista, että palomuuri sallii SnapTrayn yksityisissä verkoissa.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Ota laitesynkronointi käyttöön</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Omat laitteet</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Vastaanottotila</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Vastaanota muilta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Laitesynkronointi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Lähetä kuvakaappauksia muille tietokoneillesi tai lähellä olevalle henkilölle lähiverkon kautta.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray kuuntelee lähiverkkoa vain, kun tämä on käytössä. Kuvat lähetetään salattuina, eivätkä ne koskaan poistu verkostasi.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Tämän laitteen nimi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Muut näkevät tämän laitteen nimellä ”%1 · %2”. Tarkista ennen kuvan hyväksymistä, että neljä merkkiä täsmäävät.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Omat tietokoneesi. Niiden välillä lähetetyt kuvat saapuvat kysymättä.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>Tämä laite</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Verkossa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Ei verkossa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Poistutaanko? Tämä laite on yhdistettävä pariksi uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Poistetaanko? Se on yhdistettävä pariksi uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Poistu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Poista</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Ei vielä muita laitteita. Valitse yhdellä tietokoneella Liity omiin laitteisiin, jolloin näkyviin tulee koodi. Valitse sitten toisella Lisää laite ja kirjoita koodi.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Valitse toisella laitteellasi Lisää laite ja kirjoita:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Vanhenee %1 kuluttua</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Koodi toisesta laitteesta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Muodostetaan paria…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Muodosta pari</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Lisää laite…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Pysäytä</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Liity omiin laitteisiin…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Laita omien laitteideni kuvat leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Pois: kortti näyttää kuvan, ja sinä päätät, mitä sille tehdään. Kummassakin tapauksessa kuva lisätään Kirjastoon.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Anna lähellä olevien lähettää sinulle kuvia jonkin aikaa. Hyväksyt jokaisen erikseen; kuva tallennetaan alla olevaan kansioon, eikä sitä koskaan kopioida automaattisesti.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Pois</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuutti</numerusform>
+            <numerusform>%n minuuttia</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Vastaanotetaan vielä %1. Muut näkevät sinut nimellä ”%2 · %3”.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Tallenna vastaanotetut kuvat kansioon</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Lisäasetukset</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Jos laitteet eivät löydä toisiaan esimerkiksi verkoissa, jotka estävät laitehaun, muodosta yhteys toisen laitteen IP-osoitteeseen. Löydät sen toisen laitteen verkkoasetuksista.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Yhdistä osoitteeseen</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Yhdistä</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Yhdistetään… Laite tulee näkyviin, kun se vastaa.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Anna IPv4-osoite, esimerkiksi 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Yritä uudelleen</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Mikään laitteistasi ei vastannut tästä osoitteesta. Tarkista osoite ja että SnapTray on käynnissä siellä laitesynkronointi päällä.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automaattista hakua on rajoitettu. Tarkista lähiverkon käyttöoikeus tai pariliitä IP-osoitteella.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Esikatsele</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Hylkää</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Hyväksy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Näytä kansiossa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Avaa</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Kiinnitä</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopioi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Poistettu omista laitteista</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Toinen laitteistasi poisti tämän laitteen. Muodosta pari uudelleen, jotta voit synkronoida.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Laitesynkronointia ei voitu käynnistää</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray ei voinut avata verkkoporttia. Tarkista palomuurin asetukset.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>Tämä laite on jo muodostanut parin muiden kanssa. Lisää uusi laite sen sijaan täältä: valitse Lisää laite ja kirjoita uuden laitteen näyttämä koodi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Parin muodostusta ei voitu aloittaa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Anna toisella laitteella näkyvä kuusinumeroinen koodi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Etsitään laitetta…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Valitse kansio vastaanotetuille kuville</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Laitesynkronointi ei ole käytössä</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Pariliitetyt laitteet</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Ei laitteita verkossa</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Ei laitepareja</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Lähetä kaikkiin verkossa oleviin laitteisiini</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Lähellä olevat laitteet</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Mikään lähellä oleva laite ei vastaanota kuvia</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 ei ole verkossa</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 ei enää vastaanota</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Odotetaan, että %1 hyväksyy…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Ota se käyttöön kohdassa Asetukset &gt; Laitesynkronointi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Leikepöydällä ei ole kuvaa</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Varmista, että muut laitteesi ovat samassa verkossa ja että SnapTray on käynnissä niissä.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Mitään ei ole vielä vastaanotettu</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Kopioitu leikepöydälle</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Lähetetty: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 hylkäsi kuvan.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 on varattu. Yritä hetken kuluttua uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 ei enää vastaanota.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Kuva on liian suuri lähetettäväksi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 ei vastannut ajoissa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Laitteeseen %1 ei saatu yhteyttä. Tarkista, että molemmat laitteet ovat samassa verkossa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Siirto laitteeseen %1 epäonnistui.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Ei lähetetty</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Pari muodostettu: %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Pari muodostettu: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Koodi ei täsmännyt. Tarkista se ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Mikään laite ei odota parin muodostusta. Valitse toisella laitteella Liity omiin laitteisiin ja yritä uudelleen. Molempien laitteiden on oltava samassa verkossa.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Koodi vanheni. Näytä uusi koodi ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Liian monta väärää koodia. Näytä uusi koodi ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Parin muodostus epäonnistui. Yritä uudelleen.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Lähettäjä: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Kuva on leikepöydälläsi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Kuvaa ei voitu tallentaa</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Tarkista kansio kohdassa Asetukset &gt; Laitesynkronointi.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 laitteeltasi</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Tallennettu: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 haluaa lähettää sinulle kuvan</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Laitesynkronointi</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Vastaanota kuvia lähellä olevista laitteista</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Pois</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuutti</numerusform>
+            <numerusform>%n minuuttia</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Vastaanotetaan, %n minuutti jäljellä</numerusform>
+            <numerusform>Vastaanotetaan, %n minuuttia jäljellä</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Lähetä leikepöydän kuva verkossa oleviin laitteisiini</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopioi viimeisin laitteistani vastaanotettu kuva</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Laitteiden synkronointiasetukset…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Kuvaa ei vastaanotettu</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Kuva lähettäjältä %1 ei saapunut ehjänä. Pyydä lähettämään se uudelleen.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Laitesynkronointi aloitettiin alusta</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray ei voinut lukea tallennettua pariliitosta, joten tämä laite ei ole enää pariliitetty. Muodosta laitteillesi pari uudelleen.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Laitesynkronointi ei voinut tallentaa</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Laitteisiisi tehdyt muutokset menetetään, kun SnapTray käynnistyy uudelleen. Varmista, että SnapTray voi kirjoittaa asetuskansioonsa.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Laitesynkronointi ei voi etsiä laitteita</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray ei voinut lukea tai tallentaa laitteen avaimia. Varmista, että SnapTray voi kirjoittaa asetuskansioonsa, ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Kuvaa ei voitu valmistella lähetettäväksi.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Laitetta %1 ei voitu vahvistaa. Jos se on palautettu tai asennettu uudelleen, muodosta pari uudelleen.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray ei voinut tallentaa pariliitosta. Varmista, että SnapTray voi kirjoittaa asetuskansioonsa, ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray ei voi käyttää paikallisverkkoasi. Tarkista palomuuri ja salli macOS:ssä SnapTray kohdassa Järjestelmäasetukset &gt; Yksityisyys ja suojaus &gt; Paikallisverkko.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray ei saanut yhteyttä järjestelmän avainnippuun, joka suojaa laitteen avaimia. Avaa avainnipun lukitus (Linuxissa varmista, että avainnippu, kuten GNOME Keyring tai KWallet, on käynnissä) ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Avain, joka suojaa SnapTrayn laiteavaimia järjestelmän avainnipussa, on vioittunut. Poista kohde "SnapTray Device Sync" avainnipusta ja yritä uudelleen. Tämä laite on yhdistettävä uudelleen.</translation>
     </message>
 </context>
 </TS>

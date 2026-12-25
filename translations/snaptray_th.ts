@@ -273,6 +273,83 @@
         <source>Border</source>
         <translation>เส้นขอบ</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>ส่งออก...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>โปร่งใส</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>รูปภาพ</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>เลือกภาพพื้นหลัง</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>รูปภาพ</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>เลือกรูปภาพ</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>กำลังโหลดรูปภาพ…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>ไม่สามารถเปิดรูปภาพได้ โปรดเลือกภาพอื่น</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>เลือกรูปภาพ…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>การจัดตำแหน่ง</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>ซ้ายบน</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>กลางบน</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>ขวาบน</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>ซ้ายกลาง</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>กึ่งกลาง</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>ขวากลาง</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>ซ้ายล่าง</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>กลางล่าง</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>ขวาล่าง</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -350,48 +427,58 @@
         <translation>บีเวอร์</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>ไม้บรรทัด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>โฟกัสอัจฉริยะ</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>แสดงคำแนะนำคีย์ลัด</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>เบลออัตโนมัติ</translation>
+        <source>Copy screenshots as</source>
+        <translation>คัดลอกภาพหน้าจอเป็น</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>วิธีซ่อนใบหน้าและข้อความเมื่อใช้เบลออัตโนมัติ</translation>
+        <source>Image</source>
+        <translation>รูปภาพ</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>ประเภทการเบลอ</translation>
+        <source>Image and PNG file</source>
+        <translation>รูปภาพและไฟล์ PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>ทำเป็นพิกเซล</translation>
+        <source>PNG file</source>
+        <translation>ไฟล์ PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>เกาส์เซียน</translation>
+        <source>Show screenshot action card</source>
+        <translation>แสดงการ์ดการทำงานสำหรับภาพหน้าจอ</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>ความเข้มการเบลอ</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>คัดลอกภาพหน้าจอแต่ละภาพโดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>บันทึกภาพหน้าจอแต่ละภาพโดยอัตโนมัติ</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>เลื่อนเพื่อเปลี่ยนพื้นที่โฟกัส</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -409,12 +496,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>เล่นประวัติการจับภาพซ้ำ</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>สลับโหมดหลายพื้นที่</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -480,6 +561,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>ตั้งสีเป็น %1 แล้ว</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>ยกเลิกการครอบตัด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>นำไปใช้</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>นำการครอบตัดไปใช้</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>ยกเลิกการตัดแถบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>นำไปใช้</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>นำการตัดแถบไปใช้</translation>
     </message>
 </context>
 <context>
@@ -640,9 +767,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>การเริ่มต้น ภาษา ธีม และสิทธิ์ที่ SnapTray ต้องการ</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>คำอธิบายประกอบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>ตัวช่วยจัดแนวคำอธิบายประกอบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>จัดแนวและเว้นระยะวัตถุให้เท่ากันขณะลาก กด Alt/Option ค้างไว้เพื่อหยุดชั่วคราว หรือปิดตัวเลือกนี้หากตัวจัดการหน้าต่างของคุณใช้ Alt</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>ไม่สามารถเริ่มจับภาพได้ โปรดลองอีกครั้ง</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>ประวัติ</translation>
@@ -931,6 +1077,11 @@ File size: %3</source>
 ความละเอียด: %2
 ขนาดไฟล์: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>ส่งออก...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -985,6 +1136,94 @@ File size: %3</source>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>คีย์ลัดสำหรับทุกงาน จัดกลุ่มตามการทำงาน</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>ส่งออกรูปภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>บันทึกสำเนาที่เล็กลง ต้นฉบับจะไม่เปลี่ยนแปลง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>ขนาด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>ขนาดต้นฉบับ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>ปรับขนาดตามเปอร์เซ็นต์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>จำกัดด้านที่ยาวที่สุด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>มาตราส่วน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>ด้านที่ยาว</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>รูปแบบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (ไม่สูญเสียข้อมูล)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (สูญเสียข้อมูล)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>คุณภาพ JPEG</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>ต้นฉบับ: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>เอาต์พุต: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>ขนาดไฟล์: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>ส่งออก...</translation>
     </message>
 </context>
 <context>
@@ -1411,28 +1650,50 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>ยกเลิกการจับภาพแบบหน่วงเวลา</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>พบเซสชันการบันทึก</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray พบเซสชันการบันทึก %1 รายการที่ต้องตรวจสอบ โดยกู้คืนได้ %2 รายการจากเมนูถาดระบบ</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>การบันทึกไม่พร้อมใช้งาน</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>การบันทึกอาจกำลังใช้งานอยู่หรือกู้คืนไม่ได้แล้ว เปิด «กู้คืนการบันทึก» อีกครั้งเพื่อรีเฟรชรายการ</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>กู้คืนโปรเจกต์ไม่สำเร็จ</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>ไม่สามารถเปิดสำเนาสำหรับกู้คืนได้ โปรดตรวจสอบพื้นที่ว่างในดิสก์และสิทธิ์ของไฟล์ โปรเจกต์ต้นฉบับยังคงอยู่</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>กู้คืนการบันทึกแล้ว</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>เปิดโปรเจกต์กู้คืนแยกต่างหากแล้ว ไม่สามารถอ่านการแก้ไขของโปรเจกต์ต้นฉบับได้ โฟลเดอร์ต้นฉบับยังคงอยู่</translation>
+    </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>พื้นที่</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>กด %1 ค้างไว้ตอนเริ่มลากเพื่อวัดขนาดสี่เหลี่ยม</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>พื้นที่ %1</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>แทนที่</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>ลบ</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>วางตัวชี้เพื่อวัด ค่าเป็นการประมาณจากภาพ</translation>
     </message>
 </context>
 <context>
@@ -1468,6 +1729,18 @@ File size: %3</source>
         <source>Copy as TSV</source>
         <translation>คัดลอกเป็น TSV</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>ลองใหม่เป็นข้อความแนวตั้ง</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>แสดงต้นฉบับ</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1485,6 +1758,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (แก้ไขแล้ว)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>กำลังจดจำเป็นข้อความแนวตั้ง...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>ไม่พบข้อความสำหรับการลองใหม่แนวตั้ง</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>ไม่ใช่ข้อความแนวตั้งคอลัมน์เดียว</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>การลองใหม่แนวตั้งไม่พบข้อความ</translation>
     </message>
 </context>
 <context>
@@ -1593,6 +1882,14 @@ English is always included and cannot be removed.</source>
         <source>Delete</source>
         <translation>ลบ</translation>
     </message>
+    <message>
+        <source>Pin Failed</source>
+        <translation>ปักหมุดไม่สำเร็จ</translation>
+    </message>
+    <message>
+        <source>Failed to load cached screenshot.</source>
+        <translation>โหลดภาพหน้าจอที่เก็บไว้ในแคชไม่สำเร็จ</translation>
+    </message>
 </context>
 <context>
     <name>PinHoverBar</name>
@@ -1613,13 +1910,13 @@ English is always included and cannot be removed.</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ หยุดชั่วคราว</translation>
+        <source>Paused</source>
+        <translation>หยุดชั่วคราว</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● สด</translation>
+        <source>Live</source>
+        <translation>สด</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1650,11 +1947,6 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>ตรวจจับและเบลอใบหน้าและข้อมูลประจำตัวโดยอัตโนมัติ</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1721,6 +2013,143 @@ English is always included and cannot be removed.</source>
         <source>White</source>
         <translation>สีขาว</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>ครอบตัด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>อิสระ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>อัตราส่วนอิสระ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>ต้นฉบับ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>อัตราส่วนต้นฉบับ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>อัตราส่วน %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>ตัดแถบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>ลบ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>ลบแถบและเชื่อมส่วนที่เหลือเข้าด้วยกัน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>แทรก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>แทรกแถบโปร่งใส</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>แนวนอน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>แถบแนวนอน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>แนวตั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>แถบแนวตั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>รีเซ็ตการซูมเป็น 100% เพื่อตัดแถบออก</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>วัตถุที่เลือก: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>วัตถุที่เลือก: %1 · ค่าผสม: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>สี</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>ความหนา</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>ปลายเส้น</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>รูปแบบเส้น</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>การเติมสี</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>แบบอักษร</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>ด้วยตนเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>วัดโดยลากเส้น</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>อัตโนมัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>ประมาณระยะรอบตัวชี้จากภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>วัด</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1780,6 +2209,26 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>ทิ้ง</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>บันทึก</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>บันทึกการแก้ไขก่อนปิดภาพปักหมุดนี้หรือไม่</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>การแก้ไขภาพปักหมุดที่ยังไม่ได้บันทึก</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2151,13 +2600,6 @@ English is always included and cannot be removed.</source>
         <translation>คัดลอกไปยังคลิปบอร์ดแล้ว</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>โปรดรอให้การเบลออัตโนมัติเสร็จสิ้น</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2224,26 +2666,6 @@ English is always included and cannot be removed.</source>
         <translation>ดำเนินการอัปเดตสดต่อ</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>หยุดการจับภาพสดก่อนใช้เบลออัตโนมัติ</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>การตรวจจับใบหน้าไม่พร้อมใช้งาน</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>การตรวจจับไม่พร้อมใช้งาน</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>ไม่สามารถจับภาพสแนปช็อตของภาพปัจจุบันได้</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2276,9 +2698,102 @@ English is always included and cannot be removed.</source>
         <source>Save Beautified Screenshot</source>
         <translation>บันทึกภาพหน้าจอที่ปรับแต่งแล้ว</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>หยุดการอัปเดตสดก่อนตัดแถบ</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>ไม่สามารถใช้แถบนี้ได้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>มีคำอธิบายประกอบพาดผ่านแถบนี้ ให้ย้ายหรือลบก่อน</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>รูปภาพจะมีขนาดใหญ่เกินไป</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>รีเซ็ตการซูมเป็น 100% เพื่อตัดแถบออก</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>ไม่สามารถครอบตัดส่วนที่เลือกนี้ได้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>หยุดการอัปเดตสดชั่วคราวเพื่อครอบตัด</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>ส่งออกเป็น...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>ยังคงส่งออกภาพก่อนหน้าอยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>ลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>ระบบนี้ไม่รองรับการลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>รูปภาพใหญ่เกินไปที่จะลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>ไม่พบวัตถุหลักที่จะเก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>ไม่พบพื้นหลังที่จะลบ</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>ไม่สามารถลบพื้นหลังได้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>โปรดหยุดการอัปเดตสดก่อนลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>ไม่สามารถลบพื้นหลังได้ในขณะนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>รูปภาพมีการเปลี่ยนแปลง จึงไม่ได้ลบพื้นหลัง</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>ถามก่อนปิดภาพปักหมุดที่แก้ไขแล้ว</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -3125,6 +3640,14 @@ English is always included and cannot be removed.</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>ไม่สามารถบันทึกคำแนะนำปุ่มได้ การบันทึกจะดำเนินต่อโดยไม่มีคำแนะนำปุ่ม</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>การจับภาพหน้าจอใช้โหมดความเข้ากันได้ชั่วคราว</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>ต้องใช้หน้าจอแยกสำหรับแสดงบทพูด</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3139,8 +3662,8 @@ English is always included and cannot be removed.</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>มาสก์: %1 ฝังในไฟล์ส่งออก ไฟล์ชั่วคราวที่ไม่มีมาสก์จะถูกลบหลังบันทึก</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>มาสก์: %1 ฝังในไฟล์ส่งออก</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5161,6 +5684,294 @@ English is always included and cannot be removed.</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>คุณเก็บสไตล์ที่บันทึกไว้ได้สูงสุด %1 รายการ ลบหนึ่งรายการเพื่อบันทึกสไตล์ใหม่</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>วงแหวน</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>ระลอกคลื่น</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>สปอตไลต์</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>แฉกแสง</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>สีคลิก</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>ใช้สีอื่นสำหรับคลิกขวา</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>สีคลิกขวา</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>เด้งเมื่อกด</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>เพิ่มการซูม %1 รายการโดยอัตโนมัติแล้ว</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>เลิกทำ</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>ไม่ต้องเพิ่มโดยอัตโนมัติอีก</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>ปิด</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>ลูกศร</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>สี่เหลี่ยมผืนผ้า</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>วงรี</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>เส้น</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>ไฮไลต์</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>หมายเลขขั้นตอน</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>รูปร่าง</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>คลิปเสียง</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>ความเร็วตัวอย่าง (โดยประมาณ)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>ตัวอย่างจำกัดที่ 0.25×–2× การส่งออกใช้ความเร็วคลิปที่แน่นอนและคงระดับเสียงสูงต่ำเดิม</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>ลากบนตัวอย่างเพื่อวาดรูปร่างนี้</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>เพิ่มเสียง…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>นำเข้าเพลงหรือเสียงบรรยาย (ไม่เกิน 30 นาทีและ 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF และ WebP ไม่มีเสียง เลือก MP4 เพื่อเพิ่มเสียง</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>รูปร่าง</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>คลิปเสียง %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>ความเร็วในการเล่นคลิปนี้ในไฟล์ที่ส่งออก</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>เก็บเสียงไว้</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>คงระดับเสียงสูงต่ำเดิมเมื่อเปลี่ยนความเร็วคลิปนี้</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>รูปแบบตัวชี้</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>โหมดคมชัดจะวาดตัวชี้มาตรฐานที่รู้จักใหม่เมื่อขยาย ตัวชี้กำหนดเองจะใช้ภาพที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>ตามที่บันทึก</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>คมชัด</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>ปรับเส้นทางให้ตรง</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>ลดส่วนโค้งเล็กน้อยก่อนปรับให้ลื่นไหล การคลิกและลากคงตำแหน่งที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>กลับไปจุดเริ่มต้น</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>การกลับไปจุดเริ่มต้นใช้ได้กับการส่งออก GIF และ WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>นำตัวชี้และกล้องกลับไปจุดเริ่มต้น ตัวชี้จะกลับเมื่อปลายทั้งสองมองเห็นได้ภายในพื้นที่ครอบตัดเท่านั้น</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>ทำให้รูปร่างตัวชี้คงที่</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>ซ่อนการเปลี่ยนรูปร่างช่วงสั้น ๆ ยกเว้นใกล้การคลิก</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF และ WebP ไม่มีเสียง เลือก MP4 เพื่อแก้ไขคลิปเสียง</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>ระดับเสียง</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>วนซ้ำเสียง</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>เล่นไฟล์เสียงซ้ำให้เต็มช่วงของคลิปนี้</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>ออฟเซ็ตต้นทาง (มิลลิวินาที)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>ค่อย ๆ ดังขึ้น (มิลลิวินาที)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>ค่อย ๆ เบาลง (มิลลิวินาที)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>จุดเริ่มเสียง</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>จุดสิ้นสุดเสียง</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>ลบคลิปเสียง</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>ระบบพิกัด</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>เนื้อหา — ตามการซูม</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>หน้าจอ — ตำแหน่งคงที่</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>ความหนาเส้น</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>รูปแบบลูกศร</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>ลูกศรทึบ</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>ลูกศรเส้นขอบ</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>ลูกศรเปิด</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>ทั้งสองปลาย</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>ทั้งสองปลาย เส้นขอบ</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>จุดเริ่มรูปร่าง</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>จุดสิ้นสุดรูปร่าง</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>ลบรูปร่าง</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>ความกว้างกำหนดเอง</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>จำกัดด้านที่ยาวที่สุดหรือกำหนดความกว้าง ภาพจะไม่ถูกขยาย</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>วนซ้ำไม่สิ้นสุด</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>ไฟล์เล็กลง (ช้าลง)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>ตัวเลือกเหล่านี้ใช้ในตัวแก้ไข โหมดด่วนใช้ขนาดและอัตราเฟรมการบันทึกโดยตรง</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>ภาพเบลอจากการเคลื่อนกล้อง</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>ทำให้การเคลื่อนกล้องนุ่มนวลโดยคงความคมชัดของตัวชี้และภาพซ้อน</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5340,6 +6151,110 @@ English is always included and cannot be removed.</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>บันทึกไปที่ %1 แล้ว แต่ไม่สามารถเก็บการบันทึกเป็นโปรเจกต์ที่แก้ไขได้ ยังเปิดอยู่ที่นี่: บันทึกอีกครั้ง หรือปิดเพื่อทิ้ง</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>ขนาดไฟล์จริงจะแสดงหลังส่งออก</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>ไฟล์ที่ส่งออก: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — เกิน 25 MB ลดขนาดหรืออัตราเฟรมเพื่อแชร์</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — เกิน 10 MB ลดขนาดหรืออัตราเฟรมเพื่อแชร์</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>กำลังเตรียมตัวอย่างเสียง…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>ไฟล์ประกอบของเสียงที่นำเข้าสูญหายหรือเสียหาย</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>ไม่มีข้อมูลการคลิกที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>ไม่มีการคลิกที่มองเห็นได้ในพื้นที่ครอบตัดและคลิปที่เก็บไว้</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>เพิ่มการซูมแล้ว: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>การซูมที่แนะนำทั้งหมดทับซ้อนกับการซูมที่คุณเพิ่มหรือแก้ไข</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>กำลังขยายที่แนะนำน้อยเกินไปที่จะเพิ่มการซูม</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>เพิ่มเสียง</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>ไฟล์เสียง (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;ไฟล์ทั้งหมด (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>การบันทึกหนึ่งรายการมีคลิปเสียงได้สูงสุด 128 คลิป</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>กำลังนำเข้าเสียง…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>ไม่สามารถบันทึกการแก้ไขเสียงเพื่อกู้คืนหลังโปรแกรมขัดข้อง</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>ไม่สามารถเตรียมตัวอย่างเสียง: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>ไม่สามารถนำเข้าเสียง: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>กู้คืนการแก้ไขวิดีโอที่บันทึก</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>ต้องการกู้คืนการแก้ไขที่ยังไม่ได้บันทึกหรือไม่</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>ฉบับร่างเสียหาย ไม่เข้ากัน หรือเป็นของวิดีโออื่น</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>การทิ้งฉบับร่างจะเปิดเวอร์ชันที่บันทึกล่าสุด การยกเลิกจะเก็บฉบับร่างไว้</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>กู้คืน</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>ทิ้งฉบับร่าง</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>ไม่สามารถลบฉบับร่างได้</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>ไม่สามารถบันทึกฉบับร่างได้ ตรวจสอบพื้นที่ว่างและสิทธิ์ของไฟล์แล้วลองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -5610,11 +6525,6 @@ English is always included and cannot be removed.</source>
         <translation>ทุกปุ่ม รวมถึงข้อความที่พิมพ์</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง ปุ่มที่บันทึกจะอยู่กับการบันทึกชั่วคราวและถูกลบไปพร้อมกัน ไม่อยู่ในไฟล์ที่บันทึก</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>ยังไม่พร้อมใช้งานบนระบบนี้</translation>
@@ -5745,6 +6655,27 @@ English is always included and cannot be removed.</source>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>วิธีเริ่มบันทึกหน้าจอ สิ่งที่บันทึก และสิ่งที่เกิดขึ้นเมื่อหยุด</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>เพิ่มการซูมให้การบันทึกใหม่โดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>ซูมการคลิกที่บันทึกไว้เมื่อเปิดตัวแก้ไข คุณสามารถเลิกทำได้ในขั้นตอนเดียว</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>มุมโค้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>ล็อกอัตราส่วน</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -5794,31 +6725,6 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 พื้นที่</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 พื้นที่</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>โปรดรอให้การเบลออัตโนมัติเสร็จสิ้น</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>ข้อผิดพลาด</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>รวมพื้นที่ไม่สำเร็จ โปรดลองอีกครั้ง</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -5851,41 +6757,6 @@ English is always included and cannot be removed.</source>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>ไม่พบคิวอาร์โค้ด</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>การตรวจจับใบหน้าไม่พร้อมใช้งาน</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>การตรวจจับไม่พร้อมใช้งาน</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>เบลอ %1 ใบหน้า, %2 ข้อมูลรับรอง</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>เบลอ %1 ใบหน้า</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>เบลอ %1 ข้อมูลรับรอง</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>ไม่ตรวจพบใบหน้าหรือข้อมูลรับรอง</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>การตรวจจับล้มเหลว</translation>
     </message>
 </context>
 <context>
@@ -6082,9 +6953,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>ไม่พบหน้าจอที่เลือก จะบันทึกจากจอแสดงผลหลักแทน</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>ไม่สามารถระบุหน้าจอที่เลือกได้ โปรดลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>ไม่สามารถจับภาพหน้าจอที่เลือกได้อีกต่อไป โปรดลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>ตำแหน่งหรือขนาดของหน้าจอที่เลือกเปลี่ยนไป โปรดลองอีกครั้ง</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6102,6 +6983,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>ดูตัวอย่างสคริปต์</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6184,13 +7069,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Super และปุ่มอย่าง Enter หรือ Esc เก็บไว้กับการบันทึกชั่วคราวเท่านั้น</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Super และปุ่มอย่าง Enter หรือ Esc</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Win และปุ่มอย่าง Enter หรือ Esc เก็บไว้กับการบันทึกชั่วคราวเท่านั้น</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>สำหรับแสดงปุ่มลัดในตัวอย่าง: ปุ่มที่กดร่วมกับ Ctrl, Alt หรือ Win และปุ่มอย่าง Enter หรือ Esc</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6266,6 +7151,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>บันทึกเฉพาะพื้นที่</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>เพิ่มการซูมโดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>หน้าจอแสดงบทพูด</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>ปิด</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>ต้องใช้หน้าจอแยกสำหรับแสดงบทพูด</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>พิมพ์หรือวางบทพูดสำหรับการบันทึกครั้งนี้</translation>
     </message>
 </context>
 <context>
@@ -6393,6 +7298,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>ไม่มีการตั้งค่าที่ตรงกับ “%1”</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>ซิงค์อุปกรณ์</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeyManager</name>
@@ -6416,6 +7326,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/hotkey/HotkeyManager.cpp" line="660" />
         <source>Conflicts with: %1</source>
         <translation>ขัดแย้งกับ: %1</translation>
+    </message>
+    <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>บน Linux ปุ่ม Ctrl+Alt+F1 ถึง F12 ใช้สลับเทอร์มินัลเสมือน จึงใช้เป็นปุ่มลัดไม่ได้</translation>
     </message>
     <message>
         <source>Region Capture</source>
@@ -6497,6 +7411,93 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Start a countdown, then capture a region</source>
         <translation>เริ่มนับถอยหลังแล้วจับภาพพื้นที่</translation>
     </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>ส่งไปยังอุปกรณ์ของฉัน</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>ส่งภาพในคลิปบอร์ดไปยังอุปกรณ์อื่นของคุณ</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>คัดลอกจากอุปกรณ์ของฉัน</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>นำภาพล่าสุดจากอุปกรณ์อื่นของคุณมาไว้ในคลิปบอร์ด</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>รูปภาพ JPEG (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>รูปภาพ PNG (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>ส่งออกรูปภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>มี %1 อยู่แล้ว โปรดเลือกชื่อที่ลงท้ายด้วย .%2</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>ส่งออกรูปภาพไม่สำเร็จ: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 ไบต์)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>เข้ารหัสไม่ได้: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>กำลังคำนวณ...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG เป็นแบบไม่สูญเสียข้อมูล: ทุกพิกเซลของขนาดเอาต์พุตจะถูกเก็บไว้อย่างเท่าเดิม</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG เป็นแบบสูญเสียข้อมูล: ข้อความและเส้นบางจะสูญเสียรายละเอียด และไฟล์ที่เล็กลงไม่ใช่ภาพเดิม</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>ภาพนี้มีส่วนโปร่งใสซึ่ง JPEG ไม่สามารถเก็บไว้ได้</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>ข้อผิดพลาดที่ไม่ทราบสาเหตุ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>พื้นที่โปร่งใสจะถูกเติมด้วยสีขาว</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::LibraryModel</name>
@@ -6529,6 +7530,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>ไฟล์ที่บันทึกไว้ถูกย้ายหรือลบแล้ว</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>เปิดการบันทึกโดยไม่ใช้การแก้ไข แสดงโฟลเดอร์ หรือลบ</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>แสดงโฟลเดอร์โปรเจกต์หรือลบโปรเจกต์</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
     </message>
 </context>
 <context>
@@ -6575,6 +7592,14 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Open in the preview</source>
         <translation>เปิดอยู่ในหน้าตัวอย่าง</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>โปรเจกต์ที่อ่านไม่ได้</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>กู้คืนจากการบันทึกครั้งก่อนแล้ว</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6612,6 +7637,18 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>บันทึกทั้งหน้าจอไว้ เปิดโดยครอปตามพื้นที่ที่เลือก</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>ยังทิ้งไม่เสร็จสมบูรณ์ เลือก «ทิ้ง» เพื่อลองล้างข้อมูลอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>ทิ้งไม่สำเร็จ ตรวจสอบสิทธิ์ของไฟล์และเลือก «ทิ้ง» เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>ไม่สามารถเข้าถึงการบันทึกนี้ได้ ตรวจสอบสิทธิ์ของไฟล์แล้วลองอีกครั้ง</translation>
     </message>
 </context>
 <context>
@@ -6675,6 +7712,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>กำลังรอสิทธิ์ใช้ไมโครโฟน...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>ป้อนบทพูดแล้วเลือกหน้าจอที่จะบันทึกแยกจากหน้าจอแสดงบทพูด</translation>
     </message>
 </context>
 <context>
@@ -7062,14 +8103,15 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>ออกจากโปรแกรม</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>จับภาพหลายพื้นที่</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>ตัดแถบ</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>เสร็จสิ้นการจับหลายพื้นที่</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>ส่งภาพไปยังอุปกรณ์</translation>
     </message>
 </context>
 <context>
@@ -7575,6 +8617,799 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>จัดแนวกับข้อความ: เส้นปากกาเน้นข้อความจะจัดแนวตามบรรทัดข้อความที่ตรวจพบ</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>เชื่อมโยงวัตถุ</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>เชื่อมโยงปลายลูกศรกับรูปร่างหรือข้อความ ลากไปยังพื้นที่ว่างเพื่อยกเลิกการเชื่อมโยง</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>จัดเรียงรูปภาพ</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>ดูตัวอย่างเค้าโครงก่อนนำไปใช้</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>เค้าโครง</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>กำหนดเอง</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>ขนาดต้นฉบับ</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>แนวนอน ความสูงเท่ากัน</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>แนวตั้ง ความกว้างเท่ากัน</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>ไม่ขยายพิกเซลต้นฉบับ</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>ใช้ภาพต้นฉบับที่เล็กที่สุดเป็นขีดจำกัดขนาด</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>ระยะห่าง</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>ลำดับรูปภาพ (หมายเลขตรงกับผืนผ้าใบ)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>รูปภาพ %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>ก่อนหน้า</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>ย้ายรูปภาพ %1 ไปก่อนหน้า</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>ถัดไป</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>ย้ายรูปภาพ %1 ไปถัดไป</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>เลือกกำหนดเองเพื่อคืนค่าเค้าโครงอิสระและย้ายรูปภาพบนผืนผ้าใบ</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>นำไปใช้</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>เค้าโครงเกินขีดจำกัดเอาต์พุตหรือมีรูปภาพที่ไม่ถูกต้อง</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>เอาต์พุต: %1 × %2 พิกเซล</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>เครื่องแสดงบทพูด</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>ลดขนาดข้อความ</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>เพิ่มขนาดข้อความ</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>คัดลอกไม่สมบูรณ์ คลิปบอร์ดอาจมีการเปลี่ยนแปลง โปรดลองคัดลอกอีกครั้ง</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>โปรเจกต์ที่แก้ไขได้จะเก็บวิดีโอต้นฉบับและข้อมูลการกดแป้นที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>หากไม่เก็บโปรเจกต์ที่แก้ไขได้ การบันทึกไฟล์จะลบวิดีโอชั่วคราวและข้อมูลการกดแป้น</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>จับคู่อุปกรณ์</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>แสดงรหัส</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>ป้อนรหัส</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>จับคู่ด้วยที่อยู่ IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>ที่คอมพิวเตอร์อีกเครื่อง เลือก จับคู่อุปกรณ์ → ป้อนรหัส</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>กำลังตรวจสอบเครือข่าย…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  เปิดการค้นหาอุปกรณ์แล้ว</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>การตั้งค่าเครือข่าย</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>เปิดการตั้งค่าเครือข่ายด้วยตนเอง</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>การค้นหาถูกจำกัด ตรวจสอบเครือข่ายและไฟร์วอลล์</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>การค้นหาถูกจำกัด อนุญาต SnapTray ในความเป็นส่วนตัวและความปลอดภัย → เครือข่ายภายใน</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>การค้นหาถูกจำกัด ตรวจสอบว่าไฟร์วอลล์อนุญาต SnapTray บนเครือข่ายส่วนตัว</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>เปิดซิงค์อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>อุปกรณ์ของฉัน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>โหมดรับภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>รับจากผู้อื่น</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>ซิงค์อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>ส่งภาพหน้าจอไปยังคอมพิวเตอร์เครื่องอื่นของคุณ หรือให้คนที่อยู่ใกล้ ๆ ผ่านเครือข่ายภายใน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>SnapTray จะรอรับการเชื่อมต่อบนเครือข่ายภายในเฉพาะเมื่อเปิดตัวเลือกนี้ ภาพจะถูกส่งแบบเข้ารหัสและไม่ออกนอกเครือข่ายของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>ชื่อของอุปกรณ์นี้</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>ผู้อื่นจะเห็นอุปกรณ์นี้เป็น “%1 · %2” ตรวจสอบว่ารหัสสี่ตัวอักษรตรงกันก่อนยอมรับภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>คอมพิวเตอร์ของคุณเอง ภาพที่ส่งระหว่างเครื่องเหล่านี้จะเข้ามาทันทีโดยไม่ต้องยืนยัน</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>อุปกรณ์นี้</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>ออนไลน์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>ออฟไลน์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>ออกจากกลุ่มหรือไม่ อุปกรณ์นี้จะต้องจับคู่ใหม่อีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>นำออกหรือไม่ อุปกรณ์นั้นจะต้องจับคู่ใหม่อีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>ออกจากกลุ่ม</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>นำออก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>ยังไม่มีอุปกรณ์อื่น บนคอมพิวเตอร์เครื่องหนึ่งให้เลือก เข้าร่วมอุปกรณ์ของฉัน เพื่อแสดงรหัส จากนั้นบนอีกเครื่องให้เลือก เพิ่มอุปกรณ์ แล้วพิมพ์รหัส</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>บนอุปกรณ์อีกเครื่อง ให้เลือก เพิ่มอุปกรณ์ แล้วพิมพ์:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>หมดอายุใน %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>รหัสจากอุปกรณ์อีกเครื่อง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>กำลังจับคู่…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>จับคู่</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>เพิ่มอุปกรณ์…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>หยุด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>เข้าร่วมอุปกรณ์ของฉัน…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>ใส่ภาพจากอุปกรณ์ของฉันลงในคลิปบอร์ด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>ปิด: การ์ดจะแสดงภาพให้คุณเลือกว่าจะทำอะไร ไม่ว่าแบบใด ภาพจะถูกเพิ่มลงในคลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>ให้คนที่อยู่ใกล้ ๆ ส่งภาพมาให้คุณได้ชั่วคราว คุณเลือกยอมรับทีละภาพ ภาพจะถูกบันทึกลงในโฟลเดอร์ด้านล่างและจะไม่ถูกคัดลอกโดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>ปิด</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n นาที</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>กำลังรับภาพอีก %1 ผู้อื่นจะเห็นคุณเป็น “%2 · %3”</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>บันทึกภาพที่ได้รับไว้ที่</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>ขั้นสูง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>หากอุปกรณ์หากันไม่เจอ เช่น ในเครือข่ายที่บล็อกการค้นหาอุปกรณ์ ให้เชื่อมต่อกับที่อยู่ IP ของอุปกรณ์อีกเครื่อง ซึ่งดูได้จากการตั้งค่าเครือข่ายของอุปกรณ์เครื่องนั้น</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>เชื่อมต่อกับที่อยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>เชื่อมต่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>กำลังเชื่อมต่อ… อุปกรณ์จะปรากฏเมื่อตอบกลับ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>ป้อนที่อยู่ IPv4 เช่น 192.168.1.20</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>ไม่มีอุปกรณ์ของคุณตอบกลับที่ที่อยู่นั้น ตรวจสอบที่อยู่ และตรวจสอบว่า SnapTray ทำงานอยู่ที่นั่นโดยเปิดการซิงค์อุปกรณ์ไว้</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>การค้นหาอัตโนมัติถูกจำกัด ตรวจสอบสิทธิ์เครือข่ายภายในหรือจับคู่ด้วยที่อยู่ IP</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>แสดงตัวอย่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>ปฏิเสธ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>ยอมรับ</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>แสดงในโฟลเดอร์</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>เปิด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>ปักหมุด</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>คัดลอก</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>ถูกนำออกจากอุปกรณ์ของฉันแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>อุปกรณ์เครื่องอื่นของคุณนำเครื่องนี้ออกแล้ว จับคู่อีกครั้งเพื่อซิงค์</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>ไม่สามารถเริ่มซิงค์อุปกรณ์ได้</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray ไม่สามารถเปิดพอร์ตเครือข่ายได้ ตรวจสอบการตั้งค่าไฟร์วอลล์ของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>อุปกรณ์นี้จับคู่กับเครื่องอื่นอยู่แล้ว ให้เพิ่มอุปกรณ์ใหม่จากเครื่องนี้แทน: เลือก เพิ่มอุปกรณ์ แล้วพิมพ์รหัสที่แสดงบนอุปกรณ์ใหม่</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>ไม่สามารถเริ่มการจับคู่ได้</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>ป้อนรหัสหกหลักที่แสดงบนอุปกรณ์อีกเครื่อง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>กำลังค้นหาอุปกรณ์…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>เลือกโฟลเดอร์สำหรับภาพที่ได้รับ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>ซิงค์อุปกรณ์ปิดอยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>อุปกรณ์ที่จับคู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>ไม่มีอุปกรณ์ที่ออนไลน์</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>ไม่มีอุปกรณ์ที่จับคู่ไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>ส่งไปยังอุปกรณ์ของฉันทุกเครื่องที่ออนไลน์</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>อุปกรณ์ใกล้เคียง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>ไม่มีอุปกรณ์ใกล้เคียงที่เปิดรับภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 ออฟไลน์อยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 ไม่ได้รับภาพแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>กำลังรอให้ %1 ยอมรับ…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>เปิดได้ที่ การตั้งค่า &gt; ซิงค์อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>ไม่มีภาพในคลิปบอร์ด</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>ตรวจสอบว่าอุปกรณ์อื่นของคุณอยู่ในเครือข่ายเดียวกันและเปิด SnapTray อยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>ยังไม่ได้รับภาพใด ๆ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>คัดลอกไปยังคลิปบอร์ดแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>ส่งไปยัง %1 แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 ปฏิเสธภาพ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 ไม่ว่าง ลองอีกครั้งในอีกสักครู่</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 ไม่ได้รับภาพแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>ภาพมีขนาดใหญ่เกินกว่าจะส่งได้</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 ไม่ตอบกลับภายในเวลาที่กำหนด</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>ไม่สามารถติดต่อ %1 ได้ ตรวจสอบว่าอุปกรณ์ทั้งสองอยู่ในเครือข่ายเดียวกัน</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>การส่งไปยัง %1 ล้มเหลว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>ไม่ได้ส่ง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>จับคู่กับ %1 แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>จับคู่กับ %1 แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>รหัสไม่ตรงกัน ตรวจสอบแล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>ไม่มีอุปกรณ์ที่รอจับคู่ บนอุปกรณ์อีกเครื่องให้เลือก เข้าร่วมอุปกรณ์ของฉัน แล้วลองอีกครั้ง อุปกรณ์ทั้งสองต้องอยู่ในเครือข่ายเดียวกัน</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>รหัสหมดอายุแล้ว แสดงรหัสใหม่เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>ใส่รหัสผิดหลายครั้งเกินไป แสดงรหัสใหม่เพื่อลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>การจับคู่ล้มเหลว ลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>จาก %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>ภาพอยู่ในคลิปบอร์ดของคุณแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>ไม่สามารถบันทึกภาพได้</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>ตรวจสอบโฟลเดอร์ใน การตั้งค่า &gt; ซิงค์อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 จากอุปกรณ์ของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>บันทึกไว้ที่ %1 แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 ต้องการส่งภาพให้คุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>ซิงค์อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>รับภาพจากอุปกรณ์ใกล้เคียง</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>ปิด</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n นาที</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>กำลังรับภาพ เหลืออีก %n นาที</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>ส่งภาพในคลิปบอร์ดไปยังอุปกรณ์ของฉันที่ออนไลน์</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>คัดลอกภาพล่าสุดที่ได้รับจากอุปกรณ์ของฉัน</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>การตั้งค่าซิงค์อุปกรณ์…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>ไม่ได้รับรูปภาพ</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>รูปภาพจาก %1 มาถึงไม่สมบูรณ์ ขอให้ส่งอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>ซิงค์อุปกรณ์เริ่มต้นใหม่แล้ว</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray อ่านการจับคู่ที่บันทึกไว้ไม่ได้ อุปกรณ์นี้จึงไม่ได้จับคู่อีกต่อไป จับคู่อุปกรณ์ของคุณอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>ซิงค์อุปกรณ์บันทึกไม่ได้</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>การเปลี่ยนแปลงอุปกรณ์ของคุณจะหายไปเมื่อ SnapTray เริ่มใหม่ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>ซิงค์อุปกรณ์ค้นหาอุปกรณ์ไม่ได้</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray อ่านหรือบันทึกกุญแจของอุปกรณ์ไม่ได้ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้ แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>ไม่สามารถเตรียมรูปภาพสำหรับส่งได้</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>ไม่สามารถยืนยัน %1 ได้ หากรีเซ็ตหรือติดตั้งใหม่ ให้จับคู่อีกครั้ง</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray บันทึกการจับคู่ไม่ได้ ตรวจสอบว่า SnapTray เขียนลงโฟลเดอร์การตั้งค่าได้ แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray ใช้เครือข่ายเฉพาะที่ของคุณไม่ได้ ตรวจสอบไฟร์วอลล์ และบน macOS ให้อนุญาต SnapTray ที่การตั้งค่าระบบ &gt; ความเป็นส่วนตัวและความปลอดภัย &gt; เครือข่ายเฉพาะที่</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray เข้าถึงพวงกุญแจของระบบที่ใช้ปกป้องกุญแจของอุปกรณ์ไม่ได้ ปลดล็อกพวงกุญแจของคุณ (บน Linux ตรวจสอบว่ามีพวงกุญแจ เช่น GNOME Keyring หรือ KWallet ทำงานอยู่) แล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>กุญแจที่ปกป้องกุญแจอุปกรณ์ของ SnapTray ในพวงกุญแจของระบบเสียหาย ลบรายการ "SnapTray Device Sync" ออกจากพวงกุญแจ แล้วลองอีกครั้ง คุณจะต้องจับคู่อุปกรณ์นี้ใหม่</translation>
     </message>
 </context>
 </TS>

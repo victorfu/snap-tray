@@ -62,9 +62,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -86,6 +86,8 @@ jobs:
         run: cmake --build build --config Release --parallel 1
 
       - name: Run Tests
+        env:
+          SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml"
 
       - name: Upload test evidence
@@ -117,7 +119,7 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxcb-sync-dev \
             libxrender-dev libxi-dev libxtst-dev \
             pkg-config libavcodec-dev libavformat-dev libavutil-dev libswscale-dev libswresample-dev \
-            libpulse-dev libxcb-shm0-dev pulseaudio pulseaudio-utils
+            libpulse-dev libxcb-shm0-dev zlib1g-dev pulseaudio pulseaudio-utils libsecret-1-dev
 
       - name: Install Qt
         uses: jurplel/install-qt-action@v4
@@ -189,8 +191,8 @@ jobs:
       - name: Setup MSVC Developer Command Prompt
         uses: ilammy/msvc-dev-cmd@v1
 
-      - name: Install Ninja
-        run: choco install ninja -y
+      - name: Install Ninja and NSIS
+        run: choco install ninja nsis -y
 
       # ========================================
       # FetchContent Dependencies Cache
@@ -207,9 +209,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            build/_deps/opencv-src
-            build/_deps/opencv-build
-            build/_deps/opencv-subbuild
+            build/_deps/libspng-src
+            build/_deps/libspng-build
+            build/_deps/libspng-subbuild
             build/_deps/libwebp-src
             build/_deps/libwebp-build
             build/_deps/libwebp-subbuild
@@ -236,6 +238,8 @@ jobs:
         run: sccache --show-stats
 
       - name: Run Tests
+        env:
+          SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml" -C Release
 
       - name: Upload test evidence

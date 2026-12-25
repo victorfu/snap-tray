@@ -3,7 +3,7 @@ last_modified_at: 2026-05-18
 layout: docs
 title: トラブルシューティング
 seo_title: "SnapTray トラブルシューティング：権限、ホットキー、録画の問題を解決"
-description: 権限、起動、Qt デプロイメント、エンコード、ホットキーの問題、macOS・Windows の録画問題を解決。
+description: 権限、起動、Qt デプロイメント、エンコード、ホットキーの問題、画面録画問題を解決。
 permalink: /ja/docs/troubleshooting/
 lang: ja
 route_key: docs_troubleshooting
@@ -81,10 +81,9 @@ SnapTray を起動する前に X11 セッションを選択してください。
 ショートカットと競合する場合があります。設定 > ホットキー を開いて失敗した
 ショートカットを確認し、別のキーシーケンスを割り当ててください。
 
-## 録画の問題（macOS と Windows のみ）
+## 録画の問題
 
-Linux beta には録画が含まれていません。Linux beta の起動、ホットキー、
-Wayland の問題については、上記の Linux beta の注意事項を参照してください。
+X11 での音声録音には PulseAudio または PipeWire の PulseAudio 互換サービスが必要です。
 
 - フレームが落ちる場合はフレームレートを下げる
 - 長い録画には MP4 を優先

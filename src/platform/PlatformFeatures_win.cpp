@@ -1,4 +1,7 @@
 #include "PlatformFeatures.h"
+#include <QDesktopServices>
+#include <QUrl>
+#include "platform/ClipboardImageFile.h"
 #include "OCRManager.h"
 #include "WindowDetector.h"
 #include "platform/PathEnvUtils_win.h"
@@ -7,7 +10,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
-#include <QMetaObject>
 #include <QMimeData>
 #include <QPainter>
 #include <QPainterPath>
@@ -15,6 +17,7 @@
 #include <QSettings>
 
 #include <windows.h>
+#include <ole2.h>
 
 namespace {
 
@@ -100,67 +103,85 @@ QPixmap PlatformFeatures::createTrayPixmap() const
     return pixmap;
 }
 
-bool PlatformFeatures::copyImageToClipboardPersistently(const QImage& image) const
+bool PlatformFeatures::copyImageOnlyPersistently(const QImage& image) const
 {
     if (image.isNull()) {
         return false;
     }
 
-    // On Windows, use Qt clipboard with QMimeData
-    auto* mimeData = new QMimeData();
+    auto* clipboard = QGuiApplication::clipboard();
+    if (!clipboard)
+        return false;
 
-    // Add PNG data
     QByteArray pngData;
     QBuffer buffer(&pngData);
-    buffer.open(QIODevice::WriteOnly);
-    image.save(&buffer, "PNG");
-    mimeData->setData("image/png", pngData);
-    mimeData->setImageData(image);
+    if (!buffer.open(QIODevice::WriteOnly) || !image.save(&buffer, "PNG"))
+        return false;
 
-    QGuiApplication::clipboard()->setMimeData(mimeData);
-    return true;
+    auto* mimeData = new QMimeData;
+    mimeData->setData(QStringLiteral("image/png"), pngData);
+    mimeData->setImageData(image);
+    clipboard->setMimeData(mimeData);
+    // Qt discards the data object if OleSetClipboard fails. Flush while this
+    // object still owns the clipboard so pixels remain available after CLI exit.
+    return clipboard->ownsClipboard() && SUCCEEDED(OleFlushClipboard());
 }
 
-bool PlatformFeatures::copyImageToClipboardForGui(const QImage& image) const
+bool PlatformFeatures::clipboardIsDefinitelyEmpty()
 {
-    if (image.isNull()) {
+    if (!OpenClipboard(nullptr))
         return false;
-    }
+    SetLastError(ERROR_SUCCESS);
+    const bool empty = CountClipboardFormats() == 0 && GetLastError() == ERROR_SUCCESS;
+    CloseClipboard();
+    return empty;
+}
 
-    if (QClipboard* clipboard = QGuiApplication::clipboard()) {
-        clipboard->setImage(image);
-        return true;
-    }
+bool PlatformFeatures::clipboardImageIsFileIcon()
+{
+    return false;   // Explorer and X11 file managers put no icon next to copied files.
+}
+
+bool PlatformFeatures::isShortcutReservedBySystem(const QKeySequence&)
+{
     return false;
 }
 
-void PlatformFeatures::copyImageToClipboardForGuiAsync(
-    const QImage& image,
-    QObject* context,
-    ClipboardCopyCompletion completion) const
+quint64 PlatformFeatures::nativeClipboardRevision()
 {
-    QObject* target = context ? context : QCoreApplication::instance();
-    if (!target) {
-        const bool success = copyImageToClipboardForGui(image);
-        if (completion) {
-            completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
-        }
-        return;
-    }
+    return GetClipboardSequenceNumber();
+}
 
-    QMetaObject::invokeMethod(target,
-        [this, image, completion = std::move(completion)]() mutable {
-            const bool success = copyImageToClipboardForGui(image);
-            if (completion) {
-                completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
-            }
-        },
-        Qt::QueuedConnection);
+PlatformFeatures::ClipboardCopyResult PlatformFeatures::publishClipboardImageFile(
+    const QImage& image, SnapTray::ClipboardImageFile& file, bool includePixels, bool persistent) const
+{
+    Q_UNUSED(persistent);
+    auto* clipboard = QGuiApplication::clipboard();
+    if (!clipboard)
+        return ClipboardCopyResult::Failed;
+    auto* data = new QMimeData;
+    data->setUrls({QUrl::fromLocalFile(file.path)});
+    if (includePixels) {
+        data->setImageData(image);
+        data->setData(QStringLiteral("image/png"), file.png);
+    }
+    clipboard->setMimeData(data);
+    file.offeredToClipboard = true;
+    // Materialize the OLE data object now so Explorer can paste after exit.
+    if (!clipboard->ownsClipboard() || FAILED(OleFlushClipboard()) || !IsClipboardFormatAvailable(CF_HDROP))
+        return ClipboardCopyResult::Incomplete;
+    return ClipboardCopyResult::Success;
 }
 
 QString PlatformFeatures::getAppExecutablePath() const
 {
     return QCoreApplication::applicationDirPath();
+}
+
+bool PlatformFeatures::openNetworkSettings()
+{
+    return QDesktopServices::openUrl(QUrl(QStringLiteral("windowsdefender://network")))
+        || QDesktopServices::openUrl(QUrl(QStringLiteral("ms-settings:network-status")));
 }
 
 bool PlatformFeatures::isCLIInstalled() const

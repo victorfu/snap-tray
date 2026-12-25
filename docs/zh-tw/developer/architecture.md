@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-25
 layout: docs
 title: 架構總覽
 seo_title: "SnapTray 架構總覽：儲存庫結構、函式庫邊界、子系統職責與平台抽象"
@@ -31,17 +31,19 @@ snap-tray/
 │   ├── cli/                    # CLI handler、commands、IPC protocol
 │   ├── colorwidgets/           # 自訂色彩元件
 │   ├── cursor/                 # 游標管理
-│   ├── detection/              # Face / table / credential detection
+│   ├── detection/              # Table detection, text-line and boundary snapping
 │   ├── encoding/               # Video、GIF、WebP encoders
+│   ├── external/               # 內含的單一標頭第三方相依
 │   ├── history/                # 歷史資料模型與輔助物件
 │   ├── hotkey/                 # Hotkey manager 與 action types
-│   ├── metal/                  # Apple Metal capture / rendering helpers
 │   ├── pinwindow/              # 釘選視窗元件
 │   ├── platform/               # 平台抽象層
 │   ├── qml/                    # QML bridges 與 view models
+│   ├── recording/              # 錄影計時、sidecar、編輯狀態與效果
 │   ├── region/                 # Region selector 元件
 │   ├── scrollcapture/          # 捲動區偵測、程式化捲動、畫面對齊（#265）
 │   ├── settings/               # Settings managers
+│   ├── sync/                   # Device Sync 服務、連線、配對與加密
 │   ├── tools/                  # Tool registry 與 handlers
 │   ├── ui/                     # 共用 UI helper 與 theme
 │   ├── update/                 # Auto-update 類別
@@ -53,15 +55,18 @@ snap-tray/
 │   ├── qml/controls/           # 可重用 control
 │   ├── qml/dialogs/            # Dialog surfaces
 │   ├── qml/panels/             # Capture overlay 面板
+│   ├── qml/pin/                # 釘選視窗的懸停控制
 │   ├── qml/recording/          # Recording overlays
 │   ├── qml/settings/           # Settings pages
 │   ├── qml/tokens/             # QML design tokens
 │   └── qml/toolbar/            # Floating toolbar surfaces
 ├── tests/                      # 依 subsystem 分組的 Qt Test
+├── tools/                      # 僅供開發使用的執行檔（probe、inspector、prototype）
 ├── docs/                       # 網站、使用者文件、開發者文件
 ├── packaging/                  # 平台打包
-├── resources/                  # Icons、cascades、shaders、resources.qrc
-├── scripts/                    # build、run、test、i18n 腳本
+├── cmake/                      # CMake 範本與 patch
+├── resources/                  # Icons、錄影游標與 Qt resource 檔
+├── scripts/                    # build、test、release 與量測腳本
 ├── translations/               # 翻譯來源與輸出
 └── CMakeLists.txt              # 最上層設定與依賴管理
 ```
@@ -74,8 +79,9 @@ SnapTray 以模組化 static-library 風格組織：
 2. `snaptray_colorwidgets`：自訂色彩選擇 UI
 3. `snaptray_algorithms`：偵測與影像分析
 4. `snaptray_platform`：平台特定擷取、編碼、播放、安裝來源與 OS 整合
-5. `snaptray_ui`：region selector、pin windows、recording workflow、toolbar、settings surfaces
-6. `SnapTray`：主程式 executable
+5. `snaptray_cli`：命令列解析與本機 CLI 執行
+6. `snaptray_ui`：region selector、pin windows、recording workflow、toolbar、settings surfaces
+7. `SnapTray`：主程式 executable
 
 ## 架構模式
 
@@ -84,15 +90,18 @@ SnapTray 以模組化 static-library 風格組織：
 請優先使用 subsystem 專屬 settings manager，而不是零散直接存取 `QSettings`。
 
 - `AnnotationSettingsManager`
-- `FileSettingsManager`
-- `PinWindowSettingsManager`
-- `AutoBlurSettingsManager`
-- `OCRSettingsManager`
-- `WatermarkSettingsManager`
-- `RecordingSettingsManager`
-- `UpdateSettingsManager`
+- `AutoLaunchSettingsManager`
 - `BeautifySettingsManager`
+- `DeviceSyncSettingsManager`
+- `FileSettingsManager`
+- `OCRSettingsManager`
+- `PinWindowSettingsManager`
+- `RecordingSettingsManager`
 - `RegionCaptureSettingsManager`
+- `ScreenCanvasSettingsManager`
+- `UpdateSettingsManager`
+- `WatermarkSettingsManager`
+- `WindowsPrintScreenSettingsManager`
 - `LanguageManager`
 
 ### Hotkey 註冊集中管理
@@ -115,13 +124,13 @@ SnapTray 以模組化 static-library 風格組織：
 
 | 功能 | Windows | macOS | Linux beta |
 |---|---|---|---|
-| 螢幕擷取 | `DXGICaptureEngine_win.cpp` | `SCKCaptureEngine_mac.mm` | X11 上使用 `QtCaptureEngine.cpp` |
-| 影片編碼 | `MediaFoundationEncoder.cpp` | `AVFoundationEncoder.mm` | 不支援 |
-| 音訊擷取 | `WASAPIAudioCaptureEngine_win.cpp` | `CoreAudioCaptureEngine_mac.mm` | 不支援 |
-| 影片播放 | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | 不支援 |
-| 視窗偵測 | `WindowDetector_win.cpp` | `WindowDetector.mm` | 不支援 |
+| 螢幕擷取 | `DXGICaptureEngine_win.cpp` | `SCKCaptureEngine_mac.mm` | X11 且啟用 `SNAPTRAY_ENABLE_LINUX_RECORDING` 時使用 `X11CaptureEngine_linux.cpp`，否則使用 `QtCaptureEngine.cpp` |
+| 影片編碼 | `MediaFoundationEncoder.cpp` | `AVFoundationEncoder.mm` | `FFmpegEncoder_linux.cpp` |
+| 音訊擷取 | `WASAPIAudioCaptureEngine_win.cpp` | `CoreAudioCaptureEngine_mac.mm` | `PulseAudioCaptureEngine_linux.cpp` |
+| 影片播放 | `MediaFoundationPlayer_win.cpp` | `AVFoundationPlayer_mac.mm` | `FFmpegPlayer_linux.cpp` |
+| 視窗偵測 | `WindowDetector_win.cpp` | `WindowDetector.mm` | `WindowDetector_linux.cpp`（X11） |
 | 捲動區偵測（#265，僅開發探測工具） | `ScrollCapturePlatform_win.cpp`（UI Automation） | `ScrollCapturePlatform_mac.mm`（Accessibility） | `ScrollCapturePlatform_stub.cpp`（不支援） |
-| OCR | `OCRManager_win.cpp` | `OCRManager.mm` | 不支援 |
+| OCR | `OCRManager_win.cpp` | `OCRManager.mm` | 不支援（`OCRManager_linux.cpp` 為 stub） |
 | Window level | `WindowLevel_win.cpp` | `WindowLevel_mac.mm` | `WindowLevel_linux.cpp` |
 | Platform features | `PlatformFeatures_win.cpp` | `PlatformFeatures_mac.mm` | `PlatformFeatures_linux.cpp` |
 | Auto-launch | `AutoLaunchManager_win.cpp` | `AutoLaunchManager_mac.mm` | `AutoLaunchManager_linux.cpp` |
@@ -154,7 +163,6 @@ SnapTray 以模組化 static-library 風格組織：
 - `RegionExportManager`
 - `RegionInputHandler`
 - `RegionPainter`
-- `MultiRegionManager`
 - `RegionToolbarHandler`
 - `RegionSettingsHelper`
 - `SelectionDirtyRegionPlanner`
@@ -215,7 +223,7 @@ SnapTray 以模組化 static-library 風格組織：
 
 - 測試檔命名為 `tests/<Component>/tst_<Name>.cpp`
 - 測試框架使用 Qt Test，例如 `QCOMPARE`、`QVERIFY`
-- 目前測試資料夾包含 `Annotations`、`Beautify`、`CLI`、`Cursor`、`Detection`、`Encoding`、`Hotkey`、`IPC`、`PinWindow`、`Qml`、`RecordingManager`、`RegionSelector`、`ScreenCanvas`、`Settings`、`Tools`、`Update`、`Utils`
+- 測試依 subsystem 分資料夾放在 `tests/` 下（例如 `Annotations`、`RegionSelector`、`RecordingManager`、`Qml`），CTest 註冊集中在 `tests/CMakeLists.txt`
 
 ### 避免的模式
 

@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-25
 layout: docs
 title: UI Design Guidelines
 description: Shared visual direction and interaction rules for SnapTray capture tools, editing windows, and libraries.
@@ -14,9 +14,9 @@ docs_copy_key: developer
 
 The agreed direction is **lightweight capture, focused editing, and one visual language**. SnapTray should feel quiet, precise, and fast. Floating desktop tools remain compact; editing and management windows use stable layouts and predominantly solid surfaces.
 
-This document records the design direction accepted on November 4, 2026. It is a target for incremental implementation, not a description of features already shipped. The generated concept board is illustrative: its labels, sample content, decorative details, and controls do not define backend capabilities. Existing behavior remains authoritative until a scoped change is implemented and verified.
+This document records the design direction accepted on November 4, 2026, followed by the contract, acceptance results and evidence for each surface built from it: the [recording editor](#recording-editor) ([#214](https://github.com/victorfu/snap-tray/issues/214)), the [capture toolbar](#capture-toolbar) (#224), the [pin window](#pin-window) (#225), the [Library](#library) (#226), and [Settings and Beautify](#settings-and-beautify) (#227). Those issues are closed. The direction sections state intent; each surface's **Contract** section describes shipped behavior. The generated concept board is illustrative: its labels, sample content, decorative details, and controls do not define backend capabilities. Existing behavior remains authoritative until a scoped change is implemented and verified.
 
-The recording editor rollout is tracked in [#214](https://github.com/victorfu/snap-tray/issues/214). Library consolidation and other product-wide improvements require their own implementation scope.
+Further product-wide changes require their own implementation scope.
 
 ## Surface families
 
@@ -108,7 +108,7 @@ Keep the user documentation aligned with actual platform capabilities and the de
 
 The first implementation introduces neutral editor surface tokens, a stable editor shell, a scrollable inspector, a separate export popup, explicit choices, mutually exclusive effect selection, named effect lanes, and release-to-commit range dragging. Shared dialog buttons gain keyboard activation and visible focus. This editor change does not claim to redesign other surfaces. The capture/annotation toolbars follow [Capture toolbar](#capture-toolbar) (#224), pins [Pin window](#pin-window) (#225), the Library [Library](#library) (#226), and settings and Beautify [Settings and Beautify](#settings-and-beautify) (#227).
 
-The remaining product work is tracked by [#221](https://github.com/victorfu/snap-tray/issues/221): capture/annotation action grouping and overflow; pin mode visibility and reset controls; library browsing and project/output distinction; settings information architecture; and shared Beautify presets. Follow-up implementation is tracked in [#224](https://github.com/victorfu/snap-tray/issues/224) (capture/annotation), [#225](https://github.com/victorfu/snap-tray/issues/225) (pin windows), [#226](https://github.com/victorfu/snap-tray/issues/226) (library), and [#227](https://github.com/victorfu/snap-tray/issues/227) (settings/Beautify). Search, favorites, renaming, and batch actions remain candidates.
+The remaining product work was tracked by [#221](https://github.com/victorfu/snap-tray/issues/221): capture/annotation action grouping and overflow; pin mode visibility and reset controls; library browsing and project/output distinction; settings information architecture; and shared Beautify presets. Follow-up implementation was delivered in [#224](https://github.com/victorfu/snap-tray/issues/224) (capture/annotation), [#225](https://github.com/victorfu/snap-tray/issues/225) (pin windows), [#226](https://github.com/victorfu/snap-tray/issues/226) (library), and [#227](https://github.com/victorfu/snap-tray/issues/227) (settings/Beautify). Search, favorites, renaming, and batch actions remain candidates.
 
 ### Editor interaction contract
 
@@ -126,7 +126,7 @@ Record actual environment, results, and evidence for each implementation; a blan
 
 | Check | macOS | Windows | Ubuntu 22.04 X11 beta |
 | --- | --- | --- | --- |
-| Build and repository tests | `scripts/run-tests.sh`, all suites (#214 follow-up PR) | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210 | `scripts/run-tests.sh` on a 2× desktop: 231 of 233; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
+| Build and repository tests | `scripts/run-tests.sh`, all suites (#214 follow-up PR) | Local Windows build passed; focused UI regression 7/7; earlier full baseline and reruns documented in #210; separate [Windows 11 rebased run](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md): November 9 rebase and unlocked-desktop rechecks; detailed full-suite and native results in the report | `scripts/run-tests.sh` on a 2× desktop: 231 of 233; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
 | Wide/narrow, light/dark, selection/export | QML screenshot fixtures (below) | 1200x800/640x480 fixtures passed; representative images inspected (see Windows follow-up) | The same fixtures rendered on Ubuntu at 2×, light and dark |
 | Pending input, drag/undo, close/cancel | Automated preview suites; operation videos; exporting, close-while-exporting and cancelled screenshots (below) | Preview regression and operation scripts passed; QTest-driven | Preview suites and operation videos pass locally; closing during a real export asks Keep/Cancel, Keep finishes it |
 | New recording end-to-end (trim → split/speed → canvas → text/mask/zoom → export) | Scripted real-input session, `editor-220-flow` | Fresh native capture loaded into scripted editor; trim, 2x, canvas, text/mask/zoom, real GIF and H.264 outputs passed; tray handoff not exercised | Real-input session (XTest): split, 2×, mask, text, zoom, undo/redo, MP4 export; trim and canvas not exercised; see [Ubuntu pass](#ubuntu-2204-x11-pass-238) |
@@ -184,6 +184,32 @@ for deterministic evidence placement. `SNAPTRAY_EDITOR_RECORDING=<mp4>` with
 `PinWindow_Evidence nativeControlsAndZOrder` uses `SNAPTRAY_PIN_NATIVE_DIR`
 and `SNAPTRAY_FOCUS_HELPER` for the controlled second-process focus check.
 
+### Separate single-monitor Windows 11 session
+
+The [Windows 11 session record](https://github.com/victorfu/snap-tray/blob/main/docs/developer/validation/windows-ui-acceptance-238.md) includes a
+November 9 rebase to main `40357abb`, Qt 6.12.0, and native desktop input at
+125% on one monitor. The earlier four desktop-sensitive suites and the
+coordinate helper passed 5/5 after correcting the fractional-origin capture
+expectation. Full-suite results and their exact revision are in that record.
+
+A fresh desktop recording completed trim, split/2×, canvas, text/mask/zoom,
+GIF and MP4 export through native Windows dialogs, and actual Library
+reopen/delete-mask/undo/redo/export/reopen. Closing during export exercised
+both Keep Exporting and Cancel Export, retaining edits. Native checks exposed
+two repaired bugs: decoded sparse-frame timestamps hid selected overlays,
+and deleting a focused effect prevented Ctrl+Z. Paused presentation time and
+editor focus are now retained. The final build and four affected suites passed
+4/4; the earlier full run was 247/248 with an isolated focus assertion failure
+that passed on rerun. Exact revisions, logs and native screenshots are in the
+session record.
+
+The earlier generated-media QTest flows, screenshots at effective
+100/150/200%, light/dark and de/fi/ru/el, toolbar geometry/restyle and pin
+fixtures remain separately labeled as November 7 evidence. Native results
+are not inferred from those fixtures. Physical mixed-monitor DPI and Narrator
+speech remain unavailable, and incomplete manual checklist rows stay marked
+untested. This session supplements the Windows 10 run above.
+
 ### macOS accessibility audit
 
 The macOS screen reader check for #238 read the accessibility (AX) tree of the running debug app — the names, roles and states VoiceOver announces — with a small AXUIElement dump tool, for Settings (every page), the Library, the recording editor (inspector, timeline, export panel, Canvas), the capture toolbar and More menu, and pin windows (hover bar, zoom panel, click-through pill). VoiceOver itself was not run, so speech order and verbosity are unverified.
@@ -199,7 +225,7 @@ Fixed (each with a regression test that fails before the fix):
 
 The gaps that audit left were fixed in [#248](https://github.com/victorfu/snap-tray/issues/248), again checked in the AX tree of the running app:
 
-- The style strip below the capture toolbar: sizes and colors are named choices (the custom color button reads the current color); the stroke width is a slider with increase and decrease, and Mosaic's widths are choices; the arrow and line style buttons read the current style; shapes are choices and Filled is a checkbox; Bold, Italic and Underline are checkboxes; font size and font read their value; Auto Blur is named by its hint (`Qml_ToolOptionsAccessibility`). The arrow and line style names are now translated, in the menus too, where they were English-only.
+- The style strip below the capture toolbar: sizes and colors are named choices (the custom color button reads the current color); the stroke width is a slider with increase and decrease, and Mosaic's widths are choices; the arrow and line style buttons read the current style; shapes are choices and Filled is a checkbox; Bold, Italic and Underline are checkboxes; font size and font read their value (`Qml_ToolOptionsAccessibility`). The arrow and line style names are now translated, in the menus too, where they were English-only.
 - A toolbar button drawn as disabled (Undo with nothing to undo) is reported as unavailable; a hover layer keeps its tooltip (`tst_ToolbarOverflow::disabledButtonsReadAsUnavailableButKeepTooltips`).
 - Library results read as one-of-many choices with a selected state, sections and smart folders as tabs, and Grid/List as a choice (`tst_LibraryWindow::itemsAndSectionsReadTheirSelection`).
 - The macOS tray icon has an accessibility label: "SnapTray - Screenshot Utility", followed by the tray's recording status (state, elapsed time, mode, audio and warnings) from the start of a recording until it is finished (`Platform_MacTrayAccessibility`).
@@ -322,15 +348,15 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 
 ### Contract
 
-- Buttons sit in three groups, defined once in `include/tools/ToolbarTraits.h`: **draw** (shape, arrow, pencil, marker, text, mosaic, eraser, step badge, emoji), **assist** (undo, redo, OCR, QR Code, multi-region, and pin's Beautify/crop/measure), and **finish** (pin, save, copy). A group boundary adds a separator plus a 4 px gap; the finish group sits on a faint accent band.
-- When the toolbar does not fit the screen (capture: the selection's viewport; pin: the pin's screen; canvas: the activation screen), buttons collapse into **More** by priority: QR Code, OCR, multi-region, emoji, step badge, eraser, mosaic, then other drawing tools from the end of the row. Copy, save, pin, done, cancel, exit, undo, redo, and the active tool never collapse. Hit targets stay 28×24.
+- Buttons sit in three groups, defined once in `include/tools/ToolbarTraits.h`: **draw** (shape, arrow, pencil, marker, text, mosaic, eraser, step badge, emoji), **assist** (undo, redo, OCR, QR Code, and pin's Beautify/crop/measure), and **finish** (pin, save, copy). A group boundary adds a separator plus a 4 px gap; the finish group sits on a faint accent band.
+- When the toolbar does not fit the screen (capture: the selection's viewport; pin: the pin's screen; canvas: the activation screen), buttons collapse into **More** by priority: QR Code, OCR, emoji, step badge, eraser, mosaic, then other drawing tools from the end of the row. Copy, save, pin, done, cancel, exit, undo, redo, and the active tool never collapse. Hit targets stay 28×24.
 - **More** names each item, works with Up/Down/Enter/Esc, closes on a click outside or a re-layout, and returns focus to the More button.
 - With a text, arrow, line, or shape annotation selected, the style strip edits **that annotation**, says `Selected: <type>`, and each change is one undo step (dragging the width slider or clicking through colours coalesces until 500 ms idle). With nothing selected it says `New object` and sets the defaults for the next annotation. Editing a selection never changes the saved defaults. A selected shape keeps its type; emoji, pencil, marker, mosaic, and step badges are not restyled.
 - Selection follows the annotation, not its position in the list: erasing other annotations keeps it.
 - Marker's **Snap to text** (#304) is a 22×22 icon toggle styled like Shape's Filled toggle, so its width does not depend on the locale.
   - It sits 2 px after the eyedropper, the spacing of adjacent icon buttons such as Shape's, so the two icon buttons read as one group. The icons are then as far apart as the last swatch is from the eyedropper icon. This replaces #305's 12 px gap before the next section.
   - Off: transparent with the toolbar icon color. Hover: the strip's hover background. On: a solid accent block with the active icon color, also while hovered.
-  - Its explanation is in the sub-toolbar tooltip (`ToolOptionsStrip.controlTooltipRequested` → `QmlFloatingSubToolbar` → `ToolbarTooltipController`, shared with Auto Blur and the eyedropper; dismissals name their control, so a late one never closes another control's tooltip) and in `Accessible.description`.
+  - Its explanation is in the sub-toolbar tooltip (`ToolOptionsStrip.controlTooltipRequested` → `QmlFloatingSubToolbar` → `ToolbarTooltipController`, shared with the eyedropper; dismissals name their control, so a late one never closes another control's tooltip) and in `Accessible.description`.
   - Screen readers get a checkbox that toggles on both the toggle and press actions.
   - The button shows only the preference, never OCR progress.
 
@@ -552,7 +578,7 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
   - Pages load on first selection.
   - The keys are `general`, `capture`, `pins`, `recording`, `saving`, `ocr`, `hotkeys`, `updates`, `about`. `SettingsWindow.selectPage(key)` opens one.
 - **What moved:**
-  - Advanced is split. Capture gets After Capture, Region Selector and Auto Blur. Pin Windows gets Appearance and Steps.
+  - Advanced is split. Capture gets After Capture and Region Selector. Pin Windows gets Appearance and Steps.
   - Files and Watermark become Saving.
   - "Max history entries" becomes **Saving > Library > Screenshots kept in Library**.
   - Setting keys, managers and stored values are unchanged.

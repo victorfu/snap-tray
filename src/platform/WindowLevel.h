@@ -21,6 +21,14 @@ void setWindowClickThrough(QWidget *widget, bool enabled);
 // On Windows: Uses WS_EX_NOACTIVATE
 void setWindowFloatingWithoutFocus(QWidget *widget);
 
+// Paints an opaque window that was just shown before returning, instead of on
+// the next event loop pass. Qt only paints once a window is reported exposed.
+// On Windows: delivers WM_PAINT. Qt answers by delivering all queued window
+// events except user input, so windows shown just before it paint as well. That
+// includes translucent ones, which never receive WM_PAINT themselves.
+// Elsewhere: no-op, the window paints on the next event loop pass.
+void paintShownWindowNow(QWidget *widget);
+
 // Excludes a window from screen capture
 // On Windows: Uses SetWindowDisplayAffinity with WDA_EXCLUDEFROMCAPTURE (Windows 10 2004+)
 //   - Older Windows keeps the window visible instead of producing a blank capture placeholder.
@@ -50,6 +58,13 @@ void forceNativeCursor(const QCursor& cursor, QWidget *widget = nullptr);
 // On macOS: Sets NSWindow level to kCGScreenSaverWindowLevel + 2
 // On Windows: No-op (Qt::WindowStaysOnTopHint is sufficient)
 void raiseWindowAboveOverlays(QWidget *widget);
+
+// Moves a visible window back above this process's other visible windows, if
+// any of them has been stacked above it since it was shown.
+// On Windows: top-most windows share one band, so a floating toolbar shown or
+//   raised later, or an owner activated by a click, lands above the window.
+// Elsewhere: no-op (macOS orders by window level, Linux paints in the host).
+void keepWindowAboveOwnWindows(QWidget *widget);
 
 // Raises a transient QWindow above its parent widget's native window level.
 // On macOS: Sets NSWindow level to max(NSFloatingWindowLevel, parent + 1)

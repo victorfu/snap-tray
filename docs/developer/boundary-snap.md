@@ -12,7 +12,7 @@ nav_data: developer_nav
 
 # Selection boundary snapping
 
-Issue [#280](https://github.com/victorfu/snap-tray/issues/280) defines the first version: hold Alt/Option, or hold S after starting a handle drag, to align a live single selection with horizontal/vertical contrast boundaries. Ordinary selection, movement, multi-region/replace, history editing and aspect-ratio-locked resizing retain their existing geometry. The source is the unannotated capture, not an overlay or a detected OS window. See the [user instructions](../docs/region-capture.md).
+Issue [#280](https://github.com/victorfu/snap-tray/issues/280) defines the first version: hold Alt/Option, or hold S after starting a handle drag, to align a live single selection with horizontal/vertical contrast boundaries. Ordinary selection, movement, history editing and aspect-ratio-locked resizing retain their existing geometry. The source is the unannotated capture, not an overlay or a detected OS window. See the [user instructions](../docs/region-capture.md).
 
 ## Data and geometry
 
@@ -36,7 +36,7 @@ There is no persistent image-sized edge index or cache (0 bytes of pixel-index s
 - `RegionSelector_BoundarySnap`: eight handles × DPR 1/1.25/1.5/2, final crop edges, press offsets, one geometry signal, constraints, hysteresis and source replacement.
 - `RegionSelector_RegionInputHandler`: stationary key transitions, S fallback, release position, cancellation, source changes and excluded modes.
 - `RegionSelector_HistoryReplay::testBoundarySnapCaptureRoundTrip`: real selector/capture/export/history route at four DPRs, with a negative widget origin; exported pixels and history source remain unmodified by guides.
-- Existing selection, history, export, painter and multi-region tests cover shared callers.
+- Existing selection, history, export and painter tests cover shared callers.
 
 For reproducible synthetic timing, build `RegionSelector_BoundarySnapBenchmark` with CMake in **Release** mode and run it directly. CTest also runs it as `RegionSelector_BoundarySnapMetrics`; correctness gates the test while timing targets are reported separately. It records two-axis, full-height/full-width near-edge queries, resetting locks each time, 20 warm-ups and 200 samples, 4K/6K at four DPRs. It reports p50/p95, successful two-axis hits, source conversion, source sharing and storage size. Use `--report file.json` to retain the metrics, including CPU/OS/Qt/build metadata and whole-process peak RSS (peak working set on Windows). An unavailable memory measurement is -1 and an unavailable CPU model is empty. This excludes GPU allocations. Debug timing is not release timing. See the [acceptance matrix](boundary-snap-acceptance.md) for exact test mappings and CI artifacts.
 

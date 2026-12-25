@@ -3,6 +3,7 @@
 #include "qml/ThemeManager.h"
 #include "platform/WindowLevel.h"
 
+#include <QGuiApplication>
 #include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickStyle>
@@ -222,7 +223,8 @@ void QmlOverlayManager::preventWindowHideOnDeactivate(QQuickView* view)
 void QmlOverlayManager::enableNativeShadow(QQuickView* view)
 {
 #ifdef Q_OS_MACOS
-    if (!view)
+    // winId() is an NSView only on the cocoa platform plugin.
+    if (!view || QGuiApplication::platformName() != QStringLiteral("cocoa"))
         return;
     NSView* nsView = reinterpret_cast<NSView*>(view->winId());
     if (!nsView)

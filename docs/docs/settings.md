@@ -16,8 +16,7 @@ doc_order: 4
 Pages are grouped by task. Every page except About starts with a title and a
 sentence saying what it covers. Updates and About sit below a divider.
 
-Recording and Text Recognition are available on macOS and Windows only. Linux
-beta hides both pages because those features are not included.
+Screen recording is available on macOS, Windows, and Ubuntu 22.04 X11. OCR requires macOS or Windows.
 
 ### General
 
@@ -28,8 +27,15 @@ On macOS, this page also shows Screen Recording and Accessibility permission sta
 ### Capture
 
 - **After Capture**: what `After full screen capture` does (copy, save, or open the editor).
-- **Region Selector**: the cursor companion (magnifier) and shortcut hints.
-- **Auto Blur**: blur type and intensity used when Auto Blur hides faces and text.
+- **Region Selector**: the cursor companion (Off by default, Magnifier, Beaver, Rulers, or Smart Focus) and shortcut hints.
+
+The three screenshot options start off. You can show the action card, copy each screenshot, and save each screenshot to the configured screenshot folder independently. The card shows the latest screenshot for six seconds. Hover over it to pause. Use **…** to pin it, reopen its annotations from history, or beautify it. Starting another capture dismisses the card.
+
+**Copy screenshots as** defaults to **Image**. Choose **Image and PNG file** to paste the same finished screenshot into an image editor or a file manager. Choose **PNG file** when a receiver needs a file by itself. This setting also applies to CLI screenshot copies.
+
+SnapTray stores a separate PNG for each file copy. Closing the pin, quitting SnapTray, and restarting keep the file available. On X11 the tray serves GUI copies while running and hands the active file copy to a background owner on normal exit. CLI copies start that owner immediately. The owner exits when another application takes ownership or the X session ends. A clipboard manager controls which formats it keeps when it takes ownership.
+
+SnapTray checks for expired files at startup and before a file copy. It removes files older than seven days when the current clipboard no longer references them. Files retained only in a clipboard manager’s history can therefore expire. If the clipboard cannot be read, SnapTray tries cleanup again at the next startup or file copy. On X11 it also checks expired files from terminated local displays. Remote display stores are checked when that display is used again. Each store has a 512 MiB limit (per X display on Linux). When space is needed, SnapTray removes the oldest unreferenced screenshots first, even within seven days. If it cannot free enough space safely, the file copy fails and the current clipboard stays available. Use **Image** to copy without writing a PNG.
 
 ### Pin Windows
 
@@ -69,7 +75,7 @@ App name, version, copyright, author, and website link.
 
 ## Recommended baseline profile
 
-- On macOS/Windows, 30 FPS MP4 for standard tutorials
+- On macOS, Windows, and Ubuntu 22.04 X11, 30 FPS MP4 for standard tutorials
 - Dedicated folders for screenshots and, where available, recordings
 - Auto update checks enabled daily
 

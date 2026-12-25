@@ -34,6 +34,13 @@ private slots:
     void testUnsupportedExtensionFails();
     void testOpenFailureReportsError();
     void testOverwriteExistingFile();
+    void testJpegQualityReachesEncoder();
+    void testQualityLeavesPngLossless();
+    void testJpegComposesTransparencyOntoWhite();
+    void testJpegFlatteningKeepsMetadata();
+    void testUniqueSaveHonorsQuality();
+    void testSaveEncodedWritesExactBytes();
+    void testSaveEncodedFailureKeepsExistingFile();
     void testOverwriteWithReadOnlyDirectoryUsesFallback();
     void testSaveImageWithColorSpacePreservesProfile();
     void testUniqueConcurrentThreads();
@@ -329,6 +336,201 @@ void tst_ImageSaveUtils::testOverwriteExistingFile()
     QImage loaded(filePath);
     QVERIFY(!loaded.isNull());
     QCOMPARE(loaded.pixelColor(0, 0), QColor(0, 255, 0, 255));
+}
+
+namespace {
+
+QImage detailedImage()
+{
+    QImage image(320, 240, QImage::Format_RGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            image.setPixelColor(x, y, QColor((x * 7) % 256, (y * 5) % 256, ((x ^ y) * 3) % 256));
+        }
+    }
+    return image;
+}
+
+} // namespace
+
+// #357: the quality a caller asks for is the quality the JPEG is written with.
+void tst_ImageSaveUtils::testJpegQualityReachesEncoder()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QImage image = detailedImage();
+
+    qint64 previous = 0;
+    for (const int quality : {10, 60, 100}) {
+        const QString filePath = tempDir.filePath(QStringLiteral("q%1.jpg").arg(quality));
+        ImageSaveUtils::Error error;
+        QVERIFY2(ImageSaveUtils::saveImageAtomically(image, filePath, QByteArray(), &error, {quality}),
+                 qPrintable(error.message));
+        QCOMPARE(QImageReader(filePath).format(), QByteArray("jpeg"));
+        const qint64 size = QFileInfo(filePath).size();
+        QVERIFY2(size > previous, qPrintable(QStringLiteral("quality %1: %2 bytes").arg(quality).arg(size)));
+        previous = size;
+    }
+
+    // Without options the encoder default is used, as before.
+    const QString defaultPath = tempDir.filePath("default.jpg");
+    const QString explicitDefaultPath = tempDir.filePath("explicit-default.jpg");
+    QVERIFY(ImageSaveUtils::saveImageAtomically(image, defaultPath));
+    QVERIFY(ImageSaveUtils::saveImageAtomically(image, explicitDefaultPath, QByteArray(), nullptr, {-1}));
+    QCOMPARE(QFileInfo(defaultPath).size(), QFileInfo(explicitDefaultPath).size());
+}
+
+void tst_ImageSaveUtils::testJpegComposesTransparencyOntoWhite()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    // A cut-out (#363): opaque subject on the left, nothing on the right.
+    // Premultiplied transparent pixels are black; unpremultiplied ones keep a
+    // hidden colour. Neither may reach a JPEG.
+    for (const QImage::Format format : {QImage::Format_ARGB32_Premultiplied, QImage::Format_ARGB32}) {
+        QImage image(32, 16, format);
+        image.fill(Qt::transparent);
+        for (int y = 0; y < 16; ++y) {
+            for (int x = 0; x < 32; ++x) {
+                image.setPixel(x, y, x < 16 ? qRgba(200, 30, 30, 255) : qRgba(0, 0, 255, 0));
+            }
+        }
+        const QString exactPath = tempDir.filePath(QStringLiteral("exact-%1.jpg").arg(int(format)));
+        QVERIFY(ImageSaveUtils::saveImageAtomically(image, exactPath));
+
+        ImageSaveUtils::UniqueSaveSpec spec;
+        spec.outputDir = tempDir.path();
+        spec.filenameTemplate = QStringLiteral("unique-%1.{ext}").arg(int(format));
+        spec.context.ext = QStringLiteral("jpg");
+        const auto unique = ImageSaveUtils::saveImageUnique(image, spec);
+        QVERIFY2(unique.success, qPrintable(unique.error.message));
+
+        for (const QString& path : {exactPath, unique.filePath}) {
+            const QImage written(path);
+            QVERIFY(!written.isNull());
+            const QColor background = written.pixelColor(28, 8);
+            QVERIFY2(background.red() > 240 && background.green() > 240 && background.blue() > 240,
+                     qPrintable(background.name()));
+            const QColor subject = written.pixelColor(4, 8);
+            QVERIFY2(subject.red() > 170 && subject.green() < 70, qPrintable(subject.name()));
+        }
+    }
+
+    // PNG keeps the transparency.
+    QImage transparent(8, 8, QImage::Format_ARGB32);
+    transparent.fill(Qt::transparent);
+    for (const auto& suffix : {"bmp", "ppm", "pbm", "jfif"}) {
+        if (!QImageWriter::supportedImageFormats().contains(suffix)) continue;
+        const QString path = tempDir.filePath(QStringLiteral("opaque.") + QLatin1String(suffix));
+        QVERIFY(ImageSaveUtils::saveImageAtomically(transparent, path));
+        QCOMPARE(QImage(path).pixelColor(4, 4), QColor(Qt::white));
+    }
+    const QString pngPath = tempDir.filePath("transparent.png");
+    QVERIFY(ImageSaveUtils::saveImageAtomically(transparent, pngPath));
+    QCOMPARE(qAlpha(QImage(pngPath).pixel(4, 4)), 0);
+}
+
+void tst_ImageSaveUtils::testJpegFlatteningKeepsMetadata()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    constexpr int k300Dpi = 11811; // dots per meter
+    for (const bool transparent : {false, true}) {
+        QImage image(16, 16, QImage::Format_ARGB32);
+        image.fill(transparent ? QColor(10, 20, 30, 0) : QColor(10, 20, 30));
+        image.setDotsPerMeterX(k300Dpi);
+        image.setDotsPerMeterY(k300Dpi);
+        image.setText(QStringLiteral("Description"), QStringLiteral("caption"));
+        const QString path =
+            tempDir.filePath(transparent ? QStringLiteral("t.jpg") : QStringLiteral("o.jpg"));
+        QVERIFY(ImageSaveUtils::saveImageAtomically(image, path));
+        // Flattening a transparent image keeps what an opaque one keeps.
+        const QImage written(path);
+        QVERIFY(qAbs(written.dotsPerMeterX() - k300Dpi) <= 40);
+        QVERIFY(qAbs(written.dotsPerMeterY() - k300Dpi) <= 40);
+        QCOMPARE(written.text(QStringLiteral("Description")), QStringLiteral("caption"));
+    }
+}
+
+void tst_ImageSaveUtils::testQualityLeavesPngLossless()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QImage image = detailedImage();
+    const QString lowPath = tempDir.filePath("low.png");
+    const QString plainPath = tempDir.filePath("plain.png");
+    QVERIFY(ImageSaveUtils::saveImageAtomically(image, lowPath, QByteArray(), nullptr, {5}));
+    QVERIFY(ImageSaveUtils::saveImageAtomically(image, plainPath));
+
+    QCOMPARE(QImage(lowPath).convertToFormat(QImage::Format_RGB32), image);
+    QFile low(lowPath);
+    QFile plain(plainPath);
+    QVERIFY(low.open(QIODevice::ReadOnly) && plain.open(QIODevice::ReadOnly));
+    QCOMPARE(low.readAll(), plain.readAll());
+}
+
+void tst_ImageSaveUtils::testUniqueSaveHonorsQuality()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QImage image = detailedImage();
+    ImageSaveUtils::UniqueSaveSpec spec;
+    spec.outputDir = tempDir.path();
+    spec.filenameTemplate = QStringLiteral("shot.{ext}");
+    spec.context.ext = QStringLiteral("jpg");
+
+    const auto low = ImageSaveUtils::saveImageUnique(image, spec, {}, {10});
+    const auto high = ImageSaveUtils::saveImageUnique(image, spec, {}, {95});
+    QVERIFY2(low.success, qPrintable(low.error.message));
+    QVERIFY2(high.success, qPrintable(high.error.message));
+    QVERIFY(low.filePath != high.filePath);   // still never replaces
+    QVERIFY(QFileInfo(low.filePath).size() < QFileInfo(high.filePath).size());
+}
+
+void tst_ImageSaveUtils::testSaveEncodedWritesExactBytes()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QString filePath = tempDir.filePath("encoded.png");
+    const QByteArray first("first file contents");
+    const QByteArray second("replacement");
+
+    ImageSaveUtils::Error error;
+    QVERIFY2(ImageSaveUtils::saveEncodedAtomically(first, filePath, &error), qPrintable(error.message));
+    QFile file(filePath);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), first);
+    file.close();
+
+    QVERIFY(ImageSaveUtils::saveEncodedAtomically(second, filePath, &error));
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), second);
+    file.close();
+
+    // No temporary file is left next to the result.
+    QCOMPARE(QDir(tempDir.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("encoded.png")});
+}
+
+void tst_ImageSaveUtils::testSaveEncodedFailureKeepsExistingFile()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const QString filePath = tempDir.filePath("keep.png");
+    QVERIFY(ImageSaveUtils::saveEncodedAtomically(QByteArray("keep me"), filePath));
+
+    ImageSaveUtils::Error emptyError;
+    QVERIFY(!ImageSaveUtils::saveEncodedAtomically(QByteArray(), filePath, &emptyError));
+    QCOMPARE(emptyError.stage, QStringLiteral("write"));
+
+    ImageSaveUtils::Error openError;
+    QVERIFY(!ImageSaveUtils::saveEncodedAtomically(
+        QByteArray("x"), tempDir.filePath("missing-dir/out.png"), &openError));
+    QCOMPARE(openError.stage, QStringLiteral("open"));
+    QVERIFY(!openError.message.isEmpty());
+
+    QFile file(filePath);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    QCOMPARE(file.readAll(), QByteArray("keep me"));
 }
 
 void tst_ImageSaveUtils::testOverwriteWithReadOnlyDirectoryUsesFallback()

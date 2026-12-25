@@ -576,6 +576,7 @@ private slots:
 
 private:
     void cleanup();
+    bool openReader(const QString& filePath);
     bool createSourceReader(const QString &filePath);
     bool configureVideoOutput();
     bool detectAudioStream();
@@ -611,6 +612,7 @@ private:
     bool m_muted = false;
     bool m_mfInitialized = false;
     quint64 m_readerGeneration = 0;
+    QString m_loadedPath;
 
     // Frame timing
     int m_frameIntervalMs = 33;
@@ -684,8 +686,6 @@ void MediaFoundationPlayer::cleanup()
     m_hasVideo = false;
     m_hasAudio = false;
     m_atEndOfStream = false;
-    m_duration = 0;
-    m_position = 0;
     m_videoSize = QSize();
     m_frameTimestamp = 0;
     m_stride = 0;
@@ -694,9 +694,21 @@ void MediaFoundationPlayer::cleanup()
 bool MediaFoundationPlayer::load(const QString &filePath)
 {
     cleanup();
+    m_loadedPath.clear();
+    m_duration = 0;
+    m_position = 0;
     m_positionTimer->stop();
     setState(State::Stopped);
+    if (!openReader(filePath)) return false;
+    m_loadedPath = filePath;
+    emit durationChanged(m_duration);
+    emit positionChanged(m_position);
+    emit mediaLoaded();
+    return true;
+}
 
+bool MediaFoundationPlayer::openReader(const QString& filePath)
+{
     if (!m_mfInitialized) {
         emit error("Media Foundation not initialized");
         return false;
@@ -712,8 +724,8 @@ bool MediaFoundationPlayer::load(const QString &filePath)
     m_hasAudio = detectAudioStream();
 
     if (!configureVideoOutput()) {
-        emit error("Failed to configure video output");
         cleanup();
+        emit error("Failed to configure video output");
         return false;
     }
 
@@ -724,9 +736,7 @@ bool MediaFoundationPlayer::load(const QString &filePath)
     qDebug() << "MediaFoundationPlayer: Media loaded, duration:" << m_duration
              << "size:" << m_videoSize;
 
-    m_position = 0;
-    emit durationChanged(m_duration);
-    emit positionChanged(m_position);
+    m_position = qBound<qint64>(0, m_position, m_duration);
 
     // Create reader thread
     m_readerThread = new FrameReaderThread(this);
@@ -759,10 +769,9 @@ bool MediaFoundationPlayer::load(const QString &filePath)
 
     // Obtain the initial paused preview frame through the same cancellable
     // path. load() does not synchronously wait for a decoder sample.
-    m_readerThread->requestSeek(0);
+    m_readerThread->requestSeek(m_position);
+    m_audioSeeking = true;
     m_readerThread->start();
-
-    emit mediaLoaded();
     return true;
 }
 
@@ -967,6 +976,11 @@ void MediaFoundationPlayer::play()
 {
     qDebug() << "MediaFoundationPlayer::play()";
 
+    if (!m_readerThread && !m_loadedPath.isEmpty()) {
+        // A fatal reader error retires its worker. An explicit play retries
+        // with a new reader at the current playhead.
+        if (!openReader(m_loadedPath)) return;
+    }
     if (!m_readerThread || !m_hasVideo) return;
 
     m_pendingFrameSteps = 0;
@@ -1113,9 +1127,10 @@ void MediaFoundationPlayer::onEndOfStream()
 
 void MediaFoundationPlayer::onReaderError(const QString &message)
 {
-    m_remixed.synchronize(m_position, false, m_playbackRate, true);
     qWarning() << "MediaFoundationPlayer: Reader error:" << message;
-    m_pendingFrameSteps = 0;
+    m_positionTimer->stop();
+    cleanup();
+    setState(State::Stopped);
     emit error(message);
 }
 

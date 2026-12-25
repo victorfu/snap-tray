@@ -1,0 +1,266 @@
+#include "WindowScrollBackend.h"
+#include "scrollcapture/ScrollInjector.h"
+#include "../WinScrollGeometry.h"
+#include "../WinScrollTarget.h"
+
+#include <QGuiApplication>
+#include <QDesktopServices>
+#include <QElapsedTimer>
+#include <QPointer>
+#include <QScreen>
+#include <QWindow>
+#include <QUrl>
+#include <qt_windows.h>
+#include <dwmapi.h>
+
+namespace SnapTray {
+using namespace snaptray::scrollcapture;
+namespace {
+constexpr int kMinSide = 96;
+constexpr int kCornerInset = 8;
+constexpr int kBorderInset = 2;
+constexpr int kMaxWindows = 4096;
+constexpr int kDiscoveryMs = 300;
+
+QRect documentPixels(HWND root, HWND renderer, QRect uia)
+{
+    RECT r{};
+    MONITORINFO info{};
+    info.cbSize = sizeof(info);
+    DWORD owner = 0, child = 0;
+    if (!renderer || !IsZoomed(root) || GetParent(renderer) != root || !IsWindowVisible(renderer)
+        || !GetWindowThreadProcessId(root, &owner) || !GetWindowThreadProcessId(renderer, &child)
+        || owner != child || !GetWindowRect(renderer, &r)
+        || !GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTONULL), &info)) return {};
+    const auto rect = [](RECT bounds) {
+        return QRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
+    };
+    return verifiedDocumentPixels(uia, rect(r), rect(info.rcWork));
+}
+
+class WinWindowScrollBackend final : public WindowScrollBackend
+{
+public:
+    QString permissionError() const override
+    {
+        if (m_blocked)
+            return QCoreApplication::translate("SnapTray::WindowScrollCapture",
+                                               "Cannot verify window permissions or the window is elevated. Select a regular window.");
+        if (m_locator && m_locator->isAvailable() && m_injector) return {};
+        return QCoreApplication::translate("SnapTray::WindowScrollCapture",
+                                           "Windows UI Automation is unavailable. Check your accessibility settings.");
+    }
+    void openPermissions() const override;
+    ScrollTarget targetAt(const QRect& area, QWindow* overlay = nullptr) const override;
+    bool activate(const ScrollTarget& target, QPoint hit, QScreen* screen) override;
+    Attachment attach(QWindow* overlay) override;
+    std::optional<ScrollPosition> position() const override;
+    bool scroll(bool upward) override;
+    bool supportsFixedHeader() const override { return true; }
+    QRect nativePixelCrop() const override { return m_pixels; }
+    bool hasHoverSensitiveList() const override { return m_hasFilter; }
+    bool hasClippedDocument() const override { return m_renderer && m_document != m_visibleDocument; }
+
+private:
+    bool active() const;
+    ScrollTarget m_target;
+    QPoint m_hit;
+    QPointer<QScreen> m_screen;
+    QRect m_screenRect;
+    qreal m_scale = 1;
+    QRect m_viewport;
+    QRect m_uiaViewport;
+    HWND m_renderer = nullptr;
+    QRect m_document;
+    QRect m_visibleDocument;
+    QRect m_pixels;
+    QJsonObject m_physical;
+    int m_queries = 0;
+    QElapsedTimer m_discovery;
+    bool m_blocked = false;
+    bool m_hasFilter = false;
+    // Release retained UIA interfaces before the locator uninitializes COM.
+    std::unique_ptr<ScrollAreaLocator> m_locator = ScrollAreaLocator::create();
+    std::unique_ptr<ScrollInjector> m_injector = ScrollInjector::create();
+    std::unique_ptr<ScrollArea> m_area;
+};
+} // namespace
+
+std::unique_ptr<WindowScrollBackend> WindowScrollBackend::create()
+{
+    if (QGuiApplication::platformName() != "windows") return {};
+    return std::make_unique<WinWindowScrollBackend>();
+}
+
+void WinWindowScrollBackend::openPermissions() const
+{
+    // Windows has no per-app UIA permission switch. Never request elevation.
+    QDesktopServices::openUrl(QUrl(QStringLiteral("ms-settings:easeofaccess")));
+}
+
+ScrollTarget WinWindowScrollBackend::targetAt(const QRect& area, QWindow* overlay) const
+{
+    const auto* screen = QGuiApplication::screenAt(area.center());
+    if (!screen || area.isEmpty() || !screen->geometry().contains(area)) return {};
+    const QPointF origin = screen->geometry().topLeft();
+    const qreal scale = screen->devicePixelRatio();
+    const auto ignored = overlay ? reinterpret_cast<HWND>(overlay->winId()) : nullptr;
+    // First intersection in Z order must contain the *entire* rectangle.
+    // Sampling corners would miss a popup covering only its interior.
+    auto hwnd = GetTopWindow(nullptr);
+    for (int i = 0; hwnd && i < kMaxWindows; ++i, hwnd = GetWindow(hwnd, GW_HWNDNEXT)) {
+        if (hwnd == ignored || !IsWindowVisible(hwnd) || IsIconic(hwnd)) continue;
+        DWORD cloaked = 0;
+        if (SUCCEEDED(DwmGetWindowAttribute(hwnd, DWMWA_CLOAKED, &cloaked, sizeof(cloaked)))
+            && cloaked) continue;
+        RECT r{};
+        if (!GetWindowRect(hwnd, &r)) return {};
+        const QRectF bounds(origin + (QPointF(r.left, r.top) - origin) / scale,
+                            origin + (QPointF(r.right, r.bottom) - origin) / scale);
+        if (!bounds.intersects(area)) continue;
+        DWORD pid = 0;
+        if (!bounds.contains(area) || !GetWindowThreadProcessId(hwnd, &pid)
+            || !pid || pid == GetCurrentProcessId() || hwnd == GetShellWindow()
+            || !IsWindowEnabled(hwnd)) return {};
+        return {pid, reinterpret_cast<quintptr>(hwnd), bounds};
+    }
+    return {};
+}
+
+bool WinWindowScrollBackend::activate(const ScrollTarget& target, QPoint hit, QScreen* screen)
+{
+    if (!screen || !target.matches(targetAt(QRect(hit, QSize(1, 1))))) return false;
+    m_blocked = !canControlScrollWindow(target.pid);
+    if (m_blocked) return false;
+    m_target = target;
+    m_hit = hit;
+    m_screen = screen;
+    m_screenRect = screen->geometry();
+    m_scale = screen->devicePixelRatio();
+    const auto hwnd = reinterpret_cast<HWND>(target.window);
+    return GetForegroundWindow() == hwnd || SetForegroundWindow(hwnd);
+}
+
+bool WinWindowScrollBackend::active() const
+{
+    return m_screen && m_screen->geometry() == m_screenRect && m_screen->devicePixelRatio() == m_scale
+        && GetForegroundWindow() == reinterpret_cast<HWND>(m_target.window)
+        && m_target.matches(targetAt(QRect(m_hit, QSize(1, 1))));
+}
+
+WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
+{
+    if (!active()) return {Attachment::Invalid};
+    ++m_queries;
+    if (!m_discovery.isValid()) m_discovery.start();
+    auto hit = m_locator->locateAt(m_hit, {});
+    if (hit.status == LocateStatus::NoScrollArea && hit.processId == m_target.pid) return {};
+    if (!hit.area || hit.processId != m_target.pid) return {Attachment::Invalid};
+    // A cold Chromium tree may initially offer just the outer document.
+    // Repeat discovery at the original point before committing to any pane.
+    if (m_discovery.elapsed() < kDiscoveryMs || m_queries == 1) return {};
+    const auto snapshot = hit.area->snapshot();
+    auto viewport = snapshot.bounds;
+    const auto hwnd = reinterpret_cast<HWND>(m_target.window);
+    const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
+    const bool browser = snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0
+        || snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const QPoint origin = m_screenRect.topLeft();
+    QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
+                   QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
+    HWND renderer = nullptr;
+    if (browser && snapshot.role == "Document" && IsZoomed(hwnd)) {
+        renderer = FindWindowExW(hwnd, nullptr, L"Chrome_RenderWidgetHostHWND", nullptr);
+        const QRect confirmed = documentPixels(hwnd, renderer, physical);
+        if (!confirmed.isEmpty()) {
+            m_document = physical;
+            physical = confirmed;
+            viewport = logicalScrollBounds(physical, origin, m_scale);
+        } else {
+            renderer = nullptr;
+        }
+    }
+    if (!viewport.contains(m_hit) || !m_screenRect.contains(viewport)
+        || !m_target.matches(targetAt(viewport, overlay))) return {Attachment::Invalid};
+    if (!matchesScrollHit(*hit.area, m_target.window)) return {};
+    if (snapshot.diagnostics.value("noScroll").toBool()) return {Attachment::Invalid};
+    if (!snapshot.position.offset || !snapshot.position.viewportRatio) return {};
+
+    // Reserve the native scrollbar and rounded browser frame before any
+    // capture. Never trim an observed mismatch out of the overlap.
+    const int gutter = qCeil(GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd)) / m_scale);
+    if (gutter <= 0) return {Attachment::Invalid};
+    QRect crop = viewport.adjusted(kCornerInset, kBorderInset, -gutter - kCornerInset, -kBorderInset);
+    const QRect column = browser && snapshot.role == "Document" ? bindArticleColumn(*hit.area) : QRect{};
+    // Maximized Edge can still inset and round the document. Require the
+    // native document to span the monitor before using rectangular edges.
+    const bool pane = browser && snapshot.availableLevels > 1 && snapshot.role == "Group";
+    if (!column.isEmpty() || pane || renderer) {
+        // The document's UIA rectangle includes a fractional browser
+        // border. Reserve one logical pixel at its bottom before sampling.
+        m_pixels = column.isEmpty() ? chromiumContentPixels(physical, origin, m_scale)
+                                    : column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        if (pane) {
+            const QRect list = bindPaneFilter(*hit.area);
+            if (!list.isEmpty()) {
+                if (!m_pixels.contains(list.translated(-origin))) return {Attachment::Invalid};
+                m_pixels = list.translated(-origin);
+                m_pixels.adjust(0, 0, 0, -qCeil(m_scale));
+                m_hasFilter = true;
+            }
+        }
+        if (m_pixels.isEmpty()) return {Attachment::Invalid};
+        crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
+        if (!viewport.contains(crop)) return {Attachment::Invalid};
+    }
+    if (!crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
+        return {Attachment::Invalid};
+    m_viewport = viewport;
+    m_uiaViewport = snapshot.bounds;
+    m_renderer = renderer;
+    m_visibleDocument = physical;
+    m_physical = edges;
+    m_area = std::move(hit.area);
+    qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
+             << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)
+             << snapshot.position.viewportRatio.value_or(-1);
+    return {Attachment::Attached, viewport, crop};
+}
+
+std::optional<ScrollPosition> WinWindowScrollBackend::position() const
+{
+    if (!m_area || !active()) {
+        qDebug() << "Scroll capture lost foreground or window geometry";
+        return std::nullopt;
+    }
+    if (!matchesScrollHit(*m_area, m_target.window)) {
+        qDebug() << "Scroll capture lost innermost UIA hit";
+        return std::nullopt;
+    }
+    const auto snapshot = m_area->snapshot();
+    if (snapshot.processId != m_target.pid || snapshot.bounds != m_uiaViewport
+        || (m_renderer && documentPixels(reinterpret_cast<HWND>(m_target.window), m_renderer,
+                                         m_document) != m_visibleDocument)
+        || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
+        || !snapshot.diagnostics.value("verticallyScrollable").toBool()
+        || snapshot.diagnostics.value("noScroll").toBool() || !active()) {
+        qDebug() << "Scroll capture lost UIA bounds or scroll pattern" << snapshot.bounds;
+        return std::nullopt;
+    }
+    return snapshot.position;
+}
+
+bool WinWindowScrollBackend::scroll(bool upward)
+{
+    const auto current = position();
+    if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
+        || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
+    const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
+        *current->contentHeight * *current->viewportRatio * m_scale, upward);
+    if (!percent) return false;
+    ScrollRequest request;
+    request.method = ScrollMethod::PatternSetPercent;
+    request.percent = *percent;
+    return active() && m_injector->scroll(*m_area, request).ok;
+}
+} // namespace SnapTray

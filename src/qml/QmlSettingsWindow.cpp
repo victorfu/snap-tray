@@ -129,6 +129,10 @@ void QmlSettingsWindow::ensureView()
         m_view, QStringLiteral("QmlSettingsWindow"));
     m_cursorOwnerId = CursorSurfaceSupport::defaultOwnerId(QStringLiteral("QmlSettingsWindow"));
 
+    connect(m_backend, &SettingsBackend::postCaptureCardChanged, this, [this] {
+        if (!m_backend->postCaptureCard())
+            emit postCaptureCardDisabled();
+    });
     connect(m_backend, &SettingsBackend::ocrLanguagesChanged,
             this, &QmlSettingsWindow::ocrLanguagesChanged);
     connect(m_backend, &SettingsBackend::languageChanged,
@@ -159,6 +163,12 @@ void QmlSettingsWindow::ensureView()
                          m_backend);
     });
 
+    connect(m_view, &QWindow::visibleChanged, this, [this](bool visible) {
+        if (!visible) {
+            emit dismissed();
+        }
+    });
+
 #ifdef Q_OS_MACOS
     // Leave the Dock when the window is dismissed, unless an update session
     // still holds Dock presence.
@@ -175,13 +185,22 @@ void QmlSettingsWindow::ensureView()
 #endif
 }
 
+void QmlSettingsWindow::refreshExternalSettings()
+{
+    if (!m_backend) {
+        return;
+    }
+    m_backend->refreshStartOnLogin();
+    m_backend->refreshRecordingMode();
+#ifdef Q_OS_MACOS
+    m_backend->refreshPermissions();
+#endif
+}
+
 void QmlSettingsWindow::show()
 {
     ensureView();
-    if (m_backend) {
-        m_backend->refreshStartOnLogin();
-        m_backend->refreshRecordingMode();
-    }
+    refreshExternalSettings();
 
 #ifdef Q_OS_MACOS
     // Stay in the Dock while open so the window survives app-deactivation
@@ -202,12 +221,20 @@ void QmlSettingsWindow::show()
 #endif
 }
 
+void QmlSettingsWindow::showPage(const QString& pageKey)
+{
+    show();
+    if (QQuickItem* root = m_view ? m_view->rootObject() : nullptr) {
+        QVariant opened;
+        if (!QMetaObject::invokeMethod(root, "selectPage", Q_RETURN_ARG(QVariant, opened),
+                                       Q_ARG(QVariant, pageKey)) || !opened.toBool())
+            qWarning() << "QmlSettingsWindow: cannot open page" << pageKey;
+    }
+}
+
 void QmlSettingsWindow::raise()
 {
-    if (m_backend) {
-        m_backend->refreshStartOnLogin();
-        m_backend->refreshRecordingMode();
-    }
+    refreshExternalSettings();
     if (m_view) {
         m_view->raise();
         m_view->requestActivate();
@@ -258,9 +285,8 @@ bool QmlSettingsWindow::eventFilter(QObject* watched, QEvent* event)
 #endif
             CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
         } else {
-            if (event->type() == QEvent::WindowActivate && m_backend) {
-                m_backend->refreshStartOnLogin();
-                m_backend->refreshRecordingMode();
+            if (event->type() == QEvent::WindowActivate) {
+                refreshExternalSettings();
             }
             if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
                 syncCursorSurface();

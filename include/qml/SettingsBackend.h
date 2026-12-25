@@ -40,6 +40,9 @@ class SettingsBackend : public QObject
     Q_PROPERTY(bool recordingSupported READ recordingSupported CONSTANT)
     Q_PROPERTY(bool recordingDirectMp4Only READ recordingDirectMp4Only CONSTANT)
     Q_PROPERTY(bool ocrSettingsVisible READ ocrSettingsVisible CONSTANT)
+    // The device sync controller, the Device Sync page's backend. Null when
+    // the app registered none, which hides that page.
+    Q_PROPERTY(QObject* deviceSync READ deviceSync CONSTANT)
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────
@@ -51,13 +54,16 @@ class SettingsBackend : public QObject
     Q_PROPERTY(bool magnifierEnabled READ magnifierEnabled WRITE setMagnifierEnabled NOTIFY magnifierEnabledChanged)
     Q_PROPERTY(int cursorCompanionStyle READ cursorCompanionStyle WRITE setCursorCompanionStyle NOTIFY cursorCompanionStyleChanged)
     Q_PROPERTY(bool shortcutHintsEnabled READ shortcutHintsEnabled WRITE setShortcutHintsEnabled NOTIFY shortcutHintsEnabledChanged)
+    Q_PROPERTY(int clipboardImageMode READ clipboardImageMode WRITE setClipboardImageMode NOTIFY clipboardImageModeChanged)
+    Q_PROPERTY(bool postCaptureCard READ postCaptureCard WRITE setPostCaptureCard NOTIFY postCaptureCardChanged)
+    Q_PROPERTY(bool postCaptureCopy READ postCaptureCopy WRITE setPostCaptureCopy NOTIFY postCaptureCopyChanged)
+    Q_PROPERTY(bool postCaptureSave READ postCaptureSave WRITE setPostCaptureSave NOTIFY postCaptureSaveChanged)
     Q_PROPERTY(int fullScreenCaptureAction READ fullScreenCaptureAction WRITE setFullScreenCaptureAction NOTIFY fullScreenCaptureActionChanged)
-    Q_PROPERTY(int blurIntensity READ blurIntensity WRITE setBlurIntensity NOTIFY blurIntensityChanged)
-    Q_PROPERTY(int blurType READ blurType WRITE setBlurType NOTIFY blurTypeChanged)
     Q_PROPERTY(int pinDefaultOpacity READ pinDefaultOpacity WRITE setPinDefaultOpacity NOTIFY pinDefaultOpacityChanged)
     Q_PROPERTY(int pinOpacityStep READ pinOpacityStep WRITE setPinOpacityStep NOTIFY pinOpacityStepChanged)
     Q_PROPERTY(int pinZoomStep READ pinZoomStep WRITE setPinZoomStep NOTIFY pinZoomStepChanged)
     Q_PROPERTY(bool pinShowHoverControls READ pinShowHoverControls WRITE setPinShowHoverControls NOTIFY pinShowHoverControlsChanged)
+    Q_PROPERTY(bool pinProtectUnsavedEdits READ pinProtectUnsavedEdits WRITE setPinProtectUnsavedEdits NOTIFY pinProtectUnsavedEditsChanged)
     Q_PROPERTY(int pinMaxCacheFiles READ pinMaxCacheFiles WRITE setPinMaxCacheFiles NOTIFY pinMaxCacheFilesChanged)
 
     // ──── Watermark ────
@@ -79,6 +85,7 @@ class SettingsBackend : public QObject
     Q_PROPERTY(int recordingKeyMode READ recordingKeyMode WRITE setRecordingKeyMode NOTIFY recordingKeyModeChanged)
     Q_PROPERTY(bool recordingKeysSupported READ recordingKeysSupported CONSTANT)
     Q_PROPERTY(bool recordingPreselectArea READ recordingPreselectArea WRITE setRecordingPreselectArea NOTIFY recordingPreselectAreaChanged)
+    Q_PROPERTY(bool recordingAutoZoomOnOpen READ recordingAutoZoomOnOpen WRITE setRecordingAutoZoomOnOpen NOTIFY recordingAutoZoomOnOpenChanged)
     Q_PROPERTY(int recordingQuickSaveAction READ recordingQuickSaveAction WRITE setRecordingQuickSaveAction NOTIFY recordingQuickSaveActionChanged)
     Q_PROPERTY(bool recordingKeepProjects READ recordingKeepProjects WRITE setRecordingKeepProjects NOTIFY recordingKeepProjectsChanged)
     Q_PROPERTY(int recordingProjectCleanupDays READ recordingProjectCleanupDays WRITE setRecordingProjectCleanupDays NOTIFY recordingProjectCleanupDaysChanged)
@@ -152,6 +159,8 @@ public:
     bool recordingSupported() const;
     bool recordingDirectMp4Only() const;
     bool ocrSettingsVisible() const;
+    QObject* deviceSync() const;
+    static void registerDeviceSync(QObject* controller);
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────
@@ -166,12 +175,16 @@ public:
     void setCursorCompanionStyle(int v);
     bool shortcutHintsEnabled() const;
     void setShortcutHintsEnabled(bool v);
+    int clipboardImageMode() const;
+    void setClipboardImageMode(int mode);
+    bool postCaptureCard() const;
+    void setPostCaptureCard(bool enabled);
+    bool postCaptureCopy() const;
+    void setPostCaptureCopy(bool enabled);
+    bool postCaptureSave() const;
+    void setPostCaptureSave(bool enabled);
     int fullScreenCaptureAction() const;
     void setFullScreenCaptureAction(int v);
-    int blurIntensity() const;
-    void setBlurIntensity(int v);
-    int blurType() const;
-    void setBlurType(int v);
     int pinDefaultOpacity() const;
     void setPinDefaultOpacity(int v);
     int pinOpacityStep() const;
@@ -179,7 +192,9 @@ public:
     int pinZoomStep() const;
     void setPinZoomStep(int v);
     bool pinShowHoverControls() const;
+    bool pinProtectUnsavedEdits() const;
     void setPinShowHoverControls(bool v);
+    void setPinProtectUnsavedEdits(bool v);
     int pinMaxCacheFiles() const;
     void setPinMaxCacheFiles(int v);
 
@@ -214,7 +229,9 @@ public:
     void setRecordingKeyMode(int mode);
     bool recordingKeysSupported() const;
     bool recordingPreselectArea() const;
+    bool recordingAutoZoomOnOpen() const;
     void setRecordingPreselectArea(bool value);
+    void setRecordingAutoZoomOnOpen(bool value);
     int recordingQuickSaveAction() const;
     void setRecordingQuickSaveAction(int action);
     // Re-reads what the recording setup can also change (#193).
@@ -335,13 +352,16 @@ signals:
     void magnifierEnabledChanged();
     void cursorCompanionStyleChanged();
     void shortcutHintsEnabledChanged();
+    void clipboardImageModeChanged();
+    void postCaptureCardChanged();
+    void postCaptureCopyChanged();
+    void postCaptureSaveChanged();
     void fullScreenCaptureActionChanged();
-    void blurIntensityChanged();
-    void blurTypeChanged();
     void pinDefaultOpacityChanged();
     void pinOpacityStepChanged();
     void pinZoomStepChanged();
     void pinShowHoverControlsChanged();
+    void pinProtectUnsavedEditsChanged();
     void pinMaxCacheFilesChanged();
 
     // Watermark
@@ -363,6 +383,7 @@ signals:
     void recordingKeepProjectsChanged();
     void recordingQuickSaveActionChanged();
     void recordingPreselectAreaChanged();
+    void recordingAutoZoomOnOpenChanged();
     void recordingProjectCleanupDaysChanged();
     void recordingAudioEnabledChanged();
     void recordingAudioSourceChanged();
@@ -441,15 +462,14 @@ private:
 #endif
 
     // Advanced
-    int m_cursorCompanionStyle = 2;
+    int m_cursorCompanionStyle = 0;  // CursorCompanionStyle::None
     bool m_shortcutHintsEnabled = true;
     int m_fullScreenCaptureAction = 0;
-    int m_blurIntensity = 50;
-    int m_blurType = 0;
     int m_pinDefaultOpacity = 100;
     int m_pinOpacityStep = 5;
     int m_pinZoomStep = 5;
     bool m_pinShowHoverControls = true;
+    bool m_pinProtectUnsavedEdits = false;
     int m_pinMaxCacheFiles = 20;
 
     // Watermark

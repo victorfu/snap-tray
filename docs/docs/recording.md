@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-06
+last_modified_at: 2026-11-17
 layout: docs
 title: Recording
 seo_title: "SnapTray Screen Recording: MP4, GIF and WebP Capture for macOS, Windows and Linux X11"
@@ -15,6 +15,8 @@ Recording is available on macOS, Windows, and Linux X11 builds with recording
 enabled. Linux uses the system FFmpeg libraries and PulseAudio (or PipeWire's
 PulseAudio compatibility service).
 
+On Windows, Windows Graphics Capture is now the default for settings that have not explicitly selected a backend. If it is unavailable, SnapTray uses DXGI. Both paths keep still frames at a low cadence and retain capture timestamps; the selected frame rate is a maximum, not a requirement to encode an unchanged desktop repeatedly. Temporary DXGI compatibility mode and recovery appear in the tray status and recording diagnostics.
+
 ## Recording entry points
 
 - Tray menu: Record Screen
@@ -28,6 +30,12 @@ While recording, the tray menu also offers Pause/Resume Recording and, on macOS 
 2. Recording starts immediately on the selected screen.
 3. Use the floating control bar to monitor duration, pause or resume, and stop recording. While paused, the bar shows "Paused" and the time stops. On Linux, use the tray menu to pause, resume, or stop; floating controls are hidden while recording.
 4. Click Stop to open the preview in edit mode, or to save the file right away in quick mode.
+
+## Reading a script while recording
+
+In recording setup, choose a **Teleprompter display**, then type or paste your script. Select a different screen for the recording. Both displays must have separate desktop areas. Mirrored displays and a single display cannot host the reader.
+
+The reader shows the script when recording starts. Scroll manually and use **A−** or **A+** to change the text size. Pausing keeps your place. Stopping or cancelling closes the reader. If the display layout changes, the reader closes. On X11 this can also interrupt recording to keep the script out of captured frames. The script stays in memory for this session. The reader works offline and needs no microphone.
 
 ## Choosing an area before recording
 
@@ -91,7 +99,7 @@ While cropping, the row under the timeline offers:
 
 With a trim range, the start and end times under the timeline can be typed as `m:ss.mmm` (for example `0:07.250`).
 
-Every applied crop and trim change can be undone (**Ctrl+Z**) and redone (**Ctrl+Shift+Z** or **Ctrl+Y**). Use ⟲ to go back to the unedited recording (also undoable), and ◧ or **\\** to compare with the original frame. The line under the timeline shows the original and output pixel sizes, the kept duration, and whether the chosen format has audio.
+Every applied crop and trim change can be undone (**Ctrl/Cmd+Z**) and redone (**Ctrl/Cmd+Shift+Z** or **Ctrl/Cmd+Y**). Use ⟲ to go back to the unedited recording (also undoable), and ◧ or **\\** to compare with the original frame. The line under the timeline shows the original and output pixel sizes, the kept duration, and whether the chosen format has audio.
 
 ## Cut parts out and change their speed
 
@@ -103,7 +111,7 @@ The timeline can do more than trim the ends. In the preview:
 
 The preview plays the edit: cut parts are skipped and each part plays at its own speed. The time under the video shows the exported length. Cuts and speeds can be undone like other edits, and **Reset Crop and Trim** removes them.
 
-The export joins the kept parts in order. Pointer smoothing, motion blur and click highlights never reach across a cut, so a click in a cut part never shows. Audio is kept for parts at normal speed and stays in sync at every seam; **parts at another speed are silent** in this first version. Cutting only the first or last part works like a trim. Cuts and speed changes are available for MP4, GIF and WebP on all supported recording platforms.
+The export joins the kept parts in order. Pointer smoothing, motion blur and click highlights never reach across a cut, so a click in a cut part never shows. Audio stays in sync at every seam. **Keep sound** is on by default for new parts and preserves pitch at 0.5×, 1×, 1.5×, 2× and 4×. Turn it off to silence a sped-up or slowed-down part. Older projects without this setting retain their original silence on speed-edited parts. Returning a part to 1× restores normal sound. The shared audio processor mixes recorded and imported tracks before changing speed. Preview playback supports 0.25×–2×; combinations outside that range are labeled **approximate**, while export uses the exact clip speed. Cutting only the first or last part works like a trim. Cuts and speed changes are available for MP4, GIF and WebP on all supported recording platforms.
 
 ## Disk space
 
@@ -129,9 +137,15 @@ If several of these happen at once, the recording still ends only once and the f
 
 ## The pointer in recordings
 
-The recorded video does not contain the mouse pointer. While a recording that opens in the preview runs, SnapTray keeps a separate record of the pointer next to it: where it was, what it looked like, and when buttons were pressed. Keyboard input is only recorded if you separately enable shortcut hints. This record stays with the temporary recording and is deleted with it when you save or discard; saved videos and exports never include it. It is what later editing features use to show, enlarge or highlight the pointer.
+The recorded video does not contain the mouse pointer. While a recording that opens in the preview runs, SnapTray keeps a separate record of the pointer next to it: where it was, what it looked like, and when buttons were pressed. Keyboard input is only recorded if you separately enable shortcut hints. The pointer track stays with the source recording. Saving an editable project keeps both. Otherwise SnapTray deletes the temporary recording and track when you save or discard. It is what later editing features use to show, enlarge or highlight the pointer.
 
-On Linux (X11) it includes the pointer's shape and clicks. On macOS and Windows only the position is kept for now, and the pointer is drawn as a plain arrow. If the record cannot be written, the recording itself is not affected.
+On Linux (X11), Windows and macOS it includes the pointer's shape and clicks. On Windows, buttons are read with a mouse hook that only listens: clicks are never blocked or changed, and not noticeably delayed. Clicks that a program injects are left out; this includes your own clicks when a remote-control tool, button remapper or some tablet drivers deliver them that way. If the record cannot be written, the recording itself is not affected.
+
+On macOS, mouse monitoring uses AppKit's global and local mouse monitors when Input Monitoring has not already been granted. These mouse-only monitors do not request permission; Apple restricts keyboard monitoring separately ([event monitoring documentation](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/EventOverview/MonitoringEvents/MonitoringEvents.html)). When Input Monitoring is already granted, SnapTray uses a listen-only event tap. The fresh-install permission flow, mixed Retina displays and system button swapping still need the [Mac device checks](../developer/recording-sync-matrix.md#macos-pointer-probe-322).
+
+SnapTray observes mouse button presses without changing or consuming them. Input Monitoring is only requested if you turn on shortcut hints. A pointer that an application hides, for example over a full-screen video or while you type, is recorded as hidden and is not drawn in the export.
+
+Clicks on SnapTray's recording controls, tray icon (when its geometry is available), and open tray menus are excluded from click highlights and Auto Zoom. A drag that starts in another application keeps its release even if it ends over SnapTray. The click and its release are excluded together; click-through recording borders and pinned images do not block clicks on the content beneath them. Recording diagnostics and the pointer report include the number of presses skipped on SnapTray UI.
 
 ### Pointer effects in the preview
 
@@ -140,7 +154,9 @@ When a recording has this record, open **Pointer** in the inspector's Project se
 - **Pointer**: show or hide the mouse pointer in the exported video.
 - **Size** (1×, 1.5×, 2×, 3×): draw the pointer larger.
 - **Smooth** (Off, Low, Medium, High): smooth out a shaky path with a spring that anticipates movement and clicks, with tighter tracking during drags. Clicks stay at their recorded positions and times. Off preserves the recorded path and remains the default. Seeking and exporting use the same precomputed path; smoothing never reaches across a cut. Existing projects with smoothing enabled also use this improved model when reopened and exported, so their pointer paths can differ from earlier exports.
-- **Clicks**: show a brief ring where each click happened. Needs recorded clicks (Linux).
+- **Clicks**: choose Off, Ring (the original highlight), Ripple (two expanding rings), Spotlight (a soft glow with a slightly darker surround), or Burst (outward rays). Effects stay at the actual click position and never cross a cut. Needs recorded clicks (Linux, Windows and macOS).
+- **Click color**: use the default white with a dark outline, yellow, red, blue, or a custom `#RRGGBB` color. Turn on **Different right-click color** to give right clicks their own color; otherwise all buttons share one color.
+- **Press bounce** (Off, Low, High): briefly shrink the pointer around its tip, hold it slightly smaller while dragging, and restore its size on release. It combines with Pointer size; motion-blur trails keep their original size. Off is the default. Older recipes retain their original Ring or Off setting, default colors, and no bounce.
 - **Pointer** also includes these effects, all off by default:
   - **Hide When Idle** (1 s, 2 s, 5 s): fade the pointer out once it has not moved for that long. It fades back in just before it moves or clicks, so it is always visible at a click, and click rings are never hidden.
   - **Motion Blur** (Low, Medium, High): a short trail behind a fast-moving pointer. A resting pointer is drawn sharp.
@@ -149,6 +165,14 @@ When a recording has this record, open **Pointer** in the inspector's Project se
 
 Your last choices are remembered (hidden ranges belong to one recording and are not), and they can be undone like crop and trim (**Reset Crop and Trim** keeps them). Drawing the pointer means the video is re-encoded when saved; with the pointer hidden and no other edits, an unedited recording is still saved without re-encoding. Pointer effects are available for MP4, GIF and WebP on all supported recording platforms.
 
+### Pointer cleanup and looping
+
+**Pointer style** offers **Recorded** (the default) and **Crisp**. Crisp redraws recognized standard pointers from SnapTray's own vector artwork when enlarged beyond 1.25×; custom or unrecognized pointers keep their recorded bitmap and hotspot.
+
+**Steady pointer shape** hides shape changes shorter than 250 ms, except near a click. **Straighten path** (Off, Low, High) reduces small bends before smoothing; it requires smoothing and preserves clicks, shape boundaries and dragging. Both options are off by default and restart at each kept clip.
+
+For GIF and WebP, **Loop back** returns the camera and pointer toward the first frame during the final 700 ms, including a final 120 ms hold. It stays within the last kept clip, so a short clip may use a shorter return. The pointer returns only if both ends are visible inside the crop; hidden ranges prevent a return; **Still ending** freezes the departure position before the loop return. This setting does not affect MP4.
+
 ### Shortcut hints
 
 SnapTray can show the shortcuts you pressed while recording, for tutorials ("Ctrl + C", "Ctrl + Shift + T"). Keys are **never recorded unless you switch it on** before the recording: in the setup shown before recording (**Record shortcut keys**), or in Settings > Recording (**Record keys**). While keys are recorded, the tray status says so.
@@ -156,7 +180,7 @@ SnapTray can show the shortcuts you pressed while recording, for tutorials ("Ctr
 - **Shortcuts only** (the default once switched on) keeps keys held with Ctrl, Alt or the logo key (Win on Windows, Super on Linux), and keys such as Enter, Esc, Tab, the arrows and F-keys. Plain typing, Shift+letter included, is not kept.
 - **All keys, including typed text** is a separate choice. Do not use it while entering passwords.
 
-The keys are kept next to the temporary recording, without window titles or application names, and are deleted with it: they are never in the saved file or the History. Keys pressed while the recording is paused are not kept. Keys are read passively on Linux X11, macOS and Windows. macOS asks for Input Monitoring permission only after you opt in; secure input suspends key recording. Windows suppresses keys when the focused control reports a password field, and when that check fails or focus changes during the check; a shortcut that moves the focus itself, such as Alt+Tab or Alt+F4, is still kept when it was pressed outside a password field. With All keys on Windows, keys an input method is composing (Chinese, Japanese, Korean and similar) are not kept where the input method reports its state, since they are not the text typed; shortcuts and keys such as Enter still are. Some input methods do not report it, so keep All keys off when that matters. If the probe cannot start, a warning explains that key hints are unavailable and the recording continues. Applications that do not expose protected fields cannot always be detected; keep All keys off when entering sensitive text.
+The key track contains no window titles or application names. An editable project keeps this track alongside the original recording, including after another export. Without a project, saving or discarding deletes the temporary recording and key track. The exported video shows any shortcut hints you chose to display. Keys pressed while the recording is paused are not kept. Keys are read passively on Linux X11, macOS and Windows. macOS asks for Input Monitoring permission only after you opt in; secure input suspends key recording. Windows suppresses keys when the focused control reports a password field, and when that check fails or focus changes during the check; a shortcut that moves the focus itself, such as Alt+Tab or Alt+F4, is still kept when it was pressed outside a password field. With All keys on Windows, keys an input method is composing (Chinese, Japanese, Korean and similar) are not kept where the input method reports its state, since they are not the text typed; shortcuts and keys such as Enter still are. Some input methods do not report it, so keep All keys off when that matters. If the probe cannot start, a warning explains that key hints are unavailable and the recording continues. Applications that do not expose protected fields cannot always be detected; keep All keys off when entering sensitive text.
 
 In the preview, **Keys** in Project settings (enabled when the recording has keys) draws them into the export: **Keys: On/Off**, **Place** (bottom, bottom left, bottom right, top), **Size**, **Dark/Light**, and how long a hint stays (1, 1.5 or 2.5 s). Keys pressed close together show together, and a repeated shortcut shows once with a count ("Ctrl + Z ×3"). Hints follow cuts (#185): keys in a cut part never show. Hints are drawn for MP4, GIF and WebP.
 
@@ -164,11 +188,15 @@ In the preview, **Keys** in Project settings (enabled when the recording has key
 
 Full-screen recordings often make buttons and text small once shared. The preview can zoom in on parts of the recording:
 
-- **Auto Zoom** zooms in where you clicked or dragged: nearby clicks share one steady zoom, a far-away action pans across, and the view goes back to the whole picture when nothing happens. It needs recorded clicks (Linux); the camera follows actions spread across the screen while retaining magnification. Running it again replaces the automatic zooms but keeps the ones you added or changed.
+- **Auto Zoom** zooms in where you clicked or dragged: nearby clicks share one steady zoom, a far-away action pans across, and the view goes back to the whole picture when nothing happens. It needs recorded clicks (Linux, Windows and macOS); the camera follows actions spread across the screen while retaining magnification. Running it again replaces the automatic zooms but keeps the ones you added or changed.
+- Auto Zoom ignores clicks in deleted clips and starts a separate group at every cut. Lead-in and hold times follow the exported speed. Clicking a text field keeps the view close while the pointer stays there (up to six seconds); menu interactions can keep the next click in the same group. When keys were recorded, continuous typing can extend a hold up to fifteen seconds. **All keys** provides more typing information than **Shortcuts only**, but the recording privacy defaults are unchanged.
+- **Automatically add zooms to new recordings**, in Settings > Recording and the recording setup, is off by default. When enabled, the first preview of a new recording adds zooms using its initial crop. Undo removes them in one step; reopening a project or recovered recording never applies them again. The notice can turn off the setting for future recordings while keeping the current zooms. Applying effects requires re-encoding on export.
 - **Add Zoom** adds a two-second, 2× zoom at the playhead, centred on the pointer when it is known.
 - Zooms appear in the Zoom lane. Click one to edit it: choose 1.5×, 2×, 2.5× or 3×, type its start and end, or click the video to move its centre. **Less motion** makes all zooms smaller and slower without direct pans, **Zoom effects** turns them all off without deleting them, and **Delete zoom** removes one.
 
-Zooming in and out changes the size evenly from start to finish, and a pan between zooms far apart pulls back a little on the way so you can see where it goes. The preview shows exactly what the export draws, and zooms can be undone like other edits. A zoom never shows anything outside the recording or the crop. Typing and scrolling are not recorded, so they do not trigger automatic zooms. Zooms are available for MP4, GIF and WebP.
+Zooming in and out changes the size evenly from start to finish, and a pan between zooms far apart pulls back a little on the way so you can see where it goes. The preview shows exactly what the export draws, and zooms can be undone like other edits. A zoom never shows anything outside the recording or the crop. Recorded keys can extend an existing click-generated zoom while you type; they never create a zoom by themselves. **All keys** provides more timing information than **Shortcuts only**, without changing the default privacy setting. Scrolling does not trigger automatic zooms. Zooms are available for MP4, GIF and WebP.
+
+**Camera motion blur** offers Off, Low and High. It softens camera motion using nearby output times inside the same kept clip. Masks are applied first, while the pointer, keys and screen overlays stay sharp. **Less motion** disables camera blur. The default is Off.
 
 ### Follow cursor during zoom
 
@@ -186,7 +214,7 @@ Before sharing, cover account names, chats, notifications or other private conte
 
 Masks are burned into the exported MP4, GIF or WebP, and the preview shows them on the real picture, before any crop or zoom, so a zoom never uncovers what a mask hides. Each mask starts a fraction of a second early so no frame shows the content as it begins. Masks can be undone like other edits; **Reset Crop and Trim** keeps them.
 
-**Masks are only in the exported file.** The unmasked recording is a temporary file: it stays available in the preview until you save (also after Cancel or a failed save), and once the masked export is saved, SnapTray deletes it. If you need an unmasked copy too, save once without masks first. SnapTray never uploads recordings. If the selected format cannot draw masks on your system, SnapTray refuses to export and says so, instead of saving a file without the masks. Masks are not tracked automatically: if the content moves, add masks for each time range.
+**Masks are only in the exported file.** Editable projects keep the unmasked source, including after another export. Without an editable project, SnapTray deletes the temporary source after a successful save. Canceling or a failed save leaves it available in the preview. SnapTray never uploads recordings. If the selected format cannot draw masks on your system, SnapTray refuses to export and says so, instead of saving a file without the masks. Masks are not tracked automatically: if the content moves, add masks for each time range.
 
 ### Text and images
 
@@ -197,6 +225,12 @@ Masks are burned into the exported MP4, GIF or WebP, and the preview shows them 
 - Both: drag it on the video to move it, drag its corner to resize it, show it for the whole recording or type a start and end time, or delete it. Overlays fade in and out.
 
 Overlays sit on the exported picture: they keep their place through a crop and do not zoom with it, and masks never cover them. An image is read once when you add it, so deleting or moving the file afterwards does not affect the export. Overlays can be undone like other edits; **Reset Crop and Trim** keeps them. They are drawn for MP4, GIF and WebP. The font family is saved with editable projects; if it is unavailable on another computer, Qt uses a fallback font. The watermark from Settings is still added while recording, as before; overlays do not replace it.
+
+### Shapes and numbered steps
+
+Choose Arrow, Rectangle, Ellipse, Line, Highlight or Step number from **Add effect**, then drag on the preview. Select the shape to move it, adjust its endpoints, color, line width, arrow style or number, and set its time range and fades. A completed drag is one undo step; Escape cancels an unfinished drag. Shapes have their own timeline lanes and can overlap.
+
+**Content — follows zoom** anchors a shape to source pixels, so crop and camera motion affect it. **Screen — fixed position** keeps it over the final picture. Changing coordinate space preserves the shape's current visible placement. Content shapes are drawn after masks and before camera effects; screen shapes are drawn with the other overlays. Both appear in MP4, GIF and WebP exports and are kept in editable projects.
 
 ### A frame around the video
 
@@ -215,11 +249,21 @@ SnapTray keeps a small record next to each recording until it is saved or discar
 
 On Linux, recordings are written in fragments, so an interrupted recording can usually be recovered up to its last fragment (about every two seconds of video). This depends on the disk and when the system last wrote to it, so it is not a guarantee. On macOS and Windows an interrupted recording cannot be played yet and is listed only so you can discard it; a recording that finished normally but was never saved can be recovered on every platform.
 
+## Recovering unsaved edits
+
+Recording Preview saves a local draft after about 750 ms without an edit. This covers new recordings and changes to existing projects, including masks, cuts, crop, audio, appearance and export choices. The draft keeps its own background image and uses the recording’s local audio assets. A normal application quit flushes pending edits. A crash during the delay or during a write can lose the latest changes.
+
+When you reopen the recording, choose **Restore** to resume editing, **Discard Draft** to open the last saved version, or **Cancel** to keep the draft and leave the recording closed. The preview waits for your choice before showing the video. An incompatible or damaged draft, or one associated with a different source, can be kept or discarded. Explicitly saving or discarding clears the draft. A write error leaves the current edits in the preview and offers **Try Again**.
+
 ## Editable projects
 
-Normally the recording is deleted once its file is saved. Turn on **Keep editable projects** in Settings > Recording (off by default) to keep it with your edits instead: crop, trim, cut parts and speeds, pointer, zoom, masks, frame, shortcut hints, text and images, the audio mix, and the export format and MP4 options. **Recording Library...** in the tray menu opens the **Recordings** section of the [Library](/docs/region-capture/#library), which lists the kept projects with a thumbnail, length, size, date and the file saved from each. **Open in Editor** brings one back into the preview with every edit as you left it; saving again exports a new file and updates the project. Closing a project without saving keeps it as it was last saved. Projects are kept when you save from the preview, so the setting needs **Show preview**. A background image used by the frame is copied into the project. If a project cannot be kept or updated (for example, the disk is full), the saved file stays and the recording stays open in the preview, so nothing is lost; save again to retry. Saving into the projects' own folder is refused.
+Normally the recording is deleted once its file is saved. Turn on **Keep editable projects** in Settings > Recording (off by default) to keep it with your edits instead: crop, trim, cut parts and speeds, pointer, zoom, masks, frame, shortcut hints, text and images, the audio mix, and the export format and MP4 options. From the tray menu, open [Library](/docs/region-capture/#library) and select **Recordings** to see the kept projects with a thumbnail, length, size, date and the file saved from each. **Open in Editor** brings one back into the preview with every edit as you left it; saving again exports a new file and updates the project. Closing a project without saving keeps it as it was last saved. Projects are kept when you save from the preview, so the setting needs **Show preview**. An active image background must be readable and is copied into the project, so moving or deleting the original image does not change the saved project. A previously selected image is not required when the image background is disabled. If a project cannot be kept or updated (for example, the disk is full), the saved file stays and the recording stays open in the preview, so nothing is lost; save again to retry. Saving a new project uses hard links on supported filesystems to avoid copying the recording. Across volumes or on filesystems without hard links, it temporarily needs space for another copy. Interrupted cleanup of a failed save is retried the next time a new project is saved. If the message says the image could not be read, select a different background image or disable the image background before retrying. Failed project updates retain the previous saved edits and background. Saving into the projects' own folder is refused.
 
 A project holds the **full screen recording**, including anything you blurred, masked or cropped out, plus its pointer, keys and separate audio tracks, so it uses disk space and contains what the saved file leaves out. It stays on this computer in SnapTray's app data folder and is never uploaded. **Delete Project...** in the Library asks first, then removes a project (the file you saved from it stays). The Recordings section repeats that projects keep the full recording, and how long unchanged ones are kept, and **Delete projects not changed for** removes old ones automatically after 7, 30 or 90 days. Projects are separate from recordings waiting for recovery; neither one ever removes the other's files.
+
+Projects retain one previous valid manifest as `manifest.prev.json`. If the current manifest is missing or corrupt, the Library opens the previous saved edits and labels the recovery. Read-permission or other I/O failures do not trigger a fallback. If both copies are unusable, the folder remains visible with its size and date; you can show or delete it, or open its available recording as a separate project without edits. Automatic cleanup skips every unreadable project and the currently open project. Unreadable projects can only be deleted manually. Manifests from newer versions are left untouched, without falling back to an older backup. Opening a raw recording again reuses its separate recovery project.
+
+The backup includes embedded overlay images, so that portion of a project's storage can double. The previous recipe's background image is also kept until it is no longer needed by either manifest.
 
 ## When recording can't keep up
 
@@ -254,6 +298,12 @@ With MP4 selected, the **Export…** panel sets the exported file, with its size
 
 The estimate is the target bitrate over the exported length, so the real file is usually a little smaller. Your last choices are remembered. Choices that change nothing for a recording (for example 1080p for a 720p recording) keep an unedited recording on the fast path, saved without re-encoding. Pointer effects, zooms and masks are drawn on the full-size picture before it is scaled, so they stay in place in a smaller video. Size, frame rate and quality options are available on macOS, Windows and Linux. Previously saved HEVC export choices use H.264 on Windows.
 
+### GIF and WebP export options
+
+GIF and WebP remember their own **Size**, **Frame rate**, **Quality** and **Loop forever** settings. Keep the original dimensions, limit the longest edge to 1280/960/640/480 pixels, or enter a custom width; exports never enlarge the picture. Frame rate can follow the source or use 30/20/15/10 fps. **Smaller file (slower)** enables additional WebP compression. GIF always coalesces repeated frames; its holds are bounded to five seconds per encoded frame, preserving the overall duration.
+
+The actual file size is shown after export, with sharing advice above 10 MB and a stronger warning above 25 MB for either format. These controls apply to the editor. Quick mode continues to record directly at the configured recording dimensions, frame rate and quality. Both formats are silent.
+
 ## Audio options
 
 Audio capture is available for MP4 recordings when supported by the current platform and source:
@@ -273,7 +323,15 @@ In the preview, **Audio** (MP4) sets each one for the export:
 - **Microphone** and **System Audio** volume in 6 dB steps from −24 to +12 dB, and **Mute** for either.
 - **Reduce Noise** turns down hiss, hum and room noise between words on the microphone (a high-pass filter and a soft noise gate). It uses very little processor time.
 
-The preview plays the new mix as you change it. With everything at 0 dB and nothing muted, the recording is saved as recorded. A changed mix re-encodes the sound, and stays in sync with the video, cuts and speed changes included (parts at another speed stay silent). The two tracks are deleted with the temporary recording, and crash recovery keeps them with the recording it recovers. Recordings with only one source, or made before this, have just the mixed sound; the Audio category explains why separate-track controls are unavailable. GIF and WebP have no sound, so Audio is available only with MP4. Separate tracks are supported on macOS, Windows and Linux. On Windows the new mix can be previewed for recordings with separate tracks; playback of older recordings with only a mixed track remains unchanged.
+The preview plays the new mix as you change it. With everything at 0 dB and nothing muted, the recording is saved as recorded. A changed mix re-encodes the sound, and stays in sync with the video, cuts and speed changes included (with pitch preserved when **Keep sound** is on). Editable projects and crash recovery keep the two tracks alongside the recording. Otherwise the tracks are deleted with the temporary recording. Recordings with only one source, or made before this, have just the mixed sound; the Audio category explains why separate-track controls are unavailable. GIF and WebP have no sound, so Audio is available only with MP4. Separate tracks are supported on macOS, Windows and Linux. Older recordings with only a mixed track prepare a local audio cache when imported audio or clip speed changes need the shared preview mixer.
+
+### Add music or narration
+
+With MP4 selected, **Add Audio…** imports an MP3, M4A/AAC, WAV, FLAC or Ogg file when the platform decoder supports it. Unsupported files show an error without adding an empty clip. Each file is limited to 30 minutes and 512 MB; a project can contain up to 128 clips and 4 GB of imported PCM assets.
+
+The new clip starts at the playhead. Move or resize it on the audio lane, or set exact start/end times in the inspector. Adjust volume, source offset, fade in/out and **Loop audio** there. Multiple clips mix with the recording and follow cuts and speed changes. Brief fades soften loop boundaries. GIF/WebP keep the clip edits but cannot play or export them.
+
+Imported files are decoded into an owned local sidecar, so moving or deleting the original file does not break the recording. Editable projects and crash recovery keep these assets; deleting a clip is undoable, so its cached data stays until the project or recording is discarded. Automatic background-music ducking is not included.
 
 ### Check audio before you record
 
@@ -286,6 +344,8 @@ If a saved microphone is disconnected, it is listed as "Not connected" and recor
 ### Audio status while recording
 
 The tray or menu bar tooltip lists the microphone and system audio separately for the whole recording: Recording, Starting, Off, Permission denied, Device not found, Unavailable, or Not supported by GIF/WebP. If audio falls back during a recording (for example to system audio only), the tooltip keeps showing it after the notification is gone.
+
+On Windows, WASAPI starts asynchronously and uses event notifications with a timeout for silent sources. A restored source fades in over 5 ms. Invalid packet timestamps are appended contiguously for up to two seconds before a recorded realignment. **Copy Recording Diagnostics** includes per-source gaps, trimmed frames, timestamp errors and realignments, without audio content. Changing the system's default output device during a recording does not automatically move capture to the new device.
 
 ## Quality tuning
 

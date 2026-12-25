@@ -24,10 +24,11 @@ doc_order: 3
 
 - Full Screen Capture
 - Delayed Capture
+- Quick OCR（Windows 與 macOS）
 - Pin from Image
 - 素材庫（Library）
 - Toggle Hide/Show All Pins
-- Record Screen（僅 macOS/Windows）
+- Record Screen
 
 ## 編輯畫面內的按鍵
 
@@ -41,13 +42,15 @@ Settings > Hotkeys 會依功能分類管理：
 - Canvas
 - Clipboard
 - Pin
-- Recording（僅 macOS/Windows；Linux beta 會隱藏此分類）
+- Recording
 
 ## 衝突處理建議
 
 1. 在 Hotkeys 內重新綁定。
 2. 立即測試是否生效。
 3. 常用功能優先使用單段組合鍵。
+
+在 Linux 上，Ctrl+Alt+F1～F12 會在任何 App 收到之前就切換虛擬終端機，因此 SnapTray 不會把它們註冊為快捷鍵，Settings > Hotkeys 會將它標示為衝突。
 
 ## 團隊建議
 

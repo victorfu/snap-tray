@@ -1,5 +1,7 @@
+#include "PlatformFeatures.h"
 #include <QLocalSocket>
 #include "MainApplication.h"
+#include "SnapTrayApplication.h"
 #include "AutoLaunchManager.h"
 #include "SingleInstanceGuard.h"
 #include "cli/CLIHandler.h"
@@ -17,9 +19,15 @@
 #include "platform/LinuxRecordingSmokeCheck.h"
 #endif
 
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <shellapi.h>
+#endif
+
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDebug>
+#include <QFontDatabase>
 #include <QOperatingSystemVersion>
 #include <QStringList>
 #include <QTextStream>
@@ -60,9 +68,23 @@ int main(int argc, char* argv[])
 
     // Check for CLI arguments before creating QApplication
     QStringList arguments;
+#ifdef Q_OS_WIN
+    // The CRT's narrow argv may already have lost characters in a file path.
+    int count = 0;
+    auto** wideArgs = CommandLineToArgvW(GetCommandLineW(), &count);
+    if (!wideArgs) {
+        qCritical() << "Could not read the Windows command line";
+        return 1;
+    }
+    for (int i = 0; i < count; ++i) {
+        arguments.append(QString::fromWCharArray(wideArgs[i]));
+    }
+    LocalFree(wideArgs);
+#else
     for (int i = 0; i < argc; ++i) {
         arguments.append(QString::fromLocal8Bit(argv[i]));
     }
+#endif
 
 #if defined(Q_OS_LINUX)
     // Exercise the deployed Qt Quick runtime without starting the tray app or
@@ -161,7 +183,7 @@ int main(int argc, char* argv[])
     }
 
     // GUI mode: standard application startup
-    QApplication app(argc, argv);
+    SnapTrayApplication app(argc, argv);
 
     // Critical: Don't quit when last window closes (we're a tray app)
     app.setQuitOnLastWindowClosed(false);
@@ -187,6 +209,21 @@ int main(int argc, char* argv[])
                    << "- falling back to English";
     }
 
+#ifdef Q_OS_WIN
+    // Use the selected UI language even when Windows uses a different CJK locale.
+    QString family;
+    if (savedLanguage == QStringLiteral("zh_TW") || savedLanguage == QStringLiteral("zh_HK")) {
+        family = QStringLiteral("Microsoft JhengHei UI");
+    } else if (savedLanguage == QStringLiteral("zh_CN")) {
+        family = QStringLiteral("Microsoft YaHei UI");
+    }
+    if (!family.isEmpty() && QFontDatabase::hasFamily(family)) {
+        auto font = app.font();
+        font.setFamily(family);
+        app.setFont(font);
+    }
+#endif
+
     // Single instance check
     SingleInstanceGuard guard(SNAPTRAY_APP_BUNDLE_ID);
     if (!guard.tryLock()) {
@@ -211,6 +248,7 @@ int main(int argc, char* argv[])
         &MainApplication::handleCLICommand);
 
     mainApp.initialize();
+    PlatformFeatures::cleanClipboardImageFiles();
 #ifdef Q_OS_LINUX
     // Confirm only after single-instance ownership and tray initialization.
     const auto updateAck = qEnvironmentVariable("SNAPTRAY_UPDATE_ACK");

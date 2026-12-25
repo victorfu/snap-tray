@@ -18,6 +18,7 @@ class TestMediaFoundationPipeline : public QObject
 
 private slots:
     void reloadAndCloseStress();
+    void readerErrorStopsAndPlayRetries();
     void pausedSeekProducesFrame();
     void stepForwardFollowsDecodedFrames_data();
     void stepForwardFollowsDecodedFrames();
@@ -91,6 +92,48 @@ bool TestMediaFoundationPipeline::createTestVideo(const QString &path,
         return false;
     }
     return QFileInfo(path).size() > 0;
+}
+
+void TestMediaFoundationPipeline::readerErrorStopsAndPlayRetries()
+{
+    std::unique_ptr<IVideoPlayer> player(IVideoPlayer::create());
+    QVERIFY(player);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath("playing.mp4");
+    const QString offline = dir.filePath("offline.mp4");
+    QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/frame-gap.mp4"), path));
+    QVERIFY(player->load(path));
+    player->seek(1200);
+    player->play();
+    const auto failReader = [&] {
+        return QMetaObject::invokeMethod(player.get(), "onReaderError", Qt::DirectConnection,
+                                         Q_ARG(QString, QStringLiteral("test reader failure")));
+    };
+    QVERIFY(failReader());
+    QCOMPARE(player->state(), IVideoPlayer::State::Stopped);
+    QSignalSpy positions(player.get(), &IVideoPlayer::positionChanged);
+    QTest::qWait(250);
+    QCOMPARE(positions.size(), 0);
+    const qint64 resumePosition = player->position();
+    QVERIFY(resumePosition >= 1200);
+    QVERIFY(QFile::rename(path, offline));
+    player->play();
+    QCOMPARE(player->state(), IVideoPlayer::State::Stopped);
+    QCOMPARE(player->position(), resumePosition);
+    QVERIFY(QFile::rename(offline, path));
+
+    QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
+    player->play();
+    QCOMPARE(player->state(), IVideoPlayer::State::Playing);
+    QTRY_VERIFY(!frames.isEmpty());
+    QVERIFY(frames.first().at(1).toLongLong() >= 1200);
+
+    // An explicit source change supersedes the old source even when it fails.
+    QVERIFY(failReader());
+    QVERIFY(!player->load(offline));
+    player->play();
+    QCOMPARE(player->state(), IVideoPlayer::State::Stopped);
 }
 
 void TestMediaFoundationPipeline::audioPlaybackCapabilityIsTruthful()

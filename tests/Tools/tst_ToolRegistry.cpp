@@ -2,6 +2,7 @@
 #include "tools/ToolRegistry.h"
 #include "tools/ToolId.h"
 #include "tools/ToolDefinition.h"
+#include "tools/ToolTraits.h"
 
 /**
  * @brief Tests for ToolRegistry singleton class
@@ -40,6 +41,7 @@ private slots:
     void testGetToolsForToolbar_ScreenCanvas();
     void testGetToolsForToolbar_PinWindow();
     void testGetToolsForToolbar_HidesOcrWhenUnsupported();
+    void testRequiresOCR_OnlyTextRecognitionTools();
 
     // Icon and tooltip tests
     void testGetIconKey_AllToolsHaveIcons();
@@ -135,8 +137,7 @@ void TestToolRegistry::testIsActionTool_ActionTools()
         ToolId::Undo, ToolId::Redo, ToolId::Clear,
         ToolId::Cancel, ToolId::OCR, ToolId::QRCode,
         ToolId::Pin, ToolId::Save,
-        ToolId::Copy, ToolId::Exit, ToolId::Beautify,
-        ToolId::MultiRegion, ToolId::MultiRegionDone
+        ToolId::Copy, ToolId::Exit, ToolId::Beautify
     };
 
     for (ToolId id : actionTools) {
@@ -224,12 +225,13 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
     QVERIFY(tools.contains(ToolId::OCR));
 #endif
     QVERIFY(tools.contains(ToolId::QRCode));
-    QVERIFY(tools.contains(ToolId::MultiRegion));
     QVERIFY(tools.contains(ToolId::Save));
     QVERIFY(tools.contains(ToolId::Copy));
 
     const int pinIndex = tools.indexOf(ToolId::Pin);
-    QVERIFY(pinIndex >= 0);
+    QCOMPARE(tools.indexOf(ToolId::DelayedCapture), tools.indexOf(ToolId::QRCode) + 1);
+    QCOMPARE(tools.indexOf(ToolId::SendToDevice), tools.indexOf(ToolId::DelayedCapture) + 1);
+    QCOMPARE(pinIndex, tools.indexOf(ToolId::SendToDevice) + 1);
     QCOMPARE(tools.at(pinIndex + 1), ToolId::Save);
     QCOMPARE(tools.at(pinIndex + 2), ToolId::Copy);
 }
@@ -288,11 +290,11 @@ void TestToolRegistry::testGetToolsForToolbar_PinWindow()
     QVERIFY(tools.contains(ToolId::QRCode));
     QVERIFY(tools.contains(ToolId::Save));
     QVERIFY(tools.contains(ToolId::Copy));
+    QCOMPARE(tools.indexOf(ToolId::SendToDevice) + 1, tools.indexOf(ToolId::Save));
 
     // PinWindow toolbar should not expose capture-only actions.
     QVERIFY(!tools.contains(ToolId::Selection));
     QVERIFY(!tools.contains(ToolId::Cancel));
-    QVERIFY(!tools.contains(ToolId::MultiRegion));
 
     const int beautifyIndex = tools.indexOf(ToolId::Beautify);
     const int cropIndex = tools.indexOf(ToolId::Crop);
@@ -302,11 +304,25 @@ void TestToolRegistry::testGetToolsForToolbar_PinWindow()
     QCOMPARE(registry().getIconKey(ToolId::Beautify), QString("beautify"));
 }
 
+void TestToolRegistry::testRequiresOCR_OnlyTextRecognitionTools()
+{
+    // One capability gates every tool that needs text recognition, so a new
+    // one is hidden wherever OCR is unavailable without further edits.
+    for (int i = 0; i < static_cast<int>(ToolId::Count); ++i) {
+        const auto id = static_cast<ToolId>(i);
+        const bool expected = id == ToolId::OCR || id == ToolId::LiveText;
+        QCOMPARE(registry().requiresOCR(id), expected);
+        QCOMPARE(ToolTraits::requiresOCR(id), expected);
+    }
+}
+
 void TestToolRegistry::testGetToolsForToolbar_HidesOcrWhenUnsupported()
 {
     const QVector<ToolId> regionTools = registry().getToolsForToolbar(ToolbarType::RegionSelector);
     const QVector<ToolId> pinTools = registry().getToolsForToolbar(ToolbarType::PinWindow);
 
+    QCOMPARE(regionTools.contains(ToolId::LiveText), regionTools.contains(ToolId::OCR));
+    QCOMPARE(pinTools.contains(ToolId::LiveText), pinTools.contains(ToolId::OCR));
 #if defined(Q_OS_LINUX)
     QVERIFY(!regionTools.contains(ToolId::OCR));
     QVERIFY(!pinTools.contains(ToolId::OCR));

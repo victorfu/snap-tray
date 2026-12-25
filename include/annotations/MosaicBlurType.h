@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * Shared blur mode used by manual mosaic strokes, rectangular auto-blur
+ * Shared blur mode used by manual mosaic strokes, rectangular mosaic
  * annotations, and persisted blur-related settings.
  */
 enum class MosaicBlurType {

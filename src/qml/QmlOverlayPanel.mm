@@ -1,6 +1,7 @@
 #include "qml/QmlOverlayPanel.h"
 #include "cursor/CursorSurfaceSupport.h"
 #include "platform/WindowLevel.h"
+#include "platform/PlatformCapabilities.h"
 #include "qml/QmlOverlayManager.h"
 
 #include <QEvent>
@@ -65,6 +66,11 @@ void QmlOverlayPanel::ensureView()
 
     m_view = QmlOverlayManager::instance().createScreenOverlay();
 
+    // The capture surface spans the full screen, including the desktop panel.
+    // A managed X11 tool window can be moved into the work area after mapping.
+    if (!m_options.acceptsFocus && currentDisplayServerKind() == DisplayServerKind::X11) {
+        m_view->setFlag(Qt::X11BypassWindowManagerHint);
+    }
     m_view->setFlag(Qt::WindowDoesNotAcceptFocus, !m_options.acceptsFocus);
     if (m_options.transparentForInput) {
         m_view->setFlag(Qt::WindowTransparentForInput, true);

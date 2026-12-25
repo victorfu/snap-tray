@@ -1,4 +1,9 @@
 #include "qml/RecordingPreviewBackend.h"
+#include "recording/RecordingFrameFilter.h"
+#include "recording/RecordingDraft.h"
+#include <QMessageBox>
+#include <QPushButton>
+#include "qml/RecordingProjectThumbnail.h"
 #include "cursor/CursorSurfaceSupport.h"
 #include "qml/QmlOverlayManager.h"
 #include "qml/VideoPlaybackItem.h"
@@ -17,6 +22,10 @@
 #include "recording/CursorTimeline.h"
 #include "recording/KeyTimeline.h"
 #include "recording/AudioTracks.h"
+#include "video/AudioFileDecoder.h"
+#include <QSaveFile>
+#include <QJsonArray>
+#include <QJsonDocument>
 
 #include <QCloseEvent>
 #include "recording/DiskSpaceGuard.h"
@@ -24,9 +33,9 @@
 #include <QLocale>
 #include <QMutex>
 #include <QMutexLocker>
-#include <QSaveFile>
 #include <QStorageInfo>
 #include <cmath>
+#include <cstring>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDebug>
@@ -39,6 +48,7 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QPainter>
+#include <QLineF>
 #include <QPointer>
 #include <utility>
 #include <QQmlContext>
@@ -66,9 +76,13 @@ constexpr int kFrameExtractionTimeoutMs = 5000;
 struct RecordingPreviewBackend::PreviewAudio {
     QMutex mutex;
     SnapTray::AudioTrackMixer mixer;
+    SnapTray::TimelineMap timeline;
+    SnapTray::AudioTrackReader mixed;
     PreviewAudio(const QString& videoPath, const SnapTray::AudioMixSettings& settings)
         : mixer(videoPath, settings)
     {
+        if (!mixer.hasSeparateTracks() && mixed.open(videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)))
+            mixer.setFallback([this](qint64 start, int count) { return mixed.read(start, count); });
     }
 };
 
@@ -83,6 +97,8 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
     , m_videoPath(videoPath)
     , m_recordedAsIntermediate(recordedAsIntermediate)
 {
+    connect(&RecordingSettingsManager::instance(), &RecordingSettingsManager::keepProjectsChanged,
+            this, &RecordingPreviewBackend::projectChanged);
     for (const auto signal : {&RecordingPreviewBackend::trimRangeChanged, &RecordingPreviewBackend::timelineChanged,
                               &RecordingPreviewBackend::durationChanged}) {
         connect(this, signal, this, &RecordingPreviewBackend::outputDurationChanged);
@@ -107,7 +123,16 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
     m_appearance = appearance.isEmpty()
         ? SnapTray::RecordingAppearance::fromBeautify(BeautifySettingsManager::instance().loadSettings())
         : SnapTray::RecordingAppearance::fromJson(appearance);
+    QFile audioRecovery(videoPath + QStringLiteral(".imports.json"));
+    if (audioRecovery.open(QIODevice::ReadOnly))
+        m_audioClips = SnapTray::AudioClipTrack::fromJson(QJsonDocument::fromJson(audioRecovery.readAll()).object());
     m_editHistory.reset(currentEditState());
+    m_draftTimer.setSingleShot(true);
+    m_draftTimer.setInterval(750);
+    connect(&m_draftTimer, &QTimer::timeout, this, &RecordingPreviewBackend::writeDraft);
+    for (const auto signal : {&RecordingPreviewBackend::editHistoryChanged, &RecordingPreviewBackend::formatChanged,
+                              &RecordingPreviewBackend::mp4OptionsChanged, &RecordingPreviewBackend::animatedOptionsChanged})
+        connect(this, signal, this, &RecordingPreviewBackend::scheduleDraft);
     // Saved styles are one list with screenshot Beautify (#269).
     connect(&SnapTray::FrameStyleLibrary::instance(), &SnapTray::FrameStyleLibrary::stylesChanged, this,
             &RecordingPreviewBackend::frameStylesChanged);
@@ -131,6 +156,14 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
         connect(this, signal, this, [this] { m_preparedZoom.reset(); });
     }
     m_mp4Options = SnapTray::Mp4ExportOptions::fromJson(RecordingSettingsManager::instance().mp4ExportOptions());
+    m_gifOptions = SnapTray::AnimatedExportOptions::fromJson(RecordingSettingsManager::instance().animatedExportOptions(false));
+    m_webpOptions = SnapTray::AnimatedExportOptions::fromJson(RecordingSettingsManager::instance().animatedExportOptions(true));
+    connect(this, &RecordingPreviewBackend::formatChanged, this, [this] {
+        m_animatedBytes = 0;
+        emit animatedOptionsChanged();
+    });
+    connect(this, &RecordingPreviewBackend::animatedOptionsChanged, this, &RecordingPreviewBackend::mp4EstimateChanged);
+
     // The estimate follows everything that changes the exported picture or length.
     for (const auto signal : {&RecordingPreviewBackend::mp4OptionsChanged, &RecordingPreviewBackend::cropRectChanged,
                               &RecordingPreviewBackend::trimRangeChanged, &RecordingPreviewBackend::durationChanged,
@@ -143,6 +176,20 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
                               &RecordingPreviewBackend::overlaysChanged}) {
         connect(this, signal, this, &RecordingPreviewBackend::mp4EstimateChanged);
     }
+    connect(this, &RecordingPreviewBackend::shapesChanged, this, &RecordingPreviewBackend::mp4EstimateChanged);
+    connect(this, &RecordingPreviewBackend::audioClipsChanged, this, &RecordingPreviewBackend::mp4EstimateChanged);
+    connect(this, &RecordingPreviewBackend::audioClipsChanged, this, &RecordingPreviewBackend::storeAudioClipsForRecovery);
+    connect(this, &RecordingPreviewBackend::audioClipsChanged, this, &RecordingPreviewBackend::refreshPreviewAudio);
+    connect(this, &RecordingPreviewBackend::audioMixChanged, this, [this] {
+        if (!m_previewAudio) return;
+        QMutexLocker lock(&m_previewAudio->mutex);
+        m_previewAudio->mixer.setSettings(m_audioMix);
+    });
+    connect(this, &RecordingPreviewBackend::timelineChanged, this, [this] {
+        if (!m_previewAudio) { refreshPreviewAudio(); return; }
+        QMutexLocker lock(&m_previewAudio->mutex);
+        m_previewAudio->timeline = timelineMap();
+    });
     // The saved size follows the same inputs, and the format.
     connect(this, &RecordingPreviewBackend::mp4EstimateChanged, this, &RecordingPreviewBackend::exportSizeChanged);
     connect(this, &RecordingPreviewBackend::formatChanged, this, &RecordingPreviewBackend::exportSizeChanged);
@@ -150,89 +197,18 @@ RecordingPreviewBackend::RecordingPreviewBackend(const QString &videoPath, bool 
 
 std::function<void(QImage&, qint64, qint64)> RecordingPreviewBackend::effectsFrameFilter() const
 {
-    // A snapshot: shares the immutable timeline, copies settings and geometry.
-    const QSize videoSize = effectsVideoSize();
-    const QRectF bounds = m_cropRect.isEmpty() ? QRectF(QPointF(0, 0), QSizeF(videoSize)) : QRectF(m_cropRect);
-    const auto timeline = m_cursorTimeline;
-    const auto editTimeline = timelineMap();
-    const bool drawCursor = cursorEffectsActive();
-    const auto cursor = drawCursor
-        ? std::make_shared<SnapTray::CursorEffectRenderer>(*timeline, m_cursorEffects, effectsClipEnd())
-        : std::shared_ptr<SnapTray::CursorEffectRenderer>();
-    // Nothing of the pointer reaches across a cut (#185).
-    if (cursor && !timelineMap().isEmpty()) cursor->setTimeline(timelineMap());
-    const auto zoom = zoomAvailable() && m_zoom.isActive() ? preparedZoom()
-                                                            : std::shared_ptr<const SnapTray::ZoomTrack>();
-    const auto redaction = m_redaction.isEmpty() ? std::shared_ptr<SnapTray::RedactionTrack>()
-                                                  : std::make_shared<SnapTray::RedactionTrack>(m_redaction);
-    // The frame around the picture (#184), last; its static parts are drawn once here.
-    const auto appearance = appearanceActive() && !bounds.isEmpty()
-        ? std::make_shared<const SnapTray::RecordingAppearanceRenderer>(
-              m_appearance, bounds.size().toSize(),
-              m_appearance.background == SnapTray::RecordingAppearance::Background::Image
-                  ? QImage(m_appearance.imagePath) : QImage())
-        : std::shared_ptr<const SnapTray::RecordingAppearanceRenderer>();
-    const bool blurredBackground = appearance
-        && m_appearance.background == SnapTray::RecordingAppearance::Background::BlurredVideo;
-    // Shortcut hints (#187) on the output picture, after the zoom and pointer.
-    std::shared_ptr<SnapTray::KeyOverlayRenderer> keys;
-    if (keyOverlayActive()) {
-        keys = std::shared_ptr<SnapTray::KeyOverlayRenderer>(
-            new SnapTray::KeyOverlayRenderer(*m_keyTimeline, m_keyOverlay),
-            [held = m_keyTimeline](SnapTray::KeyOverlayRenderer* renderer) { delete renderer; });
-        // Always the trimmed range (PR #200 review): a key pressed before the
-        // trim start must not show in the first hint, even without cuts.
-        keys->setTimeline(timelineMap());
-    }
-    // Text and image overlays (#188): on top, inside the frame.
-    const auto overlays = m_overlays.isEmpty() || !overlaysAvailable()
-        ? std::shared_ptr<const SnapTray::OverlayTrack>()
-        : std::make_shared<const SnapTray::OverlayTrack>(m_overlays);
-    return [timeline, editTimeline, cursor, zoom, redaction, appearance, blurredBackground, keys, overlays, bounds, videoSize](
-               QImage& frame, qint64 sourceMs, qint64 sourceEndMs) {
-        if (frame.format() != QImage::Format_RGB32 && frame.format() != QImage::Format_ARGB32_Premultiplied) {
-            frame = frame.convertToFormat(QImage::Format_RGB32);
-        }
-        // Masks first, on the source content: nothing they cover can come
-        // back through the zoom's resampling.
-        // Never skip masks for lack of geometry: without a known size the
-        // frame itself is the source area.
-        if (redaction) {
-            // Preserve conservative lookahead within the current kept part only.
-            // Neither a held frame nor the legacy guard may include a deleted gap.
-            qint64 maskEndMs = qMax(sourceEndMs, sourceMs + SnapTray::RedactionTrack::kFrameHoldMs);
-            const int part = editTimeline.segmentAt(sourceMs);
-            if (part >= 0)
-                maskEndMs = qMin(maskEndMs, editTimeline.segments()[size_t(part)].endMs);
-            redaction->apply(frame, sourceMs,
-                             bounds.isEmpty() ? QRectF(QPointF(0, 0), QSizeF(frame.size())) : bounds, maskEndMs);
-        }
-        // A blurred background comes from the masked picture, before zoom and
-        // pointer: nothing a mask covers can show through it.
-        const QImage blurSource = blurredBackground
-            ? SnapTray::RecordingAppearanceRenderer::blurSourceFor(frame) : QImage();
-        // The frame shows `bounds`; a zoom shows part of it, scaled to fill.
-        QRectF shown = bounds;
-        if (zoom) {
-            shown = zoom->viewportAt(sourceMs, bounds);
-            if (shown != bounds) {
-                QImage zoomed(frame.size(), frame.format());
-                QPainter painter(&zoomed);
-                painter.setRenderHint(QPainter::SmoothPixmapTransform);
-                const double sx = frame.width() / bounds.width();
-                const double sy = frame.height() / bounds.height();
-                const QRectF source((shown.x() - bounds.x()) * sx, (shown.y() - bounds.y()) * sy,
-                                    shown.width() * sx, shown.height() * sy);
-                painter.drawImage(QRectF(zoomed.rect()), frame, source);
-                painter.end();
-                frame = zoomed;
-            }
-        }
-        if (cursor) cursor->paint(frame, sourceMs, {shown, videoSize, frame.size()});
-        if (keys) keys->paint(frame, sourceMs);
-        if (overlays) overlays->paint(frame, sourceMs);
-        if (appearance) frame = appearance->compose(frame, blurSource);
-    };
+    auto state = currentEditState();
+    state.cursor = renderedCursorEffects();
+    // Keep the export format's existing capability gates. Project posters
+    // always render the committed recipe, independently of the export format.
+    if (!cursorEffectsActive()) { state.cursor.showCursor = false; state.cursor.clickStyle = SnapTray::CursorEffectSettings::ClickStyle::Off; }
+    if (!zoomAvailable()) state.zoom = {};
+    if (!appearanceActive()) state.appearance.enabled = false;
+    if (!keyOverlayActive()) state.keys.enabled = false;
+    if (!overlaysAvailable()) { state.overlays = {}; state.shapes = {}; }
+    return SnapTray::recordingFrameFilter(state, effectsVideoSize(), timelineMap(), m_cursorTimeline, m_keyTimeline,
+        zoomAvailable() && m_zoom.isActive() ? preparedZoom() : nullptr, effectsClipEnd(),
+        m_selectedFormat == MP4 ? mp4OutputFrameRate() : selectedAnimatedOptions().outputFrameRate(sourceProbe().frameRate));
 }
 
 QSize RecordingPreviewBackend::effectsVideoSize() const
@@ -290,14 +266,20 @@ int RecordingPreviewBackend::currentFrameStyle() const
     const auto& styles = SnapTray::FrameStyleLibrary::instance().styles();
     // Compared the way it would be applied, so a translucent screenshot
     // color still matches its opaque recording counterpart.
+    int inferred = -1;
     for (int i = 0; i < styles.size(); ++i) {
+        const auto& candidate = styles.at(i);
         SnapTray::RecordingAppearance applied = m_appearance;
         applied.applyFrameStyle(styles.at(i).style);
         if (applied.background == m_appearance.background && applied.frameStyle() == m_appearance.frameStyle()) {
-            return i;
+            if (candidate.name == m_selectedFrameStyleName) return i;
+            // A screenshot-only background matches any recording background.
+            // It can only identify a style when the user explicitly chose it.
+            if (inferred < 0 && candidate.style.background != SnapTray::FrameStyle::Background::Image
+                && candidate.style.background != SnapTray::FrameStyle::Background::Transparent) inferred = i;
         }
     }
-    return -1;
+    return inferred;
 }
 
 bool RecordingPreviewBackend::frameStylesFull() const
@@ -313,23 +295,33 @@ int RecordingPreviewBackend::maxFrameStyles() const
 void RecordingPreviewBackend::applyFrameStyle(int index)
 {
     const auto& styles = SnapTray::FrameStyleLibrary::instance().styles();
-    if (index < 0 || index >= styles.size()) return;
+    if (isProcessing() || index < 0 || index >= styles.size()) return;
+    m_selectedFrameStyleName = styles.at(index).name;
     const SnapTray::FrameStyle style = styles.at(index).style;
     editAppearance([&style](SnapTray::RecordingAppearance& a) { a.applyFrameStyle(style); });
+    emit frameStyleStateChanged();
 }
 
 bool RecordingPreviewBackend::saveFrameStyle(const QString& name)
 {
-    return SnapTray::FrameStyleLibrary::instance().save(name, m_appearance.frameStyle());
+    if (!SnapTray::FrameStyleLibrary::instance().save(name, m_appearance.frameStyle())) return false;
+    m_selectedFrameStyleName = name.trimmed();
+    emit frameStyleStateChanged();
+    return true;
 }
 
 bool RecordingPreviewBackend::renameFrameStyle(int index, const QString& name)
 {
-    return SnapTray::FrameStyleLibrary::instance().rename(index, name);
+    const bool selected = index == currentFrameStyle();
+    if (!SnapTray::FrameStyleLibrary::instance().rename(index, name)) return false;
+    if (selected) m_selectedFrameStyleName = name.trimmed();
+    emit frameStyleStateChanged();
+    return true;
 }
 
 void RecordingPreviewBackend::deleteFrameStyle(int index)
 {
+    if (index == currentFrameStyle()) m_selectedFrameStyleName.clear();
     SnapTray::FrameStyleLibrary::instance().remove(index);
 }
 
@@ -378,7 +370,8 @@ void RecordingPreviewBackend::rememberAppearance(const SnapTray::RecordingAppear
     // project: the next recording keeps the image it remembered before
     // (PR #203 review).
     QJsonObject json = appearance.toJson();
-    if (!appearance.imagePath.isEmpty() && SnapTray::RecordingProjects::contains(appearance.imagePath)) {
+    if (!appearance.imagePath.isEmpty() && (SnapTray::RecordingProjects::contains(appearance.imagePath)
+        || (m_draftAssets && QFileInfo(appearance.imagePath).absolutePath() == m_draftAssets->path()))) {
         const auto remembered = SnapTray::RecordingAppearance::fromJson(RecordingSettingsManager::instance().appearance());
         json.insert(QStringLiteral("imagePath"), remembered.imagePath);
     }
@@ -520,6 +513,7 @@ const VideoFileProbe& RecordingPreviewBackend::sourceProbe() const
                     if (!weakThis) return;
                     weakThis->m_sourceProbe = probe;
                     weakThis->m_sourceProbePending = false;
+                    weakThis->refreshPreviewAudio();
                     emit weakThis->mp4EstimateChanged();
                 }, Qt::QueuedConnection);
             }
@@ -583,10 +577,46 @@ QSize RecordingPreviewBackend::mp4OutputSize() const
     return effectiveMp4Options().outputSize(mp4BaseSize());
 }
 
+SnapTray::AnimatedExportOptions RecordingPreviewBackend::selectedAnimatedOptions() const
+{
+    return m_selectedFormat == WebP ? m_webpOptions : m_gifOptions;
+}
+
+QVariantMap RecordingPreviewBackend::animatedOptions() const
+{
+    return selectedAnimatedOptions().toJson().toVariantMap();
+}
+
+void RecordingPreviewBackend::setAnimatedOption(const QString& key, const QVariant& value)
+{
+    if (isProcessing() || m_selectedFormat == MP4) return;
+    auto json = selectedAnimatedOptions().toJson();
+    if (!json.contains(key)) return;
+    json.insert(key, QJsonValue::fromVariant(value));
+    auto& options = m_selectedFormat == WebP ? m_webpOptions : m_gifOptions;
+    const auto next = SnapTray::AnimatedExportOptions::fromJson(json);
+    if (options == next) return;
+    options = next;
+    m_animatedBytes = 0;
+    RecordingSettingsManager::instance().setAnimatedExportOptions(m_selectedFormat == WebP, options.toJson());
+    emit animatedOptionsChanged();
+    emit projectChanged();
+}
+
+QString RecordingPreviewBackend::animatedSizeText() const
+{
+    if (m_animatedBytes <= 0) return tr("The actual file size is shown after export.");
+    const QString size = tr("Exported file: %1").arg(QLocale().formattedDataSize(m_animatedBytes));
+    using Options = SnapTray::AnimatedExportOptions;
+    if (m_animatedBytes > Options::kLargeShareLimit) return size + tr(" — Over 25 MB; reduce size or frame rate for sharing.");
+    if (m_animatedBytes > Options::kSmallShareLimit) return size + tr(" — Over 10 MB; reduce size or frame rate for sharing.");
+    return size;
+}
+
 QSize RecordingPreviewBackend::exportSize() const
 {
     // GIF and WebP keep the picture's size; only MP4 has a Size option.
-    return m_selectedFormat == MP4 ? mp4OutputSize() : mp4BaseSize();
+    return m_selectedFormat == MP4 ? mp4OutputSize() : selectedAnimatedOptions().outputSize(mp4BaseSize());
 }
 
 int RecordingPreviewBackend::mp4OutputFrameRate() const
@@ -775,7 +805,7 @@ bool RecordingPreviewBackend::clickEffectsAvailable() const
 bool RecordingPreviewBackend::cursorEffectsActive() const
 {
     if (!cursorEffectsAvailable()) return false;
-    return m_cursorEffects.showCursor || (m_cursorEffects.clickRipple && clickEffectsAvailable());
+    return m_cursorEffects.showCursor || (m_cursorEffects.clickStyle != SnapTray::CursorEffectSettings::ClickStyle::Off && clickEffectsAvailable());
 }
 
 void RecordingPreviewBackend::setCursorEffects(const SnapTray::CursorEffectSettings& settings)
@@ -817,9 +847,61 @@ void RecordingPreviewBackend::setCursorSmoothing(int value)
     editCursorEffects([level](SnapTray::CursorEffectSettings& s) { s.smoothing = SnapTray::CursorEffectSettings::Smoothing(level); });
 }
 
-void RecordingPreviewBackend::setClickRipple(bool value)
+void RecordingPreviewBackend::setLoopBack(bool value)
 {
-    editCursorEffects([value](SnapTray::CursorEffectSettings& s) { s.clickRipple = value; });
+    if (m_selectedFormat == MP4) return;
+    editCursorEffects([value](SnapTray::CursorEffectSettings& s) { s.loopBack = value; });
+}
+
+void RecordingPreviewBackend::setPointerStyle(int value)
+{
+    const int style = qBound(0, value, int(SnapTray::CursorEffectSettings::PointerStyle::Crisp));
+    editCursorEffects([style](SnapTray::CursorEffectSettings& s) { s.pointerStyle = SnapTray::CursorEffectSettings::PointerStyle(style); });
+}
+
+void RecordingPreviewBackend::setSteadyPointerShape(bool value)
+{
+    editCursorEffects([value](SnapTray::CursorEffectSettings& s) { s.steadyShape = value; });
+}
+
+void RecordingPreviewBackend::setStraightenPointerPath(int value)
+{
+    const int level = qBound(0, value, int(SnapTray::CursorEffectSettings::Straighten::High));
+    editCursorEffects([level](SnapTray::CursorEffectSettings& s) { s.straighten = SnapTray::CursorEffectSettings::Straighten(level); });
+}
+
+void RecordingPreviewBackend::setClickStyle(int value)
+{
+    if (!clickEffectsAvailable()) return;
+    const int style = qBound(0, value, int(SnapTray::CursorEffectSettings::ClickStyle::Burst));
+    editCursorEffects([style](SnapTray::CursorEffectSettings& s) { s.clickStyle = SnapTray::CursorEffectSettings::ClickStyle(style); });
+}
+
+void RecordingPreviewBackend::setClickColor(const QColor& value)
+{
+    if (!clickEffectsAvailable() || !value.isValid()) return;
+    const QColor opaque(value.red(), value.green(), value.blue());
+    editCursorEffects([opaque](SnapTray::CursorEffectSettings& s) { s.clickColor = opaque; });
+}
+
+void RecordingPreviewBackend::setRightClickColor(const QColor& value)
+{
+    if (!clickEffectsAvailable() || !value.isValid()) return;
+    const QColor opaque(value.red(), value.green(), value.blue());
+    editCursorEffects([opaque](SnapTray::CursorEffectSettings& s) { s.rightClickColor = opaque; });
+}
+
+void RecordingPreviewBackend::setSeparateRightClickColor(bool value)
+{
+    if (!clickEffectsAvailable()) return;
+    editCursorEffects([value](SnapTray::CursorEffectSettings& s) { s.separateRightClickColor = value; });
+}
+
+void RecordingPreviewBackend::setPressBounce(int value)
+{
+    if (!clickEffectsAvailable()) return;
+    const int level = qBound(0, value, int(SnapTray::CursorEffectSettings::PressBounce::High));
+    editCursorEffects([level](SnapTray::CursorEffectSettings& s) { s.pressBounce = SnapTray::CursorEffectSettings::PressBounce(level); });
 }
 
 void RecordingPreviewBackend::setCursorIdleHide(int ms)
@@ -855,6 +937,8 @@ void RecordingPreviewBackend::setSelectedPointerHide(int index)
 {
     index = index >= 0 && index < int(m_cursorEffects.hiddenRanges.size()) ? index : -1;
     if (index >= 0) {
+        setSelectedShape(-1);
+        setSelectedAudioClip(-1);
         setSelectedZoom(-1);
         setSelectedMask(-1);
         setSelectedOverlay(-1);
@@ -925,7 +1009,7 @@ bool RecordingPreviewBackend::pictureEffectsActive() const
     // (and fade it), and a frame may put an image behind it. Pointer effects
     // and masks only change what was recorded, a small part of it at that.
     return (zoomAvailable() && m_zoom.isActive()) || appearanceActive() || keyOverlayActive()
-        || (!m_overlays.isEmpty() && overlaysAvailable());
+        || ((!m_overlays.isEmpty() || !m_shapes.isEmpty()) && overlaysAvailable());
 }
 
 QVariantList RecordingPreviewBackend::masks() const
@@ -947,6 +1031,8 @@ void RecordingPreviewBackend::setSelectedMask(int index)
 {
     index = index >= 0 && index < int(m_redaction.masks.size()) ? index : -1;
     if (index >= 0) {
+        setSelectedShape(-1);
+        setSelectedAudioClip(-1);
         setSelectedZoom(-1);
         setSelectedOverlay(-1);
         setSelectedPointerHide(-1);
@@ -1044,7 +1130,7 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
     // The preview shows masks burned into the real pixels, with the same
     // function as the exports, never a lookalike drawn on top.
     QPointer<RecordingPreviewBackend> weakThis(this);
-    player->setFrameProcessor([weakThis](QImage& frame, qint64 positionMs) {
+    player->setFrameProcessor([weakThis, player](QImage& frame, qint64 positionMs) {
         if (!weakThis) return;
         const QSize source = weakThis->m_videoSize.isEmpty() ? frame.size() : weakThis->m_videoSize;
         if (!weakThis->m_redaction.isEmpty()) {
@@ -1054,6 +1140,8 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
             // unmasked (#177 review).
             weakThis->m_redaction.apply(frame, positionMs, QRectF(QPointF(0, 0), QSizeF(source)));
         }
+        if (!weakThis->m_shapes.isEmpty())
+            weakThis->m_shapes.paint(frame, positionMs, SnapTray::ShapeSegment::Content, QRectF(QPointF(), source), source);
         // A blurred background (#184) is made from this masked frame, cropped
         // like the export's picture.
         if (weakThis->appearanceActive()
@@ -1071,30 +1159,95 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
         } else if (!weakThis->m_appearancePreviewFrame.isNull()) {
             weakThis->m_appearancePreviewFrame = QImage();
         }
+        if (player->cameraEffectsEnabled() && weakThis->zoomAvailable()) {
+            const QRectF bounds = weakThis->zoomBounds();
+            if (source.isEmpty() || bounds.isEmpty()) return;
+            const double sx = double(frame.width()) / source.width(), sy = double(frame.height()) / source.height();
+            const QRect picture(qRound(bounds.x() * sx), qRound(bounds.y() * sy),
+                                qRound(bounds.width() * sx), qRound(bounds.height() * sy));
+            QImage camera = frame.copy(picture.intersected(frame.rect()));
+            const int fps = weakThis->m_selectedFormat == MP4 ? weakThis->mp4OutputFrameRate()
+                : weakThis->selectedAnimatedOptions().outputFrameRate(weakThis->sourceProbe().frameRate);
+            weakThis->preparedZoom()->resample(camera, positionMs, bounds, weakThis->timelineMap(),
+                weakThis->renderedCursorEffects().loopBack, fps, weakThis->effectsClipEnd());
+            QPainter painter(&frame);
+            painter.drawImage(picture, camera);
+        }
     });
+    for (const auto signal : {&RecordingPreviewBackend::zoomChanged, &RecordingPreviewBackend::timelineChanged,
+                              &RecordingPreviewBackend::cursorEffectsChanged, &RecordingPreviewBackend::mp4EstimateChanged,
+                              &RecordingPreviewBackend::formatChanged})
+        connect(this, signal, player, &VideoPlaybackItem::reprocessFrame);
+    connect(this, &RecordingPreviewBackend::shapesChanged, player, &VideoPlaybackItem::reprocessFrame);
     connect(this, &RecordingPreviewBackend::masksChanged, player, &VideoPlaybackItem::reprocessFrame);
     connect(this, &RecordingPreviewBackend::appearanceChanged, player, &VideoPlaybackItem::reprocessFrame);
     // The blurred background is made from the cropped picture: a new crop
     // (also undo or clear) needs it again, even while paused (PR #198 review).
     connect(this, &RecordingPreviewBackend::cropRectChanged, player, &VideoPlaybackItem::reprocessFrame);
-    // Separate tracks (#189): the preview hears the new mix as it is set.
-    if (m_hasSeparateTracks) {
-        m_previewAudio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix);
-        if (m_previewAudio->mixer.isValid()) {
-            std::weak_ptr<PreviewAudio> weakAudio = m_previewAudio;
-            player->setAudioSource([weakAudio](qint64 startFrame, int frames) {
-                const auto audio = weakAudio.lock();
-                if (!audio) return QByteArray(qMax(0, frames) * SnapTray::AudioTracks::kBytesPerFrame, '\0');
-                QMutexLocker lock(&audio->mutex);
-                return audio->mixer.read(startFrame, frames);
-            });
-            const auto audio = m_previewAudio;
-            connect(this, &RecordingPreviewBackend::audioMixChanged, this, [this, audio] {
-                QMutexLocker lock(&audio->mutex);
-                audio->mixer.setSettings(m_audioMix);
-            });
-        }
+    refreshPreviewAudio();
+}
+
+void RecordingPreviewBackend::refreshPreviewAudio()
+{
+    auto* player = m_view && m_view->rootObject()
+        ? m_view->rootObject()->findChild<VideoPlaybackItem*>(QStringLiteral("previewVideoPlayer")) : nullptr;
+    if (!player || m_importingAudio) return;
+    const auto timeline = timelineMap();
+    const bool speedEdited = std::any_of(timeline.segments().begin(), timeline.segments().end(),
+        [](const auto& part) { return !qFuzzyCompare(part.speed, 1.0); });
+    const auto& probe = sourceProbe();
+    SnapTray::AudioTrackReader cache;
+    if (!m_hasSeparateTracks && probe.hasAudio && (speedEdited || !m_audioClips.isEmpty())
+        && !m_previewAudioCacheFailed
+        && (!cache.open(m_videoPath + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix)) || cache.frames() == 0)) {
+        m_importingAudio = true;
+        m_processStatus = tr("Preparing audio preview…");
+        emit processStatusChanged(); emit processingChanged();
+        const QString source = m_videoPath;
+        const qint64 audioStart = probe.audioStartMs;
+        const QPointer<RecordingPreviewBackend> weakThis(this);
+        const auto cancel = m_audioImportCancelToken;
+        cancel->store(false);
+        (void)QtConcurrent::run([source, audioStart, weakThis, cancel] {
+            QString error;
+            const bool ok = SnapTray::cacheRecordingAudio(source, audioStart, error, [cancel] { return cancel->load(); });
+            if (!weakThis) return;
+            QMetaObject::invokeMethod(weakThis, [weakThis, ok, error, cancel] {
+                if (!weakThis) return;
+                weakThis->m_importingAudio = false;
+                emit weakThis->processingChanged();
+                if (cancel->load()) return;
+                weakThis->m_previewAudioCacheFailed = !ok;
+                if (!ok) weakThis->setErrorMessage(RecordingPreviewBackend::tr("Cannot prepare audio preview: %1").arg(error));
+                weakThis->refreshPreviewAudio();
+            }, Qt::QueuedConnection);
+        });
+        return;
     }
+    m_previewAudio.reset();
+    auto audio = std::make_shared<PreviewAudio>(m_videoPath, m_audioMix);
+    if (!audio->mixer.setClips(m_audioClips) || !audio->mixer.isValid()) {
+        player->setAudioSource({});
+        if (!m_audioClips.isEmpty()) setErrorMessage(tr("The imported audio sidecar is missing or damaged."));
+        return;
+    }
+    m_previewAudio = audio;
+    audio->timeline = timelineMap();
+    std::weak_ptr<PreviewAudio> weakAudio = audio;
+    player->setAudioSource([weakAudio](qint64 startFrame, int frames) {
+        const auto audio = weakAudio.lock();
+        if (!audio) return QByteArray(qMax(0, frames) * SnapTray::AudioTracks::kBytesPerFrame, '\0');
+        QMutexLocker lock(&audio->mutex);
+        QByteArray pcm = audio->mixer.read(startFrame, frames);
+        if (pcm.size() != frames * SnapTray::AudioTracks::kBytesPerFrame) return pcm;
+        for (int i = 0; i < frames; ++i) {
+            const int part = audio->timeline.segmentAt((startFrame + i) / SnapTray::AudioTracks::kFramesPerMs);
+            if (part < 0) continue;
+            const auto& segment = audio->timeline.segments()[size_t(part)];
+            if (segment.isSilent()) std::memset(pcm.data() + i * SnapTray::AudioTracks::kBytesPerFrame, 0, SnapTray::AudioTracks::kBytesPerFrame);
+        }
+        return pcm;
+    });
 }
 
 bool RecordingPreviewBackend::zoomAvailable() const
@@ -1130,6 +1283,12 @@ void RecordingPreviewBackend::setZoomEnabled(bool value)
     editZoom([value](SnapTray::ZoomTrack& z) { z.enabled = value; });
 }
 
+void RecordingPreviewBackend::setCameraMotionBlur(int value)
+{
+    const int level = qBound(0, value, int(SnapTray::ZoomTrack::MotionBlur::High));
+    editZoom([level](SnapTray::ZoomTrack& z) { z.motionBlur = SnapTray::ZoomTrack::MotionBlur(level); });
+}
+
 void RecordingPreviewBackend::setZoomReduceMotion(bool value)
 {
     editZoom([value](SnapTray::ZoomTrack& z) { z.reduceMotion = value; });
@@ -1152,6 +1311,8 @@ void RecordingPreviewBackend::setSelectedZoom(int index)
 {
     index = index >= 0 && index < int(m_zoom.segments().size()) ? index : -1;
     if (index >= 0) {
+        setSelectedShape(-1);
+        setSelectedAudioClip(-1);
         setSelectedMask(-1);
         setSelectedOverlay(-1);
         setSelectedPointerHide(-1);
@@ -1166,14 +1327,45 @@ QString RecordingPreviewBackend::appearanceImageName() const
     return QFileInfo(m_appearance.imagePath).fileName();
 }
 
+void RecordingPreviewBackend::autoZoomNewRecording()
+{
+    if (m_autoZoomAttempted) return;
+    m_autoZoomAttempted = true;
+    m_autoZoomPending = RecordingSettingsManager::instance().autoZoomOnOpen();
+    QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
+}
+
+void RecordingPreviewBackend::applyPendingAutoZoom()
+{
+    if (!m_autoZoomPending || m_videoSize.isEmpty() || m_duration <= 0 || projectLoading()) return;
+    m_autoZoomPending = false;
+    if (m_project || !m_zoom.isEmpty() || !autoZoomAvailable()) return;
+    m_automaticZoomCount = generateAutoZoom();
+    emit zoomChanged();
+}
+
+void RecordingPreviewBackend::dismissAutomaticZoom(bool disable)
+{
+    if (disable) RecordingSettingsManager::instance().setAutoZoomOnOpen(false);
+    m_automaticZoomCount = 0;
+    emit zoomChanged();
+}
+
 int RecordingPreviewBackend::generateAutoZoom()
 {
-    if (isProcessing() || !autoZoomAvailable()) return 0;
+    if (isProcessing()) return 0;
+    m_autoZoomResult = tr("No recorded click data is available.");
+    if (!autoZoomAvailable()) { emit zoomChanged(); return 0; }
+    m_autoZoomResult = tr("No visible clicks remain inside the crop and kept clips.");
     SnapTray::AutoZoomOptions options;
     options.bounds = zoomBounds();
     options.durationMs = m_duration;
-    auto generated = SnapTray::generateAutoZoom(*m_cursorTimeline, options);
-    const int count = int(generated.size());
+    options.timeline = timelineMap();
+    if (options.timeline.isEmpty()) { emit zoomChanged(); return 0; }
+    if (m_keyTimeline) for (const auto& stroke : m_keyTimeline->strokes) options.keyTimes.push_back(stroke.tMs);
+    auto result = SnapTray::generateAutoZoomResult(*m_cursorTimeline, options);
+    const auto& generated = result.segments;
+    int count = 0;
     // The segments are rebuilt, so an index would point at a different zoom:
     // drop the selection while they change, then restore it only on the same
     // (manual) segment.
@@ -1182,7 +1374,7 @@ int RecordingPreviewBackend::generateAutoZoom()
         selected = m_zoom.segments()[size_t(m_selectedZoom)];
     }
     setSelectedZoom(-1);
-    editZoom([&generated](SnapTray::ZoomTrack& z) {
+    editZoom([&generated, &count](SnapTray::ZoomTrack& z) {
         // The user's own segments win; automatic ones that collide with them go.
         std::vector<SnapTray::ZoomSegment> segments;
         for (const auto& s : z.segments()) {
@@ -1194,10 +1386,12 @@ int RecordingPreviewBackend::generateAutoZoom()
             for (size_t i = 0; i < manualCount; ++i) {
                 collides |= candidate.startMs < segments[i].endMs && segments[i].startMs < candidate.endMs;
             }
-            if (!collides) segments.push_back(candidate);
+            if (!collides) { segments.push_back(candidate); ++count; }
         }
-        z.enabled = true;
+        if (count > 0) z.enabled = true;
         z.setSegments(std::move(segments));
+        count = int(std::count_if(z.segments().begin(), z.segments().end(),
+            [](const SnapTray::ZoomSegment& segment) { return !segment.manual; }));
     });
     if (selected && selected->manual) {
         const auto& segments = m_zoom.segments();
@@ -1205,6 +1399,17 @@ int RecordingPreviewBackend::generateAutoZoom()
             if (segments[i] == *selected) setSelectedZoom(int(i));
         }
     }
+    using Reason = SnapTray::AutoZoomResult::Reason;
+    if (!generated.empty() && count == 0) result.reason = Reason::NoFreeSlots;
+    const QString messages[] = {
+        tr("Zooms added: %1").arg(count),
+        tr("No recorded click data is available."),
+        tr("No visible clicks remain inside the crop and kept clips."),
+        tr("All suggested zooms overlap zooms you added or changed."),
+        tr("The suggested magnification is too small to add a zoom.")
+    };
+    m_autoZoomResult = messages[int(result.reason)];
+    emit zoomChanged();
     return count;
 }
 
@@ -1270,7 +1475,7 @@ std::shared_ptr<const SnapTray::ZoomTrack> RecordingPreviewBackend::preparedZoom
     if (!m_preparedZoom) {
         auto zoom = std::make_shared<SnapTray::ZoomTrack>(m_zoom);
         if (m_cursorTimeline)
-            zoom->prepareFollow(*m_cursorTimeline, m_cursorEffects, timelineMap(), zoomBounds());
+            zoom->prepareFollow(*m_cursorTimeline, renderedCursorEffects(), timelineMap(), zoomBounds());
         m_preparedZoom = std::move(zoom);
     }
     return m_preparedZoom;
@@ -1339,7 +1544,7 @@ QRectF RecordingPreviewBackend::zoomViewportInView(qint64 positionMs, const QRec
 {
     const QRectF bounds = zoomBounds();
     if (m_videoSize.isEmpty() || contentRect.isEmpty() || bounds.isEmpty()) return contentRect;
-    const QRectF shown = zoomAvailable() ? preparedZoom()->viewportAt(positionMs, bounds) : bounds;
+    const QRectF shown = zoomAvailable() ? preparedZoom()->loopViewportAt(positionMs, bounds, timelineMap(), renderedCursorEffects().loopBack, effectsClipEnd()) : bounds;
     const double sx = contentRect.width() / m_videoSize.width();
     const double sy = contentRect.height() / m_videoSize.height();
     return QRectF(contentRect.x() + shown.x() * sx, contentRect.y() + shown.y() * sy,
@@ -1366,7 +1571,10 @@ RecordingPreviewBackend::TranscoderFactory& RecordingPreviewBackend::transcoderF
 
 RecordingPreviewBackend::~RecordingPreviewBackend()
 {
+    flushDraft();
+    SnapTray::RecordingProjects::setOpenProjectDir({});
     m_exportCancelToken->store(true);
+    m_audioImportCancelToken->store(true);
     // Never saved: drop the derived export. The recording itself is untouched.
     if (m_awaitingSave && m_pendingSaveOutput != m_videoPath) {
         QFile::remove(m_pendingSaveOutput);
@@ -1428,7 +1636,8 @@ void RecordingPreviewBackend::ensureView()
 
 bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_view && event && event->type() == QEvent::Close && m_isProcessing) {
+    if (watched == m_view && event && event->type() == QEvent::Close && isProcessing()
+        && !(m_applicationQuitting && m_importingAudio && !m_isProcessing)) {
         static_cast<QCloseEvent*>(event)->ignore();
         // Never drop an export silently: let the user choose to keep or cancel it.
         if (canCancelExport() && !m_applicationQuitting && !m_exportCloseQuestionPending) {
@@ -1441,7 +1650,12 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
     // Let that close through so Exit keeps working; the flag only covers the
     // quit being handled right now.
     if (watched == qApp && event && event->type() == QEvent::Quit) {
+        if (!flushDraft()) {
+            event->ignore();
+            return true;
+        }
         m_applicationQuitting = true;
+        m_audioImportCancelToken->store(true);
         QTimer::singleShot(0, this, [this] { m_applicationQuitting = false; });
         return QObject::eventFilter(watched, event);
     }
@@ -1451,6 +1665,12 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
         && !(isProject() && !hasUnsavedProjectChanges())) {
         static_cast<QCloseEvent*>(event)->ignore();
         requestDiscard();
+        return true;
+    }
+
+    if (watched == m_view && event && event->type() == QEvent::Close
+        && !m_applicationQuitting && !m_saved && !clearDraft()) {
+        static_cast<QCloseEvent*>(event)->ignore();
         return true;
     }
 
@@ -1483,8 +1703,29 @@ void RecordingPreviewBackend::applyPlatformWindowFlags()
 #endif
 }
 
+void RecordingPreviewBackend::identifyDraft()
+{
+    if (m_project) {
+        m_draftIdentity = m_project->dir + QLatin1Char('/') + m_project->created.toString(Qt::ISODateWithMs)
+            + QLatin1Char('/') + m_project->modified.toString(Qt::ISODateWithMs);
+    } else if (const auto session = SnapTray::RecordingSession::read(SnapTray::RecordingSession::manifestPathFor(m_videoPath))) {
+        m_draftIdentity = session->sessionId;
+    }
+}
+
 void RecordingPreviewBackend::show()
 {
+    identifyDraft();
+    if (!m_draftIdentity.isEmpty() && SnapTray::RecordingDraft::exists(m_videoPath)) {
+        openDraft();
+        return;
+    }
+    showEditor();
+}
+
+void RecordingPreviewBackend::showEditor()
+{
+    setDraftBaseline();
     ensureView();
 
     // Center on primary screen
@@ -1505,6 +1746,192 @@ void RecordingPreviewBackend::show()
     syncCursorSurface();
 }
 
+void RecordingPreviewBackend::openDraft()
+{
+    using Result = std::optional<SnapTray::RecordingDraft::Recipes>;
+    // The read owns its temporary directory until it finishes, even if the
+    // preview is destroyed first. No player or derived image is shown yet.
+    auto assets = std::make_shared<QTemporaryDir>();
+    auto* reader = new QFutureWatcher<Result>(this);
+    connect(reader, &QFutureWatcher<Result>::finished, this, [this, reader, assets] {
+        const auto recipe = reader->result();
+        reader->deleteLater();
+        auto* question = new QMessageBox();
+        question->setAttribute(Qt::WA_DeleteOnClose);
+        question->setWindowTitle(tr("Recover recording edits"));
+        question->setText(recipe ? tr("Restore your unsaved recording edits?")
+                                 : tr("The draft is damaged, incompatible, or belongs to a different recording."));
+        question->setInformativeText(tr("Discard Draft opens the last saved version. Cancel keeps the draft."));
+        auto* restore = recipe ? question->addButton(tr("Restore"), QMessageBox::AcceptRole) : nullptr;
+        auto* discard = question->addButton(tr("Discard Draft"), QMessageBox::DestructiveRole);
+        auto* cancel = question->addButton(QMessageBox::Cancel);
+        question->setDefaultButton(restore ? restore : cancel);
+        connect(this, &QObject::destroyed, question, &QWidget::close);
+        connect(question, &QDialog::finished, this, [this, question, restore, discard, assets, recipe] {
+            if (restore && question->clickedButton() == restore) {
+                m_pendingDraft = recipe->current;
+                m_draftAssets = assets;
+                m_autoZoomPending = false;
+            } else if (question->clickedButton() == discard && SnapTray::RecordingDraft::remove(m_videoPath)) {
+                if (m_project) {
+                    emit SnapTray::RecordingProjects::events()->thumbnailChanged(m_project->dir);
+                    SnapTray::requestProjectThumbnail(*m_project);
+                }
+            } else {
+                if (question->clickedButton() == discard) showDraftRemovalError();
+                m_applicationQuitting = true; // release the session without discarding its files
+                finishClose();
+                return;
+            }
+            if (recipe && !m_project) {
+                m_pendingSessionBaseline = recipe->sessionBaseline;
+                m_draftAssets = assets;
+            }
+            showEditor();
+        });
+        question->open();
+    });
+    reader->setFuture(QtConcurrent::run([video = m_videoPath, id = m_draftIdentity, assets] {
+        return SnapTray::RecordingDraft::read(video, id, assets->isValid() ? assets->path() : QString());
+    }));
+}
+
+void RecordingPreviewBackend::applyPendingDraft()
+{
+    if ((!m_pendingDraft && m_pendingSessionBaseline.isEmpty()) || m_videoSize.isEmpty() || m_duration <= 0 || m_projectRecipePending
+        || !m_pendingInitialCrop.isEmpty()) return;
+    m_restoringProject = true;
+    const auto apply = [this](const QJsonObject& recipe) {
+        const auto state = SnapTray::RecordingRecipe::editState(recipe);
+        Q_ASSERT(state);
+        const auto choices = SnapTray::RecordingRecipe::exportChoices(recipe);
+        setSelectedFormat(choices.value("format").toInt(MP4));
+        m_mp4Options = SnapTray::Mp4ExportOptions::fromJson(choices.value("mp4").toObject());
+        m_gifOptions = SnapTray::AnimatedExportOptions::fromJson(choices.value("gif").toObject());
+        m_webpOptions = SnapTray::AnimatedExportOptions::fromJson(choices.value("webp").toObject());
+        emit mp4OptionsChanged();
+        emit animatedOptionsChanged();
+        applyEditState(*state);
+    };
+    if (!m_pendingSessionBaseline.isEmpty()) {
+        apply(std::exchange(m_pendingSessionBaseline, {}));
+        m_editHistory.reset(currentEditState());
+        setDraftBaseline();
+    }
+    if (m_pendingDraft) {
+        apply(*m_pendingDraft);
+        m_editHistory.record(currentEditState());
+    }
+    m_restoringProject = false;
+    m_pendingDraft.reset();
+    emit editHistoryChanged();
+    emit projectChanged();
+}
+
+void RecordingPreviewBackend::setDraftBaseline()
+{
+    if (m_draftIdentity.isEmpty()) return;
+    m_draftBaseline = currentEditState();
+    m_draftBaselineChoices = exportChoices();
+    m_draftActive = true;
+}
+
+void RecordingPreviewBackend::scheduleDraft()
+{
+    if (!m_draftActive || m_restoringProject || projectLoading() || m_closeHandled) return;
+    if (m_project) SnapTray::RecordingProjects::setPendingDraft(m_project->dir, true);
+    ++m_draftGeneration;
+    m_draftDirty = true;
+    m_draftTimer.start();
+}
+
+void RecordingPreviewBackend::writeDraft()
+{
+    if (!m_draftDirty || m_draftWorker || !m_draftActive) return;
+    const auto state = currentEditState();
+    const auto choices = exportChoices();
+    const bool clean = state == m_draftBaseline && choices == m_draftBaselineChoices;
+    m_draftDirty = false;
+    auto* worker = new QFutureWatcher<bool>(this);
+    m_draftWorker = worker;
+    connect(worker, &QFutureWatcher<bool>::finished, this, [this, worker, generation = m_draftGeneration] {
+        if (m_draftWorker != worker) return;
+        finishDraftWrite();
+        if (generation != m_draftGeneration && !m_draftTimer.isActive()) writeDraft();
+    });
+    using Snapshot = SnapTray::RecordingDraft::Snapshot;
+    std::optional<Snapshot> sessionBaseline;
+    if (!m_project && !clean) sessionBaseline = Snapshot{m_draftBaseline, m_draftBaselineChoices};
+    worker->setFuture(QtConcurrent::run([video = m_videoPath, id = m_draftIdentity, state, choices, clean, sessionBaseline] {
+        return clean ? SnapTray::RecordingDraft::remove(video)
+                     : SnapTray::RecordingDraft::write(video, id, {state, choices}, sessionBaseline);
+    }));
+}
+
+QString RecordingPreviewBackend::draftWriteError()
+{
+    return tr("Draft could not be saved. Check free space and file permissions, then retry.");
+}
+
+void RecordingPreviewBackend::retryDraft()
+{
+    if (m_draftFailed) writeDraft();
+}
+
+bool RecordingPreviewBackend::finishDraftWrite()
+{
+    auto* worker = std::exchange(m_draftWorker, nullptr);
+    if (!worker) return true;
+    worker->waitForFinished();
+    const bool ok = worker->result();
+    worker->deleteLater();
+    if (m_project && ok && !m_draftDirty)
+        SnapTray::RecordingProjects::setPendingDraft(m_project->dir, false);
+    m_draftFailed = !ok;
+    if (!ok) {
+        m_draftDirty = true;
+        setErrorMessage(draftWriteError());
+    } else if (m_errorMessage == draftWriteError()) {
+        clearError();
+    }
+    return ok;
+}
+
+bool RecordingPreviewBackend::flushDraft()
+{
+    m_draftTimer.stop();
+    finishDraftWrite();
+    if (!m_draftActive || !m_draftDirty) return true;
+    writeDraft();
+    return finishDraftWrite();
+}
+
+void RecordingPreviewBackend::showDraftRemovalError()
+{
+    auto* warning = new QMessageBox(QMessageBox::Warning, tr("Recover recording edits"),
+                                    tr("The draft could not be removed."), QMessageBox::Ok);
+    warning->setAttribute(Qt::WA_DeleteOnClose);
+    warning->open();
+}
+
+bool RecordingPreviewBackend::clearDraft()
+{
+    if (!m_draftActive) return true;
+    m_draftTimer.stop();
+    finishDraftWrite();
+    if (!SnapTray::RecordingDraft::remove(m_videoPath)) {
+        setErrorMessage(tr("The draft could not be removed."));
+        return false;
+    }
+    m_draftActive = m_draftDirty = false;
+    if (m_project) {
+        SnapTray::RecordingProjects::setPendingDraft(m_project->dir, false);
+        emit SnapTray::RecordingProjects::events()->thumbnailChanged(m_project->dir);
+        SnapTray::requestProjectThumbnail(*m_project);
+    }
+    return true;
+}
+
 void RecordingPreviewBackend::close()
 {
     if (isProcessing() || m_closeHandled) return;
@@ -1520,6 +1947,9 @@ void RecordingPreviewBackend::close()
 void RecordingPreviewBackend::finishClose()
 {
     if (m_closeHandled) return;
+    // Drain the writer before the owner releases the session lock.
+    if (m_applicationQuitting) flushDraft();
+    else if (!m_saved && !clearDraft()) return;
     m_closeHandled = true;
     const QString discardPath = m_videoPath;
     const bool saved = m_saved;
@@ -1626,6 +2056,11 @@ bool RecordingPreviewBackend::timelineEditsAvailable() const
 void RecordingPreviewBackend::setProject(const SnapTray::RecordingProject& project)
 {
     m_project = project;
+    const auto animatedChoices = SnapTray::RecordingRecipe::exportChoices(project.recipe);
+    m_gifOptions = SnapTray::AnimatedExportOptions::fromJson(animatedChoices.value(QStringLiteral("gif")).toObject());
+    m_webpOptions = SnapTray::AnimatedExportOptions::fromJson(animatedChoices.value(QStringLiteral("webp")).toObject());
+    emit animatedOptionsChanged();
+    SnapTray::RecordingProjects::setOpenProjectDir(project.dir);
     const QJsonObject choices = SnapTray::RecordingRecipe::exportChoices(project.recipe);
     if (choices.contains(QStringLiteral("format"))) setSelectedFormat(choices.value(QStringLiteral("format")).toInt(MP4));
     if (choices.contains(QStringLiteral("mp4"))) {
@@ -1652,6 +2087,7 @@ void RecordingPreviewBackend::applyPendingProjectRecipe()
     // Undo starts from the project as it was saved.
     m_editHistory.reset(currentEditState());
     m_projectOpenedRecipe = currentRecipe();
+    setDraftBaseline();
     emit editHistoryChanged();
     emit projectChanged(); // Save is possible now
 }
@@ -1659,6 +2095,7 @@ void RecordingPreviewBackend::applyPendingProjectRecipe()
 bool RecordingPreviewBackend::hasUnsavedProjectChanges() const
 {
     // Nothing can be edited before the saved edits are applied.
+    if (m_pendingDraft && m_project) return true;
     if (!m_project || projectLoading()) return false;
     return currentRecipe() != m_projectOpenedRecipe;
 }
@@ -1679,6 +2116,7 @@ void RecordingPreviewBackend::applyPendingInitialCrop()
     setCropRect(std::exchange(m_pendingInitialCrop, QRect()));
     m_editHistory.reset(currentEditState());
     emit editHistoryChanged();
+    setDraftBaseline();
     emit projectChanged(); // Save is possible now
 }
 
@@ -1689,31 +2127,63 @@ bool RecordingPreviewBackend::keepsProject() const
 
 QJsonObject RecordingPreviewBackend::currentRecipe() const
 {
-    return SnapTray::RecordingRecipe::toJson(
-        currentEditState(), {{QStringLiteral("format"), m_selectedFormat}, {QStringLiteral("mp4"), m_mp4Options.toJson()}});
+    return SnapTray::RecordingRecipe::toJson(currentEditState(), exportChoices());
 }
 
-namespace {
-// The library's thumbnail, at most this size.
-const QSize kProjectThumbnailSize(320, 180);
-}
-
-QJsonObject RecordingPreviewBackend::recipeForProject(const QString& projectDir, QString* copied) const
+QJsonObject RecordingPreviewBackend::exportChoices() const
 {
-    QJsonObject recipe = currentRecipe();
-    const QString image = m_appearance.imagePath;
-    if (image.isEmpty() || !QFileInfo::exists(image)) return recipe;
-    QString owned = image;
+    return {{QStringLiteral("format"), m_selectedFormat}, {QStringLiteral("mp4"), m_mp4Options.toJson()},
+                            {QStringLiteral("gif"), m_gifOptions.toJson()}, {QStringLiteral("webp"), m_webpOptions.toJson()}};
+}
+
+std::optional<QJsonObject> RecordingPreviewBackend::recipeForProject(const QString& projectDir, QJsonObject recipe, QString* copied, QString* error) const
+{
+    const auto selected = SnapTray::RecordingAppearance::fromJson(
+        recipe.value(QStringLiteral("edit")).toObject().value(QStringLiteral("appearance")).toObject());
+    if (copied) copied->clear();
+    if (error) error->clear();
+    const bool imageRequired = selected.enabled
+        && selected.background == SnapTray::RecordingAppearance::Background::Image;
+    // Preserve a readable inactive selection too, as before, but never let
+    // an unused image path prevent saving the recording.
+    const std::optional<QJsonObject> unavailableRecipe = imageRequired
+        ? std::nullopt : std::optional<QJsonObject>(recipe);
+    const QString image = selected.imagePath;
+    const QFileInfo imageInfo(image);
+    if (image.isEmpty() || !imageInfo.isFile() || !imageInfo.isReadable()) {
+        if (imageRequired && error) *error = tr("The image could not be read.");
+        return unavailableRecipe;
+    }
+    QString owned = imageInfo.canonicalFilePath();
     // Already the project's own copy: nothing to do. Otherwise a new name,
     // so the copy the saved manifest uses stays until a new manifest is
     // written (PR #203 review).
-    if (QFileInfo(image).absolutePath() != QFileInfo(projectDir).absoluteFilePath()) {
-        owned = QDir(projectDir).filePath(QStringLiteral("background-%1.%2")
-                                              .arg(QDateTime::currentMSecsSinceEpoch())
-                                              .arg(QFileInfo(image).suffix()));
-        if (!QFile::copy(image, owned)) return recipe; // keeps the outside path
-        if (copied) *copied = owned;
+    const bool needsCopy = QFileInfo(imageInfo.canonicalFilePath()).absolutePath()
+        != QFileInfo(projectDir).canonicalFilePath();
+    if (!needsCopy) {
+        // Keep the configured project-root spelling: contains() uses that
+        // boundary to prevent project assets becoming recording defaults.
+        owned = QDir(projectDir).absoluteFilePath(QFileInfo(owned).fileName());
     }
+    if (needsCopy) {
+        owned = QDir(projectDir).filePath(QStringLiteral("background-%1.%2")
+                                              .arg(QUuid::createUuid().toString(QUuid::WithoutBraces))
+                                              .arg(imageInfo.suffix()));
+        const bool ok = m_copyProjectBackgroundForTests
+            ? m_copyProjectBackgroundForTests(image, owned) : QFile::copy(image, owned);
+        if (!ok) {
+            QFile::remove(owned);
+            return unavailableRecipe;
+        }
+    }
+    // Validate the owned bytes too: an unreadable/invalid image must not
+    // silently reopen using the renderer's fallback background.
+    if (QImage(owned).isNull()) {
+        if (imageRequired && error) *error = tr("The image could not be read.");
+        if (needsCopy) QFile::remove(owned);
+        return unavailableRecipe;
+    }
+    if (needsCopy && copied) *copied = owned;
     QJsonObject edit = recipe.value(QStringLiteral("edit")).toObject();
     QJsonObject appearance = edit.value(QStringLiteral("appearance")).toObject();
     appearance.insert(QStringLiteral("imagePath"), owned);
@@ -1727,61 +2197,286 @@ void RecordingPreviewBackend::removeUnusedBackgrounds(const QString& projectDir,
     const QString used = QFileInfo(recipe.value(QStringLiteral("edit")).toObject()
                                        .value(QStringLiteral("appearance")).toObject()
                                        .value(QStringLiteral("imagePath")).toString())
-                             .absoluteFilePath();
+                             .canonicalFilePath();
     const QDir dir(projectDir);
+    QFile backup(dir.filePath(QStringLiteral("manifest.prev.json")));
+    QString previous;
+    if (backup.exists()) {
+        if (!backup.open(QIODevice::ReadOnly)) return; // cannot safely identify retained assets
+        QJsonParseError error;
+        const auto manifest = QJsonDocument::fromJson(backup.readAll(), &error).object();
+        if (backup.error() != QFileDevice::NoError || error.error != QJsonParseError::NoError) return;
+        previous = QFileInfo(manifest.value(QStringLiteral("recipe")).toObject()
+            .value(QStringLiteral("edit")).toObject().value(QStringLiteral("appearance")).toObject()
+            .value(QStringLiteral("imagePath")).toString()).canonicalFilePath();
+    }
     for (const QFileInfo& file : dir.entryInfoList({QStringLiteral("background*")}, QDir::Files)) {
-        if (file.absoluteFilePath() != used) QFile::remove(file.absoluteFilePath());
+        if (file.canonicalFilePath() != used && file.canonicalFilePath() != previous) QFile::remove(file.absoluteFilePath());
     }
 }
 
 bool RecordingPreviewBackend::keepAsProject(const QString& savedPath)
 {
+    m_projectSaveError.clear();
     if (m_project) {
         QString copied;
-        const QJsonObject recipe = recipeForProject(m_project->dir, &copied);
-        if (!SnapTray::RecordingProjects::update(*m_project, recipe, savedPath)) {
+        const auto recipe = recipeForProject(m_project->dir, currentRecipe(), &copied, &m_projectSaveError);
+        if (!recipe || !SnapTray::RecordingProjects::update(*m_project, *recipe, savedPath)) {
             // The saved manifest still uses the old image: it stays.
             if (!copied.isEmpty()) QFile::remove(copied);
             return false;
         }
-        removeUnusedBackgrounds(m_project->dir, recipe);
+        removeUnusedBackgrounds(m_project->dir, *recipe);
+        SnapTray::requestProjectThumbnail(*m_project);
         return true;
     }
-    // Moved with its sidecars; the caller then removes whatever is left.
-    // The thumbnail follows below.
-    auto project = SnapTray::RecordingProjects::create(m_videoPath, false, currentRecipe(), QImage(), m_duration, savedPath);
+    // Prepare the owned background before the one final manifest commit.
+    // create keeps the recording and sidecars at their original paths until
+    // then, so any failure leaves this preview ready to retry.
+    auto project = SnapTray::RecordingProjects::create(
+        m_videoPath, false, currentRecipe(), QImage(), m_duration, savedPath,
+        [this](const QString& dir, const QJsonObject& recipe) { return recipeForProject(dir, recipe, nullptr, &m_projectSaveError); });
     if (!project) {
         qWarning() << "RecordingPreviewBackend: the recording could not be kept as a project";
         return false;
     }
-    // A small picture for the library, from the middle of what is kept: the
-    // first frame is usually the desktop before anything happens (#210).
-    // Off the GUI thread: frame readers decode from the start, which for the
-    // middle of a long recording takes a while (PR #232 review).
-    const SnapTray::TimelineMap map = timelineMap();
-    const qint64 middle = map.outputDurationMs() > 0 ? map.outputToSource(map.outputDurationMs() / 2) : m_trimStart;
-    (void)QtConcurrent::run([video = project->videoPath(), path = project->thumbnailPath(), middle]() {
-        const auto reader = IVideoFrameReader::create();
-        if (!reader || !reader->load(video)) return;
-        const QImage frame = reader->frameAt(middle);
-        if (frame.isNull()) return;
-        // Whole or not at all: the library may list the project meanwhile.
-        QSaveFile file(path);
-        if (file.open(QIODevice::WriteOnly)
-            && frame.scaled(kProjectThumbnailSize, Qt::KeepAspectRatio, Qt::SmoothTransformation).save(&file, "PNG")) {
-            file.commit();
-        }
-    });
-    // Its own copy of a background image, now that the folder exists.
-    QString copied;
-    const QJsonObject recipe = recipeForProject(project->dir, &copied);
-    if (recipe != project->recipe && !SnapTray::RecordingProjects::update(*project, recipe, savedPath)
-        && !copied.isEmpty()) {
-        QFile::remove(copied); // the project keeps the image where it was
-    }
+    SnapTray::requestProjectThumbnail(*project);
     const int days = RecordingSettingsManager::instance().projectCleanupDays();
     SnapTray::RecordingProjects::removeOlderThan(days);
     return true;
+}
+
+QVariantList RecordingPreviewBackend::shapes() const
+{
+    QVariantList list;
+    for (const auto& segment : m_shapes.segments) {
+        auto item = segment.shape.toJson().toVariantMap();
+        item.insert("start", segment.startMs); item.insert("end", segment.endMs);
+        item.insert("space", int(segment.space)); item.insert("fadeInMs", segment.fadeInMs); item.insert("fadeOutMs", segment.fadeOutMs);
+        list.append(item);
+    }
+    return list;
+}
+void RecordingPreviewBackend::setSelectedShape(int index)
+{
+    index = index >= 0 && index < int(m_shapes.segments.size()) ? index : -1;
+    if (index >= 0) {
+        setSelectedAudioClip(-1);
+        setSelectedZoom(-1);
+        setSelectedMask(-1);
+        setSelectedOverlay(-1);
+        setSelectedPointerHide(-1);
+    }
+    if (m_selectedShape == index) return;
+    m_selectedShape = index; emit selectedShapeChanged();
+}
+QPointF RecordingPreviewBackend::shapePointFromView(const QPointF& point, const QRectF& picture, int space) const
+{
+    if (picture.isEmpty()) return {};
+    const QPointF fraction((point.x() - picture.x()) / picture.width(), (point.y() - picture.y()) / picture.height());
+    if (space == SnapTray::ShapeSegment::Screen) return fraction;
+    const auto zoom = preparedZoom();
+    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
+        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    return {viewport.x() + fraction.x() * viewport.width(), viewport.y() + fraction.y() * viewport.height()};
+}
+QVariantMap RecordingPreviewBackend::shapePointsInView(int index, const QRectF& picture) const
+{
+    if (index < 0 || index >= int(m_shapes.segments.size()) || picture.isEmpty()) return {};
+    const auto& segment = m_shapes.segments[size_t(index)];
+    const auto zoom = preparedZoom();
+    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
+        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    if (viewport.isEmpty()) return {};
+    auto map = [&](QPointF p) {
+        if (segment.space == SnapTray::ShapeSegment::Content)
+            p = {(p.x() - viewport.x()) / viewport.width(), (p.y() - viewport.y()) / viewport.height()};
+        return QPointF(picture.x() + p.x() * picture.width(), picture.y() + p.y() * picture.height());
+    };
+    return {{"from", map(segment.shape.from)}, {"to", map(segment.shape.to)}};
+}
+int RecordingPreviewBackend::addShapeFromView(int kind, const QPointF& from, const QPointF& to, const QRectF& picture)
+{
+    if (isProcessing() || !overlaysAvailable() || picture.isEmpty() || m_videoSize.isEmpty()
+        || kind < ShapeParameters::Arrow || kind > ShapeParameters::Step || m_shapes.segments.size() >= SnapTray::ShapeTrack::kMaxSegments) return -1;
+    if (QLineF(from, to).length() < 3) return -1;
+    SnapTray::ShapeSegment segment;
+    segment.shape.kind = ShapeParameters::Kind(kind);
+    segment.shape.from = shapePointFromView(from, picture, segment.space);
+    segment.shape.to = shapePointFromView(to, picture, segment.space);
+    segment.startMs = qBound<qint64>(0, m_position, qMax<qint64>(0, m_duration - 100));
+    segment.endMs = qMin(m_duration, segment.startMs + 3000);
+    if (kind == ShapeParameters::Step) {
+        for (const auto& existing : m_shapes.segments)
+            if (existing.shape.kind == ShapeParameters::Step) segment.shape.number = qMax(segment.shape.number, existing.shape.number + 1);
+        segment.shape.number = qMin(999, segment.shape.number);
+    }
+    m_shapes.segments.push_back(segment);
+    emit shapesChanged(); recordEdit();
+    setSelectedShape(int(m_shapes.segments.size()) - 1);
+    return m_selectedShape;
+}
+void RecordingPreviewBackend::setShapeGeometryFromView(int index, const QPointF& from, const QPointF& to, const QRectF& picture)
+{
+    if (isProcessing() || index < 0 || index >= int(m_shapes.segments.size()) || picture.isEmpty()) return;
+    auto& segment = m_shapes.segments[size_t(index)];
+    auto next = segment.shape;
+    next.from = shapePointFromView(from, picture, segment.space);
+    next.to = shapePointFromView(to, picture, segment.space);
+    if (next == segment.shape || QLineF(from, to).length() < 3) return;
+    segment.shape = next; emit shapesChanged(); recordEdit();
+}
+void RecordingPreviewBackend::setShapeOption(int index, const QString& key, const QVariant& value)
+{
+    if (isProcessing() || index < 0 || index >= int(m_shapes.segments.size())) return;
+    auto next = m_shapes.segments[size_t(index)];
+    if (key == QLatin1String("space")) {
+        const int space = value.toInt();
+        if (space < 0 || space > 1 || space == int(next.space)) return;
+        const QRectF picture(QPointF(), QSizeF(1, 1));
+        const auto points = shapePointsInView(index, picture);
+        next.space = SnapTray::ShapeSegment::Space(space);
+        next.shape.from = shapePointFromView(points.value("from").toPointF(), picture, space);
+        next.shape.to = shapePointFromView(points.value("to").toPointF(), picture, space);
+    } else if (key == QLatin1String("fadeInMs") || key == QLatin1String("fadeOutMs")) {
+        if (value.toLongLong() < 0 || value.toLongLong() > SnapTray::ShapeTrack::kMaxFadeMs) return;
+        (key == QLatin1String("fadeInMs") ? next.fadeInMs : next.fadeOutMs) = value.toLongLong();
+    } else {
+        const QStringList options{QStringLiteral("color"), QStringLiteral("width"), QStringLiteral("arrowStyle"), QStringLiteral("number")};
+        if (!options.contains(key)) return;
+        auto json = next.shape.toJson();
+        json.insert(key, QJsonValue::fromVariant(value));
+        const auto shape = ShapeParameters::fromJson(json);
+        if (!shape) return;
+        next.shape = *shape;
+    }
+    if (next == m_shapes.segments[size_t(index)]) return;
+    m_shapes.segments[size_t(index)] = next; emit shapesChanged(); recordEdit();
+}
+bool RecordingPreviewBackend::setShapeRange(int index, qint64 start, qint64 end)
+{
+    if (isProcessing() || index < 0 || index >= int(m_shapes.segments.size()) || start < 0
+        || start >= m_duration || (end != -1 && (end - start < 100 || end > m_duration))) return false;
+    auto& segment = m_shapes.segments[size_t(index)];
+    if (segment.startMs == start && segment.endMs == end) return true;
+    segment.startMs = start; segment.endMs = end; emit shapesChanged(); recordEdit(); return true;
+}
+void RecordingPreviewBackend::removeShape(int index)
+{
+    if (isProcessing() || index < 0 || index >= int(m_shapes.segments.size())) return;
+    m_shapes.segments.erase(m_shapes.segments.begin() + index);
+    setSelectedShape(-1); emit shapesChanged(); recordEdit();
+}
+
+QVariantList RecordingPreviewBackend::audioClips() const
+{
+    QVariantList result;
+    for (const auto& clip : m_audioClips.clips) result.append(QVariantMap{
+        {"name", clip.name}, {"start", clip.startMs}, {"end", clip.endMs}, {"offsetMs", clip.offsetMs},
+        {"gainDb", clip.gainDb}, {"fadeInMs", clip.fadeInMs}, {"fadeOutMs", clip.fadeOutMs}, {"loop", clip.loop},
+        {"durationMs", clip.durationMs()}});
+    return result;
+}
+void RecordingPreviewBackend::setSelectedAudioClip(int index)
+{
+    index = index >= 0 && index < int(m_audioClips.clips.size()) ? index : -1;
+    if (index >= 0) {
+        setSelectedShape(-1);
+        setSelectedZoom(-1);
+        setSelectedMask(-1);
+        setSelectedOverlay(-1);
+        setSelectedPointerHide(-1);
+    }
+    if (m_selectedAudioClip == index) return;
+    m_selectedAudioClip = index;
+    emit selectedAudioClipChanged();
+}
+void RecordingPreviewBackend::chooseAudioClip()
+{
+    if (isProcessing() || !audioClipsAvailable()) return;
+    const QString path = QFileDialog::getOpenFileName(nullptr, tr("Add Audio"), {},
+        tr("Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)"));
+    if (!path.isEmpty()) addAudioClip(QUrl::fromLocalFile(path));
+}
+void RecordingPreviewBackend::addAudioClip(const QUrl& file)
+{
+    if (isProcessing() || !audioClipsAvailable() || !file.isLocalFile() || m_duration <= 0) return;
+    if (m_audioClips.clips.size() >= SnapTray::AudioClipTrack::kMaxClips) { setErrorMessage(tr("A recording can contain up to 128 audio clips.")); return; }
+    m_importingAudio = true;
+    m_processStatus = tr("Importing audio…");
+    emit processStatusChanged();
+    emit processingChanged();
+    const QString source = m_videoPath;
+    const bool separate = m_hasSeparateTracks;
+    const qint64 position = qBound<qint64>(0, m_position, qMax<qint64>(0, m_duration - 100));
+    QPointer<RecordingPreviewBackend> weakThis(this);
+    const auto cancel = m_audioImportCancelToken;
+    cancel->store(false);
+    (void)QtConcurrent::run([source, input = file.toLocalFile(), separate, position, weakThis, cancel] {
+        QString error;
+        const auto cancelled = [cancel] { return cancel->load(); };
+        auto clip = SnapTray::importAudioClip(input, source, error, cancelled);
+        auto media = IVideoTranscoder::create();
+        const auto probe = media ? media->probe(source) : VideoFileProbe{};
+        if (clip && !separate && probe.hasAudio
+            && !SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) clip.reset();
+        if (!weakThis) return;
+        QMetaObject::invokeMethod(weakThis, [weakThis, clip, error, position, cancel] {
+            if (!weakThis) return;
+            auto* self = weakThis.data();
+            self->m_importingAudio = false;
+            emit self->processingChanged();
+            if (cancel->load()) return;
+            if (!clip) { self->setErrorMessage(RecordingPreviewBackend::tr("Cannot import audio: %1").arg(error)); return; }
+            auto added = *clip;
+            added.startMs = position;
+            added.endMs = qMin(self->m_duration, position + qMax<qint64>(100, added.durationMs()));
+            added.fadeInMs = added.fadeOutMs = qMin<qint64>(5, added.endMs - added.startMs);
+            self->m_audioClips.clips.push_back(added);
+            emit self->audioClipsChanged();
+            self->setSelectedAudioClip(int(self->m_audioClips.clips.size()) - 1);
+            self->recordEdit();
+        }, Qt::QueuedConnection);
+    });
+}
+void RecordingPreviewBackend::removeAudioClip(int index)
+{
+    if (isProcessing() || index < 0 || index >= int(m_audioClips.clips.size())) return;
+    m_audioClips.clips.erase(m_audioClips.clips.begin() + index);
+    setSelectedAudioClip(-1);
+    emit audioClipsChanged(); recordEdit();
+}
+bool RecordingPreviewBackend::setAudioClipRange(int index, qint64 start, qint64 end)
+{
+    if (isProcessing() || index < 0 || index >= int(m_audioClips.clips.size())
+        || start < 0 || end > m_duration || end - start < 100) return false;
+    auto& clip = m_audioClips.clips[size_t(index)];
+    if (clip.startMs == start && clip.endMs == end) return true;
+    clip.startMs = start; clip.endMs = end;
+    clip.fadeInMs = qMin(clip.fadeInMs, end - start); clip.fadeOutMs = qMin(clip.fadeOutMs, end - start);
+    emit audioClipsChanged(); recordEdit(); return true;
+}
+void RecordingPreviewBackend::setAudioClipOption(int index, const QString& key, const QVariant& value)
+{
+    if (isProcessing() || index < 0 || index >= int(m_audioClips.clips.size())) return;
+    auto json = m_audioClips.toJson();
+    auto clips = json.value("clips").toArray();
+    auto clip = clips[index].toObject();
+    const QStringList editable{QStringLiteral("offsetMs"), QStringLiteral("gainDb"), QStringLiteral("fadeInMs"), QStringLiteral("fadeOutMs"), QStringLiteral("loop")};
+    if (!editable.contains(key)) return;
+    clip.insert(key, QJsonValue::fromVariant(value)); clips[index] = clip; json.insert("clips", clips);
+    const auto changed = SnapTray::AudioClipTrack::fromJson(json);
+    if (changed.clips.size() != m_audioClips.clips.size() || changed == m_audioClips) return;
+    m_audioClips = changed;
+    emit audioClipsChanged(); recordEdit();
+}
+void RecordingPreviewBackend::storeAudioClipsForRecovery()
+{
+    if (m_project || !m_draftIdentity.isEmpty()) return; // the full recipe owns these edits
+    QSaveFile file(m_videoPath + QStringLiteral(".imports.json"));
+    const QByteArray data = QJsonDocument(m_audioClips.toJson()).toJson(QJsonDocument::Compact);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
+        setErrorMessage(tr("The audio edits could not be saved for crash recovery."));
 }
 
 bool RecordingPreviewBackend::audioMixAvailable() const
@@ -1849,6 +2544,8 @@ void RecordingPreviewBackend::setSelectedOverlay(int index)
 {
     index = index >= 0 && index < int(m_overlays.segments.size()) ? index : -1;
     if (index >= 0) {
+        setSelectedShape(-1);
+        setSelectedAudioClip(-1);
         setSelectedZoom(-1);
         setSelectedMask(-1);
         setSelectedPointerHide(-1);
@@ -2076,7 +2773,8 @@ QVariantList RecordingPreviewBackend::timelineParts() const
         list.append(QVariantMap{{QStringLiteral("start"), m_timeline.partStartMs(i)},
                                 {QStringLiteral("end"), m_timeline.partEndMs(i, m_duration)},
                                 {QStringLiteral("deleted"), part.deleted},
-                                {QStringLiteral("speed"), part.speed}});
+                                {QStringLiteral("speed"), part.speed},
+                                {QStringLiteral("keepSound"), part.keepSound}});
     }
     return list;
 }
@@ -2146,6 +2844,11 @@ void RecordingPreviewBackend::setPartDeleted(int part, bool deleted)
         // Something must be left to export.
         return t.setDeleted(part, deleted) && !t.map(start, end).isEmpty();
     });
+}
+
+void RecordingPreviewBackend::setPartKeepSound(int part, bool keep)
+{
+    editTimeline([part, keep](SnapTray::TimelineEdit& t) { return t.setKeepSound(part, keep); });
 }
 
 void RecordingPreviewBackend::setPartSpeed(int part, qreal speed)
@@ -2220,6 +2923,8 @@ void RecordingPreviewBackend::updateDuration(qint64 ms)
         emit durationChanged();
         emit trimRangeChanged();
         applyPendingProjectRecipe();
+        applyPendingDraft();
+        QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
     }
 }
 
@@ -2264,13 +2969,15 @@ void RecordingPreviewBackend::save()
     m_canRetrySave = false;
     clearError();
 
+    m_keepProjectForSave = keepsProject();
+
     // Output quality contract: snapshot the user's setting when Save begins;
     // every MP4 re-encode below uses it. Quality 80 is only the legacy default.
     m_outputQuality = outputQualityOverride() ? outputQualityOverride()()
                                               : RecordingSettingsManager::instance().quality();
 
     // An overlay the user added is part of the export: never leave it out quietly.
-    if (!m_overlays.isEmpty() && !overlaysAvailable()) {
+    if ((!m_overlays.isEmpty() || !m_shapes.isEmpty()) && !overlaysAvailable()) {
         setErrorMessage(tr("Text and image overlays cannot be drawn into MP4 on this system yet. Export as GIF "
                            "or WebP, or remove them to export MP4. Nothing was exported."));
         return;
@@ -2395,7 +3102,7 @@ void RecordingPreviewBackend::handOffForSave(const QString &outputPath, const QS
     // A kept project's source is never handed over (the save dialog moves
     // what it gets and drops its sidecars): an unedited save gets a copy.
     // Named like a recording, so a copy left by a crash is cleaned up.
-    if (keepsProject() && outputPath == m_videoPath) {
+    if (m_keepProjectForSave && outputPath == m_videoPath) {
         const QFileInfo source(m_videoPath);
         const QString copy = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation))
                                  .filePath(QStringLiteral("SnapTray_Recording_%1_project.%2")
@@ -2431,6 +3138,11 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
     m_pendingSaveOutput.clear();
     const bool derived = output != m_videoPath;
 
+    if (outcome == SaveOutcome::Saved) {
+        // Project creation can move the source and its assets.
+        m_draftTimer.stop();
+        finishDraftWrite();
+    }
     if (outcome == SaveOutcome::Saved && m_project) {
         // A project keeps its source; the save updates its recipe. The save
         // dialog took the export (or the copy) as with any save.
@@ -2440,7 +3152,12 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
             finishProcessing();
             m_canRetrySave = true;
             setErrorMessage(tr("Saved to %1, but the project could not be updated. Save again to keep these "
-                               "edits in the project.").arg(QDir::toNativeSeparators(savedPath)));
+                               "edits in the project.").arg(QDir::toNativeSeparators(savedPath))
+                            + (m_projectSaveError.isEmpty() ? QString() : QLatin1Char('\n') + m_projectSaveError));
+            return;
+        }
+        if (!clearDraft()) {
+            finishProcessing();
             return;
         }
         finishProcessing();
@@ -2461,12 +3178,13 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
         // (an unedited save was handed a copy, so the source is still here).
         // When that fails nothing is deleted: the recording stays open
         // here, so it is not lost with the project (PR #203 review).
-        if (keepsProject() && !savedOverSource && !keepAsProject(savedPath)) {
+        if (m_keepProjectForSave && !savedOverSource && !keepAsProject(savedPath)) {
             finishProcessing();
             m_canRetrySave = true;
             setErrorMessage(tr("Saved to %1, but the recording could not be kept as an editable project. "
                                "It is still open here: save again, or close it to discard it.")
-                                .arg(QDir::toNativeSeparators(savedPath)));
+                                .arg(QDir::toNativeSeparators(savedPath))
+                            + (m_projectSaveError.isEmpty() ? QString() : QLatin1Char('\n') + m_projectSaveError));
             return;
         }
         if (derived && !savedOverSource) {
@@ -2476,6 +3194,11 @@ void RecordingPreviewBackend::completeSave(SaveOutcome outcome, const QString &s
         SnapTray::CursorTimelineSidecar::remove(m_videoPath);
         SnapTray::KeyTimelineSidecar::remove(m_videoPath);
         SnapTray::AudioTracks::remove(m_videoPath);
+        if (!clearDraft()) {
+            // The export is committed and the source may already have moved.
+            m_draftActive = m_draftDirty = false;
+            showDraftRemovalError();
+        }
         SnapTray::RecordingSession::remove(m_videoPath);
         finishProcessing();
         m_saved = true;
@@ -2528,6 +3251,7 @@ void RecordingPreviewBackend::discard()
         qDebug() << "RecordingPreviewBackend: Discard ignored while processing";
         return;
     }
+    if (!clearDraft()) return;
     m_saved = false;
     if (m_discardConfirmationPending) {
         m_discardConfirmationPending = false;
@@ -2614,6 +3338,7 @@ void RecordingPreviewBackend::toggleTrim()
 
 void RecordingPreviewBackend::updateVideoSize(const QSize &size)
 {
+    QTimer::singleShot(0, this, &RecordingPreviewBackend::applyPendingAutoZoom);
     if (m_videoSize == size) {
         return;
     }
@@ -2621,6 +3346,7 @@ void RecordingPreviewBackend::updateVideoSize(const QSize &size)
     emit videoSizeChanged();
     applyPendingProjectRecipe();
     applyPendingInitialCrop();
+    applyPendingDraft();
     if (m_windowTimeline && m_windowTimeline->frameSize() != size) {
         qWarning() << "RecordingPreviewBackend: window timeline frame size" << m_windowTimeline->frameSize()
                    << "does not match the video" << size << "- snapping disabled";
@@ -2794,7 +3520,9 @@ SnapTray::PreviewEditState RecordingPreviewBackend::currentEditState() const
     state.timeline = m_timeline;
     state.keys = m_keyOverlay;
     state.overlays = m_overlays;
+    state.shapes = m_shapes;
     state.audio = m_audioMix;
+    state.audioClips = m_audioClips;
     state.trimStart = m_trimStart;
     // A trim end at the duration is the same as no trim end.
     state.trimEnd = (m_trimEnd >= 0 && m_trimEnd < m_duration) ? m_trimEnd : -1;
@@ -2825,9 +3553,19 @@ void RecordingPreviewBackend::applyEditState(const SnapTray::PreviewEditState &s
         if (m_selectedZoom >= int(m_zoom.segments().size())) setSelectedZoom(-1);
         emit zoomChanged();
     }
+    if (state.audioClips != m_audioClips) {
+        m_audioClips = state.audioClips;
+        if (m_selectedAudioClip >= int(m_audioClips.clips.size())) setSelectedAudioClip(-1);
+        emit audioClipsChanged();
+    }
     if (state.audio != m_audioMix) {
         m_audioMix = state.audio;
         emit audioMixChanged();
+    }
+    if (state.shapes != m_shapes) {
+        m_shapes = state.shapes;
+        if (m_selectedShape >= int(m_shapes.segments.size())) setSelectedShape(-1);
+        emit shapesChanged();
     }
     if (state.overlays != m_overlays) {
         m_overlays = state.overlays;
@@ -2859,6 +3597,7 @@ void RecordingPreviewBackend::applyEditState(const SnapTray::PreviewEditState &s
 void RecordingPreviewBackend::recordEdit()
 {
     if (m_editHistory.record(currentEditState())) {
+        if (m_automaticZoomCount > 0) dismissAutomaticZoom();
         emit editHistoryChanged();
     }
 }
@@ -2868,6 +3607,7 @@ void RecordingPreviewBackend::undo()
     if (isProcessing() || !m_editHistory.canUndo()) {
         return;
     }
+    dismissAutomaticZoom();
     applyEditState(m_editHistory.undo());
 }
 
@@ -2892,7 +3632,9 @@ void RecordingPreviewBackend::resetEdits()
     unedited.appearance = m_appearance;
     unedited.keys = m_keyOverlay;
     unedited.overlays = m_overlays;
+    unedited.shapes = m_shapes;
     unedited.audio = m_audioMix;
+    unedited.audioClips = m_audioClips;
     applyEditState(unedited);
     recordEdit();
 }
@@ -3000,6 +3742,7 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
     const QSize framedSize = cursorFilter ? framedExportSize() : QSize();
     // Cuts and speed changes (#185): frames are taken at output times.
     const SnapTray::TimelineMap timeline = hasTimelineEdits() ? timelineMap() : SnapTray::TimelineMap();
+    const auto animatedOptions = selectedAnimatedOptions();
     const int selectedFormat = static_cast<int>(format);
     const QString createPlayerError = tr("Failed to create video player for conversion");
     const QString loadVideoError = tr("Failed to load video for conversion");
@@ -3023,6 +3766,7 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
                              timeline,
                              outputPath,
                              selectedFormat,
+                             animatedOptions,
                              createPlayerError,
                              loadVideoError,
                              invalidVideoError,
@@ -3121,11 +3865,11 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
 
         const QSize vidSize = frameReader ? frameReader->videoSize() : player->videoSize();
         int frameRateInt = static_cast<int>(frameReader ? frameReader->frameRate() : player->frameRate());
-        if (frameRateInt <= 0) frameRateInt = 30;
+        frameRateInt = animatedOptions.outputFrameRate(frameRateInt);
         const qint64 dur = frameReader ? frameReader->duration() : player->duration();
         const qint64 startMs = qMax<qint64>(0, requestedStartMs);
         const qint64 endMs = requestedEndMs < 0 ? dur : qMin(requestedEndMs, dur);
-        const QSize outputSize = !framedSize.isEmpty() ? framedSize : cropRect.isEmpty() ? vidSize : cropRect.size();
+        const QSize outputSize = animatedOptions.outputSize(!framedSize.isEmpty() ? framedSize : cropRect.isEmpty() ? vidSize : cropRect.size());
 
         if (dur <= 0 || vidSize.isEmpty() || startMs >= endMs) {
             qWarning() << "RecordingPreviewBackend: Video not loaded properly for conversion";
@@ -3142,12 +3886,14 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
 
         if (selectedFormat == GIF) {
             gifEncoder = std::make_unique<NativeGifEncoder>(nullptr);
-            gifEncoder->setMaxBitDepth(16);
+            gifEncoder->setMaxBitDepth(animatedOptions.gifDepth());
+            gifEncoder->setLooping(animatedOptions.looping);
             encoderStarted = gifEncoder->start(workingOutputPath, outputSize, frameRateInt);
         } else {
             webpEncoder = std::make_unique<WebPAnimationEncoder>(nullptr);
-            webpEncoder->setQuality(80);
-            webpEncoder->setLooping(true);
+            webpEncoder->setQuality(animatedOptions.webpQuality());
+            webpEncoder->setLooping(animatedOptions.looping);
+            webpEncoder->setMinimizeSize(animatedOptions.minimizeSize);
             encoderStarted = webpEncoder->start(workingOutputPath, outputSize, frameRateInt);
         }
 
@@ -3249,6 +3995,8 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
                     }
                     cursorFilter(capturedFrame, timeMs, coverage->endMs());
                 }
+                if (capturedFrame.size() != outputSize)
+                    capturedFrame = capturedFrame.scaled(outputSize, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
                 const qint64 framesBefore = gifEncoder
                     ? gifEncoder->framesWritten()
                     : webpEncoder->framesWritten();
@@ -3312,8 +4060,8 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
 
         // Finish encoding. Both encoders complete synchronously and report the
         // actual result through their finished signal.
-        if (gifEncoder) gifEncoder->finish();
-        if (webpEncoder) webpEncoder->finish();
+        if (gifEncoder) gifEncoder->finish(outputDurationMs);
+        if (webpEncoder) webpEncoder->finish(outputDurationMs);
 
         if (encodedFrameCount <= 0 || !encoderFinishedSuccessfully
             || encoderFinishedPath != workingOutputPath) {
@@ -3337,7 +4085,7 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
             return;
         }
 
-        const QSize croppedSize = cropRect.isEmpty() && framedSize.isEmpty() ? QSize() : outputSize;
+        const QSize croppedSize = outputSize == vidSize ? QSize() : outputSize;
         QMetaObject::invokeMethod(app, [weakThis, isCurrent, cancelToken, outputPath, outputMissingError,
                                         croppedSize]() {
             // The output is still only a temporary next to the recording, so a
@@ -3354,6 +4102,8 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
             QFileInfo outInfo(outputPath);
             if (outInfo.exists() && outInfo.size() > 0) {
                 // The source stays until the save dialog has committed the output.
+                weakThis->m_animatedBytes = outInfo.size();
+                emit weakThis->animatedOptionsChanged();
                 weakThis->handOffForSave(outputPath, croppedSize);
             } else {
                 qWarning() << "RecordingPreviewBackend: Conversion output missing or empty, keeping original";
@@ -3400,7 +4150,8 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
     request.startMs = m_trimStart;
     request.endMs = m_trimEnd;
     request.cropRect = m_cropRect;
-    if (audioMixActive()) {
+    request.audioClips = m_audioClips;
+    if (audioMixActive() && m_hasSeparateTracks) {
         request.audioTracksVideoPath = m_videoPath;
         request.audioMix = m_audioMix;
     }
@@ -3450,7 +4201,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
         // Nor with a size, frame rate or codec other than the one asked for.
         const bool unsupported = !transcoder || (request.frameFilter && !transcoder->supportsFrameFilter())
             || (!request.segments.empty() && !transcoder->supportsSegments())
-            || (!request.audioTracksVideoPath.isEmpty() && !transcoder->supportsAudioMix())
+            || ((!request.audioTracksVideoPath.isEmpty() || !request.audioClips.isEmpty()) && !transcoder->supportsAudioMix())
             || ((mp4Options.resolution != SnapTray::Mp4ExportOptions::Resolution::Original || mp4Options.frameRate > 0)
                 && !transcoder->supportsOutputOptions())
             || !transcoder->supportsVideoCodec(mp4Options.codecId());
@@ -3592,11 +4343,19 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
                 audioCoverageMs = qMax<qint64>(0, qMin(sourceProbe.audioEndMs, rangeEndMs)
                                                       - qMax(sourceProbe.audioStartMs, rangeStartMs));
             } else if (sourceProbe.hasAudio) {
-                // Joined parts keep the audio of the parts at normal speed (#185).
+                // Every audible kept part contributes, including pitch-preserved speed changes.
                 for (const auto& segment : request.segments) {
-                    if (!qFuzzyCompare(segment.speed, 1.0)) continue;
+                    if (segment.isSilent()) continue;
                     audioCoverageMs += qMax<qint64>(0, qMin(sourceProbe.audioEndMs, segment.endMs)
                                                            - qMax(sourceProbe.audioStartMs, segment.startMs));
+                }
+            }
+            for (const auto& clip : request.audioClips.clips) {
+                if (request.segments.empty()) {
+                    audioCoverageMs += qMax<qint64>(0, qMin(clip.endMs, rangeEndMs) - qMax(clip.startMs, rangeStartMs));
+                } else for (const auto& segment : request.segments) {
+                    if (segment.isSilent()) continue;
+                    audioCoverageMs += qMax<qint64>(0, qMin(clip.endMs, segment.endMs) - qMax(clip.startMs, segment.startMs));
                 }
             }
             const bool expectAudio = audioCoverageMs > kAudioCoverageToleranceMs;

@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 #include "tools/ToolbarTraits.h"
+#include "platform/PlatformCapabilities.h"
 
 #include "qml/RegionToolbarViewModel.h"
 
@@ -36,16 +37,27 @@ class tst_RegionToolbarViewModel : public QObject
     Q_OBJECT
 
 private slots:
+    void testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability_data();
     void testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability();
     void testExportActionsRemainAvailable_data();
     void testExportActionsRemainAvailable();
+    void delayedCaptureRespectsAvailability();
     void buttonsCarryGroups();
     void collapsePriorityOrder();
 };
 
+void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability_data()
+{
+    QTest::addColumn<bool>("ocrAvailable");
+    if (SnapTray::currentPlatformCapabilities().supportsOCR)
+        QTest::newRow("engine-available") << true;
+    QTest::newRow("engine-unavailable") << false;
+}
+
 void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcrAvailability()
 {
-    RegionToolbarViewModel viewModel;
+    QFETCH(bool, ocrAvailable);
+    RegionToolbarViewModel viewModel(nullptr, ocrAvailable);
     const QVariantList buttons = viewModel.buttons();
 
     const QVariantMap cancelButton = findButtonById(buttons, static_cast<int>(ToolId::Cancel));
@@ -53,12 +65,9 @@ void tst_RegionToolbarViewModel::testNormalToolbarOmitsCancelRecordAndHandlesOcr
 
     QVERIFY(cancelButton.isEmpty());
     QVERIFY(!containsButtonWithIconKey(buttons, QStringLiteral("record")));
-#if defined(Q_OS_LINUX)
-    QVERIFY(ocrButton.isEmpty());
-#else
-    QVERIFY(!ocrButton.isEmpty());
-    QVERIFY(ocrButton.value(QStringLiteral("separatorBefore")).toBool());
-#endif
+    QCOMPARE(!ocrButton.isEmpty(), ocrAvailable);
+    if (ocrAvailable)
+        QVERIFY(ocrButton.value(QStringLiteral("separatorBefore")).toBool());
 }
 
 void tst_RegionToolbarViewModel::testExportActionsRemainAvailable_data()
@@ -93,6 +102,22 @@ void tst_RegionToolbarViewModel::testExportActionsRemainAvailable()
 }
 
 
+void tst_RegionToolbarViewModel::delayedCaptureRespectsAvailability()
+{
+    RegionToolbarViewModel model(nullptr, false);
+    const int id = int(ToolId::DelayedCapture);
+    const auto button = findButtonById(model.buttons(), id);
+    QVERIFY(button.value("isDelayedCapture").toBool());
+    QCOMPARE(button.value("iconKey").toString(), QStringLiteral("timer"));
+    QSignalSpy clicked(&model, &RegionToolbarViewModel::delayedCaptureClicked);
+    model.setCanDelayCapture(false);
+    model.handleButtonClicked(id);
+    QCOMPARE(clicked.count(), 0);
+    model.setCanDelayCapture(true);
+    model.handleButtonClicked(id);
+    QCOMPARE(clicked.count(), 1);
+}
+
 void tst_RegionToolbarViewModel::buttonsCarryGroups()
 {
     RegionToolbarViewModel vm;
@@ -110,7 +135,6 @@ void tst_RegionToolbarViewModel::buttonsCarryGroups()
     QCOMPARE(groupById.value(int(ToolId::Arrow)), int(ToolbarGroup::Draw));
     QCOMPARE(groupById.value(int(ToolId::EmojiSticker)), int(ToolbarGroup::Draw));
     QCOMPARE(groupById.value(int(ToolId::Undo)), int(ToolbarGroup::Assist));
-    QCOMPARE(groupById.value(int(ToolId::MultiRegion)), int(ToolbarGroup::Assist));
     QCOMPARE(groupById.value(int(ToolId::Pin)), int(ToolbarGroup::Finish));
     QCOMPARE(groupById.value(int(ToolId::Copy)), int(ToolbarGroup::Finish));
 }
@@ -118,14 +142,13 @@ void tst_RegionToolbarViewModel::buttonsCarryGroups()
 void tst_RegionToolbarViewModel::collapsePriorityOrder()
 {
     QVERIFY(toolbarCollapsePriority(ToolId::QRCode) < toolbarCollapsePriority(ToolId::OCR));
-    QVERIFY(toolbarCollapsePriority(ToolId::OCR) < toolbarCollapsePriority(ToolId::MultiRegion));
-    QVERIFY(toolbarCollapsePriority(ToolId::MultiRegion) < toolbarCollapsePriority(ToolId::EmojiSticker));
+    QVERIFY(toolbarCollapsePriority(ToolId::OCR) < toolbarCollapsePriority(ToolId::EmojiSticker));
     QVERIFY(toolbarCollapsePriority(ToolId::EmojiSticker) < toolbarCollapsePriority(ToolId::StepBadge));
     QVERIFY(toolbarCollapsePriority(ToolId::StepBadge) < toolbarCollapsePriority(ToolId::Eraser));
     QVERIFY(toolbarCollapsePriority(ToolId::Eraser) < toolbarCollapsePriority(ToolId::Mosaic));
     QVERIFY(toolbarCollapsePriority(ToolId::Mosaic) < toolbarCollapsePriority(ToolId::Text));
     for (ToolId id : {ToolId::Copy, ToolId::Save, ToolId::Pin, ToolId::Undo, ToolId::Redo,
-                      ToolId::Cancel, ToolId::Exit, ToolId::MultiRegionDone})
+                      ToolId::Cancel, ToolId::Exit})
         QCOMPARE(toolbarCollapsePriority(id), kNeverCollapse);
 }
 

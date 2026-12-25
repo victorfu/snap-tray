@@ -136,7 +136,8 @@ void ColorDialog::setupUi()
     row++;
 
     // Alpha (0-255)
-    slidersLayout->addWidget(new QLabel(tr("Alpha"), this), row, 0);
+    m_alphaLabel = new QLabel(tr("Alpha"), this);
+    slidersLayout->addWidget(m_alphaLabel, row, 0);
     m_alphaSlider = createSlider();
     m_alphaSlider->setRange(0, 255);
     slidersLayout->addWidget(m_alphaSlider, row, 1);
@@ -191,6 +192,8 @@ void ColorDialog::setupUi()
 
 void ColorDialog::connectSignals()
 {
+    connect(m_preview, &ColorPreview::colorChanged, this, &ColorDialog::setColor);
+
     // Color wheel
     connect(m_wheel, &ColorWheel::colorChanged, this, &ColorDialog::onWheelColorChanged);
 
@@ -544,6 +547,7 @@ void ColorDialog::setShowAlpha(bool show)
 {
     if (m_showAlpha != show) {
         m_showAlpha = show;
+        m_alphaLabel->setVisible(show);
         if (m_alphaSlider) {
             m_alphaSlider->setVisible(show);
         }

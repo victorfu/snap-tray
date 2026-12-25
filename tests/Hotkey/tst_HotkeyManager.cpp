@@ -18,12 +18,26 @@
 #include "hotkey/HotkeyManager.h"
 #include "hotkey/HotkeyTypes.h"
 #include "settings/Settings.h"
+#include "PlatformFeatures.h"
+
+#ifdef Q_OS_LINUX
+#include <QAbstractEventDispatcher>
+#include <QGuiApplication>
+#include <X11/Xlib.h>
+#include <X11/keysym.h>
+#include <xcb/xcb.h>
+#undef None // Xlib macro, also an enumerator below.
+#endif
 
 class tst_HotkeyManager : public QObject
 {
     Q_OBJECT
 
 private slots:
+    void testSessionShortcutLifetime();
+#ifdef Q_OS_LINUX
+    void testX11HotkeyAfterAnotherKeyInSameMillisecond();
+#endif
     void init();
     void cleanup();
     void cleanupTestCase();
@@ -45,6 +59,7 @@ private slots:
     // Update tests
     void testUpdateHotkey_EmitsSignals();
     void testUpdateHotkey_ClearsHotkey();
+    void testQuickOCRShortcut();
     void testUpdateHotkey_DisabledRollbackStatus();
     void testUpdateHotkey_ConflictPersistsDesiredSequence();
     void testUpdateHotkey_ReleasesPersistedConflictForOtherAction();
@@ -55,6 +70,23 @@ private slots:
     void testHasConflict_DetectsConflict();
     void testHasConflict_ExcludesSelf();
     void testHasConflict_TreatsWindowsNativePrintAndPrintAsSameShortcut();
+
+    // System-reserved shortcuts (#425)
+    void testUpdateHotkey_SystemReservedShortcut();
+    void testUpdateHotkey_SystemReservedShortcut_data();
+    void testInitialize_PersistedSystemReservedShortcutFails();
+    void testLegacyPageShortcut()
+    {
+        using namespace SnapTray;
+        manager().shutdown();
+        auto settings = getSettings();
+        settings.setValue(kSettingsKeyRecordFullScreenHotkey, QStringLiteral("Ctrl+PageDown"));
+        manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
+        manager().initialize();
+        const auto config = manager().getConfig(HotkeyAction::RecordFullScreen);
+        QCOMPARE(QKeySequence(config.keySequence), QKeySequence(Qt::CTRL | Qt::Key_PageDown));
+        QCOMPARE(settings.value(kSettingsKeyRecordFullScreenHotkey).toString(), config.keySequence);
+    }
 
     // Reset tests
     void testResetToDefault_RestoresOriginal();
@@ -75,6 +107,70 @@ private:
 
     SnapTray::HotkeyManager& manager() { return SnapTray::HotkeyManager::instance(); }
 };
+
+void tst_HotkeyManager::testSessionShortcutLifetime()
+{
+    manager().shutdown(); // The probe never initializes product hotkeys.
+    QObject owner;
+    QVERIFY(!SnapTray::HotkeyManager::registerSessionShortcut(QString(), &owner, [] {}));
+    QVERIFY(!SnapTray::HotkeyManager::registerSessionShortcut(QStringLiteral("Ctrl+K, Ctrl+C"), &owner, [] {}));
+    QVERIFY(!SnapTray::HotkeyManager::registerSessionShortcut(QStringLiteral("Ctrl+Alt+Shift+F11"), nullptr, [] {}));
+    const auto keysBefore = SnapTray::getSettings().allKeys();
+    const bool initialized = manager().isInitialized();
+    int activations = 0;
+    const QString sequence = QStringLiteral("Ctrl+Alt+Shift+F11");
+    auto* shortcut = SnapTray::HotkeyManager::registerSessionShortcut(sequence, &owner, [&] { ++activations; });
+    if (!shortcut) QSKIP("OS could not register the test session shortcut");
+    QCOMPARE(shortcut->parent(), &owner);
+    QVERIFY(QMetaObject::invokeMethod(shortcut, "activated", Qt::DirectConnection));
+    QCOMPARE(activations, 1);
+    QCOMPARE(manager().isInitialized(), initialized);
+    QCOMPARE(SnapTray::getSettings().allKeys(), keysBefore);
+    delete shortcut;
+    // Re-registration proves destruction released the native shortcut.
+    QVERIFY(SnapTray::HotkeyManager::registerSessionShortcut(sequence, &owner, [] {}));
+}
+
+#ifdef Q_OS_LINUX
+// #531: only a release of the same key marks the next press as auto-repeat.
+void tst_HotkeyManager::testX11HotkeyAfterAnotherKeyInSameMillisecond()
+{
+    auto* x11 = qGuiApp->nativeInterface<QNativeInterface::QX11Application>();
+    if (!x11 || !x11->display()) QSKIP("Needs an X11 display");
+
+    QObject owner;
+    int activations = 0;
+    if (!SnapTray::HotkeyManager::registerSessionShortcut(
+            QStringLiteral("Ctrl+Shift+F9"), &owner, [&activations] { ++activations; })) {
+        QSKIP("Another client owns the test shortcut");
+    }
+
+    const xcb_keycode_t hotkey = XKeysymToKeycode(x11->display(), XK_F9);
+    const xcb_keycode_t escape = XKeysymToKeycode(x11->display(), XK_Escape);
+    const auto send = [](uint8_t type, xcb_keycode_t key, uint16_t state, xcb_timestamp_t time) {
+        xcb_key_press_event_t event{};
+        event.response_type = type;
+        event.detail = key;
+        event.state = state;
+        event.time = time;
+        qintptr result = 0;
+        QAbstractEventDispatcher::instance()->filterNativeEvent(
+            QByteArrayLiteral("xcb_generic_event_t"), &event, &result);
+    };
+    constexpr uint16_t kModifiers = XCB_MOD_MASK_CONTROL | XCB_MOD_MASK_SHIFT;
+    constexpr xcb_timestamp_t kTime = 1000;
+
+    send(XCB_KEY_RELEASE, escape, 0, kTime);
+    send(XCB_KEY_PRESS, hotkey, kModifiers, kTime);
+    QTRY_COMPARE(activations, 1);
+
+    // Auto-repeat of the hotkey itself is still one press.
+    send(XCB_KEY_RELEASE, hotkey, kModifiers, kTime + 1);
+    send(XCB_KEY_PRESS, hotkey, kModifiers, kTime + 1);
+    QCoreApplication::processEvents();
+    QCOMPARE(activations, 1);
+}
+#endif
 
 void tst_HotkeyManager::init()
 {
@@ -113,6 +209,8 @@ void tst_HotkeyManager::clearAllTestSettings()
     clearSetting(SnapTray::kSettingsKeyPauseResumeRecordingHotkey);
     clearSetting(SnapTray::kSettingsKeyShowRecordingControlsHotkey);
     clearSetting(SnapTray::kSettingsKeyDelayedRegionCaptureHotkey);
+    clearSetting(SnapTray::kSettingsKeySendToDeviceHotkey);
+    clearSetting(SnapTray::kSettingsKeyPasteFromDeviceHotkey);
 
     auto settings = SnapTray::getSettings();
     settings.remove(QString::fromLatin1(SnapTray::kSettingsKeyHotkeyRegistrationCounter));
@@ -210,6 +308,8 @@ void tst_HotkeyManager::testGetConfig_AllActionsExist()
     QVERIFY(!manager().getConfig(HotkeyAction::ShowRecordingControls).displayName.isEmpty());
     QVERIFY(manager().getConfig(HotkeyAction::PauseResumeRecording).isOptional());
     QVERIFY(manager().getConfig(HotkeyAction::ShowRecordingControls).isOptional());
+    QVERIFY(manager().getConfig(HotkeyAction::SendToDevice).isOptional());
+    QVERIFY(manager().getConfig(HotkeyAction::PasteFromDevice).isOptional());
 }
 
 void tst_HotkeyManager::testGetConfig_HasCorrectDefaults()
@@ -230,6 +330,8 @@ void tst_HotkeyManager::testGetConfig_CategoryAssignment()
     QCOMPARE(manager().getConfig(HotkeyAction::RegionCapture).category, HotkeyCategory::Capture);
     QCOMPARE(manager().getConfig(HotkeyAction::ScreenCanvas).category, HotkeyCategory::Canvas);
     QCOMPARE(manager().getConfig(HotkeyAction::PasteFromClipboard).category, HotkeyCategory::Clipboard);
+    QCOMPARE(manager().getConfig(HotkeyAction::SendToDevice).category, HotkeyCategory::Clipboard);
+    QCOMPARE(manager().getConfig(HotkeyAction::PasteFromDevice).category, HotkeyCategory::Clipboard);
     QCOMPARE(manager().getConfig(HotkeyAction::QuickPin).category, HotkeyCategory::Pin);
     QCOMPARE(manager().getConfig(HotkeyAction::PinFromImage).category, HotkeyCategory::Pin);
     QCOMPARE(manager().getConfig(HotkeyAction::HistoryWindow).category, HotkeyCategory::Pin);
@@ -254,7 +356,15 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
     using namespace SnapTray;
 
     auto captureConfigs = manager().getConfigsByCategory(HotkeyCategory::Capture);
-    QCOMPARE(captureConfigs.size(), 3);  // RegionCapture, CaptureFullScreen, DelayedRegionCapture
+#if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
+    QCOMPARE(captureConfigs.size(), 5);
+    QCOMPARE(captureConfigs.at(3).action, HotkeyAction::ScrollCapture);
+    QVERIFY(captureConfigs.at(3).isOptional());
+#elif defined(Q_OS_MACOS) || defined(Q_OS_WIN)
+    QCOMPARE(captureConfigs.size(), 4);
+#else
+    QCOMPARE(captureConfigs.size(), 3);
+#endif
     QCOMPARE(captureConfigs.first().action, HotkeyAction::RegionCapture);
     QCOMPARE(captureConfigs.at(1).action, HotkeyAction::CaptureFullScreen);
     QVERIFY(captureConfigs.at(1).defaultKeySequence.isEmpty());
@@ -263,6 +373,12 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
 
     auto pinConfigs = manager().getConfigsByCategory(HotkeyCategory::Pin);
     QCOMPARE(pinConfigs.size(), 4);  // QuickPin, PinFromImage, HistoryWindow, TogglePinsVisibility
+
+    auto clipboardConfigs = manager().getConfigsByCategory(HotkeyCategory::Clipboard);
+    QCOMPARE(clipboardConfigs.size(), 3);
+    QCOMPARE(clipboardConfigs.at(0).action, HotkeyAction::PasteFromClipboard);
+    QCOMPARE(clipboardConfigs.at(1).action, HotkeyAction::SendToDevice);
+    QCOMPARE(clipboardConfigs.at(2).action, HotkeyAction::PasteFromDevice);
 }
 
 // ============================================================================
@@ -287,6 +403,28 @@ void tst_HotkeyManager::testUpdateHotkey_EmitsSignals()
 
     // Restore original
     manager().resetToDefault(HotkeyAction::RegionCapture);
+}
+
+void tst_HotkeyManager::testQuickOCRShortcut()
+{
+    using namespace SnapTray;
+    constexpr auto action = HotkeyAction::QuickOCR;
+    const auto config = manager().getConfig(action);
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    QCOMPARE(config.category, HotkeyCategory::Capture);
+    QVERIFY(config.isOptional());
+    QVERIFY(config.keySequence.isEmpty());
+    const QString shortcut = QStringLiteral("Ctrl+Alt+Shift+F8");
+    // Do not depend on the OS accepting this combination on the test machine.
+    manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
+    QVERIFY(manager().updateHotkey(action, shortcut));
+    QCOMPARE(manager().hasConflict(shortcut, std::nullopt).value(), action);
+    QVERIFY(manager().updateHotkey(action, QString()));
+    QCOMPARE(manager().getConfig(action).status, HotkeyStatus::Unset);
+    QVERIFY(!manager().hasConflict(shortcut, std::nullopt).has_value());
+#else
+    QCOMPARE(config.action, HotkeyAction::None);
+#endif
 }
 
 void tst_HotkeyManager::testUpdateHotkey_ClearsHotkey()
@@ -560,6 +698,88 @@ void tst_HotkeyManager::testPrintSequence_UsesWindowsSnapshotVirtualKey()
     QVERIFY(hotkey != nullptr);
     QCOMPARE(hotkey->currentNativeShortcut().key, quint32(0x2C));
 #endif
+}
+
+// ============================================================================
+// System-Reserved Shortcut Tests (#425)
+// ============================================================================
+
+namespace {
+bool switchesVirtualTerminalHere()
+{
+#ifdef Q_OS_LINUX
+    return true;
+#else
+    return false;
+#endif
+}
+}  // namespace
+
+void tst_HotkeyManager::testUpdateHotkey_SystemReservedShortcut_data()
+{
+    QTest::addColumn<QString>("sequence");
+    QTest::addColumn<bool>("switchesTerminal");
+
+    QTest::newRow("ctrl-alt-f1") << QStringLiteral("Ctrl+Alt+F1") << true;
+    QTest::newRow("ctrl-alt-f9") << QStringLiteral("Ctrl+Alt+F9") << true;
+    QTest::newRow("ctrl-alt-super-f9") << QStringLiteral("Ctrl+Alt+Meta+F9") << true;
+    QTest::newRow("ctrl-alt-f12") << QStringLiteral("Ctrl+Alt+F12") << true;
+    QTest::newRow("ctrl-alt-shift-f9") << QStringLiteral("Ctrl+Alt+Shift+F9") << false;
+    QTest::newRow("ctrl-f9") << QStringLiteral("Ctrl+F9") << false;
+    QTest::newRow("alt-f9") << QStringLiteral("Alt+F9") << false;
+    QTest::newRow("ctrl-alt-f13") << QStringLiteral("Ctrl+Alt+F13") << false;
+    QTest::newRow("ctrl-alt-9") << QStringLiteral("Ctrl+Alt+9") << false;
+}
+
+void tst_HotkeyManager::testUpdateHotkey_SystemReservedShortcut()
+{
+    using namespace SnapTray;
+    QFETCH(QString, sequence);
+    QFETCH(bool, switchesTerminal);
+
+    const bool reserved = switchesTerminal && switchesVirtualTerminalHere();
+    QCOMPARE(PlatformFeatures::isShortcutReservedBySystem(QKeySequence(sequence)), reserved);
+
+    QStringList attempted;
+    manager().m_registerHotkeyOverride = [&attempted](HotkeyAction, const QString& keySequence) {
+        attempted.append(keySequence);
+        return true;
+    };
+
+    constexpr HotkeyAction action = HotkeyAction::PinFromImage;
+    QCOMPARE(manager().updateHotkey(action, sequence), !reserved);
+
+    const HotkeyConfig config = manager().getConfig(action);
+    QCOMPARE(config.keySequence, sequence);
+    QCOMPARE(config.status, reserved ? HotkeyStatus::Failed : HotkeyStatus::Registered);
+    // A reserved shortcut is never handed to the OS.
+    QCOMPARE(attempted.contains(sequence), !reserved);
+    QCOMPARE(manager().getConflictDescription(sequence, action).isEmpty(), !reserved);
+}
+
+void tst_HotkeyManager::testInitialize_PersistedSystemReservedShortcutFails()
+{
+    using namespace SnapTray;
+
+    if (!switchesVirtualTerminalHere()) {
+        QSKIP("Ctrl+Alt+F1 to F12 are only reserved on Linux.");
+    }
+
+    manager().shutdown();
+    clearAllTestSettings();
+    manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) {
+        return true;
+    };
+
+    auto settings = getSettings();
+    settings.setValue(kSettingsKeyRecordFullScreenHotkey, "Ctrl+Alt+F9");
+
+    manager().initialize();
+
+    const HotkeyConfig config = manager().getConfig(HotkeyAction::RecordFullScreen);
+    QCOMPARE(config.keySequence, QStringLiteral("Ctrl+Alt+F9"));
+    QCOMPARE(config.status, HotkeyStatus::Failed);
+    QVERIFY(!manager().m_hotkeys.contains(HotkeyAction::RecordFullScreen));
 }
 
 QTEST_MAIN(tst_HotkeyManager)

@@ -1,0 +1,62 @@
+#pragma once
+
+#include "scrollcapture/ScrollAreaLocator.h"
+
+#include <QRect>
+#include <QString>
+#include <memory>
+#include <optional>
+
+class QScreen;
+class QWindow;
+
+namespace SnapTray {
+
+struct ScrollTarget {
+    qint64 pid = 0;
+    quintptr window = 0;
+    QRectF bounds;
+
+    bool matches(const ScrollTarget& other) const
+    {
+        return window && pid && pid == other.pid && window == other.window && bounds == other.bounds;
+    }
+};
+
+// One GUI-thread instance per attempt. Destruction releases the retained
+// target and any temporary input/accessibility state, including on failure.
+class WindowScrollBackend
+{
+public:
+    struct Attachment {
+        enum Status { Pending, Invalid, Attached } status = Pending;
+        QRect viewport;
+        QRect crop;
+    };
+
+    static std::unique_ptr<WindowScrollBackend> create();
+    virtual ~WindowScrollBackend() = default;
+
+    virtual QString permissionError() const = 0;
+    virtual void openPermissions() const = 0;
+
+    // All rectangles and points are global logical coordinates. Only the
+    // given overlay may be ignored during selection and attachment.
+    virtual ScrollTarget targetAt(const QRect& area, QWindow* overlay = nullptr) const = 0;
+    virtual bool activate(const ScrollTarget& target, QPoint hit, QScreen* screen) = 0;
+    virtual Attachment attach(QWindow* overlay) = 0;
+
+    // nullopt means lost identity or focus. A valid target can still have
+    // no position data, in which case all ScrollPosition fields are unset.
+    virtual std::optional<snaptray::scrollcapture::ScrollPosition> position() const = 0;
+    virtual bool scroll(bool upward) = 0;
+    // Requires a pixel-calibrated position to corroborate every body shift.
+    virtual bool supportsFixedHeader() const { return false; }
+    // Optional exact crop in screen-local physical pixels. The logical
+    // attachment must enclose every pixel for occlusion and HUD checks.
+    virtual QRect nativePixelCrop() const { return {}; }
+    virtual bool hasHoverSensitiveList() const { return false; }
+    virtual bool hasClippedDocument() const { return false; }
+};
+
+} // namespace SnapTray

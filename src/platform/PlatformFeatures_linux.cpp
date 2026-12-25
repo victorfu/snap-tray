@@ -1,16 +1,19 @@
 #include "PlatformFeatures.h"
+#include <QProcess>
+#include "platform/ClipboardImageFile.h"
 #include "platform/LinuxClipboardOwner.h"
 
 #include "OCRManager.h"
 #include "WindowDetector.h"
 
 #include <QClipboard>
+#include <QMimeData>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
-#include <QMetaObject>
+#include <QKeySequence>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPixmap>
@@ -118,46 +121,77 @@ QPixmap PlatformFeatures::createTrayPixmap() const
     return pixmap;
 }
 
-bool PlatformFeatures::copyImageToClipboardPersistently(const QImage& image) const
+bool PlatformFeatures::copyImageOnlyPersistently(const QImage& image) const
 {
     return SnapTray::copyImageToLinuxClipboard(image, launchableAppPath());
 }
 
-bool PlatformFeatures::copyImageToClipboardForGui(const QImage& image) const
+bool PlatformFeatures::clipboardIsDefinitelyEmpty()
 {
-    if (image.isNull()) {
-        return false;
-    }
-
-    if (QClipboard* clipboard = QGuiApplication::clipboard()) {
-        clipboard->setImage(image);
-        return true;
-    }
-    return false;
+    return SnapTray::linuxClipboardOwnerWindow() == 0u;
 }
 
-void PlatformFeatures::copyImageToClipboardForGuiAsync(
-    const QImage& image,
-    QObject* context,
-    ClipboardCopyCompletion completion) const
+bool PlatformFeatures::clipboardImageIsFileIcon()
 {
-    QObject* target = context ? context : QCoreApplication::instance();
-    if (!target) {
-        const bool success = copyImageToClipboardForGui(image);
-        if (completion) {
-            completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
-        }
-        return;
+    return false;   // Explorer and X11 file managers put no icon next to copied files.
+}
+
+bool PlatformFeatures::isShortcutReservedBySystem(const QKeySequence& sequence)
+{
+    // The XKB CTRL+ALT key type ignores Super when selecting the VT switch
+    // level. With Shift added the keys stay plain function keys.
+    constexpr auto kSwitchVtModifiers = Qt::ControlModifier | Qt::AltModifier;
+    if (sequence.count() != 1) {
+        return false;
+    }
+    const QKeyCombination combination = sequence[0];
+    const int key = combination.key();
+    return (combination.keyboardModifiers() & ~Qt::MetaModifier) == kSwitchVtModifiers
+        && key >= Qt::Key_F1 && key <= Qt::Key_F12;
+}
+
+quint64 PlatformFeatures::nativeClipboardRevision()
+{
+    return 0;
+}
+
+PlatformFeatures::ClipboardCopyResult PlatformFeatures::publishClipboardImageFile(
+    const QImage& image, SnapTray::ClipboardImageFile& file, bool includePixels, bool persistent) const
+{
+    if (persistent) {
+        if (SnapTray::copyFileToLinuxClipboard(file.path, includePixels, launchableAppPath(),
+                                              file.offeredToClipboard))
+            return ClipboardCopyResult::Success;
+        return file.offeredToClipboard ? ClipboardCopyResult::Incomplete : ClipboardCopyResult::Failed;
     }
 
-    QMetaObject::invokeMethod(target,
-        [this, image, completion = std::move(completion)]() mutable {
-            const bool success = copyImageToClipboardForGui(image);
-            if (completion) {
-                completion(success ? ClipboardCopyResult::Success : ClipboardCopyResult::Failed);
+    auto* clipboard = QGuiApplication::clipboard();
+    if (!clipboard)
+        return ClipboardCopyResult::Failed;
+    auto* data = new QMimeData;
+    const auto url = QUrl::fromLocalFile(file.path);
+    data->setUrls({url});
+    data->setData(QStringLiteral("x-special/gnome-copied-files"), "copy\n" + url.toEncoded());
+    if (includePixels) {
+        data->setImageData(image);
+        data->setData(QStringLiteral("image/png"), file.png);
+    }
+    clipboard->setMimeData(data);
+    file.offeredToClipboard = true;
+    const auto owner = SnapTray::linuxClipboardOwnerWindow();
+    if (!owner || !*owner || !clipboard->ownsClipboard() || clipboard->mimeData() != data)
+        return ClipboardCopyResult::Incomplete;
+    // Interactive publication stays on the GUI thread. The owner process is
+    // needed only when this GUI is exiting with this exact selection active.
+    QObject::connect(qApp, &QCoreApplication::aboutToQuit, data,
+        [clipboard, data, path = file.path, includePixels, owner] {
+            if (clipboard->ownsClipboard() && clipboard->mimeData() == data) {
+                bool started = false;
+                if (!SnapTray::copyFileToLinuxClipboard(path, includePixels, launchableAppPath(), started, *owner))
+                    qWarning() << "Could not keep the X11 screenshot clipboard after exit";
             }
-        },
-        Qt::QueuedConnection);
+        });
+    return ClipboardCopyResult::Success;
 }
 
 QString PlatformFeatures::getAppExecutablePath() const
@@ -165,9 +199,18 @@ QString PlatformFeatures::getAppExecutablePath() const
     return launchableAppPath();
 }
 
+bool PlatformFeatures::openNetworkSettings()
+{
+    return QProcess::startDetached(QStringLiteral("gnome-control-center"), {QStringLiteral("network")});
+}
+
 bool PlatformFeatures::isCLIInstalled() const
 {
-    QFile file(cliScriptPath());
+    const QFileInfo scriptInfo(cliScriptPath());
+    if (!scriptInfo.isFile() || !scriptInfo.isExecutable()) {
+        return false;
+    }
+    QFile file(scriptInfo.absoluteFilePath());
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
         return false;
     }
@@ -192,6 +235,10 @@ bool PlatformFeatures::installCLI() const
     QTextStream stream(&file);
     stream << "#!/bin/sh\n";
     stream << cliExecLine(getAppExecutablePath()) << "\n";
+    stream.flush();
+    if (stream.status() != QTextStream::Ok || !file.flush()) {
+        return false;
+    }
     file.close();
 
     return QFile::setPermissions(

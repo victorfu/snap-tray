@@ -1,6 +1,5 @@
 #include <QtTest>
 #include "utils/OCRImageUtils.h"
-#include "detection/CredentialDetector.h"
 
 class TestOCRImageUtils : public QObject
 {
@@ -8,7 +7,7 @@ class TestOCRImageUtils : public QObject
 private slots:
     void testPhysicalLimit_data();
     void testPhysicalLimit();
-    void testCredentialCoordinatesAfterResize();
+    void testCoordinatesAfterResize();
     void testInvalidInput();
 };
 
@@ -48,7 +47,7 @@ void TestOCRImageUtils::testPhysicalLimit()
              QRectF(0, 0, 1, 1));
 }
 
-void TestOCRImageUtils::testCredentialCoordinatesAfterResize()
+void TestOCRImageUtils::testCoordinatesAfterResize()
 {
     QImage original(7001, 5003, QImage::Format_RGB32);
     original.fill(Qt::white);
@@ -57,16 +56,16 @@ void TestOCRImageUtils::testCredentialCoordinatesAfterResize()
     const QRectF expected(0.25, 0.5, 0.25, 0.125);
     const QRectF recognized(expected.x() * fitted.width(), expected.y() * fitted.height(),
                             expected.width() * fitted.width(), expected.height() * fitted.height());
-    OCRTextBlock block;
-    block.text = QStringLiteral("sk-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456");
-    block.boundingRect = OCRImageUtils::normalizedBoundingRect(recognized, fitted.size());
-    QCOMPARE(block.boundingRect, expected);
-    const auto regions = CredentialDetector::detect({block}, original.size());
-    QCOMPARE(regions.size(), 1);
-    QVERIFY(regions.first().contains(QPoint(qRound(0.375 * original.width()),
-                                            qRound(0.5625 * original.height()))));
-    QVERIFY(regions.first().width() >= qFloor(expected.width() * original.width()));
-    QVERIFY(regions.first().height() >= qFloor(expected.height() * original.height()));
+    // A rect found in the downscaled image maps back to the same share of the
+    // original, so callers can place results on the full-size image.
+    const QRectF normalized = OCRImageUtils::normalizedBoundingRect(recognized, fitted.size());
+    QCOMPARE(normalized, expected);
+    const QRect onOriginal(qFloor(normalized.x() * original.width()),
+                           qFloor(normalized.y() * original.height()),
+                           qCeil(normalized.width() * original.width()),
+                           qCeil(normalized.height() * original.height()));
+    QVERIFY(onOriginal.contains(QPoint(qRound(0.375 * original.width()),
+                                       qRound(0.5625 * original.height()))));
 }
 
 void TestOCRImageUtils::testInvalidInput()

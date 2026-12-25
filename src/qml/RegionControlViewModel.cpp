@@ -5,6 +5,15 @@ RegionControlViewModel::RegionControlViewModel(QObject* parent)
 {
 }
 
+void RegionControlViewModel::setPopupBelow(bool below)
+{
+    if (m_popupBelow == below)
+        return;
+
+    m_popupBelow = below;
+    emit popupBelowChanged();
+}
+
 void RegionControlViewModel::setRadiusEnabled(bool enabled)
 {
     if (m_radiusEnabled == enabled)
@@ -22,13 +31,20 @@ void RegionControlViewModel::setRadiusEnabled(bool enabled)
 
 void RegionControlViewModel::setCurrentRadius(int radius)
 {
+    const int previous = m_currentRadius;
+    restoreRadius(radius);
+    if (previous != m_currentRadius) emit radiusChanged(m_currentRadius);
+}
+
+// Replay updates the bound controls without publishing a user preference.
+void RegionControlViewModel::restoreRadius(int radius)
+{
     radius = qBound(0, radius, maxRadius());
     if (m_currentRadius == radius)
         return;
 
     m_currentRadius = radius;
     emit currentRadiusChanged();
-    emit radiusChanged(m_currentRadius);
 }
 
 QString RegionControlViewModel::ratioText() const

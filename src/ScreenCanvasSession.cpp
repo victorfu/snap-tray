@@ -899,7 +899,8 @@ QRect ScreenCanvasSession::selectedAnnotationInteractionRect() const
 {
     return snaptray::tools::selectedAnnotationRepaintRect(
         m_annotationLayer,
-        kAnnotationInteractionVisualMargin);
+        kAnnotationInteractionVisualMargin).united(m_annotationLayer ?
+            m_annotationLayer->bindingHintBounds().united(m_annotationLayer->bindingDirtyBounds()) : QRect());
 }
 
 void ScreenCanvasSession::requestLocalizedToolRepaint()
@@ -908,7 +909,8 @@ void ScreenCanvasSession::requestLocalizedToolRepaint()
         m_toolManager,
         kToolPreviewRepaintMargin);
     if (previewRect.isValid() && !previewRect.isEmpty()) {
-        updateSurfacesForAnnotationRect(previewRect);
+        updateSurfacesForAnnotationRect(previewRect.united(m_lastAnnotationInteractionRect));
+        m_lastAnnotationInteractionRect = previewRect;
         return;
     }
 
@@ -1471,6 +1473,14 @@ void ScreenCanvasSession::handleClearAction(ToolId)
 
 void ScreenCanvasSession::handleCopyAction(ToolId)
 {
+    if (auto* editing = editingSurface()) {
+        auto* editor = editing->inlineTextEditor();
+        if (editor->textEdit()->toPlainText().trimmed().isEmpty()) {
+            editor->cancelEditing();
+        } else {
+            editor->finishEditing();
+        }
+    }
     finalizePolylineForToolbarInteraction();
 
     QScreen* targetScreen = resolveCopyTargetScreen();
@@ -1501,7 +1511,13 @@ void ScreenCanvasSession::handleCopyAction(ToolId)
             clipboardWriter(clipboardImage);
         });
     } else {
-        PlatformFeatures::instance().copyImageToClipboardForGuiAsync(clipboardImage, qApp);
+        PlatformFeatures::instance().copyImageToClipboardForGuiAsync(clipboardImage, qApp,
+            [](PlatformFeatures::ClipboardCopyResult result) {
+                if (result == PlatformFeatures::ClipboardCopyResult::Failed
+                    || result == PlatformFeatures::ClipboardCopyResult::Incomplete)
+                    SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error,
+                        PlatformFeatures::clipboardErrorMessage(result));
+            });
     }
     close();
 }
@@ -1967,10 +1983,10 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
         return;
     }
 
-    if (m_toolManager &&
-        (m_toolManager->isDrawing() ||
-         m_currentToolId == ToolId::StepBadge ||
-         m_currentToolId == ToolId::EmojiSticker)) {
+    const bool placeOnRelease = (m_currentToolId == ToolId::StepBadge ||
+                                 m_currentToolId == ToolId::EmojiSticker)
+        && !isGlobalPosOverFloatingUi(event->globalPosition().toPoint());
+    if (m_toolManager && (m_toolManager->isDrawing() || placeOnRelease)) {
         m_toolManager->handleMouseRelease(annotationPosF, event->modifiers());
     }
 
@@ -1979,7 +1995,7 @@ void ScreenCanvasSession::handleSurfaceMouseRelease(ScreenCanvas* surface, QMous
 
 void ScreenCanvasSession::handleSurfaceMouseDoubleClick(ScreenCanvas* surface, QMouseEvent* event)
 {
-    if (!surface || !event || event->button() != Qt::LeftButton) {
+    if (m_laserPointerActive || !surface || !event || event->button() != Qt::LeftButton) {
         return;
     }
 
@@ -2012,7 +2028,7 @@ void ScreenCanvasSession::handleSurfaceWheel(ScreenCanvas* surface, QWheelEvent*
         return;
     }
 
-    if (m_currentToolId == ToolId::StepBadge) {
+    if (!m_laserPointerActive && m_currentToolId == ToolId::StepBadge) {
         m_toolOptionsViewModel->handleStepBadgeSizeWheelDelta(delta);
         event->accept();
         return;
@@ -2792,15 +2808,17 @@ bool ScreenCanvasSession::handleArrowAnnotationMove(const QPoint& pos)
         return false;
     }
 
+    if (pos == m_dragStartPos) return true;
     m_annotationLayer->ensureGesture();   // one undo step per gesture (#237)
     if (m_arrowDragHandle == GizmoHandle::Body) {
         const QPoint delta = pos - m_dragStartPos;
+        if (!delta.isNull()) arrowItem->detachBindings();
         arrowItem->moveBy(delta);
         m_dragStartPos = pos;
     } else if (m_arrowDragHandle == GizmoHandle::ArrowStart) {
-        arrowItem->setStart(pos);
+        m_annotationLayer->editArrowEndpoint(*arrowItem, false, pos);
     } else if (m_arrowDragHandle == GizmoHandle::ArrowEnd) {
-        arrowItem->setEnd(pos);
+        m_annotationLayer->editArrowEndpoint(*arrowItem, true, pos);
     } else if (m_arrowDragHandle == GizmoHandle::ArrowControl) {
         const QPointF start = arrowItem->start();
         const QPointF end = arrowItem->end();
@@ -2808,17 +2826,21 @@ bool ScreenCanvasSession::handleArrowAnnotationMove(const QPoint& pos)
         arrowItem->setControlPoint(newControl);
     }
 
+    m_dragStartPos = pos;
     requestLocalizedToolRepaint();
     return true;
 }
 
 bool ScreenCanvasSession::handleArrowAnnotationRelease(const QPoint& pos)
 {
-    Q_UNUSED(pos);
     if (!m_isArrowDragging) {
         return false;
     }
 
+    // Resolve endpoint drop targets at release without changing curve/body drag semantics.
+    if (m_arrowDragHandle == GizmoHandle::ArrowStart || m_arrowDragHandle == GizmoHandle::ArrowEnd) {
+        handleArrowAnnotationMove(pos);
+    }
     m_annotationLayer->commitGesture(AnnotationLayer::ModifyGeometry);
     m_isArrowDragging = false;
     m_arrowDragHandle = GizmoHandle::None;

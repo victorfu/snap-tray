@@ -13,7 +13,7 @@ doc_order: 1
 
 ## Create a pin window
 
-You can pin from capture result (`Enter`) or from tray menu using "Pin from Image...".
+Press `Enter` after selecting a region, or choose **Pin Windows → Pin from Image...** from the tray menu. To pin the clipboard contents, choose **Pin Windows → Paste**.
 
 ## Core controls
 
@@ -59,8 +59,8 @@ A short badge names each change, for example "Zoom 150%" or "Opacity 80%".
 The right-click menu (also **⋯** on the hover bar) is grouped by task:
 
 - Arrange (only while an annotation is selected): Bring Forward, Send Backward, Bring to Front, Send to Back
-- View: Show Toolbar, Show Border, Zoom (in/out, presets, Reset to 100%, smoothing), Opacity (up/down, Reset to 100%), Image processing (rotate, flip, crop)
-- Output: Copy, Save, Watermark, Info, Open History Folder
+- View: Show Toolbar, Show Border, Zoom (in/out, presets, Reset to 100%, smoothing), Opacity (up/down, Reset to 100%), Image processing (rotate, flip, crop, remove background on macOS)
+- Output: Copy, Save, Export As, Watermark, Info, Open History Folder
 - Modes: Click-through, Live Update (start/stop, pause/resume, frame rate), Adjust Region Layout
 - Pins: Move to Screen, Merge Pins, Close All Pins
 - Close
@@ -73,15 +73,124 @@ Changing the frame rate while Live Update is running also updates the capture en
 
 ### Click-through
 
-With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.
+With click-through on, clicks pass through the pin to the window below, and a **Click-through · Turn off ✕** label sits at the pin's top-right corner. Click that label to turn it off, or use **Pin Windows → Turn Off Click-through for All Pins** in the tray menu. Click-through is available on macOS and Windows.
+
+### Arrange merged images
+
+**Merge Pins** keeps its existing original-size, wrapped layout. On the merged pin, choose **Adjust Region Layout** to preview original sizes, a horizontal row with equal heights, or a vertical column with equal widths. Change spacing and use **Earlier / Later** to change image order. Numbers identify the same source image throughout the edit.
+
+**Do not enlarge source pixels** is on by default. Equal-height/width modes use the smallest source dimension as the shared limit at the output DPR, preserving aspect ratios within pixel rounding. The dialog shows the saved image's pixel dimensions; screen size and display zoom do not select output quality. Turning the option off uses the largest source's natural logical height/width. Spacing is measured in logical output units.
+
+Choose **Manual** to restore the free layout you had before trying automatic arrangements in this editing session, then drag or resize on the canvas. **Cancel** restores the layout from before entering the editor. **Apply** commits one image undo step; open the annotation toolbar to Undo or Redo it. Source annotations and redactions are included in merged pixels. Annotations added to the merged pin retain the existing layout behavior: their centers follow their source region while their visual size stays fixed.
+
+Layouts support up to 20 images, 10,000 logical units per canvas dimension, and 64 megapixels of output. Invalid or oversized layouts are rejected before composition. Saved images and history continue using the existing output pipeline.
+
+### Choose a screenshot background
+
+In **Beautify → Customize**, choose **Transparent** for a clear canvas or **Image** to fill it with a centered crop of a local PNG or JPEG. With a fixed aspect ratio, **Alignment** places the screenshot within the extra space and keeps the chosen padding. PNG keeps transparency. Opaque formats such as JPEG, BMP and PPM fill it with white.
+
+A Library entry keeps its own copy of the background used for that screenshot. Saved styles reference the local image file. If the file becomes unavailable, choose a replacement before copying or exporting. Applying a screenshot image or transparent style to a recording keeps the recording’s background and centered placement.
+
+### Export a smaller copy
+
+**Export As...** in the context menu, **Export...** in Beautify and **Export...** in the Library open the same dialog. It writes a derived file and leaves the pin, its annotations and the Library item at full resolution.
+
+- **Size**: Original size, Scale by percent, or Limit long edge. The aspect ratio is kept and the image is never enlarged. Sizes are pixels of the image, so a 1280-point-wide capture from a 2x display counts as 2560 px.
+- **Format**: PNG (lossless) or JPEG (lossy). **JPEG quality** appears only for JPEG; PNG has no quality setting to mislead you.
+- **File size** is the real size of the file that will be written, encoded in the background with the current settings. **Export...** is available once it is known, and the file saved is exactly the one measured.
+
+JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot keep transparent areas, which are filled with white. The dialog exports the image as it was when opened; changing the pin closes it. If saving fails the dialog stays open so you can try again. The last settings used for a successful export are remembered. Annotations and Beautify styling are composed at full resolution first and then scaled.
 
 ## Annotation in pin window
+
+The OCR editor offers the same [copy formats](./region-capture.md#choose-a-copy-format)
+as region capture, including editable code and spreadsheet tables.
+
+With the toolbar visible on a static pin, right-click a marked **OCR** or
+**QR Code** button for [suggested actions](./region-capture.md#suggested-actions).
+The scan uses native image resolution and includes annotations, rotation and
+mirroring. Live updates do not start automatic scans. Invoking OCR or barcode
+scanning on a live pin pauses it to keep the selected frame stable. Resume
+live updates when you are ready.
 
 Press `Space`, or click **Annotate** on the hover bar, to open a lightweight annotation toolbar dedicated to the current pinned image. Beautify is on that toolbar too.
 
 - Drawing tools: Pencil, Marker, Arrow, Shape, Text, Mosaic, Step Badge, Emoji, Eraser
-- Utility tools: Crop, Measure
-- Action tools: OCR (macOS/Windows only; hidden in Linux beta), QR Code Scan, Save, Copy
+- Utility tools: Crop, Cut Out, Measure
+- Action tools: OCR and Select Text in Image (macOS/Windows only; hidden in Linux beta), QR Code Scan, Save, Copy
+
+Use [Select Text in Image](./region-capture.md#select-text-in-an-image)
+to copy words directly from a pin. While selecting text, **Copy to Clipboard**
+in the pin’s context menu copies only the selected text. Press `Esc` to return
+to image copying.
+
+Selecting text pauses a live pin. You can zoom a pin
+without annotations while selecting. Zooming or resizing a pin that has
+annotations, or changing the image, ends the selection.
+
+### Crop
+
+Choose **Crop** on the annotation toolbar, or **Image processing > Crop** in the context menu, then drag over the part to keep. Releasing the mouse leaves a draft selection: nothing is cropped until you apply it.
+
+- Drag inside the draft to move it, or drag one of its eight handles to resize it. Dragging outside starts a new selection.
+- Pick an aspect ratio in the options strip: Free, Original, 1:1, 16:9, 9:16, 4:3 or 3:2. The draft is re-fitted at once and stays inside the image. On a rotated pin the ratio applies to the image as you see it.
+- Arrow keys move the draft by one pixel of the image, `Shift` + arrow by ten.
+- `Enter`, **Apply**, or a double-click inside the draft crops. `Esc` or **Cancel** discards the draft; a second `Esc` hides the toolbar as before. While Crop is active a double-click outside the draft does nothing; it does not close the pin as it otherwise would. Choosing Crop again keeps a draft that is waiting.
+
+The size shown next to the draft and in the options strip is in pixels of the image itself, not of the zoomed pin, so a pin from a 2x display reports twice its on-screen size. Positions move pixel by pixel; sizes are whole logical pixels, or the full width or height. At 1x that is any size and at 2x even sizes, which the pin shows without resampling; at a fractional scale such as 1.5x it is the closest fit. When the pin has annotations the draft moves in steps that shift them exactly (two pixels at 2x, for example), so a redaction stays on what it covers.
+
+Applying adds one undo step, like before. Adjusting the draft adds none. Switching to another tool, hiding the toolbar or undoing to another image discards the draft. Crop needs a still image: pause Live Update first.
+
+### Cut out a strip or insert space
+
+**Cut Out** on the annotation toolbar works on a band that runs across the whole image. Unlike Crop, which keeps one rectangle, it joins what lies on both sides: use it to drop an irrelevant middle part of a long screenshot, or to open a transparent gap for a note.
+
+- Pick **Remove** or **Insert**, and **Horizontal** or **Vertical**, in the options strip, then drag across the image to mark the band. The direction is the one you see, also on a rotated pin.
+- Drag inside the band to move it, drag an edge to resize it, or use the arrow keys (one image pixel, `Shift` for ten). The strip shows what changes and the resulting size in image pixels, for example `−120 px → 800 × 480 px`.
+- `Enter`, **Apply**, or a double-click inside the band applies. `Esc` or **Cancel** discards the band; a second `Esc` leaves the toolbar as before.
+
+The band's length moves in steps that keep every pixel and annotation exactly aligned: 1 px on a 1x image at 100% zoom, 2 px at 2x, 5 px at 1.25x, 3 px at 1.5x, and larger steps at other zoom levels. At a zoom level where no exact step exists the tool asks you to reset the zoom to 100%.
+
+An inserted band is transparent. The whole image cannot be removed, and an insertion is limited to 32,767 px per side and 64 megapixels in total. If the strip cannot be applied nothing changes.
+
+Annotations entirely on one side keep their place or move with the pixels, and a mosaic keeps hiding the same pixels. An annotation that touches the band (or spans the insertion line, even one you have undone and could redo) blocks the operation with a message: move or delete it first. This is deliberate, because shifting a redaction as a whole could uncover what it hides.
+
+Applying is one undo step that restores the image, its size, the annotations and the region layout together. Cut Out is not available during Live Update.
+
+### Measure
+
+**Measure** on the annotation toolbar has two modes in the options strip:
+
+- **Manual** (the default): drag a line to see `dx`, `dy` and its length. Hold `Shift` to keep it horizontal or vertical; `Esc` cancels the drag or clears the line.
+- **Auto**: hover over the image to see the horizontal and vertical span around the pointer, for example the width and height of a button or the gap between two elements. Edges come from the pixels of the image under your annotations. A hover span needs a clear edge on both sides. The mode you choose is remembered. Pause Live Update to use edge detection.
+
+In Auto mode, drag a line to snap its endpoints to nearby edges. Hold `Ctrl` (`⌘` on macOS) when you start dragging to measure a box with independently snapping sides. Where no clear edge is nearby, the measurement uses your drag position. `Shift` constrains lines to one axis and `Esc` cancels or clears the measurement.
+
+Values use the underlying image's pixels at any zoom. Images from a high-DPI display also show logical units (`pt`), for example `80 px · 40 pt` at 2x. Hovered spans and measurements adjusted by snapping show `≈` to identify estimates from the screenshot.
+
+### Remove the background (macOS)
+
+**Image processing > Remove Background** in the context menu keeps the subjects of the image (people, animals, objects) and makes everything else transparent. It uses the on-device foreground segmentation of macOS 14 and later; nothing is uploaded. Windows and Linux have no supported backend yet, so the item is not shown there.
+
+- A spinner shows while it runs; `Esc` cancels it and leaves the pin as it was. If the image changes in the meantime (a crop, an undo, Live Update), the result is discarded.
+- The canvas keeps its size, so nothing moves. Annotations stay editable on top of the image. A mosaic over the removed background has no original pixels left to sample, so nothing it hid comes back.
+- The result replaces the image as one undo step on the annotation toolbar, which opens so that you can undo it. On a merged pin, Save and Copy keep the full resolution, but Adjust Region Layout is unavailable until you undo the removal, because the regions still hold the old background.
+- When no subject is found, or the whole image is the subject, a message says so and nothing changes.
+- Save, copy and PNG export keep the transparency; JPEG export fills it with the export background as usual.
+
+It is not available during Live Update or while you are drawing; if one of these starts before it finishes, the result is discarded. Images are limited to 40 megapixels (a full 8K screen).
+
+## Protect edited pins when closing
+
+Enable **Confirm before closing edited pins** in **Settings → Pin Windows** to choose Save, Discard, or Cancel before closing a pin with unsaved edits. The setting is off by default. Moving or zooming a pin does not require saving. Save and Beautify Save protect the snapshot written to disk. Copying or exporting a derived image leaves the pin's edit state intact.
+
+If you rearrange or resize regions in **Adjust Region Layout**, closing the pin, choosing **Close All**, or exiting SnapTray also prompts before you lose those changes. **Cancel** keeps the layout open for editing. **Save** applies the layout and writes the rearranged image before closing the pin.
+
+To check the behavior on your desktop:
+
+1. Annotate a pin, merge it with an untouched pin, then close the result. Only the merged pin should ask. Choose Cancel to keep it.
+2. Hide the edited pin and choose Exit from the tray. Cancel should keep SnapTray running. Show the pins again to continue editing.
+3. Save a large edited pin and immediately close it. The pin should close after the write succeeds. If you edit again during the write, the pin should stay open. To check cancellation, turn off automatic screenshot saving, choose Save in the close prompt, and cancel the file picker.
 
 ## Next step
 

@@ -15,7 +15,8 @@ class ArrowAnnotation;
  */
 class SelectionToolHandler : public IToolHandler {
 public:
-    SelectionToolHandler() = default;
+    explicit SelectionToolHandler(const QCursor& idleCursor = Qt::CrossCursor)
+        : m_idleCursor(idleCursor) {}
     ~SelectionToolHandler() override = default;
 
     ToolId toolId() const override { return ToolId::Selection; }
@@ -38,6 +39,8 @@ public:
 private:
     // Find an ArrowAnnotation at the given position
     ArrowAnnotation* findArrowAt(ToolContext* ctx, const QPoint& pos);
+
+    QCursor m_idleCursor;
 
     // Selection state
     ArrowAnnotation* m_selectedArrow = nullptr;

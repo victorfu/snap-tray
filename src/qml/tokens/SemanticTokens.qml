@@ -94,13 +94,6 @@ QtObject {
     readonly property color captureOverlayIconActive: DesignSystem.captureOverlayIconActive
     readonly property color captureOverlayIconDimmed: DesignSystem.captureOverlayIconDimmed
     readonly property color captureOverlayControlHoverBg: DesignSystem.captureOverlayControlHoverBg
-    readonly property color captureOverlayListItemHover: DesignSystem.captureOverlayListItemHover
-    readonly property color captureOverlayListItemActive: DesignSystem.captureOverlayListItemActive
-    readonly property color captureOverlayListButtonBg: DesignSystem.captureOverlayListButtonBg
-    readonly property color captureOverlayListButtonHover: DesignSystem.captureOverlayListButtonHover
-    readonly property color captureOverlaySliderTrack: DesignSystem.captureOverlaySliderTrack
-    readonly property color captureOverlaySliderFill: DesignSystem.captureOverlaySliderFill
-    readonly property color captureOverlaySliderKnob: DesignSystem.captureOverlaySliderKnob
 
     // ========================================================================
     // Icon overlay color

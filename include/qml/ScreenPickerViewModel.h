@@ -18,6 +18,11 @@ class ScreenPickerViewModel : public QObject
     Q_PROPERTY(QVariantList screens READ screens NOTIFY screensChanged)
     Q_PROPERTY(int thumbnailCacheBuster READ thumbnailCacheBuster NOTIFY thumbnailCacheBusterChanged)
 
+    Q_PROPERTY(QString prompterScript MEMBER m_prompterScript NOTIFY prompterChanged)
+    Q_PROPERTY(int prompterDisplay MEMBER m_prompterDisplay NOTIFY prompterChanged)
+    Q_PROPERTY(int prompterFontSize MEMBER m_prompterFontSize NOTIFY prompterChanged)
+    Q_PROPERTY(QString prompterError READ prompterError NOTIFY prompterChanged)
+
     // Recording setup shown with the screens. Changes are saved through
     // RecordingSettingsManager, so the next quick recording reuses them.
     Q_PROPERTY(bool microphoneEnabled READ microphoneEnabled WRITE setMicrophoneEnabled NOTIFY audioSettingsChanged)
@@ -29,6 +34,7 @@ class ScreenPickerViewModel : public QObject
     Q_PROPERTY(bool recordingModeSupported READ recordingModeSupported CONSTANT)
     Q_PROPERTY(int quickSaveAction READ quickSaveAction WRITE setQuickSaveAction NOTIFY recordingModeChanged)
     Q_PROPERTY(bool preselectArea READ preselectArea WRITE setPreselectArea NOTIFY recordingModeChanged)
+    Q_PROPERTY(bool autoZoomOnOpen READ autoZoomOnOpen WRITE setAutoZoomOnOpen NOTIFY recordingModeChanged)
     Q_PROPERTY(QString selectedDevice READ selectedDevice WRITE setSelectedDevice NOTIFY audioSettingsChanged)
     Q_PROPERTY(QVariantList inputDevices READ inputDevices NOTIFY devicesChanged)
     Q_PROPERTY(bool devicesLoaded READ devicesLoaded NOTIFY devicesChanged)
@@ -53,6 +59,12 @@ public:
 
     void setSources(const QVector<ScreenSourceInfo>& sources);
 
+    int prompterFontSize() const { return m_prompterFontSize; }
+    QString prompterError() const { return m_prompterError; }
+    QString prompterScript() const { return prompterScreen() ? m_prompterScript : QString(); }
+    QScreen* prompterScreen() const { return m_screenRefs.value(m_prompterDisplay).data(); }
+    bool editingScript() const { return m_editingScript; }
+    Q_INVOKABLE void setEditingScript(bool editing);
     Q_INVOKABLE void chooseScreen(int index);
     Q_INVOKABLE void cancel();
 
@@ -76,7 +88,9 @@ public:
     void setQuickSaveAction(int action);
     // Choose an area before recording (#194).
     bool preselectArea() const;
+    bool autoZoomOnOpen() const;
     void setPreselectArea(bool value);
+    void setAutoZoomOnOpen(bool value);
     QString audioNote() const;
     bool showSetupBeforeRecording() const;
     bool keyRecordingSupported() const;
@@ -103,6 +117,8 @@ signals:
     void screenChosen(QScreen* screen);
     void cancelled();
     void screensChanged();
+    void prompterChanged();
+    void editingScriptChanged(bool editing);
     void thumbnailCacheBusterChanged();
     void audioSettingsChanged();
     void devicesChanged();
@@ -117,6 +133,11 @@ private:
     void loadAudioSettings();
     void saveAudioSettings();
 
+    int m_prompterFontSize = 28;
+    int m_prompterDisplay = -1;
+    QString m_prompterScript;
+    QString m_prompterError;
+    bool m_editingScript = false;
     AudioLevelMonitor m_levelMonitor;
     AudioLevelMonitor::EngineFactory m_engineFactory;
     bool m_microphoneEnabled = false;

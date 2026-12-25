@@ -99,9 +99,16 @@ if not errorlevel 1 (
     set SCCACHE_ARGS=-DCMAKE_CXX_COMPILER_LAUNCHER=sccache -DCMAKE_C_COMPILER_LAUNCHER=sccache
 )
 
+if not exist "%QT_PATH%\lib\cmake\Qt6\Qt6Config.cmake" (
+    echo ERROR: QT_PATH does not contain a Qt6 CMake package
+    exit /b 1
+)
+
 cmake -S "%PROJECT_ROOT%" -B "%BUILD_DIR%" -G Ninja ^
     -DCMAKE_BUILD_TYPE=Release ^
+    -U "Qt6*_DIR" -U "QT_DIR" ^
     -DCMAKE_PREFIX_PATH="%QT_PATH%" ^
+    -DQt6_DIR:PATH="%QT_PATH%\lib\cmake\Qt6" ^
     -DSNAPTRAY_WINSPARKLE_APPCAST_URL="%SNAPTRAY_WINSPARKLE_APPCAST_URL%" ^
     -DSNAPTRAY_WINSPARKLE_PUBLIC_KEY="%SNAPTRAY_WINSPARKLE_PUBLIC_KEY%" ^
     %SCCACHE_ARGS%
@@ -191,6 +198,9 @@ echo !define STAGING_DIR "%STAGING_DIR%" >> "%SCRIPT_DIR%version.nsh"
 echo !define OUTPUT_DIR "%OUTPUT_DIR%" >> "%SCRIPT_DIR%version.nsh"
 echo !define PROJECT_ROOT "%PROJECT_ROOT%" >> "%SCRIPT_DIR%version.nsh"
 endlocal
+
+cmake "-DSTAGING_DIR=%STAGING_DIR%" "-DOUTPUT_FILE=%BUILD_DIR%\uninstall-files.nsh" -P "%SCRIPT_DIR%uninstall-files.cmake"
+if errorlevel 1 exit /b 1
 
 makensis /V3 "%SCRIPT_DIR%installer.nsi"
 if errorlevel 1 (

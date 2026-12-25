@@ -6,9 +6,13 @@
 #include <QImage>
 #include <QJsonObject>
 #include <QList>
+#include <QLockFile>
+#include <memory>
+#include <QObject>
 #include <QString>
 #include <QStringList>
 
+#include <functional>
 #include <optional>
 
 // Editable recording projects (#191). Off by default: after a save the
@@ -19,7 +23,7 @@
 //   <projects root>/<id>/recording.<ext>   the full-screen source (unmasked!)
 //                         recording.<ext>.cursor.jsonl ...   its sidecars
 //                         project.json   version, dates, recipe, saved file
-//                         thumbnail.png
+//                         thumbnail-v1-<revision>.png (derived preview)
 //
 // The projects root is separate from the temporary recordings that crash
 // recovery (#157) looks after, so neither lifecycle ever deletes the
@@ -46,35 +50,78 @@ struct RecordingProject {
     qint64 durationMs = 0;
     QString savedPath;   // the last file exported from it
     QJsonObject recipe;
+    bool recoveredFromBackup = false;
+    bool unreadable = false;
+    bool sourceRecoverable = false; // corrupt metadata, readable owned media; never an I/O failure
+    QString recoveredFromProjectId; // original damaged folder; copied media stays independent
+    QString thumbnailGeneration; // rotated only after a successful manifest commit
 
     QString videoPath() const;
     QString thumbnailPath() const;
+    QString thumbnailUrl() const; // empty for stale, pending or failed previews
     QString title() const; // the saved file's name, or the date
     qint64 sizeBytes() const;
+
+private:
+    mutable QJsonObject m_thumbnailRecipe;
+    mutable QString m_thumbnailGeneration;
+    mutable QString m_thumbnailPath;
+};
+
+// Lifecycle operations and publication run on the application thread. Workers
+// only render immutable snapshots; their results return here before publication.
+class RecordingProjectEvents : public QObject
+{
+    Q_OBJECT
+signals:
+    void changed();
+    void thumbnailChanged(const QString& projectDir);
 };
 
 namespace RecordingProjects {
+RecordingProjectEvents* events();
+// Publishes only if the snapshot still identifies the committed generation.
+bool publishThumbnail(const RecordingProject& snapshot, const QImage& image);
 
 // Under the app's local data; tests point it elsewhere.
 QString root();
 void setRootForTests(const QString& path);
 // Tests: make the next create() or update() fail at its manifest write.
 void failNextManifestWriteForTests();
+void failNextManifestReadForTests();
+void beforeNextManifestWriteForTests(std::function<void()> callback);
+void failNextProjectCleanupForTests();
 
 // Every sidecar a recording can have, by suffix of its video path.
 QStringList sidecarSuffixes();
 
+// thumbnail, when supplied, must already be rendered from recipe. It is
+// discarded if prepareRecipe changes the visual recipe before commit.
 // Moves the recording and its sidecars into a new project, or copies them
-// (copy: the source stays where it is). nullopt when anything fails: moved
-// files are moved back first, so the source is never lost.
+// (copy: the source stays where it is). Moves stage hard links when supported,
+// falling back to copies across volumes; explicit copies stay independent. Originals
+// are removed only after the final manifest commits. nullopt leaves the
+// sources intact. prepareRecipe, when supplied, prepares owned assets in
+// the new folder before that commit; nullopt aborts and removes the folder.
+using RecipePreparer = std::function<std::optional<QJsonObject>(const QString& projectDir, const QJsonObject& recipe)>;
 std::optional<RecordingProject> create(const QString& videoPath, bool copy, const QJsonObject& recipe,
-                                       const QImage& thumbnail, qint64 durationMs, const QString& savedPath);
+                                       const QImage& thumbnail, qint64 durationMs, const QString& savedPath,
+                                       const RecipePreparer& prepareRecipe = {},
+                                       const QString& recoveredFromProjectId = {});
+// Reuses an earlier recovery copy; never edits or consumes the damaged folder.
+std::optional<RecordingProject> recoverSource(const RecordingProject& damaged, qint64 durationMs);
 std::optional<RecordingProject> load(const QString& dir);
 bool update(RecordingProject& project, const QJsonObject& recipe, const QString& savedPath);
+// Protect the project currently open in the editor from automatic cleanup.
+void setOpenProjectDir(const QString& dir);
+std::unique_ptr<QLockFile> lockEditor(const QString& dir);
+void setPendingDraft(const QString& dir, bool pending);
+bool hasDraft(const RecordingProject& project);
 QList<RecordingProject> list(); // newest first
 bool remove(const RecordingProject& project);
 qint64 totalBytes();
-// Removes projects not changed for `days` (0 = never); returns how many.
+// Removes readable, closed projects not changed for `days` (0 = never).
+// Unreadable projects always require manual deletion; returns how many.
 int removeOlderThan(int days, const QDateTime& now = QDateTime::currentDateTime());
 // True when the path is inside the projects root (its files are a project's).
 bool contains(const QString& path);

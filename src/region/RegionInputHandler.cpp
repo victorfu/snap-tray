@@ -1,9 +1,10 @@
+#include "settings/AnnotationSettingsManager.h"
 #include <QGuiApplication>
 #include "region/RegionInputHandler.h"
+#include "annotation/AnnotationSelectionController.h"
 #include "region/SelectionStateManager.h"
 #include "region/SelectionResizeHelper.h"
 #include "region/TextAnnotationEditor.h"
-#include "region/MultiRegionManager.h"
 #include "region/UpdateThrottler.h"
 #include "annotations/AnnotationLayer.h"
 #include "annotations/TextBoxAnnotation.h"
@@ -12,6 +13,7 @@
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
 #include "cursor/CursorManager.h"
+#include "cursor/CursorStyleCatalog.h"
 #include "tools/ToolManager.h"
 #include "InlineTextEditor.h"
 #include "TransformationGizmo.h"
@@ -62,7 +64,8 @@ RegionInputHandler::RegionInputHandler(QObject* parent)
 bool RegionInputHandler::isManipulatingAnnotation() const
 {
     return m_isEmojiDragging || m_isEmojiScaling || m_isEmojiRotating ||
-           m_isArrowDragging || m_isPolylineDragging;
+           m_isArrowDragging || m_isPolylineDragging ||
+           (m_multiSelection && m_multiSelection->isActive());
 }
 
 void RegionInputHandler::setSelectionManager(SelectionStateManager* manager)
@@ -113,7 +116,7 @@ bool RegionInputHandler::handleBoundarySnapKey(
 bool RegionInputHandler::cancelSelectionResize()
 {
     if (!m_selectionManager || !m_selectionManager->isResizing() || !m_state
-        || state().multiRegionMode || !m_boundarySnapAllowed) return false;
+        || !m_boundarySnapAllowed) return false;
     m_boundarySnap.reset();
     m_selectionManager->cancelResizeOrMove();
     clearSelectionDrag();
@@ -133,17 +136,24 @@ void RegionInputHandler::setToolManager(ToolManager* manager)
 
 void RegionInputHandler::setTextEditor(InlineTextEditor* editor)
 {
+    if (m_textEditor) {
+        disconnect(m_textEditor, nullptr, this, nullptr);
+    }
+    releaseTextEditorMoveCursor();
     m_textEditor = editor;
+    if (m_textEditor) {
+        // Enter/Escape end confirm mode without a mouse move, so the Moving
+        // state set while hovering the editor must be released here.
+        connect(m_textEditor, &InlineTextEditor::editingFinished,
+            this, &RegionInputHandler::releaseTextEditorMoveCursor);
+        connect(m_textEditor, &InlineTextEditor::editingCancelled,
+            this, &RegionInputHandler::releaseTextEditorMoveCursor);
+    }
 }
 
 void RegionInputHandler::setTextAnnotationEditor(TextAnnotationEditor* editor)
 {
     m_textAnnotationEditor = editor;
-}
-
-void RegionInputHandler::setMultiRegionManager(MultiRegionManager* manager)
-{
-    m_multiRegionManager = manager;
 }
 
 void RegionInputHandler::setUpdateThrottler(UpdateThrottler* throttler)
@@ -209,7 +219,7 @@ void RegionInputHandler::resetDirtyTracking()
 // Main Event Handlers
 // ============================================================================
 
-void RegionInputHandler::handleMousePress(QMouseEvent* event)
+void RegionInputHandler::handleMousePress(QMouseEvent* event, const QRect& focusTarget)
 {
     if (!m_state) {
         qWarning() << "RegionInputHandler: Shared input state not set";
@@ -233,6 +243,22 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event)
                 handleAnnotationToolPress(event->pos());
                 emit updateRequested();
                 return;
+            }
+
+            // Shift+click, a group drag, and (Selection tool, inside the
+            // capture area, off its handles) a Shift+drag marquee (#370).
+            // An open polyline takes its next point, Shift-constrained or not.
+            if (m_multiSelection
+                && !(m_toolManager && m_toolManager->isDrawing())) {
+                const bool marqueeAllowed = state().currentTool == ToolId::Selection
+                    && m_selectionManager->selectionRect().contains(event->pos())
+                    && m_selectionManager->hitTestHandle(event->pos())
+                        == SelectionStateManager::ResizeHandle::None;
+                if (m_multiSelection->handlePress(event->pos(), event->modifiers(), marqueeAllowed)) {
+                    if (m_parentWidget) m_parentWidget->setFocus();
+                    emit updateRequested();
+                    return;
+                }
             }
 
             // Finalize polyline when clicking on UI elements
@@ -299,12 +325,12 @@ void RegionInputHandler::handleMousePress(QMouseEvent* event)
         }
         else {
             // Start new selection
-            handleNewSelectionPress(event->pos());
+            handleNewSelectionPress(event->pos(), focusTarget);
         }
         emit updateRequested();
     }
     else if (event->button() == Qt::RightButton) {
-        handleRightButtonPress(event->pos());
+        handleRightButtonPress();
     }
 }
 
@@ -363,11 +389,18 @@ void RegionInputHandler::handleMouseMove(QMouseEvent* event)
     if (!m_selectionManager->hasActiveSelection() && !state().isDrawing && m_parentWidget) {
         auto& cm = CursorManager::instance();
         cm.setHoverTargetForWidget(m_parentWidget, HoverTarget::None);
-        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool, Qt::CrossCursor);
+        cm.pushCursorForWidget(m_parentWidget, CursorContext::Tool,
+            CursorStyleCatalog::instance().regionSelectionCursor());
     }
 
     // Handle text editor in confirm mode
     if (handleTextEditorMove(effectivePos)) {
+        return;
+    }
+
+    if (m_multiSelection && m_multiSelection->handleMove(effectivePos, event->buttons())) {
+        if (!m_multiSelection->isActive()) syncHoverCursorAt(effectivePos);
+        emit updateRequested();
         return;
     }
 
@@ -408,8 +441,7 @@ void RegionInputHandler::handleMouseMove(QMouseEvent* event)
         // Freehand tools need the sub-pixel position; effectivePos is rounded.
         handleAnnotationMove(event->position());
     }
-    else if (!selectionGesture && (m_selectionManager->isComplete() ||
-        (state().multiRegionMode && m_multiRegionManager && m_multiRegionManager->count() > 0))) {
+    else if (!selectionGesture && m_selectionManager->isComplete()) {
         handleHoverMove(effectivePos, event->buttons());
     }
 
@@ -434,6 +466,12 @@ void RegionInputHandler::handleMouseRelease(QMouseEvent* event, ReleaseTarget ta
     m_lastToolEventPos = event->position();
 
     if (event->button() == Qt::LeftButton) {
+        if (m_multiSelection && m_multiSelection->handleRelease(event->pos())) {
+            syncHoverCursorAt(event->pos());
+            emit updateRequested();
+            return;
+        }
+
         // Handle text editor drag release
         if (handleTextEditorRelease(event->pos())) {
             return;
@@ -657,65 +695,6 @@ bool RegionInputHandler::handleSelectionToolPress(const QPoint& pos)
         return false;
     }
 
-    if (state().multiRegionMode && m_multiRegionManager) {
-        if (state().replaceTargetIndex >= 0) {
-            handleNewSelectionPress(pos);
-            emit updateRequested();
-            return true;
-        }
-
-        int hitIndex = m_multiRegionManager->hitTest(pos);
-        if (hitIndex >= 0) {
-            m_multiRegionManager->setActiveIndex(hitIndex);
-            m_selectionManager->setSelectionRect(m_multiRegionManager->regionRect(hitIndex));
-
-            auto handle = m_selectionManager->hitTestHandle(pos);
-            if (handle != SelectionStateManager::ResizeHandle::None) {
-                m_lastSelectionRect = m_selectionManager->selectionRect();
-                clearSelectionDrag();
-                state().currentPoint = pos;
-                m_selectionManager->startResize(pos, handle);
-                emit updateRequested();
-                return true;
-            }
-
-            const bool moveHit =
-                m_selectionManager->hitTestMove(pos) ||
-                (m_isSelectionMoveExtensionAt && m_isSelectionMoveExtensionAt(pos));
-            if (moveHit) {
-                m_lastSelectionRect = m_selectionManager->selectionRect();
-                m_selectionManager->startMove(pos);
-                beginSelectionDrag();
-                emit updateRequested();
-                return true;
-            }
-
-            return true;
-        }
-
-        // Check if clicking on active region's resize handles (handles extend outside rect)
-        int activeIndex = m_multiRegionManager->activeIndex();
-        if (activeIndex >= 0) {
-            QRect activeRect = m_multiRegionManager->regionRect(activeIndex);
-            m_selectionManager->setSelectionRect(activeRect);
-            auto handle = m_selectionManager->hitTestHandle(pos);
-            if (handle != SelectionStateManager::ResizeHandle::None) {
-                m_lastSelectionRect = m_selectionManager->selectionRect();
-                clearSelectionDrag();
-                state().currentPoint = pos;
-                m_selectionManager->startResize(pos, handle);
-                emit updateRequested();
-                return true;
-            }
-        }
-
-        // In multi-region mode, clicking outside any region starts a new selection
-        m_multiRegionManager->setActiveIndex(-1);
-        handleNewSelectionPress(pos);
-        emit updateRequested();
-        return true;
-    }
-
     auto handle = m_selectionManager->hitTestHandle(pos);
     if (handle != SelectionStateManager::ResizeHandle::None) {
         m_lastSelectionRect = m_selectionManager->selectionRect();
@@ -747,15 +726,16 @@ bool RegionInputHandler::handleSelectionToolPress(const QPoint& pos)
     return true;
 }
 
-void RegionInputHandler::handleNewSelectionPress(const QPoint& pos)
+void RegionInputHandler::handleNewSelectionPress(const QPoint& pos, const QRect& focusTarget)
 {
     clearSelectionDrag();
 
     // Preserve the highlighted window at press time so minor pointer drift
     // still resolves as window-click instead of falling back to full screen.
-    if (state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
+    m_focusClick = focusTarget.isValid() && focusTarget.contains(pos);
+    if (m_focusClick || (state().hasDetectedWindow && state().highlightedWindowRect.isValid())) {
         m_pendingWindowClickActive = true;
-        m_pendingWindowClickRect = state().highlightedWindowRect;
+        m_pendingWindowClickRect = m_focusClick ? focusTarget : state().highlightedWindowRect;
         m_pendingWindowClickStartPos = pos;
         m_startPoint = pos;
         state().currentPoint = pos;
@@ -773,6 +753,10 @@ void RegionInputHandler::handleNewSelectionPress(const QPoint& pos)
 
 bool RegionInputHandler::cancelAnnotationManipulation()
 {
+    if (m_multiSelection && m_multiSelection->cancel()) {
+        emit updateRequested();
+        return true;
+    }
     bool cancelled = m_toolManager && m_toolManager->cancelAnnotationInteraction();
     if (m_isEmojiDragging || m_isEmojiScaling || m_isEmojiRotating
         || m_isArrowDragging || m_isPolylineDragging) {
@@ -794,28 +778,18 @@ bool RegionInputHandler::cancelAnnotationManipulation()
     return true;
 }
 
-void RegionInputHandler::handleRightButtonPress(const QPoint& pos)
+void RegionInputHandler::handleRightButtonPress()
 {
     // A right-click during a drag only puts the annotation back (#237).
     if (cancelAnnotationManipulation()) {
         return;
     }
 
-    if (state().multiRegionMode && m_multiRegionManager) {
+    if (m_selectionManager->isResizing() || m_selectionManager->isMoving()) {
+        m_boundarySnap.reset();
+        m_selectionManager->cancelResizeOrMove();
         clearSelectionDrag();
-        int hitIndex = m_multiRegionManager->hitTest(pos);
-        if (hitIndex >= 0) {
-            m_multiRegionManager->removeRegion(hitIndex);
-            int activeIndex = m_multiRegionManager->activeIndex();
-            if (activeIndex >= 0) {
-                m_selectionManager->setSelectionRect(m_multiRegionManager->regionRect(activeIndex));
-            }
-            else {
-                m_selectionManager->clearSelection();
-            }
-            emit updateRequested();
-            return;
-        }
+        emit updateRequested();
         return;
     }
 
@@ -841,16 +815,17 @@ void RegionInputHandler::handleRightButtonPress(const QPoint& pos)
             emit updateRequested();
             return;
         }
-        if (m_selectionManager->isResizing() || m_selectionManager->isMoving()) {
-            m_selectionManager->cancelResizeOrMove();
-            clearSelectionDrag();
-            emit updateRequested();
-            return;
+        if (m_textEditor && m_textEditor->isEditing()) {
+            m_textEditor->cancelEditing();
+            releaseTextEditorMoveCursor();
         }
         clearSelectionDrag();
         m_selectionManager->clearSelection();
         m_annotationLayer->clear();
-        CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Selecting);
+        // The None selection state already shows the crosshair. Leaving
+        // InputState::Selecting here would make every later hover change
+        // re-push a Selection-context crosshair over the tool cursor.
+        CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
         emit updateRequested();
     }
 }
@@ -868,15 +843,26 @@ bool RegionInputHandler::handleTextEditorMove(const QPoint& pos)
     if (m_textEditor->isEditing() && m_textEditor->isConfirmMode()) {
         m_textEditor->handleMouseMove(pos);
         if (m_textEditor->contains(pos)) {
+            m_textEditorMoveCursorActive = true;
             CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Moving);
         }
         else {
-            CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
+            releaseTextEditorMoveCursor();
         }
         emit updateRequested();
         return true;
     }
+    releaseTextEditorMoveCursor();
     return false;
+}
+
+void RegionInputHandler::releaseTextEditorMoveCursor()
+{
+    if (!m_textEditorMoveCursorActive) {
+        return;
+    }
+    m_textEditorMoveCursorActive = false;
+    CursorManager::instance().setInputStateForWidget(m_parentWidget, InputState::Idle);
 }
 
 
@@ -972,30 +958,6 @@ void RegionInputHandler::handleHoverMove(const QPoint& pos, Qt::MouseButtons but
 {
     auto& cm = CursorManager::instance();
 
-    // Multi-region mode cursor handling - MUST be checked FIRST and return early
-    if (state().multiRegionMode && m_multiRegionManager && m_parentWidget) {
-        int activeIndex = m_multiRegionManager->activeIndex();
-
-        // Active region: only show resize cursors on 8 handles
-        if (activeIndex >= 0) {
-            QRect activeRect = m_multiRegionManager->regionRect(activeIndex);
-            m_selectionManager->setSelectionRect(activeRect);
-
-            // Check handles - only these show resize cursors
-            auto handle = SelectionResizeHelper::hitTestHandle(activeRect, pos);
-            if (handle != SelectionStateManager::ResizeHandle::None) {
-                cm.setHoverTargetForWidget(m_parentWidget,HoverTarget::ResizeHandle, static_cast<int>(handle));
-                return;
-            }
-        }
-
-        // Everything else in multi-region mode: reset hover and let input state control
-        cm.setHoverTargetForWidget(m_parentWidget,HoverTarget::None);
-        cm.setInputStateForWidget(m_parentWidget,InputState::Selecting);
-        return;
-    }
-
-    // === Single-region mode handling below ===
     // Check gizmo handles first (highest priority for selected items)
     if (auto* textItem = getSelectedTextAnnotation()) {
         GizmoHandle handle = TransformationGizmo::hitTest(textItem, pos);
@@ -1041,7 +1003,7 @@ void RegionInputHandler::handleHoverMove(const QPoint& pos, Qt::MouseButtons but
             return;
         }
 
-        // Check if hovering inside selection for move (displays SizeAllCursor)
+        // Check if hovering inside selection for move (displays the arrow cursor)
         const bool moveHit =
             m_selectionManager->hitTestMove(pos) ||
             (m_isSelectionMoveExtensionAt && m_isSelectionMoveExtensionAt(pos));
@@ -1279,8 +1241,7 @@ void RegionInputHandler::onDragFrameTick()
             handleWindowDetectionMove(localPos);
         }
 
-        if (m_selectionManager->isComplete() ||
-            (state().multiRegionMode && m_multiRegionManager && m_multiRegionManager->count() > 0)) {
+        if (m_selectionManager->isComplete()) {
             handleHoverMove(localPos, Qt::NoButton);
         }
     }
@@ -1349,7 +1310,7 @@ void RegionInputHandler::clearPendingWindowClick()
 bool RegionInputHandler::boundarySnapEligible() const
 {
     return m_selectionManager && m_state && m_selectionManager->isResizing()
-        && m_boundarySnapAllowed && !state().multiRegionMode && state().replaceTargetIndex < 0
+        && m_boundarySnapAllowed
         && m_selectionManager->aspectRatio() <= 0;
 }
 
@@ -1403,37 +1364,11 @@ void RegionInputHandler::handleSelectionRelease()
     const bool canUsePendingWindowClick =
         m_pendingWindowClickActive && m_pendingWindowClickRect.isValid();
 
-    if (state().multiRegionMode) {
-        const bool replacingRegion = (state().replaceTargetIndex >= 0);
-        if (sel.width() > 5 && sel.height() > 5) {
-            m_selectionManager->finishSelection();
-            emit selectionFinished();
-        }
-        else if (state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
-            m_selectionManager->setFromDetectedWindow(state().highlightedWindowRect);
-            emit selectionFinished();
-
-            clearDetectionAndNotify();
-        }
-        else if (canUsePendingWindowClick) {
-            m_selectionManager->setFromDetectedWindow(m_pendingWindowClickRect);
-            emit selectionFinished();
-
-            clearDetectionAndNotify();
-        }
-        else if (replacingRegion) {
-            m_selectionManager->clearSelection();
-            emit replaceSelectionCancelled();
-        }
-        clearPendingWindowClick();
-        return;
-    }
-
     if (sel.width() > 5 && sel.height() > 5) {
         m_selectionManager->finishSelection();
         emit selectionFinished();
     }
-    else if (state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
+    else if (!hasPendingFocusClick() && state().hasDetectedWindow && state().highlightedWindowRect.isValid()) {
         m_selectionManager->setFromDetectedWindow(state().highlightedWindowRect);
         emit selectionFinished();
 
@@ -1674,19 +1609,21 @@ bool RegionInputHandler::handleArrowAnnotationMove(const QPoint& pos)
     if (!arrowItem) {
         return false;
     }
+    const QPoint delta = pos - m_arrowDragStart;
+    if (delta.isNull()) return true;
     m_annotationLayer->ensureGesture();   // one undo step per gesture (#237)
-
-    QPoint delta = pos - m_arrowDragStart;
 
     switch (m_activeArrowHandle) {
     case GizmoHandle::ArrowStart:
         // Move start point directly
-        arrowItem->setStart(arrowItem->start() + delta);
+        m_annotationLayer->editArrowEndpoint(*arrowItem, false,
+            AnnotationSettingsManager::instance().loadArrowBinding() ? pos : arrowItem->start() + delta);
         break;
 
     case GizmoHandle::ArrowEnd:
         // Move end point directly
-        arrowItem->setEnd(arrowItem->end() + delta);
+        m_annotationLayer->editArrowEndpoint(*arrowItem, true,
+            AnnotationSettingsManager::instance().loadArrowBinding() ? pos : arrowItem->end() + delta);
         break;
 
     case GizmoHandle::ArrowControl:
@@ -1703,6 +1640,7 @@ bool RegionInputHandler::handleArrowAnnotationMove(const QPoint& pos)
 
     case GizmoHandle::Body:
         // Move entire arrow
+        if (!delta.isNull()) arrowItem->detachBindings();
         arrowItem->moveBy(delta);
         break;
 
@@ -1721,6 +1659,10 @@ bool RegionInputHandler::handleArrowAnnotationRelease(const QPoint& pos)
         return false;
     }
 
+    // Resolve endpoint drop targets at release without changing curve/body drag semantics.
+    if (m_activeArrowHandle == GizmoHandle::ArrowStart || m_activeArrowHandle == GizmoHandle::ArrowEnd) {
+        handleArrowAnnotationMove(pos);
+    }
     m_annotationLayer->commitGesture(AnnotationLayer::ModifyGeometry);
     m_isArrowDragging = false;
     m_activeArrowHandle = GizmoHandle::None;

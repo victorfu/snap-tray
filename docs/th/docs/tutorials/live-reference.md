@@ -60,4 +60,4 @@ doc_order: 4
 
 ## บทช่วยสอนถัดไป
 
-เมื่อต้องการอธิบายพฤติกรรมแบบไดนามิกบน macOS หรือ Windows ดำเนินการต่อด้วย [สาธิตการบันทึก (เฉพาะ macOS/Windows)](/th/docs/tutorials/recording-demo/) ผู้ใช้ Linux beta สามารถข้ามบทช่วยสอนการบันทึกได้
+เมื่อต้องการอธิบายพฤติกรรมแบบไดนามิกบน macOS, Windows และ Ubuntu 22.04 X11 ดำเนินการต่อด้วย [สาธิตการบันทึก](/th/docs/tutorials/recording-demo/)

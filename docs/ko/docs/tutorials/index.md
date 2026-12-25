@@ -21,7 +21,7 @@ SnapTray가 처음이라면 **버그 보고 워크플로**부터 시작하세요
 |---|---|---|
 | 명확한 증거로 버그 보고 | [버그 보고 워크플로](/ko/docs/tutorials/bug-report/) | [주석 도구](/ko/docs/annotation-tools/) |
 | 작업 중 참조 화면 항상 보이게 유지 | [핀으로 참조 고정](/ko/docs/tutorials/live-reference/) | [핀 창](/ko/docs/pin-window/) |
-| 제품 데모 녹화 및 공유 (macOS/Windows 전용) | [녹화 데모 (macOS/Windows 전용)](/ko/docs/tutorials/recording-demo/) | [녹화 (macOS/Windows 전용)](/ko/docs/recording/) |
+| 제품 데모 녹화 및 공유 | [녹화 데모](/ko/docs/tutorials/recording-demo/) | [녹화](/ko/docs/recording/) |
 
 ## 튜토리얼 스타일
 
@@ -42,5 +42,5 @@ SnapTray가 처음이라면 **버그 보고 워크플로**부터 시작하세요
 - [영역 캡처](/ko/docs/region-capture/)
 - [주석 도구](/ko/docs/annotation-tools/)
 - [핀 창](/ko/docs/pin-window/)
-- [녹화 (macOS/Windows 전용)](/ko/docs/recording/)
+- [녹화](/ko/docs/recording/)
 - [CLI](/ko/docs/cli/)

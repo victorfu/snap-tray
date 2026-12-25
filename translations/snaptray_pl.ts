@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>Obramowanie</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>Eksportuj...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>Przezroczyste</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>Obraz</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>Wybierz obraz tła</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>Obrazy</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>Wybierz obraz</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>Wczytywanie obrazu…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>Obraz niedostępny. Wybierz inny obraz.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>Wybierz obraz…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>Wyrównanie</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>Lewy górny róg</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>U góry pośrodku</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>Prawy górny róg</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>Po lewej pośrodku</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>Środek</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>Po prawej pośrodku</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>Lewy dolny róg</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>U dołu pośrodku</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>Prawy dolny róg</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>Bóbr</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>Linijki</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>Inteligentna ostrość</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>Pokaż podpowiedzi skrótów</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>Automatyczne rozmycie</translation>
+        <source>Copy screenshots as</source>
+        <translation>Kopiuj zrzuty ekranu jako</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>Jak twarze i tekst są ukrywane przy automatycznym rozmyciu.</translation>
+        <source>Image</source>
+        <translation>Obraz</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>Typ rozmycia</translation>
+        <source>Image and PNG file</source>
+        <translation>Obraz i plik PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>Pikselizacja</translation>
+        <source>PNG file</source>
+        <translation>Plik PNG</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>Gaussowskie</translation>
+        <source>Show screenshot action card</source>
+        <translation>Pokaż kartę działań dla zrzutu ekranu</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>Intensywność rozmycia</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>Automatycznie kopiuj każdy zrzut ekranu</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>Automatycznie zapisuj każdy zrzut ekranu</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>Przewiń, aby zmienić obszar zaznaczenia</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Odtwórz historię przechwytywania</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>Przełącz tryb wielu obszarów</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>Ustawiono kolor %1</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>Anuluj przycinanie</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>Zastosuj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>Zastosuj przycięcie</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>Anuluj wycinanie</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>Zastosuj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>Zastosuj wycięcie</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>Uruchamianie, język, motyw i uprawnienia potrzebne SnapTray.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>Adnotacje</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>Pomoc w wyrównywaniu adnotacji</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>Wyrównuje obiekty i rozmieszcza je w równych odstępach podczas przeciągania. Przytrzymaj Alt/Option, aby wstrzymać, lub wyłącz tę opcję, jeśli menedżer okien używa klawisza Alt.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>Nie udało się rozpocząć przechwytywania. Spróbuj ponownie.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>Historia</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 Rozdzielczość: %2
 Rozmiar pliku: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>Eksportuj...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ Rozmiar pliku: %3</translation>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>Skróty klawiszowe do każdego zadania, pogrupowane według funkcji.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>Eksportuj obraz</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>Zapisz mniejszą kopię. Oryginał pozostaje bez zmian.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>Rozmiar</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>Rozmiar oryginalny</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>Skaluj procentowo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>Ogranicz dłuższy bok</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>Skala</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>Dłuższy bok</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>Format</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (bezstratny)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (stratny)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>Jakość JPEG</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>Oryginał: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>Wynik: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>Rozmiar pliku: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>Eksportuj...</translation>
     </message>
 </context>
 <context>
@@ -1465,6 +1704,38 @@ Rozmiar pliku: %3</translation>
         <source>Cancel Delayed Capture</source>
         <translation>Anuluj opóźnione przechwytywanie</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>Znaleziono sesje nagrywania</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray znalazł %1 sesji nagrywania wymagających uwagi; %2 można odzyskać z menu zasobnika systemowego.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>Nagranie niedostępne</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>Nagranie może być używane lub nie można go już odzyskać. Otwórz ponownie „Odzyskaj nagrania”, aby odświeżyć listę.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>Nie udało się odzyskać projektu</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>Nie można otworzyć kopii odzyskiwania. Sprawdź wolne miejsce na dysku i uprawnienia plików. Oryginalny projekt został zachowany.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>Odzyskano nagranie</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>Otwarto osobny odzyskany projekt. Nie można odczytać zmian oryginalnego projektu; oryginalny folder został zachowany.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1478,30 +1749,16 @@ Rozmiar pliku: %3</translation>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>Regiony</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>Przytrzymaj %1 przy rozpoczynaniu przeciągania, aby zmierzyć prostokąt.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>Obszar %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 x %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>Zastąp</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>Usuń</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>Najedź wskaźnikiem, aby zmierzyć. Wartości są szacunkami z obrazu.</translation>
     </message>
 </context>
 <context>
@@ -1561,6 +1818,18 @@ Rozmiar pliku: %3</translation>
         <source>%1 (edited)</source>
         <translation>%1 (edytowano)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>Spróbuj ponownie jako tekst pionowy</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>Pokaż oryginał</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1578,6 +1847,22 @@ Rozmiar pliku: %3</translation>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (edytowano)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>Rozpoznawanie jako tekst pionowy...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>Nie znaleziono tekstu do pionowej próby</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>To nie jest pojedyncza kolumna tekstu pionowego</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>Pionowa próba nie znalazła tekstu</translation>
     </message>
 </context>
 <context>
@@ -1764,13 +2049,13 @@ Rozmiar: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ Wstrzymano</translation>
+        <source>Paused</source>
+        <translation>Wstrzymano</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● Na żywo</translation>
+        <source>Live</source>
+        <translation>Na żywo</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1801,11 +2086,6 @@ Rozmiar: %2</translation>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>Automatycznie wykrywaj i rozmywaj twarze oraz dane uwierzytelniające</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1872,6 +2152,143 @@ Rozmiar: %2</translation>
         <source>White</source>
         <translation>Biały</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>Przytnij</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>Dowolne</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>Dowolne proporcje</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>Oryginalne</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>Oryginalne proporcje</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>Proporcje %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Wytnij pasek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>Usuń pasek i połącz pozostałe części</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>Wstaw</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>Wstaw przezroczysty pasek</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>Poziomo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>Pasek poziomy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>Pionowo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>Pasek pionowy</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Przywróć powiększenie 100%, aby wyciąć pasek</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>Zaznaczone obiekty: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>Zaznaczone obiekty: %1 · Mieszane: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>Kolor</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>Grubość</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>Zakończenia linii</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>Styl linii</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>Wypełnienie</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>Czcionka</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>Ręcznie</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>Mierz, przeciągając linię</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>Automatycznie</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>Szacuj odległości wokół wskaźnika na podstawie obrazu</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>Pomiar</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1931,6 +2348,26 @@ Rozmiar: %2</translation>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Odrzuć</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Zapisz</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>Zapisać zmiany przed zamknięciem tego przypiętego obrazu?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>Niezapisane zmiany przypiętego obrazu</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2307,13 +2744,6 @@ Rozmiar: %2</translation>
         <translation>Skopiowano do schowka</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Poczekaj na zakończenie automatycznego rozmywania</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2370,26 +2800,6 @@ Rozmiar: %2</translation>
         <translation>Aktualizacja na żywo (L, aby zatrzymać, P, aby wstrzymać)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>Zatrzymaj przechwytywanie na żywo przed uruchomieniem automatycznego rozmywania</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>Wykrywanie twarzy niedostępne</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>Wykrywanie niedostępne</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>Nie można utworzyć migawki bieżącego obrazu</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2427,9 +2837,102 @@ Rozmiar: %2</translation>
         <source>Save Beautified Screenshot</source>
         <translation>Zapisz upiększony zrzut ekranu</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>Zatrzymaj aktualizację na żywo przed wycięciem paska</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>Nie można zastosować tego paska</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>Adnotacje przecinają ten pasek. Najpierw je przenieś lub usuń.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>Obraz byłby zbyt duży</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>Przywróć powiększenie 100%, aby wyciąć pasek</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>Nie można przyciąć tego zaznaczenia</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>Wstrzymaj aktualizację na żywo, aby przyciąć</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>Eksportuj jako...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>Poprzedni obraz jest nadal eksportowany</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>Usuń tło</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>Usuwanie tła nie jest obsługiwane w tym systemie</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>Obraz jest zbyt duży, aby usunąć tło</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>Nie znaleziono obiektu do zachowania</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>Nie znaleziono tła do usunięcia</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>Nie można usunąć tła</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>Zatrzymaj aktualizację na żywo przed usunięciem tła</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>Nie można teraz usunąć tła</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>Obraz się zmienił, więc tło nie zostało usunięte</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>Pytaj przed zamknięciem edytowanych przypiętych obrazów</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2531,6 +3034,31 @@ Rozmiar: %2</translation>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>Ciemny</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>Przechwytywanie</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>Płótno</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>Schowek</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>Przypnij</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>Nagrywanie</translation>
     </message>
 </context>
 <context>
@@ -3340,6 +3868,14 @@ Rozmiar: %2</translation>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>Nie udało się zapisać podpowiedzi klawiszy. Nagrywanie będzie kontynuowane bez nich.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>Przechwytywanie ekranu tymczasowo używa trybu zgodności</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Prompter wymaga osobnego ekranu.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3354,8 +3890,8 @@ Rozmiar: %2</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>maski: %1, wtopione w eksport; tymczasowy plik bez masek zostanie usunięty po zapisaniu</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>maski: %1, wtopione w eksport</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5382,6 +5918,294 @@ Rozmiar: %2</translation>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>Możesz przechowywać maksymalnie %1 zapisanych stylów. Usuń jeden, aby zapisać kolejny.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>Pierścień</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>Fale</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>Reflektor</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>Promienie</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>Kolor kliknięcia</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>Inny kolor prawego kliknięcia</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>Kolor prawego kliknięcia</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>Odbicie przy naciśnięciu</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>Automatycznie dodano %1 zbliżeń</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Cofnij</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>Nie dodawaj ponownie automatycznie</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Zamknij</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>Strzałka</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>Prostokąt</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>Elipsa</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>Linia</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>Podświetlenie</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>Numer kroku</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>Kształt</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>Klip audio</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>Prędkość podglądu (przybliżona)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>Podgląd jest ograniczony do 0,25×–2×. Eksport używa dokładnej prędkości klipu i zachowuje wysokość dźwięku.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>Przeciągnij na podglądzie, aby narysować ten kształt</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>Dodaj audio…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>Importuj muzykę lub narrację (do 30 minut i 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF i WebP nie zawierają dźwięku. Wybierz MP4, aby dodać audio.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>Kształty</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>Klip audio %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>Prędkość odtwarzania tego klipu w wyeksportowanym pliku</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>Zachowaj dźwięk</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>Zachowaj oryginalną wysokość dźwięku przy zmianie prędkości klipu</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>Styl wskaźnika</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>Tryb Ostry przerysowuje rozpoznane standardowe wskaźniki po powiększeniu; niestandardowe zachowują nagrany obraz</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>Nagrany</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>Ostry</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>Wyprostuj ścieżkę</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>Zmniejsza drobne zakrzywienia przed wygładzaniem. Kliknięcia i przeciąganie zachowują nagrane pozycje.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>Powrót do początku</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>Powrót do początku jest dostępny przy eksporcie GIF i WebP</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>Przywraca wskaźnik i kamerę do początku. Wskaźnik wraca tylko wtedy, gdy oba końce są widoczne w kadrze.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>Stabilizuj kształt wskaźnika</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>Ukryj krótkie zmiany kształtu z wyjątkiem okolic kliknięcia</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF i WebP nie zawierają dźwięku. Wybierz MP4, aby edytować klipy audio.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>Głośność</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>Zapętl audio</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>Powtarzaj plik audio, aby wypełnić zakres tego klipu</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>Przesunięcie źródła (ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>Narastanie (ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>Wyciszanie (ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>Początek audio</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>Koniec audio</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>Usuń klip audio</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>Układ współrzędnych</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>Treść — podąża za zbliżeniem</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>Ekran — stała pozycja</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>Szerokość linii</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>Styl strzałki</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>Wypełniona strzałka</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>Strzałka konturowa</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>Otwarta strzałka</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>Oba końce</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>Oba końce, kontur</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>Początek kształtu</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>Koniec kształtu</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>Usuń kształt</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>Niestandardowa szerokość</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>Ogranicz dłuższy bok lub ustaw szerokość. Obraz nigdy nie jest powiększany.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>Powtarzaj bez końca</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>Mniejszy plik (wolniej)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>Te opcje dotyczą edytora. Tryb szybki używa bezpośrednio rozmiaru i liczby klatek nagrania.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>Rozmycie ruchu kamery</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>Zmiękcza ruch kamery, zachowując ostrość wskaźników i nakładek</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5581,6 +6405,110 @@ Rozmiar: %2</translation>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>Zapisano w %1, ale nie udało się zachować nagrania jako edytowalnego projektu. Nadal jest tu otwarte: zapisz ponownie lub zamknij, aby je odrzucić.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>Rzeczywisty rozmiar pliku zostanie pokazany po eksporcie.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>Wyeksportowany plik: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Ponad 25 MB; zmniejsz rozmiar lub liczbę klatek, aby udostępnić.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — Ponad 10 MB; zmniejsz rozmiar lub liczbę klatek, aby udostępnić.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>Przygotowywanie podglądu audio…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>Brakuje pliku pomocniczego importowanego audio lub jest on uszkodzony.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>Brak danych nagranych kliknięć.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>W kadrze i zachowanych klipach nie ma widocznych kliknięć.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>Dodane powiększenia: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>Wszystkie sugerowane zbliżenia nakładają się na dodane lub zmienione zbliżenia.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>Sugerowane powiększenie jest zbyt małe, aby dodać zbliżenie.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>Dodaj audio</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>Pliki audio (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;Wszystkie pliki (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>Nagranie może zawierać do 128 klipów audio.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>Importowanie audio…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>Nie udało się zapisać zmian audio do odzyskiwania po awarii.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>Nie można przygotować podglądu audio: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>Nie można zaimportować audio: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>Odzyskaj zmiany nagrania</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>Przywrócić niezapisane zmiany nagrania?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>Szkic jest uszkodzony, niezgodny lub należy do innego nagrania.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>Odrzucenie szkicu otwiera ostatnią zapisaną wersję. Anulowanie zachowuje szkic.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>Przywróć</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>Odrzuć szkic</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>Nie udało się usunąć szkicu.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>Nie udało się zapisać szkicu. Sprawdź wolne miejsce i uprawnienia do pliku, a następnie spróbuj ponownie.</translation>
     </message>
 </context>
 <context>
@@ -5902,11 +6830,6 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
         <translation>Wszystkie klawisze, w tym wpisywany tekst</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie. Klawisze pozostają z tymczasowym nagraniem i są z nim usuwane; nigdy nie trafiają do zapisanego pliku.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>Jeszcze niedostępne w tym systemie</translation>
@@ -6037,6 +6960,27 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>Jak rozpoczyna się nagrywanie ekranu, co jest nagrywane i co dzieje się po zatrzymaniu.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>Automatycznie dodawaj zbliżenia do nowych nagrań</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>Zbliżaj nagrane kliknięcia po otwarciu edytora. Można to cofnąć w jednym kroku.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>Zaokrąglone rogi</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>Zablokuj proporcje</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6086,31 +7030,6 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>%1 obszar</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>%1 obszary</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>Poczekaj na zakończenie automatycznego rozmywania</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>Błąd</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>Nie udało się połączyć regionów. Spróbuj ponownie.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6143,41 +7062,6 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>Nie znaleziono kodu QR</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>Wykrywanie twarzy niedostępne</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>Wykrywanie niedostępne</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>Rozmyto %1 twarz(y), %2 poświadczeń</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>Rozmyto %1 twarzy</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>Rozmyto %1 poświadczeń</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>Nie wykryto twarzy ani poświadczeń</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>Wykrywanie nie powiodło się</translation>
     </message>
 </context>
 <context>
@@ -6374,9 +7258,19 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>Nie udało się dopasować wybranego ekranu. Nagrywanie z głównego wyświetlacza.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>Nie udało się zidentyfikować wybranego ekranu. Spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>Wybrany ekran nie jest już dostępny do przechwytywania. Spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>Zmieniło się położenie lub rozmiar wybranego ekranu. Spróbuj ponownie.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6401,6 +7295,10 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>Podgląd tekstu</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6483,13 +7381,13 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Super oraz klawisze takie jak Enter czy Esc. Przechowywane tylko z tymczasowym nagraniem.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Super oraz klawisze takie jak Enter czy Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Win oraz klawisze takie jak Enter czy Esc. Przechowywane tylko z tymczasowym nagraniem.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Win oraz klawisze takie jak Enter czy Esc.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6565,6 +7463,26 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>Nagrywany jest tylko obszar.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>Automatycznie dodawaj zbliżenia</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>Ekran promptera</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Wyłączony</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>Prompter wymaga osobnego ekranu.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>Wpisz lub wklej tekst do tego nagrania</translation>
     </message>
 </context>
 <context>
@@ -6692,6 +7610,11 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <source>No settings match “%1”</source>
         <translation>Brak ustawień pasujących do „%1”</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>Synchronizacja urządzeń</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6720,6 +7643,10 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Konflikt z: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Ctrl+Alt+F1–F12 przełączają w systemie Linux terminal wirtualny i nie mogą być używane jako skróty.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>Przechwytywanie pełnego ekranu</translation>
     </message>
@@ -6734,6 +7661,22 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>Rozpocznij odliczanie, a następnie przechwyć region</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>Wyślij do Moich urządzeń</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>Wyślij obraz ze schowka na inne swoje urządzenia</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>Kopiuj z Moich urządzeń</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>Umieść w schowku ostatni obraz z innych Twoich urządzeń</translation>
     </message>
 </context>
 <context>
@@ -6834,6 +7777,77 @@ Może być używany przez inną aplikację.</translation>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>Obraz JPEG (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>Obraz PNG (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>Eksportuj obraz</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1 już istnieje. Wybierz nazwę kończącą się na .%2.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>Nie udało się wyeksportować obrazu: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2 bajtów)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>Nie można zakodować: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>Obliczanie...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG jest bezstratny: każdy piksel w rozmiarze wyjściowym zostaje zachowany dokładnie.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG jest stratny: tekst i cienkie linie tracą szczegóły, a mniejszy plik to nie ten sam obraz.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>Ten obraz ma przezroczyste obszary, których JPEG nie może zachować.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>Nieznany błąd</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>Przezroczyste obszary są wypełniane bielą.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6864,6 +7878,22 @@ Może być używany przez inną aplikację.</translation>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>Zapisany plik został przeniesiony lub usunięty</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nieczytelny projekt</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>Otwórz nagranie bez zmian, pokaż folder lub je usuń.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>Pokaż folder projektu lub go usuń.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Przywrócono z poprzedniego zapisu</translation>
     </message>
 </context>
 <context>
@@ -6907,6 +7937,14 @@ Może być używany przez inną aplikację.</translation>
         <source>Open in the preview</source>
         <translation>Otwarty w podglądzie</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>Nieczytelny projekt</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>Przywrócono z poprzedniego zapisu</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6944,6 +7982,18 @@ Może być używany przez inną aplikację.</translation>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>nagrano cały ekran; otworzy się przycięty do wybranego obszaru</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>Odrzucanie nie zostało ukończone. Wybierz „Odrzuć”, aby ponowić czyszczenie.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>Odrzucanie nie powiodło się. Sprawdź uprawnienia plików i wybierz „Odrzuć”, aby ponowić próbę.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>Nie można uzyskać dostępu do tego nagrania. Sprawdź uprawnienia plików i spróbuj ponownie.</translation>
     </message>
 </context>
 <context>
@@ -7007,6 +8057,10 @@ Może być używany przez inną aplikację.</translation>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>Oczekiwanie na uprawnienie do mikrofonu...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>Wpisz tekst i wybierz do nagrywania inny ekran niż ekran promptera.</translation>
     </message>
 </context>
 <context>
@@ -7401,14 +8455,15 @@ Może być używany przez inną aplikację.</translation>
         <translation>Wyjście</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>Przechwytywanie wielu regionów</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>Wytnij pasek</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>Zakończ przechwytywanie wielu regionów</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>Wyślij obraz na urządzenie</translation>
     </message>
 </context>
 <context>
@@ -7898,6 +8953,805 @@ Może być używany przez inną aplikację.</translation>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>Przyciągaj do tekstu: pociągnięcia zakreślacza dopasowują się do wykrytych wierszy tekstu</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>Połącz obiekty</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>Połącz końce strzałek z kształtami lub tekstem. Przeciągnij w puste miejsce, aby rozłączyć.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>Rozmieść obrazy</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>Podgląd układu przed zastosowaniem</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>Układ</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>Ręczny</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>Oryginalne rozmiary</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>Poziomo, jednakowa wysokość</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>Pionowo, jednakowa szerokość</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>Nie powiększaj pikseli źródłowych</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>Użyj najmniejszego źródła jako limitu rozmiaru</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>Odstęp</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>Kolejność obrazów (numery odpowiadają płótnu)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>Obraz %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>Wcześniej</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>Przenieś obraz %1 wcześniej</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>Później</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>Przenieś obraz %1 później</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>Wybierz Ręczny, aby przywrócić swobodny układ i przesuwać obrazy na płótnie.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>Zastosuj</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>Układ przekracza limity wyjściowe lub zawiera nieprawidłowe obrazy.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>Wynik: %1 × %2 pikseli</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>Prompter</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>Zmniejsz tekst</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>Powiększ tekst</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>Kopiowanie nie zostało ukończone. Zawartość schowka mogła się zmienić. Spróbuj skopiować ponownie.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>Edytowalne projekty zachowują oryginalne nagranie i zarejestrowane naciśnięcia klawiszy.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>Bez edytowalnego projektu zapisanie pliku usuwa tymczasowe nagranie i dane o naciśniętych klawiszach.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>Sparuj urządzenie</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>Pokaż kod</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>Wpisz kod</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>Sparuj przez adres IP</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>Na drugim komputerze wybierz Sparuj urządzenie → Wpisz kod.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>Sprawdzanie sieci…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  Wykrywanie aktywne</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>Ustawienia sieci</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>Otwórz ustawienia sieci ręcznie.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>Wykrywanie ograniczone. Sprawdź sieć i zaporę.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>Wykrywanie ograniczone. Zezwól na SnapTray w Prywatność i ochrona → Sieć lokalna.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>Wykrywanie ograniczone. Sprawdź, czy zapora zezwala na SnapTray w sieciach prywatnych.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>Włącz synchronizację urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>Moje urządzenia</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>Tryb odbioru</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>Odbieraj od innych</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>Synchronizacja urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>Wysyłaj zrzuty ekranu na inne swoje komputery lub do kogoś w pobliżu przez sieć lokalną.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>Gdy ta opcja jest włączona, SnapTray nasłuchuje tylko w sieci lokalnej. Obrazy są przesyłane w postaci zaszyfrowanej i nigdy nie opuszczają Twojej sieci.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>Nazwa tego urządzenia</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>Inni widzą to urządzenie jako „%1 · %2”. Zanim zaakceptujesz obraz, sprawdź, czy cztery znaki się zgadzają.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>Twoje własne komputery. Obrazy przesyłane między nimi docierają bez pytania.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>To urządzenie</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>Offline</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>Opuścić? To urządzenie trzeba będzie sparować ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>Usunąć? Trzeba będzie sparować je ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>Opuść</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>Usuń</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>Brak innych urządzeń. Na jednym komputerze wybierz Dołącz do Moich urządzeń, aby wyświetlić kod, a na drugim wybierz Dodaj urządzenie i wpisz go.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>Na drugim urządzeniu wybierz Dodaj urządzenie i wpisz:</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>Wygasa za %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>Kod z drugiego urządzenia</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>Parowanie…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>Sparuj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>Anuluj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>Dodaj urządzenie…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>Zatrzymaj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>Dołącz do Moich urządzeń…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>Umieszczaj obrazy z moich urządzeń w schowku</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>Wyłączone: karta pokazuje obraz, a Ty decydujesz, co z nim zrobić. W obu przypadkach obraz trafia do Biblioteki.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>Pozwól osobom w pobliżu przez pewien czas wysyłać Ci obrazy. Akceptujesz każdy z nich; jest zapisywany w folderze poniżej i nigdy nie jest kopiowany automatycznie.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>Wyłączone</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuta</numerusform>
+            <numerusform>%n minuty</numerusform>
+            <numerusform>%n minut</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>Odbieranie jeszcze przez %1. Inni widzą Cię jako „%2 · %3”.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>Zapisuj odebrane obrazy w</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>Zaawansowane</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>Jeśli urządzenia nie mogą się znaleźć, na przykład w sieciach blokujących wykrywanie, połącz się z adresem IP drugiego urządzenia. Znajdziesz go w ustawieniach sieci drugiego urządzenia.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>Połącz z adresem</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>Połącz</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>Łączenie… Urządzenie pojawi się, gdy odpowie.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>Wpisz adres IPv4, np. 192.168.1.20.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Spróbuj ponownie</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>Żadne z Twoich urządzeń nie odpowiedziało pod tym adresem. Sprawdź adres oraz czy działa tam SnapTray z włączoną synchronizacją urządzeń.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>Automatyczne wykrywanie ograniczone. Sprawdź dostęp do sieci lokalnej lub sparuj przez adres IP.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>Podgląd</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>Odrzuć</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>Akceptuj</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>Pokaż w folderze</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>Otwórz</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>Przypnij</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>Kopiuj</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>Usunięto z Moich urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>Inne z Twoich urządzeń usunęło to urządzenie. Sparuj je ponownie, aby synchronizować.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>Nie udało się uruchomić synchronizacji urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray nie może otworzyć portu sieciowego. Sprawdź ustawienia zapory.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>To urządzenie jest już sparowane z innymi. Dodaj nowe urządzenie stąd: wybierz Dodaj urządzenie i wpisz wyświetlany na nim kod.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>Nie udało się rozpocząć parowania.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>Wpisz sześciocyfrowy kod wyświetlany na drugim urządzeniu.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>Szukanie urządzenia…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>Wybierz folder na odebrane obrazy</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>Synchronizacja urządzeń jest wyłączona</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>Sparowane urządzenia</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>Brak urządzeń online</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>Brak sparowanych urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>Wyślij na wszystkie moje urządzenia online</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>Urządzenia w pobliżu</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>Żadne urządzenie w pobliżu nie przyjmuje obrazów</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1 jest offline</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1 już nie odbiera</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>Czekanie, aż %1 zaakceptuje…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>Włącz ją w Ustawienia &gt; Synchronizacja urządzeń.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>Brak obrazu w schowku</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>Upewnij się, że Twoje inne urządzenia są w tej samej sieci i mają uruchomiony SnapTray.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>Jeszcze nic nie odebrano</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>Skopiowano do schowka</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>Wysłano do %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1 odrzucił(a) obraz.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1 jest zajęty(a). Spróbuj ponownie za chwilę.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1 już nie odbiera.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>Obraz jest zbyt duży, aby go wysłać.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1 nie odpowiedział(a) na czas.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>Nie można połączyć się z %1. Sprawdź, czy oba urządzenia są w tej samej sieci.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>Przesyłanie do %1 nie powiodło się.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>Nie wysłano</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>Sparowano z %1.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>Sparowano z %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>Kod się nie zgadza. Sprawdź go i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>Żadne urządzenie nie czeka na parowanie. Na drugim urządzeniu wybierz Dołącz do Moich urządzeń i spróbuj ponownie. Oba urządzenia muszą być w tej samej sieci.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>Kod wygasł. Wyświetl nowy, aby spróbować ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>Zbyt wiele błędnych kodów. Wyświetl nowy kod, aby spróbować ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>Parowanie nie powiodło się. Spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>Od %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>Obraz jest w schowku.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>Nie udało się zapisać obrazu</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>Sprawdź folder w Ustawienia &gt; Synchronizacja urządzeń.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 z Twojego urządzenia</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>Zapisano w %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2 chce wysłać Ci obraz</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>Synchronizacja urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>Odbieraj obrazy z urządzeń w pobliżu</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>Wyłączone</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n minuta</numerusform>
+            <numerusform>%n minuty</numerusform>
+            <numerusform>%n minut</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>Odbieranie, została %n minuta</numerusform>
+            <numerusform>Odbieranie, zostały %n minuty</numerusform>
+            <numerusform>Odbieranie, zostało %n minut</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>Wyślij obraz ze schowka na moje urządzenia online</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>Kopiuj ostatni obraz odebrany z moich urządzeń</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>Ustawienia synchronizacji urządzeń…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>Nie odebrano obrazu</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>Obraz od %1 nie dotarł w całości. Poproś o ponowne wysłanie.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>Synchronizacja urządzeń zaczęła od nowa</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray nie mógł odczytać zapisanego parowania, więc to urządzenie nie jest już sparowane. Sparuj urządzenia ponownie.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>Synchronizacja urządzeń nie mogła zapisać zmian</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>Zmiany dotyczące urządzeń zostaną utracone po ponownym uruchomieniu SnapTray. Sprawdź, czy SnapTray może zapisywać w swoim folderze ustawień.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>Synchronizacja urządzeń nie może wyszukiwać urządzeń</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nie mógł odczytać ani zapisać kluczy urządzenia. Sprawdź, czy SnapTray może zapisywać w swoim folderze ustawień, i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>Nie udało się przygotować obrazu do wysłania.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>Nie udało się zweryfikować %1. Jeśli urządzenie zostało zresetowane lub zainstalowane ponownie, sparuj je jeszcze raz.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray nie mógł zapisać parowania. Sprawdź, czy SnapTray może zapisywać w swoim folderze ustawień, i spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray nie może korzystać z sieci lokalnej. Sprawdź zaporę, a w macOS zezwól SnapTray w Ustawieniach systemowych &gt; Prywatność i ochrona &gt; Sieć lokalna.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray nie może uzyskać dostępu do systemowego pęku kluczy, który chroni klucze urządzenia. Odblokuj pęk kluczy (w systemie Linux upewnij się, że działa menedżer kluczy, taki jak GNOME Keyring lub KWallet), a następnie spróbuj ponownie.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>Klucz, który chroni klucze urządzenia SnapTray w systemowym pęku kluczy, jest uszkodzony. Usuń element "SnapTray Device Sync" z pęku kluczy i spróbuj ponownie. Trzeba będzie ponownie sparować to urządzenie.</translation>
     </message>
 </context>
 </TS>

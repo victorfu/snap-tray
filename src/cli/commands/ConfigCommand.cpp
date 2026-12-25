@@ -72,6 +72,9 @@ CLIResult ConfigCommand::execute(const QCommandLineParser& parser)
         QString value = positionalArgs.first();
         settings.setValue(key, value);
         settings.sync();
+        if (settings.status() != QSettings::NoError) {
+            return CLIResult::error(CLIResult::Code::FileError, "Could not persist settings");
+        }
         return CLIResult::success(QString("Set %1 = %2").arg(key, value));
     }
 
@@ -79,6 +82,9 @@ CLIResult ConfigCommand::execute(const QCommandLineParser& parser)
     if (parser.isSet("reset")) {
         settings.clear();
         settings.sync();
+        if (settings.status() != QSettings::NoError) {
+            return CLIResult::error(CLIResult::Code::FileError, "Could not persist settings");
+        }
         return CLIResult::success("Settings reset to defaults");
     }
 

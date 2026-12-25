@@ -274,7 +274,6 @@ public:
         const QPixmap& backgroundPixmap,
         const QImage& resultImage,
         const QRect& selectionRect,
-        const QVector<MultiRegionManager::Region>& captureRegions,
         const QByteArray& annotationsJson,
         qreal devicePixelRatio,
         const QSize& canvasLogicalSize,
@@ -285,7 +284,6 @@ public:
         RegionSelector::PendingHistorySubmission submission;
         submission.snapshot.backgroundPixmap = backgroundPixmap;
         submission.snapshot.selectionRect = selectionRect;
-        submission.snapshot.captureRegions = captureRegions;
         submission.snapshot.annotationsJson = annotationsJson;
         submission.snapshot.devicePixelRatio = devicePixelRatio;
         submission.snapshot.canvasLogicalSize = canvasLogicalSize;
@@ -327,6 +325,21 @@ public:
     {
         selector.m_historyReplayEntries = {entry};
         return selector.loadHistoryReplayIndex(0);
+    }
+
+    static int historyReplayIndex(const RegionSelector& selector)
+    {
+        return selector.m_historyReplayIndex;
+    }
+
+    static bool historyReplayActive(const RegionSelector& selector)
+    {
+        return selector.m_historyReplayActive;
+    }
+
+    static QImage backgroundImage(const RegionSelector& selector)
+    {
+        return selector.m_backgroundPixmap.toImage();
     }
 
     static Qt::Edges snappedEdges(const RegionSelector& selector)
@@ -392,6 +405,11 @@ public:
         return selector.m_regionControlPanel && selector.m_regionControlPanel->isVisible();
     }
 
+    static QQuickView* regionControlView(const RegionSelector& selector)
+    {
+        return selector.m_regionControlPanel ? selector.m_regionControlPanel->view() : nullptr;
+    }
+
     static QRect regionControlGeometry(const RegionSelector& selector)
     {
         return selector.m_regionControlPanel ? selector.m_regionControlPanel->geometry() : QRect();
@@ -450,6 +468,11 @@ public:
         return selector.m_isClosing;
     }
 
+    static void saveToFile(RegionSelector& selector)
+    {
+        selector.saveToFile();
+    }
+
     static void finishSelection(RegionSelector& selector)
     {
         selector.finishSelection();
@@ -483,5 +506,21 @@ public:
     static CaptureChromeWindow* captureChromeWindow(RegionSelector& selector)
     {
         return selector.m_captureChromeWindow.get();
+    }
+
+    static void setOcrBusy(RegionSelector& selector, bool busy)
+    {
+        selector.m_ocrInProgress = busy;
+        auto* spinner = selector.ensureLoadingSpinner();
+        if (busy) {
+            spinner->start();
+        } else {
+            spinner->stop();
+        }
+    }
+
+    static LoadingSpinnerRenderer* loadingSpinner(RegionSelector& selector)
+    {
+        return selector.ensureLoadingSpinner();
     }
 };

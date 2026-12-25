@@ -325,6 +325,83 @@
         <source>Border</source>
         <translation>테두리</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/BeautifyPanel.qml" />
+        <source>Export...</source>
+        <translation>내보내기...</translation>
+    </message>
+    <message>
+        <source>Transparent</source>
+        <translation>투명</translation>
+    </message>
+    <message>
+        <source>Image</source>
+        <translation>이미지</translation>
+    </message>
+    <message>
+        <source>Select Background Image</source>
+        <translation>배경 이미지 선택</translation>
+    </message>
+    <message>
+        <source>Images</source>
+        <translation>이미지</translation>
+    </message>
+    <message>
+        <source>Choose an image</source>
+        <translation>이미지 선택</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>이미지 불러오는 중…</translation>
+    </message>
+    <message>
+        <source>Image unavailable. Choose another image.</source>
+        <translation>이미지를 열 수 없습니다. 다른 이미지를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Choose image…</source>
+        <translation>이미지 선택…</translation>
+    </message>
+    <message>
+        <source>Alignment</source>
+        <translation>정렬</translation>
+    </message>
+    <message>
+        <source>Top left</source>
+        <translation>왼쪽 위</translation>
+    </message>
+    <message>
+        <source>Top center</source>
+        <translation>가운데 위</translation>
+    </message>
+    <message>
+        <source>Top right</source>
+        <translation>오른쪽 위</translation>
+    </message>
+    <message>
+        <source>Middle left</source>
+        <translation>왼쪽 가운데</translation>
+    </message>
+    <message>
+        <source>Center</source>
+        <translation>가운데</translation>
+    </message>
+    <message>
+        <source>Middle right</source>
+        <translation>오른쪽 가운데</translation>
+    </message>
+    <message>
+        <source>Bottom left</source>
+        <translation>왼쪽 아래</translation>
+    </message>
+    <message>
+        <source>Bottom center</source>
+        <translation>가운데 아래</translation>
+    </message>
+    <message>
+        <source>Bottom right</source>
+        <translation>오른쪽 아래</translation>
+    </message>
 </context>
 <context>
     <name>CanvasToolbarViewModel</name>
@@ -402,48 +479,58 @@
         <translation>비버</translation>
     </message>
     <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
+        <source>Rulers</source>
+        <translation>눈금자</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/CaptureSettings.qml" line="85" />
+        <source>Smart Focus</source>
+        <translation>스마트 포커스</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="83" />
         <location filename="../src/qml/settings/CaptureSettings.qml" line="59" />
         <source>Show shortcut hints</source>
         <translation>바로가기 힌트 표시</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="65" />
-        <source>Auto Blur</source>
-        <translation>자동 블러</translation>
+        <source>Copy screenshots as</source>
+        <translation>스크린샷 복사 형식</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="66" />
-        <source>How faces and text are hidden when you use Auto Blur.</source>
-        <translation>자동 블러를 사용할 때 얼굴과 텍스트를 가리는 방식.</translation>
+        <source>Image</source>
+        <translation>이미지</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="84" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="72" />
-        <source>Blur type</source>
-        <translation>흐림 유형</translation>
+        <source>Image and PNG file</source>
+        <translation>이미지 및 PNG 파일</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="74" />
-        <source>Pixelate</source>
-        <translation>픽셀화</translation>
+        <source>PNG file</source>
+        <translation>PNG 파일</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="75" />
-        <source>Gaussian</source>
-        <translation>가우시안</translation>
+        <source>Show screenshot action card</source>
+        <translation>스크린샷 작업 카드 표시</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/SettingsSidebar.qml" line="85" />
-        <location filename="../src/qml/settings/CaptureSettings.qml" line="84" />
-        <source>Blur intensity</source>
-        <translation>흐림 강도</translation>
+        <source>Automatically copy each screenshot</source>
+        <translation>스크린샷을 찍을 때마다 자동 복사</translation>
+    </message>
+    <message>
+        <source>Automatically save each screenshot</source>
+        <translation>스크린샷을 찍을 때마다 자동 저장</translation>
     </message>
 </context>
 <context>
     <name>CaptureShortcutHintsOverlay</name>
+    <message>
+        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
+        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
+        <source>Scroll to change focus size</source>
+        <translation>스크롤하여 초점 영역 변경</translation>
+    </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
@@ -461,12 +548,6 @@
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>캡처 기록 다시 재생</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
-        <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <source>Toggle multi-region mode</source>
-        <translation>다중 영역 모드 전환</translation>
     </message>
     <message>
         <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
@@ -532,6 +613,52 @@
         <location filename="../src/annotation/ColorPickOverlay.cpp" />
         <source>Color set to %1</source>
         <translation>색상이 %1(으)로 설정됨</translation>
+    </message>
+</context>
+<context>
+    <name>CropSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Cancel crop</source>
+        <translation>자르기 취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply</source>
+        <translation>적용</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CropSection.qml" />
+        <source>Apply crop</source>
+        <translation>자르기 적용</translation>
+    </message>
+</context>
+<context>
+    <name>CutOutSection</name>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Cancel cut out</source>
+        <translation>띠 잘라내기 취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply</source>
+        <translation>적용</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/CutOutSection.qml" />
+        <source>Apply cut out</source>
+        <translation>띠 잘라내기 적용</translation>
     </message>
 </context>
 <context>
@@ -692,9 +819,28 @@
         <source>Startup, language, theme and the permissions SnapTray needs.</source>
         <translation>시작, 언어, 테마 및 SnapTray에 필요한 권한.</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotations</source>
+        <translation>주석</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Annotation alignment assistance</source>
+        <translation>주석 정렬 도우미</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" />
+        <source>Align and equally space objects while dragging. Hold Alt/Option to pause, or turn this off if your window manager uses Alt.</source>
+        <translation>드래그하는 동안 개체를 정렬하고 같은 간격으로 배치합니다. Alt/Option을 누르고 있으면 일시 중지됩니다. 창 관리자가 Alt를 사용하는 경우 이 옵션을 끄세요.</translation>
+    </message>
 </context>
 <context>
     <name>HistoryWindow</name>
+    <message>
+        <source>Could not start capture. Try again.</source>
+        <translation>캡처를 시작할 수 없습니다. 다시 시도하세요.</translation>
+    </message>
     <message>
         <source>History</source>
         <translation>기록</translation>
@@ -983,6 +1129,11 @@ File size: %3</source>
 해상도: %2
 파일 크기: %3</translation>
     </message>
+    <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Export...</source>
+        <translation>내보내기...</translation>
+    </message>
 </context>
 <context>
     <name>HotkeySettings</name>
@@ -1037,6 +1188,94 @@ File size: %3</source>
         <location filename="../src/qml/settings/HotkeySettings.qml" line="49" />
         <source>Keyboard shortcuts for every task, grouped by what they do.</source>
         <translation>모든 작업의 키보드 단축키를 기능별로 묶었습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ImageExportDialog</name>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export Image</source>
+        <translation>이미지 내보내기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Save a smaller copy. The original stays as it is.</source>
+        <translation>더 작은 사본을 저장합니다. 원본은 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Size</source>
+        <translation>크기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original size</source>
+        <translation>원본 크기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale by percent</source>
+        <translation>비율로 크기 조정</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Limit long edge</source>
+        <translation>긴 변 제한</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Scale</source>
+        <translation>배율</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Long edge</source>
+        <translation>긴 변</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Format</source>
+        <translation>형식</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>PNG (lossless)</source>
+        <translation>PNG (무손실)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG (lossy)</source>
+        <translation>JPEG (손실)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>JPEG quality</source>
+        <translation>JPEG 품질</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Original: %1</source>
+        <translation>원본: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Output: %1</source>
+        <translation>출력: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>File size: %1</source>
+        <translation>파일 크기: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/ImageExportDialog.qml" />
+        <source>Export...</source>
+        <translation>내보내기...</translation>
     </message>
 </context>
 <context>
@@ -1463,6 +1702,38 @@ File size: %3</source>
         <source>Cancel Delayed Capture</source>
         <translation>지연 캡처 취소</translation>
     </message>
+    <message>
+        <source>Recording Sessions Found</source>
+        <translation>녹화 세션을 찾았습니다</translation>
+    </message>
+    <message>
+        <source>SnapTray found %1 recording session(s) needing attention; %2 can be recovered from the tray menu.</source>
+        <translation>SnapTray가 확인이 필요한 녹화 세션 %1개를 찾았습니다. 이 중 %2개는 트레이 메뉴에서 복구할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Recording Unavailable</source>
+        <translation>녹화를 사용할 수 없음</translation>
+    </message>
+    <message>
+        <source>The recording may be in use or no longer recoverable. Reopen Recover Recordings to refresh the list.</source>
+        <translation>녹화가 사용 중이거나 더 이상 복구할 수 없을 수 있습니다. 목록을 새로 고치려면 «녹화 복구»를 다시 여세요.</translation>
+    </message>
+    <message>
+        <source>Project Recovery Failed</source>
+        <translation>프로젝트 복구 실패</translation>
+    </message>
+    <message>
+        <source>The recovery copy could not be opened. Check free disk space and file permissions. The original project is kept.</source>
+        <translation>복구 사본을 열 수 없습니다. 디스크 여유 공간과 파일 권한을 확인하세요. 원본 프로젝트는 보존됩니다.</translation>
+    </message>
+    <message>
+        <source>Recovered Recording</source>
+        <translation>녹화 복구됨</translation>
+    </message>
+    <message>
+        <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
+        <translation>별도의 복구 프로젝트를 열었습니다. 원본 프로젝트의 편집 내용을 읽을 수 없어 원본 폴더를 보존했습니다.</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -1476,30 +1747,16 @@ File size: %3</source>
     </message>
 </context>
 <context>
-    <name>MultiRegionListPanel</name>
+    <name>MeasureSection</name>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="44" />
-        <source>Regions</source>
-        <translation>영역</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="98" />
+        <source>Hold %1 when you start dragging to measure a box.</source>
+        <translation>%1 키를 누른 채 드래그를 시작하면 사각형의 크기를 측정할 수 있습니다.</translation>
     </message>
     <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="172" />
-        <source>Region %1</source>
-        <translation>영역 %1</translation>
-    </message>
-    <message>
-        <source>%1 x %2</source>
-        <translation>%1 × %2</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="215" />
-        <source>Replace</source>
-        <translation>교체</translation>
-    </message>
-    <message>
-        <location filename="../src/qml/panels/MultiRegionListPanel.qml" line="241" />
-        <source>Delete</source>
-        <translation>삭제</translation>
+        <location filename="../src/qml/toolbar/MeasureSection.qml" line="97" />
+        <source>Hover to measure. Values are image estimates.</source>
+        <translation>포인터를 올려 측정합니다. 값은 이미지 기반 추정치입니다.</translation>
     </message>
 </context>
 <context>
@@ -1559,6 +1816,18 @@ File size: %3</source>
         <source>%1 (edited)</source>
         <translation>%1 (편집됨)</translation>
     </message>
+    <message>
+        <source>Retry as Vertical Text</source>
+        <translation>세로 텍스트로 다시 시도</translation>
+    </message>
+    <message>
+        <source>Show Original</source>
+        <translation>원본 보기</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
 </context>
 <context>
     <name>OCRResultViewModel</name>
@@ -1576,6 +1845,22 @@ File size: %3</source>
         <location filename="../src/qml/OCRResultViewModel.cpp" line="41" />
         <source>%1 (edited)</source>
         <translation>%1 (편집됨)</translation>
+    </message>
+    <message>
+        <source>Recognizing as vertical text...</source>
+        <translation>세로 텍스트로 인식하는 중...</translation>
+    </message>
+    <message>
+        <source>No text found for vertical retry</source>
+        <translation>세로 재시도에 사용할 텍스트가 없습니다</translation>
+    </message>
+    <message>
+        <source>Not a single column of vertical text</source>
+        <translation>한 줄로 된 세로 텍스트가 아닙니다</translation>
+    </message>
+    <message>
+        <source>Vertical retry found no text</source>
+        <translation>세로 재시도에서 텍스트를 찾지 못했습니다</translation>
     </message>
 </context>
 <context>
@@ -1762,13 +2047,13 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>⏸ Paused</source>
-        <translation>⏸ 일시 정지됨</translation>
+        <source>Paused</source>
+        <translation>일시 정지됨</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="115" />
-        <source>● Live</source>
-        <translation>● 실시간</translation>
+        <source>Live</source>
+        <translation>실시간</translation>
     </message>
     <message>
         <location filename="../src/qml/pin/PinHoverBar.qml" line="116" />
@@ -1799,11 +2084,6 @@ Size: %2</source>
 </context>
 <context>
     <name>PinToolOptionsViewModel</name>
-    <message>
-        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="135" />
-        <source>Automatically detect and blur faces and credentials</source>
-        <translation>얼굴과 자격 증명을 자동으로 감지하여 블러 처리</translation>
-    </message>
     <message>
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="474" />
         <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="483" />
@@ -1870,6 +2150,143 @@ Size: %2</source>
         <source>White</source>
         <translation>흰색</translation>
     </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Crop</source>
+        <translation>자르기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free</source>
+        <translation>자유</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Free aspect ratio</source>
+        <translation>자유 비율</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original</source>
+        <translation>원본</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Original aspect ratio</source>
+        <translation>원본 비율</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Aspect ratio %1</source>
+        <translation>비율 %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>띠 잘라내기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove</source>
+        <translation>제거</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Remove the strip and join the rest</source>
+        <translation>띠를 제거하고 나머지를 이어 붙임</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert</source>
+        <translation>삽입</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Insert a transparent strip</source>
+        <translation>투명한 띠 삽입</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal</source>
+        <translation>가로</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Horizontal strip</source>
+        <translation>가로 띠</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical</source>
+        <translation>세로</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Vertical strip</source>
+        <translation>세로 띠</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>띠를 잘라내려면 확대/축소를 100%로 되돌리세요</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1</source>
+        <translation>선택한 개체: %1</translation>
+    </message>
+    <message>
+        <source>Selected objects: %1 · Mixed: %2</source>
+        <translation>선택한 개체: %1 · 혼합: %2</translation>
+    </message>
+    <message>
+        <source>Color</source>
+        <translation>색상</translation>
+    </message>
+    <message>
+        <source>Width</source>
+        <translation>두께</translation>
+    </message>
+    <message>
+        <source>Line ends</source>
+        <translation>선 끝</translation>
+    </message>
+    <message>
+        <source>Line style</source>
+        <translation>선 스타일</translation>
+    </message>
+    <message>
+        <source>Fill</source>
+        <translation>채우기</translation>
+    </message>
+    <message>
+        <source>Font</source>
+        <translation>글꼴</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="282" />
+        <source>Manual</source>
+        <translation>수동</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="283" />
+        <source>Measure by dragging a line</source>
+        <translation>선을 드래그하여 측정</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="285" />
+        <source>Auto</source>
+        <translation>자동</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="286" />
+        <source>Estimate the spans around the pointer from the image</source>
+        <translation>이미지에서 포인터 주변의 간격 추정</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/PinToolOptionsViewModel.cpp" line="781" />
+        <source>Measure</source>
+        <translation>측정</translation>
+    </message>
 </context>
 <context>
     <name>PinValuePanel</name>
@@ -1929,6 +2346,26 @@ Size: %2</source>
 </context>
 <context>
     <name>PinWindow</name>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>삭제</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>저장</translation>
+    </message>
+    <message>
+        <source>Save your edits before closing this pin?</source>
+        <translation>이 고정 이미지를 닫기 전에 변경 사항을 저장할까요?</translation>
+    </message>
+    <message>
+        <source>Unsaved pin edits</source>
+        <translation>고정 이미지에 저장하지 않은 변경 사항이 있습니다</translation>
+    </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="1224" />
         <source>Arrange</source>
@@ -2305,13 +2742,6 @@ Size: %2</source>
         <translation>클립보드에 복사됨</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="1857" />
-        <location filename="../src/PinWindow.cpp" line="5798" />
-        <location filename="../src/pinwindow/PinMergeHelper.cpp" line="171" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>자동 블러가 완료될 때까지 기다려 주세요</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="1999" />
         <location filename="../src/PinWindow.cpp" line="2077" />
         <source>Copied %1 characters</source>
@@ -2368,26 +2798,6 @@ Size: %2</source>
         <translation>실시간 업데이트 (L: 중지, P: 일시 중지)</translation>
     </message>
     <message>
-        <location filename="../src/PinWindow.cpp" line="5191" />
-        <source>Stop live capture before running auto-blur</source>
-        <translation>자동 블러를 실행하기 전에 실시간 캡처를 중지하세요</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5214" />
-        <source>Face detection unavailable</source>
-        <translation>얼굴 감지를 사용할 수 없습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5224" />
-        <source>Detection unavailable</source>
-        <translation>감지를 사용할 수 없습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/PinWindow.cpp" line="5254" />
-        <source>Unable to snapshot the current image</source>
-        <translation>현재 이미지의 스냅숏을 만들 수 없습니다</translation>
-    </message>
-    <message>
         <location filename="../src/PinWindow.cpp" line="6460" />
         <location filename="../src/PinWindow.cpp" line="6524" />
         <location filename="../src/PinWindow.cpp" line="6560" />
@@ -2425,9 +2835,102 @@ Size: %2</source>
         <source>Save Beautified Screenshot</source>
         <translation>꾸민 스크린샷 저장</translation>
     </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before cutting out a strip</source>
+        <translation>띠를 잘라내기 전에 실시간 업데이트를 중지하세요</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>This strip cannot be applied</source>
+        <translation>이 띠는 적용할 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Annotations cross this strip. Move or delete them first.</source>
+        <translation>이 띠를 가로지르는 주석이 있습니다. 먼저 이동하거나 삭제하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image would become too large</source>
+        <translation>이미지가 너무 커집니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Reset zoom to 100% to cut out a strip</source>
+        <translation>띠를 잘라내려면 확대/축소를 100%로 되돌리세요</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to crop this selection</source>
+        <translation>이 선택 영역을 자를 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Pause Live Update to crop</source>
+        <translation>자르려면 실시간 업데이트를 일시 중지하세요</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Export As...</source>
+        <translation>다른 이름으로 내보내기...</translation>
+    </message>
+    <message>
+        <source>Still exporting the previous image</source>
+        <translation>이전 이미지를 아직 내보내는 중입니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background</source>
+        <translation>배경 제거</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Remove Background is not supported on this system</source>
+        <translation>이 시스템에서는 배경 제거를 지원하지 않습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to remove its background</source>
+        <translation>이미지가 너무 커서 배경을 제거할 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No subject found to keep</source>
+        <translation>남길 피사체를 찾을 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>No background found to remove</source>
+        <translation>제거할 배경을 찾을 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Unable to remove the background</source>
+        <translation>배경을 제거할 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>Stop Live Update before removing the background</source>
+        <translation>배경을 제거하기 전에 실시간 업데이트를 중지하세요</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The background cannot be removed right now</source>
+        <translation>지금은 배경을 제거할 수 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image changed, so its background was not removed</source>
+        <translation>이미지가 변경되어 배경을 제거하지 않았습니다</translation>
+    </message>
 </context>
 <context>
     <name>PinWindowSettings</name>
+    <message>
+        <source>Confirm before closing edited pins</source>
+        <translation>편집한 고정 이미지를 닫기 전에 확인</translation>
+    </message>
     <message>
         <location filename="../src/qml/settings/PinWindowSettings.qml" line="22" />
         <source>Pin Windows</source>
@@ -2529,6 +3032,31 @@ Size: %2</source>
         <location filename="../src/ToolbarStyle.cpp" line="44" />
         <source>Dark</source>
         <translation>다크</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Capture</source>
+        <translation>캡처</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Canvas</source>
+        <translation>캔버스</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Clipboard</source>
+        <translation>클립보드</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Pin</source>
+        <translation>고정</translation>
+    </message>
+    <message>
+        <location filename="../include/hotkey/HotkeyTypes.h" />
+        <source>Recording</source>
+        <translation>녹화</translation>
     </message>
 </context>
 <context>
@@ -3338,6 +3866,14 @@ Size: %2</source>
         <source>Key hints could not be saved. The recording will continue without them.</source>
         <translation>키 표시를 저장할 수 없습니다. 키 표시 없이 녹화를 계속합니다.</translation>
     </message>
+    <message>
+        <source>Screen capture temporarily uses compatibility mode</source>
+        <translation>화면 캡처가 일시적으로 호환 모드를 사용합니다</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>프롬프터에는 별도의 화면이 필요합니다.</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreview</name>
@@ -3352,8 +3888,8 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="3441" />
-        <source>masks: %1, burned into the export; the unmasked temporary file is deleted after saving</source>
-        <translation>마스크: %1, 내보내기에 적용됨. 마스크 없는 임시 파일은 저장 후 삭제됩니다</translation>
+        <source>masks: %1, burned into the export</source>
+        <translation>마스크: %1, 내보내기에 적용됨</translation>
     </message>
     <message>
         <location filename="../src/qml/recording/RecordingPreview.qml" line="1046" />
@@ -5374,6 +5910,294 @@ Size: %2</source>
         <source>You can keep up to %1 saved styles. Delete one to save another.</source>
         <translation>저장된 스타일은 최대 %1개까지 유지할 수 있습니다. 새로 저장하려면 하나를 삭제하세요.</translation>
     </message>
+    <message>
+        <source>Ring</source>
+        <translation>고리</translation>
+    </message>
+    <message>
+        <source>Ripple</source>
+        <translation>물결</translation>
+    </message>
+    <message>
+        <source>Spotlight</source>
+        <translation>스포트라이트</translation>
+    </message>
+    <message>
+        <source>Burst</source>
+        <translation>방사형</translation>
+    </message>
+    <message>
+        <source>Click color</source>
+        <translation>클릭 색상</translation>
+    </message>
+    <message>
+        <source>Different right-click color</source>
+        <translation>오른쪽 클릭에 다른 색상 사용</translation>
+    </message>
+    <message>
+        <source>Right-click color</source>
+        <translation>오른쪽 클릭 색상</translation>
+    </message>
+    <message>
+        <source>Press bounce</source>
+        <translation>누를 때 반동</translation>
+    </message>
+    <message>
+        <source>Automatically added %1 zooms</source>
+        <translation>확대 %1개를 자동으로 추가했습니다</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>실행 취소</translation>
+    </message>
+    <message>
+        <source>Don't add automatically again</source>
+        <translation>다시 자동으로 추가하지 않기</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <source>Arrow</source>
+        <translation>화살표</translation>
+    </message>
+    <message>
+        <source>Rectangle</source>
+        <translation>사각형</translation>
+    </message>
+    <message>
+        <source>Ellipse</source>
+        <translation>타원</translation>
+    </message>
+    <message>
+        <source>Line</source>
+        <translation>선</translation>
+    </message>
+    <message>
+        <source>Highlight</source>
+        <translation>강조 표시</translation>
+    </message>
+    <message>
+        <source>Step number</source>
+        <translation>단계 번호</translation>
+    </message>
+    <message>
+        <source>Shape</source>
+        <translation>도형</translation>
+    </message>
+    <message>
+        <source>Audio clip</source>
+        <translation>오디오 클립</translation>
+    </message>
+    <message>
+        <source>Preview speed (approximate)</source>
+        <translation>미리 보기 속도(근사값)</translation>
+    </message>
+    <message>
+        <source>Preview is limited to 0.25×–2×. Export uses the exact clip speed and preserves pitch.</source>
+        <translation>미리 보기는 0.25×–2×로 제한됩니다. 내보내기는 정확한 클립 속도를 사용하고 음높이를 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Drag on the preview to draw this shape</source>
+        <translation>미리 보기에서 드래그하여 이 도형 그리기</translation>
+    </message>
+    <message>
+        <source>Add Audio…</source>
+        <translation>오디오 추가…</translation>
+    </message>
+    <message>
+        <source>Import music or narration (up to 30 minutes and 512 MB)</source>
+        <translation>음악 또는 내레이션 가져오기(최대 30분 및 512 MB)</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to add audio.</source>
+        <translation>GIF와 WebP에는 오디오가 없습니다. 오디오를 추가하려면 MP4를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Shapes</source>
+        <translation>도형</translation>
+    </message>
+    <message>
+        <source>Audio clip %1</source>
+        <translation>오디오 클립 %1</translation>
+    </message>
+    <message>
+        <source>How fast this clip plays in the exported file</source>
+        <translation>내보낸 파일에서 이 클립이 재생되는 속도</translation>
+    </message>
+    <message>
+        <source>Keep sound</source>
+        <translation>소리 유지</translation>
+    </message>
+    <message>
+        <source>Keep the original pitch when changing this clip's speed</source>
+        <translation>클립 속도를 변경할 때 원래 음높이 유지</translation>
+    </message>
+    <message>
+        <source>Pointer style</source>
+        <translation>포인터 스타일</translation>
+    </message>
+    <message>
+        <source>Crisp redraws recognized standard pointers when enlarged; custom pointers keep their recorded image</source>
+        <translation>선명 모드는 확대 시 인식된 표준 포인터를 다시 그립니다. 사용자 지정 포인터는 녹화된 이미지를 유지합니다</translation>
+    </message>
+    <message>
+        <source>Recorded</source>
+        <translation>녹화 원본</translation>
+    </message>
+    <message>
+        <source>Crisp</source>
+        <translation>선명</translation>
+    </message>
+    <message>
+        <source>Straighten path</source>
+        <translation>경로 곧게 펴기</translation>
+    </message>
+    <message>
+        <source>Reduce small bends before smoothing. Clicks and dragging keep their recorded positions.</source>
+        <translation>부드럽게 처리하기 전에 작은 굴곡을 줄입니다. 클릭과 드래그는 녹화된 위치를 유지합니다.</translation>
+    </message>
+    <message>
+        <source>Loop back</source>
+        <translation>처음으로 돌아가기</translation>
+    </message>
+    <message>
+        <source>Loop back is available for GIF and WebP exports</source>
+        <translation>처음으로 돌아가기는 GIF 및 WebP 내보내기에서 사용할 수 있습니다</translation>
+    </message>
+    <message>
+        <source>Return the pointer and camera to the start. The pointer returns only when both endpoints are visible inside the crop.</source>
+        <translation>포인터와 카메라를 처음으로 되돌립니다. 포인터는 양 끝점이 모두 자르기 영역 안에 보일 때만 돌아갑니다.</translation>
+    </message>
+    <message>
+        <source>Steady pointer shape</source>
+        <translation>포인터 모양 안정화</translation>
+    </message>
+    <message>
+        <source>Hide brief shape changes except near a click</source>
+        <translation>클릭 주변을 제외한 짧은 모양 변화 숨기기</translation>
+    </message>
+    <message>
+        <source>GIF and WebP do not contain audio. Choose MP4 to edit audio clips.</source>
+        <translation>GIF와 WebP에는 오디오가 없습니다. 오디오 클립을 편집하려면 MP4를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Volume</source>
+        <translation>음량</translation>
+    </message>
+    <message>
+        <source>Loop audio</source>
+        <translation>오디오 반복</translation>
+    </message>
+    <message>
+        <source>Repeat the audio file to fill this clip's range</source>
+        <translation>클립 범위를 채우도록 오디오 파일 반복</translation>
+    </message>
+    <message>
+        <source>Source offset (ms)</source>
+        <translation>소스 오프셋(ms)</translation>
+    </message>
+    <message>
+        <source>Fade in (ms)</source>
+        <translation>페이드 인(ms)</translation>
+    </message>
+    <message>
+        <source>Fade out (ms)</source>
+        <translation>페이드 아웃(ms)</translation>
+    </message>
+    <message>
+        <source>Audio start</source>
+        <translation>오디오 시작</translation>
+    </message>
+    <message>
+        <source>Audio end</source>
+        <translation>오디오 끝</translation>
+    </message>
+    <message>
+        <source>Delete audio clip</source>
+        <translation>오디오 클립 삭제</translation>
+    </message>
+    <message>
+        <source>Coordinate space</source>
+        <translation>좌표 공간</translation>
+    </message>
+    <message>
+        <source>Content — follows zoom</source>
+        <translation>콘텐츠 — 확대/축소 따라가기</translation>
+    </message>
+    <message>
+        <source>Screen — fixed position</source>
+        <translation>화면 — 위치 고정</translation>
+    </message>
+    <message>
+        <source>Line width</source>
+        <translation>선 두께</translation>
+    </message>
+    <message>
+        <source>Arrow style</source>
+        <translation>화살표 스타일</translation>
+    </message>
+    <message>
+        <source>Filled arrow</source>
+        <translation>채워진 화살표</translation>
+    </message>
+    <message>
+        <source>Outline arrow</source>
+        <translation>윤곽선 화살표</translation>
+    </message>
+    <message>
+        <source>Open arrow</source>
+        <translation>열린 화살표</translation>
+    </message>
+    <message>
+        <source>Both ends</source>
+        <translation>양 끝</translation>
+    </message>
+    <message>
+        <source>Both ends, outline</source>
+        <translation>양 끝, 윤곽선</translation>
+    </message>
+    <message>
+        <source>Shape start</source>
+        <translation>도형 시작</translation>
+    </message>
+    <message>
+        <source>Shape end</source>
+        <translation>도형 끝</translation>
+    </message>
+    <message>
+        <source>Delete shape</source>
+        <translation>도형 삭제</translation>
+    </message>
+    <message>
+        <source>Custom width</source>
+        <translation>사용자 지정 너비</translation>
+    </message>
+    <message>
+        <source>Limit the longest edge, or set a custom width. The image is never enlarged.</source>
+        <translation>긴 변을 제한하거나 너비를 지정하세요. 이미지는 확대되지 않습니다.</translation>
+    </message>
+    <message>
+        <source>Loop forever</source>
+        <translation>무한 반복</translation>
+    </message>
+    <message>
+        <source>Smaller file (slower)</source>
+        <translation>더 작은 파일(느림)</translation>
+    </message>
+    <message>
+        <source>These options apply in the editor. Quick mode records directly using the recording size and frame rate.</source>
+        <translation>이 옵션은 편집기에 적용됩니다. 빠른 모드는 녹화 크기와 프레임 속도를 직접 사용합니다.</translation>
+    </message>
+    <message>
+        <source>Camera motion blur</source>
+        <translation>카메라 모션 블러</translation>
+    </message>
+    <message>
+        <source>Soften camera movement while keeping pointers and overlays sharp</source>
+        <translation>포인터와 오버레이를 선명하게 유지하면서 카메라 움직임을 부드럽게 표시</translation>
+    </message>
 </context>
 <context>
     <name>RecordingPreviewBackend</name>
@@ -5573,6 +6397,110 @@ Size: %2</source>
         <location filename="../src/qml/RecordingPreviewBackend.mm" line="2340" />
         <source>Saved to %1, but the recording could not be kept as an editable project. It is still open here: save again, or close it to discard it.</source>
         <translation>%1에 저장했지만 녹화를 편집 가능한 프로젝트로 보관하지 못했습니다. 아직 여기에 열려 있습니다. 다시 저장하거나 닫아서 버리세요.</translation>
+    </message>
+    <message>
+        <source>The actual file size is shown after export.</source>
+        <translation>내보내기 후 실제 파일 크기가 표시됩니다.</translation>
+    </message>
+    <message>
+        <source>Exported file: %1</source>
+        <translation>내보낸 파일: %1</translation>
+    </message>
+    <message>
+        <source> — Over 25 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 25 MB 초과. 공유하려면 크기나 프레임 속도를 줄이세요.</translation>
+    </message>
+    <message>
+        <source> — Over 10 MB; reduce size or frame rate for sharing.</source>
+        <translation> — 10 MB 초과. 공유하려면 크기나 프레임 속도를 줄이세요.</translation>
+    </message>
+    <message>
+        <source>Preparing audio preview…</source>
+        <translation>오디오 미리 보기 준비 중…</translation>
+    </message>
+    <message>
+        <source>The imported audio sidecar is missing or damaged.</source>
+        <translation>가져온 오디오 보조 파일이 없거나 손상되었습니다.</translation>
+    </message>
+    <message>
+        <source>No recorded click data is available.</source>
+        <translation>녹화된 클릭 데이터가 없습니다.</translation>
+    </message>
+    <message>
+        <source>No visible clicks remain inside the crop and kept clips.</source>
+        <translation>자르기 영역과 유지된 클립에 보이는 클릭이 없습니다.</translation>
+    </message>
+    <message>
+        <source>Zooms added: %1</source>
+        <translation>추가된 확대: %1</translation>
+    </message>
+    <message>
+        <source>All suggested zooms overlap zooms you added or changed.</source>
+        <translation>제안된 모든 확대가 추가하거나 변경한 확대와 겹칩니다.</translation>
+    </message>
+    <message>
+        <source>The suggested magnification is too small to add a zoom.</source>
+        <translation>제안된 배율이 너무 작아 확대를 추가할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Add Audio</source>
+        <translation>오디오 추가</translation>
+    </message>
+    <message>
+        <source>Audio files (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;All files (*)</source>
+        <translation>오디오 파일 (*.mp3 *.m4a *.aac *.wav *.flac *.ogg);;모든 파일 (*)</translation>
+    </message>
+    <message>
+        <source>A recording can contain up to 128 audio clips.</source>
+        <translation>하나의 녹화에는 최대 128개의 오디오 클립을 포함할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Importing audio…</source>
+        <translation>오디오 가져오는 중…</translation>
+    </message>
+    <message>
+        <source>The audio edits could not be saved for crash recovery.</source>
+        <translation>충돌 복구를 위해 오디오 편집 내용을 저장할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Cannot prepare audio preview: %1</source>
+        <translation>오디오 미리 보기를 준비할 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>Cannot import audio: %1</source>
+        <translation>오디오를 가져올 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <source>Recover recording edits</source>
+        <translation>녹화 편집 복구</translation>
+    </message>
+    <message>
+        <source>Restore your unsaved recording edits?</source>
+        <translation>저장하지 않은 녹화 편집 내용을 복원할까요?</translation>
+    </message>
+    <message>
+        <source>The draft is damaged, incompatible, or belongs to a different recording.</source>
+        <translation>초안이 손상되었거나 호환되지 않거나 다른 녹화의 초안입니다.</translation>
+    </message>
+    <message>
+        <source>Discard Draft opens the last saved version. Cancel keeps the draft.</source>
+        <translation>초안 버리기를 선택하면 마지막으로 저장한 버전을 엽니다. 취소하면 초안을 보관합니다.</translation>
+    </message>
+    <message>
+        <source>Restore</source>
+        <translation>복원</translation>
+    </message>
+    <message>
+        <source>Discard Draft</source>
+        <translation>초안 버리기</translation>
+    </message>
+    <message>
+        <source>The draft could not be removed.</source>
+        <translation>초안을 삭제할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Draft could not be saved. Check free space and file permissions, then retry.</source>
+        <translation>초안을 저장할 수 없습니다. 여유 공간과 파일 권한을 확인하고 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -5894,11 +6822,6 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
         <translation>입력한 글자를 포함한 모든 키</translation>
     </message>
     <message>
-        <location filename="../src/qml/settings/RecordingSettings.qml" line="286" />
-        <source>For shortcut hints in the preview. Keys stay with the temporary recording and are deleted with it; they are never in the saved file.</source>
-        <translation>미리보기의 단축키 표시용입니다. 키는 임시 녹화와 함께 보관되고 함께 삭제되며, 저장된 파일에는 들어가지 않습니다.</translation>
-    </message>
-    <message>
         <location filename="../src/qml/settings/RecordingSettings.qml" line="287" />
         <source>Not available on this system yet</source>
         <translation>이 시스템에서는 아직 사용할 수 없습니다</translation>
@@ -6029,6 +6952,27 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
         <source>How screen recordings start, what they capture, and what happens when you stop.</source>
         <translation>화면 녹화의 시작 방법, 녹화 대상, 중지 후 동작.</translation>
     </message>
+    <message>
+        <source>Automatically add zooms to new recordings</source>
+        <translation>새 녹화에 확대 자동 추가</translation>
+    </message>
+    <message>
+        <source>Zoom in on recorded clicks when the editor opens. You can undo this in one step.</source>
+        <translation>편집기를 열 때 녹화된 클릭을 확대합니다. 한 번에 실행 취소할 수 있습니다.</translation>
+    </message>
+</context>
+<context>
+    <name>RegionControlPanel</name>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Rounded corners</source>
+        <translation>둥근 모서리</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/panels/RegionControlPanel.qml" />
+        <source>Lock aspect ratio</source>
+        <translation>비율 잠금</translation>
+    </message>
 </context>
 <context>
     <name>RegionExportManager</name>
@@ -6078,31 +7022,6 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
-        <location filename="../src/RegionSelector.cpp" line="3164" />
-        <source>%1 region</source>
-        <translation>영역 %1개</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3165" />
-        <source>%1 regions</source>
-        <translation>영역 %1개</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="3954" />
-        <source>Please wait for auto-blur to finish</source>
-        <translation>자동 블러가 완료될 때까지 기다려 주세요</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Error</source>
-        <translation>오류</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="4115" />
-        <source>Failed to merge regions. Please try again.</source>
-        <translation>영역 병합에 실패했습니다. 다시 시도해 주세요.</translation>
-    </message>
-    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -6135,41 +7054,6 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
         <location filename="../src/RegionSelector.cpp" line="5044" />
         <source>No QR code found</source>
         <translation>QR 코드를 찾을 수 없음</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5111" />
-        <source>Face detection unavailable</source>
-        <translation>얼굴 감지를 사용할 수 없습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5119" />
-        <source>Detection unavailable</source>
-        <translation>감지를 사용할 수 없습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5329" />
-        <source>Blurred %1 face(s), %2 credential(s)</source>
-        <translation>얼굴 %1개와 자격 증명 %2개를 블러 처리했습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5333" />
-        <source>Blurred %1 face(s)</source>
-        <translation>%1개의 얼굴을 흐리게 처리했습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5337" />
-        <source>Blurred %1 credential(s)</source>
-        <translation>자격 증명 %1개를 블러 처리했습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5341" />
-        <source>No faces or credentials detected</source>
-        <translation>얼굴 또는 자격 증명이 감지되지 않았습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/RegionSelector.cpp" line="5345" />
-        <source>Detection failed</source>
-        <translation>감지 실패</translation>
     </message>
 </context>
 <context>
@@ -6366,9 +7250,19 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SCKCaptureEngine</name>
     <message>
-        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="573" />
-        <source>Could not match the selected screen. Recording from main display instead.</source>
-        <translation>선택한 화면을 일치시킬 수 없습니다. 대신 기본 디스플레이에서 녹화합니다.</translation>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="57" />
+        <source>Could not identify the selected screen. Please try again.</source>
+        <translation>선택한 화면을 식별할 수 없습니다. 다시 시도해 주세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="60" />
+        <source>The selected screen is no longer available for capture. Please try again.</source>
+        <translation>선택한 화면을 더 이상 캡처할 수 없습니다. 다시 시도해 주세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="63" />
+        <source>The selected screen was moved or resized. Please try again.</source>
+        <translation>선택한 화면의 위치나 크기가 변경되었습니다. 다시 시도해 주세요.</translation>
     </message>
     <message>
         <location filename="../src/capture/SCKCaptureEngine_mac.mm" line="617" />
@@ -6393,6 +7287,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 </context>
 <context>
     <name>ScreenPickerDialog</name>
+    <message>
+        <source>Preview script</source>
+        <translation>대본 미리 보기</translation>
+    </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="337" />
         <source>Cancel</source>
@@ -6475,13 +7373,13 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="286" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Super와 함께 누른 키와 Enter, Esc 같은 키. 임시 녹화에만 보관됩니다.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc.</source>
+        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Super와 함께 누른 키와 Enter, Esc 같은 키.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
-        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc. Kept with the temporary recording only.</source>
-        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Win과 함께 누른 키와 Enter, Esc 같은 키. 임시 녹화에만 보관됩니다.</translation>
+        <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
+        <translation>미리보기의 단축키 표시용: Ctrl, Alt, Win과 함께 누른 키와 Enter, Esc 같은 키.</translation>
     </message>
     <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="280" />
@@ -6557,6 +7455,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="166" />
         <source>Only the area is recorded.</source>
         <translation>영역만 녹화됩니다.</translation>
+    </message>
+    <message>
+        <source>Automatically add zooms</source>
+        <translation>확대 자동 추가</translation>
+    </message>
+    <message>
+        <source>Teleprompter display</source>
+        <translation>프롬프터 화면</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>끔</translation>
+    </message>
+    <message>
+        <source>The teleprompter requires a separate display.</source>
+        <translation>프롬프터에는 별도의 화면이 필요합니다.</translation>
+    </message>
+    <message>
+        <source>Type or paste your script for this recording</source>
+        <translation>이번 녹화의 대본을 입력하거나 붙여넣으세요</translation>
     </message>
 </context>
 <context>
@@ -6684,6 +7602,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>No settings match “%1”</source>
         <translation>“%1”과(와) 일치하는 설정이 없습니다</translation>
     </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="36" />
+        <source>Device Sync</source>
+        <translation>기기 동기화</translation>
+    </message>
 </context>
 <context>
     <name>SettingsWindow</name>
@@ -6712,6 +7635,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>충돌: %1</translation>
     </message>
     <message>
+        <source>Ctrl+Alt+F1 to F12 switch the virtual terminal on Linux and cannot be used as hotkeys.</source>
+        <translation>Linux에서 Ctrl+Alt+F1~F12는 가상 터미널을 전환하므로 단축키로 사용할 수 없습니다.</translation>
+    </message>
+    <message>
         <source>Full Screen Capture</source>
         <translation>전체 화면 캡처</translation>
     </message>
@@ -6726,6 +7653,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Start a countdown, then capture a region</source>
         <translation>카운트다운 후 영역 캡처</translation>
+    </message>
+    <message>
+        <source>Send to My Devices</source>
+        <translation>내 기기로 보내기</translation>
+    </message>
+    <message>
+        <source>Send the picture on the clipboard to your other devices</source>
+        <translation>클립보드에 있는 이미지를 내 다른 기기로 보냅니다</translation>
+    </message>
+    <message>
+        <source>Copy from My Devices</source>
+        <translation>내 기기에서 복사</translation>
+    </message>
+    <message>
+        <source>Put the last picture from your other devices on the clipboard</source>
+        <translation>내 다른 기기에서 받은 마지막 이미지를 클립보드에 넣습니다</translation>
     </message>
 </context>
 <context>
@@ -6826,6 +7769,77 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::ImageExportDialogController</name>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>JPEG Image (*.jpg *.jpeg)</source>
+        <translation>JPEG 이미지 (*.jpg *.jpeg)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>PNG Image (*.png)</source>
+        <translation>PNG 이미지 (*.png)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Export Image</source>
+        <translation>이미지 내보내기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>%1 already exists. Choose a name ending in .%2.</source>
+        <translation>%1이(가) 이미 있습니다. .%2(으)로 끝나는 이름을 선택하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportDialogController.cpp" line="0" />
+        <source>Failed to export image: %1</source>
+        <translation>이미지를 내보내지 못했습니다: %1</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::ImageExportViewModel</name>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>%1 (%2 bytes)</source>
+        <translation>%1 (%2바이트)</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Could not encode: %1</source>
+        <translation>인코딩할 수 없습니다: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Calculating...</source>
+        <translation>계산 중...</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>PNG is lossless: every pixel of the output size is kept exactly.</source>
+        <translation>PNG는 무손실 형식입니다. 출력 크기의 모든 픽셀이 그대로 유지됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>JPEG is lossy: text and thin lines lose detail, and a smaller file is not the same image.</source>
+        <translation>JPEG는 손실 형식입니다. 텍스트와 가는 선의 세부 정보가 손실되며, 더 작은 파일은 같은 이미지가 아닙니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>This image has transparent areas, which JPEG cannot keep.</source>
+        <translation>이 이미지에는 JPEG에서 유지할 수 없는 투명 영역이 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Unknown error</source>
+        <translation>알 수 없는 오류</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/ImageExportViewModel.cpp" line="0" />
+        <source>Transparent areas are filled with white.</source>
+        <translation>투명한 영역은 흰색으로 채워집니다.</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::LibraryModel</name>
     <message>
         <location filename="../src/qml/LibraryModel.cpp" line="115" />
@@ -6856,6 +7870,22 @@ It may be in use by another application.</source>
         <location filename="../src/qml/LibraryModel.cpp" line="156" />
         <source>Saved file was moved or deleted</source>
         <translation>저장한 파일이 이동되었거나 삭제됨</translation>
+    </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>읽을 수 없는 프로젝트</translation>
+    </message>
+    <message>
+        <source>Open the recording without edits, show its folder, or delete it.</source>
+        <translation>편집 없이 녹화를 열거나 폴더를 표시하거나 삭제합니다.</translation>
+    </message>
+    <message>
+        <source>Show the project folder or delete it.</source>
+        <translation>프로젝트 폴더를 표시하거나 삭제합니다.</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>이전 저장본에서 복구됨</translation>
     </message>
 </context>
 <context>
@@ -6899,6 +7929,14 @@ It may be in use by another application.</source>
         <source>Open in the preview</source>
         <translation>미리보기에서 열려 있음</translation>
     </message>
+    <message>
+        <source>Unreadable project</source>
+        <translation>읽을 수 없는 프로젝트</translation>
+    </message>
+    <message>
+        <source>Recovered from the previous save</source>
+        <translation>이전 저장본에서 복구됨</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::RecordingRecoveryViewModel</name>
@@ -6936,6 +7974,18 @@ It may be in use by another application.</source>
         <location filename="../src/qml/RecordingRecoveryViewModel.cpp" line="47" />
         <source>the whole screen was recorded; it opens cropped to the chosen area</source>
         <translation>전체 화면이 녹화됨. 선택한 영역으로 잘라 낸 상태로 열립니다</translation>
+    </message>
+    <message>
+        <source>Discard is incomplete. Choose Discard to retry cleanup.</source>
+        <translation>삭제가 완료되지 않았습니다. 정리를 다시 시도하려면 «삭제»를 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Discard failed. Check file permissions and choose Discard to retry.</source>
+        <translation>삭제하지 못했습니다. 파일 권한을 확인하고 «삭제»를 선택하여 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>Cannot access this recording. Check file permissions and try again.</source>
+        <translation>이 녹화에 접근할 수 없습니다. 파일 권한을 확인하고 다시 시도하세요.</translation>
     </message>
 </context>
 <context>
@@ -6999,6 +8049,10 @@ It may be in use by another application.</source>
         <location filename="../src/qml/ScreenPickerViewModel.cpp" line="56" />
         <source>Waiting for microphone permission...</source>
         <translation>마이크 권한을 기다리는 중...</translation>
+    </message>
+    <message>
+        <source>Enter a script and choose a recording screen separate from the teleprompter.</source>
+        <translation>대본을 입력하고 프롬프터와 다른 화면을 녹화 대상으로 선택하세요.</translation>
     </message>
 </context>
 <context>
@@ -7393,14 +8447,15 @@ It may be in use by another application.</source>
         <translation>종료</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="351" />
-        <source>Multi-Region Capture</source>
-        <translation>다중 영역 캡처</translation>
+        <location filename="../src/tools/ToolRegistry.cpp" line="0" />
+        <source>Cut Out</source>
+        <translation>띠 잘라내기</translation>
     </message>
     <message>
-        <location filename="../src/tools/ToolRegistry.cpp" line="362" />
-        <source>Complete Multi-Region</source>
-        <translation>다중 영역 완료</translation>
+        <location filename="../src/PinWindow.cpp" line="1436" />
+        <location filename="../src/tools/ToolRegistry.cpp" line="304" />
+        <source>Send Image to Device</source>
+        <translation>기기로 이미지 보내기</translation>
     </message>
 </context>
 <context>
@@ -7890,6 +8945,799 @@ It may be in use by another application.</source>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text: marker strokes align to detected text lines</source>
         <translation>텍스트에 맞추기: 마커 획이 감지된 텍스트 줄에 맞춰집니다</translation>
+    </message>
+    <message>
+        <source>Link objects</source>
+        <translation>개체 연결</translation>
+    </message>
+    <message>
+        <source>Link arrow endpoints to shapes or text. Drag onto empty space to unlink.</source>
+        <translation>화살표 끝점을 도형이나 텍스트에 연결합니다. 빈 공간으로 드래그하면 연결이 해제됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>PinLayoutDialog</name>
+    <message>
+        <source>Arrange Images</source>
+        <translation>이미지 배치</translation>
+    </message>
+    <message>
+        <source>Preview the layout before applying</source>
+        <translation>적용하기 전에 레이아웃 미리 보기</translation>
+    </message>
+    <message>
+        <source>Layout</source>
+        <translation>레이아웃</translation>
+    </message>
+    <message>
+        <source>Manual</source>
+        <translation>수동</translation>
+    </message>
+    <message>
+        <source>Original sizes</source>
+        <translation>원본 크기</translation>
+    </message>
+    <message>
+        <source>Horizontal, equal height</source>
+        <translation>가로 배치, 높이 맞춤</translation>
+    </message>
+    <message>
+        <source>Vertical, equal width</source>
+        <translation>세로 배치, 너비 맞춤</translation>
+    </message>
+    <message>
+        <source>Do not enlarge source pixels</source>
+        <translation>원본 픽셀 확대 안 함</translation>
+    </message>
+    <message>
+        <source>Use the smallest source as the size limit</source>
+        <translation>가장 작은 원본을 크기 제한으로 사용</translation>
+    </message>
+    <message>
+        <source>Spacing</source>
+        <translation>간격</translation>
+    </message>
+    <message>
+        <source>Image order (numbers match the canvas)</source>
+        <translation>이미지 순서(캔버스의 번호와 일치)</translation>
+    </message>
+    <message>
+        <source>Image %1</source>
+        <translation>이미지 %1</translation>
+    </message>
+    <message>
+        <source>Earlier</source>
+        <translation>앞으로</translation>
+    </message>
+    <message>
+        <source>Move image %1 earlier</source>
+        <translation>이미지 %1을 앞으로 이동</translation>
+    </message>
+    <message>
+        <source>Later</source>
+        <translation>뒤로</translation>
+    </message>
+    <message>
+        <source>Move image %1 later</source>
+        <translation>이미지 %1을 뒤로 이동</translation>
+    </message>
+    <message>
+        <source>Choose Manual to restore your free layout and move images on the canvas.</source>
+        <translation>수동을 선택하면 자유 배치를 복원하고 캔버스에서 이미지를 이동할 수 있습니다.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <source>Apply</source>
+        <translation>적용</translation>
+    </message>
+</context>
+<context>
+    <name>RegionLayoutManager</name>
+    <message>
+        <source>Layout exceeds the output limits or has invalid images.</source>
+        <translation>레이아웃이 출력 제한을 초과하거나 잘못된 이미지를 포함합니다.</translation>
+    </message>
+    <message>
+        <source>Output: %1 × %2 pixels</source>
+        <translation>출력: %1 × %2 픽셀</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrompterView</name>
+    <message>
+        <source>Teleprompter</source>
+        <translation>프롬프터</translation>
+    </message>
+    <message>
+        <source>Decrease text size</source>
+        <translation>글자 크기 줄이기</translation>
+    </message>
+    <message>
+        <source>Increase text size</source>
+        <translation>글자 크기 늘리기</translation>
+    </message>
+</context>
+<context>
+    <name>Clipboard</name>
+    <message>
+        <source>Copy incomplete. The clipboard may have changed. Try copying again.</source>
+        <translation>복사가 완료되지 않았습니다. 클립보드가 변경되었을 수 있습니다. 다시 복사하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>RecordingPrivacy</name>
+    <message>
+        <source>Editable projects keep the original recording and any recorded keys.</source>
+        <translation>편집 가능한 프로젝트에는 원본 녹화와 기록된 키 입력이 보관됩니다.</translation>
+    </message>
+    <message>
+        <source>Without an editable project, saving deletes the temporary recording and its key data.</source>
+        <translation>편집 가능한 프로젝트를 보관하지 않으면 저장 시 임시 녹화와 키 입력 데이터가 삭제됩니다.</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceSyncSettings</name>
+    <message>
+        <source>Pair device</source>
+        <translation>기기 페어링</translation>
+    </message>
+    <message>
+        <source>Show code</source>
+        <translation>코드 표시</translation>
+    </message>
+    <message>
+        <source>Enter code</source>
+        <translation>코드 입력</translation>
+    </message>
+    <message>
+        <source>Pair using IP address</source>
+        <translation>IP 주소로 페어링</translation>
+    </message>
+    <message>
+        <source>On the other computer, select Pair device → Enter code.</source>
+        <translation>다른 컴퓨터에서 기기 페어링 → 코드 입력을 선택하세요.</translation>
+    </message>
+    <message>
+        <source>Checking network…</source>
+        <translation>네트워크 확인 중…</translation>
+    </message>
+    <message>
+        <source>●  Device discovery active</source>
+        <translation>●  기기 검색 활성화됨</translation>
+    </message>
+    <message>
+        <source>Network settings</source>
+        <translation>네트워크 설정</translation>
+    </message>
+    <message>
+        <source>Open network settings manually.</source>
+        <translation>네트워크 설정을 직접 여세요.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check your network and firewall.</source>
+        <translation>검색이 제한됩니다. 네트워크와 방화벽을 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Allow SnapTray in Privacy &amp; Security → Local Network.</source>
+        <translation>검색이 제한됩니다. 개인정보 보호 및 보안 → 로컬 네트워크에서 SnapTray를 허용하세요.</translation>
+    </message>
+    <message>
+        <source>Discovery limited. Check that the firewall allows SnapTray on private networks.</source>
+        <translation>검색이 제한됩니다. 방화벽에서 개인 네트워크의 SnapTray를 허용하는지 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="143" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="93" />
+        <source>Turn on Device Sync</source>
+        <translation>기기 동기화 켜기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="144" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="123" />
+        <source>My Devices</source>
+        <translation>내 기기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="285" />
+        <source>Receive mode</source>
+        <translation>받기 모드</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/SettingsSidebar.qml" line="145" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="277" />
+        <source>Receive from Others</source>
+        <translation>다른 사람에게서 받기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="87" />
+        <source>Device Sync</source>
+        <translation>기기 동기화</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="88" />
+        <source>Send screenshots to your other computers, or to someone nearby, over your local network.</source>
+        <translation>로컬 네트워크를 통해 내 다른 컴퓨터나 근처에 있는 사람에게 스크린샷을 보냅니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="94" />
+        <source>SnapTray listens on your local network only while this is on. Pictures are sent encrypted and never leave your network.</source>
+        <translation>이 설정이 켜져 있는 동안에만 SnapTray가 로컬 네트워크에서 연결을 기다립니다. 이미지는 암호화되어 전송되며 네트워크 밖으로 나가지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="100" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="107" />
+        <source>This device's name</source>
+        <translation>이 기기의 이름</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="116" />
+        <source>Others see this device as “%1 · %2”. Check the four characters match before you accept a picture.</source>
+        <translation>다른 사람에게는 이 기기가 “%1 · %2”(으)로 표시됩니다. 이미지를 수락하기 전에 네 글자가 일치하는지 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="124" />
+        <source>Your own computers. Pictures sent between them arrive without asking.</source>
+        <translation>내 컴퓨터끼리 주고받습니다. 보낸 이미지는 확인 없이 바로 도착합니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="138" />
+        <source>This device</source>
+        <translation>이 기기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Online</source>
+        <translation>온라인</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="139" />
+        <source>Offline</source>
+        <translation>오프라인</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Leave? This device will need to pair again.</source>
+        <translation>나가시겠습니까? 이 기기는 다시 페어링해야 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" />
+        <source>Remove? It will need to pair again.</source>
+        <translation>제거하시겠습니까? 다시 페어링해야 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Leave</source>
+        <translation>나가기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="148" />
+        <source>Remove</source>
+        <translation>제거</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="157" />
+        <source>No other devices yet. On one computer choose Join My Devices to show a code, then on another choose Add Device and type it.</source>
+        <translation>아직 다른 기기가 없습니다. 한 컴퓨터에서 내 기기에 참여를 선택해 코드를 표시한 다음, 다른 컴퓨터에서 기기 추가를 선택하고 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="175" />
+        <source>On your other device, choose Add Device and type:</source>
+        <translation>다른 기기에서 기기 추가를 선택하고 다음 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="194" />
+        <source>Expires in %1</source>
+        <translation>%1 후 만료</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="205" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="213" />
+        <source>Code from the other device</source>
+        <translation>다른 기기에 표시된 코드</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pairing…</source>
+        <translation>페어링 중…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="224" />
+        <source>Pair</source>
+        <translation>페어링</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Cancel</source>
+        <translation>취소</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="246" />
+        <source>Add Device…</source>
+        <translation>기기 추가…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="260" />
+        <source>Join My Devices…</source>
+        <translation>내 기기에 참여…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="268" />
+        <source>Put pictures from my devices on the clipboard</source>
+        <translation>내 기기에서 받은 이미지를 클립보드에 넣기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="269" />
+        <source>Off: a card shows the picture and you choose what to do. Either way it is added to the Library.</source>
+        <translation>끔: 카드에 이미지가 표시되고 무엇을 할지 직접 선택합니다. 어느 경우든 이미지는 보관함에 추가됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="278" />
+        <source>Let people nearby send you a picture for a while. You accept each one; it is saved to the folder below and never copied automatically.</source>
+        <translation>근처에 있는 사람이 일정 시간 동안 나에게 이미지를 보낼 수 있게 합니다. 이미지마다 직접 수락하며, 수락한 이미지는 아래 폴더에 저장되고 자동으로 복사되지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="287" />
+        <source>Off</source>
+        <translation>끔</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="288" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="289" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="290" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n분</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="305" />
+        <source>Receiving for %1 more. Others see you as “%2 · %3”.</source>
+        <translation>앞으로 %1 동안 받습니다. 다른 사람에게는 “%2 · %3”(으)로 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="313" />
+        <source>Save received pictures to</source>
+        <translation>받은 이미지 저장 위치</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="321" />
+        <source>Advanced</source>
+        <translation>고급</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="322" />
+        <source>If devices cannot find each other, for example on networks that block discovery, connect to the other device's IP address. Find it in the other device's network settings.</source>
+        <translation>검색이 차단된 네트워크 등에서 기기끼리 서로 찾지 못하면 상대 기기의 IP 주소로 연결하세요. IP 주소는 상대 기기의 네트워크 설정에서 확인할 수 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="327" />
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="335" />
+        <source>Connect to address</source>
+        <translation>주소로 연결</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="342" />
+        <source>Connect</source>
+        <translation>연결</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="345" />
+        <source>Connecting… The device appears once it answers.</source>
+        <translation>연결 중… 상대 기기가 응답하면 표시됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/DeviceSyncSettings.qml" line="346" />
+        <source>Enter an IPv4 address, like 192.168.1.20.</source>
+        <translation>192.168.1.20과 같은 IPv4 주소를 입력하세요.</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>다시 시도</translation>
+    </message>
+    <message>
+        <source>None of your devices answered at that address. Check the address, and that SnapTray is running there with Device Sync on.</source>
+        <translation>해당 주소에서 응답한 내 기기가 없습니다. 주소를 확인하고, 그 기기에서 SnapTray가 기기 동기화를 켠 채 실행 중인지 확인하세요.</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::DeviceSyncController</name>
+    <message>
+        <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
+        <translation>자동 검색이 제한됩니다. 로컬 네트워크 권한을 확인하거나 IP 주소로 페어링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="40" />
+        <source>Preview</source>
+        <translation>미리보기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="59" />
+        <source>Decline</source>
+        <translation>거절</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="66" />
+        <source>Accept</source>
+        <translation>수락</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="76" />
+        <source>Show in Folder</source>
+        <translation>폴더에서 보기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="82" />
+        <source>Open</source>
+        <translation>열기</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="88" />
+        <source>Pin</source>
+        <translation>고정</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/dialogs/DeviceSyncCard.qml" line="95" />
+        <source>Copy</source>
+        <translation>복사</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="161" />
+        <source>Removed from My Devices</source>
+        <translation>내 기기에서 제거됨</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="162" />
+        <source>Another of your devices removed this one. Pair again to sync.</source>
+        <translation>내 다른 기기에서 이 기기를 제거했습니다. 동기화하려면 다시 페어링하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="166" />
+        <source>Device Sync could not start</source>
+        <translation>기기 동기화를 시작할 수 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="167" />
+        <source>SnapTray could not open a network port. Check your firewall settings.</source>
+        <translation>SnapTray가 네트워크 포트를 열 수 없습니다. 방화벽 설정을 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="312" />
+        <source>This device is already paired with others. Add the new device from here instead: choose Add Device and type the code it shows.</source>
+        <translation>이 기기는 이미 다른 기기와 페어링되어 있습니다. 새 기기는 여기에서 추가하세요. 기기 추가를 선택하고 새 기기에 표시된 코드를 입력하면 됩니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="314" />
+        <source>Pairing could not start.</source>
+        <translation>페어링을 시작할 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="335" />
+        <source>Enter the six-digit code shown on the other device.</source>
+        <translation>다른 기기에 표시된 6자리 코드를 입력하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="338" />
+        <source>Looking for the device…</source>
+        <translation>기기를 찾는 중…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="394" />
+        <source>Select Folder for Received Pictures</source>
+        <translation>받은 이미지를 저장할 폴더 선택</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="417" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Device Sync is off</source>
+        <translation>기기 동기화가 꺼져 있음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="428" />
+        <source>Paired Devices</source>
+        <translation>페어링된 기기</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="472" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="502" />
+        <source>No devices online</source>
+        <translation>온라인 상태인 기기 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="430" />
+        <source>No paired devices</source>
+        <translation>페어링된 기기 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="434" />
+        <source>Send to All My Online Devices</source>
+        <translation>온라인 상태인 내 모든 기기로 보내기</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="445" />
+        <source>Nearby Devices</source>
+        <translation>주변 기기</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="447" />
+        <source>No nearby devices are accepting images</source>
+        <translation>주변에 이미지를 받을 수 있는 기기가 없습니다</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="477" />
+        <source>%1 is offline</source>
+        <translation>%1이(가) 오프라인 상태임</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="482" />
+        <source>%1 is no longer receiving</source>
+        <translation>%1이(가) 더 이상 받지 않음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="484" />
+        <source>Waiting for %1 to accept…</source>
+        <translation>%1이(가) 수락하기를 기다리는 중…</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="493" />
+        <source>Turn it on in Settings &gt; Device Sync.</source>
+        <translation>설정 &gt; 기기 동기화에서 켜세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="498" />
+        <source>No picture on the clipboard</source>
+        <translation>클립보드에 이미지가 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="503" />
+        <source>Make sure your other devices are on the same network with SnapTray running.</source>
+        <translation>다른 기기가 같은 네트워크에 있고 SnapTray가 실행 중인지 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="510" />
+        <source>Nothing received yet</source>
+        <translation>아직 받은 항목 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="514" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="699" />
+        <source>Copied to clipboard</source>
+        <translation>클립보드에 복사됨</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="520" />
+        <source>Sent to %1</source>
+        <translation>%1(으)로 보냄</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="525" />
+        <source>%1 declined the picture.</source>
+        <translation>%1이(가) 이미지를 거절했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="526" />
+        <source>%1 is busy. Try again in a moment.</source>
+        <translation>%1이(가) 사용 중입니다. 잠시 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="527" />
+        <source>%1 is no longer receiving.</source>
+        <translation>%1이(가) 더 이상 받지 않습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="528" />
+        <source>The picture is too large to send.</source>
+        <translation>이미지가 너무 커서 보낼 수 없습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="529" />
+        <source>%1 did not answer in time.</source>
+        <translation>%1이(가) 제시간에 응답하지 않았습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="531" />
+        <source>Could not reach %1. Check that both devices are on the same network.</source>
+        <translation>%1에 연결할 수 없습니다. 두 기기가 같은 네트워크에 있는지 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="534" />
+        <source>The transfer to %1 failed.</source>
+        <translation>%1(으)로 전송하지 못했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="536" />
+        <source>Not sent</source>
+        <translation>보내지 못함</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="546" />
+        <source>Paired with %1.</source>
+        <translation>%1과(와) 페어링했습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="547" />
+        <source>Paired with %1</source>
+        <translation>%1과(와) 페어링됨</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="552" />
+        <source>The code did not match. Check it and try again.</source>
+        <translation>코드가 일치하지 않습니다. 확인한 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="554" />
+        <source>No device is waiting to pair. On the other device choose Join My Devices, then try again. Both devices must be on the same network.</source>
+        <translation>페어링을 기다리는 기기가 없습니다. 다른 기기에서 내 기기에 참여를 선택한 후 다시 시도하세요. 두 기기가 같은 네트워크에 있어야 합니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="557" />
+        <source>The code expired. Show a new one to try again.</source>
+        <translation>코드가 만료되었습니다. 새 코드를 표시한 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="559" />
+        <source>Too many wrong codes. Show a new code to try again.</source>
+        <translation>잘못된 코드를 너무 많이 입력했습니다. 새 코드를 표시한 후 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="563" />
+        <source>Pairing failed. Try again.</source>
+        <translation>페어링하지 못했습니다. 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <location filename="../src/sync/DeviceSyncController.cpp" line="690" />
+        <source>From %1</source>
+        <translation>보낸 기기: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="579" />
+        <source>The picture is on your clipboard.</source>
+        <translation>이미지가 클립보드에 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="587" />
+        <source>Could not save the picture</source>
+        <translation>이미지를 저장할 수 없음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="588" />
+        <source>Check the folder in Settings &gt; Device Sync.</source>
+        <translation>설정 &gt; 기기 동기화에서 폴더를 확인하세요.</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="687" />
+        <source>%1 × %2 from your device</source>
+        <translation>%1 × %2 · 내 기기에서 받음</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="688" />
+        <source>%1 × %2</source>
+        <translation>%1 × %2</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="689" />
+        <source>Saved to %1</source>
+        <translation>%1에 저장됨</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="730" />
+        <source>%1 · %2 wants to send you a picture</source>
+        <translation>%1 · %2에서 이미지를 보내려고 합니다</translation>
+    </message>
+    <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" line="731" />
+        <source>%1 × %2 · %3</source>
+        <translation>%1 × %2 · %3</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="722" />
+        <source>Device Sync</source>
+        <translation>기기 동기화</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1235" />
+        <source>Receive Images from Nearby Devices</source>
+        <translation>주변 기기에서 이미지 받기</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1249" />
+        <source>Off</source>
+        <translation>끔</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1251" />
+        <source>%n minute(s)</source>
+        <translation>
+            <numerusform>%n분</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/MainApplication.cpp" line="1255" />
+        <source>Receiving, %n minute(s) left</source>
+        <translation>
+            <numerusform>받는 중, %n분 남음</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1260" />
+        <source>Send Clipboard Image to My Online Devices</source>
+        <translation>클립보드 이미지를 온라인 상태인 내 모든 기기로 보내기</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1265" />
+        <source>Copy Last Image Received from My Devices</source>
+        <translation>내 기기에서 마지막으로 받은 이미지 복사</translation>
+    </message>
+    <message>
+        <location filename="../src/MainApplication.cpp" line="1271" />
+        <source>Device Sync Settings…</source>
+        <translation>기기 동기화 설정…</translation>
+    </message>
+    <message>
+        <source>Picture not received</source>
+        <translation>사진을 받지 못함</translation>
+    </message>
+    <message>
+        <source>The picture from %1 did not arrive intact. Ask them to send it again.</source>
+        <translation>%1에서 보낸 사진이 온전히 도착하지 않았습니다. 다시 보내 달라고 요청하세요.</translation>
+    </message>
+    <message>
+        <source>Device Sync started over</source>
+        <translation>기기 동기화를 처음부터 다시 시작함</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read its saved pairing, so this device is no longer paired. Pair your devices again.</source>
+        <translation>SnapTray가 저장된 페어링을 읽을 수 없어 이 기기는 더 이상 페어링되어 있지 않습니다. 기기를 다시 페어링하세요.</translation>
+    </message>
+    <message>
+        <source>Device Sync could not save</source>
+        <translation>기기 동기화를 저장할 수 없음</translation>
+    </message>
+    <message>
+        <source>Changes to your devices will be lost when SnapTray restarts. Check that SnapTray can write to its settings folder.</source>
+        <translation>SnapTray를 다시 시작하면 기기 변경 사항이 사라집니다. SnapTray가 설정 폴더에 쓸 수 있는지 확인하세요.</translation>
+    </message>
+    <message>
+        <source>Device Sync cannot look for devices</source>
+        <translation>기기 동기화가 기기를 찾을 수 없음</translation>
+    </message>
+    <message>
+        <source>SnapTray could not read or save its device keys. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray가 기기 키를 읽거나 저장할 수 없습니다. SnapTray가 설정 폴더에 쓸 수 있는지 확인한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The picture could not be prepared for sending.</source>
+        <translation>사진을 보낼 준비를 할 수 없습니다.</translation>
+    </message>
+    <message>
+        <source>Could not verify %1. If it was reset or reinstalled, pair it again.</source>
+        <translation>%1을(를) 확인할 수 없습니다. 초기화했거나 다시 설치했다면 다시 페어링하세요.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not save the pairing. Check that SnapTray can write to its settings folder, then try again.</source>
+        <translation>SnapTray가 페어링을 저장할 수 없습니다. SnapTray가 설정 폴더에 쓸 수 있는지 확인한 다음 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not use your local network. Check your firewall, and on macOS allow SnapTray under System Settings &gt; Privacy &amp; Security &gt; Local Network.</source>
+        <translation>SnapTray가 로컬 네트워크를 사용할 수 없습니다. 방화벽을 확인하고, macOS에서는 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 로컬 네트워크에서 SnapTray를 허용하세요.</translation>
+    </message>
+    <message>
+        <source>SnapTray could not reach the system keychain that protects its device keys. Unlock your keychain (on Linux, make sure a keyring such as GNOME Keyring or KWallet is running), then try again.</source>
+        <translation>SnapTray가 기기 키를 보호하는 시스템 키체인에 접근할 수 없습니다. 키체인 잠금을 해제한 뒤(Linux에서는 GNOME Keyring이나 KWallet 같은 키링이 실행 중인지 확인하세요) 다시 시도하세요.</translation>
+    </message>
+    <message>
+        <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
+        <translation>시스템 키체인에서 SnapTray의 기기 키를 보호하는 키가 손상되었습니다. 키체인에서 "SnapTray Device Sync" 항목을 삭제한 뒤 다시 시도하세요. 이 기기를 다시 페어링해야 합니다.</translation>
     </message>
 </context>
 </TS>

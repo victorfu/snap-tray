@@ -27,13 +27,15 @@
         <file>icons/mic.svg</file>
         <file>icons/done.svg</file>
         <file>icons/ocr.svg</file>
+        <file>icons/live-text.svg</file>
         <file>icons/qrcode.svg</file>
+        <file>icons/timer.svg</file>
+        <file>icons/send-to-device.png</file>
         <file>icons/pin.svg</file>
         <file>icons/record.svg</file>
         <file>icons/scroll-capture.svg</file>
         <file>icons/save.svg</file>
         <file>icons/copy.svg</file>
-        <file>icons/multi-region.svg</file>
         <file>icons/pause.svg</file>
         <file>icons/play.svg</file>
         <file>icons/stop.svg</file>
@@ -66,7 +68,6 @@
         <file>icons/close.svg</file>
         <file>icons/arrow-vertical.svg</file>
         <file>icons/arrow-horizontal.svg</file>
-        <file>icons/auto-blur.svg</file>
         <file>icons/line.svg</file>
         <file>icons/highlight.svg</file>
         <file>icons/marker-snap-text.svg</file>
@@ -76,6 +77,7 @@
         <file>icons/whiteboard.svg</file>
         <file>icons/blackboard.svg</file>
         <file>icons/crop.svg</file>
+        <file>icons/cut-out.svg</file>
         <file>icons/measure.svg</file>
         <file>icons/beautify.svg</file>
         <file>icons/toast-success.svg</file>
@@ -99,8 +101,5 @@
         <file>icons/square-dashed.svg</file>
         <file>icons/frame.svg</file>
         <file>icons/plus.svg</file>
-    </qresource>
-    <qresource prefix="/cascades">
-        <file>cascades/haarcascade_frontalface_default.xml</file>
     </qresource>
 </RCC>

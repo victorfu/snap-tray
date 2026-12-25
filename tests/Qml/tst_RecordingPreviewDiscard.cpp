@@ -6,6 +6,7 @@
 #include <QTemporaryDir>
 #include <QWindow>
 
+#include "PreviewKeyboard.h"
 #include "qml/RecordingPreviewBackend.h"
 
 // User-facing discard paths (trash button, Esc, title-bar close) must ask
@@ -19,10 +20,13 @@ private slots:
     void programmaticCloseStillDiscards();
     void titleBarCloseAsksInsteadOfDiscarding();
     void keyboardFlow();
+    void applicationQuitCloseIsNotBlocked_data();
     void applicationQuitCloseIsNotBlocked();
     void saveAppliesATypedTrimTime_data();
     void saveAppliesATypedTrimTime();
     void undoRefreshesAConfirmedTrimTime();
+    void shortcutHintsNameThePlatformModifier_data();
+    void shortcutHintsNameThePlatformModifier();
 
 private:
     static QQuickView* findPreviewWindow();
@@ -126,9 +130,7 @@ void tst_RecordingPreviewDiscard::keyboardFlow()
     QQuickView* view = nullptr;
     QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
     QVERIFY(QTest::qWaitForWindowExposed(view));
-    view->requestActivate();
-    QVERIFY(QTest::qWaitForWindowActive(view));
-    QTRY_VERIFY(view->activeFocusItem());
+    QVERIFY(SnapTray::Test::activatePreviewForKeys(view));
 
     // Esc asks; Esc again keeps the recording.
     QTest::keyClick(view, Qt::Key_Escape);
@@ -150,6 +152,13 @@ void tst_RecordingPreviewDiscard::keyboardFlow()
     QCOMPARE(discarded.count(), 1);
 }
 
+void tst_RecordingPreviewDiscard::applicationQuitCloseIsNotBlocked_data()
+{
+    QTest::addColumn<bool>("importing");
+    QTest::newRow("idle") << false;
+    QTest::newRow("importing audio") << true;
+}
+
 void tst_RecordingPreviewDiscard::applicationQuitCloseIsNotBlocked()
 {
     // QCoreApplication::quit() closes every window and stops if one refuses;
@@ -165,8 +174,11 @@ void tst_RecordingPreviewDiscard::applicationQuitCloseIsNotBlocked()
     QVERIFY(QTest::qWaitForWindowExposed(view));
 
     QSignalSpy discarded(&backend, &RecordingPreviewBackend::discardRequested);
+    QFETCH(bool, importing);
+    backend.m_importingAudio = importing;
     QEvent quit(QEvent::Quit);
     backend.eventFilter(qApp, &quit);
+    QVERIFY(backend.m_audioImportCancelToken->load());
     QVERIFY(view->close());
     QVERIFY(!backend.discardConfirmationPending());
     QCOMPARE(closed.count(), 1);
@@ -251,6 +263,42 @@ void tst_RecordingPreviewDiscard::undoRefreshesAConfirmedTrimTime()
     // Save must not bring the undone time back.
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "saveWithCrop"));
     QCOMPARE(backend.trimStart(), qint64(1000));
+    backend.requestDiscard();
+}
+
+void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier_data()
+{
+    QTest::addColumn<QString>("button");
+    QTest::addColumn<QString>("key");
+    QTest::newRow("undo") << QStringLiteral("previewUndoButton") << QStringLiteral("Z");
+    QTest::newRow("redo") << QStringLiteral("previewRedoButton") << QStringLiteral("Shift+Z");
+    QTest::newRow("export") << QStringLiteral("previewExportOptions") << QStringLiteral("S");
+}
+
+// The tooltips must name the key that works: the preview's key handlers test
+// ControlModifier, which is the Command key on macOS.
+void tst_RecordingPreviewDiscard::shortcutHintsNameThePlatformModifier()
+{
+    QFETCH(QString, button);
+    QFETCH(QString, key);
+#ifdef Q_OS_MACOS
+    const QString modifier = QStringLiteral("Cmd+");
+    const QString other = QStringLiteral("Ctrl+");
+#else
+    const QString modifier = QStringLiteral("Ctrl+");
+    const QString other = QStringLiteral("Cmd+");
+#endif
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    RecordingPreviewBackend backend(dir.filePath(QStringLiteral("missing.mp4")));
+    backend.show();
+    QQuickView* view = nullptr;
+    QTRY_VERIFY_WITH_TIMEOUT((view = findPreviewWindow()) != nullptr, 5000);
+    auto* item = view->rootObject()->findChild<QQuickItem*>(button);
+    QVERIFY(item);
+    const QString hint = item->property("tooltipText").toString();
+    QVERIFY2(hint.contains(modifier + key), qPrintable(hint));
+    QVERIFY2(!hint.contains(other), qPrintable(hint));
     backend.requestDiscard();
 }
 

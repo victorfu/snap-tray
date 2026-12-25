@@ -80,6 +80,30 @@ void PinWindowSettingsManager::saveShowHoverControls(bool enabled)
     settings.setValue(kSettingsKeyShowHoverControls, enabled);
 }
 
+bool PinWindowSettingsManager::loadProtectUnsavedEdits() const
+{
+    auto settings = SnapTray::getSettings();
+    return settings.value(kSettingsKeyProtectUnsavedEdits, kDefaultProtectUnsavedEdits).toBool();
+}
+
+void PinWindowSettingsManager::saveProtectUnsavedEdits(bool enabled)
+{
+    auto settings = SnapTray::getSettings();
+    settings.setValue(kSettingsKeyProtectUnsavedEdits, enabled);
+}
+
+bool PinWindowSettingsManager::loadMeasureAutoMode() const
+{
+    auto settings = SnapTray::getSettings();
+    return settings.value(kSettingsKeyMeasureAutoMode, kDefaultMeasureAutoMode).toBool();
+}
+
+void PinWindowSettingsManager::saveMeasureAutoMode(bool enabled)
+{
+    auto settings = SnapTray::getSettings();
+    settings.setValue(kSettingsKeyMeasureAutoMode, enabled);
+}
+
 int PinWindowSettingsManager::loadMaxCacheFiles() const
 {
     auto settings = SnapTray::getSettings();
