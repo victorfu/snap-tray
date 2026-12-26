@@ -9421,12 +9421,28 @@ It may be in use by another application.</source>
         <translation>已达到截图次数上限。</translation>
     </message>
     <message>
+        <source>Checking this step again…</source>
+        <translation>正在重新检查这一步…</translation>
+    </message>
+    <message>
         <source>Scrolling stopped because the source changed.</source>
         <translation>来源已变化，已停止滚动。</translation>
     </message>
     <message>
-        <source>The final frame changed. No image was created.</source>
-        <translation>最后一帧已变化，未生成长截图。</translation>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>已提前停止，片段顶部是最后通过检查的画面。%1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>已提前停止，片段底部是最后通过检查的画面。%1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>最后一帧检查后画面又有变化，请检查片段顶部。</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>最后一帧检查后画面又有变化，请检查片段底部。</translation>
     </message>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>

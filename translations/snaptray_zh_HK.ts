@@ -9417,12 +9417,28 @@ It may be in use by another application.</source>
         <translation>已達擷取次數上限。</translation>
     </message>
     <message>
+        <source>Checking this step again…</source>
+        <translation>正在重新核對這一步…</translation>
+    </message>
+    <message>
         <source>Scrolling stopped because the source changed.</source>
         <translation>來源已改變，已停止捲動。</translation>
     </message>
     <message>
-        <source>The final frame changed. No image was created.</source>
-        <translation>最後畫面已變動，未產生長圖。</translation>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>已提前停止，片段頂端是最後核對通過的畫面。%1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>已提前停止，片段底端是最後核對通過的畫面。%1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>最後一幀核對後畫面又有變動，請檢查片段頂端。</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>最後一幀核對後畫面又有變動，請檢查片段底端。</translation>
     </message>
     <message>
         <source>Final frame or overlap check failed. No image was created.</source>

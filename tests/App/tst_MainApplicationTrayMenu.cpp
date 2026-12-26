@@ -58,6 +58,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QUuid>
 #include <QImageReader>
 #include <QFutureWatcher>
+#include <functional>
 #include <QMimeData>
 #include <QTemporaryDir>
 #include <QThreadPool>
@@ -240,6 +241,7 @@ private slots:
 #ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
     void scrollCaptureGuards();
     void scrollBackendLifecycle();
+    void scrollCaptureKeepsVerifiedSegment();
     void scrollCaptureClipboard();
     void scrollCaptureLive();
 #endif
@@ -712,6 +714,137 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     }
 }
 
+void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
+{
+    using namespace snaptray::scrollcapture;
+    using SnapTray::WindowScrollCapture;
+    // An unknown target makes every live grab empty. The test supplies the
+    // frames and the reported position instead.
+    struct Backend final : SnapTray::WindowScrollBackend {
+        QString permissionError() const override { return {}; }
+        void openPermissions() const override {}
+        SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
+        bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
+        Attachment attach(QWindow*) override { return {}; }
+        std::optional<ScrollPosition> position() const override { return current; }
+        bool scroll(bool) override { return true; }
+        ScrollPosition current;
+    };
+    constexpr int width = 400;
+    constexpr int height = 480;
+    constexpr int step = 125;
+    QImage doc(width, 1000, QImage::Format_ARGB32);
+    for (int y = 0; y < doc.height(); ++y)
+        for (int x = 0; x < doc.width(); ++x)
+            doc.setPixel(x, y, qRgb(y % 256, y / 256, x % 256));
+    const auto viewAt = [&](int offset) { return doc.copy(0, offset, width, height); };
+    // One changed pixel inside the overlap. No join may accept this frame.
+    const auto tornAt = [&](int offset, int row = 18) {
+        auto frame = viewAt(offset);
+        frame.setPixel(width - 1, row, qRgb(11, 37, 90));
+        return frame;
+    };
+
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    WindowScrollCapture controller(nullptr);
+    Backend* backend = nullptr;
+    const auto begin = [&] {
+        auto owned = std::make_unique<Backend>();
+        backend = owned.get();
+        controller.m_backend = std::move(owned);
+        controller.m_screen = screen;
+        controller.m_screenRect = screen->geometry();
+        controller.m_scale = 1;
+        controller.m_view = new QQuickView;
+        controller.m_stream = std::make_shared<ScrollContentStream>();
+        controller.m_attempt = controller.m_session.start(128, 1, false);
+        controller.setPhase(WindowScrollCapture::Capturing);
+        controller.m_previous = viewAt(0);
+        controller.m_rows = height;
+    };
+    const auto sendInput = [&] {
+        controller.m_before = backend->current;
+        controller.m_sent = true;
+        controller.m_inputClock.start();
+        controller.m_unsettled.start();
+    };
+    // The source keeps showing one frame while the controller waits for it.
+    const auto show = [&](const QImage& frame, const std::function<bool()>& done) {
+        QElapsedTimer limit;
+        limit.start();
+        while (!done() && limit.elapsed() < 5000) {
+            if (controller.m_sent && !controller.m_busy && controller.status() == QStringLiteral("capturing"))
+                controller.observe(frame);
+            QTest::qWait(20);
+        }
+        return done();
+    };
+    const auto rejected = [&] { return !controller.m_rejected.isNull(); };
+    const auto rows = [&](int expected) { return [&controller, expected] { return controller.pixels() == expected; }; };
+    const auto status = [&](const char* expected) {
+        return [&controller, expected] { return controller.status() == QLatin1String(expected); };
+    };
+
+    // A frame caught before a late repaint is judged again with a later one.
+    begin();
+    sendInput();
+    QVERIFY(show(tornAt(step), rejected));
+    QCOMPARE(controller.status(), QStringLiteral("capturing"));
+    QCOMPARE(controller.pixels(), height);
+    QCOMPARE(controller.m_stream->count(), 0);
+    QVERIFY(!controller.message().isEmpty());
+    QVERIFY(show(viewAt(step), rows(height + step)));
+    QVERIFY(!rejected());
+    QVERIFY(controller.message().isEmpty());
+    QCOMPARE(controller.m_stream->count(), 1);
+
+    // A second rejection stops the capture. The verified join is delivered.
+    sendInput();
+    QVERIFY(show(tornAt(2 * step), rejected));
+    QVERIFY(show(tornAt(2 * step, 30), status("preview")));
+    QCOMPARE(controller.image(), doc.copy(0, 0, width, height + step));
+    const auto stopped = WindowScrollCapture::tr("Stopped early. The bottom edge is the last verified frame. %1");
+    QVERIFY2(controller.notice().startsWith(stopped.arg(QString())), qPrintable(controller.notice()));
+    QVERIFY(controller.notice().size() > stopped.arg(QString()).size());
+    QVERIFY(controller.message().isEmpty());
+    QVERIFY(!controller.m_backend);
+    controller.cancel();
+    QVERIFY(!controller.active());
+    QVERIFY(controller.notice().isEmpty());
+
+    // A reported position that trails the pixels is read again for the same
+    // frame. The first verdict must not leave its pair in the verified stream.
+    begin();
+    backend->current.offset = 0;
+    sendInput();
+    backend->current.offset = step - 1;
+    QVERIFY(show(viewAt(step), rejected));
+    QCOMPARE(controller.pixels(), height);
+    QCOMPARE(controller.m_stream->count(), 0);
+    backend->current.offset = step;
+    QVERIFY(show(viewAt(step), rows(height + step)));
+    QCOMPARE(controller.m_stream->count(), 1);
+
+    // Finish now still delivers when the last frame cannot be seen again.
+    controller.finish();
+    QTRY_VERIFY(status("preview")());
+    QCOMPARE(controller.image(), doc.copy(0, 0, width, height + step));
+    QCOMPARE(controller.notice(),
+             WindowScrollCapture::tr("The view changed after the last verified frame. Check the bottom edge."));
+    controller.cancel();
+
+    // Nothing was verified. There is no segment to keep.
+    begin();
+    controller.dispatch();
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QVERIFY(controller.image().isNull());
+    QVERIFY(controller.notice().isEmpty());
+    QVERIFY(!controller.m_backend);
+    controller.cancel();
+    QVERIFY(!controller.active());
+}
+
 void tst_MainApplicationTrayMenu::scrollCaptureClipboard()
 {
     REQUIRE_ISOLATED_QT_CLIPBOARD();
@@ -832,7 +965,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(scroll->image().isNull());
         QVERIFY(!find("Preview"));
         qInfo() << "SCROLL_TEST_REJECTED" << scroll->message();
+        click(controls, "retry");
+        QTRY_VERIFY(find("Select"));
         scroll->cancel();
+        QVERIFY(!scroll->active());
         return;
     }
     // A rounded first frame can already exceed the fractional device height.
@@ -865,13 +1001,15 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
 #else
         QTRY_COMPARE(blocker.isActive(), !cover);
 #endif
-        QTRY_COMPARE(scroll->status(), QStringLiteral("failed"));
+        // The interruption ends the capture. Joins verified before it stay.
+        QTRY_VERIFY2_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed",
+                                  qPrintable(scroll->message()), 6500);
+        QVERIFY2(find("Preview"), qPrintable(scroll->message()));
         QVERIFY(!scroll->m_backend);
-        QVERIFY(scroll->image().isNull());
-        QVERIFY(!find("Preview"));
+        QVERIFY(!scroll->notice().isEmpty());
+        QCOMPARE(scroll->image().height(), last);
+        qInfo() << "SCROLL_TEST_STOPPED" << scroll->notice() << scroll->image().size();
         blocker.hide();
-        click(controls, "retry");
-        QTRY_VERIFY(find("Select"));
         scroll->cancel();
         QVERIFY(!scroll->active());
         return;
@@ -898,6 +1036,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QVERIFY(QTest::qWaitForWindowExposed(preview));
     QTest::qWait(200);
     const auto image = scroll->image();
+    // An uninterrupted run ends at a frame that is still on screen.
+    QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
     if (clipped) QVERIFY(!scroll->message().isEmpty());
     const auto scale = image.devicePixelRatio();
     QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());

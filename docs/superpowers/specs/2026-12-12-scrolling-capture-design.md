@@ -44,7 +44,8 @@ Keep Cancel available while resolving, capturing and verifying.
 | Arming | 準備中，請稍候 | Establish a stable first frame |
 | Capturing | Direction, accepted height and thumbnail | One input per verified step. Enable 提前完成 after the first successful join |
 | Finishing | 正在核對畫面 or 正在核對末幀 | Drain the pending step and recheck before preview |
-| Rejected | Cause and 重新選取 | No delivery or fallback to unverified pixels |
+| Stopped early | Preview with the cause and the edge where it stopped | Judge a rejected step once more. Then deliver only the joins that passed every check |
+| Rejected | Cause and 重新選取 | No verified join. No delivery or fallback to unverified pixels |
 
 When native position is unknown, a stationary response can stop input
 but cannot prove the boundary. Always label the result a **片段**.

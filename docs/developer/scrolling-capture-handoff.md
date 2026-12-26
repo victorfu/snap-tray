@@ -71,6 +71,9 @@ defines the live product workflow.
   frame can stop input but cannot prove the document end.
 - Recheck the live endpoint before and after assembly. Label results as
   **segments**. Reject unsafe joins and do not deliver rejected pixels.
+  Judge a rejected step once more, then stop. Joins verified before the
+  stop still reach the preview, which names the cause and the edge where
+  the segment ends. Without a verified join there is no image.
   Copy, save and pin each require an explicit action. Keep Light/Dark support.
 
 ## Code map
@@ -191,7 +194,10 @@ with the cursor on the same screen. Use the [Windows commands](validation/scroll
 and keep native clipboard opt-in unset on a shared desktop.
 Use `SNAPTRAY_SCROLL_TEST_STOP=cover` or `focus` to test loss of the
 binding after a verified join. Confirm that the foreground actually
-changes for the focus control. The test requires a clean retry.
+changes for the focus control. The test requires a preview of the
+verified rows with a stop notice. `reject` requires no image and a clean
+retry when the capture stops before any join. Rerun all three live on
+both platforms. Only the controller test with supplied frames has passed.
 
 ### 4. Verify before handing off
 

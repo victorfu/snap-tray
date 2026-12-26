@@ -47,6 +47,14 @@ Rectangle {
             DialogButton { text: "+"; Accessible.name: qsTr("Zoom in"); Layout.preferredWidth: 40; enabled: root.zoom < 3; onClicked: root.magnify(root.zoom + 0.25) }
             DialogButton { text: qsTr("Fit width"); onClicked: root.magnify(1) }
         }
+        Text {
+            objectName: "notice"
+            visible: root.controller.notice.length > 0
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: SemanticTokens.statusWarning
+            text: root.controller.notice
+        }
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true

@@ -40,6 +40,7 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(QRect highlight READ highlight NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QString notice READ notice NOTIFY changed)
     Q_PROPERTY(bool canFinish READ canFinish NOTIFY changed)
     Q_PROPERTY(bool delivering READ delivering NOTIFY changed)
     Q_PROPERTY(QSize dimensions READ dimensions NOTIFY changed)
@@ -55,6 +56,8 @@ public:
     QString status() const;
     QRect highlight() const;
     QString message() const { return m_message; }
+    // Why and at which edge a previewed segment deserves a closer look.
+    QString notice() const { return m_notice; }
     bool canFinish() const;
     bool delivering() const { return m_delivering; }
     QSize dimensions() const { return m_result.size(); }
@@ -89,12 +92,14 @@ private:
     void closeView();
     bool showView(QQuickView* view, const QString& file, const QRect& bounds);
     void fail(const QString& reason);
+    void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
     void poll();
+    void observe(QImage frame);
     void attach();
     void dispatch();
-    void finalize();
+    void finalize(const QString& reason = {});
     void stopAtBoundary();
     void acceptFrame(QImage frame);
     void deliverResult(const QString& text);
@@ -117,12 +122,13 @@ private:
     QElapsedTimer m_inputClock;
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
-    QImage m_candidate, m_previous, m_thumb, m_result;
+    QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
     int m_rows = 0;
     int m_headerRows = 0;
     bool m_busy = false;
     bool m_delivering = false;
     QString m_message;
+    QString m_notice;
     Phase m_phase = Idle;
     Session m_session;
     Session::Attempt m_attempt;
