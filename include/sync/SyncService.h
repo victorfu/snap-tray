@@ -102,6 +102,11 @@ enum class SendError {
     VerificationFailed,  // the connection opened but the device could not be verified
     Failed,
 };
+struct SendResult {
+    QString target;
+    SendError error = SendError::None;
+};
+
 // Why start() returned false. KeyUnavailable: the system keychain holding
 // the key for the saved files could not be reached (e.g. it is locked).
 // KeyDamaged: it holds that key, but the key is unusable.
@@ -194,6 +199,9 @@ signals:
     void incomingRequestClosed(const QString& requestId);
     void imageReceived(const SnapTray::Sync::ReceivedImage& image);
     void sendFinished(const QString& targetName, bool success, SnapTray::Sync::SendError error);
+    // Once per user action, after every destination has a result. Individual
+    // transfers keep their sendFinished signal for per-device observers.
+    void sendCompleted(const QList<SnapTray::Sync::SendResult>& results);
     // A picture that was offered (and, from nearby people, accepted) did not
     // arrive intact.
     void receiveFailed(const QString& senderName);
@@ -210,6 +218,10 @@ signals:
     void discoveryAvailableChanged(bool available);
 
 private:
+    struct SendBatch {
+        int expected = 0;
+        QList<SendResult> results;
+    };
     struct Outgoing {
         QByteArray id;
         QByteArray png;
@@ -219,6 +231,7 @@ private:
         bool accepted = false;
         bool done = false;
         QString targetName;
+        std::shared_ptr<SendBatch> batch;
     };
     struct Incoming {
         QByteArray id;
@@ -319,6 +332,7 @@ private:
     void finishJoining(bool success, const QString& name, PairingError error);
 
     // Transfers
+    void finishSend(const QString& target, SendError error, const std::shared_ptr<SendBatch>& batch = {});
     void enqueueOutgoing(SyncSession* session, Outgoing outgoing);
     void startNextOutgoing(SyncSession* session);
     void pumpOutgoing(SyncSession* session);

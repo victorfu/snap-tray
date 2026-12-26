@@ -150,7 +150,10 @@ void DeviceSyncController::startService()
         connect(m_service, &Sync::SyncService::imageReceived, this, &DeviceSyncController::onImageReceived);
         connect(m_service, &Sync::SyncService::incomingRequest, this, &DeviceSyncController::onIncomingRequest);
         connect(m_service, &Sync::SyncService::incomingRequestClosed, this, &DeviceSyncController::closeRequestCard);
-        connect(m_service, &Sync::SyncService::sendFinished, this, &DeviceSyncController::onSendFinished);
+        connect(m_service, &Sync::SyncService::sendCompleted, this, [this](const auto& results) {
+            if (isRunning())
+                onSendCompleted(results);
+        });
         connect(m_service, &Sync::SyncService::pairingFinished, this, &DeviceSyncController::onPairingFinished);
         connect(m_service, &Sync::SyncService::removedFromGroup, this, [this] {
             showToast(false, tr("Removed from My Devices"),
@@ -235,6 +238,7 @@ void DeviceSyncController::stopService()
         m_requestCard->close();
     }
     m_countdownTimer.stop();
+    setLastSendError({});
     setPairingMessage({}, false);
     emit devicesChanged();
     emit pairingStateChanged();
@@ -636,12 +640,39 @@ void DeviceSyncController::pasteLatestFromOwnDevice()
     copyToClipboard(m_latestFromOwnDevice, [this] { showToast(true, tr("Copied to clipboard")); });
 }
 
-void DeviceSyncController::onSendFinished(const QString& target, bool success, Sync::SendError error)
+void DeviceSyncController::setLastSendError(const QString& message)
 {
-    if (success) {
-        showToast(true, tr("Sent to %1").arg(target));
+    if (m_lastSendError == message)
         return;
+    m_lastSendError = message;
+    emit lastSendErrorChanged();
+}
+
+void DeviceSyncController::onSendCompleted(const QList<Sync::SendResult>& results)
+{
+    if (results.isEmpty())
+        return;
+
+    QStringList errors;
+    for (const auto& result : results) {
+        if (result.error != Sync::SendError::None)
+            errors.append(sendErrorMessage(result.target, result.error));
     }
+    const auto sent = results.size() - errors.size();
+    const QString title = results.size() > 1
+        ? tr("Sent to %1 of %2 devices").arg(sent).arg(results.size())
+        : sent ? tr("Sent to %1").arg(results.first().target) : tr("Not sent");
+
+    // Keep all failures readable in Settings without covering a user's next capture.
+    errors.removeDuplicates();
+    setLastSendError(errors.isEmpty() ? QString() : title + '\n' + errors.join('\n'));
+    const auto level = errors.isEmpty() ? QmlToast::Level::Success
+                     : sent ? QmlToast::Level::Warning : QmlToast::Level::Error;
+    QmlToast::screenToast().showToast(level, title, errors.value(0));
+}
+
+QString DeviceSyncController::sendErrorMessage(const QString& target, Sync::SendError error)
+{
     QString message;
     switch (error) {
     case Sync::SendError::Rejected: message = tr("%1 declined the picture.").arg(target); break;
@@ -659,7 +690,7 @@ void DeviceSyncController::onSendFinished(const QString& target, bool success, S
     case Sync::SendError::None:
     case Sync::SendError::Failed: message = tr("The transfer to %1 failed.").arg(target); break;
     }
-    showToast(false, tr("Not sent"), message);
+    return message;
 }
 
 // ---------------------------------------------------------------------------

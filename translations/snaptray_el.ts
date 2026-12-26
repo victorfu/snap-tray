@@ -9366,6 +9366,11 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Στάλθηκε σε %1 από %2 συσκευές</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Περιορισμένος αυτόματος εντοπισμός. Ελέγξτε την πρόσβαση στο τοπικό δίκτυο ή κάντε σύζευξη με διεύθυνση IP.</translation>
     </message>

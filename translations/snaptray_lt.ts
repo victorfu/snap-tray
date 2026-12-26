@@ -9371,6 +9371,11 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Išsiųsta į %1 iš %2 įrenginių</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatinis aptikimas ribotas. Patikrinkite prieigą prie vietinio tinklo arba susiekite pagal IP adresą.</translation>
     </message>

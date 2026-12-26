@@ -3,6 +3,7 @@
 #include "colorwidgets/ColorPickerDialogCompat.h"
 #include "qml/QmlDialog.h"
 #include "qml/QmlToast.h"
+#include "sync/DeviceSyncController.h"
 
 #include <QGuiApplication>
 #include <QWidget>
@@ -39,6 +40,8 @@ private slots:
     void testColorPicker_centeredTopLeftForBounds();
     void testQmlToast_preferredScreenGeometryForScreenToast();
     void testQmlToast_screenTopRightPositionForGeometry();
+    void automaticToastDurations();
+    void deviceSyncReportsPartialSuccess();
     void testQmlToast_screenToastDoesNotAcceptInputOrFocus();
     void testQmlToast_hidesNativeWindowAfterDisplayDuration();
     void testQmlToast_keptOutOfCapture_data();
@@ -147,6 +150,68 @@ void tst_PlacementHelpers::testQmlToast_screenTopRightPositionForGeometry()
         20);
 
     QCOMPARE(topLeft, QPoint(679, 220));
+}
+
+void tst_PlacementHelpers::automaticToastDurations()
+{
+    using Toast = SnapTray::QmlToast;
+    auto& toast = Toast::screenToast();
+    const QString title = QStringLiteral("Feedback");
+    toast.showToast(Toast::Level::Success, title);
+    auto* view = findToastViewWithTitle(title);
+    QVERIFY(view);
+    const auto duration = [&] { return view->rootObject()->property("displayDuration").toInt(); };
+    const int success = duration();
+    toast.showToast(Toast::Level::Info, title);
+    QCOMPARE(duration(), Toast::kDefaultDurationMs);
+    QVERIFY(success < duration());
+    toast.showToast(Toast::Level::Warning, title);
+    const int warning = duration();
+    QVERIFY(warning > Toast::kDefaultDurationMs);
+    toast.showToast(Toast::Level::Error, title);
+    const int error = duration();
+    QVERIFY(error > warning);
+    toast.showToast(Toast::Level::Error, title, QString(300, 'a'));
+    QVERIFY(duration() > error);
+    const int capped = duration();
+    toast.showToast(Toast::Level::Error, title, QString(500, 'a'));
+    QCOMPARE(duration(), capped);
+    toast.showToast(Toast::Level::Error, title, {}, 1234);
+    QCOMPARE(duration(), 1234);
+}
+
+void tst_PlacementHelpers::deviceSyncReportsPartialSuccess()
+{
+    using namespace SnapTray;
+    auto& sync = DeviceSyncController::instance();
+    const auto complete = [&](QList<Sync::SendResult> results) {
+        return QMetaObject::invokeMethod(&sync, "onSendCompleted", Qt::DirectConnection,
+                                        Q_ARG(QList<SnapTray::Sync::SendResult>, results));
+    };
+    QVERIFY(complete({{"Laptop", Sync::SendError::Busy}, {"Tablet", Sync::SendError::ConnectionFailed},
+                      {"Desk", Sync::SendError::None}}));
+    auto* view = findToastViewWithTitle(QStringLiteral("Sent to 1 of 3 devices"));
+    QVERIFY(view);
+    QTRY_VERIFY(view->isVisible());
+    QCOMPARE(view->rootObject()->property("level").toInt(), int(QmlToast::Level::Warning));
+    QVERIFY(view->rootObject()->property("message").toString().contains("Laptop"));
+    QVERIFY(sync.lastSendError().contains("Laptop"));
+    QVERIFY(sync.lastSendError().contains("Tablet"));
+    QVERIFY(!sync.lastSendError().contains("Desk"));
+    const auto evidence = qEnvironmentVariable("SNAPTRAY_TEST_ARTIFACT_DIR");
+    if (!evidence.isEmpty()) {
+        QVERIFY(QDir().mkpath(evidence));
+        QTRY_COMPARE(view->rootObject()->opacity(), 1.0);
+        QVERIFY(view->grabWindow().save(QDir(evidence).filePath("partial-transfer.png")));
+    }
+    QVERIFY(complete({{"Tablet", Sync::SendError::Failed}}));
+    QCOMPARE(view->rootObject()->property("title").toString(), QStringLiteral("Not sent"));
+    QCOMPARE(view->rootObject()->property("level").toInt(), int(QmlToast::Level::Error));
+    QVERIFY(complete({{"Laptop", Sync::SendError::None}, {"Tablet", Sync::SendError::None}}));
+    QCOMPARE(view->rootObject()->property("title").toString(), QStringLiteral("Sent to 2 of 2 devices"));
+    QVERIFY(sync.lastSendError().isEmpty());
+    QVERIFY(complete({{"Desk", Sync::SendError::None}}));
+    QCOMPARE(view->rootObject()->property("title").toString(), QStringLiteral("Sent to Desk"));
 }
 
 void tst_PlacementHelpers::testQmlToast_screenToastDoesNotAcceptInputOrFocus()

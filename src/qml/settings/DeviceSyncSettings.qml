@@ -440,6 +440,15 @@ Flickable {
             }
         }
 
+        // Append the result below the controls so a completed transfer never moves a button.
+        Note {
+            objectName: "deviceSyncLastSendError"
+            text: root.on ? root.sync.lastSendError : ""
+            color: SemanticTokens.textError
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+
         Note { id: addressResult; visible: root.on && root.advanced && text.length > 0 }
 
         Spacer {}

@@ -327,7 +327,7 @@ void SyncService::stop()
     for (SyncSession* session : sessions) {
         auto state = m_sessions.value(session);
         for (const Outgoing& outgoing : state->outgoing) {
-            emit sendFinished(outgoing.targetName, false, SendError::Failed);
+            finishSend(outgoing.targetName, SendError::Failed, outgoing.batch);
         }
         session->disconnect(this);
         delete session;
@@ -1642,19 +1642,24 @@ int SyncService::sendToOwnDevices(const QImage& image, const QByteArray& deviceI
     if (targets.isEmpty()) {
         return 0;
     }
-    prepareAsync(image, [this, targets, names](Prepared prepared) {
+    // Own the batch through preparation and the individual session queues.
+    // Simultaneous sends can finish in any order, even for identical device names.
+    auto batch = std::make_shared<SendBatch>();
+    batch->expected = int(targets.size());
+    prepareAsync(image, [this, targets, names, batch](Prepared prepared) {
         for (int i = 0; i < targets.size(); ++i) {
             if (!prepared.outgoing) {
-                emit sendFinished(names[i], false, prepared.error);
+                finishSend(names[i], prepared.error, batch);
                 continue;
             }
             if (!targets[i] || targets[i]->isFinished()) {
-                emit sendFinished(names[i], false, SendError::ConnectionFailed);
+                finishSend(names[i], SendError::ConnectionFailed, batch);
                 continue;
             }
             Outgoing outgoing = *prepared.outgoing;
             outgoing.id = Crypto::randomBytes(kTransferIdSize);
             outgoing.targetName = names[i];
+            outgoing.batch = batch;
             enqueueOutgoing(targets[i], outgoing);
         }
     });
@@ -1682,7 +1687,7 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
             current->preparingOutcome.reset();
         }
         if (!prepared.outgoing) {
-            emit sendFinished(name, false, prepared.error);
+            finishSend(name, prepared.error);
             if (session) {
                 session->close();
             }
@@ -1690,7 +1695,7 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
         }
         if (!session || session->isFinished()) {
             // Ended while we encoded, e.g. a refusal: report why.
-            emit sendFinished(name, false, outcome->value_or(SendError::ConnectionFailed));
+            finishSend(name, outcome->value_or(SendError::ConnectionFailed));
             return;
         }
         prepared.outgoing->targetName = name;
@@ -1699,11 +1704,23 @@ bool SyncService::sendToNearby(const QString& receiverId, const QImage& image)
     return true;
 }
 
+void SyncService::finishSend(const QString& target, SendError error, const std::shared_ptr<SendBatch>& batch)
+{
+    emit sendFinished(target, error == SendError::None, error);
+    if (!batch) {
+        emit sendCompleted({{target, error}});
+        return;
+    }
+    batch->results.append({target, error});
+    if (batch->results.size() == batch->expected)
+        emit sendCompleted(batch->results);
+}
+
 void SyncService::enqueueOutgoing(SyncSession* session, Outgoing outgoing)
 {
     SessionState* state = stateFor(session);
     if (!state) {
-        emit sendFinished(outgoing.targetName, false, SendError::ConnectionFailed);
+        finishSend(outgoing.targetName, SendError::ConnectionFailed, outgoing.batch);
         return;
     }
     state->outgoing.append(std::move(outgoing));
@@ -1780,7 +1797,7 @@ void SyncService::failOutgoing(SessionState& state, SendError error)
         state.acceptTimer->stop();
     }
     for (const Outgoing& item : outgoing) {
-        emit sendFinished(item.targetName, false, error);
+        finishSend(item.targetName, error, item.batch);
     }
 }
 
@@ -1811,9 +1828,9 @@ void SyncService::handleTransferMessage(SyncSession* session, SessionState& stat
         const Outgoing finished = state.outgoing.takeFirst();
         if (message.type == MessageType::Ack) {
             const bool ok = body.value(1).toBool();
-            emit sendFinished(finished.targetName, ok, ok ? SendError::None : SendError::Failed);
+            finishSend(finished.targetName, ok ? SendError::None : SendError::Failed, finished.batch);
         } else {
-            emit sendFinished(finished.targetName, false, rejectReasonToError(body.value(1).toInteger()));
+            finishSend(finished.targetName, rejectReasonToError(body.value(1).toInteger()), finished.batch);
         }
         startNextOutgoing(session);
         return;

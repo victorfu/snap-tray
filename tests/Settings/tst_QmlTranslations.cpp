@@ -773,6 +773,7 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
         {"SnapTray::DeviceSyncController", "Receive Images from Nearby Devices"},
         {"SnapTray::DeviceSyncController", "Paired Devices"},
         {"SnapTray::DeviceSyncController", "Send to All My Online Devices"},
+        {"SnapTray::DeviceSyncController", "Sent to %1 of %2 devices"},
         {"SnapTray::DeviceSyncController", "Nearby Devices"},
         {"SnapTray::DeviceSyncController", "No nearby devices are accepting images"},
         {"SnapTray::DeviceSyncController", "Decline"},

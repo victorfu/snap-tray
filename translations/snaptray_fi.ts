@@ -9366,6 +9366,11 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Lähetetty %1 laitteeseen %2 laitteesta</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automaattista hakua on rajoitettu. Tarkista lähiverkon käyttöoikeus tai pariliitä IP-osoitteella.</translation>
     </message>

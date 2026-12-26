@@ -9371,6 +9371,11 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Послато на %1 од %2 уређаја</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Аутоматско откривање је ограничено. Проверите приступ локалној мрежи или упарите преко IP адресе.</translation>
     </message>

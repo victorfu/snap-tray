@@ -22,6 +22,32 @@ constexpr int kParentInset = 4;
 constexpr int kMinimumWidth = 100;
 constexpr int kMinimumHeight = 30;
 constexpr int kMinimumDurationMs = 100;
+namespace {
+constexpr int kBriefSuccessMs = 1800;
+constexpr int kWarningMs = 4500;
+constexpr int kErrorMs = 5500;
+constexpr int kMaximumAutomaticMs = 9500;
+constexpr int kReadingMsPerCharacter = 45;
+
+int displayDuration(QmlToast::Level level, const QString& title, const QString& message, int requested)
+{
+    if (requested != QmlToast::kAutomaticDuration)
+        return qMax(requested, kMinimumDurationMs);
+
+    int base = QmlToast::kDefaultDurationMs;
+    switch (level) {
+    case QmlToast::Level::Success:
+        if (message.isEmpty()) base = kBriefSuccessMs;
+        break;
+    case QmlToast::Level::Info: break;
+    case QmlToast::Level::Warning: base = kWarningMs; break;
+    case QmlToast::Level::Error: base = kErrorMs; break;
+    }
+    const auto readingTime = (title.size() + message.size()) * kReadingMsPerCharacter;
+    return int(qBound(qsizetype(base), readingTime, qsizetype(kMaximumAutomaticMs)));
+}
+} // namespace
+
 static const QUrl kToastQmlUrl(QStringLiteral("qrc:/SnapTrayQml/components/Toast.qml"));
 
 // ============================================================================
@@ -248,7 +274,7 @@ void QmlToast::setQmlProperties(Level level, const QString& title,
     m_rootItem->setProperty("title", title);
     m_rootItem->setProperty("message", message);
     m_rootItem->setProperty("anchorMode", static_cast<int>(m_anchorMode));
-    m_rootItem->setProperty("displayDuration", qMax(durationMs, kMinimumDurationMs));
+    m_rootItem->setProperty("displayDuration", displayDuration(level, title, message, durationMs));
     m_rootItem->setProperty("fixedWidth", isScreenLevel);
 }
 

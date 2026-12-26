@@ -9033,6 +9033,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>ส่งไปยังอุปกรณ์ %1 จาก %2 เครื่องแล้ว</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>การค้นหาอัตโนมัติถูกจำกัด ตรวจสอบสิทธิ์เครือข่ายภายในหรือจับคู่ด้วยที่อยู่ IP</translation>
     </message>

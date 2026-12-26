@@ -9366,6 +9366,11 @@ Den kan användas av ett annat program.</translation>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Skickat till %1 av %2 enheter</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Automatisk identifiering är begränsad. Kontrollera åtkomst till det lokala nätverket eller parkoppla via IP-adress.</translation>
     </message>

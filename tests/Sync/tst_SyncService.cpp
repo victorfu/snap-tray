@@ -174,6 +174,7 @@ private slots:
 
     void pairUsingAddress();
     void pairsAndSyncsBothWays();
+    void oneReportPerSendAcrossDevices();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
     void eachAnsweredGuessCountsEvenWithoutATag();
@@ -291,6 +292,63 @@ void tst_SyncService::pairUsingAddress()
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kTimeoutMs);
     QVERIFY(finished.first().at(0).toBool());
     QCOMPARE(finished.first().at(1).toString(), QStringLiteral("Laptop"));
+}
+
+void tst_SyncService::oneReportPerSendAcrossDevices()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    SyncServiceConfig config;
+    config.storeDirectory = dir.path();
+    config.tcpPort = 0;
+    config.discoveryPort = 0;
+    config.announcePorts = {m_portA, m_portB};
+    config.subnetScan = false;
+    QList<QList<SendResult>> reports;
+    SyncService sender(config);
+    QVERIFY(sender.start(QStringLiteral("Sender")));
+    for (auto* receiver : {m_a.get(), m_b.get()}) {
+        QSignalSpy paired(&sender, &SyncService::pairingFinished);
+        const auto code = receiver->startJoining();
+        QVERIFY(code);
+        QVERIFY(sender.addDevice(*code, kLoopback));
+        QTRY_COMPARE_WITH_TIMEOUT(paired.size(), 1, kTimeoutMs);
+        QVERIFY(paired.first().first().toBool());
+    }
+    QVERIFY(waitOnline(sender, 2));
+
+    connect(&sender, &SyncService::sendCompleted, this, [&](const QList<SendResult>& results) {
+        reports.append(results);
+    });
+    QSignalSpy transfers(&sender, &SyncService::sendFinished);
+    // Interleaved preparation failures must not be grouped with successful deliveries.
+    QCOMPARE(sender.sendToOwnDevices(testImage(Qt::cyan)), 2);
+    QCOMPARE(sender.sendToOwnDevices(QImage()), 2);
+    QTRY_COMPARE_WITH_TIMEOUT(reports.size(), 2, kTimeoutMs);
+    QCOMPARE(transfers.count(), 4);
+    QSet<SendError> outcomes;
+    for (const auto& report : reports) {
+        QCOMPARE(report.size(), 2);
+        QCOMPARE(report[0].error, report[1].error);
+        QVERIFY(report[0].target != report[1].target);
+        outcomes.insert(report[0].error);
+    }
+    QCOMPARE(outcomes, QSet<SendError>({SendError::None, SendError::EncodingFailed}));
+
+    // Disconnect one recipient during preparation. The other still receives the picture.
+    QCOMPARE(sender.sendToOwnDevices(testImage(Qt::green)), 2);
+    m_b->stop();
+    QTRY_COMPARE_WITH_TIMEOUT(reports.size(), 3, kTimeoutMs);
+    const auto& partial = reports.last();
+    QCOMPARE(partial.size(), 2);
+    for (const auto& result : partial) {
+        if (result.target == QStringLiteral("Desk")) QCOMPARE(result.error, SendError::None);
+        else {
+            QCOMPARE(result.target, QStringLiteral("Laptop"));
+            QVERIFY(result.error != SendError::None);
+        }
+    }
+    QCOMPARE(transfers.count(), 6);
 }
 
 void tst_SyncService::pairsAndSyncsBothWays()

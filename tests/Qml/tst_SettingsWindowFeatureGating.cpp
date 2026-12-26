@@ -374,6 +374,7 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
             property var devices: [{name: deviceName, fingerprint: fingerprint, online: true, isSelf: true, id: "1"}]
             property bool networkStartFailed: false
             property string startErrorMessage: ""
+            property string lastSendError: ""
             property string joiningCode: ""
             property int joiningSecondsRemaining: 120
             property bool adding: false
@@ -415,6 +416,14 @@ void tst_SettingsWindowFeatureGating::deviceSyncPairingFlow()
     view.setSource(QUrl(QStringLiteral("qrc:/SnapTrayQml/settings/DeviceSyncSettings.qml")));
     QCOMPARE(view.status(), QQuickView::Ready);
     auto* page = view.rootObject();
+    auto* sendError = page->findChild<QQuickItem*>("deviceSyncLastSendError");
+    QVERIFY(sendError && !sendError->isVisible());
+    const QString details = QStringLiteral("Sent to 1 of 2 devices\nLaptop is busy.");
+    backend->setProperty("lastSendError", details);
+    QVERIFY(sendError->isVisible());
+    QCOMPARE(sendError->property("text").toString(), details);
+    backend->setProperty("lastSendError", "");
+    QVERIFY(!sendError->isVisible());
     QVERIFY(page->property("limited").toBool());
     QVERIFY(QMetaObject::invokeMethod(page, "recheck"));
     QVERIFY(!page->property("limited").toBool());

@@ -39,6 +39,8 @@ public:
     enum class Level { Success = 0, Error = 1, Warning = 2, Info = 3 };
 
     static constexpr int kDefaultDurationMs = 2500;
+    // Omitted durations follow the severity and the amount of text to read.
+    static constexpr int kAutomaticDuration = -1;
     enum class Announcement { Default, Assertive };
 
     enum class AnchorMode {
@@ -65,14 +67,14 @@ public:
      * @brief Show a toast message.
      */
     void showToast(Level level, const QString& title,
-                   const QString& message = QString(), int durationMs = kDefaultDurationMs,
+                   const QString& message = QString(), int durationMs = kAutomaticDuration,
                    Announcement announcement = Announcement::Default);
 
     /**
      * @brief Show a toast anchored near a specific rect.
      */
     void showNearRect(Level level, const QString& title,
-                      const QRect& anchorRect, int durationMs = kDefaultDurationMs);
+                      const QRect& anchorRect, int durationMs = kAutomaticDuration);
 
     void setShadowMargin(int margin) { m_shadowMargin = margin; }
 

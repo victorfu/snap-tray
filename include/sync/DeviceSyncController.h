@@ -47,6 +47,7 @@ class DeviceSyncController : public QObject
     Q_PROPERTY(int connectAnswerTimeoutMs READ connectAnswerTimeoutMs CONSTANT)
     // Why the service is not running although it is turned on; empty otherwise.
     Q_PROPERTY(bool networkStartFailed READ networkStartFailed NOTIFY startErrorChanged)
+    Q_PROPERTY(QString lastSendError READ lastSendError NOTIFY lastSendErrorChanged)
     Q_PROPERTY(QString startErrorMessage READ startErrorMessage NOTIFY startErrorChanged)
     Q_PROPERTY(bool discoveryAvailable READ isDiscoveryAvailable NOTIFY discoveryAvailableChanged)
 
@@ -87,6 +88,7 @@ public:
     static QVariantList receiveMinuteChoices();
     static int connectAnswerTimeoutMs();
     bool networkStartFailed() const;
+    QString lastSendError() const { return m_lastSendError; }
     QString startErrorMessage() const { return isEnabled() && !isRunning() ? m_startErrorMessage : QString(); }
     bool isDiscoveryAvailable() const;
 
@@ -121,6 +123,7 @@ signals:
     void enabledChanged();
     void runningChanged();
     void startErrorChanged();
+    void lastSendErrorChanged();
     void discoveryAvailableChanged();
     void fingerprintChanged();
     void deviceNameChanged();
@@ -142,7 +145,9 @@ private:
     void setPairingMessage(const QString& message, bool isError);
     void onImageReceived(const Sync::ReceivedImage& received);
     void onIncomingRequest(const Sync::IncomingRequest& request);
-    void onSendFinished(const QString& target, bool success, Sync::SendError error);
+    Q_SLOT void onSendCompleted(const QList<SnapTray::Sync::SendResult>& results);
+    void setLastSendError(const QString& message);
+    static QString sendErrorMessage(const QString& target, Sync::SendError error);
     void onPairingFinished(bool success, const QString& name, Sync::PairingError error);
     void recordInHistory(const QImage& image);
     // onCopied runs once the picture is on the clipboard (not if it fails).
@@ -163,6 +168,7 @@ private:
     QImage m_latestFromOwnDevice;
     QString m_pairingMessage;
     QString m_startErrorMessage;
+    QString m_lastSendError;
     bool m_pairingMessageIsError = false;
     QPointer<QmlDialog> m_requestCard;
     QString m_requestCardId;

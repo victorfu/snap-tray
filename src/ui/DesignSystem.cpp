@@ -519,7 +519,7 @@ int    DesignSystem::tooltipPadding() const       { return spacing8(); }
 QColor DesignSystem::toastBackground() const  { return m_isDark ? QColor::fromRgbF(0.12, 0.12, 0.12, 0.90) : QColor::fromRgbF(1, 1, 1, 0.92); }
 QColor DesignSystem::toastBorder() const      { return m_isDark ? QColor::fromRgbF(1, 1, 1, 0.10) : QColor::fromRgbF(0, 0, 0, 0.06); }
 QColor DesignSystem::toastTitleText() const   { return m_isDark ? gray100() : gray900(); }
-QColor DesignSystem::toastMessageText() const { return m_isDark ? gray400() : gray600(); }
+QColor DesignSystem::toastMessageText() const { return textSecondary(); }
 int DesignSystem::toastRadius() const         { return radiusLarge(); }
 int DesignSystem::toastPadding() const        { return spacing16(); }
 int DesignSystem::toastShowDuration() const   { return 180; }

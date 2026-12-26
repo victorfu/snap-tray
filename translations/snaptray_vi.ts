@@ -9361,6 +9361,11 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Đã gửi đến %1 trong số %2 thiết bị</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Tự động tìm kiếm bị hạn chế. Kiểm tra quyền truy cập mạng cục bộ hoặc ghép nối bằng địa chỉ IP.</translation>
     </message>

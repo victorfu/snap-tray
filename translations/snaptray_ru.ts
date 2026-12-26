@@ -9371,6 +9371,11 @@ It may be in use by another application.</source>
 <context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
+        <location filename="../src/sync/DeviceSyncController.cpp" />
+        <source>Sent to %1 of %2 devices</source>
+        <translation>Отправлено на %1 из %2 устройств</translation>
+    </message>
+    <message>
         <source>Automatic discovery is limited. Check local network access or pair using an IP address.</source>
         <translation>Автопоиск ограничен. Проверьте доступ к локальной сети или свяжите устройства по IP-адресу.</translation>
     </message>
