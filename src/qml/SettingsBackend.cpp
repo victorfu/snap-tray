@@ -274,10 +274,11 @@ void SettingsBackend::checkWindowsPrintScreenSnippingConflict()
         + tr("After this, restart SnapTray. If Windows still opens the Snipping "
              "Tool, sign out of Windows (or restart) and try again."));
     QPushButton* yesButton = msgBox.addButton(QMessageBox::Yes);
-    msgBox.addButton(QMessageBox::No);
+    QPushButton* noButton = msgBox.addButton(QMessageBox::No);
     QPushButton* dontAskButton =
         msgBox.addButton(tr("No, don't ask again"), QMessageBox::RejectRole);
-    msgBox.setDefaultButton(yesButton);
+    msgBox.setDefaultButton(noButton);
+    msgBox.setEscapeButton(noButton);
     msgBox.exec();
 
     if (msgBox.clickedButton() == yesButton) {

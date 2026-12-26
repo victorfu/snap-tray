@@ -25,6 +25,7 @@ QtObject {
     readonly property color textTertiary: DesignSystem.textTertiary
     readonly property color textInverse: DesignSystem.textInverse
     readonly property color textOnAccent: DesignSystem.textOnAccent
+    readonly property color textOnSuccess: DesignSystem.textOnSuccess
 
     // ========================================================================
     // Border
@@ -43,6 +44,9 @@ QtObject {
     // ========================================================================
     // Status
     // ========================================================================
+    readonly property color textSuccess: DesignSystem.textSuccess
+    readonly property color textWarning: DesignSystem.textWarning
+    readonly property color textError: DesignSystem.textError
     readonly property color statusSuccess: DesignSystem.statusSuccess
     readonly property color statusWarning: DesignSystem.statusWarning
     readonly property color statusError: DesignSystem.statusError

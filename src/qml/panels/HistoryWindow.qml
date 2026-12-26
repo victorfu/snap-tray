@@ -225,7 +225,7 @@ Item {
         if (selectedIndex < 0 || (selectedKind === kindRecording && selectedBusy))
             return
         confirmKey = selectedKey
-        confirmDeleteButton.forceActiveFocus()
+        confirmCancelButton.forceActiveFocus()
     }
 
     function cancelDelete() {
@@ -1627,6 +1627,7 @@ Item {
                                 textLabel: qsTr("Cancel")
                                 activeFocusOnTab: true
                                 Keys.onReturnPressed: root.cancelDelete()
+                                Keys.onEnterPressed: root.cancelDelete()
                                 Keys.onSpacePressed: root.cancelDelete()
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.cancelDelete()

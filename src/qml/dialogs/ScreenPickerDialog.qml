@@ -335,7 +335,7 @@ DialogBase {
                         visible: text !== ""
                         font.pixelSize: SemanticTokens.fontSizeCaption
                         font.family: SemanticTokens.fontFamily
-                        color: SemanticTokens.statusWarning
+                        color: SemanticTokens.textWarning
                     }
 
                     SettingsToggle {

@@ -31,7 +31,7 @@ Column {
             Text {
                 id: statusText
                 text: root.granted ? qsTr("Granted") : qsTr("Not Granted")
-                color: root.granted ? SemanticTokens.statusSuccess : SemanticTokens.statusError
+                color: root.granted ? SemanticTokens.textSuccess : SemanticTokens.textError
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
                 font.letterSpacing: SemanticTokens.letterSpacingDefault

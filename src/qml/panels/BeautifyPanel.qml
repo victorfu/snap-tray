@@ -418,7 +418,7 @@ Item {
             visible: root.nameTaken
             height: visible ? implicitHeight : 0
             text: qsTr("Another saved style already has this name.")
-            color: SemanticTokens.statusError
+            color: SemanticTokens.textError
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             wrapMode: Text.Wrap
@@ -434,7 +434,7 @@ Item {
             text: root.backend
                 ? qsTr("You can keep up to %1 saved styles. Delete one to save another.").arg(root.backend.maxCustomStyles)
                 : ""
-            color: SemanticTokens.statusError
+            color: SemanticTokens.textError
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
             wrapMode: Text.Wrap

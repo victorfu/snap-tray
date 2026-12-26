@@ -167,7 +167,7 @@ Flickable {
             width: parent.width - parent.leftPadding - parent.rightPadding
             visible: text.length > 0
             text: cliRow.errorMessage
-            color: SemanticTokens.statusError
+            color: SemanticTokens.textError
             font.pixelSize: SemanticTokens.fontSizeBody
             font.family: SemanticTokens.fontFamily
             wrapMode: Text.WordWrap

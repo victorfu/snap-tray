@@ -71,6 +71,7 @@ private slots:
     void recordingActions();
     void deleteScreenshotAsksFirst();
     void deleteProjectAsksFirst();
+    void deleteDefaultsToCancel();
     void escapeCancelsConfirmation();
     void privacyAndRetentionNote();
     void reopeningRefreshesRetentionNote();
@@ -388,6 +389,26 @@ void tst_LibraryWindow::deleteProjectAsksFirst()
     QCOMPARE(library()->recordingCount(), 1);
 }
 
+void tst_LibraryWindow::deleteDefaultsToCancel()
+{
+    select(m_project);
+    auto* view = m_window->view();
+    for (const auto key : {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space}) {
+        QTest::keyClick(view, Qt::Key_Delete);
+        QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
+        QTest::keyClick(view, key);
+        QVERIFY(!item("libraryConfirmStrip")->isVisible());
+        QVERIFY(QFileInfo::exists(m_project));
+    }
+
+    QTest::keyClick(view, Qt::Key_Delete);
+    QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+    QTRY_VERIFY(item("libraryConfirmDelete")->hasActiveFocus());
+    QTest::keyClick(view, Qt::Key_Return);
+    QTRY_VERIFY(!QFileInfo::exists(m_project));
+    QVERIFY(QFileInfo::exists(m_savedProject));
+}
+
 void tst_LibraryWindow::escapeCancelsConfirmation()
 {
     select(m_project);
@@ -508,7 +529,7 @@ void tst_LibraryWindow::openingInPreviewCancelsPendingDelete()
 }
 
 // Review: a selection or section change that drops the question also takes
-// keyboard focus back from the hidden Delete button, so Return opens the new
+// keyboard focus back from the hidden confirmation, so Return opens the new
 // selection instead of confirming nothing.
 void tst_LibraryWindow::cancelledDeleteReturnsFocus()
 {
@@ -517,10 +538,10 @@ void tst_LibraryWindow::cancelledDeleteReturnsFocus()
 
     select(m_project);
     click("libraryAction_deleteProject");
-    QTRY_VERIFY(item("libraryConfirmDelete")->hasActiveFocus());
+    QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
     select(m_savedProject);
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
-    QVERIFY(!item("libraryConfirmDelete")->hasActiveFocus());
+    QVERIFY(!item("libraryConfirmCancel")->hasActiveFocus());
     QVERIFY(rootItem->hasActiveFocus());
     QSignalSpy open(m_window.get(), &QmlHistoryWindow::openProjectRequested);
     QTest::keyClick(m_window->view(), Qt::Key_Return);
@@ -530,7 +551,7 @@ void tst_LibraryWindow::cancelledDeleteReturnsFocus()
     // Changing sections does the same.
     select(m_project);
     click("libraryAction_deleteProject");
-    QTRY_VERIFY(item("libraryConfirmDelete")->hasActiveFocus());
+    QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
     QMetaObject::invokeMethod(item("librarySection_screenshots"), "clicked");
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
     QVERIFY(rootItem->hasActiveFocus());

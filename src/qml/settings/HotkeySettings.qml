@@ -188,9 +188,9 @@ Flickable {
                             }
                             color: {
                                 if (modelData.status === 2)
-                                    return SemanticTokens.statusError
+                                    return SemanticTokens.textError
                                 if (modelData.status === 1)
-                                    return SemanticTokens.statusSuccess
+                                    return SemanticTokens.textSuccess
                                 return SemanticTokens.textTertiary
                             }
                             font.pixelSize: SemanticTokens.fontSizeBody

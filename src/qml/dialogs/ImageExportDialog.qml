@@ -133,7 +133,7 @@ DialogBase {
                 width: parent.width - 2 * root.contentMargin
                 visible: text.length > 0
                 text: root.viewModel ? root.viewModel.errorText : ""
-                color: SemanticTokens.statusError
+                color: SemanticTokens.textError
                 font.family: SemanticTokens.fontFamily
                 wrapMode: Text.Wrap
                 Accessible.role: Accessible.AlertMessage

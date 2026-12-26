@@ -159,8 +159,14 @@ private slots:
             return (qMax(a, b) + 0.05) / (qMin(a, b) + 0.05);
         };
         const auto& theme = DesignSystem::instance();
-        QVERIFY(contrast(theme.textSecondary(), theme.backgroundPrimary()) >= 4.5);
-        QVERIFY(contrast(theme.textSecondary(), theme.backgroundElevated()) >= 4.5);
+        constexpr double minimumTextContrast = 4.5;
+        for (const auto& background : {theme.backgroundPrimary(), theme.backgroundElevated()}) {
+            for (const auto& text : {theme.textSecondary(), theme.textTertiary(), theme.textSuccess(),
+                                     theme.textWarning(), theme.textError()}) {
+                QVERIFY2(contrast(text, background) >= minimumTextContrast,
+                         qPrintable(text.name() + " on " + background.name()));
+            }
+        }
         QVERIFY(contrast(theme.infoPanelText(), theme.infoPanelBg()) >= 4.5);
         QVERIFY(contrast(theme.toggleTrackOff(), theme.backgroundPrimary()) >= 3);
         QVERIFY(contrast(theme.toggleKnob(), theme.toggleTrackOff()) >= 3);
@@ -170,6 +176,33 @@ private slots:
         const QString output = qEnvironmentVariable("SNAPTRAY_BASELINE_DIR");
         if (!output.isEmpty())
             QVERIFY(QDir().mkpath(output));
+
+        // Check the rendered copy action, including both sides of its feedback state.
+        {
+            QRCodeResultViewModel model;
+            model.setResult("SnapTray", "QR_CODE");
+            QQuickView view(engine, nullptr);
+            view.setInitialProperties({{"viewModel", QVariant::fromValue(&model)}});
+            view.setSource(QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"));
+            QCOMPARE(view.status(), QQuickView::Ready);
+            view.show();
+            QVERIFY(QTest::qWaitForWindowExposed(&view));
+            auto* copy = view.rootObject()->findChild<QQuickItem*>("qrCopy");
+            QVERIFY(copy);
+            auto* label = copy->findChild<QQuickItem*>("dialogButtonLabel");
+            QVERIFY(label);
+            const auto labelContrast = [&] {
+                return contrast(label->property("color").value<QColor>(), copy->property("color").value<QColor>());
+            };
+            QVERIFY(labelContrast() >= minimumTextContrast);
+            QVERIFY(QMetaObject::invokeMethod(copy, "showFeedback"));
+            QCOMPARE(copy->property("color").value<QColor>(), theme.statusSuccess());
+            QVERIFY(labelContrast() >= minimumTextContrast);
+            if (!output.isEmpty())
+                QVERIFY(view.grabWindow().save(QDir(output).filePath(QStringLiteral("%1-copy.png").arg(QTest::currentDataTag()))));
+            QVERIFY(copy->setProperty("feedbackActive", false));
+            QVERIFY(labelContrast() >= minimumTextContrast);
+        }
 
         for (const QString scene : {"pin", "recording", "ocr"}) {
             const bool pin = scene == "pin";

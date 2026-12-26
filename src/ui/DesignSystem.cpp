@@ -305,10 +305,11 @@ QColor DesignSystem::backgroundOverlay() const  { return m_isDark ? darkSurfaceO
 // Semantic: Text
 // ============================================================================
 QColor DesignSystem::textPrimary() const   { return m_isDark ? gray200() : gray900(); }
-QColor DesignSystem::textSecondary() const { return m_isDark ? gray500() : gray700(); }
-QColor DesignSystem::textTertiary() const  { return m_isDark ? gray600() : gray500(); }
+QColor DesignSystem::textSecondary() const { return m_isDark ? gray400() : QColor(0x54, 0x54, 0x54); }
+QColor DesignSystem::textTertiary() const  { return m_isDark ? gray500() : gray700(); }
 QColor DesignSystem::textInverse() const   { return m_isDark ? gray900() : white(); }
 QColor DesignSystem::textOnAccent() const  { return white(); }
+QColor DesignSystem::textOnSuccess() const { return gray950(); }
 
 // ============================================================================
 // Semantic: Border
@@ -320,6 +321,10 @@ QColor DesignSystem::borderActive() const  { return accentDefault(); }
 // ============================================================================
 // Semantic: Status
 // ============================================================================
+// Status fills are too bright for small labels on light surfaces.
+QColor DesignSystem::textSuccess() const { return m_isDark ? green400() : QColor(0x08, 0x74, 0x3B); }
+QColor DesignSystem::textWarning() const { return m_isDark ? amber400() : QColor(0x96, 0x55, 0x00); }
+QColor DesignSystem::textError() const   { return m_isDark ? QColor(0xFF, 0x90, 0x90) : QColor(0xC6, 0x28, 0x28); }
 QColor DesignSystem::statusSuccess() const { return m_isDark ? green400() : green500(); }
 QColor DesignSystem::statusWarning() const { return m_isDark ? amber400() : amber500(); }
 QColor DesignSystem::statusError() const   { return m_isDark ? red400() : red500(); }

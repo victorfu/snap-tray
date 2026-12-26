@@ -44,9 +44,10 @@ Rectangle {
     implicitWidth: Math.max(80, label.implicitWidth + 24)
     radius: DesignSystem.radiusMedium
 
-    color: {
+    // Switch both feedback colors in the same frame. Only animate regular interactions.
+    color: enabled && feedbackActive ? SemanticTokens.statusSuccess : baseColor
+    property color baseColor: {
         if (!root.enabled) return ComponentTokens.buttonDisabledBackground
-        if (feedbackActive) return DesignSystem.statusSuccess
 
         if (root.style === "primary") {
             if (mouseArea.pressed) return ComponentTokens.buttonPrimaryBackgroundPressed
@@ -66,15 +67,16 @@ Rectangle {
 
     border.width: root.style === "primary" || root.style === "ghost" ? 0 : 1
     border.color: !root.enabled ? ComponentTokens.buttonDisabledBorder
-        : feedbackActive ? DesignSystem.statusSuccess
+        : feedbackActive ? SemanticTokens.statusSuccess
         : ComponentTokens.buttonSecondaryBorder
 
-    Behavior on color {
+    Behavior on baseColor {
         ColorAnimation { duration: SemanticTokens.durationFast }
     }
 
     Text {
         id: label
+        objectName: "dialogButtonLabel"
         width: Math.max(0, root.width - 12)
         horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
@@ -82,7 +84,7 @@ Rectangle {
         text: root.feedbackActive ? root.feedbackText : root.text
         color: {
             if (!root.enabled) return ComponentTokens.buttonDisabledText
-            if (root.feedbackActive) return "white"
+            if (root.feedbackActive) return SemanticTokens.textOnSuccess
             if (root.style === "primary") return ComponentTokens.buttonPrimaryText
             if (root.style === "ghost") return ComponentTokens.buttonGhostText
             return ComponentTokens.buttonSecondaryText

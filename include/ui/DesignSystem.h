@@ -240,6 +240,7 @@ class DesignSystem : public QObject
     Q_PROPERTY(QColor textTertiary READ textTertiary NOTIFY themeChanged)
     Q_PROPERTY(QColor textInverse READ textInverse NOTIFY themeChanged)
     Q_PROPERTY(QColor textOnAccent READ textOnAccent CONSTANT)
+    Q_PROPERTY(QColor textOnSuccess READ textOnSuccess CONSTANT)
 
     // ====================================================================
     // Semantic: Border (theme-dependent)
@@ -251,6 +252,9 @@ class DesignSystem : public QObject
     // ====================================================================
     // Semantic: Status (theme-dependent)
     // ====================================================================
+    Q_PROPERTY(QColor textSuccess READ textSuccess NOTIFY themeChanged)
+    Q_PROPERTY(QColor textWarning READ textWarning NOTIFY themeChanged)
+    Q_PROPERTY(QColor textError READ textError NOTIFY themeChanged)
     Q_PROPERTY(QColor statusSuccess READ statusSuccess NOTIFY themeChanged)
     Q_PROPERTY(QColor statusWarning READ statusWarning NOTIFY themeChanged)
     Q_PROPERTY(QColor statusError READ statusError NOTIFY themeChanged)
@@ -801,6 +805,7 @@ public:
     QColor textTertiary() const;
     QColor textInverse() const;
     QColor textOnAccent() const;
+    QColor textOnSuccess() const;
 
     // -- Semantic: Border -------------------------------------------------
     QColor borderDefault() const;
@@ -808,6 +813,9 @@ public:
     QColor borderActive() const;
 
     // -- Semantic: Status (theme-dependent) --------------------------------
+    QColor textSuccess() const;
+    QColor textWarning() const;
+    QColor textError() const;
     QColor statusSuccess() const;
     QColor statusWarning() const;
     QColor statusError() const;

@@ -3732,7 +3732,7 @@ Item {
                         visible: frameStyles.nameTaken
                         text: qsTr("Another saved style already has this name.")
                         wrapMode: Text.WordWrap
-                        color: SemanticTokens.statusError
+                        color: SemanticTokens.textError
                         font.pixelSize: SemanticTokens.fontSizeSmall
                         font.family: SemanticTokens.fontFamily
                     }
@@ -3743,7 +3743,7 @@ Item {
                         visible: frameStyles.wouldNotFit
                         text: qsTr("You can keep up to %1 saved styles. Delete one to save another.").arg(backend.maxFrameStyles)
                         wrapMode: Text.WordWrap
-                        color: SemanticTokens.statusError
+                        color: SemanticTokens.textError
                         font.pixelSize: SemanticTokens.fontSizeSmall
                         font.family: SemanticTokens.fontFamily
                         Accessible.role: Accessible.AlertMessage
@@ -5250,7 +5250,7 @@ Item {
         horizontalAlignment: TextInput.AlignHCenter
         verticalAlignment: TextInput.AlignVCenter
         font.pixelSize: SemanticTokens.fontSizeSmall
-        color: invalid ? SemanticTokens.statusError : root.textPrimary
+        color: invalid ? SemanticTokens.textError : SemanticTokens.textPrimary
         selectByMouse: true
         text: backend.formatPreciseTime(timeMs)
         Accessible.name: accessibleName

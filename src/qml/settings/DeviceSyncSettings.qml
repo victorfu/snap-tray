@@ -220,7 +220,7 @@ Flickable {
         // Turned on but not running: say why instead of showing an empty page.
         Note {
             objectName: "deviceSyncStartError"
-            color: SemanticTokens.statusError
+            color: SemanticTokens.textError
             text: root.sync ? root.sync.startErrorMessage : ""
         }
 
@@ -283,7 +283,7 @@ Flickable {
                             ? qsTr("Discovery limited. Check that the firewall allows SnapTray on private networks.")
                             : qsTr("Discovery limited. Check your network and firewall.")
                     color: root.checking ? SemanticTokens.textSecondary
-                         : root.limited ? SemanticTokens.statusWarning : SemanticTokens.statusSuccess
+                         : root.limited ? SemanticTokens.textWarning : SemanticTokens.textSuccess
                 }
                 Flow {
                     width: parent.width
@@ -324,7 +324,7 @@ Flickable {
         Note {
             visible: root.on && !pairing.visible && text.length > 0
             text: root.on ? root.sync.pairingMessage : ""
-            color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.statusError : SemanticTokens.textSecondary
+            color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.textError : SemanticTokens.textSecondary
         }
 
         SettingsToggle {
@@ -661,7 +661,7 @@ Flickable {
                 objectName: "deviceSyncPairingMessage"
                 width: parent.width
                 text: root.on ? root.sync.pairingMessage : ""
-                color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.statusError : SemanticTokens.textSecondary
+                color: root.on && root.sync.pairingMessageIsError ? SemanticTokens.textError : SemanticTokens.textSecondary
             }
             SettingsButton {
                 visible: root.on && !pairing.busy && (root.limited || root.sync.pairingMessageIsError)
