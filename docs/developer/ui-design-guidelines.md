@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-12-25
+last_modified_at: 2026-12-26
 layout: docs
 title: UI Design Guidelines
 description: Shared visual direction and interaction rules for SnapTray capture tools, editing windows, and libraries.
@@ -88,6 +88,46 @@ Implementation ownership:
 Avoid cycling through hidden choices by repeatedly clicking a button. Do not imply continuous precision where the backend supports only discrete presets. Explain unavailable capabilities at the point of use, distinguishing missing source data from platform or format limitations.
 
 Copy, Save, Export, Apply, and Close must describe distinct outcomes. Successful file operations should make the destination discoverable. Errors should retain work and offer a practical next step. Destructive actions should state what is removed; use undo where it is actually supported, and confirmation where needed.
+
+## Desktop UI checks
+
+Start with the user action and its visible result. Pick the rows that apply to that interaction. The checks below adapt [Modern Web Guidance's outcome-based approach](https://github.com/GoogleChrome/modern-web-guidance-src/blob/c51a67c728c91a5ae30a541af1c99cfc36ed8673/guides/CONTRIBUTING.md) to native Qt windows. Sizes are Qt logical pixels unless a check refers to the captured image. These are review criteria. The dated evidence below covers the revisions and platforms named there.
+
+| ID | Design decision | Observable check |
+| --- | --- | --- |
+| UX-01 Hierarchy | Reserve emphasis for the main action and current selection. | At a fixed width, wait for recognition results. Copy, Save and Pin keep their positions. In the menu-only layout they remain available in **More**. |
+| UX-02 Contrast | Use `SemanticTokens` text colors for small labels and `textOnSuccess` on the success fill. | Check normal text at 4.5:1 or higher and focus indicators at 3:1 or higher against their actual surroundings. Check both themes and light and dark content under glass. Swap foreground and background together on state changes. |
+| UX-03 Typography | Let labels and messages grow with their contents. | At minimum width and larger text settings, required information wraps or is available in full on focus. A longer status or duration leaves the action reachable. |
+| UX-04 Targets | Separate the size of a painted glyph from the clickable area. | Aim for at least 24×24 for compact pointer targets. Press opposite corners of adjacent controls and verify one intended action per click. Keep the visible glyph centered. |
+| UX-05 States | Distinguish hover, press, focus, selection, busy and unavailable states. | Compare pointer down with hover, then release outside. A press alone must not commit a click action. A disabled action rejects keyboard and assistive activation too. |
+| UX-06 Keyboard | Route keys through the widget that owns focus for nonactivating windows. | Traverse groups in both directions, change one option, resize through overflow and dismiss with Esc. Verify that the selection stays put and that typing still reaches the editor. |
+| UX-07 Feedback | Match the prominence and duration of feedback to its consequence. | Replace a notification during dismissal. Only the latest message should be announced. A send to three devices with one failure reports two successes and a reason. |
+| UX-08 Recovery | Give a safe action initial focus and preserve the object being confirmed. | Press Enter immediately after requesting Library deletion. The file survives. Changing selection cancels the question. Explicit confirmation affects only the identified item. |
+| UX-09 Layout | Respond to the available viewport and display scale. | Narrow and widen the surface at 100%, 125%, 150% and 200% where supported. Check that overflow hints disappear at the ends and any focused control remains completely visible. |
+| UX-10 Accessibility | Expose a name, role, state and action through Qt accessibility. | Inspect `QAccessibleInterface`, invoke its action once and compare the result with a click. Check high-contrast focus and spot-check spoken output with a native reader when available. |
+| UX-11 Motion | Follow Qt's motion preference for spatial effects. | With reduced motion, verify a still recording indicator, a readable countdown and completion at the same time. Busy or indeterminate work must still be recognizable. |
+| UX-12 Localization | Keep full translated labels and respect input method composition. | Test a long translation and a CJK locale. An Enter that confirms a candidate must leave Settings search in place. The next Enter can open a result. |
+| UX-13 Floating windows | Resolve the anchor screen before showing a popup. | At screen edges and across displays, check wrapping, flipping, focus and input transparency. Leave, scroll, drag or close the host before a pending tooltip opens. It must stay hidden. |
+| UX-14 Responsiveness | Measure input, processing and frame submission separately. | Compare cold and warm runs with [capture timing](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md). Report the stage and p50/p95. A frame swap alone cannot prove correct visible pixels. |
+| UX-15 Content | Keep the capture and the user's work visible and intact. | Check the actual frame while picking a color, then cancel. Verify the selection and annotations survive. Inspect saved pixels for leaked controls, tooltips or toasts. |
+
+### Shared behavior
+
+- **Colors.** `DesignSystem` supplies theme colors. `SemanticTokens` gives them meaning and `ComponentTokens` defines control sizes and states. Use `textSuccess`, `textWarning` and `textError` for text on neutral surfaces. Keep status fills for markers and backgrounds. Use a symbol or label as a second cue.
+- **Notifications.** `QmlToast` defaults to 1.8 seconds for a short title-only success, 2.5 seconds for other routine feedback, 4.5 seconds for warnings and 5.5 seconds for errors. Longer messages get up to 9.5 seconds. Explicit durations take precedence. Keep toasts input-transparent and out of captures. Device Sync aggregates results per send and keeps failure details in Settings until another transfer completes or sync stops.
+- **Focus and preferences.** Qt reports motion and contrast through `Application.styleHints.accessibility`. A visible focus ring follows keyboard navigation. Keep the owner active while a nonactivating toolbar is in use. Defer only work whose receiver still exists and avoid transferring focus after a newer interaction.
+- **Independent windows.** Supply each recording preview's backend through its own initial properties. Verify that closing a second editor leaves the first editor bound to its original project.
+
+### Where to verify changes
+
+| Interaction | Focused checks in the repository |
+| --- | --- |
+| Contrast and transient feedback | `Qml_VisualBaseline`, `Qml_PlacementHelpers`, `RegionSelector_QuickOCR`, `Sync_SyncService` |
+| Tool groups, targets and popup geometry | `Qml_ToolbarOverflow`, `Qml_ColorPaletteSectionQml`, `Qml_ToolOptionsAccessibility`, `Qml_FloatingSubToolbarTooltip` and the affected host's `StyleSync` test |
+| Settings and Library | `Qml_SettingsWindowFeatureGating`, `Qml_LibraryWindow`, `Qml_LibraryModel`, `Settings_QmlTranslations` |
+| Recording controls and editor | `Qml_RecordingControlBarIndicator`, `RecordingManager_RecordingSetup`, `Qml_RecordingEditor`, `Qml_RecordingPreviewExport` |
+
+Use [local verification](build-from-source.md#local-verification) for module selection. The table names individual CTest entries. For visual evidence, use the existing fixtures with an absolute output directory in `SNAPTRAY_BASELINE_DIR`, `SNAPTRAY_TOOLBAR_DESIGN_DIR`, `SNAPTRAY_LIBRARY_DESIGN_DIR` or `SNAPTRAY_SETTINGS_DESIGN_DIR`. Check that files were produced and inspect them. Prefer fixture captures over screenshots of personal data.
 
 ## Interaction quality and verification
 
@@ -348,9 +388,11 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 
 ### Contract
 
-- Buttons sit in three groups, defined once in `include/tools/ToolbarTraits.h`: **draw** (shape, arrow, pencil, marker, text, mosaic, eraser, step badge, emoji), **assist** (undo, redo, OCR, QR Code, and pin's Beautify/crop/measure), and **finish** (pin, save, copy). A group boundary adds a separator plus a 4 px gap; the finish group sits on a faint accent band.
-- When the toolbar does not fit the screen (capture: the selection's viewport; pin: the pin's screen; canvas: the activation screen), buttons collapse into **More** by priority: QR Code, OCR, emoji, step badge, eraser, mosaic, then other drawing tools from the end of the row. Copy, save, pin, done, cancel, exit, undo, redo, and the active tool never collapse. Hit targets stay 28×24.
-- **More** names each item, works with Up/Down/Enter/Esc, closes on a click outside or a re-layout, and returns focus to the More button.
+- `include/tools/ToolbarTraits.h` defines the drawing, assistance and completion groups. A separator and 4 px gap mark a group boundary. The finish group has no tinted band. Normal targets are 28×28 for Region Capture and 28×24 for Pin and Canvas.
+- `computeToolbarOverflow` collapses lower-priority tools first. Keep the active tool, the tool in use and actions marked `kNeverCollapse` on the bar when they fit. If even these cannot fit alongside **More**, the single menu button provides every action.
+- `Tab` and `Shift+Tab` visit the visible options, main toolbar and Region Capture controls once per group, then leave navigation. Arrows move within groups, Home and End jump to the edges, and Up and Down adjust stroke width or an enabled corner radius. Esc leaves navigation before it can cancel the host.
+- **More** supports arrows, Home, End, Enter, Space and Esc. When it closes, focus returns to More if available. If overflow changes while navigating, keep focus in the toolbar. A narrow options strip reserves space for paging buttons and reveals the focused control.
+- The main and secondary bars share `ToolbarTooltipController`. A first hover waits 350 ms. Moving to the next tool within 400 ms of leaving an open hint skips that wait. Hints wrap within 360 px and the screen bounds, flip when needed and accept neither focus nor clicks.
 - With a text, arrow, line, or shape annotation selected, the style strip edits **that annotation**, says `Selected: <type>`, and each change is one undo step (dragging the width slider or clicking through colours coalesces until 500 ms idle). With nothing selected it says `New object` and sets the defaults for the next annotation. Editing a selection never changes the saved defaults. A selected shape keeps its type; emoji, pencil, marker, mosaic, and step badges are not restyled.
 - Selection follows the annotation, not its position in the list: erasing other annotations keeps it.
 - Color swatches keep a 20×20 face inside adjacent 24×24 hit targets. The style strip keeps its 36 px height.
@@ -519,7 +561,9 @@ Applies to the Library window (#226): the former History window, now holding scr
   - Screenshot: Edit, Pin, Copy, Save As..., Delete...
   - Project: Open in Editor, Show Saved File (only when that file exists), Show Project Folder, Delete Project...
 
-  The caption says what is selected. `Return` opens, `Delete` asks.
+  The caption says what is selected. `Return` opens, `Delete` asks. The confirmation initially focuses Cancel.
+- Arrow keys follow the visible grid or list. Home, End and page keys move through results. Shift+F10 or Menu opens the selected item's actions. Esc first dismisses the active popup, then a pending confirmation, then the window.
+- Space previews the local thumbnail. Keep selection by key across view changes. Close the preview when filtering removes the key. Invalidate both preview sizes while a changed recording thumbnail is unavailable.
 - Each card or row names its kind ("Screenshot", "Editable project"). A project's detail line says whether it was saved and under which name, or that the saved file was moved, or that it is open in the recording preview. A project open in the preview cannot be opened again or deleted.
 - Delete always asks, in a strip above the results that names what goes and what stays. Esc, Cancel or a new selection cancels it, and Esc closes the window only when nothing is pending.
 - Where projects are shown, a note says that projects keep the full recording, how many days unchanged projects are kept, and whether keeping is off.
@@ -574,21 +618,21 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
 
 ### Contract
 
-- **Pages by task:** General, Capture, Pin Windows, Recording, Saving, Text Recognition, Hotkeys. Updates and About come after a divider.
+- **Pages by task:** General, Capture, Pin Windows, Recording, Saving, Text Recognition, Device Sync, Hotkeys. Updates and About come after a divider.
   - Recording is shown only when `recordingSupported`, and Text Recognition only when `ocrSettingsVisible`.
-  - Pages load on first selection.
-  - The keys are `general`, `capture`, `pins`, `recording`, `saving`, `ocr`, `hotkeys`, `updates`, `about`. `SettingsWindow.selectPage(key)` opens one.
+  - Device Sync appears when its controller is registered. Pages load on first selection.
+  - The keys are `general`, `capture`, `pins`, `recording`, `saving`, `ocr`, `devicesync`, `hotkeys`, `updates`, `about`. `SettingsWindow.selectPage(key)` opens one.
 - **What moved:**
   - Advanced is split. Capture gets After Capture and Region Selector. Pin Windows gets Appearance and Steps.
   - Files and Watermark become Saving.
   - "Max history entries" becomes **Saving > Library > Screenshots kept in Library**.
   - Setting keys, managers and stored values are unchanged.
 - **Page header:** every page except About starts with `SettingsPageHeader`, a title and one sentence. The header can hold a page-wide action, such as Hotkeys' **Restore All Defaults**.
-- **Search:** a "Search settings" field tops the sidebar (`Ctrl+F`/`Cmd+F`). It finds pages by name, settings by label, section or page (translated and English), and hotkeys by action name. Opening a result goes to the page, scrolls to the row and highlights it briefly. `Esc` clears the search.
+- **Search:** a "Search settings" field tops the sidebar (`Ctrl+F`/`Cmd+F`). It finds pages by name, settings by label, section or page (translated and English), and hotkeys by action name. Opening a setting reveals its row and focuses the available editor, skipping the reset action. A changed query cancels pending navigation. Input method composition takes precedence over result selection. `Esc` clears the search.
 - **Defaults and reset:**
   - Settings save at once.
   - A row with a `resetKey` shows a reset button in its left gutter while its value differs from the manager default; `SettingsBackend.resetSetting` writes the default through the property. Hotkeys keep their per-shortcut Reset and Restore All Defaults.
-- **Label column:** 140 px, widened to fit the longest single word of a label (up to 45 % of the row) so long compounds do not break mid-word.
+- `SettingsRow` adapts the label column to the row width and reserves space for the control. It widens the label for long words when space permits, then wraps remaining overflow.
 - **Beautify, results first:**
   - The panel shows the preview, then **Style**, **Background** and a collapsed **Customize**.
   - The four styles are Compact, Standard (the defaults), Spacious and Flat. A style sets padding, corners and shadow, and leaves the background and ratio alone. The card matching the current values is chosen; otherwise the caption reads **Custom**.

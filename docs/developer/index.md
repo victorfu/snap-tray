@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-12-25
+last_modified_at: 2026-12-26
 layout: docs
 title: Developer Docs
 seo_title: "SnapTray Developer Docs: Build, Package and Contribute"
@@ -20,7 +20,7 @@ These pages describe how the project works today. Update them in the same change
 - [Build from Source](build-from-source.md): prerequisites, scripts, manual CMake flows, Linux recording dependencies, cache setup, and local verification
 - [Release & Packaging](release-packaging.md): DMG / NSIS / MSIX / AppImage packaging, signing, notarization, Store submission, and icon asset workflow
 - [Architecture Overview](architecture.md): repository structure, library boundaries, architecture patterns, platform-specific code, subsystem internals, and development conventions
-- [UI Design Guidelines](ui-design-guidelines.md): shared visual direction, interaction rules, and the contract and acceptance evidence for each redesigned surface
+- [UI Design Guidelines](ui-design-guidelines.md) covers [desktop UI checks](ui-design-guidelines.md#desktop-ui-checks), shared controls, interaction rules and evidence for each surface.
 - [Recording Sync Matrix](recording-sync-matrix.md): end-to-end recording verification with fault injection, reports and A/B comparison, and the real-device procedure
 - [Selection Boundary Snap](boundary-snap.md): pixel scoring, crop geometry, interaction limits and performance verification, with its [acceptance matrix](boundary-snap-acceptance.md)
 - [Website Analytics](site-analytics.md): opt-in GA4 on snaptray.cc, event contract, campaign attribution and read-only reporting

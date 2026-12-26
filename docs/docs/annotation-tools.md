@@ -111,7 +111,7 @@ In Region Capture, Pin Windows and Screen Canvas, press `Tab` once per group to 
 
 ## When the toolbar does not fit
 
-On a narrow screen, use the arrows at the ends of the style strip to scroll through tool options. Less-used toolbar buttons move into **More** (⋯), starting with QR Code and OCR. Copy, Save, Pin, Undo, Redo, and the tool you are using always stay on the toolbar. Use the arrow keys and `Enter` to pick from **More**, and `Esc` to close it.
+On a narrow screen, use the arrows at the ends of the style strip to scroll through tool options. Less-used toolbar buttons move into **More** (⋯), starting with QR Code and OCR. Copy, Save, Pin, Undo, Redo and the current tool stay on the toolbar when space permits. If the screen is too narrow even for these buttons, **More** contains every action. Use the arrow keys and `Enter` to pick from **More**, and `Esc` to close it.
 
 ## Editing workflow
 

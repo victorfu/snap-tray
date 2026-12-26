@@ -12,6 +12,7 @@ Use the [developer guide](docs/developer/index.md) for setup and the [user guide
 - Define tool behavior through `ToolId`, `ToolDefinition`, handlers and `ToolRegistry`. Prefer capability maps or lookup tables over repetitive switches.
 - Route OS-specific behavior through `PlatformFeatures` and the platform layer.
 - Reuse `GlassRenderer` and toolbar style helpers for floating panels.
+- For desktop UI changes, use [snaptray-ui-ux](.codex/skills/snaptray-ui-ux/SKILL.md) and the [UI checks](docs/developer/ui-design-guidelines.md#desktop-ui-checks). Use [snaptray-audit-ui-ux](.codex/skills/snaptray-audit-ui-ux/SKILL.md) for UI reviews.
 - Start recording from the tray or recording hotkey only. Keep Region Selector screenshot-only and recording out of the CLI. For all recording changes, including UI, headers, preview and recovery, read the [recording rules](src/recording/AGENTS.md).
 
 ## Verification
@@ -20,6 +21,7 @@ Before adding or changing tests, check existing coverage and follow the [test ma
 
 - For documentation-only edits, check the changed docs and links. Skip unrelated builds and tests.
 - For code changes, use the [build and test scripts](docs/developer/build-from-source.md#local-verification) from the repo root. On Windows use the MSVC developer environment and the corresponding `.bat` scripts.
+- Keep local builds at four parallel jobs or fewer unless the user requests otherwise.
 - Run targeted tests by default. Preview local changes with `./scripts/run-tests.sh --affected --dry-run`. If the preview selects the full suite or cannot determine the scope, identify relevant modules and their dependents manually. Pass case-sensitive module names explicitly, e.g. `./scripts/run-tests.sh PinWindow Qml`.
 - Run the full suite only when the user explicitly requests it. This applies even for shared infrastructure, broad refactors, uncertain impact and release preparation.
 - Run `./scripts/build.sh` separately if selected tests omit changed code. Launch the app only for manual UI checks.
