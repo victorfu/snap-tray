@@ -128,6 +128,8 @@ Item {
                 contentX = 0
             } else {
                 returnToBounds()
+                // Row layout and the two gutters settle after the width changes.
+                Qt.callLater(viewport.revealFocus)
             }
         }
         function scrollPage(direction) {
@@ -143,16 +145,17 @@ Item {
             contentX = Math.max(0, Math.min(contentWidth - width,
                 Math.min(x - margin, Math.max(contentX, x + item.width + margin - width))))
         }
+        function revealFocus() {
+            if (!interactive) return
+            const item = root.paletteIndex >= 0 ? colorPaletteSection.swatchAt(root.paletteIndex)
+                                               : root.Window.window?.activeFocusItem
+            let ancestor = item
+            while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
+            if (ancestor) reveal(item)
+        }
         Connections {
             target: root.Window.window
-            function onActiveFocusItemChanged() {
-                const item = root.Window.window.activeFocusItem
-                if (!viewport.interactive || !item) return
-                let ancestor = item
-                while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
-                if (!ancestor) return
-                viewport.reveal(item)
-            }
+            function onActiveFocusItemChanged() { viewport.revealFocus() }
         }
     }
 

@@ -158,6 +158,15 @@ void tst_ColorPaletteSectionQml::narrowStripScrollsWithoutMovingTargets()
     QTRY_COMPARE(view->width(), wide);
     QTRY_VERIFY(!previous->isVisible() && !next->isVisible());
     QCOMPARE(viewport->property("contentX").toReal(), 0);
+
+    // Keep the already focused color visible when the host moves to a narrower screen.
+    const auto last = vm.colorPaletteOptions().size() - 1;
+    auto* focused = item(*view, qPrintable(QStringLiteral("colorSwatch_%1").arg(last)));
+    QVERIFY(focused);
+    QVERIFY(root->setProperty("paletteIndex", int(last)));
+    QVERIFY(root->setProperty("maximumWidth", narrow));
+    QTRY_COMPARE(view->width(), narrow);
+    QTRY_VERIFY(rectIn(viewport, root).contains(rectIn(focused, root).adjusted(-2, 0, 2, 0)));
 }
 
 void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges()
