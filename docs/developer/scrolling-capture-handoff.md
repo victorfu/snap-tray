@@ -1,7 +1,8 @@
 # Scrolling capture handoff
 
-Start with the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
-for the current step sizes and Edge refusals. The earlier
+Start with the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
+and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
+for the current step sizes and independent references. The earlier
 [public site results](validation/scroll-capture.md#public-page-smoke-test)
 used a different first step.
 
@@ -48,7 +49,7 @@ Check which milestones below are already present before implementing them.
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
-> #540 後已在 150% 重跑受控案例。補測 100%、125%，並用整頁獨立參考核對 Edge 上緣與 Chrome 底列。
+> Edge 150% 已核對一般文章、固定頁首和頁尾的可見範圍。補測其他縮放、圓角內容和 Chrome 底列。
 > 使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
@@ -209,10 +210,13 @@ Phase one work for Windows, in order.
 2. Measure whole pages against independent whole-page references within
    2 pt. This covers the restored-window corner bands, the rounded Edge
    content frame and the hidden last row at 150% maximized. Retake the
-   Chrome 100% sticky-header end reference. On Edge at 150%, inspect
-   the first physical row of the restored article and the maximized
-   footer and many-element pages before changing the crop. Keep the
-   overlap check.
+   Chrome 100% sticky-header end reference. On rounded Edge documents
+   at 150%, the [wheel comparison](validation/scroll-capture.md#edge-rounded-documents-at-150)
+   confirmed a blended top row and left column. Reserve both before input
+   and keep the bottom row. The three previous refusals now yield checked
+   segments. Keep the partial label and exact overlap check. Measure the
+   masked corners and repeat the calibration at 100% and 125% before
+   extending the rule.
 3. Classify the refusals in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
    and take independent references for the delivered segments. Run the
    same list in Edge. Decide whether a header may change on the first

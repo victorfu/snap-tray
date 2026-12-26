@@ -15,7 +15,7 @@ on 2026-12-26. No measurement was rerun for this change.
 
 | Platform | Browsers | Main gaps |
 |---|---|---|
-| Windows | Edge, Chrome | [Native rerun after #540](#windows-live-rerun-after-540) at 150% only. Whole-page results lack independent whole-page references. Seven of 20 public sites delivered a segment |
+| Windows | Edge, Chrome | [Edge at 150%](#edge-rounded-documents-at-150) has independent references for visible article, header and footer segments. Corner content, other scales and Chrome whole-page edges remain open. Seven of 20 public sites delivered a segment |
 | macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
 
 Phase one is complete when all of the following hold.
@@ -88,6 +88,93 @@ The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
+
+### Edge rounded documents at 150%
+
+2026-12-26, working tree on `fc7f1e5a`, Edge 159.0.4402.78, same
+[Windows desktop, Qt tray harness and SetPercent settings](#windows-live-rerun-after-540).
+The [three first-join refusals](#document-and-interruption-controls)
+now deliver checked segments. Keep the earlier failures for comparison.
+
+**Frame measurement.** Before changing the crop, capture a separate
+Guest window using the [numbered fixture](../../../tests/ScrollCapture/fixtures/windows-article.html).
+The visible direct renderer child and UIA agreed on (77,156,1647,914)
+restored and (6,120,2549,1242) maximized, in physical x,y,width,height.
+On the article the first background was RGB (201,249,226). The top row
+read (203,247,226) and the left column (202,246,225) away from the
+corner. Both changed to the expected color one pixel inward. The final
+row matched the overlapping wheel sample outside the corner. Moving and
+resizing the window to (73,47,1691,1063) reproduced the top-row difference
+at a renderer origin of (90,167). One initial blank article preflight
+stopped before Qt. Maximize and restore the guest if needed and wait
+for painted rows before saving the start.
+
+For rounded Edge documents at 150%, reserve the blended top row and left
+column before input and keep the bottom row. After excluding the 23 px
+scrollbar, the physical crops are (78,157,1623,913) and (7,121,2525,1241).
+The top and left loss is 1 physical px each (0.67 pt).
+
+Across 32 desktop frames, compare each left 20 × 20 corner against
+the same row's solid padding at x=20 within the crop. The altered
+pixels fit inside 11 × 11 at the top and 12 × 12 at the bottom.
+The two 12 × 12 transparent masks also hide some visible pixels.
+Keep the partial label even when both endpoints are reached. The
+comparison checks the exact masks and every pixel outside them.
+It does not certify the missing content or a radius for other scales.
+
+**Reproduction.** Use the [live command](#windows-application-evidence)
+and the fixture modes below. For each document take a separate desktop
+series from the top in a window of the same size. Save `start.png`, then
+`ref0.png`, `ref1.png` and so on after downward wheel inputs of 240 units
+at (604,439), waiting 650 ms before each shot. Use eight samples restored
+and six maximized. Run the [Pillow verifier](../../../tests/ScrollCapture/verify_windows_edge.py)
+from the repo root. It finds the four visible edges from the fixture
+colors and places the wheel frames using numbered row transitions,
+independently of the app's geometry, offsets and output.
+
+```bat
+set "D=build\edge-265"
+python tests/ScrollCapture/verify_windows_edge.py %D%\edge-article.b.measure %D%\edge-article article
+python tests/ScrollCapture/verify_windows_edge.py %D%\edge-max-footer.measure %D%\edge-max-footer footer
+python tests/ScrollCapture/verify_windows_edge.py %D%\edge-sticky.measure %D%\edge-sticky sticky
+python tests/ScrollCapture/verify_windows_edge.py %D%\edge-max-many.measure %D%\edge-max-many many
+```
+
+For upward runs press End, set `SNAPTRAY_SCROLL_TEST_UP=1`, substitute
+the corresponding live key and append `--up` to the checker. Use
+`?mode=many&long` with `SNAPTRAY_SCROLL_TEST_STOP=finish` for the
+80-element control. Use the [interruption settings](#document-and-interruption-controls)
+for `change` and `drift`, and `SNAPTRAY_SCROLL_TEST_FULL=1` for the
+60-row inner pane. Initial UIA position was 100% for upward runs and
+0% otherwise. Times are in ms. No run had ten equal nonterminal steps.
+
+| Local key | UIA queries / view ratio | Accepted shifts px | Strict / confirmed p95 | Qt ms | Result |
+|---|---|---|---|---|---|
+| edge-article | 4 / 0.317361 | 222 + 5 × 333 + 79 | 178 / 360 | 11214 | Partial bottom, 1623 × 2879 |
+| edge-articleup | 5 / 0.317361 | 222 + 5 × 333 + 79 | 176 / 358 | 11471 | Partial top, 1623 × 2879 |
+| edge-sticky | 5 / 0.309621 | 222 + 5 × 309 + 271 | 179 / 358 | 11265 | Partial bottom, 1623 × 2951 |
+| edge-up | 5 / 0.309621 | 222 + 5 × 309 + 271 | 177 / 362 | 11714 | Partial top, 1623 × 2951 |
+| edge-max-footer | 5 / 0.420732 | 303 + 3 × 432 + 111 | 178 / 355 | 13672 | Partial bottom, 2525 × 2951 |
+| edge-max-footerup | 4 / 0.420732 | 303 + 3 × 432 + 111 | 141 / 331 | 13241 | Partial top, 2525 × 2951 |
+| edge-max-many | 5 / 0.08625 | 303 + 456 | 168 / 356 | 10819 | Early finish, 2525 × 2000 |
+| edge-change | 5 / 0.309621 | — | — | 4987 | Refusal after input, retry passed |
+| edge-drift | 4 / 0.309621 | — | — | 3694 | Refusal after input, retry passed |
+| edge-inner | 5 / 0.21875 | 156 + 8 × 234 + 222 | 181 / 377 | 12809 | Full pane, 1117 × 2880 |
+
+All seven document PNGs and their accepted frames matched every unmasked
+reference pixel across 40 joins. The three direction pairs were byte-identical.
+The many-element comparison covers the exported prefix only. No wrong target
+in ten trials, no false endpoint in seven endpoint runs, no incorrect image
+in eight exports and no timeout. The inner result matched its desktop
+endpoints and the first 2880 rows of the [verified long pane](#long-inner-panes).
+These results cover only this 150% Edge setup. Repeat independently on
+other scales and on Chrome before extending the geometry rule.
+
+The two new Edge 150% geometry rows failed with the previous crop.
+After the change, `scripts\run-tests.bat ScrollCapture` passed 8/8 and
+`scripts\run-tests.bat App RegionSelector` passed 34/34. In memory,
+altering one pixel in the first row, last row, a middle frame or the
+corner mask made the verifier fail in each of four independent checks.
 
 ### Windows live rerun after #540
 
@@ -212,9 +299,8 @@ restored article and maximized many-element and footer pages. Comparing
 `before.png` and `after.png` at 222, 303 and 303 px respectively, the
 only differing unmasked moving pixels were on physical row 0 of the
 overlap. At x=90 the initial row was RGB (203,247,226), while row 1
-was the expected (201,249,226). Check the upper edge against an
-independent renderer reference before adjusting geometry. Do not
-ignore a mismatched row.
+was the expected (201,249,226). The [Edge follow-up](#edge-rounded-documents-at-150)
+measured the frame before changing the crop.
 
 All eight interruption and rejection controls passed. Cover or actual
 foreground loss preserved only the first verified join with a notice.
@@ -1654,6 +1740,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Edge rounded documents](#edge-rounded-documents-at-150) | `build/edge-265/` with the live keys above, `*.measure` desktop wheel samples, `edge-article.offset`, geometry, Qt logs, frames and exports |
 | [Live rerun after #540](#windows-live-rerun-after-540) | `build/phase1-265/` with the keys above, Qt logs, accepted frames, exports and long-pane wheel references |
 | [Notepad follow-up](#notepad-follow-up) | `note-uia-20261225/` with `probe.ps1`, window captures, `positions.log` and the comparison scripts |
 | [Maximized edges and refusals](#windows-maximized-browser-edges) | `maxcheck-*`, `maxinfo-*`, `maxproof-*`, `maxproof2-*`, `maxwarn-*`, `reject-*`, `reject2-*`, `outer-*.log`, `warn.log`, `last-tests.log`, `finaltray.log`, `finalkey.log` |

@@ -37,14 +37,27 @@ inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, 
     return column.contains(hit) && viewport.contains(column) ? column : QRect{};
 }
 
+enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };
+
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
 // pixels at 150%). Keep the UIA edges in device pixels until the grab.
-inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale)
+inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
+                                   ChromiumFrame frame = ChromiumFrame::Rectangular)
 {
     constexpr int kClassicScrollbar = 15;
+    constexpr int kBorderPixels = 1;
+    constexpr qreal kEdgeBlendedFrameScale = 1.5;
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
+    if (frame == ChromiumFrame::RoundedEdge && scale == kEdgeBlendedFrameScale) {
+        // Edge blends the top row and left column with its rounded frame
+        // at 150%. The last renderer row still contains page pixels.
+        physical.adjust(kBorderPixels, kBorderPixels, 0, 0);
+    } else if (frame != ChromiumFrame::Rectangular) {
+        // Restored Chrome can include its bottom window border in UIA.
+        physical.adjust(0, 0, 0, -kBorderPixels);
+    }
     return physical.isEmpty() ? QRect{} : physical;
 }
 

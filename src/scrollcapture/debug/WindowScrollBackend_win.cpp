@@ -179,8 +179,8 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     auto viewport = snapshot.bounds;
     const auto hwnd = reinterpret_cast<HWND>(m_target.window);
     const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
-    const bool browser = snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0
-        || snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const bool browser = edge || snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0;
     const QPoint origin = m_screenRect.topLeft();
     QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
                    QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
@@ -215,18 +215,15 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const bool pane = browser && snapshot.availableLevels > 1 && snapshot.role == "Group";
     const bool rounded = browser && snapshot.role == "Document" && !renderer && column.isEmpty();
     if (!column.isEmpty() || pane || renderer || rounded) {
-        // A column's UIA rectangle can include a fractional browser border.
-        m_pixels = column.isEmpty() ? chromiumContentPixels(physical, origin, m_scale)
-                                    : column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        auto frame = ChromiumFrame::Rectangular;
         if (rounded) {
-            // At 150% the last UIA row of restored Chrome is the
-            // window border. Exclude it before any matching.
-            constexpr int borderPixels = 1;
-            m_pixels.adjust(0, 0, 0, -borderPixels);
+            frame = edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
             const int radius = qCeil(kCornerInset * m_scale);
-            const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
             m_corners = {radius, edge ? radius : 0, radius};
         }
+        // A column's UIA rectangle can include a fractional browser border.
+        m_pixels = column.isEmpty() ? chromiumContentPixels(physical, origin, m_scale, frame)
+                                    : column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
         if (pane) {
             const QRect list = bindPaneFilter(*hit.area);
             if (!list.isEmpty()) {

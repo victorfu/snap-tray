@@ -11,6 +11,8 @@ class tst_WinScrollGeometry : public QObject
 private slots:
     void logicalBounds_data();
     void logicalBounds();
+    void roundedDocument_data();
+    void roundedDocument();
     void percentSteps();
     void notepadSteps();
     void documentPixels()
@@ -61,6 +63,34 @@ private slots:
         QVERIFY(nativeContentPixels({0,0,15,420}, {}, 15, 2, 2).isEmpty());
     }
 };
+
+void tst_WinScrollGeometry::roundedDocument_data()
+{
+    QTest::addColumn<QRect>("document");
+    QTest::addColumn<qreal>("scale");
+    QTest::addColumn<ChromiumFrame>("frame");
+    QTest::addColumn<QRect>("expected");
+
+    QTest::newRow("edge-restored-150") << QRect(77, 156, 1647, 914) << qreal(1.5)
+        << ChromiumFrame::RoundedEdge << QRect(78, 157, 1623, 913);
+    QTest::newRow("edge-maximized-150") << QRect(6, 120, 2549, 1242) << qreal(1.5)
+        << ChromiumFrame::RoundedEdge << QRect(7, 121, 2525, 1241);
+    QTest::newRow("edge-restored-100") << QRect(52, 104, 1096, 608) << qreal(1)
+        << ChromiumFrame::RoundedEdge << QRect(52, 104, 1081, 607);
+    QTest::newRow("edge-restored-125") << QRect(94, 140, 1323, 877) << qreal(1.25)
+        << ChromiumFrame::RoundedEdge << QRect(94, 140, 1304, 876);
+    QTest::newRow("chrome-restored-150") << QRect(71, 167, 1659, 909) << qreal(1.5)
+        << ChromiumFrame::RoundedChrome << QRect(71, 167, 1636, 908);
+}
+
+void tst_WinScrollGeometry::roundedDocument()
+{
+    QFETCH(QRect, document);
+    QFETCH(qreal, scale);
+    QFETCH(ChromiumFrame, frame);
+    QFETCH(QRect, expected);
+    QCOMPARE(chromiumContentPixels(document, {}, scale, frame), expected);
+}
 
 void tst_WinScrollGeometry::percentSteps()
 {
