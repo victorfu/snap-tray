@@ -2,7 +2,7 @@
 
 **Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
-Last evidence review **2026-12-14** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-26** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
@@ -28,6 +28,100 @@ Chrome and Edge passed a controlled article comparison at native 125%.
 The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
 and macOS evidence separate.
+
+### Windows Debug follow-up, 2026-12-26
+
+Working tree based on `c7e0caa0`, Windows 11, Qt 6.12.0 MSVC Debug,
+Chrome 159.0.8154.113, default zoom, live Qt harness and disposable
+profiles. The primary display was 2560 × 1440 at 150%. Logs, accepted
+frames and references are local under `build/longshot/`. The results below
+are per run. Keep the earlier failed comparisons in this record.
+
+- [Inner fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+  with `?mode=inner&long` in a restored 1120 × 700 logical window at
+  (40,24). The delivered 1117 × 14400 PNG, all four edges and all 59
+  joins matched independent desktop wheel references pixel for pixel.
+  The first 58 shifts were 234 px, then 198 px. First-ten SD 0 px,
+  strict p95 191 ms, confirmation p95 437 ms. The live test took
+  47.999 s including saving evidence. Run
+  `python tests/ScrollCapture/verify_windows_inner.py --long build/longshot/inner-9cm_kq7h`
+  with Pillow. The verifier uses the initial and final desktop images
+  and 47 reverse wheel samples. The 60-row control also reached 2880 px,
+  with only nine nonterminal steps. After the fixed footer change a
+  second full run (`inner-vdozvv3t`) passed the same independent check,
+  produced byte-identical PNGs and took 44.885 s. SD 0 px, strict p95
+  198 ms, confirmation p95 376 ms.
+- Maximized Chrome reported a 2561 px renderer and UIA width. Restrict
+  the rightmost column to the work area before reserving the scrollbar.
+  With `?mode=many&long` (80 overflow elements) the main document
+  attached and two 462 px joins reached a 2537 × 2161 early finish.
+  The stationary header and footer fixtures each reached 2537 × 2951.
+  One bottom row
+  remained invisible. The preview classified the result as partial.
+- On restored Chrome the initial untrimmed attempt hit a window border
+  on the last physical row. With that row reserved before capture,
+  the sticky header produced a 1636 × 2951 partial result. The left
+  bottom 12 × 12 corner was masked. Independent edge calibration is
+  still outstanding. A changing header failed after input with zero
+  joins. Covering the inner pane or changing foreground after a verified
+  join preserved the verified segment and displayed a warning.
+- The W14 request calculation was replayed using 679/982, 849 physical
+  rows and 125% scale in both directions. This is synthetic evidence.
+  The [Notepad investigation](https://github.com/victorfu/snap-tray/issues/265#issuecomment-8069154811)
+  found that Ctrl+End can extend beyond UIA 100%. Keep the clicked
+  starting frame and reject inconsistent motion, including at an endpoint.
+
+#### Notepad on two displays
+
+A disposable 70-line file containing numbered English lines and digits
+was captured down, then up from the resulting UIA position. Activate via
+the title bar. Do not use Ctrl+End. The live test checked PNG save and
+pin. Both directions produced byte-identical PNGs at each scale.
+
+| Display | Physical window | Output px | Down / up shifts px | Local directory |
+|---|---|---|---|---|
+| Secondary 125% | (495,1480) 1350 × 990 | 1307 × 1204 | 139,140,82 / 139,140,82 | `note-ql2ef9dj` |
+| Primary 150% | (60,36) 1620 × 1188 | 1570 × 1558 | 216,216,113 / 215,216,114 | `note-vyka2kes` |
+
+At 150% the logical screen was 1707 columns wide. Computing the raster
+scale from 2560/1707 failed the device ratio check before the first
+frame. Using native pixel coordinates removed that error. A subsequent
+378 px image shift was reported as 378/545 of a 546 px UIA range
+(`note-45u_ltko`). Limiting those requests to 40% of travel kept the
+observed errors under half a pixel. Runs that placed the caret inside
+the document also saw a changed frame and two live harness timeouts
+after one accepted join. The cause of those timeouts remains open.
+
+These are segments. The two positions and symmetric output do not prove
+the keyboard endpoint, the original W12 spelling marks, or ten-step
+repeatability. Independent desktop references, 100% and Ctrl+End still
+need verification.
+
+#### Public page smoke test
+
+Use the URLs in the [twenty-site list](#twenty-site-cdp-trial) in order,
+each in a new maximized Chrome profile. This batch used the native Debug
+controller with `SNAPTRAY_SCROLL_TEST_STOP=finish` at logical (604,439).
+No browser debugger or preload. The first pass preceded the fixed footer
+change. Each delivered segment passed the app's overlap checks and a PNG
+save/readback. No independent whole-page reference was taken.
+
+| First pass | Sites |
+|---|---|
+| Segment delivered (7) | RFC 1149, MDN, W3C, SQLite, Apple, IETF, Debian |
+| No verifiable shift (12) | Wikipedia, Python, Rust, Git, Go, Linux kernel, Qt, Chrome, Playwright, Mozilla, GitHub, NumPy |
+| Position mismatch (1) | GNU |
+
+The Go mismatch occupied the bottom 108 rows of the shifted overlap.
+A separate rerun with stationary footer handling delivered 2537 × 2161.
+In the Wikipedia and Python samples the middle half matched at 462 px
+while the flanks disagreed. A middle-only match cannot authorize trimming
+the original area. Mozilla had an eight-row discrepancy at the top.
+Keep first-step changes and moving sidebars as refusals.
+
+These observations measure whether a short segment can be produced.
+Independent reference coverage and wrong-image rates are unknown for all
+20 sites. There is no usage-weighted platform score or Release approval.
 
 ### Historical Windows evidence
 
@@ -179,8 +273,9 @@ started at the bottom and stopped before the planned movement.
 
 A later controller change keeps the joins verified before an interruption.
 `cover` and `focus` now require a preview of those rows with a stop
-notice, and a completed run requires no notice. These live expectations
-have not been rerun on Windows or macOS.
+notice, and a completed run requires no notice. See the
+[Windows follow-up](#windows-debug-follow-up-2026-12-26) for the cover
+and focus runs. The macOS runs still need verification.
 
 Notepad 11.2609.11.0 used a 70-line numbered text file with matching
 END labels. UIA rectangle (88,133) to (1422,982), one lookup each.

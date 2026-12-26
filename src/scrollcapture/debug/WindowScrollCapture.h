@@ -40,6 +40,7 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(QRect highlight READ highlight NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
+    Q_PROPERTY(QString coverage READ coverage NOTIFY changed)
     Q_PROPERTY(QString notice READ notice NOTIFY changed)
     Q_PROPERTY(bool canFinish READ canFinish NOTIFY changed)
     Q_PROPERTY(bool delivering READ delivering NOTIFY changed)
@@ -57,6 +58,7 @@ public:
     QRect highlight() const;
     QString message() const { return m_message; }
     // Why and at which edge a previewed segment deserves a closer look.
+    QString coverage() const { return m_coverage; }
     QString notice() const { return m_notice; }
     bool canFinish() const;
     bool delivering() const { return m_delivering; }
@@ -77,9 +79,16 @@ public:
     Q_INVOKABLE void pin();
 
     static QRect placeControls(const QRect& available, const QRect& region);
+    // Stationary rows in capture order (upward frames are flipped).
+    struct FixedBands {
+        int leading = 0;
+        int trailing = 0;
+        bool any() const { return leading || trailing; }
+    };
     static QString append(snaptray::scrollcapture::ScrollContentStream& stream,
                           const QImage& previous, const QImage& frame, int& shift,
-                          int* headerRows = nullptr, bool upward = false);
+                          FixedBands* bands = nullptr,
+                          ScrollCorners corners = {});
 signals:
     void activeChanged();
     void changed();
@@ -95,6 +104,8 @@ private:
     void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
+    bool matchesLastFrame() const;
+    QString rangeDescription() const;
     void poll();
     void observe(QImage frame);
     void attach();
@@ -112,7 +123,10 @@ private:
     QRect m_region;
     ScrollTarget m_target;
     std::unique_ptr<WindowScrollBackend> m_backend;
-    snaptray::scrollcapture::ScrollPosition m_before;
+    using Position = snaptray::scrollcapture::ScrollPosition;
+    Position m_before;
+    Position m_start;
+    std::optional<Position> m_verified;
     bool m_upward = false;
     bool m_finishRequested = false;
     bool m_sent = false;
@@ -123,12 +137,15 @@ private:
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
+    ScrollCorners m_corners;
+    QImage m_prefix;
     int m_rows = 0;
-    int m_headerRows = 0;
+    FixedBands m_bands;
     bool m_busy = false;
     bool m_delivering = false;
     QString m_message;
     QString m_notice;
+    QString m_coverage;
     Phase m_phase = Idle;
     Session m_session;
     Session::Attempt m_attempt;

@@ -43,15 +43,29 @@
       ? "width:760px;margin-left:140px" : "width:350px;margin-left:670px");
     document.body.append(header, pane);
   }
+  if (mode === "footer") {
+    const footer = document.createElement("footer");
+    footer.style.cssText = "position:fixed;bottom:0;width:100%;background:#263855;color:white;font:bold 18px/48px Consolas;text-align:center";
+    footer.textContent = "Fixed article footer";
+    document.body.style.paddingBottom = "48px";
+    document.body.append(footer);
+  }
   // 1920 CSS pixels at normal width. Distinct row colors make the reference
   // offsets observable without asking the browser for its scroll position.
-  for (let n = 1; n <= 60; ++n) {
+  const count = new URLSearchParams(location.search).has("long") ? 300 : 60;
+  for (let n = 1; n <= count; ++n) {
     const id = String(n).padStart(3, '0');
     const row = document.createElement('div');
     row.style.backgroundColor = `rgb(${200 + n % 52}, ${250 - n % 45}, ${225 + n % 30})`;
     const end = document.createElement('b');
     end.textContent = `END ${id}`;
     row.append(end, `Row ${id} | SnapTray test article ${String(n ** 3).padStart(7, '0')} | Windows`);
+    if (mode === "many" && n <= 80) {
+      const sample = document.createElement("section");
+      sample.style.cssText = "float:right;width:90px;height:32px;overflow:auto";
+      sample.innerText = "a\nb\nc";
+      row.append(sample);
+    }
     if (pane) pane.append(row.cloneNode(true));
     article.append(row);
   }

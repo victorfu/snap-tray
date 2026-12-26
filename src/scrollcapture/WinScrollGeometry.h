@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QRectF>
+#include <algorithm>
 #include <cmath>
 #include <optional>
 
@@ -10,11 +11,15 @@ namespace snaptray::scrollcapture {
 // screen by one pixel. Never include the taskbar or the browser toolbar.
 inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
 {
-    if (renderer.isEmpty() || !workArea.contains(renderer)
-        || renderer.left() != workArea.left() || renderer.right() != workArea.right()
-        || renderer.bottom() != workArea.bottom()) return {};
+    // 2560 / 1.5 rounds up to 1707 logical columns. Both Chromium
+    // rectangles can consequently extend one pixel into the next screen.
+    // Only the scrollbar gutter may overhang on that side.
+    if (renderer.isEmpty() || renderer.top() < workArea.top()
+        || renderer.left() != workArea.left() || renderer.right() < workArea.right()
+        || renderer.right() > workArea.right() + 1 || renderer.bottom() != workArea.bottom())
+        return {};
     if (uia != renderer && uia != renderer.translated(0, 1)) return {};
-    return uia.intersected(renderer);
+    return uia.intersected(renderer).intersected(workArea);
 }
 
 // Only a full-height pair of flanking panes with a common top can
@@ -43,19 +48,74 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale)
     return physical.isEmpty() ? QRect{} : physical;
 }
 
-// Use UIA's original physical height, never the outward-rounded Qt rectangle.
-// A percent step is relative to scrollable travel, not total document height.
-inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,
-                                               double viewportPixels, bool upward)
+// Convert a native non-browser crop once. Dividing a 2560 pixel screen
+// by its rounded 1707 logical columns gives the wrong device pixel ratio.
+inline QRect nativeContentPixels(QRect physical, QPoint origin, int gutter, int side, int border)
 {
-    constexpr double maxStepPx = 160;
+    if (gutter <= 0 || side < 0 || border < 0) return {};
+    physical.translate(-origin);
+    physical.adjust(side, border, -gutter - side, -border);
+    return physical.isEmpty() ? QRect{} : physical;
+}
+
+// The ratio uses the provider viewport, while the overlap limit applies
+// to the (possibly smaller) captured body. Keep a majority overlap and
+// leave room for fixed headers. Avoid fractional device-pixel requests.
+inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,
+                                               double viewportPixels, bool upward,
+                                               double bodyPixels, double scale, bool integerDip)
+{
+    constexpr double stepRatio = 0.375;
+    constexpr double percent = 100;
     if (!(fraction >= 0 && fraction <= 1 && viewRatio > 0 && viewRatio < 1
-          && viewportPixels > 0) || !std::isfinite(viewportPixels)) return {};
-    const double travel = viewportPixels * (1 - viewRatio) / viewRatio;
-    const double delta = qMin(maxStepPx, viewportPixels / 4) / travel;
-    const double next = qBound(0.0, fraction + (upward ? -delta : delta), 1.0);
-    if (next == fraction) return {};
-    return next * 100;
+          && viewportPixels > 0 && bodyPixels > 0 && scale > 0)
+        || !std::isfinite(viewportPixels) || !std::isfinite(bodyPixels) || !std::isfinite(scale))
+        return {};
+    double travel = viewportPixels * (1 - viewRatio) / viewRatio;
+    const double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
+    // Whole DIPs and whole physical pixels coincide every four DIPs
+    // at 125%, every two at 150%, and every DIP at 100%.
+    double quantum = 1;
+    for (int units = 1; units <= 4; ++units) {
+        const double pixels = units * scale;
+        if (pixels == std::floor(pixels)) {
+            quantum = pixels;
+            break;
+        }
+    }
+    const double step = std::floor(limit / quantum) * quantum;
+    if (!std::isfinite(travel) || travel <= 0 || step <= 0) return {};
+    double target = fraction * travel + (upward ? -step : step);
+    if (integerDip) {
+        // Notepad floors requests to a DIP. Only use this model when
+        // the view ratio independently implies an integral document.
+        const double view = std::round(viewportPixels / scale);
+        const double document = view / viewRatio;
+        constexpr double integralTolerance = 0.001;
+        if (view > 0 && std::abs(document - std::round(document)) < integralTolerance
+            && std::round(document) > view) {
+            travel = (std::round(document) - view) * scale;
+            target = fraction * travel + (upward ? -step : step);
+            if (target > 0 && target < travel) {
+                // Stay inside the DIP cell without spending the entire
+                // half-pixel validation allowance on the first request.
+                constexpr double biasPx = 0.375;
+                target = std::floor(target / quantum) * quantum + biasPx;
+            }
+        } else {
+            // At 150% Notepad can report a 546 px range for view size
+            // but use 545 px for the returned position. Limit a request
+            // to less than half the range so a one-pixel discrepancy
+            // stays below the unchanged position check in either direction.
+            constexpr double maxFraction = 0.4;
+            const double bounded = std::max(quantum, std::floor(travel * maxFraction / quantum) * quantum);
+            const double delta = std::min(step, bounded);
+            target = fraction * travel + (upward ? -delta : delta);
+        }
+    }
+    const double next = std::clamp(target / travel, 0.0, 1.0);
+    if (upward ? next >= fraction : next <= fraction) return {};
+    return next * percent;
 }
 
 inline QRect logicalScrollBounds(const QRectF& physicalBounds, const QPoint& screenOrigin,

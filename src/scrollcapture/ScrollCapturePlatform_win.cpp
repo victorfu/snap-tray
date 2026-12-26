@@ -397,18 +397,20 @@ public:
         ComPtr<IUIAutomationCondition> condition;
         ComPtr<IUIAutomationElementArray> panes;
         int count = 0;
-        constexpr int kMaxPanes = 64;
         auto request = rawViewRequest(m_automation.Get());
-        if (!request || FAILED(m_automation->CreatePropertyCondition(UIA_IsScrollPatternAvailablePropertyId,
+        // Fetch bounds in the same traversal. Many off-point scrollers (for
+        // example code samples) must not veto the hit or cost a round trip each.
+        if (!request || FAILED(request->AddProperty(UIA_BoundingRectanglePropertyId))
+            || FAILED(m_automation->CreatePropertyCondition(UIA_IsScrollPatternAvailablePropertyId,
                                                         available, &condition))
             || FAILED(m_element->FindAllBuildCache(TreeScope_Descendants, condition.Get(),
                                                    request.Get(), &panes))
-            || !panes || FAILED(panes->get_Length(&count)) || count > kMaxPanes) return false;
+            || !panes || FAILED(panes->get_Length(&count))) return false;
         for (int i = 0; i < count; ++i) {
             ComPtr<IUIAutomationElement> pane;
             RECT bounds{};
             if (FAILED(panes->GetElement(i, &pane)) || !pane
-                || FAILED(pane->get_CurrentBoundingRectangle(&bounds))) return false;
+                || FAILED(pane->get_CachedBoundingRectangle(&bounds))) return false;
             if (!containsPhysicalPoint(bounds, point)) continue;
             ComPtr<IUIAutomationScrollPattern> pattern;
             BOOL vertical = FALSE;

@@ -12,7 +12,7 @@ from pathlib import Path
 from verify_windows_inner import p95, read, require
 
 
-def verify(folder, maximized=False, sticky=False):
+def verify(folder, maximized=False, sticky=False, long_fixture=False):
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
     require("0 failed, 0 skipped" in log, "live test failed")
     start = read(folder / "start.png")
@@ -62,7 +62,8 @@ def verify(folder, maximized=False, sticky=False):
     times = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
     require(len(times) == len(steps), "unmeasured step")
     strict, confirmed = zip(*times)
-    sd = statistics.stdev(steps[:10]) if len(steps) > 10 else None
+    # The first step is shorter. Fixed bars are unknown until it is joined.
+    sd = statistics.stdev(steps[1:11]) if len(steps) > 11 else None
     print(folder.name, bounds, output.size, steps, sd, p95(strict), p95(confirmed), flush=True)
     require(position(start.crop(bounds)) == 0, "desktop start")
     last = position(read(folder / "end.png").crop(bounds))
@@ -79,7 +80,8 @@ def verify(folder, maximized=False, sticky=False):
     require(last < body_height, "gap before desktop start")
     print("Desktop coverage", offsets, "to 0")
     if sticky:
-        require(output.height == 1968 * scale, "incomplete sticky article")
+        expected_rows = 300 if long_fixture else 60
+        require(output.height == (48 + 32 * expected_rows) * scale, "incomplete sticky article")
     require(sd is not None, "fewer than ten equal nonterminal steps")
     require(sd <= 1 and p95(strict) <= 500, "motion or settle gate")
 
@@ -88,7 +90,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--maximized", action="store_true")
     parser.add_argument("--sticky", action="store_true", help="48 CSS px header fixture only")
+    parser.add_argument("--long", action="store_true", help="300-row fixture (?mode=sticky&long)")
     parser.add_argument("folders", type=Path, nargs="+")
     args = parser.parse_args()
     for folder in args.folders:
-        verify(folder, args.maximized, args.sticky)
+        verify(folder, args.maximized, args.sticky, args.long)

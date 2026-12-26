@@ -39,13 +39,20 @@ Rectangle {
             Text {
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                text: qsTr("Start and end unverified · %1 × %2 px").arg(root.pixels.width).arg(root.pixels.height)
+                text: qsTr("%1 × %2 px").arg(root.pixels.width).arg(root.pixels.height)
                 color: SemanticTokens.textSecondary
             }
             DialogButton { text: "−"; Accessible.name: qsTr("Zoom out"); Layout.preferredWidth: 40; enabled: root.zoom > 1; onClicked: root.magnify(root.zoom - 0.25) }
             Text { text: Math.round(root.zoom * 100) + "%"; color: SemanticTokens.textPrimary }
             DialogButton { text: "+"; Accessible.name: qsTr("Zoom in"); Layout.preferredWidth: 40; enabled: root.zoom < 3; onClicked: root.magnify(root.zoom + 0.25) }
             DialogButton { text: qsTr("Fit width"); onClicked: root.magnify(1) }
+        }
+        Text {
+            objectName: "coverage"
+            Layout.fillWidth: true
+            wrapMode: Text.Wrap
+            color: SemanticTokens.textPrimary
+            text: root.controller.coverage
         }
         Text {
             objectName: "notice"
