@@ -1,7 +1,9 @@
 # Scrolling capture handoff
 
-Read the [December 26 live follow-up](validation/scroll-capture.md#windows-debug-follow-up-2026-12-26)
-for the current Windows scope, 300-row reference and public site refusals.
+Start with the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
+for the current step sizes and Edge refusals. The earlier
+[public site results](validation/scroll-capture.md#public-page-smoke-test)
+used a different first step.
 
 **Phase one is browsers only.** Edge and Chrome on Windows, Safari and
 Chrome on macOS. See the [scope and completion criteria](validation/scroll-capture.md#phase-one-scope).
@@ -46,7 +48,8 @@ Check which milestones below are already present before implementing them.
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
-> 先重跑 #540 之後的 live 案例，再補整頁獨立參考與公開網站清單。使用原生自動捲動，保留所有安全檢查。
+> #540 後已在 150% 重跑受控案例。補測 100%、125%，並用整頁獨立參考核對 Edge 上緣與 Chrome 底列。
+> 使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
 
@@ -55,7 +58,7 @@ Check which milestones below are already present before implementing them.
 | Platform | Available now | Next work |
 |---|---|---|
 | macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Phase one: Safari and Chrome. Explain the rendering differences, run Safari in the Debug app, find position evidence, bring the insets within 2 pt and rerun the live controls after #540. |
-| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge tested at 100%, 125% and 150%. | Phase one: Edge and Chrome. Rerun the live cases after #540, then follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). Verify edge content, nested identity and cold attachment. |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Post-#540 controls at 150%. Earlier runs at 100% and 125%. | Repeat at 100% and 125%. Check whole-page edges against independent references, then follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
@@ -152,8 +155,8 @@ position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
 The first step is a quarter of the body, since the bars are unknown until
 it is joined. Later steps use 37.5% of the moving body. The verifiers
-measure the ten steps after the first. Rerun the live cases after this
-change.
+measure steps 2–11. On the 150% long inner pane the sequence is
+156 px, 58 × 234 px and 42 px.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
 
@@ -199,13 +202,17 @@ layouts beyond MDN and retain the original hit throughout capture.
 
 Phase one work for Windows, in order.
 
-1. Rerun the live cases and update the acceptance record. The half-pixel
-   position comparison, the endpoint tolerance and the shorter first
-   step have no native Windows run.
+1. The [150% rerun](validation/scroll-capture.md#windows-live-rerun-after-540)
+   exercised the half-pixel position and endpoint checks and the shorter
+   first step. Repeat at native 100% and 125%. Check that the numbered
+   rows have painted before saving the first desktop reference.
 2. Measure whole pages against independent whole-page references within
    2 pt. This covers the restored-window corner bands, the rounded Edge
    content frame and the hidden last row at 150% maximized. Retake the
-   Chrome 100% sticky-header end reference.
+   Chrome 100% sticky-header end reference. On Edge at 150%, inspect
+   the first physical row of the restored article and the maximized
+   footer and many-element pages before changing the crop. Keep the
+   overlap check.
 3. Classify the refusals in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
    and take independent references for the delivered segments. Run the
    same list in Edge. Decide whether a header may change on the first
@@ -237,9 +244,8 @@ Use `SNAPTRAY_SCROLL_TEST_STOP=cover` or `focus` to test loss of the
 binding after a verified join. Confirm that the foreground actually
 changes for the focus control. The test requires a preview of the
 verified rows with a stop notice. `reject` requires no image and a clean
-retry when the capture stops before any join. Rerun all three live on
-both platforms. The Windows cover, focus and changing-header cases passed on
-December 26.
+retry when the capture stops before any join. All three controls passed
+on Chrome and Edge at 150% after #540. Repeat on macOS.
 
 ### 4. Verify before handing off
 

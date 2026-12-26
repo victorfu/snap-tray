@@ -15,7 +15,7 @@ on 2026-12-26. No measurement was rerun for this change.
 
 | Platform | Browsers | Main gaps |
 |---|---|---|
-| Windows | Edge, Chrome | The last changes in [#540](https://github.com/victorfu/snap-tray/pull/540) have no native Windows run. Whole-page results lack independent whole-page references. Seven of 20 public sites delivered a segment |
+| Windows | Edge, Chrome | [Native rerun after #540](#windows-live-rerun-after-540) at 150% only. Whole-page results lack independent whole-page references. Seven of 20 public sites delivered a segment |
 | macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
 
 Phase one is complete when all of the following hold.
@@ -89,7 +89,150 @@ weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
 
+### Windows live rerun after #540
+
+2026-12-26, `23c5e3a9` (same Windows code as `bb2309b4`), Windows 11
+build 26300, Qt 6.12.0 MSVC Debug, medium integrity. Chrome 159.0.8154.113
+and Edge 159.0.4402.78 used fresh Guest profiles, default zoom and a
+right scrollbar. One 2560 × 1440 screen at 150%, wheel routing 2 and
+three lines per notch. The [Qt tray harness](#windows-application-evidence)
+exercised the Debug controller and QML, with PNG save and pin on export.
+No probe schema, clipboard opt-in or separate manual tray run.
+
+Use the [numbered fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+in a logical (40,24,1120,700) window, maximized for `max-*`. Select
+(604,439). UIA SetPercent targets the original hit. The first request
+uses 25% of the body before fixed bars are known. Later requests use
+37.5% after excluding them. Requests round down to multiples of three
+physical pixels at 150%. Position agreement and remaining travel at
+an endpoint each allow at most 0.5 physical px. Poll every 80 ms and
+require 150 ms of identical frames. The tables report nearest-rank
+strict / confirmed p95 over accepted moves and Qt elapsed time in ms,
+including evidence writes but excluding independent wheel collection.
+
+#### Long inner panes
+
+Open `?mode=inner&long`, set `SNAPTRAY_SCROLL_TEST_FULL=1` and run
+`build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive` with the
+guest PID and a fresh evidence directory as in the linked harness.
+Capture the guest window before selection and after delivery. Follow the
+[physical pane procedure](#windows-physical-pane-proof) with 47 upward
+wheel samples of 240 units each, waiting 650 ms before each capture.
+Use Pillow and the checked-in verifier from the repository root.
+
+```bat
+python tests/ScrollCapture/verify_windows_inner.py --long build/phase1-265/chrome-long.ready build/phase1-265/edge-long
+```
+
+| Local key | Physical crop (x,y,w,h) | Strict / confirmed p95 | Qt ms | Independent check |
+|---|---|---|---|---|
+| chrome-long | 281,245,1117,630 | 175 / 356 | 39632 | Discarded blank desktop start |
+| chrome-long.ready | 281,245,1117,630 | 181 / 368 | 39761 | Exact |
+| edge-long | 287,234,1117,630 | 162 / 348 | 38381 | Exact |
+
+Each attached to the inner Group in five UIA queries at 0%, view ratio
+0.04375, and reported the full range at the bottom. The first move was
+156 px, followed by 58 × 234 px and a final 42 px. All three PNGs were
+byte-identical to the earlier Chrome `inner-9cm_kq7h` despite the new
+step sequence. The first Chrome desktop capture preceded page paint.
+A readiness check stopped `chrome-long.retry` before launching Qt.
+Maximizing and restoring the guest window produced a painted start for
+`chrome-long.ready`. Two earlier focus preflights also stopped before Qt.
+
+For the two complete reference sets, steps 2–11 had sample SD 0 px.
+Both 1117 × 14400 exports matched all four physical edges, all 60 joins
+and every reference pixel. No wrong target, false endpoint or incorrect
+image in 2 independently checked runs. No timeout. This proves the
+controlled pane only. The live runs did not force a position error
+exactly at the 0.5 px threshold.
+
+#### Document and interruption controls
+
+The local key is the browser plus the case below. `max-many` uses
+`?mode=many&long` and `SNAPTRAY_SCROLL_TEST_STOP=finish` with 80 overflow
+elements. `article` uses the default page. `up` uses `?mode=sticky`, End
+and `SNAPTRAY_SCROLL_TEST_UP=1`. For `change` and `drift` use the matching
+fixture mode and `SNAPTRAY_SCROLL_TEST_STOP=reject`.
+For `cover` and `focus` use `?mode=inner`
+and the corresponding stop value. Other names indicate the fixture mode.
+All start at UIA 0% except `up` at 100%. The tables use physical pixels.
+A dash indicates no accepted move. Short runs have no ten-step SD.
+
+| Local key | UIA queries / view ratio | Accepted shifts | Strict / confirmed p95 | Qt ms | Outcome |
+|---|---|---|---|---|---|
+| chrome-max-many | 5 / 0.0859722 | 309 + 462 | 168 / 354 | 11199 | Early finish, 2537 × 2008 |
+| edge-max-many | 5 / 0.08625 | — | — | 8893 | Overlap refusal |
+| chrome-max-sticky | 4 / 0.419377 | 309 + 3 × 435 + 100 | 175 / 376 | 13536 | Partial bottom, 2537 × 2951 |
+| edge-max-sticky | 5 / 0.420732 | 303 + 3 × 432 + 111 | 137 / 340 | 13948 | Partial bottom, 2526 × 2951 |
+| chrome-max-footer | 5 / 0.419377 | 309 + 3 × 435 + 100 | 172 / 414 | 14926 | Partial bottom, 2537 × 2951 |
+| edge-max-footer | 4 / 0.420732 | — | — | 8519 | Overlap refusal |
+| chrome-sticky | 5 / 0.307927 | 222 + 5 × 309 + 276 | 177 / 365 | 11691 | Partial bottom, 1636 × 2951 |
+| edge-sticky | 5 / 0.309621 | 222 + 5 × 309 + 271 | 109 / 310 | 11220 | Partial bottom, 1624 × 2951 |
+| chrome-up | 4 / 0.307927 | 222 + 5 × 309 + 276 | 147 / 325 | 11493 | Partial top, 1636 × 2951 |
+| edge-up | 5 / 0.309621 | 222 + 5 × 309 + 271 | 155 / 372 | 11504 | Partial top, 1624 × 2951 |
+| chrome-article | 5 / 0.315625 | 222 + 5 × 336 + 69 | 143 / 344 | 11865 | Partial bottom, 1636 × 2879 |
+| edge-article | 5 / 0.317361 | — | — | 6732 | Overlap refusal |
+| chrome-change | 4 / 0.307927 | — | — | 5021 | Rejected after input, retry passed |
+| edge-change | 5 / 0.309621 | — | — | 4758 | Rejected after input, retry passed |
+| chrome-cover | 5 / 0.21875 | 156 | 106 / 273 | 4722 | Warning, 1117 × 786 preview |
+| edge-cover | 5 / 0.21875 | 156 | 152 / 320 | 5098 | Warning, 1117 × 786 preview |
+| chrome-focus | 5 / 0.21875 | 156 | 119 / 277 | 4802 | Warning, 1117 × 786 preview |
+| edge-focus | 5 / 0.21875 | 156 | 131 / 378 | 4808 | Warning, 1117 × 786 preview |
+| chrome-drift | 5 / 0.307927 | — | — | 4007 | Rejected after input, retry passed |
+| edge-drift | 4 / 0.309621 | — | — | 3652 | Rejected after input, retry passed |
+
+The maximized document crops were (0,131,2537,1237) in Chrome and
+(6,120,2526,1241) in Edge. Restored article and header crops were
+(71,167,1636,908) and (77,156,1624,913) respectively. The drift
+columns were (311,239,1156,835) and (317,228,1144,840). The sticky
+down/up PNGs were byte-identical within each browser. The partial
+results were one row short of the fixture height. All nine document
+exports matched the visible, unmasked pixels of every accepted frame,
+accounting for the stationary bar and the reversed upward frames.
+A console encoding error after the eight partial saves prevented the
+local driver from taking their post-preview desktop images. For the four
+restored sticky runs, each final frame matched the independent desktop
+start of the opposite direction outside the corner masks.
+
+The other four partial runs were repeated with console output fixed.
+Each repeat matched both desktop endpoints outside the corner masks
+and produced a byte-identical PNG to its original. These repeats are
+separate from the initial trial counts.
+
+| Repeat key | UIA queries / view ratio | Accepted shifts | Strict / confirmed p95 | Qt ms |
+|---|---|---|---|---|
+| chrome-max-sticky.end | 5 / 0.419377 | 309 + 3 × 435 + 100 | 152 / 355 | 13877 |
+| edge-max-sticky.end | 5 / 0.420732 | 303 + 3 × 432 + 111 | 169 / 388 | 14104 |
+| chrome-max-footer.end | 5 / 0.419377 | 309 + 3 × 435 + 100 | 190 / 369 | 14064 |
+| chrome-article.end | 5 / 0.315625 | 222 + 5 × 336 + 69 | 154 / 356 | 11453 |
+
+Three of the 12 initial positive document trials failed the live assertion
+after input. Edge accepted zero joins and delivered no image for the
+restored article and maximized many-element and footer pages. Comparing
+`before.png` and `after.png` at 222, 303 and 303 px respectively, the
+only differing unmasked moving pixels were on physical row 0 of the
+overlap. At x=90 the initial row was RGB (203,247,226), while row 1
+was the expected (201,249,226). Check the upper edge against an
+independent renderer reference before adjusting geometry. Do not
+ignore a mismatched row.
+
+All eight interruption and rejection controls passed. Cover or actual
+foreground loss preserved only the first verified join with a notice.
+The changing header and drifting sidebar stopped after input without
+a preview, and retry returned to selection. No timeouts. The document
+checks do not establish a whole-page error rate. Native 100% and 125%
+were unavailable in this session.
+
+`scripts\run-tests.bat ScrollCapture` passed 8/8. In the MSVC environment
+`cmake --build build --target App_MainApplicationTrayMenu` succeeded.
+With Qt bin first on PATH, `scrollCaptureGuards`, `scrollBackendLifecycle`
+and `scrollCaptureKeepsVerifiedSegment` passed in that binary. Full
+regression and Release builds were outside this rerun.
+
 ### Windows Debug follow-up, 2026-12-26
+
+These earlier measurements predate the shorter first step. Use the
+[rerun after #540](#windows-live-rerun-after-540) for current distances.
 
 Working tree based on `c7e0caa0`, Windows 11, Qt 6.12.0 MSVC Debug,
 Chrome 159.0.8154.113, default zoom, live Qt harness and disposable
@@ -217,10 +360,9 @@ supply a native 150% result. Mark that gap and continue other cases.
 | Phase two | Notepad, Edge PDF, File Explorer and Display Settings | Compare UIA and visual motion, hover effects and independent references |
 | Unsupported | Windows Terminal, VS Code, a Qt app, JetBrains or Flutter and elevated windows | One negative control each. Reliable refusal and no image |
 
-Measure each phase one case at 100%, 125% and 150%. Rerun the live cases
-first, since the last #540 changes have no native Windows run. They are
-the half-pixel position comparison, the endpoint tolerance and the shorter
-first step. 200%, mixed-DPI and negative-origin displays get the safety
+Measure each phase one case at 100%, 125% and 150%. Repeat the
+[post-#540 controls](#windows-live-rerun-after-540) at 100% and 125%.
+200%, mixed-DPI and negative-origin displays get the safety
 run above only.
 Record Windows
 build, Qt and app versions, window geometry, scaling, wheel routing,
@@ -1510,8 +1652,9 @@ Windows batches W1–W14 use local-only `build/w265/` with the run keys above,
 `cref/`, `eref4/`, `trial.py`, `ref.py` and `compare.py`. Keep profiles and
 desktop captures private. See [Windows](#windows) for pre-integration controls.
 
-| Windows application batch | Local evidence under `build/w265/` |
+| Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Live rerun after #540](#windows-live-rerun-after-540) | `build/phase1-265/` with the keys above, Qt logs, accepted frames, exports and long-pane wheel references |
 | [Notepad follow-up](#notepad-follow-up) | `note-uia-20261225/` with `probe.ps1`, window captures, `positions.log` and the comparison scripts |
 | [Maximized edges and refusals](#windows-maximized-browser-edges) | `maxcheck-*`, `maxinfo-*`, `maxproof-*`, `maxproof2-*`, `maxwarn-*`, `reject-*`, `reject2-*`, `outer-*.log`, `warn.log`, `last-tests.log`, `finaltray.log`, `finalkey.log` |
 | [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
