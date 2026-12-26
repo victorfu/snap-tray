@@ -22,6 +22,9 @@ constexpr int kBorderInset = 2;
 constexpr int kMaxWindows = 4096;
 constexpr int kDiscoveryMs = 300;
 constexpr double kEndpointTolerancePx = 0.5;
+// Fixed bars are unknown before the first join. Two thirds of the body
+// gives a quarter-body step, a majority overlap with bars up to half of it.
+constexpr double kFirstStepBodyRatio = 2.0 / 3;
 
 QRect documentPixels(HWND root, HWND renderer, QRect uia)
 {
@@ -58,6 +61,7 @@ public:
     std::optional<ScrollPosition> position() const override;
     bool canSample() const override { return m_area && active(); }
     bool scroll(bool upward) override;
+    void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
     bool supportsFixedBands() const override { return true; }
@@ -90,6 +94,7 @@ private:
     bool m_fullViewport = false;
     bool m_integerDip = false;
     double m_bodyPixels = 0;
+    std::optional<int> m_fixedRows;
     // Release retained UIA interfaces before the locator uninitializes COM.
     std::unique_ptr<ScrollAreaLocator> m_locator = ScrollAreaLocator::create();
     std::unique_ptr<ScrollInjector> m_injector = ScrollInjector::create();
@@ -245,6 +250,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_fullViewport = (renderer || pane) && column.isEmpty() && !m_hasFilter;
     m_integerDip = snapshot.appName.compare("notepad", Qt::CaseInsensitive) == 0;
     m_bodyPixels = m_pixels.height() - m_corners.top - m_corners.bottom;
+    m_fixedRows.reset();
     m_viewport = viewport;
     m_uiaViewport = snapshot.bounds;
     m_renderer = renderer;
@@ -296,7 +302,8 @@ bool WinWindowScrollBackend::scroll(bool upward)
         || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
-        m_bodyPixels, m_scale, m_integerDip);
+        m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
+        m_scale, m_integerDip);
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

@@ -61,6 +61,9 @@ public:
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }
     virtual bool scroll(bool upward) = 0;
+    // Stationary physical rows found on the first accepted step. Until this
+    // call a backend that sizes its own steps must leave room for them.
+    virtual void reserveFixedRows(int) {}
     virtual ScrollCorners corners() const { return {}; }
     virtual bool hasFullViewport() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.

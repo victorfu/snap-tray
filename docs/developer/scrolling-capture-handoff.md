@@ -148,6 +148,10 @@ which pane moves. Test both sides of the pane boundary.
 Windows checks for stationary headers and footers on the first pair with
 position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
+The first step is a quarter of the body, since the bars are unknown until
+it is joined. Later steps use 37.5% of the moving body. The verifiers
+measure the ten steps after the first. Rerun the live cases after this
+change.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
 

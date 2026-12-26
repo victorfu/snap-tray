@@ -62,7 +62,8 @@ def verify(folder, maximized=False, sticky=False, long_fixture=False):
     times = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
     require(len(times) == len(steps), "unmeasured step")
     strict, confirmed = zip(*times)
-    sd = statistics.stdev(steps[:10]) if len(steps) > 10 else None
+    # The first step is shorter. Fixed bars are unknown until it is joined.
+    sd = statistics.stdev(steps[1:11]) if len(steps) > 11 else None
     print(folder.name, bounds, output.size, steps, sd, p95(strict), p95(confirmed), flush=True)
     require(position(start.crop(bounds)) == 0, "desktop start")
     last = position(read(folder / "end.png").crop(bounds))

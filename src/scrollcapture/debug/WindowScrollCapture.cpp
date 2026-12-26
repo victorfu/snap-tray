@@ -718,6 +718,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_verified = *after;
         m_stream = std::move(stream);
         m_bands = bands;
+        m_backend->reserveFixedRows(bands.leading + bands.trailing);
         m_rows += shift;
         m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
         m_previous = frame;

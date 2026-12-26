@@ -94,9 +94,10 @@ def verify(folder, row_count=60):
     require(positions[0] == 0 and positions[-1] + height == reference.height, "missing endpoint")
     shifts = [b - a for a, b in zip(positions, positions[1:])]
     times = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
-    require(len(times) == len(shifts) > 10 and min(shifts) > 0, "missing steps")
+    require(len(times) == len(shifts) > 11 and min(shifts) > 0, "missing steps")
     strict, confirmed = zip(*times)
-    sd = statistics.stdev(shifts[:10])
+    # The first step is shorter. Fixed bars are unknown until it is joined.
+    sd = statistics.stdev(shifts[1:11])
     print(folder.name, bounds, segment.size, shifts, f"SD={sd:.3f}", p95(strict), p95(confirmed))
     require(sd <= 1 and p95(strict) <= 500, "motion or settle gate")
 
