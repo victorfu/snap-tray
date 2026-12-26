@@ -8,30 +8,6 @@ endif()
 
 project(SnapTray VERSION 1.0.75 LANGUAGES CXX)
 
-# ============================================================================
-# Compiler Cache (ccache/sccache) for faster incremental builds
-# ============================================================================
-if(NOT DEFINED CMAKE_CXX_COMPILER_LAUNCHER)
-    # Try ccache first (macOS/Linux), then sccache (Windows/cross-platform)
-    find_program(CCACHE_PROGRAM ccache)
-    find_program(SCCACHE_PROGRAM sccache)
-    if(CCACHE_PROGRAM)
-        set(_snaptray_ccache_dir "$ENV{CCACHE_DIR}")
-        if(NOT _snaptray_ccache_dir)
-            set(_snaptray_ccache_dir "${CMAKE_SOURCE_DIR}/.cache/ccache")
-        endif()
-        set(_snaptray_ccache_launcher
-            "${CMAKE_COMMAND}" -E env "CCACHE_DIR=${_snaptray_ccache_dir}" "${CCACHE_PROGRAM}")
-        set(CMAKE_CXX_COMPILER_LAUNCHER "${_snaptray_ccache_launcher}")
-        set(CMAKE_C_COMPILER_LAUNCHER "${_snaptray_ccache_launcher}")
-        message(STATUS "Using ccache: ${CCACHE_PROGRAM} (${_snaptray_ccache_dir})")
-    elseif(SCCACHE_PROGRAM)
-        set(CMAKE_CXX_COMPILER_LAUNCHER "${SCCACHE_PROGRAM}")
-        set(CMAKE_C_COMPILER_LAUNCHER "${SCCACHE_PROGRAM}")
-        message(STATUS "Using sccache: ${SCCACHE_PROGRAM}")
-    endif()
-endif()
-
 # Standard BUILD_TESTING option
 include(CTest)
 
@@ -111,6 +87,37 @@ if(MSVC)
 endif()
 
 find_package(Qt6 REQUIRED COMPONENTS Widgets Gui Svg Concurrent Network LinguistTools Quick QuickControls2 QuickWidgets)
+
+# ============================================================================
+# Compiler Cache (ccache/sccache) for faster incremental builds
+# ============================================================================
+if(NOT DEFINED CMAKE_CXX_COMPILER_LAUNCHER)
+    # Try ccache first (macOS/Linux), then sccache (Windows/cross-platform)
+    find_program(CCACHE_PROGRAM ccache)
+    find_program(SCCACHE_PROGRAM sccache)
+    if(CCACHE_PROGRAM)
+        set(_snaptray_ccache_dir "$ENV{CCACHE_DIR}")
+        if(NOT _snaptray_ccache_dir)
+            set(_snaptray_ccache_dir "${CMAKE_SOURCE_DIR}/.cache/ccache")
+        endif()
+        set(_snaptray_ccache_launcher
+            "${CMAKE_COMMAND}" -E env "CCACHE_DIR=${_snaptray_ccache_dir}")
+        if(APPLE)
+            # Cached depfiles can reference a removed SDK or Qt installation even
+            # when the preprocessed source is identical after an upgrade.
+            list(APPEND _snaptray_ccache_launcher
+                "CCACHE_NAMESPACE=$ENV{CCACHE_NAMESPACE}:snaptray:${CMAKE_OSX_SYSROOT}:${Qt6_DIR}:${Qt6_VERSION}")
+        endif()
+        list(APPEND _snaptray_ccache_launcher "${CCACHE_PROGRAM}")
+        set(CMAKE_CXX_COMPILER_LAUNCHER "${_snaptray_ccache_launcher}")
+        set(CMAKE_C_COMPILER_LAUNCHER "${_snaptray_ccache_launcher}")
+        message(STATUS "Using ccache: ${CCACHE_PROGRAM} (${_snaptray_ccache_dir})")
+    elseif(SCCACHE_PROGRAM)
+        set(CMAKE_CXX_COMPILER_LAUNCHER "${SCCACHE_PROGRAM}")
+        set(CMAKE_C_COMPILER_LAUNCHER "${SCCACHE_PROGRAM}")
+        message(STATUS "Using sccache: ${SCCACHE_PROGRAM}")
+    endif()
+endif()
 
 # Generate extra qmldir files for QML subdirectories used by this module.
 qt_policy(SET QTP0004 NEW)
