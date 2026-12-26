@@ -147,10 +147,10 @@ void TestQmlFloatingSubToolbarTooltip::testMarkerTextSnapTooltip()
     QTRY_VERIFY(subToolbar.isVisible());
     subToolbar.positionBelow(toolbarRect);
 
-    // The toggle is a fixed 22x22 icon button whatever the locale.
+    // The toggle is a fixed 24x24 icon button whatever the locale.
     const QRect toggleRect = subToolbar.controlGlobalRect(kMarkerTextSnapToggle);
     QVERIFY(toggleRect.isValid());
-    QCOMPARE(toggleRect.size(), QSize(22, 22));
+    QCOMPARE(toggleRect.size(), QSize(24, 24));
 
     // The QML control sends its own text, so hover the real signal path.
     QQuickItem* toggle = subToolbar.m_rootItem->findChild<QQuickItem*>(kMarkerTextSnapToggle);

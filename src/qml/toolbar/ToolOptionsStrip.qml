@@ -34,10 +34,7 @@ Item {
 
     // The Snap to text toggle sits 2px after the eyedropper, the spacing of
     // adjacent icon buttons (Shape's), so the two read as one group (#304).
-    readonly property int markerTextSnapGap: 2
-    readonly property color controlHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
+    readonly property int markerTextSnapGap: ComponentTokens.toolOptionGap
 
     // Content sizing: expand to fit the row of sections
     implicitWidth: glassBg.width
@@ -214,13 +211,11 @@ Item {
                     qsTr("Snap to text: marker strokes align to detected text lines")
                 visible: root.hasViewModel && root.viewModel.markerTextSnapAvailable
                          && root.viewModel.markerActive && !root.viewModel.editingSelection
-                width: 22
-                height: 22
+                width: ComponentTokens.toolOptionTarget
+                height: width
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                color: checked ? DesignSystem.accentDefault
-                     : markerTextSnapMouse.containsMouse ? root.controlHoverBg
-                     : "transparent"
+                color: ComponentTokens.toolOptionFill(markerTextSnapMouse, checked, "transparent")
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: qsTr("Snap to text")
                 Accessible.description: tooltipText
@@ -257,11 +252,9 @@ Item {
         }
 
         LineStyleSection {
-            id: lineStyleSection
             visible: root.hasViewModel && root.viewModel.showLineStyleSection
             viewModel: root.viewModel
             anchors.verticalCenter: parent.verticalCenter
-            onMenuOpened: arrowStyleSection.closeMenu()
         }
 
         Rectangle {
@@ -277,7 +270,6 @@ Item {
             visible: root.hasViewModel && root.viewModel.showArrowStyleSection
             viewModel: root.viewModel
             anchors.verticalCenter: parent.verticalCenter
-            onMenuOpened: lineStyleSection.closeMenu()
         }
 
         Rectangle {
@@ -286,13 +278,12 @@ Item {
             visible: root.hasViewModel && root.viewModel.showArrowStyleSection && root.viewModel.arrowBindingAvailable
             anchors.verticalCenter: parent.verticalCenter
             width: bindingLabel.implicitWidth + 16
-            height: 24
+            height: ComponentTokens.toolOptionTarget
             radius: 4
             activeFocusOnTab: visible
             readonly property bool checked: root.hasViewModel && root.viewModel.arrowBindingEnabled
             readonly property string tooltipText: qsTr("Link arrow endpoints to shapes or text. Drag onto empty space to unlink.")
-            color: checked ? DesignSystem.accentDefault
-                           : bindingMouse.containsMouse ? root.controlHoverBg : "transparent"
+            color: ComponentTokens.toolOptionFill(bindingMouse, checked, "transparent")
             border.width: activeFocus ? 1 : 0
             border.color: ComponentTokens.toolbarIconActive
             Accessible.role: Accessible.CheckBox

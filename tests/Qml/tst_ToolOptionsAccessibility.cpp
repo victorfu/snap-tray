@@ -73,6 +73,21 @@ void tst_ToolOptionsAccessibility::regionControlsAreNamedAndReadTheirState()
     QCOMPARE(ratio->text(QAccessible::Description), vm.ratioText());
     ratio->actionInterface()->doAction(QAccessibleActionInterface::toggleAction());
     QVERIFY(!vm.isRatioLocked());
+
+    auto* minus = view.rootObject()->findChild<QQuickItem*>("regionRadiusMinus");
+    auto* plus = view.rootObject()->findChild<QQuickItem*>("regionRadiusPlus");
+    auto* slider = view.rootObject()->findChild<QQuickItem*>("regionRadiusSlider");
+    QVERIFY(minus && plus && slider);
+    QTest::mouseMove(&view, plus->mapToScene(plus->boundingRect().center()).toPoint());
+    QTRY_VERIFY(plus->isVisible());
+    QCOMPARE(plus->size(), QSizeF(24, 24));
+    QCOMPARE(minus->size(), plus->size());
+    QVERIFY(slider->x() >= minus->x() + minus->width());
+    QVERIFY(plus->x() >= slider->x() + slider->width());
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, plus->mapToScene(QPointF(1, 1)).toPoint());
+    QCOMPARE(vm.currentRadius(), 5);
+    QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, minus->mapToScene(QPointF(23, 23)).toPoint());
+    QCOMPARE(vm.currentRadius(), 0);
 }
 
 void tst_ToolOptionsAccessibility::markerTextSnapIsHostGated()
@@ -167,6 +182,7 @@ void tst_ToolOptionsAccessibility::everyStyleControlIsNamed()
     QVERIFY(view);
 
     QStringList unnamed;
+    QList<QRectF> targets;
     int controls = 0;
     QList<QQuickItem*> pending{view->rootObject()};
     while (!pending.isEmpty()) {
@@ -178,6 +194,13 @@ void tst_ToolOptionsAccessibility::everyStyleControlIsNamed()
         const auto buttons = Qt::MouseButtons(node->property("acceptedButtons").toInt());
         if (!(buttons & Qt::LeftButton) || !node->isEnabled()) continue;
         ++controls;
+        const QRectF target = node->mapRectToScene(node->boundingRect());
+        constexpr int minimumTarget = 24;
+        QVERIFY2(target.width() >= minimumTarget && target.height() >= minimumTarget,
+                 qPrintable(node->parentItem()->objectName()));
+        for (const QRectF& other : targets)
+            QVERIFY(!target.intersects(other));
+        targets << target;
         QQuickItem* control = node->parentItem();
         QAccessibleInterface* accessible = QAccessible::queryAccessibleInterface(control);
         const QString name = accessible ? accessible->text(QAccessible::Name).trimmed() : QString();

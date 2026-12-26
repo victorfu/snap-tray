@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -33,8 +34,6 @@ Item {
     readonly property color iconColor: ComponentTokens.toolbarIcon
     readonly property color textColor: SemanticTokens.textPrimary
     readonly property color hoverBg: ComponentTokens.toolbarControlBackgroundHover
-    // Accent colors for active states
-    readonly property color activeBg: SemanticTokens.accentDefault
     readonly property color activeIconColor: SemanticTokens.textOnAccent
 
     // --- Main panel ---
@@ -58,7 +57,8 @@ Item {
             Accessible.role: Accessible.CheckBox
             Accessible.name: qsTr("Rounded corners")
             Accessible.checkable: true
-            Accessible.checked: root.viewModel.radiusEnabled
+            readonly property bool checked: root.viewModel.radiusEnabled
+            Accessible.checked: checked
             Accessible.onToggleAction: root.viewModel.toggleRadius()
             Accessible.onPressAction: root.viewModel.toggleRadius()
 
@@ -66,11 +66,8 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 2
                 radius: PrimitiveTokens.radiusSmall
-                color: root.viewModel.radiusEnabled
-                    ? root.activeBg
-                    : radiusHover.hovered
-                        ? root.hoverBg
-                        : "transparent"
+                color: ComponentTokens.toolOptionState(radiusHover.hovered, radiusTap.pressed,
+                                                       radiusToggle.checked, "transparent")
                 Behavior on color { ColorAnimation { duration: SemanticTokens.durationInteractionHover } }
             }
 
@@ -97,7 +94,8 @@ Item {
             Accessible.name: qsTr("Lock aspect ratio")
             Accessible.description: root.viewModel.ratioLocked ? root.viewModel.ratioText : ""
             Accessible.checkable: true
-            Accessible.checked: root.viewModel.ratioLocked
+            readonly property bool checked: root.viewModel.ratioLocked
+            Accessible.checked: checked
             Accessible.onToggleAction: root.viewModel.toggleLock()
             Accessible.onPressAction: root.viewModel.toggleLock()
             Behavior on width { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
@@ -106,11 +104,8 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 2
                 radius: PrimitiveTokens.radiusSmall
-                color: root.viewModel.ratioLocked
-                    ? root.activeBg
-                    : ratioHover.hovered
-                        ? root.hoverBg
-                        : "transparent"
+                color: ComponentTokens.toolOptionState(ratioHover.hovered, ratioTap.pressed,
+                                                       ratioButton.checked, "transparent")
                 Behavior on color { ColorAnimation { duration: SemanticTokens.durationInteractionHover } }
             }
 
@@ -140,6 +135,23 @@ Item {
             HoverHandler { id: ratioHover }
             TapHandler { id: ratioTap; onTapped: root.viewModel.toggleLock() }
         }
+    }
+
+    component RadiusStep: Rectangle {
+        required property string symbol
+        signal step()
+        width: ComponentTokens.toolOptionTarget
+        height: width
+        anchors.verticalCenter: parent.verticalCenter
+        radius: PrimitiveTokens.radiusSmall
+        color: tap.pressed ? ComponentTokens.toolbarControlBackgroundPressed
+             : hover.hovered ? root.hoverBg : "transparent"
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Rounded corners") + " " + symbol
+        Accessible.onPressAction: step()
+        Text { anchors.centerIn: parent; text: parent.symbol; color: root.textColor; font.pixelSize: 14 }
+        HoverHandler { id: hover }
+        TapHandler { id: tap; onTapped: parent.step() }
     }
 
     // --- Slider popup (overlapping gap + toggle for hover bridge) ---
@@ -173,19 +185,11 @@ Item {
                 anchors.rightMargin: 8
                 spacing: 4
 
-                // Minus button
-                Item {
-                    width: 22; height: parent.height
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 22; height: 22
-                        radius: PrimitiveTokens.radiusSmall
-                        color: minusHover.hovered ? root.hoverBg : "transparent"
-                        Behavior on color { ColorAnimation { duration: SemanticTokens.durationInteractionHover } }
-                        Text { anchors.centerIn: parent; text: "\u2212"; color: root.textColor; font.pixelSize: 14 }
-                        HoverHandler { id: minusHover }
-                        TapHandler { id: minusTap; onTapped: root.viewModel.decrementRadius() }
-                    }
+                RadiusStep {
+                    id: minusButton
+                    objectName: "regionRadiusMinus"
+                    symbol: "−"
+                    onStep: root.viewModel.decrementRadius()
                 }
 
                 // Slider track
@@ -198,7 +202,7 @@ Item {
                     Accessible.name: qsTr("Rounded corners") + ", " + root.viewModel.currentRadius
                     Accessible.onIncreaseAction: root.viewModel.incrementRadius()
                     Accessible.onDecreaseAction: root.viewModel.decrementRadius()
-                    width: parent.width - 22 - 22 - 28 - 3 * 4
+                    width: parent.width - minusButton.width - plusButton.width - radiusValue.width - 3 * parent.spacing
                     height: parent.height
 
                     Rectangle {
@@ -259,23 +263,16 @@ Item {
                     }
                 }
 
-                // Plus button
-                Item {
-                    width: 22; height: parent.height
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: 22; height: 22
-                        radius: PrimitiveTokens.radiusSmall
-                        color: plusHover.hovered ? root.hoverBg : "transparent"
-                        Behavior on color { ColorAnimation { duration: SemanticTokens.durationInteractionHover } }
-                        Text { anchors.centerIn: parent; text: "+"; color: root.textColor; font.pixelSize: 14 }
-                        HoverHandler { id: plusHover }
-                        TapHandler { id: plusTap; onTapped: root.viewModel.incrementRadius() }
-                    }
+                RadiusStep {
+                    id: plusButton
+                    objectName: "regionRadiusPlus"
+                    symbol: "+"
+                    onStep: root.viewModel.incrementRadius()
                 }
 
                 // Value display
                 Text {
+                    id: radiusValue
                     width: 28; height: parent.height
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

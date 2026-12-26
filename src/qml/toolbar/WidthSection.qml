@@ -19,7 +19,7 @@ Item {
     readonly property var mosaicWidthPresetModel: root.hasViewModel
                                                     ? root.viewModel.mosaicWidthPresetOptions
                                                     : []
-    readonly property int controlSpacing: 2
+    readonly property int controlSpacing: ComponentTokens.toolOptionGap
     readonly property int sectionPadding: 3
     readonly property int sectionTrailingPadding: 1
 
@@ -112,13 +112,11 @@ Item {
                         if (root.hasViewModel)
                             root.viewModel.handleMosaicWidthPresetSelected(modelData.value)
                     }
-                    width: 22
-                    height: 22
+                    width: ComponentTokens.toolOptionTarget
+                    height: width
                     radius: 4
                     readonly property bool selected: root.currentWidthValue === modelData.value
-                    color: selected ? DesignSystem.accentDefault
-                                    : presetMouse.containsMouse ? root.btnHoverBg
-                                    : "transparent"
+                    color: ComponentTokens.toolOptionFill(presetMouse, selected, "transparent")
 
                     Rectangle {
                         objectName: "mosaicWidthPresetDot_" + modelData.value
@@ -152,8 +150,4 @@ Item {
             }
         }
     }
-
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
 }

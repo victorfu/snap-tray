@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -14,18 +15,13 @@ Item {
     readonly property int sectionPadding: 3
 
     implicitWidth: sectionPadding + sizeRow.width + 1
-    implicitHeight: 22
+    implicitHeight: ComponentTokens.toolOptionTarget
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
-
     Row {
         id: sizeRow
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -34,38 +30,34 @@ Item {
             model: root.sizeOptionsModel
 
             Rectangle {
-                width: 22
-                height: 22
+                id: badge
+                required property var modelData
+                width: ComponentTokens.toolOptionTarget
+                height: width
                 radius: 4
                 // Screen readers (#248): the full size name, not the S/M/L dot.
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: [qsTr("Small"), qsTr("Medium"), qsTr("Large")][modelData.value] || modelData.label
+                Accessible.name: [qsTr("Small"), qsTr("Medium"), qsTr("Large")][badge.modelData.value] || badge.modelData.label
                 Accessible.checkable: true
-                Accessible.checked: root.stepBadgeSizeValue === modelData.value
+                Accessible.checked: root.stepBadgeSizeValue === badge.modelData.value
                 Accessible.onPressAction: {
                     if (root.hasViewModel)
-                        root.viewModel.handleStepBadgeSizeSelected(modelData.value)
+                        root.viewModel.handleStepBadgeSizeSelected(badge.modelData.value)
                 }
-                color: root.stepBadgeSizeValue === modelData.value ? root.btnActiveBg
-                     : sizeMouse.containsMouse ? root.btnHoverBg
-                     : "transparent"
-
-                Text {
-                    visible: false
-                }
+                color: ComponentTokens.toolOptionFill(sizeMouse, root.stepBadgeSizeValue === badge.modelData.value, "transparent")
 
                 Rectangle {
                     anchors.centerIn: parent
                     width: {
-                        if (modelData.value === 0)
+                        if (badge.modelData.value === 0)
                             return 6
-                        if (modelData.value === 1)
+                        if (badge.modelData.value === 1)
                             return 10
                         return 14
                     }
                     height: width
                     radius: width / 2
-                    color: root.stepBadgeSizeValue === modelData.value
+                    color: root.stepBadgeSizeValue === badge.modelData.value
                         ? ComponentTokens.toolbarIconActive
                         : ComponentTokens.toolbarIcon
                 }
@@ -77,7 +69,7 @@ Item {
                     hoverEnabled: true
                     onClicked: {
                         if (root.hasViewModel)
-                            root.viewModel.handleStepBadgeSizeSelected(modelData.value)
+                            root.viewModel.handleStepBadgeSizeSelected(badge.modelData.value)
                     }
                 }
             }

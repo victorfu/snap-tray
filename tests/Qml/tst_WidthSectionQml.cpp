@@ -228,7 +228,7 @@ void tst_WidthSectionQml::testMosaicPresetsFollowToolAndHaveExpectedGeometry()
     QVERIFY(previewContainer);
     QVERIFY(presetRow);
 
-    QCOMPARE(rootItem->width(), 74.0);
+    QCOMPARE(rootItem->width(), 80.0);
     QCOMPARE(rootItem->height(), 28.0);
     QCOMPARE(previewSlot->width(), 28.0);
     QCOMPARE(previewSlot->height(), 28.0);
@@ -236,7 +236,7 @@ void tst_WidthSectionQml::testMosaicPresetsFollowToolAndHaveExpectedGeometry()
     QCOMPARE(previewContainer->width(), 22.0);
     QCOMPARE(previewContainer->height(), 22.0);
     QVERIFY(presetRow->isVisible());
-    QCOMPARE(presetRow->width(), 70.0);
+    QCOMPARE(presetRow->width(), 76.0);
     const QPointF presetOrigin = presetRow->mapToItem(rootItem, QPointF(0.0, 0.0));
     QCOMPARE(presetOrigin.x(), 3.0);
     QCOMPARE(rootItem->width() - presetOrigin.x() - presetRow->width(), 1.0);
@@ -256,8 +256,8 @@ void tst_WidthSectionQml::testMosaicPresetsFollowToolAndHaveExpectedGeometry()
         QVERIFY(button);
         QVERIFY(dot);
         QVERIFY(mouseArea);
-        QCOMPARE(button->width(), 22.0);
-        QCOMPARE(button->height(), 22.0);
+        QCOMPARE(button->width(), 24.0);
+        QCOMPARE(button->height(), 24.0);
         QCOMPARE(dot->width(), static_cast<qreal>(previewDiameters[i]));
         QCOMPARE(dot->height(), static_cast<qreal>(previewDiameters[i]));
     }
@@ -492,7 +492,7 @@ void tst_WidthSectionQml::testNonMosaicWidthPreviewAllowsStripWideWheelAdjustmen
     QVERIFY(wheelEvent.isAccepted());
 }
 
-// #304: Snap to text is a 22x22 icon toggle styled like Shape's Filled toggle,
+// #304: Snap to text is a 24x24 icon toggle styled like Shape's Filled toggle,
 // with its explanation in the sub-toolbar tooltip.
 void tst_WidthSectionQml::testMarkerTextSnapToggleHoverAndStates()
 {
@@ -520,8 +520,8 @@ void tst_WidthSectionQml::testMarkerTextSnapToggleHoverAndStates()
     auto* toggle = rootItem->findChild<QQuickItem*>(QStringLiteral("markerTextSnapToggle"));
     QVERIFY(toggle);
     QVERIFY(toggle->isVisible());
-    QCOMPARE(toggle->width(), 22.0);
-    QCOMPARE(toggle->height(), 22.0);
+    QCOMPARE(toggle->width(), 24.0);
+    QCOMPARE(toggle->height(), 24.0);
 
     // Same 28px content row and 36px glass as before: the toggle adds no height.
     QCOMPARE(rootItem->height(), 36.0);
@@ -549,15 +549,15 @@ void tst_WidthSectionQml::testMarkerTextSnapToggleHoverAndStates()
     QCOMPARE(arguments.at(0).toString(), QStringLiteral("markerTextSnapToggle"));
     QCOMPARE(arguments.at(1).toString(),
              QStringLiteral("Snap to text: marker strokes align to detected text lines"));
-    QCOMPARE(toggle->property("color").value<QColor>(),
-             rootItem->property("controlHoverBg").value<QColor>());
+    const QColor hover = toggle->property("color").value<QColor>();
+    QVERIFY(hover.alpha() > 0);
 
     // On: a solid accent block, also while hovered.
     QTest::mouseClick(&view, Qt::LeftButton, Qt::NoModifier, toggleRect.center().toPoint());
     QTRY_VERIFY(viewModel.markerTextSnapEnabled());
     const QColor onColor = toggle->property("color").value<QColor>();
     QCOMPARE(onColor.alpha(), 255);
-    QVERIFY(onColor != rootItem->property("controlHoverBg").value<QColor>());
+    QVERIFY(onColor != hover);
 
     QTest::mouseMove(&view, away);
     QTRY_COMPARE(exitSpy.count(), 1);

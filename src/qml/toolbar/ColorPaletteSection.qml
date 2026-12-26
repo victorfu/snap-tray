@@ -1,15 +1,9 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
-/**
- * ColorPaletteSection: Custom color swatch + preset color palette + eyedropper.
- *
- * Layout: [Custom swatch] [3px] [6 preset swatches with 3px spacing] [6px] [Eyedropper]
- *
- * The swatches run unbroken and the eyedropper ends the row (#305): between
- * them, its line icon cut the solid row in two. Spacing alone sets it apart,
- * since the strip has no separators between its sections either.
- */
+// The custom swatch and presets form one continuous row. The eyedropper
+// follows the row, with the same visual gap to the adjacent marker toggle.
 Item {
     id: root
     // The host shows a tooltip anchored on the item named itemName (#305).
@@ -28,47 +22,77 @@ Item {
 
     readonly property int sectionPadding: 4
     readonly property int swatchSize: 20
-    readonly property int swatchSpacing: 3
+    readonly property int swatchInset: (ComponentTokens.toolOptionTarget - swatchSize) / 2
     readonly property int indicatorSize: 10
     readonly property int pickIconSize: 14
-    readonly property int pickButtonGap: 2 * swatchSpacing
+    readonly property int pickButtonGap: ComponentTokens.toolOptionGap + (swatchSize - pickIconSize) / 2
 
-    implicitWidth: sectionPadding + customSwatch.width + swatchSpacing + paletteRow.width
+    implicitWidth: sectionPadding + customSwatch.width + paletteRow.width
                    + pickButtonGap + colorPickButton.width + sectionPadding
-    implicitHeight: swatchSize
+    implicitHeight: ComponentTokens.toolOptionTarget
     width: implicitWidth
     height: implicitHeight
 
-    // Custom color swatch (shows current color)
-    Rectangle {
+    component Swatch: Item {
+        id: chip
+        required property color color
+        property bool selected: false
+        signal activated()
+        width: ComponentTokens.toolOptionTarget
+        height: width
+        readonly property real brightness: color.r * 0.299 + color.g * 0.587 + color.b * 0.114
+
+        Rectangle {
+            anchors.centerIn: parent
+            width: root.swatchSize
+            height: width
+            radius: 3
+            color: chip.color
+            border.width: 1
+            border.color: chip.brightness > 0.7 ? "#606060" : "#c0c0c0"
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 4
+            color: "transparent"
+            border.width: swatchMouse.pressed ? 3 : 2
+            border.color: swatchMouse.pressed ? SemanticTokens.accentPressed
+                        : chip.selected ? SemanticTokens.accentDefault : SemanticTokens.accentHover
+            visible: chip.selected || swatchMouse.containsMouse || swatchMouse.pressed
+        }
+
+        Item {
+            anchors.centerIn: parent
+            visible: chip.selected
+            readonly property color ink: chip.brightness > 0.55 ? "black" : "white"
+            Rectangle { x: -6; y: 1; width: 6; height: 2; rotation: 45; color: parent.ink }
+            Rectangle { x: -3; y: -1; width: 10; height: 2; rotation: -45; color: parent.ink }
+        }
+
+        MouseArea {
+            id: swatchMouse
+            anchors.fill: parent
+            cursorShape: CursorTokens.toolbarControl
+            hoverEnabled: true
+            onClicked: chip.activated()
+        }
+    }
+
+    Swatch {
         id: customSwatch
         objectName: "customColorSwatch"
         x: root.sectionPadding
-        // Screen readers (#248): opens the color picker; reads the current color.
+        color: root.currentColorValue
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Custom color") + ", " + root.currentColorValue.toString().toUpperCase()
-        Accessible.onPressAction: {
-            if (root.hasViewModel)
-                root.viewModel.handleCustomColorClicked()
-        }
-        width: root.swatchSize
-        height: root.swatchSize
-        radius: 3
-        color: root.currentColorValue
-        border.width: 1
-        border.color: {
-            var lum = root.currentColorValue.r * 0.299 +
-                      root.currentColorValue.g * 0.587 +
-                      root.currentColorValue.b * 0.114
-            return lum > 0.7
-                ? Qt.rgba(96 / 255, 96 / 255, 96 / 255, 1.0)
-                : Qt.rgba(192 / 255, 192 / 255, 192 / 255, 1.0)
-        }
+        Accessible.onPressAction: activated()
+        onActivated: if (root.hasViewModel) root.viewModel.handleCustomColorClicked()
 
         Canvas {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.margins: 1
+            anchors.margins: root.swatchInset + 1
             width: root.indicatorSize
             height: root.indicatorSize
 
@@ -105,101 +129,33 @@ Item {
                 ctx.fill()
             }
         }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: CursorTokens.toolbarControl
-            hoverEnabled: true
-            onClicked: {
-                if (root.hasViewModel)
-                    root.viewModel.handleCustomColorClicked()
-            }
-        }
     }
 
-    // Preset color swatches
     Row {
         id: paletteRow
         anchors.left: customSwatch.right
-        anchors.leftMargin: root.swatchSpacing
-        spacing: root.swatchSpacing
 
         Repeater {
             id: swatches
             model: root.paletteModel
 
-            Rectangle {
+            Swatch {
+                id: preset
                 required property var modelData
                 required property int index
-                readonly property color swatchColor: modelData.color
                 objectName: "colorSwatch_" + index
+                color: modelData.color
+                selected: color == root.currentColorValue
                 activeFocusOnTab: true
-                Keys.onSpacePressed: root.viewModel.handleColorClicked(index)
-                Keys.onReturnPressed: root.viewModel.handleColorClicked(index)
-                FocusFrame { showFocus: parent.activeFocus || root.hostFocusIndex === parent.index }
+                Keys.onSpacePressed: activated()
+                Keys.onReturnPressed: activated()
+                FocusFrame { showFocus: preset.activeFocus || root.hostFocusIndex === preset.index }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checkable: true
-                Accessible.checked: swatchColor == root.currentColorValue
-                Accessible.onPressAction: {
-                    if (root.hasViewModel)
-                        root.viewModel.handleColorClicked(index)
-                }
-                width: root.swatchSize
-                height: root.swatchSize
-                radius: 3
-                color: swatchColor
-                border.width: 1
-                border.color: {
-                    var lum = swatchColor.r * 0.299 +
-                              swatchColor.g * 0.587 +
-                              swatchColor.b * 0.114
-                    return lum > 0.7
-                        ? Qt.rgba(96 / 255, 96 / 255, 96 / 255, 1.0)
-                        : Qt.rgba(192 / 255, 192 / 255, 192 / 255, 1.0)
-                }
-
-                Rectangle {
-                    x: -2
-                    y: -2
-                    width: parent.width + 4
-                    height: parent.height + 4
-                    radius: 4
-                    color: "transparent"
-                    border.width: 2
-                    border.color: DesignSystem.accentDefault
-                    visible: swatchColor == root.currentColorValue
-                }
-
-                Item {
-                    anchors.centerIn: parent
-                    visible: swatchColor == root.currentColorValue
-                    readonly property color ink: swatchColor.r * 0.299 + swatchColor.g * 0.587
-                        + swatchColor.b * 0.114 > 0.55 ? "black" : "white"
-                    Rectangle { x: -6; y: 1; width: 6; height: 2; rotation: 45; color: parent.ink }
-                    Rectangle { x: -3; y: -1; width: 10; height: 2; rotation: -45; color: parent.ink }
-                }
-
-                // Hover effect
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 3
-                    color: "transparent"
-                    border.width: 2
-                    border.color: DesignSystem.accentDefault
-                    visible: swatchMouse.containsMouse && swatchColor != root.currentColorValue
-                }
-
-                MouseArea {
-                    id: swatchMouse
-                    anchors.fill: parent
-                    cursorShape: CursorTokens.toolbarControl
-                    hoverEnabled: true
-                    onClicked: {
-                        if (root.hasViewModel)
-                            root.viewModel.handleColorClicked(index)
-                    }
-                }
+                Accessible.checked: selected
+                Accessible.onPressAction: activated()
+                onActivated: if (root.hasViewModel) root.viewModel.handleColorClicked(index)
             }
         }
     }
@@ -220,14 +176,10 @@ Item {
             if (root.hasViewModel)
                 root.viewModel.handleColorPickClicked()
         }
-        width: root.swatchSize
-        height: root.swatchSize
-        radius: 3
-        color: pickMouse.containsMouse
-            ? (SemanticTokens.isDarkMode
-                ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-                : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0))
-            : "transparent"
+        width: ComponentTokens.toolOptionTarget
+        height: width
+        radius: 4
+        color: ComponentTokens.toolOptionFill(pickMouse, false, "transparent")
 
         SvgIcon {
             objectName: "colorPickIcon"

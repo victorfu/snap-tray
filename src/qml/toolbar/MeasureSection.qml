@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -16,7 +17,7 @@ Item {
     signal tooltipDismissed(string controlName)
 
     readonly property int sectionPadding: 3
-    readonly property int buttonHeight: 22
+    readonly property int buttonHeight: ComponentTokens.toolOptionTarget
     readonly property int buttonTextPadding: 12
     readonly property int labelPixelSize: 11
 
@@ -25,11 +26,6 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
-
     component ChoiceButton: Rectangle {
         id: choice
         property string label: ""
@@ -37,12 +33,10 @@ Item {
         property bool checked: false
         signal chosen()
 
-        width: choiceLabel.implicitWidth + root.buttonTextPadding
+        width: Math.max(ComponentTokens.toolOptionTarget, choiceLabel.implicitWidth + root.buttonTextPadding)
         height: root.buttonHeight
         radius: 4
-        color: checked ? root.btnActiveBg
-             : choiceMouse.containsMouse ? root.btnHoverBg
-             : "transparent"
+        color: ComponentTokens.toolOptionFill(choiceMouse, checked, "transparent")
         Accessible.role: Accessible.RadioButton
         Accessible.name: spokenName
         Accessible.checkable: true
@@ -68,7 +62,7 @@ Item {
 
     Row {
         id: contentRow
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -77,6 +71,7 @@ Item {
             model: root.hasViewModel ? root.viewModel.measureModeOptions : []
 
             ChoiceButton {
+                required property var modelData
                 objectName: "measureModeButton" + modelData.value
                 label: modelData.label
                 spokenName: modelData.name

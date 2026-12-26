@@ -45,6 +45,22 @@ QtObject {
     // ========================================================================
     // Toolbar
     // ========================================================================
+    // Keep the painted glyph compact inside a full pointer target.
+    readonly property int toolOptionTarget: 24
+    readonly property int toolOptionGap: 2
+
+    function toolOptionFill(mouse: MouseArea, selected: bool, idle: color): color {
+        return toolOptionState(mouse.containsMouse, mouse.pressed, selected, idle)
+    }
+
+    function toolOptionState(hovered: bool, pressed: bool, selected: bool, idle: color): color {
+        if (selected)
+            return pressed ? SemanticTokens.accentPressed : SemanticTokens.accentDefault
+        if (pressed)
+            return toolbarControlBackgroundPressed
+        return hovered ? toolbarControlBackgroundHover : idle
+    }
+
     readonly property int toolbarHeight: DesignSystem.toolbarHeight
     readonly property int toolbarIconSize: DesignSystem.toolbarIconSize
     readonly property int toolbarPadding: DesignSystem.toolbarPadding

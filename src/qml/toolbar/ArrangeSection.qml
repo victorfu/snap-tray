@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -14,8 +15,8 @@ Item {
     readonly property var optionsModel: root.hasViewModel ? root.viewModel.zOrderOptions : []
 
     readonly property int sectionPadding: 3
-    readonly property int buttonSize: 22
-    readonly property int buttonSpacing: 2
+    readonly property int buttonSize: ComponentTokens.toolOptionTarget
+    readonly property int buttonSpacing: ComponentTokens.toolOptionGap
     readonly property int iconSize: 14
     readonly property real disabledOpacity: 0.35
 
@@ -23,10 +24,6 @@ Item {
     implicitHeight: buttonSize
     width: implicitWidth
     height: implicitHeight
-
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
 
     Row {
         id: buttonRow
@@ -40,29 +37,31 @@ Item {
 
             Rectangle {
                 id: arrangeButton
-                objectName: "arrangeButton_" + modelData.iconKey
+                required property var modelData
+                objectName: "arrangeButton_" + arrangeButton.modelData.iconKey
                 readonly property bool available: root.hasViewModel
-                    && (modelData.raises ? root.viewModel.canRaiseSelection
+                    && (arrangeButton.modelData.raises ? root.viewModel.canRaiseSelection
                                          : root.viewModel.canLowerSelection)
-                readonly property string fullName: modelData.shortcut.length > 0
-                    ? modelData.label + " (" + modelData.shortcut + ")"
-                    : modelData.label
+                readonly property string fullName: arrangeButton.modelData.shortcut.length > 0
+                    ? arrangeButton.modelData.label + " (" + arrangeButton.modelData.shortcut + ")"
+                    : arrangeButton.modelData.label
                 function trigger() {
                     if (arrangeButton.available)
-                        root.viewModel.handleZOrderRequested(modelData.value)
+                        root.viewModel.handleZOrderRequested(arrangeButton.modelData.value)
                 }
+                enabled: available
                 width: root.buttonSize
                 height: root.buttonSize
                 radius: 4
-                color: arrangeButton.available && arrangeMouse.containsMouse
-                    ? root.btnHoverBg : "transparent"
+                color: arrangeButton.available
+                    ? ComponentTokens.toolOptionFill(arrangeMouse, false, "transparent") : "transparent"
                 Accessible.role: Accessible.Button
                 Accessible.name: arrangeButton.fullName
                 Accessible.onPressAction: arrangeButton.trigger()
 
                 SvgIcon {
                     anchors.centerIn: parent
-                    source: "qrc:/icons/icons/" + modelData.iconKey + ".svg"
+                    source: "qrc:/icons/icons/" + arrangeButton.modelData.iconKey + ".svg"
                     iconSize: root.iconSize
                     color: ComponentTokens.toolbarIcon
                     opacity: arrangeButton.available ? 1.0 : root.disabledOpacity

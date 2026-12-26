@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -15,7 +16,7 @@ Item {
     readonly property bool hasDraft: root.hasViewModel && root.viewModel.cropHasDraft
 
     readonly property int sectionPadding: 3
-    readonly property int buttonHeight: 22
+    readonly property int buttonHeight: ComponentTokens.toolOptionTarget
     readonly property int buttonTextPadding: 12
     readonly property int labelPixelSize: 11
     readonly property real disabledOpacity: 0.4
@@ -25,14 +26,9 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
-
     Row {
         id: contentRow
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -41,29 +37,29 @@ Item {
             model: root.aspectOptionsModel
 
             Rectangle {
-                objectName: "cropAspectButton" + modelData.value
-                readonly property bool checked: root.aspectValue === modelData.value
-                width: aspectLabel.implicitWidth + root.buttonTextPadding
+                id: aspect
+                required property var modelData
+                objectName: "cropAspectButton" + aspect.modelData.value
+                readonly property bool checked: root.aspectValue === aspect.modelData.value
+                width: Math.max(ComponentTokens.toolOptionTarget, aspectLabel.implicitWidth + root.buttonTextPadding)
                 height: root.buttonHeight
                 radius: 4
-                color: checked ? root.btnActiveBg
-                     : aspectMouse.containsMouse ? root.btnHoverBg
-                     : "transparent"
+                color: ComponentTokens.toolOptionFill(aspectMouse, checked, "transparent")
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: modelData.name
+                Accessible.name: aspect.modelData.name
                 Accessible.checkable: true
                 Accessible.checked: checked
                 Accessible.onPressAction: select()
 
                 function select() {
                     if (root.hasViewModel)
-                        root.viewModel.handleCropAspectSelected(modelData.value)
+                        root.viewModel.handleCropAspectSelected(aspect.modelData.value)
                 }
 
                 Text {
                     id: aspectLabel
                     anchors.centerIn: parent
-                    text: modelData.label
+                    text: aspect.modelData.label
                     font.pixelSize: root.labelPixelSize
                     color: parent.checked ? ComponentTokens.toolbarIconActive : ComponentTokens.toolbarIcon
                 }
@@ -104,7 +100,7 @@ Item {
             radius: 4
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
-            color: cancelMouse.containsMouse && enabled ? root.btnHoverBg : "transparent"
+            color: ComponentTokens.toolOptionFill(cancelMouse, false, "transparent")
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Cancel crop")
             Accessible.onPressAction: cancel()
@@ -139,7 +135,8 @@ Item {
             radius: 4
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
-            color: root.btnActiveBg
+            color: applyMouse.pressed ? SemanticTokens.accentPressed
+                 : applyMouse.containsMouse ? SemanticTokens.accentHover : SemanticTokens.accentDefault
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Apply crop")
             Accessible.onPressAction: apply()
@@ -158,6 +155,7 @@ Item {
             }
 
             MouseArea {
+                id: applyMouse
                 anchors.fill: parent
                 cursorShape: CursorTokens.toolbarControl
                 hoverEnabled: true

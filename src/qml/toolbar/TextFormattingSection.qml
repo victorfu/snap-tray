@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -19,27 +20,20 @@ Item {
         : qsTr("Default")
 
     readonly property int sectionPadding: 6
-    readonly property int buttonSize: 20
-    readonly property color btnInactiveBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(50 / 255, 50 / 255, 50 / 255, 1.0)
-        : Qt.rgba(245 / 255, 245 / 255, 245 / 255, 1.0)
+    readonly property int buttonSize: ComponentTokens.toolOptionTarget
 
     implicitWidth: sectionPadding + bRow.width + 8 + fontSizeBtn.width + 8 + fontFamilyBtn.width + sectionPadding
-    implicitHeight: 22
+    implicitHeight: ComponentTokens.toolOptionTarget
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
     readonly property color btnText: ComponentTokens.toolbarIcon
     readonly property color btnActiveText: ComponentTokens.toolbarIconActive
 
     // B/I/U toggle row
     Row {
         id: bRow
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -52,28 +46,28 @@ Item {
             ]
 
             Rectangle {
+                id: formatControl
+                required property var modelData
                 width: root.buttonSize
                 height: root.buttonSize
                 radius: 4
-                color: modelData.active ? root.btnActiveBg
-                     : biuMouse.containsMouse ? root.btnHoverBg
-                     : root.btnInactiveBg
+                color: ComponentTokens.toolOptionFill(biuMouse, formatControl.modelData.active, ComponentTokens.toolbarControlBackground)
                 // Screen readers (#248): "Bold, on" rather than "B".
                 Accessible.role: Accessible.CheckBox
-                Accessible.name: modelData.name
+                Accessible.name: formatControl.modelData.name
                 Accessible.checkable: true
-                Accessible.checked: modelData.active
-                Accessible.onPressAction: modelData.action()
-                Accessible.onToggleAction: modelData.action()
+                Accessible.checked: formatControl.modelData.active
+                Accessible.onPressAction: formatControl.modelData.action()
+                Accessible.onToggleAction: formatControl.modelData.action()
 
                 Text {
                     anchors.centerIn: parent
-                    text: modelData.label
+                    text: formatControl.modelData.label
                     font.pixelSize: 11
-                    font.bold: modelData.bold || false
-                    font.italic: modelData.italic || false
-                    font.underline: modelData.underline || false
-                    color: modelData.active ? root.btnActiveText : root.btnText
+                    font.bold: formatControl.modelData.bold || false
+                    font.italic: formatControl.modelData.italic || false
+                    font.underline: formatControl.modelData.underline || false
+                    color: formatControl.modelData.active ? root.btnActiveText : root.btnText
                 }
 
                 MouseArea {
@@ -81,7 +75,7 @@ Item {
                     anchors.fill: parent
                     cursorShape: CursorTokens.toolbarControl
                     hoverEnabled: true
-                    onClicked: modelData.action()
+                    onClicked: formatControl.modelData.action()
                 }
             }
         }
@@ -105,7 +99,7 @@ Item {
         width: 40
         height: root.buttonSize
         radius: 4
-        color: fontSizeMouse.containsMouse ? root.btnHoverBg : root.btnInactiveBg
+        color: ComponentTokens.toolOptionFill(fontSizeMouse, false, ComponentTokens.toolbarControlBackground)
         border.width: 1
         border.color: SemanticTokens.borderDefault
 
@@ -156,7 +150,7 @@ Item {
         width: 90
         height: root.buttonSize
         radius: 4
-        color: fontFamilyMouse.containsMouse ? root.btnHoverBg : root.btnInactiveBg
+        color: ComponentTokens.toolOptionFill(fontFamilyMouse, false, ComponentTokens.toolbarControlBackground)
         border.width: 1
         border.color: SemanticTokens.borderDefault
 

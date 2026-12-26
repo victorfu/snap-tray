@@ -9,36 +9,20 @@ Item {
     objectName: "lineStyleSection"
     property var viewModel: null
     readonly property bool hasViewModel: root.viewModel !== null && root.viewModel !== undefined
-    signal menuOpened()
-    signal menuClosed()
 
     readonly property int buttonWidth: 52
-    readonly property int buttonHeight: 20
-    property int hoveredOption: -1
+    readonly property int buttonHeight: ComponentTokens.toolOptionTarget
 
     implicitWidth: buttonWidth
-    implicitHeight: 22
+    implicitHeight: buttonHeight
     width: implicitWidth
     height: implicitHeight
-
-    readonly property color btnInactiveBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(50 / 255, 50 / 255, 50 / 255, 1.0)
-        : Qt.rgba(245 / 255, 245 / 255, 245 / 255, 1.0)
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-
-    function closeMenu() {
-        hoveredOption = -1
-    }
 
     function openMenu() {
         if (!root.hasViewModel)
             return
         var mapped = buttonRect.mapToGlobal(0, buttonRect.height)
-        root.menuOpened()
         root.viewModel.handleLineStyleDropdown(mapped.x, mapped.y)
-        root.menuClosed()
     }
 
     function lineDashPattern(styleValue) {
@@ -79,11 +63,11 @@ Item {
         Accessible.role: Accessible.ButtonMenu
         Accessible.name: root.hasViewModel ? qsTr("Line style") + ", " + root.viewModel.lineStyleLabel : qsTr("Line style")
         Accessible.onPressAction: root.openMenu()
-        y: 1
+        anchors.verticalCenter: parent.verticalCenter
         width: root.buttonWidth
         height: root.buttonHeight
         radius: 4
-        color: root.hoveredOption === -2 ? root.btnHoverBg : root.btnInactiveBg
+        color: ComponentTokens.toolOptionFill(styleMouse, false, ComponentTokens.toolbarControlBackground)
         border.width: 1
         border.color: SemanticTokens.borderDefault
 
@@ -103,18 +87,12 @@ Item {
         }
 
         MouseArea {
+            id: styleMouse
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: CursorTokens.toolbarControl
 
-            onContainsMouseChanged: {
-                root.hoveredOption = containsMouse ? -2 : -1
-            }
-
-            onClicked: {
-                root.openMenu()
-                root.hoveredOption = containsMouse ? -2 : -1
-            }
+            onClicked: root.openMenu()
         }
     }
 }

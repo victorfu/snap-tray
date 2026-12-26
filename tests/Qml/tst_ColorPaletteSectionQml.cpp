@@ -22,6 +22,7 @@ class tst_ColorPaletteSectionQml : public QObject
 private slots:
     void initTestCase();
     void swatchesRunUnbrokenAndTheEyedropperEndsTheRow();
+    void hitTargetsReachTheEdges();
     void snapToTextSitsRightAfterTheEyedropper();
     void eyedropperIsNotDimmedAtRest();
     void hoveringTheEyedropperRequestsItsNameAndShortcut();
@@ -93,24 +94,59 @@ void tst_ColorPaletteSectionQml::swatchesRunUnbrokenAndTheEyedropperEndsTheRow()
     const qsizetype presetCount = viewModel.colorPaletteOptions().size();
     QVERIFY(presetCount > 0);
 
-    // Custom color, then every preset, 3px apart with nothing in between.
+    // Adjacent hit targets include the inset around each 20px face.
     QRectF previous = rectIn(custom, root);
+    QCOMPARE(previous.size(), QSizeF(24, 24));
     for (qsizetype i = 0; i < presetCount; ++i) {
         QQuickItem* swatch = item(*view, qPrintable(QStringLiteral("colorSwatch_%1").arg(i)));
         QVERIFY2(swatch, qPrintable(QStringLiteral("colorSwatch_%1 missing").arg(i)));
         const QRectF current = rectIn(swatch, root);
-        QCOMPARE(current.left() - previous.right(), 3.0);
+        QCOMPARE(current.size(), previous.size());
+        QCOMPARE(current.left(), previous.right());
         QCOMPARE(current.top(), previous.top());
         previous = current;
     }
 
-    // The eyedropper comes after the last preset, a wider 6px step away, on
+    // The eyedropper comes after the last preset, a wider step away, on
     // the same row and at the same height as the swatches.
     const QRectF pickRect = rectIn(pick, root);
-    QCOMPARE(pickRect.left() - previous.right(), 6.0);
+    QCOMPARE(pickRect.left() - previous.right(), 5.0);
+    QCOMPARE(pickRect.size(), previous.size());
     QCOMPARE(pickRect.top(), previous.top());
     QCOMPARE(pickRect.height(), previous.height());
     QVERIFY(pickRect.left() > rectIn(custom, root).right());
+}
+
+void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges()
+{
+    PinToolOptionsViewModel vm;
+    vm.showForTool(int(ToolId::Pencil));
+    auto view = load(vm);
+    QVERIFY(view);
+    QSignalSpy custom(&vm, &PinToolOptionsViewModel::customColorPickerRequested);
+    QSignalSpy selected(&vm, &PinToolOptionsViewModel::colorSelected);
+    QSignalSpy picked(&vm, &PinToolOptionsViewModel::colorPickRequested);
+    const auto clickEdges = [&](QQuickItem* target) {
+        QVERIFY(target);
+        const QRect rect = rectIn(target, view->rootObject()).toRect();
+        QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, rect.topLeft());
+        QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, rect.bottomRight());
+    };
+    clickEdges(item(*view, "customColorSwatch"));
+    QCOMPARE(custom.count(), 2);
+    for (int i = 0; i < vm.colorPaletteOptions().size(); ++i) {
+        auto* swatch = item(*view, qPrintable(QStringLiteral("colorSwatch_%1").arg(i)));
+        QVERIFY(swatch);
+        clickEdges(swatch);
+        QCOMPARE(selected.count(), 2);
+        for (const auto& args : selected)
+            QCOMPARE(args.first().value<QColor>(), swatch->property("color").value<QColor>());
+        selected.clear();
+    }
+    clickEdges(item(*view, "colorPickButton"));
+    QCOMPARE(picked.count(), 2);
+    QCOMPARE(custom.count(), 2);
+    QVERIFY(selected.isEmpty());
 }
 
 void tst_ColorPaletteSectionQml::snapToTextSitsRightAfterTheEyedropper()
@@ -142,11 +178,12 @@ void tst_ColorPaletteSectionQml::snapToTextSitsRightAfterTheEyedropper()
                             .arg(gapToSwatches)));
     QCOMPARE(gapToNext, root->property("markerTextSnapGap").toReal());
     QCOMPARE(gapToNext, 2.0);
-    // Both 14px icons are centered in their buttons (20px and 22px).
+    // Both 14px icons are centered in 24px targets.
     constexpr qreal kIconSize = 14.0;
     const qreal iconGap = (gapToNext + (pickRect.width() - kIconSize) / 2.0
                            + (nextRect.width() - kIconSize) / 2.0);
-    const qreal swatchToIcon = gapToSwatches + (pickRect.width() - kIconSize) / 2.0;
+    constexpr qreal swatchInset = 2.0;
+    const qreal swatchToIcon = swatchInset + gapToSwatches + (pickRect.width() - kIconSize) / 2.0;
     QCOMPARE(iconGap, swatchToIcon);
     QCOMPARE(pickRect.center().y(), nextRect.center().y());
 }
@@ -216,7 +253,11 @@ void tst_ColorPaletteSectionQml::leavingOrPressingTheEyedropperDismissesItsToolt
     // Pressing starts picking, so the tooltip must not sit over the session.
     QTest::mouseMove(view.get(), centerInWindow(pick));
     QTRY_COMPARE(requested.count(), 2);
-    QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(pick));
+    const QColor hover = pick->property("color").value<QColor>();
+    QTest::mousePress(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(pick));
+    QVERIFY(pick->property("color").value<QColor>() != hover);
+    QVERIFY(pickRequested.isEmpty());
+    QTest::mouseRelease(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(pick));
     QTRY_COMPARE(pickRequested.count(), 1);
     QCOMPARE(dismissed.count(), 2);
 }

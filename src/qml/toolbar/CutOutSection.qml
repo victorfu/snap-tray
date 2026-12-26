@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -14,7 +15,7 @@ Item {
     readonly property bool hasDraft: root.hasViewModel && root.viewModel.cutOutHasDraft
 
     readonly property int sectionPadding: 3
-    readonly property int buttonHeight: 22
+    readonly property int buttonHeight: ComponentTokens.toolOptionTarget
     readonly property int buttonTextPadding: 12
     readonly property int groupGap: 8
     readonly property int labelPixelSize: 11
@@ -25,11 +26,6 @@ Item {
     width: implicitWidth
     height: implicitHeight
 
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
-
     // One exclusive choice of a group (operation or direction).
     component ChoiceButton: Rectangle {
         id: choice
@@ -38,12 +34,10 @@ Item {
         property bool checked: false
         signal chosen()
 
-        width: choiceLabel.implicitWidth + root.buttonTextPadding
+        width: Math.max(ComponentTokens.toolOptionTarget, choiceLabel.implicitWidth + root.buttonTextPadding)
         height: root.buttonHeight
         radius: 4
-        color: checked ? root.btnActiveBg
-             : choiceMouse.containsMouse ? root.btnHoverBg
-             : "transparent"
+        color: ComponentTokens.toolOptionFill(choiceMouse, checked, "transparent")
         Accessible.role: Accessible.RadioButton
         Accessible.name: spokenName
         Accessible.checkable: true
@@ -69,7 +63,7 @@ Item {
 
     Row {
         id: contentRow
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -78,6 +72,7 @@ Item {
             model: root.hasViewModel ? root.viewModel.cutOutOperationOptions : []
 
             ChoiceButton {
+                required property var modelData
                 objectName: "cutOutOperationButton" + modelData.value
                 label: modelData.label
                 spokenName: modelData.name
@@ -92,6 +87,7 @@ Item {
             model: root.hasViewModel ? root.viewModel.cutOutAxisOptions : []
 
             ChoiceButton {
+                required property var modelData
                 objectName: "cutOutAxisButton" + modelData.value
                 label: modelData.label
                 spokenName: modelData.name
@@ -144,7 +140,7 @@ Item {
             radius: 4
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
-            color: cancelMouse.containsMouse && enabled ? root.btnHoverBg : "transparent"
+            color: ComponentTokens.toolOptionFill(cancelMouse, false, "transparent")
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Cancel cut out")
             Accessible.onPressAction: cancel()
@@ -179,7 +175,8 @@ Item {
             radius: 4
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
-            color: root.btnActiveBg
+            color: applyMouse.pressed ? SemanticTokens.accentPressed
+                 : applyMouse.containsMouse ? SemanticTokens.accentHover : SemanticTokens.accentDefault
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Apply cut out")
             Accessible.onPressAction: apply()
@@ -198,6 +195,7 @@ Item {
             }
 
             MouseArea {
+                id: applyMouse
                 anchors.fill: parent
                 cursorShape: CursorTokens.toolbarControl
                 hoverEnabled: true

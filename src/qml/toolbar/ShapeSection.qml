@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -17,15 +18,10 @@ Item {
 
     readonly property int sectionPadding: 3
 
-    implicitWidth: sectionPadding + shapeRow.width + 2 + fillBtn.width + 1
-    implicitHeight: 22
+    implicitWidth: sectionPadding + shapeRow.width + ComponentTokens.toolOptionGap + fillBtn.width + 1
+    implicitHeight: ComponentTokens.toolOptionTarget
     width: implicitWidth
     height: implicitHeight
-
-    readonly property color btnHoverBg: SemanticTokens.isDarkMode
-        ? Qt.rgba(80 / 255, 80 / 255, 80 / 255, 1.0)
-        : Qt.rgba(232 / 255, 232 / 255, 232 / 255, 1.0)
-    readonly property color btnActiveBg: DesignSystem.accentDefault
 
     // Shape type buttons
     Row {
@@ -33,7 +29,7 @@ Item {
         // A selected shape keeps its type; only new shapes choose one (#224).
         visible: !root.hasViewModel || root.viewModel.shapeTypeEditable
         width: visible ? implicitWidth : 0
-        spacing: 2
+        spacing: ComponentTokens.toolOptionGap
         anchors.left: parent.left
         anchors.leftMargin: root.sectionPadding
         anchors.verticalCenter: parent.verticalCenter
@@ -42,27 +38,27 @@ Item {
             model: root.shapeOptionsModel
 
             Rectangle {
-                width: 22
-                height: 22
+                id: shape
+                required property var modelData
+                width: ComponentTokens.toolOptionTarget
+                height: width
                 radius: 4
                 // Screen readers (#248).
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: modelData.iconKey === "ellipse" ? qsTr("Ellipse") : qsTr("Rectangle")
+                Accessible.name: shape.modelData.iconKey === "ellipse" ? qsTr("Ellipse") : qsTr("Rectangle")
                 Accessible.checkable: true
-                Accessible.checked: root.shapeTypeValue === modelData.value
+                Accessible.checked: root.shapeTypeValue === shape.modelData.value
                 Accessible.onPressAction: {
                     if (root.hasViewModel)
-                        root.viewModel.handleShapeTypeSelected(modelData.value)
+                        root.viewModel.handleShapeTypeSelected(shape.modelData.value)
                 }
-                color: root.shapeTypeValue === modelData.value ? root.btnActiveBg
-                     : shapeMouse.containsMouse ? root.btnHoverBg
-                     : "transparent"
+                color: ComponentTokens.toolOptionFill(shapeMouse, root.shapeTypeValue === shape.modelData.value, "transparent")
 
                 SvgIcon {
                     anchors.centerIn: parent
-                    source: "qrc:/icons/icons/" + modelData.iconKey + ".svg"
+                    source: "qrc:/icons/icons/" + shape.modelData.iconKey + ".svg"
                     iconSize: 14
-                    color: root.shapeTypeValue === modelData.value
+                    color: root.shapeTypeValue === shape.modelData.value
                         ? ComponentTokens.toolbarIconActive
                         : ComponentTokens.toolbarIcon
                 }
@@ -74,7 +70,7 @@ Item {
                     hoverEnabled: true
                     onClicked: {
                         if (root.hasViewModel)
-                            root.viewModel.handleShapeTypeSelected(modelData.value)
+                            root.viewModel.handleShapeTypeSelected(shape.modelData.value)
                     }
                 }
             }
@@ -85,10 +81,10 @@ Item {
     Rectangle {
         id: fillBtn
         anchors.left: shapeRow.right
-        anchors.leftMargin: 2
+        anchors.leftMargin: ComponentTokens.toolOptionGap
         anchors.verticalCenter: parent.verticalCenter
-        width: 22
-        height: 22
+        width: ComponentTokens.toolOptionTarget
+        height: width
         radius: 4
         // A toggle between outline and filled (#248): a checkbox, not a cycle.
         Accessible.role: Accessible.CheckBox
@@ -102,9 +98,7 @@ Item {
             if (root.hasViewModel)
                 root.viewModel.handleShapeFillModeSelected(root.shapeFillModeValue === 0 ? 1 : 0)
         }
-        color: root.shapeFillModeValue === 1 ? root.btnActiveBg
-             : fillMouse.containsMouse ? root.btnHoverBg
-             : "transparent"
+        color: ComponentTokens.toolOptionFill(fillMouse, root.shapeFillModeValue === 1, "transparent")
 
         SvgIcon {
             anchors.centerIn: parent

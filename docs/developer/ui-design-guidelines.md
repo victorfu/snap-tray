@@ -353,7 +353,8 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 - **More** names each item, works with Up/Down/Enter/Esc, closes on a click outside or a re-layout, and returns focus to the More button.
 - With a text, arrow, line, or shape annotation selected, the style strip edits **that annotation**, says `Selected: <type>`, and each change is one undo step (dragging the width slider or clicking through colours coalesces until 500 ms idle). With nothing selected it says `New object` and sets the defaults for the next annotation. Editing a selection never changes the saved defaults. A selected shape keeps its type; emoji, pencil, marker, mosaic, and step badges are not restyled.
 - Selection follows the annotation, not its position in the list: erasing other annotations keeps it.
-- Marker's **Snap to text** (#304) is a 22×22 icon toggle styled like Shape's Filled toggle, so its width does not depend on the locale.
+- Color swatches keep a 20×20 face inside adjacent 24×24 hit targets. The style strip keeps its 36 px height.
+- Marker's **Snap to text** (#304) is a 24×24 icon toggle styled like Shape's Filled toggle, so its width does not depend on the locale.
   - It sits 2 px after the eyedropper, the spacing of adjacent icon buttons such as Shape's, so the two icon buttons read as one group. The icons are then as far apart as the last swatch is from the eyedropper icon. This replaces #305's 12 px gap before the next section.
   - Off: transparent with the toolbar icon color. Hover: the strip's hover background. On: a solid accent block with the active icon color, also while hovered.
   - Its explanation is in the sub-toolbar tooltip (`ToolOptionsStrip.controlTooltipRequested` → `QmlFloatingSubToolbar` → `ToolbarTooltipController`, shared with the eyedropper; dismissals name their control, so a late one never closes another control's tooltip) and in `Accessible.description`.
