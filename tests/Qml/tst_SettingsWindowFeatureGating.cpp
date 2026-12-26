@@ -84,6 +84,7 @@ private slots:
     void searchFindsInputDeviceBeforeRecordingLoads();
     void searchResultRevealsTheRow();
     void searchRespectsCompositionAndFocus();
+    void accessibleSearchKeepsSelectionInSync();
     void longLabelWordWidensTheLabelColumn();
     void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
@@ -741,6 +742,47 @@ void tst_SettingsWindowFeatureGating::searchFindsInputDeviceBeforeRecordingLoads
     QVERIFY(y >= 0 && y + row->height() <= view.height());
 }
 
+void tst_SettingsWindowFeatureGating::accessibleSearchKeepsSelectionInSync()
+{
+    SnapTray::SettingsBackend backend;
+    QQuickView view;
+    view.rootContext()->setContextProperty("settingsBackend", &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(900, 560);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* root = view.rootObject();
+    auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
+    auto* results = root->findChild<QQuickItem*>("settingsSearchResults");
+    QVERIFY(input && results);
+    input->forceActiveFocus();
+    input->setProperty("text", "watermark");
+    QQuickItem* result = nullptr;
+    const auto findOpacity = [&]() -> QQuickItem* {
+        const auto* content = results->property("contentItem").value<QQuickItem*>();
+        if (!content) return nullptr;
+        for (auto* child : content->childItems()) {
+            const auto* iface = QAccessible::queryAccessibleInterface(child);
+            if (iface && iface->role() == QAccessible::ListItem && iface->text(QAccessible::Name) == "Opacity")
+                return child;
+        }
+        return nullptr;
+    };
+    QTRY_VERIFY((result = findOpacity()));
+    const int index = result->property("index").toInt();
+    QVERIFY(index > 0);
+    QCOMPARE(results->property("currentIndex").toInt(), 0);
+    auto* iface = QAccessible::queryAccessibleInterface(result);
+    QVERIFY(iface && iface->actionInterface());
+    iface->actionInterface()->doAction(QAccessibleActionInterface::pressAction());
+    QCOMPARE(results->property("currentIndex").toInt(), index);
+    QVERIFY(iface->state().selected);
+    QTRY_VERIFY(view.activeFocusItem() && view.activeFocusItem()->objectName() == "settingsSliderInput");
+    QCOMPARE(input->property("text").toString(), QStringLiteral("watermark"));
+}
+
 void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
 {
     SnapTray::SettingsBackend backend;
@@ -786,8 +828,11 @@ void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
     QTRY_VERIFY(input->hasActiveFocus());
     QVERIFY(input->property("text").toString().isEmpty());
     input->setProperty("text", "kept in Library");
-    QTest::keyClick(&view, Qt::Key_Return);
-    // A new query cancels the deferred focus transfer.
+    // Deliver both operations in one turn. A full keyClick may process the
+    // deferred reveal between press and release on a slow desktop.
+    QKeyEvent selectResult(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+    QCoreApplication::sendEvent(&view, &selectResult);
+    QVERIFY(!root->property("pendingReveal").isNull());
     input->setProperty("text", "theme");
     QVERIFY(root->property("pendingReveal").isNull());
     QVERIFY(input->hasActiveFocus());

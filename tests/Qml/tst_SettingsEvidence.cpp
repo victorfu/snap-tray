@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QPainter>
 #include <QQmlContext>
+#include <QQmlExpression>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QScopeGuard>
@@ -171,14 +173,21 @@ void tst_SettingsEvidence::screenshots()
         backend.setWatermarkOpacity(70);
         view.resize(1000, 680);
         QTRY_COMPARE(view.size(), QSize(1000, 680));
-        auto* input = root->findChild<QObject*>(QStringLiteral("settingsSearchInput"));
-        QVERIFY(input);
+        auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
+        auto* results = root->findChild<QQuickItem*>("settingsSearchResults");
+        QVERIFY(input && results);
+        input->forceActiveFocus();
         input->setProperty("text", QStringLiteral("watermark"));
-        QVariant revealed;
-        QVERIFY(QMetaObject::invokeMethod(root, "revealSetting", Q_RETURN_ARG(QVariant, revealed),
-                                          Q_ARG(QVariant, QStringLiteral("saving")),
-                                          Q_ARG(QVariant, QStringLiteral("watermarkOpacity"))));
-        QVERIFY(revealed.toBool());
+        QQmlExpression opacityIndex(QQmlEngine::contextForObject(root), root,
+            QStringLiteral("sidebar.searchResults.findIndex(r => r.target === 'watermarkOpacity')"));
+        const int index = opacityIndex.evaluate().toInt();
+        QVERIFY2(!opacityIndex.hasError(), qPrintable(opacityIndex.error().toString()));
+        QVERIFY(index > 0);
+        for (int i = 0; i < index; ++i)
+            QTest::keyClick(&view, Qt::Key_Down);
+        QTest::keyClick(&view, Qt::Key_Return);
+        QCOMPARE(results->property("currentIndex").toInt(), index);
+        QTRY_VERIFY(view.activeFocusItem() && view.activeFocusItem()->objectName() == "settingsSliderInput");
         QTest::qWait(250); // scrolled, highlight still on
         auto* viewPtr = &view;
         QTest::mouseMove(viewPtr, QPoint(view.width() - 4, view.height() - 4));

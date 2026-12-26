@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -214,6 +215,7 @@ Rectangle {
     function openResult(index) {
         if (index < 0 || index >= searchResults.length)
             return
+        resultsList.currentIndex = index
         var result = searchResults[index]
         for (var i = 0; i < pages.length; i++) {
             if (pages[i].key === result.page)
@@ -407,10 +409,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: CursorTokens.clickable
-                onClicked: {
-                    resultsList.currentIndex = resultItem.index
-                    root.openResult(resultItem.index)
-                }
+                onClicked: root.openResult(resultItem.index)
             }
         }
 
