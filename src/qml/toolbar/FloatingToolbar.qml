@@ -43,6 +43,7 @@ Item {
     // here. Track the button by id: a relayout can move it into or out of More.
     readonly property int noKeyboardButton: -1
     readonly property int moreKeyboardButton: -2
+    readonly property string moreTooltipText: qsTr("More")
     property int keyboardButton: noKeyboardButton
     readonly property bool keyboardActive: keyboardStops().indexOf(keyboardButton) >= 0
 
@@ -321,7 +322,10 @@ Item {
                 height: root.buttonHeight
                 y: (root.barHeight - height) / 2
                 textLabel: "\u22ef"
-                tooltipText: qsTr("More")
+                buttonId: root.moreKeyboardButton
+                tooltipText: root.moreTooltipText
+                onHovered: (id, x, y, w, h) => root.buttonHovered(id, x, y, w, h)
+                onUnhovered: root.buttonUnhovered()
                 keyboardFocused: root.keyboardButton === root.moreKeyboardButton
                 isActive: root.hasViewModel && root.overflowButtons.some(function(button) {
                     return button.id === root.viewModel.activeTool

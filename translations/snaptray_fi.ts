@@ -8942,6 +8942,16 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     <name>ToolOptionsStrip</name>
     <message>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll left</source>
+        <translation>Vieritä vasemmalle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll right</source>
+        <translation>Vieritä oikealle</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text</source>
         <translation>Kohdista tekstiin</translation>
     </message>

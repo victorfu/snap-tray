@@ -8946,6 +8946,16 @@ Może być używany przez inną aplikację.</translation>
     <name>ToolOptionsStrip</name>
     <message>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll left</source>
+        <translation>Przewiń w lewo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll right</source>
+        <translation>Przewiń w prawo</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text</source>
         <translation>Przyciągaj do tekstu</translation>
     </message>

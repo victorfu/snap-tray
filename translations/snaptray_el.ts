@@ -8942,6 +8942,16 @@ It may be in use by another application.</source>
     <name>ToolOptionsStrip</name>
     <message>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll left</source>
+        <translation>Κύλιση αριστερά</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll right</source>
+        <translation>Κύλιση δεξιά</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text</source>
         <translation>Προσκόλληση σε κείμενο</translation>
     </message>

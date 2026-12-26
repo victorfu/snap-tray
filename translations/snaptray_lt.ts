@@ -8946,6 +8946,16 @@ Jį gali naudoti kita programa.</translation>
     <name>ToolOptionsStrip</name>
     <message>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll left</source>
+        <translation>Slinkti kairėn</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll right</source>
+        <translation>Slinkti dešinėn</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text</source>
         <translation>Pritraukti prie teksto</translation>
     </message>

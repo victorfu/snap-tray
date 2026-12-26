@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import SnapTrayQml
 
@@ -31,13 +32,21 @@ Item {
     // control it finds by controlName (its objectName).
     signal controlTooltipRequested(string controlName, string text)
     signal controlTooltipDismissed(string controlName)
+    signal viewportScrolled()
+
+    // Reserve both gutters throughout a scroll so the buttons never move the targets.
+    // The native window has an integer width even when the translated label doesn't.
+    readonly property int naturalWidth: Math.ceil(contentWidth + panelRightMargin)
+    readonly property bool overflow: naturalWidth > width
+    readonly property int scrollGutter: overflow && width >= 4 * ComponentTokens.toolOptionTarget
+                                        ? ComponentTokens.toolOptionTarget : 0
 
     // The Snap to text toggle sits 2px after the eyedropper, the spacing of
     // adjacent icon buttons (Shape's), so the two read as one group (#304).
     readonly property int markerTextSnapGap: ComponentTokens.toolOptionGap
 
     // Content sizing: expand to fit the row of sections
-    implicitWidth: glassBg.width
+    implicitWidth: Math.min(maximumWidth, naturalWidth)
     implicitHeight: Math.max(glassBg.height, contentHeight + 8)
     width: implicitWidth
     height: implicitHeight
@@ -77,7 +86,7 @@ Item {
 
     GlassSurface {
         id: glassBg
-        width: Math.min(root.maximumWidth, root.contentWidth + root.panelRightMargin)
+        width: root.width
         height: 36  // 28px content + 8px padding
         glassRadius: 6
     }
@@ -100,20 +109,39 @@ Item {
 
     Flickable {
         id: viewport
+        objectName: "toolOptionsViewport"
         anchors.fill: parent
-        contentWidth: root.contentWidth + root.panelRightMargin
+        anchors.leftMargin: root.scrollGutter
+        anchors.rightMargin: root.scrollGutter
+        onContentXChanged: root.viewportScrolled()
+        contentWidth: root.naturalWidth
         contentHeight: height
         flickableDirection: Flickable.HorizontalFlick
         interactive: contentWidth > width
         clip: interactive
         boundsBehavior: Flickable.StopAtBounds
-        onContentWidthChanged: returnToBounds()
-        onWidthChanged: returnToBounds()
+        onContentWidthChanged: settle()
+        onWidthChanged: settle()
+        function settle() {
+            if (contentWidth <= width) {
+                cancelFlick()
+                contentX = 0
+            } else {
+                returnToBounds()
+            }
+        }
+        function scrollPage(direction) {
+            cancelFlick()
+            const step = Math.max(ComponentTokens.toolOptionTarget, width - ComponentTokens.toolOptionTarget)
+            contentX = Math.max(0, Math.min(contentWidth - width, contentX + direction * step))
+        }
         function reveal(item) {
             if (!interactive || !item) return
+            cancelFlick()
             const x = item.mapToItem(sectionRow, 0, 0).x
+            const margin = ComponentTokens.focusRingOffset
             contentX = Math.max(0, Math.min(contentWidth - width,
-                Math.min(x, Math.max(contentX, x + item.width - width))))
+                Math.min(x - margin, Math.max(contentX, x + item.width + margin - width))))
         }
         Connections {
             target: root.Window.window
@@ -126,6 +154,44 @@ Item {
                 viewport.reveal(item)
             }
         }
+    }
+
+    component ScrollButton: Rectangle {
+        id: scrollButton
+        required property bool backwards
+        width: root.scrollGutter
+        height: ComponentTokens.toolOptionTarget
+        anchors.verticalCenter: parent.verticalCenter
+        radius: 4
+        visible: width > 0 && (backwards ? !viewport.atXBeginning : !viewport.atXEnd)
+        color: ComponentTokens.toolOptionFill(scrollMouse, false, "transparent")
+        Accessible.role: Accessible.Button
+        Accessible.name: backwards ? qsTr("Scroll left") : qsTr("Scroll right")
+        Accessible.onPressAction: scroll()
+        function scroll() { viewport.scrollPage(backwards ? -1 : 1) }
+
+        ToolbarChevron {
+            anchors.centerIn: parent
+            rotation: scrollButton.backwards ? 90 : -90
+        }
+        MouseArea {
+            id: scrollMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: CursorTokens.toolbarControl
+            onClicked: scrollButton.scroll()
+        }
+    }
+
+    ScrollButton {
+        objectName: "toolOptionsPrevious"
+        backwards: true
+        anchors.left: parent.left
+    }
+    ScrollButton {
+        objectName: "toolOptionsNext"
+        backwards: false
+        anchors.right: parent.right
     }
 
     Row {

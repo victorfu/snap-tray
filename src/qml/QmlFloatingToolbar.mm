@@ -309,16 +309,6 @@ bool isBetterFallbackCandidate(const SelectionToolbarCandidate& lhs,
     return static_cast<int>(lhs.kind) < static_cast<int>(rhs.kind);
 }
 
-void destroyQuickView(QQuickView*& view, QQuickItem*& rootItem)
-{
-    if (!view)
-        return;
-    view->close();
-    delete view;
-    view = nullptr;
-    rootItem = nullptr;
-}
-
 } // namespace
 
 QmlFloatingToolbar::QmlFloatingToolbar(QObject* viewModel, QObject* parent)
@@ -337,7 +327,7 @@ QmlFloatingToolbar::QmlFloatingToolbar(QObject* viewModel, const Appearance& app
 QmlFloatingToolbar::~QmlFloatingToolbar()
 {
     m_overflow.reset();
-    destroyQuickView(m_tooltipView, m_tooltipRootItem);
+    m_tooltip.close();
 
     if (m_view) {
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
@@ -445,25 +435,6 @@ void QmlFloatingToolbar::applyAppearance()
     if (m_appearance.iconActiveColor.isValid()) {
         m_rootItem->setProperty("iconActiveColor", m_appearance.iconActiveColor);
     }
-}
-
-void QmlFloatingToolbar::ensureTooltipView()
-{
-    if (m_tooltipView)
-        return;
-
-    m_tooltipView = QmlOverlayManager::instance().createParentOverlay(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/components/RecordingTooltip.qml")));
-    m_tooltipView->setFlag(Qt::WindowDoesNotAcceptFocus, true);
-    m_tooltipView->setResizeMode(QQuickView::SizeRootObjectToView);
-    m_tooltipView->setFlag(Qt::WindowTransparentForInput, true);
-
-    if (m_tooltipView->status() == QQuickView::Error) {
-        for (const auto& error : m_tooltipView->errors())
-            qWarning() << "QmlFloatingToolbar tooltip QML error:" << error.toString();
-    }
-
-    m_tooltipRootItem = m_tooltipView->rootObject();
 }
 
 void QmlFloatingToolbar::setupConnections()
@@ -590,39 +561,6 @@ void QmlFloatingToolbar::applyPlatformWindowFlags()
 #endif
 
     QmlOverlayManager::applyShownOverlayWindowPolicy(m_view);
-}
-
-void QmlFloatingToolbar::applyTooltipWindowFlags()
-{
-#ifdef Q_OS_MACOS
-    if (!m_tooltipView)
-        return;
-
-    NSView* view = reinterpret_cast<NSView*>(m_tooltipView->winId());
-    if (!view)
-        return;
-
-    NSWindow* window = [view window];
-    if (!window)
-        return;
-
-    NSInteger targetLevel = NSPopUpMenuWindowLevel;
-    if (m_view) {
-        NSView* toolbarNsView = reinterpret_cast<NSView*>(m_view->winId());
-        if (toolbarNsView) {
-            NSWindow* toolbarWindow = [toolbarNsView window];
-            if (toolbarWindow) {
-                targetLevel = qMax<NSInteger>(targetLevel, [toolbarWindow level] + 1);
-            }
-        }
-    }
-
-    [window setLevel:targetLevel];
-    [window setHidesOnDeactivate:NO];
-    [window setIgnoresMouseEvents:YES];
-    [window setHasShadow:YES];
-    [window setSharingType:NSWindowSharingNone];
-#endif
 }
 
 // ── Show / Hide / Close ──
@@ -764,7 +702,7 @@ void QmlFloatingToolbar::close()
         });
     }
     releaseView();
-    destroyQuickView(m_tooltipView, m_tooltipRootItem);
+    m_tooltip.close();
 }
 
 bool QmlFloatingToolbar::isVisible() const
@@ -796,12 +734,13 @@ QWindow* QmlFloatingToolbar::window() const
 
 QWindow* QmlFloatingToolbar::tooltipWindow() const
 {
-    return m_tooltipView;
+    return m_tooltip.window();
 }
 
 void QmlFloatingToolbar::setParentWidget(QWidget* parent)
 {
     m_parentWidget = parent;
+    m_tooltip.setAssociatedWidget(parent);
     syncTransientParent();
 }
 
@@ -1186,6 +1125,9 @@ bool QmlFloatingToolbar::eventFilter(QObject* obj, QEvent* event)
         }
     }
     if (obj == m_view) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Move
+            || event->type() == QEvent::Resize)
+            hideTooltip();
         switch (event->type()) {
         case QEvent::Move:
         case QEvent::Resize:
@@ -1239,6 +1181,8 @@ void QmlFloatingToolbar::onButtonHovered(int buttonId, double anchorX, double an
         }
     }
 
+    if (m_rootItem && buttonId == m_rootItem->property("moreKeyboardButton").toInt())
+        tip = m_rootItem->property("moreTooltipText").toString();
     if (tip.isEmpty()) {
         hideTooltip();
         return;
@@ -1258,60 +1202,15 @@ void QmlFloatingToolbar::onButtonUnhovered()
 
 void QmlFloatingToolbar::showTooltip(const QString& text, const QRect& anchorRect)
 {
-    ensureTooltipView();
-    if (!m_tooltipView || !m_tooltipRootItem || !m_view)
+    if (!m_view || m_isDragging || (m_overflow && m_overflow->isVisible()))
         return;
-
-    const quint64 requestId = ++m_tooltipRequestId;
-    m_tooltipRootItem->setProperty("tooltipText", text);
-    m_tooltipRootItem->polish();
-
-    QTimer::singleShot(0, this, [this, requestId, anchorRect]() {
-        if (requestId != m_tooltipRequestId || !m_tooltipView || !m_tooltipRootItem || !m_view)
-            return;
-
-        const int tipWidth = qMax(1, qCeil(m_tooltipRootItem->implicitWidth()));
-        const int tipHeight = qMax(1, qCeil(m_tooltipRootItem->implicitHeight()));
-        const QPoint anchorCenter = anchorRect.center();
-        const int barTop = m_view->y();
-
-        auto positionTooltip = [this, tipWidth, tipHeight](const QPoint& anchorEdge, bool above) {
-            int x = anchorEdge.x() - tipWidth / 2;
-            int y = above ? anchorEdge.y() - tipHeight - 6 : anchorEdge.y() + 6;
-
-            if (QScreen* screen = QGuiApplication::screenAt(anchorEdge)) {
-                const QRect bounds = screen->availableGeometry();
-                x = qBound(bounds.left() + 5, x, bounds.right() - tipWidth - 5);
-            }
-
-            m_tooltipView->setGeometry(x, y, tipWidth, tipHeight);
-        };
-
-        positionTooltip(QPoint(anchorCenter.x(), barTop), true);
-        m_tooltipView->show();
-        applyTooltipWindowFlags();
-        m_tooltipView->raise();
-
-        // Fallback: if above goes off screen, show below
-        QScreen* screen = QGuiApplication::screenAt(anchorCenter);
-        if (!screen)
-            screen = QGuiApplication::primaryScreen();
-        if (screen) {
-            const QRect bounds = screen->availableGeometry();
-            const QRect tipGeom = m_tooltipView->geometry();
-            if (tipGeom.top() < bounds.top() + 5) {
-                const int barBottom = m_view->y() + m_view->height();
-                positionTooltip(QPoint(anchorCenter.x(), barBottom), false);
-            }
-        }
-    });
+    const QRect barAnchor(anchorRect.x(), m_view->y(), anchorRect.width(), m_view->height());
+    m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
 }
 
 void QmlFloatingToolbar::hideTooltip()
 {
-    ++m_tooltipRequestId;
-    if (m_tooltipView)
-        m_tooltipView->hide();
+    m_tooltip.hide();
 }
 
 // ── Drag handling ──

@@ -8610,6 +8610,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <name>ToolOptionsStrip</name>
     <message>
         <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll left</source>
+        <translation>เลื่อนไปทางซ้าย</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
+        <source>Scroll right</source>
+        <translation>เลื่อนไปทางขวา</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/toolbar/ToolOptionsStrip.qml" />
         <source>Snap to text</source>
         <translation>จัดแนวกับข้อความ</translation>
     </message>

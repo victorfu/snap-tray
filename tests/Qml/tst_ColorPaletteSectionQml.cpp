@@ -23,6 +23,7 @@ private slots:
     void initTestCase();
     void swatchesRunUnbrokenAndTheEyedropperEndsTheRow();
     void hitTargetsReachTheEdges();
+    void narrowStripScrollsWithoutMovingTargets();
     void snapToTextSitsRightAfterTheEyedropper();
     void eyedropperIsNotDimmedAtRest();
     void hoveringTheEyedropperRequestsItsNameAndShortcut();
@@ -115,6 +116,48 @@ void tst_ColorPaletteSectionQml::swatchesRunUnbrokenAndTheEyedropperEndsTheRow()
     QCOMPARE(pickRect.top(), previous.top());
     QCOMPARE(pickRect.height(), previous.height());
     QVERIFY(pickRect.left() > rectIn(custom, root).right());
+}
+
+void tst_ColorPaletteSectionQml::narrowStripScrollsWithoutMovingTargets()
+{
+    PinToolOptionsViewModel vm;
+    vm.showForTool(int(ToolId::Pencil));
+    auto view = load(vm);
+    QVERIFY(view);
+    auto* root = view->rootObject();
+    auto* viewport = item(*view, "toolOptionsViewport");
+    auto* previous = item(*view, "toolOptionsPrevious");
+    auto* next = item(*view, "toolOptionsNext");
+    auto* pick = item(*view, "colorPickButton");
+    QVERIFY(viewport && previous && next && pick);
+    const int wide = view->width();
+    QVERIFY(wide >= root->property("contentWidth").toReal() + root->property("panelRightMargin").toInt());
+    QVERIFY(!previous->isVisible() && !next->isVisible());
+    constexpr int narrow = 160;
+    QVERIFY(root->setProperty("maximumWidth", narrow));
+    QTRY_COMPARE(view->width(), narrow);
+    QTRY_VERIFY(next->isVisible());
+    QVERIFY(!previous->isVisible());
+    const QRectF region = rectIn(viewport, root);
+    QVERIFY(region.right() <= rectIn(next, root).left());
+    QSignalSpy picked(&vm, &PinToolOptionsViewModel::colorPickRequested);
+    QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(next));
+    QTRY_VERIFY(previous->isVisible());
+    QCOMPARE(rectIn(viewport, root), region);
+    QVERIFY(rectIn(previous, root).right() <= region.left());
+    for (int i = 0; i < 8 && next->isVisible(); ++i)
+        QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(next));
+    QTRY_VERIFY(!next->isVisible());
+    QVERIFY(region.contains(rectIn(pick, root)));
+    QVERIFY(picked.isEmpty());
+    QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(pick));
+    QCOMPARE(picked.count(), 1);
+    QTest::mouseClick(view.get(), Qt::LeftButton, Qt::NoModifier, centerInWindow(previous));
+    QTRY_VERIFY(next->isVisible());
+    QVERIFY(root->setProperty("maximumWidth", wide));
+    QTRY_COMPARE(view->width(), wide);
+    QTRY_VERIFY(!previous->isVisible() && !next->isVisible());
+    QCOMPARE(viewport->property("contentX").toReal(), 0);
 }
 
 void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges()

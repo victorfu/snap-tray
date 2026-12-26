@@ -20,8 +20,11 @@ namespace SnapTray {
 
 namespace {
 
+constexpr int kFirstHoverDelayMs = 350;
+constexpr int kAdjacentHoverWindowMs = 400;
 constexpr int kTooltipGap = 6;
 constexpr int kScreenEdgeMargin = 5;
+constexpr int kMaximumTooltipWidth = 360;
 
 int boundedCoordinate(int requested, int minimum, int maximum)
 {
@@ -59,6 +62,14 @@ ToolbarTooltipController::ToolbarTooltipController(QObject* parent)
 
 ToolbarTooltipController::~ToolbarTooltipController()
 {
+    close();
+}
+
+void ToolbarTooltipController::close()
+{
+    ++m_requestId;
+    m_lastHoverExit.invalidate();
+    m_captureExclusionPrepared = false;
     if (!m_view) {
         return;
     }
@@ -112,6 +123,26 @@ QWindow* ToolbarTooltipController::prepareCaptureExclusion(QWindow* owner)
     return m_view;
 }
 
+void ToolbarTooltipController::showOnHover(const QString& text, const QRect& anchorGlobalRect,
+                                           QWindow* owner, TooltipPlacement preferred)
+{
+    if (!owner || !owner->isVisible() || text.isEmpty() || anchorGlobalRect.isEmpty()) {
+        hide();
+        return;
+    }
+    if ((m_view && m_view->isVisible() && m_rootItem && m_rootItem->isVisible())
+        || (m_lastHoverExit.isValid() && m_lastHoverExit.elapsed() < kAdjacentHoverWindowMs)) {
+        showFor(text, anchorGlobalRect, owner, preferred);
+        return;
+    }
+    const quint64 request = ++m_requestId;
+    const QPointer<QWindow> guard(owner);
+    QTimer::singleShot(kFirstHoverDelayMs, this, [this, request, text, anchorGlobalRect, guard, preferred] {
+        if (request == m_requestId && guard && guard->isVisible())
+            showFor(text, anchorGlobalRect, guard, preferred);
+    });
+}
+
 void ToolbarTooltipController::showFor(const QString& text,
                                        const QRect& anchorGlobalRect,
                                        QWindow* owner,
@@ -160,6 +191,8 @@ void ToolbarTooltipController::showFor(const QString& text,
             const int usableWidth = qMax(1, usableRightExclusive - usableLeft);
             const int usableHeight = qMax(1, usableBottomExclusive - usableTop);
 
+            m_rootItem->setProperty("maximumWidth", qMin(usableWidth, kMaximumTooltipWidth));
+            m_rootItem->polish();
             const int tipWidth = qMin(usableWidth,
                 qMax(1, qCeil(m_rootItem->implicitWidth())));
             const int tipHeight = qMin(usableHeight,
@@ -203,6 +236,8 @@ void ToolbarTooltipController::showFor(const QString& text,
 void ToolbarTooltipController::hide()
 {
     ++m_requestId;
+    if (m_view && m_view->isVisible() && m_rootItem && m_rootItem->isVisible())
+        m_lastHoverExit.start();
     if (m_captureExclusionPrepared && m_rootItem) {
         m_rootItem->setVisible(false);
         applyWindowFlags(m_view->transientParent());

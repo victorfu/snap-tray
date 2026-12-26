@@ -80,6 +80,7 @@ private slots:
     // hovered control's objectName.
     void onControlTooltipRequested(const QString& controlName, const QString& text);
     void onControlTooltipDismissed(const QString& controlName);
+    void hideControlTooltip();
 
 private:
     friend class ::TestQmlFloatingSubToolbarTooltip;
@@ -95,7 +96,7 @@ private:
     QQuickItem* visibleControl(const QString& controlName) const;
     QRect controlGlobalRect(const QString& controlName) const;
     void showControlTooltip();
-    void hideControlTooltip();
+
 
     PinToolOptionsViewModel* m_viewModel = nullptr;
     QQuickView* m_view = nullptr;
@@ -109,6 +110,7 @@ private:
     // The control whose tooltip is showing; null when none is.
     QPointer<QQuickItem> m_tooltipControl;
     QString m_tooltipText;
+    QRect m_tooltipAnchor;
     QMetaObject::Connection m_tooltipControlVisibility;
 };
 

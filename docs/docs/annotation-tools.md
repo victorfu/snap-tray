@@ -107,7 +107,7 @@ The same four commands are buttons at the end of the style bar for a selected te
 
 ## When the toolbar does not fit
 
-On a narrow screen, less-used buttons move into **More** (⋯), starting with QR Code and OCR. Copy, Save, Pin, Undo, Redo, and the tool you are using always stay on the toolbar. Use the arrow keys and `Enter` to pick from **More**, and `Esc` to close it.
+On a narrow screen, use the arrows at the ends of the style strip to scroll through tool options. Less-used toolbar buttons move into **More** (⋯), starting with QR Code and OCR. Copy, Save, Pin, Undo, Redo, and the tool you are using always stay on the toolbar. Use the arrow keys and `Enter` to pick from **More**, and `Esc` to close it.
 
 ## Editing workflow
 

@@ -124,6 +124,7 @@ void QmlFloatingSubToolbar::ensureView()
                 SIGNAL(controlTooltipDismissed(QString)),
                 this,
                 SLOT(onControlTooltipDismissed(QString)));
+        connect(m_rootItem, SIGNAL(viewportScrolled()), this, SLOT(hideControlTooltip()));
     }
 
     m_view->installEventFilter(this);
@@ -388,8 +389,10 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (obj == m_view) {
         // A click in this nonactivating window never reaches PinWindow::event.
-        if (event->type() == QEvent::MouseButtonPress)
+        if (event->type() == QEvent::MouseButtonPress) {
             clearPaletteFocus();
+            hideControlTooltip();
+        }
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
@@ -463,6 +466,7 @@ void QmlFloatingSubToolbar::onControlTooltipRequested(const QString& controlName
                 }
             });
     }
+    m_tooltipAnchor = {};
     m_tooltipText = text;
     showControlTooltip();
 }
@@ -493,7 +497,11 @@ void QmlFloatingSubToolbar::showControlTooltip()
     placementAnchor.setBottom(qMax(placementAnchor.bottom(),
                                    m_view->y() + m_view->height() - 1));
 
-    m_tooltip.showFor(m_tooltipText, placementAnchor, m_view, m_tooltipPlacement);
+    // Repeated host repaints at the same position must not restart the hover delay.
+    if (placementAnchor == m_tooltipAnchor)
+        return;
+    m_tooltipAnchor = placementAnchor;
+    m_tooltip.showOnHover(m_tooltipText, placementAnchor, m_view, m_tooltipPlacement);
 }
 
 void QmlFloatingSubToolbar::hideControlTooltip()
@@ -502,6 +510,7 @@ void QmlFloatingSubToolbar::hideControlTooltip()
     disconnect(m_tooltipControlVisibility);
     m_tooltipControl.clear();
     m_tooltipText.clear();
+    m_tooltipAnchor = {};
 }
 
 QQuickItem* QmlFloatingSubToolbar::visibleControl(const QString& controlName) const

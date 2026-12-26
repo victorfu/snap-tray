@@ -352,6 +352,8 @@ void tst_QmlTranslations::testStyleStripNamesTranslatedForAllLocales()
         {"ArrowStyleSection", "Arrow style"},
         {"LineStyleSection", "Line style"},
         {"ShapeSection", "Filled"},
+        {"ToolOptionsStrip", "Scroll left"},
+        {"ToolOptionsStrip", "Scroll right"},
         {"ToolOptionsStrip", "Snap to text"},
         {"ToolOptionsStrip", "Snap to text: marker strokes align to detected text lines"},
         {"TextFormattingSection", "Bold"},

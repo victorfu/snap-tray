@@ -60,6 +60,7 @@ private slots:
     }
     void initTestCase();
     void testControlTooltipLifecycle();
+    void hoverDelayAndEdgePlacement();
     void testMarkerTextSnapTooltip();
     void testEyedropperTooltipLifecycle();
     void testControlsShareOneTooltip();
@@ -87,6 +88,38 @@ void TestQmlFloatingSubToolbarTooltip::initTestCase()
     if (QGuiApplication::screens().isEmpty()) {
         QSKIP("Sub-toolbar tooltip tests require a screen");
     }
+}
+
+void TestQmlFloatingSubToolbarTooltip::hoverDelayAndEdgePlacement()
+{
+    using namespace SnapTray;
+    const QRect bounds = QGuiApplication::primaryScreen()->availableGeometry();
+    QWindow owner;
+    owner.setFlags(Qt::Tool | Qt::FramelessWindowHint);
+    owner.setGeometry(testToolbarRect());
+    owner.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&owner));
+    ToolbarTooltipController tip;
+    const QRect topLeft(bounds.topLeft(), QSize(24, 24));
+    const QRect bottomRight(bounds.bottomRight() - QPoint(23, 23), topLeft.size());
+    tip.showOnHover("First", topLeft, &owner, TooltipPlacement::Above);
+    QCoreApplication::processEvents();
+    QVERIFY(!tip.window());
+    tip.hide();
+    tip.showOnHover("Second", topLeft, &owner, TooltipPlacement::Above);
+    QTRY_VERIFY(tip.window() && tip.window()->isVisible());
+    auto* view = qobject_cast<QQuickView*>(tip.window());
+    QVERIFY(view && view->rootObject());
+    QCOMPARE(view->rootObject()->property("tooltipText").toString(), QStringLiteral("Second"));
+    QTRY_VERIFY(bounds.contains(view->geometry()));
+    QVERIFY(view->y() > topLeft.bottom());
+    const int shortHeight = view->height();
+    tip.showOnHover(QString(600, 'W'), bottomRight, &owner, TooltipPlacement::Below);
+    QTRY_VERIFY(view->height() > shortHeight);
+    QVERIFY(view->geometry().bottom() < bottomRight.top());
+    QVERIFY(bounds.contains(view->geometry()));
+    tip.close();
+    QVERIFY(!tip.window());
 }
 
 void TestQmlFloatingSubToolbarTooltip::testControlTooltipLifecycle()

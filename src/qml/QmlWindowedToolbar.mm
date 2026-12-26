@@ -108,7 +108,7 @@ QmlWindowedToolbar::QmlWindowedToolbar(QObject* parent)
 QmlWindowedToolbar::~QmlWindowedToolbar()
 {
     m_overflow.reset();
-    destroyQuickView(m_tooltipView, m_tooltipRootItem);
+    m_tooltip.close();
 
     if (m_view) {
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
@@ -168,26 +168,6 @@ void QmlWindowedToolbar::ensureView()
         refreshScreenGeometry();
     });
     updateOverflowLayout(QGuiApplication::primaryScreen());
-}
-
-void QmlWindowedToolbar::ensureTooltipView()
-{
-    if (m_tooltipView)
-        return;
-
-    m_tooltipView = QmlOverlayManager::instance().createParentOverlay(
-        QUrl(QStringLiteral("qrc:/SnapTrayQml/components/RecordingTooltip.qml")));
-    m_tooltipView->setFlag(Qt::WindowDoesNotAcceptFocus, true);
-    m_tooltipView->setResizeMode(QQuickView::SizeRootObjectToView);
-    m_tooltipView->setFlag(Qt::WindowTransparentForInput, true);
-
-    if (m_tooltipView->status() == QQuickView::Error) {
-        for (const auto& error : m_tooltipView->errors())
-            qWarning() << "FloatingToolbar tooltip QML error:" << error.toString();
-    }
-
-    m_tooltipRootItem = m_tooltipView->rootObject();
-    syncTooltipTransientParent();
 }
 
 void QmlWindowedToolbar::setupConnections()
@@ -260,36 +240,6 @@ void QmlWindowedToolbar::applyPlatformWindowFlags()
     QmlOverlayManager::applyShownOverlayWindowPolicy(m_view);
 }
 
-void QmlWindowedToolbar::applyTooltipWindowFlags()
-{
-#ifdef Q_OS_MACOS
-    if (!m_tooltipView)
-        return;
-
-    NSWindow* window = nsWindowForQuickView(m_tooltipView);
-    if (!window)
-        return;
-
-    NSInteger targetLevel = NSPopUpMenuWindowLevel;
-    if (NSWindow* toolbarWindow = nsWindowForQuickView(m_view)) {
-        targetLevel = qMax<NSInteger>(targetLevel, [toolbarWindow level] + 1);
-    }
-    if (NSWindow* pinWindow = nsWindowForWidget(m_associatedPinWindow)) {
-        targetLevel = qMax<NSInteger>(targetLevel, [pinWindow level] + 1);
-    }
-
-    [window setLevel:targetLevel];
-    [window setHidesOnDeactivate:NO];
-    [window setIgnoresMouseEvents:YES];
-    [window setHasShadow:YES];
-    [window setSharingType:NSWindowSharingNone];
-#elif defined(Q_OS_WIN)
-    Q_UNUSED(m_tooltipView)
-#endif
-
-    QmlOverlayManager::applyShownOverlayWindowPolicy(m_tooltipView);
-}
-
 // ── Show / Hide / Close ──
 
 void QmlWindowedToolbar::show()
@@ -348,9 +298,8 @@ void QmlWindowedToolbar::close()
             CursorSurfaceSupport::restoreWidgetCursorIfPointerOver(m_associatedPinWindow);
         });
     }
+    m_tooltip.close();
     destroyQuickView(m_view, m_rootItem);
-
-    destroyQuickView(m_tooltipView, m_tooltipRootItem);
 }
 
 bool QmlWindowedToolbar::isVisible() const
@@ -372,7 +321,7 @@ QWindow* QmlWindowedToolbar::window() const
 
 QWindow* QmlWindowedToolbar::tooltipWindow() const
 {
-    return m_tooltipView;
+    return m_tooltip.window();
 }
 
 PinToolbarViewModel* QmlWindowedToolbar::viewModel() const
@@ -383,6 +332,7 @@ PinToolbarViewModel* QmlWindowedToolbar::viewModel() const
 void QmlWindowedToolbar::setAssociatedWidgets(QWidget* pinWindow, QmlFloatingSubToolbar* subToolbar)
 {
     m_associatedPinWindow = pinWindow;
+    m_tooltip.setAssociatedWidget(pinWindow);
     m_associatedSubToolbar = subToolbar;
     syncTransientParent();
 }
@@ -425,24 +375,6 @@ void QmlWindowedToolbar::syncTransientParent()
     QmlOverlayManager::applyShownOverlayWindowPolicy(m_view);
     if (m_view->isVisible()) {
         applyPlatformWindowFlags();
-    }
-}
-
-void QmlWindowedToolbar::syncTooltipTransientParent()
-{
-    if (!m_tooltipView) {
-        return;
-    }
-
-    if (m_view) {
-        m_tooltipView->setTransientParent(m_view);
-    } else {
-        m_tooltipView->setTransientParent(nullptr);
-    }
-
-    QmlOverlayManager::applyShownOverlayWindowPolicy(m_tooltipView);
-    if (m_tooltipView->isVisible()) {
-        applyTooltipWindowFlags();
     }
 }
 
@@ -596,6 +528,9 @@ bool QmlWindowedToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (m_overflow && obj == m_overflow->window()) return false;
     if (obj == m_view) {
+        if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Move
+            || event->type() == QEvent::Resize)
+            hideTooltip();
         switch (event->type()) {
         case QEvent::Enter:
         case QEvent::HoverEnter:
@@ -708,6 +643,8 @@ void QmlWindowedToolbar::onButtonHovered(int buttonId, double anchorX, double an
         }
     }
 
+    if (m_rootItem && buttonId == m_rootItem->property("moreKeyboardButton").toInt())
+        tip = m_rootItem->property("moreTooltipText").toString();
     if (tip.isEmpty()) {
         hideTooltip();
         return;
@@ -727,65 +664,15 @@ void QmlWindowedToolbar::onButtonUnhovered()
 
 void QmlWindowedToolbar::showTooltip(const QString& text, const QRect& anchorRect)
 {
-    ensureTooltipView();
-    if (!m_tooltipView || !m_tooltipRootItem || !m_view)
+    if (!m_view || m_isDragging || (m_overflow && m_overflow->isVisible()))
         return;
-
-    syncTooltipTransientParent();
-
-    const quint64 requestId = ++m_tooltipRequestId;
-    m_tooltipRootItem->setProperty("tooltipText", text);
-    m_tooltipRootItem->polish();
-
-    QTimer::singleShot(0, this, [this, requestId, anchorRect]() {
-        if (requestId != m_tooltipRequestId || !m_tooltipView || !m_tooltipRootItem || !m_view)
-            return;
-
-        const int tipWidth = qMax(1, qCeil(m_tooltipRootItem->implicitWidth()));
-        const int tipHeight = qMax(1, qCeil(m_tooltipRootItem->implicitHeight()));
-        const QPoint anchorCenter = anchorRect.center();
-
-        // Position tooltip above the toolbar (PinWindow toolbar shows above, unlike recording bar)
-        const int barTop = m_view->y();
-
-        auto positionTooltip = [this, tipWidth, tipHeight](const QPoint& anchorEdge, bool above) {
-            int x = anchorEdge.x() - tipWidth / 2;
-            int y = above ? anchorEdge.y() - tipHeight - 6 : anchorEdge.y() + 6;
-
-            if (QScreen* screen = QGuiApplication::screenAt(anchorEdge)) {
-                const QRect bounds = screen->availableGeometry();
-                x = qBound(bounds.left() + 5, x, bounds.right() - tipWidth - 5);
-            }
-
-            m_tooltipView->setGeometry(x, y, tipWidth, tipHeight);
-        };
-
-        // Show above the toolbar by default
-        positionTooltip(QPoint(anchorCenter.x(), barTop), true);
-        m_tooltipView->show();
-        applyTooltipWindowFlags();
-        m_tooltipView->raise();
-
-        // Fallback: if above goes off screen, show below
-        QScreen* screen = QGuiApplication::screenAt(anchorCenter);
-        if (!screen)
-            screen = QGuiApplication::primaryScreen();
-        if (screen) {
-            const QRect bounds = screen->availableGeometry();
-            const QRect tipGeom = m_tooltipView->geometry();
-            if (tipGeom.top() < bounds.top() + 5) {
-                const int barBottom = m_view->y() + m_view->height();
-                positionTooltip(QPoint(anchorCenter.x(), barBottom), false);
-            }
-        }
-    });
+    const QRect barAnchor(anchorRect.x(), m_view->y(), anchorRect.width(), m_view->height());
+    m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
 }
 
 void QmlWindowedToolbar::hideTooltip()
 {
-    ++m_tooltipRequestId;
-    if (m_tooltipView)
-        m_tooltipView->hide();
+    m_tooltip.hide();
 }
 
 // ── Drag handling ──

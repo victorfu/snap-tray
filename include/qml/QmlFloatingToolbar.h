@@ -12,6 +12,7 @@
 #include <memory>
 
 #include "cursor/CursorTypes.h"
+#include "qml/ToolbarTooltipController.h"
 
 class QKeyEvent;
 class QQuickView;
@@ -175,11 +176,9 @@ private:
 
     void ensureView();
     void releaseView();
-    void ensureTooltipView();
     void setupConnections();
     void applyAppearance();
     void applyPlatformWindowFlags();
-    void applyTooltipWindowFlags();
     void syncTransientParent();
     void syncCursorSurface(const CursorStyleSpec* explicitStyle = nullptr);
     void cancelParentCursorRestore();
@@ -195,8 +194,7 @@ private:
     Appearance m_appearance;
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;
-    QQuickView* m_tooltipView = nullptr;
-    QQuickItem* m_tooltipRootItem = nullptr;
+    ToolbarTooltipController m_tooltip;
     QWidget* m_parentWidget = nullptr;
     QList<QRect> m_dragBounds;
 
@@ -205,7 +203,6 @@ private:
     QPoint m_dragStartCursorPos;
     bool m_isDragging = false;
 
-    quint64 m_tooltipRequestId = 0;
     quint64 m_parentCursorRestoreToken = 0;
     QString m_cursorSurfaceId;
     QString m_cursorOwnerId;

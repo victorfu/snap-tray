@@ -5,6 +5,7 @@ Item {
     id: root
 
     property string tooltipText: ""
+    property real maximumWidth: Number.POSITIVE_INFINITY
     property color themeGlassBg: ComponentTokens.tooltipBackground
     property color themeGlassBgTop: ComponentTokens.tooltipBackgroundTop
     property color themeHighlight: ComponentTokens.tooltipHighlight
@@ -15,7 +16,7 @@ Item {
     readonly property int paddingH: 8
     readonly property int paddingV: 4
 
-    implicitWidth: Math.ceil(textLabel.implicitWidth) + paddingH * 2
+    implicitWidth: Math.min(maximumWidth, Math.ceil(textLabel.implicitWidth) + paddingH * 2)
     implicitHeight: Math.ceil(textLabel.implicitHeight) + paddingV * 2
     width: implicitWidth
     height: implicitHeight
@@ -57,6 +58,9 @@ Item {
     Text {
         id: textLabel
         anchors.centerIn: parent
+        width: Math.max(1, root.implicitWidth - root.paddingH * 2)
+        wrapMode: Text.Wrap
+        textFormat: Text.PlainText
         text: root.tooltipText
         color: root.themeText
         font.pixelSize: 11

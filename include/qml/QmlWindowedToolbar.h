@@ -9,6 +9,7 @@
 #include <QString>
 
 #include "cursor/CursorTypes.h"
+#include "qml/ToolbarTooltipController.h"
 
 class QWidget;
 class QWindow;
@@ -77,12 +78,9 @@ private slots:
 private:
     friend class TestToolbarOverflow;
     void ensureView();
-    void ensureTooltipView();
     void setupConnections();
     void syncTransientParent();
-    void syncTooltipTransientParent();
     void applyPlatformWindowFlags();
-    void applyTooltipWindowFlags();
     void syncCursorSurface(const CursorStyleSpec* explicitStyle = nullptr);
 
     void showTooltip(const QString& text, const QRect& anchorRect);
@@ -96,8 +94,7 @@ private:
 
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;
-    QQuickView* m_tooltipView = nullptr;
-    QQuickItem* m_tooltipRootItem = nullptr;
+    ToolbarTooltipController m_tooltip;
     std::unique_ptr<ToolbarOverflowPopup> m_overflow;
     QPointer<QScreen> m_layoutScreen;
     QList<QMetaObject::Connection> m_screenConnections;
@@ -119,7 +116,6 @@ private:
     QPointer<QWidget> m_associatedTransientWidget;
     QPointer<QWindow> m_associatedTransientWindow;
 
-    quint64 m_tooltipRequestId = 0;
     QString m_cursorSurfaceId;
     QString m_cursorOwnerId;
 };

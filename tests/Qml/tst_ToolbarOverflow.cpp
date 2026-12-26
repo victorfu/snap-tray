@@ -734,8 +734,17 @@ void TestToolbarOverflow::menuActionsAndLifetime()
     QSignalSpy closed(&toolbar, &QmlWindowedToolbar::closeRequested);
     QSignalSpy undo(toolbar.viewModel(), &PinToolbarViewModel::undoClicked);
     QTRY_VERIFY(toolbar.m_view->isExposed());
-    QTest::mouseClick(toolbar.m_view, Qt::LeftButton, Qt::NoModifier,
-                      more->mapToScene(more->boundingRect().center()).toPoint());
+    const QPoint moreCenter = more->mapToScene(more->boundingRect().center()).toPoint();
+    QTest::mouseMove(toolbar.m_view, QPoint(1, 1));
+    QTest::mouseMove(toolbar.m_view, moreCenter);
+    QTRY_VERIFY(toolbar.tooltipWindow() && toolbar.tooltipWindow()->isVisible());
+    auto* tip = qobject_cast<QQuickView*>(toolbar.tooltipWindow());
+    QVERIFY(tip && tip->rootObject());
+    QCOMPARE(tip->rootObject()->property("tooltipText").toString(), more->property("tooltipText").toString());
+    QCOMPARE(tip->transientParent(), toolbar.window());
+    QTest::mousePress(toolbar.m_view, Qt::LeftButton, Qt::NoModifier, moreCenter);
+    QVERIFY(!tip->isVisible());
+    QTest::mouseRelease(toolbar.m_view, Qt::LeftButton, Qt::NoModifier, moreCenter);
     QTRY_VERIFY(toolbar.m_overflow->m_rootItem);
     QCOMPARE(toolbar.m_overflow->m_view->status(), QQuickView::Ready);
     QVERIFY(toolbar.m_overflow->m_view->isVisible());
@@ -793,6 +802,7 @@ void TestToolbarOverflow::menuActionsAndLifetime()
     }
     toolbar.close();
     QVERIFY(!toolbar.overflowWindow());
+    QVERIFY(!toolbar.tooltipWindow());
 }
 }
 

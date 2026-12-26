@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPointer>
 #include <QRect>
@@ -37,7 +38,10 @@ public:
                  const QRect& anchorGlobalRect,
                  QWindow* owner,
                  TooltipPlacement preferred);
+    void showOnHover(const QString& text, const QRect& anchorGlobalRect,
+                     QWindow* owner, TooltipPlacement preferred);
     void hide();
+    void close();
 
     void setAssociatedWidget(QWidget* widget);
 
@@ -54,6 +58,7 @@ private:
     QQuickItem* m_rootItem = nullptr;
     QPointer<QWidget> m_associatedWidget;
     quint64 m_requestId = 0;
+    QElapsedTimer m_lastHoverExit;
     bool m_captureExclusionPrepared = false;
 };
 
