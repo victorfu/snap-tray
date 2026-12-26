@@ -48,6 +48,9 @@ LibraryModel::LibraryModel(HistoryModel* history, RecordingLibraryViewModel* rec
                     endMoveRows();
                 }
                 emit dataChanged(index(destination), index(destination), {ThumbnailUrlRole, MetaTextRole});
+                // Quick preview reads roles by index outside a view delegate.
+                ++m_revision;
+                emit revisionChanged();
             }
         });
     }

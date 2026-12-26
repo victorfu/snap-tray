@@ -347,8 +347,10 @@ Item {
         }
 
         function onModelReset() {
+            // A filter or a deletion must not silently preview a different capture.
+            if (quickPreview.visible && root.library.indexOfKey(root.selectedKey) < 0)
+                quickPreview.close()
             root.syncSelection()
-            if (!root.hasVisibleResults) quickPreview.close()
         }
     }
 

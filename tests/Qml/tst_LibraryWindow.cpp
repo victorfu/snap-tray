@@ -341,6 +341,10 @@ void tst_LibraryWindow::navigateAndPreviewAcrossViews()
 
     QTest::keyClick(view, Qt::Key_Space);
     QTRY_VERIFY(root()->property("popupVisible").toBool());
+    m_window->showSection(LibraryModel::Screenshots);
+    QTRY_VERIFY_WITH_TIMEOUT(!root()->property("popupVisible").toBool(), 1000);
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(root()->property("popupVisible").toBool());
     view->close();
     m_window->show();
     QTRY_VERIFY(!root()->property("popupVisible").toBool());
@@ -685,12 +689,25 @@ void tst_LibraryWindow::projectThumbnailRefreshesVisibleImage()
                                qRound(center.y() * shot.height() / m_window->view()->height()));
     };
     QTRY_COMPARE(displayedCenter(), QColor(Qt::blue));
+    select(m_project);
+    QTest::keyClick(m_window->view(), Qt::Key_Space);
+    auto* large = root()->findChild<QQuickItem*>("libraryPreviewImage");
+    QVERIFY(large);
+    QTRY_COMPARE(large->property("status").toInt(), 1);
     const QString oldUrl = project->thumbnailUrl();
+    QCOMPARE(large->property("source").toUrl(), QUrl(oldUrl));
     SnapTray::PreviewEditState state;
     state.redaction.masks.push_back({QRect(0, 0, 32, 18), 0, -1, SnapTray::RedactionMask::Style::Solid});
     QVERIFY(SnapTray::RecordingProjects::update(*project, SnapTray::RecordingRecipe::toJson(state, {}), {}));
     QTRY_VERIFY(previewImage() && previewImage()->property("source").toUrl().isEmpty());
+    QTRY_VERIFY_WITH_TIMEOUT(large->property("source").toUrl().isEmpty(), 1000);
+    QTRY_COMPARE(large->property("status").toInt(), 0); // Image.Null
+    QTest::keyClick(m_window->view(), Qt::Key_Escape);
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
     QTRY_VERIFY(displayedCenter() != QColor(Qt::blue));
+    QTest::keyClick(m_window->view(), Qt::Key_Space);
+    QTRY_VERIFY(root()->property("popupVisible").toBool());
+    QVERIFY(large->property("source").toUrl().isEmpty());
     // The renderer's pixel correctness is covered by RecordingPreviewExport;
     // this check isolates QML image refresh and its cached URL.
     QImage masked(32, 18, QImage::Format_RGB32);
@@ -698,6 +715,10 @@ void tst_LibraryWindow::projectThumbnailRefreshesVisibleImage()
     QVERIFY(SnapTray::RecordingProjects::publishThumbnail(*project, masked));
     QVERIFY(project->thumbnailUrl() != oldUrl);
     QTRY_VERIFY(previewImage() && previewImage()->property("status").toInt() == 1);
+    QTRY_COMPARE(large->property("source").toUrl(), QUrl(project->thumbnailUrl()));
+    QTRY_COMPARE(large->property("status").toInt(), 1);
+    QTest::keyClick(m_window->view(), Qt::Key_Space);
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
     QTRY_COMPARE(displayedCenter(), QColor(Qt::black));
     const QString evidence = qEnvironmentVariable("SNAPTRAY_PROJECT_THUMBNAIL_EVIDENCE");
     if (!evidence.isEmpty()) QVERIFY(m_window->view()->grabWindow().save(evidence));
