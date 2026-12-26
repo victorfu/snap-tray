@@ -4,11 +4,11 @@ Run with Python 3 and Pillow. Each directory contains start.png, end.png,
 ref*.png (wheel back to the top), log, accepted-*.png and segment.png.
 The input is the whole guest window, never the app's crop as a reference.
 """
+import argparse
 import math
 from pathlib import Path
 import re
 import statistics
-import sys
 
 from PIL import Image
 
@@ -27,11 +27,11 @@ def p95(samples):
     return sorted(samples)[math.ceil(len(samples) * 0.95) - 1]
 
 
-def verify(folder):
+def verify(folder, row_count=60):
     start = read(folder / "start.png")
     scale = start.width / 1120
     require(scale in (1, 1.5) and start.height == 700 * scale, "unexpected window")
-    colors = {(200 + n % 52, 250 - n % 45, 225 + n % 30): n for n in range(1, 61)}
+    colors = {(200 + n % 52, 250 - n % 45, 225 + n % 30): n for n in range(1, row_count + 1)}
     line = round(32 * scale)
     height = round(420 * scale)
     # The outer article repeats the labels below the pane. Identify the first
@@ -48,7 +48,7 @@ def verify(folder):
     native = re.search(r"SCROLL_TEST_NATIVE QRect\((\d+),(\d+) (\d+)x(\d+)\)", log)
     require(native and tuple(map(int, native.groups())) ==
             (x + round(40 * scale), y + round(24 * scale), width, height), "physical edges")
-    reference = Image.new("RGB", (width, line * 60))
+    reference = Image.new("RGB", (width, line * row_count))
     covered = bytearray(reference.height)
 
     def offset(frame):
@@ -102,7 +102,9 @@ def verify(folder):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        sys.exit("Supply at least one evidence directory")
-    for arg in sys.argv[1:]:
-        verify(Path(arg))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--long", action="store_true", help="300-row fixture (?mode=inner&long)")
+    parser.add_argument("folders", nargs="+", type=Path)
+    args = parser.parse_args()
+    for folder in args.folders:
+        verify(folder, 300 if args.long else 60)

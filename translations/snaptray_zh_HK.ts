@@ -9262,8 +9262,8 @@ It may be in use by another application.</source>
         <translation>長截圖片段</translation>
     </message>
     <message>
-        <source>Start and end unverified · %1 × %2 px</source>
-        <translation>未確認首尾 · %1 × %2 px</translation>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
     </message>
     <message>
         <source>Zoom out</source>
@@ -9323,6 +9323,26 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Stopped early</source>
+        <translation>已提前停止</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>已核對完整捲動範圍</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>已到頂端 · 僅擷取部分內容</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>已到底端 · 僅擷取部分內容</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>畫面不再移動，無法確認是否已到端點。</translation>
+    </message>
     <message>
         <source>Allow Accessibility access to identify windows and scroll automatically.</source>
         <translation>請允許輔助使用以辨識視窗並自動捲動。</translation>
@@ -9408,8 +9428,8 @@ It may be in use by another application.</source>
         <translation>畫面尺寸改變。</translation>
     </message>
     <message>
-        <source>The fixed header changed.</source>
-        <translation>固定標題已變動。</translation>
+        <source>A fixed header or footer changed.</source>
+        <translation>固定頁首或頁尾已變動。</translation>
     </message>
     <message>
         <source>Scrolling stopped. Cannot verify the scroll distance.</source>
