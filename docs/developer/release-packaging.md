@@ -420,7 +420,10 @@ magick snaptray.png -define icon:auto-resize=256,128,64,48,32,16 snaptray.ico
 
 - `docs/updates/*.xml` holds appcast feeds used by Sparkle / WinSparkle release flows
 - `scripts/extract_changelog_entry.py` extracts version-specific release notes from `CHANGELOG.md`
-- GitHub Actions release automation populates GitHub Releases, website release pages, and appcast files
+- Release automation commits the release page and appcast feeds to `main`, then
+  dispatches `pages.yml` on `main` to publish the site. Ordinary pushes to
+  `main` that change `docs/` also deploy the site. To retry a deployment,
+  run **Deploy website** on `main` in GitHub Actions.
 
 ## Next step
 

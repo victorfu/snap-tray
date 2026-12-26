@@ -733,22 +733,23 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write
     steps:
       - name: Checkout release sources
         uses: actions/checkout@v4
 
-      - name: Checkout pages branch
+      - name: Checkout main branch
         uses: actions/checkout@v4
         with:
-          ref: pages
-          path: pages-site
+          ref: main
+          path: main-site
 
       - name: Download appcast artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts
 
-      - name: Update appcasts in pages branch
+      - name: Update appcasts in main branch
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ needs.prepare.outputs.tag_name }}
@@ -756,25 +757,31 @@ jobs:
           RELEASE_NOTES_URL: ${{ needs.prepare.outputs.release_notes_url }}
         run: |
           set -euo pipefail
-          mkdir -p pages-site/docs/updates
-          python3 scripts/install_appcast.py artifacts/macos-appcast/macos.xml pages-site/docs/updates/macos.xml
-          python3 scripts/install_appcast.py artifacts/windows-appcast/windows.xml pages-site/docs/updates/windows.xml
-          mkdir -p "pages-site/docs/releases/${RELEASE_VERSION}"
+          mkdir -p main-site/docs/updates
+          python3 scripts/install_appcast.py artifacts/macos-appcast/macos.xml main-site/docs/updates/macos.xml
+          python3 scripts/install_appcast.py artifacts/windows-appcast/windows.xml main-site/docs/updates/windows.xml
+          mkdir -p "main-site/docs/releases/${RELEASE_VERSION}"
 
           gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$RUNNER_TEMP/release.json"
           python3 scripts/render_release_notes_page.py \
             --release-json "$RUNNER_TEMP/release.json" \
             --canonical-url "$RELEASE_NOTES_URL" \
-            --output "pages-site/docs/releases/${RELEASE_VERSION}/index.html"
+            --output "main-site/docs/releases/${RELEASE_VERSION}/index.html"
 
-          git -C pages-site config user.name "github-actions[bot]"
-          git -C pages-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C main-site config user.name "github-actions[bot]"
+          git -C main-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ -z "$(git -C pages-site status --porcelain -- docs/updates/macos.xml docs/updates/windows.xml docs/releases/${RELEASE_VERSION}/index.html)" ]; then
+          if [ -z "$(git -C main-site status --porcelain -- docs/updates/macos.xml docs/updates/windows.xml docs/releases/${RELEASE_VERSION}/index.html)" ]; then
             echo "Appcasts are already up to date."
             exit 0
           fi
 
-          git -C pages-site add docs/updates/macos.xml docs/updates/windows.xml "docs/releases/${RELEASE_VERSION}/index.html"
-          git -C pages-site commit -m "Update appcasts for ${RELEASE_TAG}"
-          git -C pages-site push origin HEAD:pages
+          git -C main-site add docs/updates/macos.xml docs/updates/windows.xml "docs/releases/${RELEASE_VERSION}/index.html"
+          git -C main-site commit -m "Update appcasts for ${RELEASE_TAG}"
+          git -C main-site push origin HEAD:main
+
+      # GITHUB_TOKEN pushes do not trigger the website's push workflow.
+      - name: Deploy website from main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main
