@@ -40,7 +40,6 @@ private slots:
 #endif
     void init();
     void cleanup();
-    void cleanupTestCase();
 
     // Singleton tests
     void testSingletonInstance();
@@ -101,8 +100,6 @@ private slots:
 
 private:
     void clearAllTestSettings();
-    void clearSetting(const char* key);
-    void setRegistrationOrder(const char* key, quint64 order);
     QString registrationOrderKey(const char* key) const;
 
     SnapTray::HotkeyManager& manager() { return SnapTray::HotkeyManager::instance(); }
@@ -175,59 +172,28 @@ void tst_HotkeyManager::testX11HotkeyAfterAnotherKeyInSameMillisecond()
 void tst_HotkeyManager::init()
 {
     clearAllTestSettings();
-    // Ensure manager is initialized for tests
-    // Note: initialize() is idempotent - safe to call multiple times
     manager().initialize();
 }
 
 void tst_HotkeyManager::cleanup()
 {
-    // Reset all hotkeys to defaults to ensure clean state
-    manager().m_registerHotkeyOverride = {};
-    manager().resetAllToDefaults();
-    clearAllTestSettings();
-}
-
-// cleanupTestCase is called once after all tests complete
-void tst_HotkeyManager::cleanupTestCase()
-{
-    // Shutdown manager to properly unregister all hotkeys before test exit
+    // Release native shortcuts. The next init reloads defaults without
+    // persisting and re-registering every action during teardown.
     manager().m_registerHotkeyOverride = {};
     manager().shutdown();
 }
 
 void tst_HotkeyManager::clearAllTestSettings()
 {
-    clearSetting(SnapTray::kSettingsKeyHotkey);
-    clearSetting(SnapTray::kSettingsKeyScreenCanvasHotkey);
-    clearSetting(SnapTray::kSettingsKeyPasteHotkey);
-    clearSetting(SnapTray::kSettingsKeyQuickPinHotkey);
-    clearSetting(SnapTray::kSettingsKeyPinFromImageHotkey);
-    clearSetting(SnapTray::kSettingsKeyHistoryWindowHotkey);
-    clearSetting(SnapTray::kSettingsKeyTogglePinsVisibilityHotkey);
-    clearSetting(SnapTray::kSettingsKeyRecordFullScreenHotkey);
-    clearSetting(SnapTray::kSettingsKeyPauseResumeRecordingHotkey);
-    clearSetting(SnapTray::kSettingsKeyShowRecordingControlsHotkey);
-    clearSetting(SnapTray::kSettingsKeyDelayedRegionCaptureHotkey);
-    clearSetting(SnapTray::kSettingsKeySendToDeviceHotkey);
-    clearSetting(SnapTray::kSettingsKeyPasteFromDeviceHotkey);
-
+    // Batch the removals so QSettings flushes the test INI only once.
     auto settings = SnapTray::getSettings();
+    for (const auto& hotkey : SnapTray::kDefaultHotkeys) {
+        const auto key = QString::fromUtf8(hotkey.settingsKey);
+        settings.remove(key);
+        settings.remove(key + QString::fromLatin1(SnapTray::kSettingsKeyHotkeyEnabledSuffix));
+        settings.remove(registrationOrderKey(hotkey.settingsKey));
+    }
     settings.remove(QString::fromLatin1(SnapTray::kSettingsKeyHotkeyRegistrationCounter));
-}
-
-void tst_HotkeyManager::clearSetting(const char* key)
-{
-    auto settings = SnapTray::getSettings();
-    settings.remove(key);
-    settings.remove(QString::fromUtf8(key) + QString::fromLatin1(SnapTray::kSettingsKeyHotkeyEnabledSuffix));
-    settings.remove(registrationOrderKey(key));
-}
-
-void tst_HotkeyManager::setRegistrationOrder(const char* key, quint64 order)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(registrationOrderKey(key), order);
 }
 
 QString tst_HotkeyManager::registrationOrderKey(const char* key) const
@@ -277,7 +243,7 @@ void tst_HotkeyManager::testInitialize_PersistedConflictKeepsPreferredOwnerActiv
     auto settings = getSettings();
     settings.setValue(kSettingsKeyHotkey, "Ctrl+Alt+1");
     settings.setValue(kSettingsKeyPinFromImageHotkey, "Ctrl+Alt+1");
-    setRegistrationOrder(kSettingsKeyHotkey, 7);
+    settings.setValue(registrationOrderKey(kSettingsKeyHotkey), 7);
     settings.setValue(QString::fromLatin1(kSettingsKeyHotkeyRegistrationCounter), 8);
 
     manager().initialize();
