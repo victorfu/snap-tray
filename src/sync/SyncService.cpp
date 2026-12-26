@@ -1620,9 +1620,20 @@ SyncService::Prepared SyncService::prepareOutgoing(const QImage& image)
 void SyncService::prepareAsync(const QImage& image, std::function<void(Prepared)> done)
 {
     auto* watcher = new QFutureWatcher<Prepared>(this);
-    connect(watcher, &QFutureWatcher<Prepared>::finished, this, [watcher, done] {
-        done(watcher->result());
+    // Preparation has no entry in a session queue yet. Finish it during stop()
+    // so a late worker result cannot surface in a new Device Sync session.
+    const auto finish = [this, watcher, done = std::move(done)](Prepared result) {
+        disconnect(this, &SyncService::runningChanged, watcher, nullptr);
+        watcher->disconnect(this);
         watcher->deleteLater();
+        done(std::move(result));
+    };
+    connect(this, &SyncService::runningChanged, watcher, [finish](bool running) {
+        if (!running)
+            finish({std::nullopt, SendError::Failed});
+    });
+    connect(watcher, &QFutureWatcher<Prepared>::finished, this, [watcher, finish] {
+        finish(watcher->result());
     });
     watcher->setFuture(QtConcurrent::run([image] { return prepareOutgoing(image); }));
 }

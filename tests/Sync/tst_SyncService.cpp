@@ -175,6 +175,7 @@ private slots:
     void pairUsingAddress();
     void pairsAndSyncsBothWays();
     void oneReportPerSendAcrossDevices();
+    void pendingSendEndsBeforeRestart();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
     void eachAnsweredGuessCountsEvenWithoutATag();
@@ -292,6 +293,24 @@ void tst_SyncService::pairUsingAddress()
     QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, kTimeoutMs);
     QVERIFY(finished.first().at(0).toBool());
     QCOMPARE(finished.first().at(1).toString(), QStringLiteral("Laptop"));
+}
+
+void tst_SyncService::pendingSendEndsBeforeRestart()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QSignalSpy transfers(m_a.get(), &SyncService::sendFinished);
+    QSignalSpy reports(m_a.get(), &SyncService::sendCompleted);
+    QCOMPARE(m_a->sendToOwnDevices(testImage(Qt::blue)), 1);
+    // No event loop turn between sending, stopping and starting again.
+    m_a->stop();
+    QCOMPARE(transfers.size(), 1);
+    QCOMPARE(reports.size(), 1);
+    QVERIFY(!transfers.first().at(1).toBool());
+    QVERIFY(m_a->start(QStringLiteral("Desk")));
+    QVERIFY(waitOnline(*m_a, 1));
+    QCOMPARE(transfers.size(), 1);
+    QCOMPARE(reports.size(), 1);
 }
 
 void tst_SyncService::oneReportPerSendAcrossDevices()
