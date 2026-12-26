@@ -590,7 +590,8 @@ void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
     QCOMPARE(source.sampleRect.size(), QSize(200, 150));
     QCOMPARE(source.image.devicePixelRatio(), 2.0);
     // Logical (20.5, 30.5) is physical (41, 61), under the arrow.
-    const QPoint pixel = ColorPick::pixelAt(QPointF(20.5, 30.5), 2.0, source.image.size());
+    const QPointF underArrow(20.5, 30.5);
+    const QPoint pixel = ColorPick::pixelAt(underArrow, 2.0, source.image.size());
     QCOMPARE(ColorPick::colorAt(source.image, pixel), QColor(250, 128, 3));
 
     // Before a region is selected there is nothing to annotate.
@@ -607,8 +608,13 @@ void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
     QVERIFY(picker && picker->isVisible());
     QCOMPARE(picker->window(), &selector);
     QCOMPARE(picker->geometry(), selector.rect());
-    QTest::mouseMove(picker, QPoint(100, 75));
-    QTRY_VERIFY(picker->hasSample());
+    // QTest::mouseMove can rely on the system cursor, which may not move on CI.
+    QMouseEvent move(QEvent::MouseMove, underArrow, picker->mapToGlobal(underArrow),
+                     Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(picker, &move);
+    QVERIFY(picker->hasSample());
+    QCOMPARE(picker->samplePixel(), pixel);
+    QCOMPARE(picker->currentColor(), screenshot.pixelColor(pixel));
     QImage frame(screenshot.size(), screenshot.format());
     frame.setDevicePixelRatio(screenshot.devicePixelRatio());
     frame.fill(Qt::white);
