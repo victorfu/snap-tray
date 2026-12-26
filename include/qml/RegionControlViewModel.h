@@ -2,10 +2,17 @@
 
 #include <QObject>
 #include <QString>
+#include <QtQml/qqmlregistration.h>
+
+class QKeyEvent;
 
 class RegionControlViewModel : public QObject
 {
     Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Owned by RegionSelector")
+    Q_PROPERTY(bool radiusFocused READ radiusFocused NOTIFY keyboardFocusChanged)
+    Q_PROPERTY(bool ratioFocused READ ratioFocused NOTIFY keyboardFocusChanged)
     Q_PROPERTY(bool popupBelow READ popupBelow NOTIFY popupBelowChanged)
     Q_PROPERTY(bool radiusEnabled READ isRadiusEnabled WRITE setRadiusEnabled NOTIFY radiusEnabledChanged)
     Q_PROPERTY(int currentRadius READ currentRadius WRITE setCurrentRadius NOTIFY currentRadiusChanged)
@@ -17,6 +24,14 @@ class RegionControlViewModel : public QObject
 
 public:
     explicit RegionControlViewModel(QObject* parent = nullptr);
+
+    enum class Focus { None, Radius, Ratio };
+    bool radiusFocused() const { return m_focus == Focus::Radius; }
+    bool ratioFocused() const { return m_focus == Focus::Ratio; }
+    bool hasKeyboardFocus() const { return m_focus != Focus::None; }
+    void setKeyboardFocus(Focus focus);
+    void clearKeyboardFocus() { setKeyboardFocus(Focus::None); }
+    bool handleNavigationKey(QKeyEvent* event);
 
     bool popupBelow() const { return m_popupBelow; }
     void setPopupBelow(bool below);
@@ -43,6 +58,7 @@ public:
     Q_INVOKABLE void decrementRadius();
 
 signals:
+    void keyboardFocusChanged();
     void popupBelowChanged();
     void radiusChanged(int radius);
     void radiusEnabledChanged(bool enabled);
@@ -51,6 +67,7 @@ signals:
     void ratioLockChanged();
 
 private:
+    Focus m_focus = Focus::None;
     bool m_popupBelow = false;
     int m_currentRadius = 0;
     bool m_radiusEnabled = false;

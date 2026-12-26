@@ -47,6 +47,7 @@ private slots:
     void selectionPlacementStaysOnScreen_data();
     void selectionPlacementStaysOnScreen();
     void overflowClosesOnRelayout();
+    void keyboardFocusSurvivesOverflowChanges();
     void overflowReturnsFocusToMore();
     void keyboardSkipsDisabledButtonsAndOpensMore();
     void buttonsAndMoreRowsAreNamedForScreenReaders();
@@ -461,6 +462,31 @@ void TestToolbarOverflow::selectionPlacementStaysOnScreen()
     QVERIFY(narrow.contains(QRect(QmlFloatingToolbar::resolveTopLeftForSelection(
         QRect(300, 300, 50, 50), narrowSize, narrow, QmlFloatingToolbar::HorizontalAlignment::Center),
         narrowSize)));
+}
+
+void TestToolbarOverflow::keyboardFocusSurvivesOverflowChanges()
+{
+    RegionToolbarViewModel vm;
+    QmlFloatingToolbar toolbar(&vm);
+    const QRect narrow(0, 0, 300, 400);
+    const QRect wide(0, 0, 1600, 400);
+    toolbar.applyOverflowLayout(narrow);
+    toolbar.show();
+    QKeyEvent back(QEvent::KeyPress, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(toolbar.handleNavigationKey(&back));
+    auto* root = toolbar.m_rootItem;
+    const auto more = root->property("moreKeyboardButton");
+    QCOMPARE(root->property("keyboardButton"), more);
+    toolbar.applyOverflowLayout(wide);
+    QVERIFY(toolbar.hasKeyboardFocus());
+    QVERIFY(root->property("keyboardButton") != more);
+    root->setProperty("keyboardButton", int(ToolId::QRCode));
+    QVERIFY(toolbar.hasKeyboardFocus());
+    toolbar.applyOverflowLayout(narrow);
+    QCOMPARE(root->property("keyboardButton"), more);
+    toolbar.clearKeyboardFocus();
+    toolbar.applyOverflowLayout(wide);
+    QVERIFY(!toolbar.hasKeyboardFocus());
 }
 
 void TestToolbarOverflow::overflowClosesOnRelayout()

@@ -284,6 +284,7 @@ private:
     void setToolCursor();
     void hideShortcutHints();
     void positionRegionControlPanel();
+    void hideRegionControlPanel();
     void hideSelectionFloatingUi(bool preserveToolState);
     void updateCompletedSelectionDragUiSuppression();
     bool completedSelectionDragUiSuppressed() const;

@@ -99,7 +99,6 @@ private:
     QRect controlGlobalRect(const QString& controlName) const;
     void showControlTooltip();
 
-
     PinToolOptionsViewModel* m_viewModel = nullptr;
     QQuickView* m_view = nullptr;
     QQuickItem* m_rootItem = nullptr;

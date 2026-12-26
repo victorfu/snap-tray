@@ -18,6 +18,8 @@
 #include <QQmlDebuggingEnabler>
 #include <QQmlEngine>
 #include "qml/QmlOverlayManager.h"
+#include "qml/QmlOverlayPanel.h"
+#include "qml/RegionControlViewModel.h"
 #include <QtMath>
 #include "RegionSelector.h"
 #include "RegionSelectorTestAccess.h"
@@ -146,6 +148,7 @@ private slots:
     }
 
     void toolbarIsReachableByKeyboard();
+    void keyboardReachesVisibleRegionControls();
     void initTestCase();
     void testUsesAuthorityModeByDefault();
     void testStrokeAndMosaicWidthsRestoreIndependently();
@@ -1450,6 +1453,57 @@ void TestRegionSelectorStyleSync::testSelectionBodyHoverUsesEventPosWhenLiveCurs
 }
 
 // #531: the toolbar window never takes focus, so the selector routes Tab to it.
+void TestRegionSelectorStyleSync::keyboardReachesVisibleRegionControls()
+{
+    auto& settings = AnnotationSettingsManager::instance();
+    const int radius = settings.loadCornerRadius();
+    const bool enabled = settings.loadCornerRadiusEnabled();
+    const QSize ratio(settings.loadAspectRatioWidth(), settings.loadAspectRatioHeight());
+    const auto restore = qScopeGuard([&] {
+        settings.saveCornerRadius(radius);
+        settings.saveCornerRadiusEnabled(enabled);
+        settings.saveAspectRatio(ratio.width(), ratio.height());
+    });
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.resize(900, 600);
+    selector.m_initialRevealState = RegionSelector::InitialRevealState::Revealed;
+    selector.m_selectionManager->setSelectionRect(QRect(40, 40, 640, 440));
+    selector.show();
+    selector.positionRegionControlPanel();
+    QTRY_VERIFY(selector.m_regionControlPanel->isVisible());
+    selector.m_qmlSubToolbar->hide();
+    selector.m_qmlToolbar->show();
+    auto* controls = selector.m_regionControlViewModel;
+    controls->setRadiusEnabled(false);
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(selector.m_qmlToolbar->hasKeyboardFocus());
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(controls->radiusFocused());
+    QVERIFY(!selector.m_qmlToolbar->hasKeyboardFocus());
+    QTest::keyClick(&selector, Qt::Key_Space);
+    QVERIFY(controls->isRadiusEnabled());
+    const int before = controls->currentRadius();
+    QTest::keyClick(&selector, Qt::Key_Up);
+    QCOMPARE(controls->currentRadius(), qMin(controls->maxRadius(), before + 5));
+    QTest::keyClick(&selector, Qt::Key_Right);
+    QVERIFY(controls->ratioFocused());
+    QTest::keyClick(&selector, Qt::Key_Return);
+    QVERIFY(controls->isRatioLocked());
+    QTest::keyClick(&selector, Qt::Key_Return);
+    QVERIFY(!controls->isRatioLocked());
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(!controls->hasKeyboardFocus());
+    QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(controls->ratioFocused());
+    QTest::keyClick(selector.windowHandle(), Qt::Key_Escape);
+    QVERIFY(!controls->hasKeyboardFocus());
+    QVERIFY(selector.isVisible());
+    QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
+    selector.hideRegionControlPanel();
+    QVERIFY(!controls->hasKeyboardFocus());
+}
+
 void TestRegionSelectorStyleSync::toolbarIsReachableByKeyboard()
 {
     RegionSelector selector;

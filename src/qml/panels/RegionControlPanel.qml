@@ -5,7 +5,17 @@ import SnapTrayQml
 Item {
     id: root
 
-    required property QtObject viewModel
+    required property RegionControlViewModel viewModel
+    Connections {
+        target: root.viewModel
+        function onKeyboardFocusChanged() {
+            if (radiusToggle.keyboardFocus) radiusToggle.Accessible.announce(radiusToggle.Accessible.name)
+            if (ratioButton.keyboardFocus) ratioButton.Accessible.announce(ratioButton.Accessible.name)
+        }
+        function onCurrentRadiusChanged() {
+            if (radiusToggle.keyboardFocus) radiusToggle.Accessible.announce(String(root.viewModel.currentRadius))
+        }
+    }
     readonly property int mainY: viewModel.popupBelow ? 0 : popupHeight + gapHeight
     readonly property int popupY: viewModel.popupBelow ? mainHeight + gapHeight : 0
     readonly property int gapY: viewModel.popupBelow ? mainHeight : popupHeight
@@ -53,6 +63,8 @@ Item {
         Item {
             id: radiusToggle
             objectName: "regionRadiusToggle"
+            readonly property bool keyboardFocus: root.viewModel.radiusFocused
+            FocusFrame { showFocus: radiusToggle.keyboardFocus; anchors.margins: 0; z: 1 }
             width: 36; height: root.mainHeight
             Accessible.role: Accessible.CheckBox
             Accessible.name: qsTr("Rounded corners")
@@ -90,6 +102,8 @@ Item {
             width: root.viewModel.ratioLocked ? 95 : 36
             height: root.mainHeight
             objectName: "regionRatioButton"
+            readonly property bool keyboardFocus: root.viewModel.ratioFocused
+            FocusFrame { showFocus: ratioButton.keyboardFocus; anchors.margins: 0; z: 1 }
             Accessible.role: Accessible.CheckBox
             Accessible.name: qsTr("Lock aspect ratio")
             Accessible.description: root.viewModel.ratioLocked ? root.viewModel.ratioText : ""
@@ -167,7 +181,7 @@ Item {
 
         Item {
             id: sliderPopup
-            visible: root.viewModel.radiusEnabled && sliderPopupArea.anyHovered
+            visible: root.viewModel.radiusEnabled && (sliderPopupArea.anyHovered || radiusToggle.keyboardFocus)
             opacity: visible ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
 

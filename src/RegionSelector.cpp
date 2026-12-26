@@ -1491,7 +1491,7 @@ void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapt
     hideSelectionFloatingUi(false);
     m_shortcutHintsVisible = false;
     m_shortcutHintsTemporarilyHiddenByHover = false;
-    if (m_regionControlPanel) m_regionControlPanel->hide();
+    hideRegionControlPanel();
     if (m_magnifierOverlay) m_magnifierOverlay->hideOverlay();
     setWindowOpacity(0.0);
 
@@ -1569,7 +1569,7 @@ void RegionSelector::initializeWithRegion(QScreen* screen,
     hideSelectionFloatingUi(false);
     m_shortcutHintsVisible = false;
     m_shortcutHintsTemporarilyHiddenByHover = false;
-    if (m_regionControlPanel) m_regionControlPanel->hide();
+    hideRegionControlPanel();
     if (m_magnifierOverlay) m_magnifierOverlay->hideOverlay();
     setWindowOpacity(0.0);
 
@@ -3520,13 +3520,19 @@ void RegionSelector::syncMagnifierOverlay()
     m_hostFallbackCursorCompanionSelection = companionSelectionRect;
 }
 
+void RegionSelector::hideRegionControlPanel()
+{
+    if (m_regionControlViewModel) m_regionControlViewModel->clearKeyboardFocus();
+    if (m_regionControlPanel) m_regionControlPanel->hide();
+}
+
 void RegionSelector::positionRegionControlPanel()
 {
     if (!m_regionControlPanel)
         return;
 
     if (m_initialRevealState != InitialRevealState::Revealed) {
-        m_regionControlPanel->hide();
+        hideRegionControlPanel();
         return;
     }
 
@@ -3560,7 +3566,7 @@ void RegionSelector::positionRegionControlPanel()
     shouldShow = shouldShow && !attachmentLayout.compactRegion && !narrowWidthForControl;
 
     if (shouldShow != m_regionControlPanel->isVisible()) {
-        shouldShow ? m_regionControlPanel->show() : m_regionControlPanel->hide();
+        shouldShow ? m_regionControlPanel->show() : hideRegionControlPanel();
     }
     if (!shouldShow)
         return;
@@ -3628,9 +3634,7 @@ void RegionSelector::hideSelectionFloatingUi(bool preserveToolState)
     if (m_qmlSubToolbar) {
         m_qmlSubToolbar->hide();
     }
-    if (m_regionControlPanel) {
-        m_regionControlPanel->hide();
-    }
+    hideRegionControlPanel();
     if (!preserveToolState && m_toolOptionsViewModel) {
         m_toolOptionsViewModel->clearSections();
     }
@@ -3816,9 +3820,7 @@ void RegionSelector::hideDetachedFloatingUi()
     if (m_qmlSubToolbar) {
         m_qmlSubToolbar->hide();
     }
-    if (m_regionControlPanel) {
-        m_regionControlPanel->hide();
-    }
+    hideRegionControlPanel();
     if (m_emojiPickerPopup && m_emojiPickerPopup->isVisible()) {
         m_emojiPickerPopup->hide();
     }
@@ -5185,13 +5187,18 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 
     if (event->type() == QEvent::MouseButtonPress
         || (obj == this && event->type() == QEvent::WindowDeactivate)) {
+        if (m_regionControlViewModel) m_regionControlViewModel->clearKeyboardFocus();
         if (m_qmlSubToolbar) m_qmlSubToolbar->clearKeyboardFocus();
         if (m_qmlToolbar) m_qmlToolbar->clearKeyboardFocus();
     }
     if (obj == this && event->type() == QEvent::KeyPress && !m_quickOCRMode
         && !m_exportInProgress && !(m_textEditor && m_textEditor->isEditing()) && !hasBlockingTransientUiOpen()
-        && m_qmlToolbar && m_qmlToolbar->handleNavigationKey(static_cast<QKeyEvent*>(event), m_qmlSubToolbar.get()))
-        return true;
+        && m_qmlToolbar) {
+        auto* controls = m_regionControlPanel && m_regionControlPanel->isVisible() && m_selectionManager->isComplete()
+            ? m_regionControlViewModel : nullptr;
+        if (m_qmlToolbar->handleNavigationKey(static_cast<QKeyEvent*>(event), m_qmlSubToolbar.get(), controls))
+            return true;
+    }
 
     // Capture ESC key at application level to handle when window loses focus
     // (e.g., user clicks on macOS menu bar)
@@ -5212,8 +5219,10 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
             // The window gets Esc before the widget's key routing above, so
             // leave keyboard navigation here instead of ending the capture.
             const bool navigatingToolbar = (m_qmlToolbar && m_qmlToolbar->hasKeyboardFocus())
-                || (m_qmlSubToolbar && m_qmlSubToolbar->hasKeyboardFocus());
+                || (m_qmlSubToolbar && m_qmlSubToolbar->hasKeyboardFocus())
+                || (m_regionControlViewModel && m_regionControlViewModel->hasKeyboardFocus());
             if (navigatingToolbar) {
+                if (m_regionControlViewModel) m_regionControlViewModel->clearKeyboardFocus();
                 if (m_qmlToolbar) m_qmlToolbar->clearKeyboardFocus();
                 if (m_qmlSubToolbar) m_qmlSubToolbar->clearKeyboardFocus();
                 return true;

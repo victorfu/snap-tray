@@ -15,6 +15,7 @@
 #include "qml/ToolbarTooltipController.h"
 
 class QKeyEvent;
+class RegionControlViewModel;
 class QQuickView;
 class QQuickItem;
 class QWidget;
@@ -89,7 +90,8 @@ public:
     bool isVisible() const;
 
     // The nonactivating window relies on the owning widget for key events.
-    bool handleNavigationKey(QKeyEvent* event, QmlFloatingSubToolbar* options = nullptr);
+    bool handleNavigationKey(QKeyEvent* event, QmlFloatingSubToolbar* options = nullptr,
+                             RegionControlViewModel* region = nullptr);
     bool hasKeyboardFocus() const;
     void clearKeyboardFocus();
 

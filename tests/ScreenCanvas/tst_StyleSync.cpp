@@ -322,6 +322,9 @@ void TestScreenCanvasStyleSync::pickedColorEditsSelectionUndoably()
 
 void TestScreenCanvasStyleSync::toolbarKeyboardGroups()
 {
+    auto& settings = AnnotationSettingsManager::instance();
+    const int saved = settings.loadWidth();
+    const auto restore = qScopeGuard([&] { settings.saveWidth(saved); });
     ScreenCanvasSession session;
     auto* canvas = new ScreenCanvas(&session);
     session.m_surfaces = {canvas};

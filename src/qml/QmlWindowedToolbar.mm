@@ -465,8 +465,7 @@ void QmlWindowedToolbar::applyOverflowLayout(const QRect& usableBounds)
         m_viewModel->activeTool(), metrics);
     if (m_rootItem->property("overflowButtons").toList() != layout.overflowButtons)
         hideOverflow();
-    m_rootItem->setProperty("displayButtons", layout.visibleButtons);
-    m_rootItem->setProperty("overflowButtons", layout.overflowButtons);
+    ToolbarNavigation::setButtons(m_rootItem, layout.visibleButtons, layout.overflowButtons);
     m_rootItem->setProperty("showDragHandle", layout.showDragHandle);
     m_rootItem->setProperty("constrainedWidth", layout.width);
     m_view->resize(layout.width, m_rootItem->property("barHeight").toInt());

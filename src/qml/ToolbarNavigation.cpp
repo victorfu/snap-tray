@@ -1,6 +1,7 @@
 #include "ToolbarNavigation.h"
 
 #include "qml/QmlFloatingSubToolbar.h"
+#include "qml/RegionControlViewModel.h"
 #include "qml/ToolbarOverflowPopup.h"
 
 #include <QKeyEvent>
@@ -21,8 +22,21 @@ void clear(QQuickItem* item)
         item->setProperty("keyboardButton", item->property("noKeyboardButton"));
 }
 
+void setButtons(QQuickItem* item, const QVariantList& visible, const QVariantList& overflow)
+{
+    const bool navigating = active(item);
+    item->setProperty("displayButtons", visible);
+    item->setProperty("overflowButtons", overflow);
+    if (navigating && !active(item)) {
+        // If the focused tool moved into More, or More itself disappeared,
+        // stay in this group. Never silently return the next key to the host.
+        clear(item);
+        QMetaObject::invokeMethod(item, "moveKeyboardFocus", Q_ARG(QVariant, -1), Q_ARG(QVariant, false));
+    }
+}
+
 bool route(QKeyEvent* event, QQuickItem* main, ToolbarOverflowPopup* overflow,
-           QmlFloatingSubToolbar* options)
+           QmlFloatingSubToolbar* options, RegionControlViewModel* region)
 {
     const int key = event->key();
     const auto mods = event->modifiers() & ~Qt::KeypadModifier;
@@ -31,31 +45,45 @@ bool route(QKeyEvent* event, QQuickItem* main, ToolbarOverflowPopup* overflow,
     const bool inMain = active(main);
     const bool inOptions = options && options->hasKeyboardFocus();
 
+    const bool inRegion = region && region->hasKeyboardFocus();
     if (tab) {
+        enum Group { Options, Main, Region, Count };
         const bool backwards = key == Qt::Key_Backtab || mods == Qt::ShiftModifier;
+        const int step = backwards ? -1 : 1;
+        int current = backwards ? Count : -1;
+        if (inOptions) current = Options;
+        else if (inMain) current = Main;
+        else if (inRegion) current = Region;
         if (overflow) overflow->hide();
         if (inMain) clear(main);
         if (inOptions) options->clearKeyboardFocus();
-        if (!inMain && !inOptions && !backwards && options && options->enterKeyboardFocus(false))
-            return true;
-        if (backwards && inMain && options)
-            options->enterKeyboardFocus(true);
-        if (inMain || (inOptions && backwards))
-            return true;
-        if (main && main->window() && main->window()->isVisible()) {
-            QMetaObject::invokeMethod(main, "moveKeyboardFocus",
-                                      Q_ARG(QVariant, backwards ? -1 : 1), Q_ARG(QVariant, false));
-            if (active(main)) return true;
+        if (inRegion) region->clearKeyboardFocus();
+
+        for (int next = current + step; next >= 0 && next < Count; next += step) {
+            if (next == Options && options && options->enterKeyboardFocus(backwards))
+                return true;
+            if (next == Main && main && main->window() && main->window()->isVisible()) {
+                QMetaObject::invokeMethod(main, "moveKeyboardFocus",
+                                          Q_ARG(QVariant, step), Q_ARG(QVariant, false));
+                if (active(main)) return true;
+            }
+            if (next == Region && region) {
+                region->setKeyboardFocus(backwards ? RegionControlViewModel::Focus::Ratio
+                                                   : RegionControlViewModel::Focus::Radius);
+                return true;
+            }
         }
-        return inOptions || (backwards && options && options->enterKeyboardFocus(true));
+        return inMain || inOptions || inRegion;
     }
 
-    if ((!inMain && !inOptions) || mods != Qt::NoModifier)
+    if ((!inMain && !inOptions && !inRegion) || mods != Qt::NoModifier)
         return false;
     if (key == Qt::Key_Shift || key == Qt::Key_Control || key == Qt::Key_Alt || key == Qt::Key_Meta)
         return false;
     if (inOptions)
         return options->handleNavigationKey(event);
+    if (inRegion)
+        return region->handleNavigationKey(event);
 
     switch (key) {
     case Qt::Key_Left:

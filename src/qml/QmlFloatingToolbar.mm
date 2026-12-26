@@ -496,8 +496,7 @@ void QmlFloatingToolbar::applyOverflowLayout(const QRect& usableBoundsGlobal)
     if (m_overflow && (boundsChanged
             || m_rootItem->property("overflowButtons").toList() != layout.overflowButtons))
         m_overflow->hide();
-    m_rootItem->setProperty("displayButtons", layout.visibleButtons);
-    m_rootItem->setProperty("overflowButtons", layout.overflowButtons);
+    ToolbarNavigation::setButtons(m_rootItem, layout.visibleButtons, layout.overflowButtons);
     m_rootItem->setProperty("showDragHandle", layout.showDragHandle);
     m_rootItem->setProperty("constrainedWidth", layout.width);
     const QSize size(layout.width, m_rootItem->property("barHeight").toInt());
@@ -624,9 +623,10 @@ void QmlFloatingToolbar::clearKeyboardFocus()
     ToolbarNavigation::clear(m_rootItem);
 }
 
-bool QmlFloatingToolbar::handleNavigationKey(QKeyEvent* event, QmlFloatingSubToolbar* options)
+bool QmlFloatingToolbar::handleNavigationKey(QKeyEvent* event, QmlFloatingSubToolbar* options,
+                                             RegionControlViewModel* region)
 {
-    return ToolbarNavigation::route(event, m_rootItem, m_overflow.get(), options);
+    return ToolbarNavigation::route(event, m_rootItem, m_overflow.get(), options, region);
 }
 
 void QmlFloatingToolbar::hide()
