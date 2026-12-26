@@ -22,6 +22,24 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
     return uia.intersected(renderer).intersected(workArea);
 }
 
+// Restored Chrome at 150% paints one row below the renderer origin.
+// UIA rounds the origin and extent independently. The client bottom,
+// not the last UIA row, separates the page from the resize border.
+inline QRect restoredChromePixels150(QRect uia, QRect renderer, QRect client)
+{
+    const auto rounded = [](int delta) { return delta == 0 || delta == 1; };
+    if (client.isEmpty() || renderer.isEmpty() || uia.width() != renderer.width()
+        || renderer.left() != client.left() || renderer.top() < client.top()
+        || !rounded(renderer.right() - client.right())
+        || !rounded(renderer.bottom() - client.bottom())
+        || !rounded(uia.left() - renderer.left()) || !rounded(uia.top() - renderer.top())
+        || std::abs(uia.bottom() - renderer.bottom()) > 1) return {};
+    const QRect visible = renderer.intersected(client).adjusted(0, 1, 0, 0);
+    const int hidden = uia.height() - visible.height();
+    if (visible.isEmpty() || (hidden != 1 && hidden != 2)) return {};
+    return visible;
+}
+
 // Only a full-height pair of flanking panes with a common top can
 // delimit an article. Select the rectangle once, before the first input.
 inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, QPoint hit)
@@ -59,6 +77,15 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
         physical.adjust(0, 0, 0, -kBorderPixels);
     }
     return physical.isEmpty() ? QRect{} : physical;
+}
+
+// A rounded-up renderer can extend one column past the client or work
+// area. Charge that column to the scrollbar before clipping the grab.
+inline QRect verifiedContentPixels(QRect visible, int rendererWidth, QPoint origin, qreal scale)
+{
+    QRect document = visible;
+    document.setWidth(rendererWidth);
+    return chromiumContentPixels(document, origin, scale).intersected(visible.translated(-origin));
 }
 
 // Convert a native non-browser crop once. Dividing a 2560 pixel screen

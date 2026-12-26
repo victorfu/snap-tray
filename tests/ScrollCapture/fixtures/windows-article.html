@@ -8,7 +8,8 @@
 </style>
 <body>
 <script>
-  const mode = new URLSearchParams(location.search).get("mode");
+  const params = new URLSearchParams(location.search);
+  const mode = params.get("mode");
   let pane;
   let article = document.body;
   if (mode === "rails" || mode === "drift") {
@@ -52,7 +53,7 @@
   }
   // 1920 CSS pixels at normal width. Distinct row colors make the reference
   // offsets observable without asking the browser for its scroll position.
-  const count = new URLSearchParams(location.search).has("long") ? 300 : 60;
+  const count = params.has("long") ? 300 : 60;
   for (let n = 1; n <= count; ++n) {
     const id = String(n).padStart(3, '0');
     const row = document.createElement('div');
@@ -68,6 +69,14 @@
     }
     if (pane) pane.append(row.cloneNode(true));
     article.append(row);
+  }
+  // Desktop reference only. At End the entire last row and its corners
+  // sit above the window frame, with the same width and text layout.
+  if (params.has("reference")) {
+    const inset = 16;
+    const footer = document.querySelector("footer");
+    if (footer) footer.style.bottom = inset + "px";
+    document.body.style.paddingBottom = (inset + (footer ? 48 : 0)) + "px";
   }
 </script>
 </body>
