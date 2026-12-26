@@ -6,18 +6,32 @@ This changelog is curated for release notes. GitHub Releases and the website rel
 
 ## [Unreleased]
 
-### Changed
+## [1.0.76] - 2026-12-26
 
+### Added
+
+- On macOS and Windows, assign **Quick OCR** in Settings → Hotkeys → Capture to recognize text as soon as you finish selecting an area. Use **Select Text in Image** to highlight and copy individual passages from captures and pinned images.
+- Preview and copy OCR results with the original layout, code indentation, or table formatting for spreadsheets, Markdown and HTML.
+- Navigate the Region Capture toolbar with the keyboard. Press `Tab` to reach it, the arrow keys to move, `Enter` or `Space` to activate a button and `Esc` to leave it.
+
+### Improved
+
+- **Device Sync on macOS:** SnapTray now stores device keys in owner-only files without additional encryption and no longer accesses Keychain. If your keys were encrypted with Keychain, pair your devices again.
+- Device Sync shows which device you are about to remove and asks for confirmation.
 - On Windows, Region Capture opens faster and its toolbar appears sooner after you finish a selection.
-- On macOS, Device Sync now keeps device keys in owner-only files without additional encryption. Device Sync never accesses Keychain. Pair previously encrypted devices again.
+- If a scrolling capture stops early, SnapTray keeps the portion it successfully stitched.
+- Capture and pin toolbars suggest actions for recognized content. You can also reach these actions from the overflow menu.
 
 ### Fixed
 
-- On Windows, the Region Capture toolbar no longer covers the cursor companion, such as the Magnifier.
-- The Region Capture toolbar can be used from the keyboard. Press `Tab` to reach it, the arrow keys to move, `Enter` or `Space` to activate a button and `Esc` to leave it.
-- On Windows displays at 150% scale, the frozen screen no longer shifts by one pixel past the middle.
-- The annotation alignment setting is translated, and screen readers can use the rounded corner and aspect ratio buttons beside the size label.
-- On Linux, a global hotkey is no longer lost when another key is released in the same millisecond, such as `Esc` just before the capture hotkey.
+- The Region Capture eyedropper now displays the frozen screenshot inside the selection window to avoid a blank screen. Notification toasts stay out of screenshots.
+- On Windows, the Region Capture toolbar no longer covers the Magnifier or other cursor companions. At 150% display scaling, the frozen screen no longer shifts by one pixel past the middle.
+- In-progress text and multi-segment arrows are included when you copy or save an image. Resizing a pin no longer leaves an outdated image in the export preview.
+- Quitting during recording now follows the normal stop process. SnapTray preserves recovery information after encoding errors, and dragging a timeline split can be undone.
+- QR codes now account for the UTF-8 size of non-ASCII text when checking capacity and encoding the result.
+- The annotation alignment setting and hotkey categories are translated. Screen readers can use the rounded corner and aspect ratio buttons beside the size label.
+- On Linux, releasing another key at the same instant no longer causes a global hotkey to be missed.
+- The Windows installer now checks the Visual C++ runtime installation and cleans up shortcuts left by older versions.
 
 ## [1.0.75] - 2026-12-18
 

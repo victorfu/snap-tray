@@ -6,7 +6,7 @@ if(APPLE)
     set(CMAKE_OSX_DEPLOYMENT_TARGET "14.0" CACHE STRING "Minimum macOS deployment target" FORCE)
 endif()
 
-project(SnapTray VERSION 1.0.75 LANGUAGES CXX)
+project(SnapTray VERSION 1.0.76 LANGUAGES CXX)
 
 # Standard BUILD_TESTING option
 include(CTest)
