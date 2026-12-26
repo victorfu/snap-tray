@@ -596,6 +596,39 @@ void TestRegionSelectorStyleSync::colorPickSamplesFrozenScreenshot()
     // Before a region is selected there is nothing to annotate.
     selector.startColorPick();
     QVERIFY(!selector.m_colorPickOverlay);
+
+    selector.m_initialRevealState = RegionSelector::InitialRevealState::Revealed;
+    selector.show();
+    selector.m_selectionManager->setSelectionRect(selector.rect());
+    selector.m_annotationLayer->setSelectedIndex(0);
+    QTRY_VERIFY(selector.m_qmlToolbar->isVisible());
+    selector.m_toolOptionsViewModel->handleColorPickClicked();
+    QPointer<ColorPickOverlay> picker = selector.m_colorPickOverlay;
+    QVERIFY(picker && picker->isVisible());
+    QCOMPARE(picker->window(), &selector);
+    QCOMPARE(picker->geometry(), selector.rect());
+    QTest::mouseMove(picker, QPoint(100, 75));
+    QTRY_VERIFY(picker->hasSample());
+    QImage frame(screenshot.size(), screenshot.format());
+    frame.setDevicePixelRatio(screenshot.devicePixelRatio());
+    frame.fill(Qt::white);
+    selector.render(&frame);
+    QCOMPARE(frame.pixelColor(0, 0), screenshot.pixelColor(0, 0));
+    QVERIFY(!selector.m_qmlToolbar->isVisible());
+    QTest::keyClick(picker, Qt::Key_Escape);
+    QTRY_VERIFY(!picker);
+    QVERIFY(selector.isVisible());
+    QVERIFY(selector.m_selectionManager->isComplete());
+    QTRY_VERIFY(selector.m_qmlToolbar->isVisible());
+
+    selector.m_toolOptionsViewModel->handleColorPickClicked();
+    picker = selector.m_colorPickOverlay;
+    QVERIFY(picker && picker->isVisible());
+    QTest::mouseClick(picker, Qt::LeftButton, Qt::NoModifier, QPoint(20, 30));
+    QTRY_VERIFY(!picker);
+    auto* arrow = static_cast<ArrowAnnotation*>(selector.m_annotationLayer->itemAt(0));
+    QCOMPARE(arrow->color(), screenshot.pixelColor(40, 60));
+    QTRY_VERIFY(selector.m_qmlToolbar->isVisible());
 }
 
 void TestRegionSelectorStyleSync::pickedColorEditsSelectionUndoably()

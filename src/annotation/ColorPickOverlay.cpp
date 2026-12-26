@@ -77,13 +77,14 @@ const QHash<int, QPoint>& nudgeKeys()
 }
 }  // namespace
 
-ColorPickOverlay::ColorPickOverlay(ColorPickSource source)
-    : QWidget(nullptr,
-              Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
-                  | Qt::NoDropShadowWindowHint)
+ColorPickOverlay::ColorPickOverlay(ColorPickSource source, QWidget* parent)
+    : QWidget(parent, parent ? Qt::WindowFlags{}
+                             : Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
+                                   | Qt::NoDropShadowWindowHint)
     , m_source(std::move(source))
 {
-    setAttribute(Qt::WA_TranslucentBackground);
+    setAttribute(parent ? Qt::WA_OpaquePaintEvent : Qt::WA_TranslucentBackground);
+    setAttribute(Qt::WA_NoMousePropagation, parent != nullptr);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     setAccessibleName(tr("Pick color from screen"));
@@ -96,7 +97,7 @@ ColorPickOverlay::ColorPickOverlay(ColorPickSource source)
     m_magnifier->setHintLines(tr("Click or Enter: Use color"),
                               tr("Arrow keys: 1 px, Esc: Cancel"));
 
-    setGeometry(m_source.overlayGeometry);
+    setGeometry(parent ? parent->rect() : m_source.overlayGeometry);
     CursorManager::instance().registerWidget(this);
 }
 
@@ -106,18 +107,22 @@ ColorPickOverlay::~ColorPickOverlay()
 }
 
 ColorPickOverlay* ColorPickOverlay::begin(QWidget* host, ColorPickSource source,
-                                          std::function<void(const QColor&)> onPicked)
+                                          std::function<void(const QColor&)> onPicked, bool embedInHost)
 {
     if (!source.isValid()) {
         qWarning() << "ColorPickOverlay: no image to pick from";
         return nullptr;
     }
 
-    auto* overlay = new ColorPickOverlay(std::move(source));
+    auto* overlay = new ColorPickOverlay(std::move(source), embedInHost ? host : nullptr);
     overlay->setAttribute(Qt::WA_DeleteOnClose);
     const QPointer<QWidget> hostGuard(host);
-    auto restoreHost = [hostGuard] {
+    auto restoreHost = [hostGuard, embedInHost] {
         if (!hostGuard || !hostGuard->isVisible()) {
+            return;
+        }
+        if (embedInHost) {
+            hostGuard->setFocus(Qt::OtherFocusReason);
             return;
         }
         hostGuard->raise();
@@ -147,17 +152,20 @@ ColorPickOverlay* ColorPickOverlay::begin(QWidget* host, ColorPickSource source,
         }
     });
     // A host that goes away mid-pick takes the overlay with it.
-    if (host) {
+    if (host && !embedInHost) {
         QObject::connect(host, &QObject::destroyed, overlay, &ColorPickOverlay::cancel);
     }
 
     overlay->show();
     overlay->raise();
-    overlay->activateWindow();
-    overlay->setFocus(Qt::OtherFocusReason);
+    if (overlay->isWindow()) {
+        overlay->activateWindow();
 #ifdef Q_OS_LINUX
-    requestNativeWindowFocus(overlay);
+        requestNativeWindowFocus(overlay);
 #endif
+    }
+    overlay->setFocus(Qt::OtherFocusReason);
+    overlay->m_wasActive = overlay->isActiveWindow();
     overlay->trackPointer(QPointF(overlay->mapFromGlobal(QCursor::pos())));
     return overlay;
 }
@@ -243,7 +251,9 @@ void ColorPickOverlay::finish(bool accepted)
         return;
     }
     m_finished = true;
-    releaseKeyboard();
+    if (keyboardGrabber() == this) {
+        releaseKeyboard();
+    }
     const QColor color = currentColor();
     hide();
     if (accepted && color.isValid()) {
@@ -259,7 +269,12 @@ void ColorPickOverlay::paintEvent(QPaintEvent* event)
     QPainter painter(this);
     painter.setClipRegion(event->region());
     painter.setCompositionMode(QPainter::CompositionMode_Source);
-    painter.fillRect(rect(), QColor(0, 0, 0, kHitTestAlpha));
+    if (!isWindow()) {
+        // Restore the same pixels we sample, including under the previous reticle.
+        painter.drawPixmap(rect(), m_samplePixmap);
+    } else {
+        painter.fillRect(rect(), QColor(0, 0, 0, kHitTestAlpha));
+    }
     painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
 
     if (!m_hasSample) {
@@ -288,6 +303,9 @@ void ColorPickOverlay::paintEvent(QPaintEvent* event)
 void ColorPickOverlay::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
+    if (!isWindow()) {
+        return;
+    }
     setWindowExcludedFromCapture(this, true);
     raiseWindowAboveOverlays(this);
     raise();

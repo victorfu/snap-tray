@@ -1209,7 +1209,17 @@ void RegionSelector::startColorPick()
         return;
     }
     m_colorPickOverlay = ColorPickOverlay::begin(
-        this, colorPickSource(), [this](const QColor& color) { applyPickedColor(color); });
+        this, colorPickSource(), [this](const QColor& color) { applyPickedColor(color); },
+        /*embedInHost=*/true);
+    if (!m_colorPickOverlay) {
+        return;
+    }
+    hideDetachedFloatingUi();
+    connect(m_colorPickOverlay, &QObject::destroyed, this, [this] {
+        if (!m_isClosing && isVisible()) {
+            requestCaptureSceneUpdate();
+        }
+    });
 }
 
 void RegionSelector::applyPickedColor(const QColor& color)
@@ -3373,6 +3383,9 @@ void RegionSelector::paintEvent(QPaintEvent* event)
         }
     }
 
+    if (m_colorPickOverlay && m_colorPickOverlay->isVisible()) {
+        return;
+    }
     syncDetachedSelectionUiDuringPaint();
 
     QRect selectionRect = m_selectionManager->selectionRect();

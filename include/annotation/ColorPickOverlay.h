@@ -50,7 +50,7 @@ QString hexName(const QColor& color);
 }  // namespace ColorPick
 
 /**
- * Eyedropper mode (#271): a top-level window over the host that shows a
+ * Eyedropper mode (#271): a widget over the host that shows a
  * magnifier and picks one physical pixel of ColorPickSource::image.
  *
  * Left click (or press, drag, release) picks; arrow keys move the pick point
@@ -70,15 +70,17 @@ public:
     static constexpr int kReticleGap = 3;
     static constexpr int kReticlePenWidth = 3;
 
-    explicit ColorPickOverlay(ColorPickSource source);
+    explicit ColorPickOverlay(ColorPickSource source, QWidget* parent = nullptr);
     ~ColorPickOverlay() override;
 
     // Starts picking over host; on success onPicked runs with the color, then
     // a screen reader hears "Color set to #RRGGBB". Focus returns to host,
     // except when the pick ended because another window took activation:
     // that window keeps focus. Returns nullptr when source is invalid.
+    // Embed only for a frozen image that fills the host's entire client area.
     static ColorPickOverlay* begin(QWidget* host, ColorPickSource source,
-                                   std::function<void(const QColor&)> onPicked);
+                                   std::function<void(const QColor&)> onPicked,
+                                   bool embedInHost = false);
 
     void cancel();
 
