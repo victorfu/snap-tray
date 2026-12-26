@@ -1,5 +1,8 @@
 # Scrolling capture handoff
 
+Read the [December 26 live follow-up](validation/scroll-capture.md#windows-debug-follow-up-2026-12-26)
+for the current Windows scope, 300-row reference and public site refusals.
+
 **Windows browser handoff.** Chrome and Edge have independent full-pane
 proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
 for the article and filter list. Keep Windows and macOS acceptance and
@@ -8,8 +11,11 @@ release decisions separate. Read the
 before repeating the 125% runs. Prioritize round-corner outer windows,
 responsive layouts and independent whole-document references. The
 [Notepad follow-up](validation/scroll-capture.md#notepad-follow-up) traced
-W12–W14 to Notepad's rendering and UIA range. Rerun W12 with a fixture
-free of flagged words before deciding on Notepad support. The shared
+W12–W14 to Notepad's rendering and UIA range. The
+[new two-display runs](validation/scroll-capture.md#notepad-on-two-displays)
+used a different fixture. Rerun W12 without flagged words and collect
+independent endpoint references before deciding on support. Test Ctrl+End
+separately from the UIA endpoint. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
 already contains that work.
@@ -70,7 +76,10 @@ defines the live product workflow.
   accepted height, a thumbnail, early finish and cancellation. A stationary
   frame can stop input but cannot prove the document end.
 - Recheck the live endpoint before and after assembly. Label results as
-  **segments**. Reject unsafe joins and do not deliver rejected pixels.
+  **segments**. Distinguish early stops, reaching one endpoint and verifying
+  the selected scroll range. Only the last requires both exact endpoints,
+  a complete viewport, stable height and matching total rows and travel.
+  Reject unsafe joins and do not deliver rejected pixels.
   Judge a rejected step once more, then stop. Joins verified before the
   stop still reach the preview, which names the cause and the edge where
   the segment ends. Without a verified join there is no image.
@@ -136,8 +145,8 @@ a scrollable Group with IsControlElement=false. Ordinary control queries
 missed it even after repeated lookups. Never send a trial scroll to learn
 which pane moves. Test both sides of the pane boundary.
 
-Windows opts into a stationary header check on the first pair with
-position data. The header must repeat exactly, and the remaining body
+Windows checks for stationary headers and footers on the first pair with
+position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
@@ -176,8 +185,10 @@ Keep both milestones open for general use. The
 explain why full documents still need work. At 150% maximized Chrome
 can hide the last physical row. Preserve the preview warning and segment
 label. Never invent pixels or include the taskbar. Measure rounded Edge
-and restored window edges against independent references before changing
-insets. Repeat on longer pages for ten equal steps. Validate dynamic
+and restored window edges against independent references. The controller
+reserves corner bands before input, masks the uncertain left corner pixels
+and preserves full-width interior rows. Use `?mode=inner&long` and the
+inner verifier's `--long` option for ten equal steps. Validate dynamic
 layouts beyond MDN and retain the original hit throughout capture.
 
 ### 3. Exercise the Debug application
@@ -190,14 +201,17 @@ shortcut starts unassigned. Check both Debug gates, hotkey metadata and
 category counts when changing the build. Keep AppKit and ARC on Apple.
 
 The live test uses a disposable window covering logical (180,240,850,400),
-with the cursor on the same screen. Use the [Windows commands](validation/scroll-capture.md#windows)
+on the primary display by default. Set `SNAPTRAY_SCROLL_TEST_SCREEN` to
+the zero-based Qt screen index for a different display. Set
+`SNAPTRAY_SCROLL_TEST_FULL=1` to require the full scroll range. Use the [Windows commands](validation/scroll-capture.md#windows)
 and keep native clipboard opt-in unset on a shared desktop.
 Use `SNAPTRAY_SCROLL_TEST_STOP=cover` or `focus` to test loss of the
 binding after a verified join. Confirm that the foreground actually
 changes for the focus control. The test requires a preview of the
 verified rows with a stop notice. `reject` requires no image and a clean
 retry when the capture stops before any join. Rerun all three live on
-both platforms. Only the controller test with supplied frames has passed.
+both platforms. The Windows cover, focus and changing-header cases passed on
+December 26.
 
 ### 4. Verify before handing off
 

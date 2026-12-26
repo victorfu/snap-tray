@@ -12,12 +12,19 @@ private slots:
     void logicalBounds_data();
     void logicalBounds();
     void percentSteps();
+    void notepadSteps();
     void documentPixels()
     {
         const QRect work(0,0,1920,1128);
         const QRect render(0,130,1920,998);
         QCOMPARE(verifiedDocumentPixels(render, render, work), render);
         QCOMPARE(verifiedDocumentPixels(render.translated(0,1), render, work), QRect(0,131,1920,997));
+        const QRect fractional(0,130,2561,1238);
+        const QRect screen(0,0,2560,1368);
+        QCOMPARE(verifiedDocumentPixels(fractional.translated(0,1), fractional, screen),
+                 QRect(0,131,2560,1237));
+        const QRect tooWide = fractional.adjusted(0,0,1,0);
+        QVERIFY(verifiedDocumentPixels(tooWide, tooWide, screen).isEmpty());
         QVERIFY(verifiedDocumentPixels(render.translated(0,2), render, work).isEmpty());
         QVERIFY(verifiedDocumentPixels(render.translated(1,0), render, work).isEmpty());
         QVERIFY(verifiedDocumentPixels(render, render, work.adjusted(0,0,0,-1)).isEmpty());
@@ -47,6 +54,11 @@ private slots:
         QCOMPARE(chromiumContentPixels({281,245,1140,630}, {}, 1.5), QRect(281,245,1117,630));
         QCOMPARE(chromiumContentPixels({-1801,85,960,525}, {-1920,0}, 1.25), QRect(119,85,941,525));
         QVERIFY(chromiumContentPixels({0,0,15,420}, {}, 1).isEmpty());
+        QCOMPARE(nativeContentPixels({69,148,1602,1019}, {}, 26, 3, 3),
+                 QRect(72,151,1570,1013));
+        QCOMPARE(nativeContentPixels({-1800,100,1000,900}, {-1920,50}, 21, 10, 3),
+                 QRect(130,53,959,894));
+        QVERIFY(nativeContentPixels({0,0,15,420}, {}, 15, 2, 2).isEmpty());
     }
 };
 
@@ -54,18 +66,51 @@ void tst_WinScrollGeometry::percentSteps()
 {
     // 125% display, 873 physical rows, 699 outward-rounded logical rows.
     constexpr double ratio = 873.0 / 2400;
-    QCOMPARE(*nextScrollPercent(0, ratio, 873, false), 16000.0 / 1527);
-    QCOMPARE(*nextScrollPercent(1, ratio, 873, true), 100 - 16000.0 / 1527);
-    QCOMPARE(*nextScrollPercent(0.99, ratio, 873, false), 100.0);
-    QCOMPARE(*nextScrollPercent(0.01, ratio, 873, true), 0.0);
-    QCOMPARE(*nextScrollPercent(0, 0.5, 320, false), 25.0);
-    QVERIFY(!nextScrollPercent(1, ratio, 873, false));
-    QVERIFY(!nextScrollPercent(0, ratio, 873, true));
-    QVERIFY(!nextScrollPercent(-1, ratio, 873, true));
-    QVERIFY(!nextScrollPercent(0, 1, 873, false));
-    QVERIFY(!nextScrollPercent(0, 0, 873, false));
-    QVERIFY(!nextScrollPercent(0, ratio, 0, false));
-    QVERIFY(!nextScrollPercent(qQNaN(), ratio, 873, false));
+    const auto next = [](double fraction, double view, double height, bool up) {
+        return nextScrollPercent(fraction, view, height, up, height, 1.25, false);
+    };
+    QCOMPARE(*next(0, ratio, 873, false), 32500.0 / 1527);
+    QCOMPARE(*next(1, ratio, 873, true), 100 - 32500.0 / 1527);
+    QCOMPARE(*next(0.99, ratio, 873, false), 100.0);
+    QCOMPARE(*next(0.01, ratio, 873, true), 0.0);
+    QCOMPARE(*next(0, 0.5, 320, false), 37.5);
+    QVERIFY(!next(1, ratio, 873, false));
+    QVERIFY(!next(0, ratio, 873, true));
+    QVERIFY(!next(-1, ratio, 873, true));
+    QVERIFY(!next(0, 1, 873, false));
+    QVERIFY(!next(0, 0, 873, false));
+    QVERIFY(!next(0, ratio, 0, false));
+    QVERIFY(!next(qQNaN(), ratio, 873, false));
+    // Inner pane at 150% and a narrower cropped body.
+    QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 630, 1.5, false) * 6.3, 234.0);
+    QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 320, 1.5, false) * 6.3, 120.0);
+}
+
+void tst_WinScrollGeometry::notepadSteps()
+{
+    // At 150% the measured provider reported a 378 px shift as
+    // 378/545 of a range which the view size implied was 546 px.
+    for (bool up : {false, true}) {
+        const auto percent = nextScrollPercent(up ? 1 : 0, 1019.0 / 1565, 1019, up, 1013, 1.5, true);
+        QVERIFY(percent);
+        const double step = std::abs(*percent / 100 - (up ? 1 : 0)) * 546;
+        QCOMPARE(step, 216.0);
+        QVERIFY(std::abs(step / 545 * 546 - step) < 0.5);
+    }
+    // W14. Replay the measured provider independently of the request
+    // planner. UIA echoes a continuous value even when the pixels snap.
+    constexpr double ratio = 679.0 / 982;
+    constexpr double travel = 849 * (1 - ratio) / ratio;
+    for (bool up : {false, true}) {
+        const auto percent = nextScrollPercent(up ? 1 : 0, ratio, 849, up, 845, 1.25, true);
+        QVERIFY(percent);
+        const double fraction = *percent / 100;
+        const int visible = qRound(1.25 * std::floor(fraction * 303));
+        QVERIFY(visible > 0 && visible < 378);
+        QVERIFY(std::abs(fraction * travel - visible) <= 0.5);
+        QVERIFY(std::abs((1 - fraction) * travel - (378 - visible)) <= 0.5);
+        QCOMPARE(*nextScrollPercent(fraction, ratio, 849, up, 845, 1.25, true), up ? 0.0 : 100.0);
+    }
 }
 
 void tst_WinScrollGeometry::logicalBounds_data()

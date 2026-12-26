@@ -12,6 +12,14 @@ class QWindow;
 
 namespace SnapTray {
 
+// Physical rows at the top/bottom where the left corner can be
+// outside the document. The scrollbar gutter already covers the right.
+struct ScrollCorners {
+    int width = 0;
+    int top = 0;
+    int bottom = 0;
+};
+
 struct ScrollTarget {
     qint64 pid = 0;
     quintptr window = 0;
@@ -49,9 +57,14 @@ public:
     // nullopt means lost identity or focus. A valid target can still have
     // no position data, in which case all ScrollPosition fields are unset.
     virtual std::optional<snaptray::scrollcapture::ScrollPosition> position() const = 0;
+    // Polling can skip the descendant search. Revalidate the retained
+    // element before input, on acceptance and on both final checks.
+    virtual bool canSample() const { return position().has_value(); }
     virtual bool scroll(bool upward) = 0;
+    virtual ScrollCorners corners() const { return {}; }
+    virtual bool hasFullViewport() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
-    virtual bool supportsFixedHeader() const { return false; }
+    virtual bool supportsFixedBands() const { return false; }
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }
