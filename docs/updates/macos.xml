@@ -4,21 +4,21 @@
      xmlns:dc="http://purl.org/dc/elements/1.1/">
   <channel>
     <title>SnapTray macos</title>
-    <link>https://github.com/victorfu/snap-tray/releases/download/v1.0.75/SnapTray-1.0.75-macOS.dmg</link>
+    <link>https://github.com/victorfu/snap-tray/releases/download/v1.0.76/SnapTray-1.0.76-macOS.dmg</link>
     <description>SnapTray update feed for macos</description>
     <language>en</language>
     <item>
-      <title>Version 1.0.75</title>
-      <pubDate>Sat, 19 Dec 2026 01:40:26 GMT</pubDate>
+      <title>Version 1.0.76</title>
+      <pubDate>Sat, 26 Dec 2026 08:03:23 GMT</pubDate>
 
       <sparkle:minimumSystemVersion>14.0.0</sparkle:minimumSystemVersion>
-      <sparkle:releaseNotesLink>https://snaptray.cc/releases/1.0.75/</sparkle:releaseNotesLink>
+      <sparkle:releaseNotesLink>https://snaptray.cc/releases/1.0.76/</sparkle:releaseNotesLink>
       <enclosure
-          url="https://github.com/victorfu/snap-tray/releases/download/v1.0.75/SnapTray-1.0.75-macOS.dmg"
-          sparkle:version="1.0.75"
-          sparkle:shortVersionString="1.0.75"
-          sparkle:edSignature="Ily7fA6u5VkiWIThRijBpQHpGFLUycv6Yy8KBdoJ+K5ty/RR4Jq8OlqA3yXOPRNoRkrSRnLomnIIBWqCz35/Bg=="
-          length="66166323"
+          url="https://github.com/victorfu/snap-tray/releases/download/v1.0.76/SnapTray-1.0.76-macOS.dmg"
+          sparkle:version="1.0.76"
+          sparkle:shortVersionString="1.0.76"
+          sparkle:edSignature="zG96vfPwG332IMytYMnmX40DUfaoPX100PiscjOXuCpCYahKuQp8B++W8eWCqLUKa3UiZW0uh6XC7W3oj94dDQ=="
+          length="66831751"
           type="application/x-apple-diskimage" />
     </item>
   </channel>
