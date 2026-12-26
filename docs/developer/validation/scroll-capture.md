@@ -2,7 +2,7 @@
 
 **Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
-**Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications, display environments and Linux are [deferred](#deferred-until-after-phase-one). Their existing evidence stays in this record.
+**Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications are tracked in [issue #542](https://github.com/victorfu/snap-tray/issues/542) and listed under [outside phase one](#outside-phase-one). Their existing evidence stays in this record.
 
 Last evidence review **2026-12-26** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
@@ -28,27 +28,38 @@ Phase one is complete when all of the following hold.
   is refused or labelled partial.
 - The public site list has outcome classes and denominators on both
   platforms, so that browser coverage can be calculated.
+- On 200%, mixed-DPI, negative-origin and non-Retina displays a browser
+  capture is correct, labelled partial or refused. Support on those
+  displays is not required in this phase.
 - The browser rows of the [platform decision](#platform-decision) are
   filled in. Opening Release and the capability is a separate decision
   after that.
 
-Edge on macOS and PDF viewers inside a browser are outside phase one.
+Decide the 128-step limit in this phase, since long pages are the main
+use. Each step is 37.5% of the moving body and the preview reports an
+early stop when the steps run out. Accept the limit, raise it or stop on
+the memory budget instead.
 
-### Deferred until after phase one
+Edge on macOS is outside phase one.
 
-These items do not block phase one. Keep recording results for them when
-a run happens to cover one.
+### Outside phase one
 
-- **Windows applications.** Notepad, File Explorer, Display Settings,
-  Windows Terminal, VS Code, a Qt app, Edge PDF, JetBrains or Flutter
-  negative controls and elevated windows.
-- **Windows environments.** 200%, mixed-DPI and negative-origin displays.
-- **macOS applications.** Finder, Preview, System Settings, Notes, Mail,
-  Word, Electron apps, Terminal, a Qt app and negative controls.
-- **macOS environments.** Non-Retina displays, the first TCC permission
-  flow and remaining scrollbar modes.
-- **Length and resources.** The 128-step limit and peak memory on long runs.
-- **Linux.** The platform layer reports unsupported.
+Do not start these before the phase one decision. Keep recording results
+when a run happens to cover one.
+
+- **Phase two candidates** in [issue #542](https://github.com/victorfu/snap-tray/issues/542),
+  nearest first. Notepad, PDF in Edge and Preview, File Explorer and
+  Display Settings, then Finder and the System Settings sidebar.
+- **Declared unsupported.** VS Code, terminals, Qt apps, JetBrains,
+  Flutter, Slack, Notes, Mail, Word and elevated windows. Each needs one
+  negative control in the Debug app that shows a reliable refusal with
+  no image. #542 tracks those runs.
+- **Environments for phase two targets.** 200%, mixed-DPI, negative-origin
+  and non-Retina displays, the first TCC permission flow, remaining
+  scrollbar modes and peak memory on long runs.
+- **Linux.** Unsupported. The platform layer reports unsupported.
+- **Unrelated.** The `Hotkey_HotkeyManager` CTest timeout is
+  [issue #543](https://github.com/victorfu/snap-tray/issues/543).
 
 ## Current macOS scope
 
@@ -56,9 +67,9 @@ a run happens to cover one.
 |---|---|---|
 | Chrome | Separate CDP and visible viewport candidates on Stable. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
-| Preview | Two-, three- and four-page continuous PDFs in tested configurations | Deferred. Other window sizes lose unique overlap or would crop moving content |
-| Finder | Anchored list exports on fresh 40- and 80-file fixtures | Deferred. Historical failures still reproduce |
-| Other applications | Partial detection and motion evidence only | Deferred. No qualified support matrix |
+| Preview | Two-, three- and four-page continuous PDFs in tested configurations | Phase two. Other window sizes lose unique overlap or would crop moving content |
+| Finder | Anchored list exports on fresh 40- and 80-file fixtures | Phase two. Historical failures still reproduce |
+| Other applications | Partial detection and motion evidence only | Declared unsupported. Negative controls only |
 
 **Next decision.** Phase one needs Safari and Chrome only. Resolve the
 cross-source pixel differences first, using independent desktop screenshots
@@ -144,7 +155,7 @@ after one accepted join. The cause of those timeouts remains open.
 These are segments. The two positions and symmetric output do not prove
 the keyboard endpoint, the original W12 spelling marks, or ten-step
 repeatability. Independent desktop references, 100% and Ctrl+End still
-need verification. Notepad is deferred until after phase one.
+need verification. Notepad is the first phase two candidate.
 
 #### Public page smoke test
 
@@ -202,16 +213,19 @@ supply a native 150% result. Mark that gap and continue other cases.
 | Phase one | Chrome and Edge article, sticky header and footer, nested inner and outer panes | Cold and warm discovery, actual tray command, both directions, first/last lines, all seams and independent whole-page references |
 | Phase one | Browser fixed sidebar, MDN inner and outer panes, controlled conversation, dynamic and responsive layouts | Correct target or safe refusal, no wheel leakage, line endings and independent endpoint proof |
 | Phase one | The [public site list](#public-page-smoke-test) in Chrome and Edge | Outcome class per site, refusal causes and independent references for delivered results |
-| Deferred | Notepad, Edge PDF, File Explorer, Display Settings, Windows Terminal, VS Code and a Qt app | Compare UIA and visual motion, verify unsupported cases, hover effects and elevated target handling |
+| Phase one | One controlled browser page at 200%, on mixed-DPI displays and on a negative-origin display | Safety only. Record whether the result is correct, partial or refused |
+| Phase two | Notepad, Edge PDF, File Explorer and Display Settings | Compare UIA and visual motion, hover effects and independent references |
+| Unsupported | Windows Terminal, VS Code, a Qt app, JetBrains or Flutter and elevated windows | One negative control each. Reliable refusal and no image |
 
 Measure each phase one case at 100%, 125% and 150%. Rerun the live cases
 first, since the last #540 changes have no native Windows run. They are
 the half-pixel position comparison, the endpoint tolerance and the shorter
-first step. 200%, mixed-DPI and negative-origin displays are deferred.
+first step. 200%, mixed-DPI and negative-origin displays get the safety
+run above only.
 Record Windows
 build, Qt and app versions, window geometry, scaling, wheel routing,
 `SPI_GETWHEELSCROLLLINES`, UIA query count and integrity-level constraints.
-JetBrains, Flutter, Slack, Teams and Acrobat are deferred. Per #265,
+Record unavailable Slack, Teams or Acrobat environments. Per #265,
 exclude Word and Excel from the Windows denominator.
 
 Apply the [acceptance rules](#acceptance-rules). Record UIA percentage,

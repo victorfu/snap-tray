@@ -30,6 +30,7 @@ private slots:
     void leavingOntoBarKeepsIt();
     void leavingAwayHides();
     void followsPin();
+    void keepsItsHeightWhenTheWindowWasResized();
     void tinyPinNeverShows();
     void barNeverWiderThanPin();
     void compactWhenFullBarDoesNotFit();
@@ -189,6 +190,19 @@ void tst_PinHoverBar::followsPin()
     const QRect before = m_bar->barGeometry();
     m_bar->setPinGeometry(pinRect().translated(50, 30));
     QCOMPARE(m_bar->barGeometry().topLeft(), before.topLeft() + QPoint(50, 30));
+}
+
+// A DPI change between screens can leave the bar's window taller than its
+// content. The next placement must not adopt that height: the bar would move
+// up from the pin's bottom edge (#534).
+void tst_PinHoverBar::keepsItsHeightWhenTheWindowWasResized()
+{
+    m_bar->showNow();
+    const QRect before = m_bar->barGeometry();
+    m_bar->barWindow()->resize(before.width(), before.height() * 3);
+    QTRY_COMPARE(m_bar->barWindow()->height(), before.height() * 3);
+    m_bar->setPinGeometry(pinRect().translated(50, 30));
+    QTRY_COMPARE(m_bar->barGeometry(), before.translated(50, 30));
 }
 
 void tst_PinHoverBar::tinyPinNeverShows()

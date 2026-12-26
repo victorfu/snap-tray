@@ -169,11 +169,14 @@ void PinHoverBar::positionBar()
         return;
     }
     // Sized from the bound width of the current mode: the Row re-lays out
-    // a frame later, and the bar must be right on the first frame.
+    // a frame later, and the bar must be right on the first frame. The height
+    // comes from the content too: a DPI change between screens can resize the
+    // window, and reading that size back would keep it and lift the bar off
+    // the pin's bottom edge (#534).
     QSize size = m_barView->size();
     if (m_barRoot && m_viewModel) {
         const char* mode = m_viewModel->compact() ? "compactWidth" : "fullWidth";
-        size.setWidth(qCeil(m_barRoot->property(mode).toReal()));
+        size = QSize(qCeil(m_barRoot->property(mode).toReal()), qCeil(m_barRoot->implicitHeight()));
     }
     // Centred inside the pin's bottom edge, kBottomInset above it.
     m_barView->setGeometry(m_pin.center().x() - (size.width() - 1) / 2,
