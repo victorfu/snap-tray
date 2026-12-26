@@ -2,9 +2,53 @@
 
 **Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
+**Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications, display environments and Linux are [deferred](#deferred-until-after-phase-one). Their existing evidence stays in this record.
+
 Last evidence review **2026-12-26** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
+
+## Phase one scope
+
+Scope agreed in [issue #265](https://github.com/victorfu/snap-tray/issues/265)
+on 2026-12-26. No measurement was rerun for this change.
+
+| Platform | Browsers | Main gaps |
+|---|---|---|
+| Windows | Edge, Chrome | The last changes in [#540](https://github.com/victorfu/snap-tray/pull/540) have no native Windows run. Whole-page results lack independent whole-page references. Seven of 20 public sites delivered a segment |
+| macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
+
+Phase one is complete when all of the following hold.
+
+- Each platform and browser combination passes the four gates and the
+  output check in the [acceptance rules](#acceptance-rules) on an ordinary
+  page, a sticky-header page and a nested scroll pane.
+- Every result labelled as the full scroll range matches an independent
+  whole-page reference, with zero incorrect images. An unsupported page
+  is refused or labelled partial.
+- The public site list has outcome classes and denominators on both
+  platforms, so that browser coverage can be calculated.
+- The browser rows of the [platform decision](#platform-decision) are
+  filled in. Opening Release and the capability is a separate decision
+  after that.
+
+Edge on macOS and PDF viewers inside a browser are outside phase one.
+
+### Deferred until after phase one
+
+These items do not block phase one. Keep recording results for them when
+a run happens to cover one.
+
+- **Windows applications.** Notepad, File Explorer, Display Settings,
+  Windows Terminal, VS Code, a Qt app, Edge PDF, JetBrains or Flutter
+  negative controls and elevated windows.
+- **Windows environments.** 200%, mixed-DPI and negative-origin displays.
+- **macOS applications.** Finder, Preview, System Settings, Notes, Mail,
+  Word, Electron apps, Terminal, a Qt app and negative controls.
+- **macOS environments.** Non-Retina displays, the first TCC permission
+  flow and remaining scrollbar modes.
+- **Length and resources.** The 128-step limit and peak memory on long runs.
+- **Linux.** The platform layer reports unsupported.
 
 ## Current macOS scope
 
@@ -12,14 +56,18 @@ This is the single acceptance record for the native scrolling screenshot experim
 |---|---|---|
 | Chrome | Separate CDP and visible viewport candidates on Stable. AX-only segments remain separate | Debugger permission, rendering differences, reflow after loading, inner panes and broader Stable validation |
 | Safari | Selected ordinary and sticky-header pages, including public-site examples | Dynamic layout, nested targets, moving edges and viewport sensitivity |
-| Preview | Two-, three- and four-page continuous PDFs in tested configurations | Other window sizes lose unique overlap or would crop moving content |
-| Finder | Anchored list exports on fresh 40- and 80-file fixtures | Historical failures still reproduce. Deferred behind browsers |
-| Other applications | Partial detection and motion evidence only | No qualified support matrix |
+| Preview | Two-, three- and four-page continuous PDFs in tested configurations | Deferred. Other window sizes lose unique overlap or would crop moving content |
+| Finder | Anchored list exports on fresh 40- and 80-file fixtures | Deferred. Historical failures still reproduce |
+| Other applications | Partial detection and motion evidence only | Deferred. No qualified support matrix |
 
-**Next decision.** Test more applications, display scales, focus transitions,
-sticky and moving content, input speed and memory limits. Resolve the
-cross-source pixel differences before changing the product capability.
-Keep the historical browser probes separate from the automatic desktop path.
+**Next decision.** Phase one needs Safari and Chrome only. Resolve the
+cross-source pixel differences first, using independent desktop screenshots
+taken through the same path as the capture. Do this before changing the
+product capability. Then run Safari in the Debug app on ordinary,
+sticky-header and nested pages. Find position evidence for both browsers,
+bring the fixed insets within 2 pt and rerun the three end states and the
+cover, focus and reject controls after #540. Keep the historical browser
+probes separate from the automatic desktop path.
 
 ## Windows
 
@@ -27,7 +75,8 @@ Keep the historical browser probes separate from the automatic desktop path.
 Chrome and Edge passed a controlled article comparison at native 125%.
 The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
-and macOS evidence separate.
+and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
+and Edge only.
 
 ### Windows Debug follow-up, 2026-12-26
 
@@ -95,7 +144,7 @@ after one accepted join. The cause of those timeouts remains open.
 These are segments. The two positions and symmetric output do not prove
 the keyboard endpoint, the original W12 spelling marks, or ten-step
 repeatability. Independent desktop references, 100% and Ctrl+End still
-need verification.
+need verification. Notepad is deferred until after phase one.
 
 #### Public page smoke test
 
@@ -150,17 +199,20 @@ supply a native 150% result. Mark that gap and continue other cases.
 
 | Priority | Targets | Required comparisons |
 |---|---|---|
-| P0 | Chrome and Edge article, Notepad | Cold and warm discovery, actual tray command, both directions, first/last lines and all seams |
-| P1 | Browser fixed sidebar, MDN inner and outer panes, controlled conversation, Edge PDF | Correct target or safe refusal, no wheel leakage, line endings and independent endpoint proof |
-| P2 | File Explorer, Display Settings, Windows Terminal, VS Code and a Qt app | Compare UIA and visual motion, verify unsupported cases, hover effects and elevated target handling |
+| Phase one | Chrome and Edge article, sticky header and footer, nested inner and outer panes | Cold and warm discovery, actual tray command, both directions, first/last lines, all seams and independent whole-page references |
+| Phase one | Browser fixed sidebar, MDN inner and outer panes, controlled conversation, dynamic and responsive layouts | Correct target or safe refusal, no wheel leakage, line endings and independent endpoint proof |
+| Phase one | The [public site list](#public-page-smoke-test) in Chrome and Edge | Outcome class per site, refusal causes and independent references for delivered results |
+| Deferred | Notepad, Edge PDF, File Explorer, Display Settings, Windows Terminal, VS Code and a Qt app | Compare UIA and visual motion, verify unsupported cases, hover effects and elevated target handling |
 
-Measure each applicable case at 100% and 150% first. Add 125%, 200%,
-mixed-DPI and negative-origin displays when available. Record Windows
+Measure each phase one case at 100%, 125% and 150%. Rerun the live cases
+first, since the last #540 changes have no native Windows run. They are
+the half-pixel position comparison, the endpoint tolerance and the shorter
+first step. 200%, mixed-DPI and negative-origin displays are deferred.
+Record Windows
 build, Qt and app versions, window geometry, scaling, wheel routing,
 `SPI_GETWHEELSCROLLLINES`, UIA query count and integrity-level constraints.
-Test JetBrains or Flutter when accessible. Record unavailable Slack,
-Teams or Acrobat environments. Per #265, exclude Word and Excel from
-the Windows denominator and use Edge PDF for the document case.
+JetBrains, Flutter, Slack, Teams and Acrobat are deferred. Per #265,
+exclude Word and Excel from the Windows denominator.
 
 Apply the [acceptance rules](#acceptance-rules). Record UIA percentage,
 view size and the actual input unit separately from physical pixel travel.
@@ -1000,6 +1052,11 @@ The provisional 100-point plan splits each item equally between 1× and 2× with
 | VS Code editor / sidebar / Slack | 5 / 2 / 4 |
 | Word / Excel | 5 / 4 |
 | Terminal / Qt / negative control | 3 / 2 / 2 |
+
+Phase one counts the Safari and Chrome rows only, 40 of the 100
+provisional points. Windows uses the same four scenarios for Chrome and
+Edge. Its weights are not agreed yet. The other rows stay as a proposal
+for later phases.
 
 Phase 6 had partial observations for 17.5 points. Phase 7 raised this to 29.5, leaving 70.5 without comparable observations at that checkpoint. Later fixture passes do not qualify entire application categories. **Current weighted coverage is unknown.** Neither 5/7 nor 29.5% is a platform pass rate.
 
