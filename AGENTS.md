@@ -20,8 +20,8 @@ Before adding or changing tests, check existing coverage and follow the [test ma
 
 - For documentation-only edits, check the changed docs and links. Skip unrelated builds and tests.
 - For code changes, use the [build and test scripts](docs/developer/build-from-source.md#local-verification) from the repo root. On Windows use the MSVC developer environment and the corresponding `.bat` scripts.
-- Preview local changes with `./scripts/run-tests.sh --affected --dry-run`. Drop `--dry-run` to build and test. Include any missing dependents using case-sensitive module names, e.g. `./scripts/run-tests.sh PinWindow Qml`.
-- Run the full suite without arguments for shared infrastructure, broad refactors, uncertain impact, release preparation or explicit requests.
+- Run targeted tests by default. Preview local changes with `./scripts/run-tests.sh --affected --dry-run`. If the preview selects the full suite or cannot determine the scope, identify relevant modules and their dependents manually. Pass case-sensitive module names explicitly, e.g. `./scripts/run-tests.sh PinWindow Qml`.
+- Run the full suite only when the user explicitly requests it. This applies even for shared infrastructure, broad refactors, uncertain impact and release preparation.
 - Run `./scripts/build.sh` separately if selected tests omit changed code. Launch the app only for manual UI checks.
 - On Windows prepend `%QT_PATH%\bin` to `PATH` before running CTest or Qt test binaries directly.
 - Report checks, results and whether full regression testing was skipped.

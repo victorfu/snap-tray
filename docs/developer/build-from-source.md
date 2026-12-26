@@ -301,9 +301,9 @@ For example, `PinWindow` selects `PinWindow_*`. Include related modules explicit
 scripts\run-tests.bat PinWindow Qml
 ```
 
-An unknown or unavailable module fails the command. Omit all arguments to build
-everything and run the full suite. Use the full suite for broad changes, uncertain
-impact and release preparation. Run the application build separately if the
+An unknown or unavailable module fails the command. Run targeted tests by default.
+Omit all arguments to build everything and run the full suite only when the user
+explicitly requests it. Run the application build separately if the
 selected tests do not compile your changes. Open the app for manual UI checks
 when needed.
 
@@ -313,14 +313,16 @@ sleep during the build and test run. A dry run leaves display sleep unchanged.
 
 Use `scripts/run-tests.sh --affected --dry-run` or
 `scripts\run-tests.bat --affected --dry-run` to preview the selection for
-local changes. Omit `--dry-run` to build and test it. The preview may configure
+local changes. Pass the relevant module names explicitly to build and test them.
+The preview may configure
 the build directory. The selector checks staged, unstaged and non-ignored
 untracked files. It does not compare committed branches. A clean checkout
 requires an explicit module selection or the no-argument full run.
 
 The mapping in `scripts/affected-tests.cmake` includes related modules for
 known source paths. Unmapped files, shared code, missing modules and Git
-errors select the full suite. Keep this mapping in sync with new dependencies.
+errors select the full suite. In these cases, manually select the relevant modules
+and their dependents. Keep this mapping in sync with new dependencies.
 
 On Windows debug builds, manual `ctest` runs should inherit a `PATH` that starts with `%QT_PATH%\bin`, matching `scripts\run-tests.bat`.
 
