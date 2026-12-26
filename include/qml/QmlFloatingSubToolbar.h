@@ -43,9 +43,10 @@ public:
     ~QmlFloatingSubToolbar() override;
 
     // The nonactivating window relies on the owning widget for key events.
-    bool handlePaletteKey(QKeyEvent* event);
-    bool hasPaletteFocus() const;
-    void clearPaletteFocus();
+    bool enterKeyboardFocus(bool backwards);
+    bool handleNavigationKey(QKeyEvent* event);
+    bool hasKeyboardFocus() const;
+    void clearKeyboardFocus();
     void show();
     void hide();
     void close();
@@ -73,6 +74,7 @@ public:
     void setParentWidget(QWidget* parent);
 
 signals:
+    void pointerPressed();
     void emojiPickerRequested();
 
 private slots:

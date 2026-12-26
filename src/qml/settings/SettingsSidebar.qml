@@ -302,15 +302,25 @@ Rectangle {
             objectName: "settingsSearchClear"
             visible: searchInput.text.length > 0
             anchors.right: parent.right
-            anchors.rightMargin: 6
+            anchors.rightMargin: 4
             anchors.verticalCenter: parent.verticalCenter
-            width: 20
-            height: 20
-            radius: 10
-            color: clearMouse.containsMouse ? ComponentTokens.buttonGhostBackgroundHover : "transparent"
+            width: ComponentTokens.compactButtonTarget
+            height: width
+            radius: width / 2
+            color: clearMouse.pressed ? ComponentTokens.buttonGhostBackgroundPressed
+                 : clearMouse.containsMouse ? ComponentTokens.buttonGhostBackgroundHover : "transparent"
+            activeFocusOnTab: visible
+            function clearAndFocus() {
+                root.clearSearch()
+                searchInput.forceActiveFocus()
+            }
+            Keys.onSpacePressed: clearAndFocus()
+            Keys.onReturnPressed: clearAndFocus()
+            Keys.onEnterPressed: clearAndFocus()
+            FocusFrame { showFocus: clearButton.activeFocus }
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Clear search")
-            Accessible.onPressAction: root.clearSearch()
+            Accessible.onPressAction: clearAndFocus()
 
             SvgIcon {
                 anchors.centerIn: parent
@@ -324,10 +334,7 @@ Rectangle {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: CursorTokens.clickable
-                onClicked: {
-                    root.clearSearch()
-                    searchInput.forceActiveFocus()
-                }
+                onClicked: clearButton.clearAndFocus()
             }
         }
     }

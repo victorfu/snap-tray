@@ -46,7 +46,8 @@ QtObject {
     // Toolbar
     // ========================================================================
     // Keep the painted glyph compact inside a full pointer target.
-    readonly property int toolOptionTarget: 24
+    readonly property int compactButtonTarget: 24
+    readonly property int toolOptionTarget: compactButtonTarget
     readonly property int toolOptionGap: 2
 
     function toolOptionFill(mouse: MouseArea, selected: bool, idle: color): color {
@@ -213,8 +214,10 @@ QtObject {
     // ========================================================================
     // Focus Ring
     // ========================================================================
-    readonly property color focusRingColor: DesignSystem.focusRingColor
-    readonly property int focusRingWidth: DesignSystem.focusRingWidth
+    readonly property color focusRingColor: SemanticTokens.highContrast
+        ? (SemanticTokens.isDarkMode ? DesignSystem.white : DesignSystem.black)
+        : (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.focusRingColor)
+    readonly property int focusRingWidth: DesignSystem.focusRingWidth + (SemanticTokens.highContrast ? 1 : 0)
     readonly property int focusRingOffset: DesignSystem.focusRingOffset
     readonly property int focusRingRadius: DesignSystem.focusRingRadius
 

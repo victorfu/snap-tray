@@ -18,6 +18,8 @@ Item {
     // Internal state
     property int currentSecond: countdownSeconds
     property bool running: false
+    property bool reducedMotion: SemanticTokens.reducedMotion
+    onReducedMotionChanged: if (running && reducedMotion) triggerTickAnimation()
 
     // Animation properties (reset each tick)
     property real numberScale: 1.5
@@ -42,6 +44,12 @@ Item {
     }
 
     function triggerTickAnimation() {
+        if (reducedMotion) {
+            tickAnimation.stop()
+            numberScale = 1
+            numberOpacity = 1
+            return
+        }
         // Reset to start values and animate
         numberScale = 1.5;
         numberOpacity = 0.0;

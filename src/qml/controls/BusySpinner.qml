@@ -47,13 +47,14 @@ Item {
         RotationAnimator on rotation {
             from: 0
             to: 360
-            duration: ComponentTokens.spinnerDuration
+            duration: ComponentTokens.spinnerDuration * (SemanticTokens.reducedMotion ? 4 : 1)
             loops: Animation.Infinite
             running: root.running
         }
 
         // Redraw on rotation to show arc
         onRotationChanged: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
         Component.onCompleted: requestPaint()
     }
 }

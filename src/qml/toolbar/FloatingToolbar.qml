@@ -38,6 +38,9 @@ Item {
         ? SemanticTokens.captureOverlaySelectionBorder
         : ComponentTokens.toolbarIconActive
 
+    Accessible.role: Accessible.ToolBar
+    Accessible.name: qsTranslate("GeneralSettings", "Annotations")
+
     // ── Keyboard navigation ──
     // The capture toolbar window never takes focus, so its host routes keys
     // here. Track the button by id: a relayout can move it into or out of More.
@@ -45,6 +48,7 @@ Item {
     readonly property int moreKeyboardButton: -2
     readonly property string moreTooltipText: qsTr("More")
     property int keyboardButton: noKeyboardButton
+    onKeyboardButtonChanged: if (keyboardButton === noKeyboardButton) buttonUnhovered()
     readonly property bool keyboardActive: keyboardStops().indexOf(keyboardButton) >= 0
 
     function keyboardStops() {
@@ -67,6 +71,7 @@ Item {
         return inside
     }
     function activateKeyboardButton() {
+        buttonUnhovered()
         if (keyboardButton === moreKeyboardButton) {
             moreButton.clicked(moreButton.buttonId)
             return

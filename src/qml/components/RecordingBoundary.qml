@@ -59,7 +59,7 @@ Item {
         to: 1.0
         duration: ComponentTokens.recordingBoundaryLoopDuration
         loops: Animation.Infinite
-        running: root.borderMode === root.modeRecording
+        running: root.borderMode === root.modeRecording && !SemanticTokens.reducedMotion
     }
 
     Canvas {

@@ -613,6 +613,7 @@ void tst_SettingsWindowFeatureGating::resetButtonShowsOnlyWhenChanged()
     auto* reset = findItem(row, QStringLiteral("settingsResetButton"));
     QVERIFY(reset);
     QVERIFY(!reset->isVisible());
+    QCOMPARE(reset->size(), QSizeF(24, 24));
 
     backend.setPinOpacityStep(17);
     QTRY_VERIFY(reset->isVisible());
@@ -790,6 +791,14 @@ void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
     input->setProperty("text", "theme");
     QVERIFY(root->property("pendingReveal").isNull());
     QVERIFY(input->hasActiveFocus());
+    auto* clear = root->findChild<QQuickItem*>("settingsSearchClear");
+    QVERIFY(clear && clear->activeFocusOnTab());
+    QCOMPARE(clear->size(), QSizeF(24, 24));
+    clear->forceActiveFocus();
+    QTest::keyClick(&view, Qt::Key_Space);
+    QVERIFY(input->hasActiveFocus());
+    QVERIFY(input->property("text").toString().isEmpty());
+    input->setProperty("text", "theme");
     QTest::keyClick(&view, Qt::Key_Return);
     QTRY_VERIFY(view.activeFocusItem() && root->findChild<QQuickItem*>("appThemeCombo")
                     && root->findChild<QQuickItem*>("appThemeCombo")->isAncestorOf(view.activeFocusItem()));

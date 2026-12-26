@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 
+#include <QAccessible>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QQuickView>
@@ -60,6 +61,7 @@ private slots:
     }
     void initTestCase();
     void testControlTooltipLifecycle();
+    void keyboardTogglesKeepFocus();
     void hoverDelayAndEdgePlacement();
     void testMarkerTextSnapTooltip();
     void testEyedropperTooltipLifecycle();
@@ -120,6 +122,45 @@ void TestQmlFloatingSubToolbarTooltip::hoverDelayAndEdgePlacement()
     QVERIFY(bounds.contains(view->geometry()));
     tip.close();
     QVERIFY(!tip.window());
+}
+
+void TestQmlFloatingSubToolbarTooltip::keyboardTogglesKeepFocus()
+{
+    PinToolOptionsViewModel vm;
+    SnapTray::QmlFloatingSubToolbar strip(&vm);
+    strip.showForTool(int(ToolId::Text));
+    QTRY_VERIFY(strip.isVisible());
+    auto press = [&](int key, bool repeat = false) {
+        QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, {}, repeat);
+        return strip.handleNavigationKey(&event);
+    };
+    QVERIFY(strip.enterKeyboardFocus(false));
+    const auto focused = [&] { return strip.m_rootItem->property("keyboardOption").value<QQuickItem*>(); };
+    const auto name = [&] {
+        auto* iface = focused() ? QAccessible::queryAccessibleInterface(focused()) : nullptr;
+        return iface ? iface->text(QAccessible::Name) : QString();
+    };
+    for (int i = 0; i < 16 && name() != "Bold"; ++i)
+        QVERIFY(press(Qt::Key_Right));
+    QCOMPARE(name(), QStringLiteral("Bold"));
+    const bool initial = vm.isBold();
+    QVERIFY(press(Qt::Key_Space));
+    QCOMPARE(vm.isBold(), !initial);
+    QCoreApplication::processEvents();
+    QCOMPARE(name(), QStringLiteral("Bold"));
+    QVERIFY(press(Qt::Key_Space, true));
+    QCOMPARE(vm.isBold(), !initial);
+    QVERIFY(press(Qt::Key_Return));
+    QCOMPARE(vm.isBold(), initial);
+
+    strip.showForTool(int(ToolId::Mosaic));
+    QVERIFY(!strip.hasKeyboardFocus());
+    QVERIFY(strip.enterKeyboardFocus(false));
+    QVERIFY(press(Qt::Key_End));
+    QVERIFY(press(Qt::Key_Space));
+    QCOMPARE(vm.currentWidth(), 30);
+    QVERIFY(press(Qt::Key_Escape));
+    QVERIFY(!strip.hasKeyboardFocus());
 }
 
 void TestQmlFloatingSubToolbarTooltip::testControlTooltipLifecycle()

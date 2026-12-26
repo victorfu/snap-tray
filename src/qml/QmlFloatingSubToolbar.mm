@@ -176,50 +176,40 @@ void QmlFloatingSubToolbar::applyPlatformWindowFlags()
 
 // ── Show / Hide / Close ──
 
-bool QmlFloatingSubToolbar::hasPaletteFocus() const
+bool QmlFloatingSubToolbar::hasKeyboardFocus() const
 {
-    return isVisible() && m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0;
+    return isVisible() && m_rootItem && m_rootItem->property("keyboardActive").toBool();
 }
 
-void QmlFloatingSubToolbar::clearPaletteFocus()
+void QmlFloatingSubToolbar::clearKeyboardFocus()
 {
-    if (m_rootItem && m_rootItem->property("paletteIndex").toInt() >= 0)
-        m_rootItem->setProperty("paletteIndex", -1);
+    if (m_rootItem)
+        m_rootItem->setProperty("keyboardOption", QVariant::fromValue<QQuickItem*>(nullptr));
 }
 
-bool QmlFloatingSubToolbar::handlePaletteKey(QKeyEvent* event)
+bool QmlFloatingSubToolbar::enterKeyboardFocus(bool backwards)
 {
-    if (!isVisible() || !m_rootItem || !m_viewModel->showColorSection())
-        return false;
+    if (!isVisible() || !m_rootItem) return false;
+    hideControlTooltip();
+    QMetaObject::invokeMethod(m_rootItem, "navigateOption",
+                              Q_ARG(QVariant, int(Qt::Key_Tab)), Q_ARG(QVariant, backwards));
+    return hasKeyboardFocus();
+}
 
+bool QmlFloatingSubToolbar::handleNavigationKey(QKeyEvent* event)
+{
     const int key = event->key();
-    const auto mods = event->modifiers() & ~Qt::KeypadModifier;
-    const bool tab = (key == Qt::Key_Tab || key == Qt::Key_Backtab)
-        && (mods == Qt::NoModifier || mods == Qt::ShiftModifier);
-    const int index = m_rootItem->property("paletteIndex").toInt();
-    const int count = m_viewModel->colorPalette().size();
-    if (!count || (!tab && (index < 0 || mods != Qt::NoModifier)))
-        return false;
-
-    if (tab || key == Qt::Key_Left || key == Qt::Key_Right) {
-        const bool backwards = key == Qt::Key_Backtab || key == Qt::Key_Left || mods == Qt::ShiftModifier;
-        const int next = index < 0 ? (backwards ? count - 1 : 0)
-                                   : index + (backwards ? -1 : 1);
-        // The popup cannot take focus. Tab enters or leaves palette navigation
-        // without moving widget focus. While inside, arrows navigate swatches
-        // instead of nudging the selection. Escape or a click exits this mode.
-        m_rootItem->setProperty("paletteIndex", tab && (next < 0 || next >= count)
-            ? -1 : (next + count) % count);
-    } else if (key == Qt::Key_Escape) {
-        clearPaletteFocus();
-    } else if (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) {
-        if (!event->isAutoRepeat()) m_viewModel->handleColorClicked(index);
-    } else {
-        clearPaletteFocus();
-        return false;
+    if (key == Qt::Key_Return || key == Qt::Key_Enter || key == Qt::Key_Space) {
+        if (!event->isAutoRepeat())
+            QMetaObject::invokeMethod(m_rootItem, "activateOption");
+        return true;
     }
-    event->accept();
-    return true;
+    QVariant moved;
+    QMetaObject::invokeMethod(m_rootItem, "navigateOption", Q_RETURN_ARG(QVariant, moved),
+                              Q_ARG(QVariant, key), Q_ARG(QVariant, false));
+    if (moved.toBool()) return true;
+    clearKeyboardFocus();
+    return key == Qt::Key_Escape;
 }
 
 void QmlFloatingSubToolbar::show()
@@ -239,7 +229,7 @@ void QmlFloatingSubToolbar::show()
 
 void QmlFloatingSubToolbar::hide()
 {
-    clearPaletteFocus();
+    clearKeyboardFocus();
     const bool wasVisible = isVisible();
     hideControlTooltip();
     if (m_view) {
@@ -390,8 +380,9 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
     if (obj == m_view) {
         // A click in this nonactivating window never reaches PinWindow::event.
         if (event->type() == QEvent::MouseButtonPress) {
-            clearPaletteFocus();
+            clearKeyboardFocus();
             hideControlTooltip();
+            emit pointerPressed();
         }
         switch (event->type()) {
         case QEvent::Enter:
@@ -433,7 +424,7 @@ bool QmlFloatingSubToolbar::eventFilter(QObject* obj, QEvent* event)
 
 void QmlFloatingSubToolbar::showForTool(int toolId)
 {
-    clearPaletteFocus();
+    clearKeyboardFocus();
     m_viewModel->showForTool(toolId);
 
     if (m_viewModel->hasContent()) {

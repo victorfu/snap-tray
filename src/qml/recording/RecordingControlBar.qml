@@ -27,6 +27,7 @@ Item {
 
     // ── Properties from C++ backend ──
     property string duration: "00:00:00"
+    property bool reducedMotion: SemanticTokens.reducedMotion
     property string regionSize: "--"
     property string fpsText: qsTr("-- fps")
     property bool isPaused: false
@@ -189,13 +190,13 @@ Item {
                 to: 1
                 duration: ComponentTokens.recordingIndicatorDuration
                 loops: Animation.Infinite
-                running: root.isPreparing
+                running: root.isPreparing && !root.reducedMotion
             }
 
             Connections {
                 target: root
                 function onDurationChanged() {
-                    if (root.isPreparing || root.isPaused) return
+                    if (root.isPreparing || root.isPaused || root.reducedMotion) return
                     indicator.gradientAngle =
                         (indicator.gradientAngle + indicator.recordingStep) % 1
                 }
@@ -207,7 +208,7 @@ Item {
                 visible: root.isPreparing || root.isPaused
                 color: root.isPreparing ? Qt.rgba(180/255, 180/255, 180/255, 1)
                                         : ComponentTokens.recordingBoundaryPaused
-                opacity: root.isPreparing ? (128 + 64 * Math.sin(indicator.gradientAngle * 2 * Math.PI)) / 255 : 1
+                opacity: root.isPreparing && !root.reducedMotion ? (128 + 64 * Math.sin(indicator.gradientAngle * 2 * Math.PI)) / 255 : 1
             }
 
             Canvas {

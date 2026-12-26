@@ -5167,28 +5167,6 @@ void RegionSelector::ensureCrossCursor()
     });
 }
 
-bool RegionSelector::handleToolbarNavigationKey(QKeyEvent* event)
-{
-    if (!m_qmlToolbar || !m_qmlSubToolbar) return false;
-
-    // Neither window takes focus. Tab visits the palette, then the toolbar,
-    // then leaves both; Shift+Tab goes the other way.
-    const bool backwards = event->key() == Qt::Key_Backtab
-        || (event->key() == Qt::Key_Tab && event->modifiers().testFlag(Qt::ShiftModifier));
-    if (m_qmlToolbar->hasKeyboardFocus()) {
-        if (!m_qmlToolbar->handleNavigationKey(event)) return false;
-        if (backwards && !m_qmlToolbar->hasKeyboardFocus())
-            m_qmlSubToolbar->handlePaletteKey(event);
-        return true;
-    }
-    const bool leavingPalette = m_qmlSubToolbar->hasPaletteFocus();
-    if (backwards && !leavingPalette && m_qmlToolbar->handleNavigationKey(event)) return true;
-    if (!m_qmlSubToolbar->handlePaletteKey(event)) return m_qmlToolbar->handleNavigationKey(event);
-    if (event->key() == Qt::Key_Tab && !backwards && leavingPalette && !m_qmlSubToolbar->hasPaletteFocus())
-        m_qmlToolbar->handleNavigationKey(event);
-    return true;
-}
-
 bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 {
     if (m_isClosing || m_awaitingFrame) {
@@ -5207,12 +5185,12 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 
     if (event->type() == QEvent::MouseButtonPress
         || (obj == this && event->type() == QEvent::WindowDeactivate)) {
-        if (m_qmlSubToolbar) m_qmlSubToolbar->clearPaletteFocus();
+        if (m_qmlSubToolbar) m_qmlSubToolbar->clearKeyboardFocus();
         if (m_qmlToolbar) m_qmlToolbar->clearKeyboardFocus();
     }
     if (obj == this && event->type() == QEvent::KeyPress && !m_quickOCRMode
         && !m_exportInProgress && !(m_textEditor && m_textEditor->isEditing()) && !hasBlockingTransientUiOpen()
-        && handleToolbarNavigationKey(static_cast<QKeyEvent*>(event)))
+        && m_qmlToolbar && m_qmlToolbar->handleNavigationKey(static_cast<QKeyEvent*>(event), m_qmlSubToolbar.get()))
         return true;
 
     // Capture ESC key at application level to handle when window loses focus
@@ -5234,10 +5212,10 @@ bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
             // The window gets Esc before the widget's key routing above, so
             // leave keyboard navigation here instead of ending the capture.
             const bool navigatingToolbar = (m_qmlToolbar && m_qmlToolbar->hasKeyboardFocus())
-                || (m_qmlSubToolbar && m_qmlSubToolbar->hasPaletteFocus());
+                || (m_qmlSubToolbar && m_qmlSubToolbar->hasKeyboardFocus());
             if (navigatingToolbar) {
                 if (m_qmlToolbar) m_qmlToolbar->clearKeyboardFocus();
-                if (m_qmlSubToolbar) m_qmlSubToolbar->clearPaletteFocus();
+                if (m_qmlSubToolbar) m_qmlSubToolbar->clearKeyboardFocus();
                 return true;
             }
 

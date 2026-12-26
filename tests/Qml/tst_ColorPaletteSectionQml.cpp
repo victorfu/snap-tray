@@ -163,7 +163,7 @@ void tst_ColorPaletteSectionQml::narrowStripScrollsWithoutMovingTargets()
     const auto last = vm.colorPaletteOptions().size() - 1;
     auto* focused = item(*view, qPrintable(QStringLiteral("colorSwatch_%1").arg(last)));
     QVERIFY(focused);
-    QVERIFY(root->setProperty("paletteIndex", int(last)));
+    QVERIFY(root->setProperty("keyboardOption", QVariant::fromValue(focused)));
     QVERIFY(root->setProperty("maximumWidth", narrow));
     QTRY_COMPARE(view->width(), narrow);
     QTRY_VERIFY(rectIn(viewport, root).contains(rectIn(focused, root).adjusted(-2, 0, 2, 0)));

@@ -1395,6 +1395,8 @@ qt_add_qml_module(snaptray_qml
         src/qml/SvgIconItem.cpp
         include/qml/SvgIconItem.h
         include/qml/RecordingPreviewBackend.h
+        src/qml/ToolbarNavigation.cpp
+        src/qml/ToolbarNavigation.h
         src/qml/ToolbarViewModelBase.cpp
         include/qml/ToolbarViewModelBase.h
         src/qml/PinToolbarViewModel.cpp

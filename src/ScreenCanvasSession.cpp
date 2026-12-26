@@ -272,6 +272,10 @@ void ScreenCanvasSession::initializeSharedState()
 
     m_qmlToolbar = std::make_unique<SnapTray::QmlFloatingToolbar>(m_toolbarViewModel, this);
     m_qmlSubToolbar = std::make_unique<SnapTray::QmlFloatingSubToolbar>(m_toolOptionsViewModel, this);
+    connect(m_qmlToolbar.get(), &SnapTray::QmlFloatingToolbar::pointerPressed,
+            m_qmlSubToolbar.get(), &SnapTray::QmlFloatingSubToolbar::clearKeyboardFocus);
+    connect(m_qmlSubToolbar.get(), &SnapTray::QmlFloatingSubToolbar::pointerPressed,
+            m_qmlToolbar.get(), &SnapTray::QmlFloatingToolbar::clearKeyboardFocus);
 
     connect(m_toolbarViewModel, &CanvasToolbarViewModel::toolSelected,
             this, [this](int toolId) { handleToolbarClick(toolId); });
@@ -1757,6 +1761,8 @@ void ScreenCanvasSession::handleSurfaceMousePress(ScreenCanvas* surface, QMouseE
         return;
     }
 
+    if (m_qmlToolbar) m_qmlToolbar->clearKeyboardFocus();
+    if (m_qmlSubToolbar) m_qmlSubToolbar->clearKeyboardFocus();
     activateSurface(surface);
     if (isGlobalPosOverFloatingUi(event->globalPosition().toPoint())) {
         return;
@@ -2055,6 +2061,10 @@ void ScreenCanvasSession::handleSurfaceKeyPress(ScreenCanvas* surface, QKeyEvent
         }
     }
 
+    if (!m_colorPickOverlay && m_qmlToolbar && m_qmlToolbar->handleNavigationKey(event, m_qmlSubToolbar.get())) {
+        event->accept();
+        return;
+    }
     if (event->key() == Qt::Key_Escape) {
         // Escape during a drag puts the annotation back (#237).
         if (cancelAnnotationGesture()) {

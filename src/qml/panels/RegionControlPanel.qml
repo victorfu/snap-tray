@@ -98,7 +98,7 @@ Item {
             Accessible.checked: checked
             Accessible.onToggleAction: root.viewModel.toggleLock()
             Accessible.onPressAction: root.viewModel.toggleLock()
-            Behavior on width { NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: !SemanticTokens.reducedMotion; NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.OutCubic } }
 
             Rectangle {
                 anchors.fill: parent

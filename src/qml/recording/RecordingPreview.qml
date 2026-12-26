@@ -11,6 +11,7 @@ import SnapTrayQml
  */
 Item {
     id: root
+    required property var backend
     Rectangle {
         z: 100
         visible: backend.automaticZoomCount > 0
@@ -304,7 +305,7 @@ Item {
         }
     }
     readonly property var aspectPresetLabels: [qsTr("Free"), qsTr("Original"), "16:9", "4:3", "1:1", "9:16"]
-    // The "backend" context object, for items that have a property of that name.
+    // Pass this editor’s backend to items with their own property of the same name.
     readonly property QtObject previewBackend: backend
     // Pointer effects (#160): size steps and smoothing levels, in backend order.
     readonly property var pointerScales: [1.0, 1.5, 2.0, 3.0]
@@ -4668,12 +4669,14 @@ Item {
                         id: indeterminateSegment
                         objectName: "previewIndeterminateProgress"
                         visible: backend.processIndeterminate
+                        property real offset: 0
                         width: parent.width / 4
+                        x: SemanticTokens.reducedMotion ? (parent.width - width) / 2 : offset
                         height: parent.height
                         radius: 3
                         color: root.accent
-                        SequentialAnimation on x {
-                            running: indeterminateSegment.visible
+                        SequentialAnimation on offset {
+                            running: indeterminateSegment.visible && !SemanticTokens.reducedMotion
                             loops: Animation.Infinite
                             NumberAnimation {
                                 from: 0
@@ -5468,7 +5471,7 @@ Item {
                 height: 16
                 radius: 8
                 color: "#ffffff"
-                Behavior on x { NumberAnimation { duration: SemanticTokens.durationFast } }
+                Behavior on x { enabled: !SemanticTokens.reducedMotion; NumberAnimation { duration: SemanticTokens.durationFast } }
             }
         }
         contentItem: Text {

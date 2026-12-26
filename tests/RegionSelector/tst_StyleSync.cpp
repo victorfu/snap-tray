@@ -1468,13 +1468,11 @@ void TestRegionSelectorStyleSync::toolbarIsReachableByKeyboard()
     const int first = root->property("displayButtons").toList().constFirst().toMap().value("id").toInt();
 
     // Forward: palette, toolbar, out. Backward: the same stops in reverse.
-    for (qsizetype i = 0; i < sub.viewModel()->colorPalette().size(); ++i) {
-        QTest::keyClick(&selector, Qt::Key_Tab);
-        QVERIFY(sub.hasPaletteFocus());
-        QVERIFY(!toolbar.hasKeyboardFocus());
-    }
     QTest::keyClick(&selector, Qt::Key_Tab);
-    QVERIFY(!sub.hasPaletteFocus());
+    QVERIFY(sub.hasKeyboardFocus());
+    QVERIFY(!toolbar.hasKeyboardFocus());
+    QTest::keyClick(&selector, Qt::Key_Tab);
+    QVERIFY(!sub.hasKeyboardFocus());
     QCOMPARE(focused(), first);
     auto* firstButton = findToolbarButton(root, static_cast<ToolId>(first));
     auto* copyButton = findToolbarButton(root, ToolId::Copy);
@@ -1482,9 +1480,9 @@ void TestRegionSelectorStyleSync::toolbarIsReachableByKeyboard()
     QVERIFY(copyButton && !copyButton->property("keyboardFocused").toBool());
     QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
     QVERIFY(!toolbar.hasKeyboardFocus());
-    QVERIFY(sub.hasPaletteFocus());
+    QVERIFY(sub.hasKeyboardFocus());
     QTest::keyClick(&selector, Qt::Key_Escape);
-    QVERIFY(!sub.hasPaletteFocus());
+    QVERIFY(!sub.hasKeyboardFocus());
 
     // From outside, Shift+Tab enters at the end. Arrows wrap; Tab leaves.
     QTest::keyClick(&selector, Qt::Key_Backtab, Qt::ShiftModifier);
@@ -1519,9 +1517,9 @@ void TestRegionSelectorStyleSync::toolbarIsReachableByKeyboard()
     QVERIFY(selector.isVisible());
     sub.showForTool(static_cast<int>(ToolId::Pencil));
     QTest::keyClick(&selector, Qt::Key_Tab);
-    QVERIFY(sub.hasPaletteFocus());
+    QVERIFY(sub.hasKeyboardFocus());
     QTest::keyClick(selector.windowHandle(), Qt::Key_Escape);
-    QVERIFY(!sub.hasPaletteFocus());
+    QVERIFY(!sub.hasKeyboardFocus());
     QVERIFY(selector.isVisible());
     QCOMPARE(cancelled.size(), 0);
 }

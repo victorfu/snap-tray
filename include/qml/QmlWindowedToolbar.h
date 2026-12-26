@@ -15,6 +15,7 @@ class QWidget;
 class QWindow;
 class QQuickView;
 class QQuickItem;
+class QKeyEvent;
 class PinToolbarViewModel;
 class QScreen;
 
@@ -48,6 +49,8 @@ public:
     void close();
 
     bool isVisible() const;
+    bool handleNavigationKey(QKeyEvent* event);
+    void clearKeyboardFocus();
 
     void positionNear(const QRect& pinWindowRect);
 

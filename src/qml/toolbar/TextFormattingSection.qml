@@ -30,7 +30,8 @@ Item {
     readonly property color btnText: ComponentTokens.toolbarIcon
     readonly property color btnActiveText: ComponentTokens.toolbarIconActive
 
-    // B/I/U toggle row
+    // Keep the delegates alive while toggling a style. Reading the checked
+    // state in the model array would rebuild the row and drop keyboard focus.
     Row {
         id: bRow
         spacing: ComponentTokens.toolOptionGap
@@ -40,23 +41,25 @@ Item {
 
         Repeater {
             model: [
-                { label: "B", name: qsTr("Bold"), bold: true, active: root.boldValue, action: function() { if (root.hasViewModel) root.viewModel.handleBoldToggled() } },
-                { label: "I", name: qsTr("Italic"), italic: true, active: root.italicValue, action: function() { if (root.hasViewModel) root.viewModel.handleItalicToggled() } },
-                { label: "U", name: qsTr("Underline"), underline: true, active: root.underlineValue, action: function() { if (root.hasViewModel) root.viewModel.handleUnderlineToggled() } }
+                { label: "B", name: qsTr("Bold"), bold: true, selected: function() { return root.boldValue }, action: function() { if (root.hasViewModel) root.viewModel.handleBoldToggled() } },
+                { label: "I", name: qsTr("Italic"), italic: true, selected: function() { return root.italicValue }, action: function() { if (root.hasViewModel) root.viewModel.handleItalicToggled() } },
+                { label: "U", name: qsTr("Underline"), underline: true, selected: function() { return root.underlineValue }, action: function() { if (root.hasViewModel) root.viewModel.handleUnderlineToggled() } }
             ]
 
             Rectangle {
                 id: formatControl
                 required property var modelData
+                readonly property bool checked: modelData.selected()
                 width: root.buttonSize
                 height: root.buttonSize
                 radius: 4
-                color: ComponentTokens.toolOptionFill(biuMouse, formatControl.modelData.active, ComponentTokens.toolbarControlBackground)
+                color: ComponentTokens.toolOptionFill(biuMouse, formatControl.checked, ComponentTokens.toolbarControlBackground)
                 // Screen readers (#248): "Bold, on" rather than "B".
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: formatControl.modelData.name
                 Accessible.checkable: true
-                Accessible.checked: formatControl.modelData.active
+                Accessible.checked: formatControl.checked
                 Accessible.onPressAction: formatControl.modelData.action()
                 Accessible.onToggleAction: formatControl.modelData.action()
 
@@ -67,7 +70,7 @@ Item {
                     font.bold: formatControl.modelData.bold || false
                     font.italic: formatControl.modelData.italic || false
                     font.underline: formatControl.modelData.underline || false
-                    color: formatControl.modelData.active ? root.btnActiveText : root.btnText
+                    color: formatControl.checked ? root.btnActiveText : root.btnText
                 }
 
                 MouseArea {
@@ -85,6 +88,7 @@ Item {
     Rectangle {
         id: fontSizeBtn
         // Screen readers (#248): opens the size menu; reads the current size.
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.ButtonMenu
         Accessible.name: qsTr("Font size") + ", " + root.fontSizeValue
         Accessible.onPressAction: {
@@ -136,6 +140,7 @@ Item {
     // Font family dropdown
     Rectangle {
         id: fontFamilyBtn
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.ButtonMenu
         Accessible.name: qsTr("Font") + ", " + root.fontFamilyValue
         Accessible.onPressAction: {

@@ -379,9 +379,34 @@ void TestToolbarOverflow::keyboardSkipsDisabledButtonsAndOpensMore()
     toolbar.show();
     QVERIFY(!press(Qt::Key_Return)); // Tab must enter first.
 
-    QList<int> visited;
-    while (press(Qt::Key_Tab) && toolbar.hasKeyboardFocus())
-        visited << toolbar.m_rootItem->property("keyboardButton").toInt();
+    const auto focused = [&] { return toolbar.m_rootItem->property("keyboardButton").toInt(); };
+    QVERIFY(press(Qt::Key_Tab));
+    QVERIFY(toolbar.hasKeyboardFocus());
+    QList<int> visited{focused()};
+    const int limit = toolbar.m_rootItem->property("displayButtons").toList().size() + 1;
+    for (int i = 0; i < limit; ++i) {
+        QVERIFY(press(Qt::Key_Right));
+        if (focused() == visited.first()) break;
+        visited << focused();
+    }
+    QCOMPARE(focused(), visited.first());
+    QVERIFY(press(Qt::Key_End));
+    QCOMPARE(focused(), visited.last());
+    QTRY_VERIFY(toolbar.tooltipWindow() && toolbar.tooltipWindow()->isVisible());
+    auto* tip = qobject_cast<QQuickView*>(toolbar.tooltipWindow());
+    QVERIFY(tip && tip->rootObject());
+    QCOMPARE(tip->rootObject()->property("tooltipText").toString(), QStringLiteral("More"));
+    const auto evidence = qEnvironmentVariable("SNAPTRAY_TEST_ARTIFACT_DIR");
+    if (!evidence.isEmpty()) {
+        QVERIFY(QDir().mkpath(evidence));
+        QVERIFY(Test::waitForToolbarFrame(toolbar.m_view));
+        QVERIFY(toolbar.m_view->grabWindow().save(QDir(evidence).filePath("toolbar-keyboard.png")));
+    }
+    QVERIFY(press(Qt::Key_Home));
+    QCOMPARE(focused(), visited.first());
+    QVERIFY(press(Qt::Key_Tab));
+    QVERIFY(!toolbar.hasKeyboardFocus());
+    QVERIFY(!tip->isVisible());
     QVERIFY(visited.contains(int(ToolId::Copy)));
     QVERIFY(!visited.contains(int(ToolId::Undo)));
     QCOMPARE(visited.constLast(), toolbar.m_rootItem->property("moreKeyboardButton").toInt());

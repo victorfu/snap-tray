@@ -44,6 +44,7 @@ Item {
                 height: width
                 radius: 4
                 // Screen readers (#248).
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: shape.modelData.iconKey === "ellipse" ? qsTr("Ellipse") : qsTr("Rectangle")
                 Accessible.checkable: true
@@ -87,6 +88,7 @@ Item {
         height: width
         radius: 4
         // A toggle between outline and filled (#248): a checkbox, not a cycle.
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.CheckBox
         Accessible.name: qsTr("Filled")
         Accessible.checkable: true

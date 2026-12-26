@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QAccessible>
 #include <QQuickItem>
 #include <QQuickView>
 #include <QtTest>
@@ -34,12 +35,21 @@ inline void verifyToolbarHostKeys(QWidget& host, SnapTray::QmlFloatingSubToolbar
     constexpr int narrowWidth = 120;
     QVERIFY(root->setProperty("maximumWidth", narrowWidth));
     QTest::keyClick(&host, Qt::Key_Tab);
-    QCOMPARE(root->property("paletteIndex").toInt(), 0);
+    const auto current = [&] { return root->property("keyboardOption").value<QQuickItem*>(); };
+    QVERIFY(current());
+    QCOMPARE(current(), findPaletteSwatch(root, 0));
+    QTest::keyClick(&host, Qt::Key_End); // Pencil ends with the line style menu.
+    QVERIFY(current());
+    auto* menu = QAccessible::queryAccessibleInterface(current());
+    QVERIFY(menu && menu->role() == QAccessible::ButtonMenu);
+    QTest::keyClick(&host, Qt::Key_Left);
+    QVERIFY(current());
+    QCOMPARE(current()->objectName(), QStringLiteral("colorPickButton"));
     QTest::keyClick(&host, Qt::Key_Left);
     const auto palette = sub.viewModel()->colorPalette();
     const int last = palette.size() - 1;
-    QCOMPARE(root->property("paletteIndex").toInt(), last);
     auto* swatch = findPaletteSwatch(root, last);
+    QCOMPARE(current(), swatch);
     QVERIFY(swatch);
     QTRY_VERIFY(swatch->mapToScene(QPointF(swatch->width(), 0)).x() <= narrowWidth);
     QVERIFY(swatch->mapToScene(QPointF()).x() >= 0);

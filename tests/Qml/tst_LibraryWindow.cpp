@@ -67,6 +67,7 @@ private slots:
     void sectionsAndCounts();
     void navigateAndPreviewAcrossViews();
     void escapeDismissesSortBeforeWindow();
+    void keyboardContextMenuAndSafeDelete();
     void emptyActions();
     void showSectionOpensRecordings();
     void screenshotActions();
@@ -282,6 +283,37 @@ void tst_LibraryWindow::emptyActions()
     QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
     QCOMPARE(settings.size(), 1);
     QCOMPARE(library()->source(), int(LibraryModel::AllCaptures));
+}
+
+void tst_LibraryWindow::keyboardContextMenuAndSafeDelete()
+{
+    auto* view = m_window->view();
+    select(m_savedProject);
+    QTest::keyClick(view, Qt::Key_F10, Qt::ShiftModifier);
+    auto* menu = root()->findChild<QObject*>("libraryContextMenu");
+    QVERIFY(menu);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QCOMPARE(menu->property("selectedIndex").toInt(), 0);
+    QTest::keyClick(view, Qt::Key_End);
+    const auto last = menu->property("selectedIndex").toInt();
+    QVERIFY(last > 1);
+    QTest::keyClick(view, Qt::Key_Up);
+    QCOMPARE(menu->property("selectedIndex").toInt(), last - 2); // separator
+    QTest::keyClick(view, Qt::Key_Home);
+    QCOMPARE(menu->property("selectedIndex").toInt(), 0);
+    QTest::keyClick(view, Qt::Key_Up);
+    QCOMPARE(menu->property("selectedIndex").toInt(), last);
+    QTest::keyClick(view, Qt::Key_Return);
+    QTRY_VERIFY(!menu->property("visible").toBool());
+    QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
+    QTest::keyClick(view, Qt::Key_Return);
+    QVERIFY(!root()->property("confirming").toBool());
+    QVERIFY(QFileInfo::exists(m_savedProject));
+    QTest::keyClick(view, Qt::Key_Menu);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
+    QVERIFY(m_window->isVisible());
 }
 
 void tst_LibraryWindow::escapeDismissesSortBeforeWindow()

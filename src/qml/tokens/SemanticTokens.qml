@@ -9,6 +9,9 @@ import SnapTrayQml
 QtObject {
     // Theme state
     readonly property bool isDarkMode: DesignSystem.isDarkMode
+    // Qt forwards runtime preference changes where the platform reports them.
+    readonly property bool reducedMotion: Application.styleHints.accessibility.motionPreference === Qt.MotionPreference.ReducedMotion
+    readonly property bool highContrast: Application.styleHints.accessibility.contrastPreference === Qt.ContrastPreference.HighContrast
 
     // ========================================================================
     // Background

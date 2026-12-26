@@ -51,7 +51,6 @@
 #include <QLineF>
 #include <QPointer>
 #include <utility>
-#include <QQmlContext>
 #include <QQuickView>
 #include <QTimer>
 #include <QtMath>
@@ -1585,10 +1584,7 @@ RecordingPreviewBackend::~RecordingPreviewBackend()
         // Disconnect to prevent re-entrant signals during teardown
         disconnect(m_view, nullptr, this, nullptr);
         m_view->close();
-        // Delete synchronously so the QML tree is destroyed before this QObject's
-        // destructor notifies QML that the "backend" context property is gone.
-        // Do NOT call setContextProperty(nullptr) before delete; that would trigger
-        // QML binding re-evaluation while the tree still exists, causing null-reference errors.
+        // Destroy bindings synchronously while this backend is still alive.
         delete m_view;
         m_view = nullptr;
     }
@@ -1620,9 +1616,8 @@ void RecordingPreviewBackend::ensureView()
         m_view, QStringLiteral("RecordingPreviewBackend"));
     m_cursorOwnerId = CursorSurfaceSupport::defaultOwnerId(QStringLiteral("RecordingPreviewBackend"));
 
-    // Set backend as context property before loading QML
-    m_view->rootContext()->setContextProperty(
-        QStringLiteral("backend"), this);
+    // Utility windows share an engine. Each preview owns its command target.
+    m_view->setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(this)}});
 
     m_view->setSource(
         QUrl(QStringLiteral("qrc:/SnapTrayQml/recording/RecordingPreview.qml")));

@@ -7,7 +7,6 @@
 
 #include <QImage>
 #include <QQmlComponent>
-#include <QQmlContext>
 #include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickView>
@@ -889,7 +888,7 @@ tst_RecordingCropOverlay::PreviewOpen tst_RecordingCropOverlay::openPreview(cons
     }
     m_backend = std::make_unique<StubPreviewBackend>();
     m_view = std::make_unique<QQuickView>(SnapTray::QmlOverlayManager::instance().engine(), nullptr);
-    m_view->rootContext()->setContextProperty(QStringLiteral("backend"), m_backend.get());
+    m_view->setInitialProperties({{QStringLiteral("backend"), QVariant::fromValue(m_backend.get())}});
     m_view->setResizeMode(QQuickView::SizeRootObjectToView);
     m_view->setMinimumSize(QSize(kPreviewMinWidth, kPreviewMinHeight));
     m_view->resize(kPreviewWidth, kPreviewHeight);

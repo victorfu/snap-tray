@@ -139,7 +139,8 @@ bool ToolbarOverflowPopup::handleKey(QKeyEvent* key)
     const int code = key->key();
     const bool actions = code == Qt::Key_F10 && key->modifiers() == Qt::ShiftModifier;
     if (!actions && code != Qt::Key_Escape && code != Qt::Key_Up && code != Qt::Key_Down
-        && code != Qt::Key_Return && code != Qt::Key_Enter)
+        && code != Qt::Key_Home && code != Qt::Key_End
+        && code != Qt::Key_Return && code != Qt::Key_Enter && code != Qt::Key_Space)
         return false;
     key->accept();
     if (key->type() == QEvent::ShortcutOverride) return true;
@@ -151,7 +152,11 @@ bool ToolbarOverflowPopup::handleKey(QKeyEvent* key)
     } else if (code == Qt::Key_Up || code == Qt::Key_Down) {
         QMetaObject::invokeMethod(m_rootItem, "moveSelection",
                                   Q_ARG(QVariant, code == Qt::Key_Down ? 1 : -1));
-    } else {
+    } else if (code == Qt::Key_Home || code == Qt::Key_End) {
+        m_rootItem->setProperty("selectedIndex", -1);
+        QMetaObject::invokeMethod(m_rootItem, "moveSelection",
+                                  Q_ARG(QVariant, code == Qt::Key_Home ? 1 : -1));
+    } else if (!key->isAutoRepeat()) {
         QMetaObject::invokeMethod(m_rootItem, "activateSelected");
     }
     return true;

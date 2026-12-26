@@ -202,6 +202,7 @@ void tst_ToolOptionsAccessibility::everyStyleControlIsNamed()
             QVERIFY(!target.intersects(other));
         targets << target;
         QQuickItem* control = node->parentItem();
+        QVERIFY2(control->activeFocusOnTab(), qPrintable(control->objectName()));
         QAccessibleInterface* accessible = QAccessible::queryAccessibleInterface(control);
         const QString name = accessible ? accessible->text(QAccessible::Name).trimmed() : QString();
         if (!accessible || accessible->role() == QAccessible::Client || name.isEmpty())
@@ -396,8 +397,7 @@ void tst_ToolOptionsAccessibility::textAndShapeTogglesAreCheckboxes()
     QCOMPARE(bold->state().checked, wasBold);
     bold->actionInterface()->doAction(QAccessibleActionInterface::toggleAction());
     QCOMPARE(viewModel.isBold(), !wasBold);
-    // The B/I/U row is rebuilt when a toggle changes, so look the button up again.
-    QTRY_VERIFY((bold = named(view->rootObject(), QStringLiteral("Bold"))) != nullptr
+    QTRY_VERIFY(named(view->rootObject(), QStringLiteral("Bold")) == bold
                 && bool(bold->state().checked) == !wasBold);
 
     viewModel.showForTool(int(ToolId::Shape));

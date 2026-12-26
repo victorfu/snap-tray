@@ -3115,11 +3115,12 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
-    if (m_subToolbar && m_toolbarVisible) {
+    if (m_toolbar && m_toolbarVisible) {
         if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::WindowDeactivate)
-            m_subToolbar->clearPaletteFocus();
-        if (event->type() == QEvent::KeyPress && !(m_textEditor && m_textEditor->isEditing())
-            && m_subToolbar->handlePaletteKey(static_cast<QKeyEvent*>(event)))
+            m_toolbar->clearKeyboardFocus();
+        if (event->type() == QEvent::KeyPress && !m_colorPickOverlay
+            && !(m_textEditor && m_textEditor->isEditing())
+            && m_toolbar->handleNavigationKey(static_cast<QKeyEvent*>(event)))
             return true;
     }
     // The release that ends a drag may never arrive once the window is

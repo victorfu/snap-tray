@@ -494,6 +494,7 @@ void tst_BeautifyPanelQml::testCustomizeNearScreenBottomStaysOnScreen()
 
 void tst_BeautifyPanelQml::testSaveStyleByName()
 {
+    QTest::failOnWarning(QRegularExpression(".*Binding loop detected for property .height.*"));
     // #227: "Save style…" asks for a name inline; Esc cancels the name without
     // closing the panel; Return saves; the saved card can be deleted by key.
     auto settings = SnapTray::getSettings();
@@ -661,6 +662,7 @@ void tst_BeautifyPanelQml::testRenameFollowsTheStyleWhenAnotherIsDeleted()
 
 void tst_BeautifyPanelQml::testSaveExplainsAFullList()
 {
+    QTest::failOnWarning(QRegularExpression(".*Binding loop detected for property .height.*"));
     // The shared list can fill up from another panel or the recording editor
     // while a name is typed here: Save is refused with the reason shown.
     auto settings = SnapTray::getSettings();

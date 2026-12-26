@@ -55,6 +55,7 @@ Item {
                 radius: 4
                 color: arrangeButton.available
                     ? ComponentTokens.toolOptionFill(arrangeMouse, false, "transparent") : "transparent"
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.Button
                 Accessible.name: arrangeButton.fullName
                 Accessible.onPressAction: arrangeButton.trigger()

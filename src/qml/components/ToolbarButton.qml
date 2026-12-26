@@ -28,6 +28,12 @@ Item {
     readonly property bool filled: isActive && !underlineSelection
     // Set by hosts whose window cannot take focus and that route keys themselves.
     property bool keyboardFocused: false
+    onKeyboardFocusedChanged: {
+        if (!keyboardFocused || !visible) return
+        Accessible.announce(Accessible.name)
+        const anchor = mapToItem(null, 0, 0)
+        hovered(buttonId, anchor.x, anchor.y, width, height)
+    }
     activeFocusOnTab: enabled
     Keys.onPressed: event => {
         if ([Qt.Key_Space, Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {

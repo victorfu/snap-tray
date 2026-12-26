@@ -23,6 +23,7 @@ Rectangle {
     opacity: showFocus ? 1 : 0
 
     Behavior on opacity {
+        enabled: !SemanticTokens.reducedMotion
         NumberAnimation { duration: SemanticTokens.durationFast }
     }
 }

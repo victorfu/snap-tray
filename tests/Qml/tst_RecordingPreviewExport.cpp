@@ -3933,6 +3933,10 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
         broken.setProject(*project);
         broken.show();
         QTRY_VERIFY(!broken.projectLoading());
+        // Each editor must keep its own commands, even with the same QML engine.
+        QVERIFY(broken.m_view && broken.m_view->rootObject());
+        QCOMPARE(broken.m_view->rootObject()->property("previewBackend").value<QObject*>(), &broken);
+        QCOMPARE(backend.m_view->rootObject()->property("previewBackend").value<QObject*>(), &backend);
         QCOMPARE(broken.audioClips().size(), 1);
         QTRY_VERIFY(broken.errorMessage().contains("missing or damaged"));
         SnapTray::AudioTrackMixer unavailable(project->videoPath(), {});

@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-06
+last_modified_at: 2026-12-26
 layout: docs
 title: Screen Canvas
 seo_title: "SnapTray Screen Canvas: Annotate Your Screen for Demos"
@@ -20,6 +20,8 @@ Press `Ctrl+F2 / Cmd+F2` (default) or use tray menu "Screen Canvas".
 - Pencil / Marker / Arrow / Shape
 - Text / Step Badge / Emoji
 - Laser Pointer for presentation
+
+Press `Tab` to reach the [annotation controls](/docs/annotation-tools/#keyboard-navigation). Press `Esc` once to leave toolbar navigation before returning to the canvas shortcuts.
 
 ## Background modes
 

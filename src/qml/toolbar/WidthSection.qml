@@ -52,6 +52,7 @@ Item {
             readonly property real minimumValue: root.minWidthValue
             readonly property real maximumValue: root.maxWidthValue
             readonly property real stepSize: 1
+            activeFocusOnTab: enabled
             Accessible.role: Accessible.Slider
             Accessible.name: qsTr("Width") + ", " + root.currentWidthValue
             Accessible.onIncreaseAction: if (root.hasViewModel) root.viewModel.handleWidthWheelDelta(1)
@@ -104,6 +105,7 @@ Item {
                     required property var modelData
 
                     objectName: "mosaicWidthPresetButton_" + modelData.value
+                    activeFocusOnTab: enabled
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: qsTr("Width") + ", " + modelData.value
                     Accessible.checkable: true

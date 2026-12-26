@@ -11,7 +11,6 @@ Item {
     signal tooltipDismissed(string itemName)
 
     property var viewModel: null
-    property int hostFocusIndex: -1
     function swatchAt(index) { return swatches.itemAt(index) }
     readonly property bool hasViewModel: root.viewModel !== null && root.viewModel !== undefined
     readonly property color currentColorValue: root.hasViewModel
@@ -84,6 +83,7 @@ Item {
         objectName: "customColorSwatch"
         x: root.sectionPadding
         color: root.currentColorValue
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
         Accessible.name: qsTr("Custom color") + ", " + root.currentColorValue.toString().toUpperCase()
         Accessible.onPressAction: activated()
@@ -149,7 +149,7 @@ Item {
                 activeFocusOnTab: true
                 Keys.onSpacePressed: activated()
                 Keys.onReturnPressed: activated()
-                FocusFrame { showFocus: preset.activeFocus || root.hostFocusIndex === preset.index }
+                FocusFrame { showFocus: preset.activeFocus }
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: modelData.name
                 Accessible.checkable: true
@@ -169,6 +169,7 @@ Item {
         readonly property string tooltipText: label + " (I)"
         anchors.left: paletteRow.right
         anchors.leftMargin: root.pickButtonGap
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.Button
         Accessible.name: colorPickButton.label
         Accessible.description: qsTr("Shortcut: I")

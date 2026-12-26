@@ -23,6 +23,7 @@ class QWindow;
 namespace SnapTray {
 
 class ToolbarOverflowPopup;
+class QmlFloatingSubToolbar;
 
 /**
  * @brief Generic QML-based floating toolbar overlay.
@@ -88,7 +89,7 @@ public:
     bool isVisible() const;
 
     // The nonactivating window relies on the owning widget for key events.
-    bool handleNavigationKey(QKeyEvent* event);
+    bool handleNavigationKey(QKeyEvent* event, QmlFloatingSubToolbar* options = nullptr);
     bool hasKeyboardFocus() const;
     void clearKeyboardFocus();
 
@@ -152,6 +153,7 @@ public:
     QRect overflowGeometry() const;
 
 signals:
+    void pointerPressed();
     void geometryChanged();
     void overflowVisibilityChanged();
     void dragStarted();

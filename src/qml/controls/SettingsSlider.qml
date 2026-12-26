@@ -55,7 +55,7 @@ SettingsRow {
                 color: ComponentTokens.sliderFill
 
                 Behavior on width {
-                    enabled: !slider.pressed
+                    enabled: !slider.pressed && !SemanticTokens.reducedMotion
                     NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.InOutCubic }
                 }
             }

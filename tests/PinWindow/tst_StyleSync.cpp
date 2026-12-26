@@ -241,14 +241,15 @@ private slots:
         QTRY_VERIFY(view->isExposed());
         auto* root = view->rootObject();
         QTest::keyClick(&window, Qt::Key_Tab);
-        QCOMPARE(root->property("paletteIndex").toInt(), 0);
+        QVERIFY(sub.hasKeyboardFocus());
+        QCOMPARE(root->property("keyboardOption").value<QQuickItem*>(), findPaletteSwatch(root, 0));
         auto* second = findPaletteSwatch(root, 1);
         QVERIFY(second && second->isVisible());
         QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
                           second->mapToScene(second->boundingRect().center()).toPoint());
         const QColor picked = sub.viewModel()->colorPalette().at(1).value<QColor>();
         QCOMPARE(sub.viewModel()->currentColor(), picked);
-        QCOMPARE(root->property("paletteIndex").toInt(), -1);
+        QVERIFY(!sub.hasKeyboardFocus());
         QTest::keyClick(&window, Qt::Key_Space);
         QCOMPARE(sub.viewModel()->currentColor(), picked);
         QVERIFY(!window.m_toolbarVisible);

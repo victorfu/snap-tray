@@ -21,6 +21,8 @@
 #include "qml/QmlFloatingSubToolbar.h"
 #include "qml/QmlFloatingToolbar.h"
 #include <QScreen>
+#include <QQuickView>
+#include <QQuickItem>
 #include <QScopeGuard>
 
 class TestScreenCanvasStyleSync : public QObject
@@ -43,6 +45,7 @@ private slots:
     void arrowEndpointDragIsUndoable();
     void escapeMidDragRestores();
     void toolInUseStaysOutOfOverflowWithStripCollapsed();
+    void toolbarKeyboardGroups();
 #ifdef Q_OS_MACOS
     void testMacSurfaceAvoidsToolWindowHideBehavior();
 #endif
@@ -315,6 +318,39 @@ void TestScreenCanvasStyleSync::pickedColorEditsSelectionUndoably()
     QCOMPARE(settings.loadColor(), QColor(Qt::red));
     session.handleUndoAction(ToolId::Undo);
     QCOMPARE(arrow()->color(), QColor(Qt::green));
+}
+
+void TestScreenCanvasStyleSync::toolbarKeyboardGroups()
+{
+    ScreenCanvasSession session;
+    auto* canvas = new ScreenCanvas(&session);
+    session.m_surfaces = {canvas};
+    session.m_activeSurface = canvas;
+    canvas->resize(640, 360);
+    canvas->show();
+    session.m_qmlToolbar->show();
+    auto& strip = *session.m_qmlSubToolbar;
+    strip.showForTool(int(ToolId::Pencil));
+    auto* view = qobject_cast<QQuickView*>(strip.window());
+    QVERIFY(view && view->rootObject());
+
+    QTest::keyClick(canvas, Qt::Key_Tab);
+    QVERIFY(strip.hasKeyboardFocus());
+    QTest::keyClick(canvas, Qt::Key_Home);
+    auto* focused = view->rootObject()->property("keyboardOption").value<QQuickItem*>();
+    QVERIFY(focused);
+    QCOMPARE(focused->objectName(), QStringLiteral("widthPreviewSlot"));
+    const int width = strip.viewModel()->currentWidth();
+    QTest::keyClick(canvas, Qt::Key_Up);
+    QCOMPARE(strip.viewModel()->currentWidth(), qMin(width + 1, strip.viewModel()->maxWidth()));
+    QTest::keyClick(canvas, Qt::Key_Tab);
+    QVERIFY(!strip.hasKeyboardFocus());
+    QVERIFY(session.m_qmlToolbar->hasKeyboardFocus());
+    QTest::keyClick(canvas, Qt::Key_Escape);
+    QVERIFY(!session.m_qmlToolbar->hasKeyboardFocus());
+    QVERIFY(canvas->isVisible());
+    QTest::keyClick(canvas, Qt::Key_Backtab, Qt::ShiftModifier);
+    QVERIFY(session.m_qmlToolbar->hasKeyboardFocus());
 }
 
 void TestScreenCanvasStyleSync::toolInUseStaysOutOfOverflowWithStripCollapsed()

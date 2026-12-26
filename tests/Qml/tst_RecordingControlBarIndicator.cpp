@@ -19,6 +19,8 @@ private slots:
     void recordingIndicatorAdvancesOncePerDurationChange();
     void pausedIndicatorDoesNotAdvance();
     void preparingIndicatorStillAnimates();
+    void reducedMotionKeepsStatusWithoutMovement();
+    void reducedMotionCountdownStillFinishes();
 
 private:
     qreal angle() const { return m_indicator->property("gradientAngle").toReal(); }
@@ -37,6 +39,7 @@ void TestRecordingControlBarIndicator::init()
     QVERIFY2(m_bar, qPrintable(component.errorString()));
     m_indicator = m_bar->findChild<QObject*>(QStringLiteral("recordingIndicator"));
     QVERIFY(m_indicator);
+    QVERIFY(m_bar->setProperty("reducedMotion", false));
     QVERIFY(!m_bar->property("isPreparing").toBool());
     QVERIFY(!m_bar->property("isPaused").toBool());
 }
@@ -85,6 +88,36 @@ void TestRecordingControlBarIndicator::preparingIndicatorStillAnimates()
     m_bar->setProperty("isPreparing", true);
     const qreal before = angle();
     QTRY_VERIFY_WITH_TIMEOUT(angle() != before, 2000);
+}
+
+void TestRecordingControlBarIndicator::reducedMotionKeepsStatusWithoutMovement()
+{
+    QVERIFY(m_bar->setProperty("reducedMotion", true));
+    m_bar->setProperty("isPreparing", true);
+    const qreal before = angle();
+    QTest::qWait(150);
+    QCOMPARE(angle(), before);
+    m_bar->setProperty("isPreparing", false);
+    m_bar->setProperty("duration", "00:00:01");
+    QCOMPARE(angle(), before);
+    QVERIFY(m_indicator->property("visible").toBool());
+}
+
+void TestRecordingControlBarIndicator::reducedMotionCountdownStillFinishes()
+{
+    QQmlComponent component(m_engine, QUrl("qrc:/SnapTrayQml/components/Countdown.qml"));
+    std::unique_ptr<QObject> countdown(component.create());
+    QVERIFY2(countdown, qPrintable(component.errorString()));
+    QVERIFY(countdown->setProperty("countdownSeconds", 1));
+    QVERIFY(countdown->setProperty("reducedMotion", true));
+    QSignalSpy finished(countdown.get(), SIGNAL(finished()));
+    QVERIFY(QMetaObject::invokeMethod(countdown.get(), "start"));
+    QCOMPARE(countdown->property("currentSecond").toInt(), 1);
+    QCOMPARE(countdown->property("numberScale").toReal(), 1.0);
+    QCOMPARE(countdown->property("numberOpacity").toReal(), 1.0);
+    QVERIFY(finished.isEmpty());
+    QTRY_COMPARE_WITH_TIMEOUT(finished.size(), 1, 2500);
+    QVERIFY(!countdown->property("running").toBool());
 }
 
 QTEST_MAIN(TestRecordingControlBarIndicator)

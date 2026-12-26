@@ -36,6 +36,7 @@ Item {
                 height: width
                 radius: 4
                 // Screen readers (#248): the full size name, not the S/M/L dot.
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: [qsTr("Small"), qsTr("Medium"), qsTr("Large")][badge.modelData.value] || badge.modelData.label
                 Accessible.checkable: true

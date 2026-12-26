@@ -97,6 +97,7 @@ Item {
     ]
 
     focus: true
+    activeFocusOnTab: true
 
     function libraryRole(row, role) {
         if (!library || row < 0)
@@ -180,7 +181,11 @@ Item {
         case Qt.Key_PageDown: index += page; break
         default: return false
         }
-        selectKey(library.keyAt(Math.max(0, Math.min(last, index))))
+        const next = Math.max(0, Math.min(last, index))
+        if (next !== selectedIndex) {
+            selectKey(library.keyAt(next))
+            root.Accessible.announce(libraryRole(next, "title") + ", " + libraryRole(next, "kindLabel"))
+        }
         Qt.callLater(root.revealSelection)
         return true
     }
@@ -217,13 +222,22 @@ Item {
         contextMenu.open()
     }
 
+    function openSelectionMenu() {
+        revealSelection()
+        const view = resultsView
+        const item = view?.currentItem
+        if (!item) return
+        const anchor = item.mapToGlobal(item.width / 2, item.height / 2)
+        openContextMenu(anchor.x, anchor.y, selectedKey)
+    }
+
     function menuModel(actions) {
         var items = []
         for (var i = 0; i < actions.length; ++i) {
-            if (actions[i].danger)
+            if (!actionEnabled(actions[i].id)) continue
+            if (actions[i].danger && items.length > 0)
                 items.push({ separator: true })
-            if (actionEnabled(actions[i].id))
-                items.push({ id: actions[i].id, text: actions[i].text, icon: actions[i].icon })
+            items.push({ id: actions[i].id, text: actions[i].text, icon: actions[i].icon })
         }
         return items
     }
@@ -323,11 +337,15 @@ Item {
             event.accepted = true
             return
         }
-        if (selectedIndex < 0 || confirming || popupVisible)
+        if (selectedIndex < 0 || confirming || popupVisible || !root.activeFocus)
             return
-        if (root.activeFocus && !(event.modifiers & ~Qt.KeypadModifier) && navigateResults(event.key)) {
+        if (event.key === Qt.Key_Menu
+                || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier)) {
+            if (!event.isAutoRepeat) openSelectionMenu()
             event.accepted = true
-        } else if (root.activeFocus && event.key === Qt.Key_Space && !event.modifiers) {
+        } else if (!(event.modifiers & ~Qt.KeypadModifier) && navigateResults(event.key)) {
+            event.accepted = true
+        } else if (event.key === Qt.Key_Space && !event.modifiers) {
             if (!event.isAutoRepeat) quickPreview.open()
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -347,6 +365,7 @@ Item {
         }
 
         function onModelReset() {
+            contextMenu.close()
             // A filter or a deletion must not silently preview a different capture.
             if (quickPreview.visible && root.library.indexOfKey(root.selectedKey) < 0)
                 quickPreview.close()
@@ -422,21 +441,31 @@ Item {
         Component.onCompleted: requestPaint()
     }
 
-    component HistoryActionButton: Rectangle {
+    // Custom Library controls share pointer, keyboard and screen-reader activation.
+    component LibraryButton: Rectangle {
+        signal clicked()
+        activeFocusOnTab: enabled
+        Keys.onPressed: function(event) {
+            if (![Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) return
+            event.accepted = true
+            if (!event.isAutoRepeat && enabled) clicked()
+        }
+        Accessible.onPressAction: if (enabled) clicked()
+    }
+
+    component HistoryActionButton: LibraryButton {
         id: actionButton
 
         property string textLabel: ""
         property url iconSource: ""
         property bool danger: false
         property bool enabledButton: true
-
-        signal clicked()
+        enabled: enabledButton
 
         implicitHeight: 32
         implicitWidth: Math.max(72, label.implicitWidth + (icon.visible ? 44 : 24))
         Accessible.role: Accessible.Button
         Accessible.name: textLabel
-        Accessible.onPressAction: if (enabledButton) clicked()
         radius: SemanticTokens.radiusMedium
         color: {
             if (!enabledButton)
@@ -490,15 +519,15 @@ Item {
         }
     }
 
-    component HistorySidebarButton: Rectangle {
+    component HistorySidebarButton: LibraryButton {
         id: sidebarButton
 
         property string textLabel: ""
         property string countLabel: ""
         property bool active: false
 
-        signal clicked()
-
+        border.width: activeFocus ? 2 : 0
+        border.color: ComponentTokens.focusRingColor
         height: 34
         radius: SemanticTokens.radiusMedium
         // A tab (#248): read as "selected" instead of a 0/1 value.
@@ -506,7 +535,6 @@ Item {
         Accessible.name: countLabel !== "" ? textLabel + ", " + countLabel : textLabel
         Accessible.checkable: true
         Accessible.checked: active
-        Accessible.onPressAction: clicked()
         color: {
             if (sidebarMouse.pressed)
                 return ComponentTokens.settingsSidebarActiveItem
@@ -570,15 +598,14 @@ Item {
         }
     }
 
-    component HistoryToggleButton: Rectangle {
+    component HistoryToggleButton: LibraryButton {
         id: toggleButton
 
         default property alias contentData: contentHolder.data
 
         property bool selected: false
         property bool enabledButton: true
-
-        signal clicked()
+        enabled: enabledButton
 
         implicitWidth: 38
         implicitHeight: 28
@@ -592,8 +619,8 @@ Item {
                 return ComponentTokens.editorControlHover
             return "transparent"
         }
-        border.width: selected ? 1 : 0
-        border.color: ComponentTokens.editorBorder
+        border.width: activeFocus ? 2 : selected ? 1 : 0
+        border.color: activeFocus ? ComponentTokens.focusRingColor : ComponentTokens.editorBorder
         opacity: enabledButton ? 1.0 : 0.42
 
         Behavior on color {
@@ -905,7 +932,6 @@ Item {
         }
     }
 
-
     // "Screenshot" or "Editable project": what the row is, in words.
     component KindChip: Rectangle {
         property alias text: chipText.text
@@ -927,7 +953,6 @@ Item {
             font.weight: SemanticTokens.fontWeightMedium
         }
     }
-
 
     // A group caption in the sidebar, as in Settings.
     component SidebarCaption: Text {
@@ -1686,10 +1711,6 @@ Item {
                                 objectName: "libraryConfirmDelete"
                                 textLabel: qsTr("Delete")
                                 danger: true
-                                activeFocusOnTab: true
-                                Keys.onReturnPressed: root.confirmDelete()
-                                Keys.onEnterPressed: root.confirmDelete()
-                                Keys.onSpacePressed: root.confirmDelete()
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.confirmDelete()
                             }
@@ -1698,10 +1719,6 @@ Item {
                                 id: confirmCancelButton
                                 objectName: "libraryConfirmCancel"
                                 textLabel: qsTr("Cancel")
-                                activeFocusOnTab: true
-                                Keys.onReturnPressed: root.cancelDelete()
-                                Keys.onEnterPressed: root.cancelDelete()
-                                Keys.onSpacePressed: root.cancelDelete()
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.cancelDelete()
                             }
@@ -1824,6 +1841,9 @@ Item {
 
     ContextActionMenu {
         id: contextMenu
+        objectName: "libraryContextMenu"
+        menuName: root.currentTitle
+        onClosed: if (!root.confirming && !quickPreview.visible) root.forceActiveFocus()
         property point anchorPoint
         readonly property int edgeGap: 8
         x: Math.max(0, Math.min(anchorPoint.x, root.width - width - edgeGap))

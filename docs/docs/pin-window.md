@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-06
+last_modified_at: 2026-12-26
 layout: docs
 title: Pin Window
 seo_title: "SnapTray Pin Window: Keep Image References Always on Top"
@@ -50,6 +50,7 @@ The bar fades out when the pointer leaves the pin, and stays hidden while you dr
 | Pause / resume Live Update | `P` |
 | Pick a color from the pinned image (while annotating) | `I` |
 | Show toolbar | `Space` |
+| Navigate [annotation controls](/docs/annotation-tools/#keyboard-navigation) | `Tab` and arrow keys |
 | Close | `Esc` |
 
 A short badge names each change, for example "Zoom 150%" or "Opacity 80%".

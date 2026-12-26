@@ -19,12 +19,64 @@ Item {
     readonly property int panelRightMargin: 6
     readonly property int targetLabelInset: 8
     readonly property int targetLabelPixelSize: 11
+    Accessible.role: Accessible.ToolBar
     Accessible.name: root.hasViewModel ? root.viewModel.targetLabel : ""
-    // Nonactivating hosts route navigation through this index.
-    property int paletteIndex: -1
-    onPaletteIndexChanged: {
-        if (paletteIndex >= 0)
-            viewport.reveal(colorPaletteSection.swatchAt(paletteIndex))
+    // The host widget owns keyboard focus. Use the same controls and actions
+    // as assistive technology, without activating a floating native window.
+    property Item keyboardOption: null
+    readonly property bool keyboardActive: !!keyboardOption && keyboardOption.visible && keyboardOption.enabled
+
+    function optionStops(parentItem, stops) {
+        for (const child of parentItem.children) {
+            if (!child.visible || !child.enabled) continue
+            if (child.activeFocusOnTab) stops.push(child)
+            else optionStops(child, stops)
+        }
+    }
+
+    function navigateOption(key, backwards) {
+        const stops = []
+        optionStops(sectionRow, stops)
+        if (!stops.length) return false
+        const index = stops.indexOf(keyboardOption)
+        if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+            const preset = colorPaletteSection.visible ? colorPaletteSection.swatchAt(0) : null
+            keyboardOption = backwards ? stops[stops.length - 1] : (preset || stops[0])
+        } else if (key === Qt.Key_Home || key === Qt.Key_End) {
+            keyboardOption = key === Qt.Key_Home ? stops[0] : stops[stops.length - 1]
+        } else if ((key === Qt.Key_Up || key === Qt.Key_Down)
+                   && keyboardActive && keyboardOption.Accessible.role === Accessible.Slider) {
+            if (key === Qt.Key_Up) keyboardOption.Accessible.increaseAction()
+            else keyboardOption.Accessible.decreaseAction()
+            keyboardOption.Accessible.announce(keyboardOption.Accessible.name)
+        } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(key)) {
+            const previous = key === Qt.Key_Left || key === Qt.Key_Up
+            keyboardOption = stops[(index + (previous ? -1 : 1) + stops.length) % stops.length]
+        } else {
+            return false
+        }
+        return true
+    }
+
+    function activateOption() {
+        if (keyboardActive) keyboardOption.Accessible.pressAction()
+    }
+
+    onKeyboardOptionChanged: {
+        if (!keyboardOption) return
+        viewport.reveal(keyboardOption)
+        keyboardOption.Accessible.announce(keyboardOption.Accessible.name)
+    }
+    Connections {
+        target: root.keyboardOption
+        function onVisibleChanged() { if (!root.keyboardActive) root.keyboardOption = null }
+        function onEnabledChanged() { if (!root.keyboardActive) root.keyboardOption = null }
+    }
+    FocusFrame {
+        parent: root.keyboardOption || root
+        showFocus: root.keyboardActive
+        visible: root.keyboardActive
+        z: 2
     }
 
     // A control asks for a tooltip (the eyedropper #305, Snap to text #304).
@@ -147,8 +199,7 @@ Item {
         }
         function revealFocus() {
             if (!interactive) return
-            const item = root.paletteIndex >= 0 ? colorPaletteSection.swatchAt(root.paletteIndex)
-                                               : root.Window.window?.activeFocusItem
+            const item = root.keyboardOption || root.Window.window?.activeFocusItem
             let ancestor = item
             while (ancestor && ancestor !== sectionRow) ancestor = ancestor.parent
             if (ancestor) reveal(item)
@@ -256,8 +307,6 @@ Item {
 
             ColorPaletteSection {
                 id: colorPaletteSection
-                hostFocusIndex: root.paletteIndex
-                onVisibleChanged: if (!visible) root.paletteIndex = -1
                 visible: root.hasViewModel && root.viewModel.showColorSection
                 viewModel: root.viewModel
                 anchors.verticalCenter: parent.verticalCenter
@@ -285,6 +334,7 @@ Item {
                 radius: 4
                 anchors.verticalCenter: parent.verticalCenter
                 color: ComponentTokens.toolOptionFill(markerTextSnapMouse, checked, "transparent")
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: qsTr("Snap to text")
                 Accessible.description: tooltipText

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import SnapTrayQml
@@ -30,6 +31,7 @@ Item {
             next = (next + direction + buttons.length) % buttons.length
             if (!ButtonState.isDisabled(buttons[next], viewModel)) {
                 selectedIndex = next
+                list.Accessible.announce(buttons[next].tooltip)
                 list.positionViewAtIndex(next, ListView.Contain)
                 return
             }
@@ -73,6 +75,7 @@ Item {
             // drawing tool reads as checked, a disabled row as unavailable.
             enabled: !disabled
             Accessible.role: Accessible.MenuItem
+            Accessible.focused: root.selectedIndex === row.index
             Accessible.name: modelData.tooltip
             Accessible.description: hasSuggestions ? root.suggestionHint : ""
             Accessible.checkable: modelData.isDrawing === true

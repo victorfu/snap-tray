@@ -88,10 +88,10 @@ Row {
             id: resetButton
             objectName: "settingsResetButton"
             visible: root.resettable
-            x: -width - 2
+            x: -width
             anchors.verticalCenter: parent.verticalCenter
-            width: 20
-            height: 20
+            width: ComponentTokens.compactButtonTarget
+            height: width
             radius: SemanticTokens.radiusSmall
             color: resetMouse.pressed
                 ? ComponentTokens.buttonGhostBackgroundPressed
@@ -113,6 +113,7 @@ Row {
             }
 
             FocusFrame {
+                anchors.margins: 0
                 showFocus: resetButton.activeFocus
                 extraRadius: resetButton.radius
             }

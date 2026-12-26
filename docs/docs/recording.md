@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-17
+last_modified_at: 2026-12-26
 layout: docs
 title: Recording
 seo_title: "SnapTray Screen Recording: MP4, GIF and WebP Capture for macOS, Windows and Linux X11"
@@ -23,6 +23,8 @@ On Windows, Windows Graphics Capture is now the default for settings that have n
 - Recording hotkey: configure Record Screen in Settings > Hotkeys
 
 While recording, the tray menu also offers Pause/Resume Recording and, on macOS and Windows, Show Recording Controls. Both can be given hotkeys in Settings > Hotkeys.
+
+When Qt reports the system preference for reduced motion, the countdown shows each second without zooming, and the recording indicator and boundary stay still. The countdown timing and exported video are unchanged.
 
 ## Recording lifecycle
 

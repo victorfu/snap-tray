@@ -416,7 +416,6 @@ Item {
             objectName: "beautifyStyleNameTaken"
             width: parent.width
             visible: root.nameTaken
-            height: visible ? implicitHeight : 0
             text: qsTr("Another saved style already has this name.")
             color: SemanticTokens.textError
             font.pixelSize: SemanticTokens.fontSizeCaption
@@ -430,7 +429,6 @@ Item {
             objectName: "beautifyStyleNameFull"
             width: parent.width
             visible: root.wouldNotFit
-            height: visible ? implicitHeight : 0
             text: root.backend
                 ? qsTr("You can keep up to %1 saved styles. Delete one to save another.").arg(root.backend.maxCustomStyles)
                 : ""

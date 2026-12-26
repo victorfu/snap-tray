@@ -129,6 +129,7 @@ Item {
     Rectangle {
         id: buttonRect
         // Screen readers (#248): opens the style menu; reads the current style.
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.ButtonMenu
         Accessible.name: root.hasViewModel ? qsTr("Arrow style") + ", " + root.viewModel.arrowStyleLabel : qsTr("Arrow style")
         Accessible.onPressAction: root.openMenu()

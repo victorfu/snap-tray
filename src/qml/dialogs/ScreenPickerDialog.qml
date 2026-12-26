@@ -30,10 +30,11 @@ DialogBase {
     }
 
     // Load devices after the dialog is on screen so it never opens late.
-    Component.onCompleted: Qt.callLater(function() {
-        if (root.viewModel && !root.viewModel.devicesLoaded)
-            root.viewModel.loadDevices()
-    })
+    function loadDevicesIfNeeded() {
+        if (viewModel && !viewModel.devicesLoaded)
+            viewModel.loadDevices()
+    }
+    Component.onCompleted: Qt.callLater(root.loadDevicesIfNeeded)
 
     title: qsTr("Record Screen")
     subtitle: screenCount > 1 ? qsTr("Choose a screen to start recording") : ""

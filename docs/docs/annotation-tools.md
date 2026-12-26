@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-26
 layout: docs
 title: Annotation Tools
 seo_title: "SnapTray Annotation Tools: Draw, Text, Mosaic and Steps"
@@ -104,6 +104,10 @@ Select an annotation, then change which annotations it covers:
 | Send to Back | `⌥⌘[` | `Ctrl+Shift+[` |
 
 The same four commands are buttons at the end of the style bar for a selected text, arrow, line, or shape, and an **Arrange** submenu in a pin's right-click menu. Bring Forward and Send Backward go past the next annotation that overlaps the selected one, so each press makes a visible change; with nothing overlapping in that direction they go all the way. Pressing the same command several times in a row is one undo step. Step numbers never change when you rearrange: they follow the order you placed the badges in. Copy, Save, and Pin use the order you see.
+
+## Keyboard navigation
+
+In Region Capture, Pin Windows and Screen Canvas, press `Tab` once per group to visit the tool options and main toolbar. Use `Shift+Tab` in reverse. The options start at the first preset color when available. Left and right arrows move within a group, and `Home` and `End` jump to its edges. Press `Up` or `Down` on the stroke width control to change it. Press `Enter` or `Space` on a button to use it. `Esc` leaves toolbar navigation without closing the capture, pin or canvas.
 
 ## When the toolbar does not fit
 

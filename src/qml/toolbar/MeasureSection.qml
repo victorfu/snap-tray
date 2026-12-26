@@ -37,6 +37,7 @@ Item {
         height: root.buttonHeight
         radius: 4
         color: ComponentTokens.toolOptionFill(choiceMouse, checked, "transparent")
+        activeFocusOnTab: enabled
         Accessible.role: Accessible.RadioButton
         Accessible.name: spokenName
         Accessible.checkable: true

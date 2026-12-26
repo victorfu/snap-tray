@@ -6,6 +6,7 @@
 #include "qml/PinToolbarViewModel.h"
 #include "qml/ToolbarOverflowLayout.h"
 #include "qml/ToolbarOverflowPopup.h"
+#include "ToolbarNavigation.h"
 #include "tools/ToolId.h"
 
 #include <QCoreApplication>
@@ -264,8 +265,20 @@ void QmlWindowedToolbar::show()
     syncCursorSurface();
 }
 
+bool QmlWindowedToolbar::handleNavigationKey(QKeyEvent* event)
+{
+    return ToolbarNavigation::route(event, m_rootItem, m_overflow.get(), m_associatedSubToolbar);
+}
+
+void QmlWindowedToolbar::clearKeyboardFocus()
+{
+    ToolbarNavigation::clear(m_rootItem);
+    if (m_associatedSubToolbar) m_associatedSubToolbar->clearKeyboardFocus();
+}
+
 void QmlWindowedToolbar::hide()
 {
+    clearKeyboardFocus();
     hideOverflow();
     hideTooltip();
     if (m_view) {
@@ -527,6 +540,7 @@ void QmlWindowedToolbar::syncCursorSurface(const CursorStyleSpec* explicitStyle)
 bool QmlWindowedToolbar::eventFilter(QObject* obj, QEvent* event)
 {
     if (m_overflow && obj == m_overflow->window()) return false;
+    if (event->type() == QEvent::MouseButtonPress) clearKeyboardFocus();
     if (obj == m_view) {
         if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::Move
             || event->type() == QEvent::Resize)
@@ -667,7 +681,10 @@ void QmlWindowedToolbar::showTooltip(const QString& text, const QRect& anchorRec
     if (!m_view || m_isDragging || (m_overflow && m_overflow->isVisible()))
         return;
     const QRect barAnchor(anchorRect.x(), m_view->y(), anchorRect.width(), m_view->height());
-    m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
+    if (ToolbarNavigation::active(m_rootItem))
+        m_tooltip.showFor(text, barAnchor, m_view, TooltipPlacement::Above);
+    else
+        m_tooltip.showOnHover(text, barAnchor, m_view, TooltipPlacement::Above);
 }
 
 void QmlWindowedToolbar::hideTooltip()

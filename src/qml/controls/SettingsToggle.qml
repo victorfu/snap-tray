@@ -67,6 +67,7 @@ Column {
                     x: root.checked ? (track.width - knob.width - ComponentTokens.toggleKnobInset) : ComponentTokens.toggleKnobInset
 
                     Behavior on x {
+                        enabled: !SemanticTokens.reducedMotion
                         NumberAnimation { duration: SemanticTokens.durationFast; easing.type: Easing.InOutCubic }
                     }
                 }

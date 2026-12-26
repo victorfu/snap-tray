@@ -45,6 +45,7 @@ Item {
                 height: root.buttonHeight
                 radius: 4
                 color: ComponentTokens.toolOptionFill(aspectMouse, checked, "transparent")
+                activeFocusOnTab: enabled
                 Accessible.role: Accessible.RadioButton
                 Accessible.name: aspect.modelData.name
                 Accessible.checkable: true
@@ -101,6 +102,7 @@ Item {
             enabled: root.hasDraft
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: ComponentTokens.toolOptionFill(cancelMouse, false, "transparent")
+            activeFocusOnTab: enabled
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Cancel crop")
             Accessible.onPressAction: cancel()
@@ -137,6 +139,7 @@ Item {
             opacity: enabled ? 1.0 : root.disabledOpacity
             color: applyMouse.pressed ? SemanticTokens.accentPressed
                  : applyMouse.containsMouse ? SemanticTokens.accentHover : SemanticTokens.accentDefault
+            activeFocusOnTab: enabled
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Apply crop")
             Accessible.onPressAction: apply()
