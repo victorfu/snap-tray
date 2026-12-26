@@ -126,6 +126,7 @@ Item {
             // Text column
             Column {
                 id: contentColumn
+                anchors.verticalCenter: parent.verticalCenter
                 spacing: root.message.length > 0 ? ComponentTokens.toastTitleMessageGap : 0
                 width: Math.max(1, root.width - ComponentTokens.toastIconLeftMargin - root.markerSize
                     - ComponentTokens.toastIconTextGap - ComponentTokens.toastPaddingH)
