@@ -3,6 +3,10 @@
 Read the [December 26 live follow-up](validation/scroll-capture.md#windows-debug-follow-up-2026-12-26)
 for the current Windows scope, 300-row reference and public site refusals.
 
+**Phase one is browsers only.** Edge and Chrome on Windows, Safari and
+Chrome on macOS. See the [scope and completion criteria](validation/scroll-capture.md#phase-one-scope).
+Everything else is [deferred](#deferred-until-after-phase-one).
+
 **Windows browser handoff.** Chrome and Edge have independent full-pane
 proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
 for the article and filter list. Keep Windows and macOS acceptance and
@@ -13,9 +17,7 @@ responsive layouts and independent whole-document references. The
 [Notepad follow-up](validation/scroll-capture.md#notepad-follow-up) traced
 W12–W14 to Notepad's rendering and UIA range. The
 [new two-display runs](validation/scroll-capture.md#notepad-on-two-displays)
-used a different fixture. Rerun W12 without flagged words and collect
-independent endpoint references before deciding on support. Test Ctrl+End
-separately from the UIA endpoint. The shared
+used a different fixture. Notepad is deferred until after phase one. The shared
 controller and macOS backend landed in [`cdcadbd6`](https://github.com/victorfu/snap-tray/commit/cdcadbd641a88e8ef5922abc79f5be9b5a2ea245).
 This is a minimum baseline. Continue from the current branch if it
 already contains that work.
@@ -43,8 +45,8 @@ Check which milestones below are already present before implementing them.
 ### Prompt for Windows Codex
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
-> 核對目前分支及 100%、150% 實測紀錄，優先重測巢狀窗格、固定側欄和雙向像素一致性。
-> 優先驗證 Chrome、Edge 和記事本，使用原生自動捲動，保留所有安全檢查。
+> 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用延後。
+> 先重跑 #540 之後的 live 案例，再補整頁獨立參考與公開網站清單。使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
 
@@ -52,8 +54,8 @@ Check which milestones below are already present before implementing them.
 
 | Platform | Available now | Next work |
 |---|---|---|
-| macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Preserve behavior. Test other apps, display scales, focus changes and rendering differences. |
-| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge tested at 100%, 125% and 150%. | Expand the [Windows matrix](validation/scroll-capture.md#windows). Verify edge content, nested identity and cold attachment. |
+| macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Phase one: Safari and Chrome. Explain the rendering differences, run Safari in the Debug app, find position evidence, bring the insets within 2 pt and rerun the live controls after #540. |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Chrome and Edge tested at 100%, 125% and 150%. | Phase one: Edge and Chrome. Rerun the live cases after #540, then follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). Verify edge content, nested identity and cold attachment. |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
@@ -133,8 +135,8 @@ does not establish that the Windows tray command exists.
 
 [WindowScrollBackend_win.cpp](../../src/scrollcapture/debug/WindowScrollBackend_win.cpp)
 retains the original innermost UIA element on the GUI thread. Each input
-uses `PatternSetPercent` on that element, capped at 160 physical pixels
-and a quarter of the viewport. It neither moves the pointer nor falls
+uses `PatternSetPercent` on that element, with the step sizes described
+below. It neither moves the pointer nor falls
 back to the wheel. See [WinScrollTarget.h](../../src/scrollcapture/WinScrollTarget.h)
 for the shared integrity and hit checks. Preserve the distinction between
 cold discovery, invalid attachment and lost identity. Release the area
@@ -175,7 +177,7 @@ results separate. Neither verifier authorizes a whole-site claim.
 
 The viewport height for UIA math comes from the physical rectangle before
 outward rounding. Keep Qt coordinates relative to the hit screen's origin.
-Test fractional scaling and negative origins. Retain the half-pixel check
+Test fractional scaling. Negative origins are deferred. Retain the half-pixel check
 and the UIA NoScroll refusal. Investigate discrepancies with raw frames.
 The fixed pre-capture insets need further evaluation on edge-aligned text.
 
@@ -194,6 +196,23 @@ reserves corner bands before input, masks the uncertain left corner pixels
 and preserves full-width interior rows. Use `?mode=inner&long` and the
 inner verifier's `--long` option for ten equal steps. Validate dynamic
 layouts beyond MDN and retain the original hit throughout capture.
+
+Phase one work for Windows, in order.
+
+1. Rerun the live cases and update the acceptance record. The half-pixel
+   position comparison, the endpoint tolerance and the shorter first
+   step have no native Windows run.
+2. Measure whole pages against independent whole-page references within
+   2 pt. This covers the restored-window corner bands, the rounded Edge
+   content frame and the hidden last row at 150% maximized. Retake the
+   Chrome 100% sticky-header end reference.
+3. Classify the refusals in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
+   and take independent references for the delivered segments. Run the
+   same list in Edge. Decide whether a header may change on the first
+   step only.
+4. Test dynamic and responsive layouts, a sidebar at the top of the page
+   and a controlled conversation page.
+5. Confirm cold attachment and nested pane identity in the Debug app.
 
 ### 3. Exercise the Debug application
 
@@ -250,6 +269,16 @@ gaps and remaining failures even if the positive path works. Provide
 local artifact paths, build and test results, and commit IDs in the
 session summary. Keep the [platform decision](validation/scroll-capture.md#platform-decision)
 separate from this engineering milestone.
+
+## Deferred until after phase one
+
+The [acceptance record](validation/scroll-capture.md#deferred-until-after-phase-one)
+holds the list. On Windows it covers Notepad, File Explorer, Display
+Settings, Windows Terminal, VS Code, Qt apps, Edge PDF, negative
+controls and the 200%, mixed-DPI and negative-origin displays. On macOS
+it covers every application other than Safari and Chrome. Do not spend
+a session on these before the browser work above is done. Record a
+result when a browser run happens to cover one.
 
 ## Keeping machines in sync
 
