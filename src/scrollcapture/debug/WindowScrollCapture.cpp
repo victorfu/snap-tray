@@ -42,11 +42,17 @@ constexpr int kMaxSteps = 128;
 constexpr int kMargin = 14;
 constexpr double kPositionTolerancePx = 0.5;
 
-bool samePosition(const ScrollPosition& a, const ScrollPosition& b)
+// A provider can settle by a fraction of a pixel after the frame is stable.
+// Allow the same tolerance as an accepted step. The document geometry and
+// both endpoint flags must still agree exactly.
+bool samePosition(const ScrollPosition& a, const ScrollPosition& b, qreal scale)
 {
-    return a.offset == b.offset && a.fraction == b.fraction
-        && a.viewportRatio == b.viewportRatio && a.contentHeight == b.contentHeight
-        && a.atTop == b.atTop && a.atBottom == b.atBottom;
+    if (a.viewportRatio != b.viewportRatio || a.contentHeight != b.contentHeight
+        || a.atTop != b.atTop || a.atBottom != b.atBottom
+        || a.offset.has_value() != b.offset.has_value()) return false;
+    if (!a.offset) return a.fraction == b.fraction;
+    return a.fraction.has_value() == b.fraction.has_value()
+        && std::abs(*a.offset - *b.offset) * scale <= kPositionTolerancePx;
 }
 
 // Use row votes only to propose a split. Every mismatch must fall in a
@@ -464,7 +470,7 @@ bool WindowScrollCapture::matchesLastFrame() const
 {
     if (grab() != m_previous || !m_verified) return false;
     const auto current = m_backend->position();
-    return current && samePosition(*m_verified, *current);
+    return current && samePosition(*m_verified, *current, m_scale);
 }
 
 QString WindowScrollCapture::rangeDescription() const
@@ -475,8 +481,11 @@ QString WindowScrollCapture::rangeDescription() const
     // coverage, nor can a clipped or horizontally cropped article.
     if (m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
         && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
-        && top.fraction == 0 && bottom.fraction == 1 && top.offset == 0
-        && bottom.offset && top.contentHeight && top.contentHeight == bottom.contentHeight
+        && top.fraction && bottom.fraction && top.offset && bottom.offset
+        && std::abs(*top.offset) * m_scale <= kPositionTolerancePx
+        && *top.fraction * *bottom.offset * m_scale <= kPositionTolerancePx
+        && (1 - *bottom.fraction) * *bottom.offset * m_scale <= kPositionTolerancePx
+        && top.contentHeight && top.contentHeight == bottom.contentHeight
         && std::abs(*top.contentHeight * m_scale - m_rows) <= kPositionTolerancePx
         && std::abs(*bottom.offset * m_scale - (m_rows - m_previous.height())) <= kPositionTolerancePx)
         return tr("Full scroll range verified");
@@ -580,13 +589,15 @@ void WindowScrollCapture::observe(QImage frame)
         setPhase(Capturing);
     } else if (frame == m_previous) {
         const auto atRest = m_backend->position();
-        if (!atRest || !samePosition(*atRest, m_before)) {
+        if (!atRest || !samePosition(*atRest, m_before, m_scale)) {
             fail(tr("Scroll position does not match the capture."));
             return;
         }
         // A stationary frame is a stopping condition only, never a
-        // declaration that the entire document has been captured.
-        fail(tr("No further movement detected. The endpoint is unverified."));
+        // declaration that the entire document has been captured. Without
+        // a join, keep the hint about content in the other direction.
+        if (m_rows <= m_previous.height()) stopAtBoundary();
+        else fail(tr("No further movement detected. The endpoint is unverified."));
     } else {
         m_confirmedMs = m_inputClock.elapsed();
         acceptFrame(std::move(frame));

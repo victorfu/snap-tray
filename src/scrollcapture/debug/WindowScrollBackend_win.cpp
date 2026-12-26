@@ -21,6 +21,7 @@ constexpr int kCornerInset = 8;
 constexpr int kBorderInset = 2;
 constexpr int kMaxWindows = 4096;
 constexpr int kDiscoveryMs = 300;
+constexpr double kEndpointTolerancePx = 0.5;
 
 QRect documentPixels(HWND root, HWND renderer, QRect uia)
 {
@@ -277,12 +278,14 @@ std::optional<ScrollPosition> WinWindowScrollBackend::position() const
         return std::nullopt;
     }
     // The probe's percentage epsilon can span many rows in a long
-    // document. Require explicit endpoints for the live controller.
+    // document. The live controller accepts an endpoint only within
+    // half a physical pixel of the remaining travel.
     auto position = snapshot.position;
     if (!position.fraction || !position.offset || !position.contentHeight
         || !position.viewportRatio) return std::nullopt;
-    position.atTop = *position.fraction == 0;
-    position.atBottom = *position.fraction == 1;
+    const double travel = *position.contentHeight * (1 - *position.viewportRatio) * m_scale;
+    position.atTop = *position.fraction * travel <= kEndpointTolerancePx;
+    position.atBottom = (1 - *position.fraction) * travel <= kEndpointTolerancePx;
     return position;
 }
 
