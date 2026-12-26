@@ -43,6 +43,7 @@ SettingsRow {
 
     ComboBox {
         id: combo
+        activeFocusOnTab: enabled
         anchors.verticalCenter: parent.verticalCenter
         width: root.controlWidth > 0
             ? root.controlWidth

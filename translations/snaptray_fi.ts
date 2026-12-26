@@ -838,6 +838,11 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Close</source>
+        <translation>Sulje</translation>
+    </message>
+    <message>
         <source>Could not start capture. Try again.</source>
         <translation>Kaappausta ei voitu aloittaa. Yritä uudelleen.</translation>
     </message>

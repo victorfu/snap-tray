@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-06
+last_modified_at: 2026-12-26
 layout: docs
 title: Settings
 seo_title: "SnapTray Settings: Capture, Pin Windows, Saving, Recording and Text Recognition"
@@ -70,7 +70,7 @@ App name, version, copyright, author, and website link.
 
 ## Find and reset settings
 
-- **Search settings** at the top of the sidebar (`Ctrl+F`, or `Cmd+F` on macOS) finds settings by name, by section (for example "watermark"), by page, and finds hotkeys by action name. `Up`/`Down` and `Enter` open a result: SnapTray switches to its page, scrolls to the setting and highlights it briefly. `Esc` clears the search.
+- **Search settings** at the top of the sidebar (`Ctrl+F`, or `Cmd+F` on macOS) finds settings by name, by section (for example "watermark"), by page, and finds hotkeys by action name. Use `Up` and `Down` to choose a result, then `Enter` to reveal it. SnapTray highlights the row and focuses its available control. Press `Space` to change a focused switch. Use Find again to edit the query or `Esc` to clear it.
 - Settings save as soon as you change them. When a setting differs from its default, a **reset** button appears to the left of its name; it restores that one setting. Hotkeys keep their own **Reset** and **Restore All Defaults**. Settings that depend on your system or a choice only you can make, such as language, theme, start on login, the input device, the watermark image or the OCR languages, have no reset button.
 
 ## Recommended baseline profile

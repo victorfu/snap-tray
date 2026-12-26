@@ -838,6 +838,11 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <location filename="../src/qml/panels/HistoryWindow.qml" />
+        <source>Close</source>
+        <translation>Затвори</translation>
+    </message>
+    <message>
         <source>Could not start capture. Try again.</source>
         <translation>Није могуће започети снимање. Покушајте поново.</translation>
     </message>

@@ -1,5 +1,5 @@
 ---
-last_modified_at: 2026-11-07
+last_modified_at: 2026-12-26
 layout: docs
 title: Region Capture
 seo_title: "SnapTray Region Capture: Precise Screenshots and Magnifier"
@@ -184,9 +184,11 @@ retry results support plain text and HTML text only.
 **Library** in the tray menu opens one window for what SnapTray keeps: the screenshots in its history and the recordings kept as editable projects.
 
 - The sidebar has **All Captures**, **Screenshots** and **Recordings**, each with a count. **Smart Folders** (Last 7 Days, Large Files, Replayable) filter the screenshots.
+- Use the arrow keys to move through the grid or list. `Home` and `End` jump to the first and last items, and `Page Up` and `Page Down` move by a screen. Switching views keeps your selection.
+- Press `Space` for a larger preview of the saved thumbnail, including a still image for recordings. Browse with the arrow keys and press `Space` or `Esc` to close the preview.
 - Select a capture, then use the bar at the top, the right-click menu or the keys. `Return` opens it: **Edit** for a screenshot, **Open in Editor** for a project. `Delete` asks to delete it.
 - Each card says what it is: **Screenshot** or **Editable project**. A project also says whether it has been saved, and under which name.
-- Deleting always asks first and says what stays. Deleting a screenshot removes SnapTray's copy; files you saved from it stay. Deleting a project removes its full recording and edits; the file you saved from it stays.
+- Deleting always asks first with **Cancel** focused and says what stays. Deleting a screenshot removes SnapTray's copy; files you saved from it stay. Deleting a project removes its full recording and edits; the file you saved from it stays.
 - In a narrow window the sections become a row of buttons above the actions.
 
 ## Next step

@@ -180,16 +180,27 @@ bool QmlHistoryWindow::eventFilter(QObject* watched, QEvent* event)
     if (event->type() == QEvent::KeyPress) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
         if (keyEvent->key() == Qt::Key_Escape) {
-            // Esc first cancels a pending delete; the Library handles it.
-            QObject* root = m_view->rootObject();
-            if (root && root->property("confirming").toBool())
-                return QObject::eventFilter(watched, event);
+            // The native window can regain focus during a resize. Dismiss the
+            // upper layer first even when the popup no longer owns the keys.
+            if (keyEvent->isAutoRepeat())
+                return true;
+            auto* root = m_view->rootObject();
+            if (root && root->property("popupVisible").toBool()) {
+                QMetaObject::invokeMethod(root, "closePopups");
+                return true;
+            }
+            if (root && root->property("confirming").toBool()) {
+                QMetaObject::invokeMethod(root, "cancelDelete");
+                return true;
+            }
             m_view->close();
             return true;
         }
     }
 
     if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
+        if (auto* root = m_view->rootObject(); root && root->property("popupVisible").toBool())
+            QMetaObject::invokeMethod(root, "closePopups");
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
         syncCursorSurface();

@@ -31,6 +31,8 @@ Row {
         && settingsBackend.changedSettings.indexOf(resetKey) >= 0
 
     default property alias content: contentContainer.data
+    // Search lands in the editor, even when the label's reset action is visible.
+    readonly property Item searchContent: contentContainer
 
     function longestWordWidth() {
         var words = root.label.split(/\s+/)

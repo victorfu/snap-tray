@@ -51,6 +51,8 @@ Rectangle {
 
     readonly property string query: searchInput.text.trim()
     readonly property bool searching: query.length > 0
+    readonly property bool composing: searchInput.inputMethodComposing
+    readonly property var deviceSync: typeof settingsBackend !== "undefined" ? settingsBackend?.deviceSync : null
     property var searchResults: []
 
     function focusSearch() {
@@ -142,9 +144,10 @@ Rectangle {
             if (!settingsBackend.recordingShowPreview)
                 entries.push(e("recording", "RecordingSettings", QT_TRANSLATE_NOOP("RecordingSettings", "After saving"), "settingsQuickSaveAction"))
         }
-        if (settingsBackend.deviceSync) {
+        if (root.deviceSync)
+            entries.push(e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Turn on Device Sync"), "deviceSyncEnabledToggle"))
+        if (root.deviceSync?.running) {
             entries = entries.concat([
-                e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Turn on Device Sync"), "deviceSyncEnabledToggle"),
                 e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "My Devices"), "deviceSyncAddButton"),
                 e("devicesync", "DeviceSyncSettings", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive mode"), "deviceSyncReceiveSection", QT_TRANSLATE_NOOP("DeviceSyncSettings", "Receive from Others"))
             ])
@@ -221,6 +224,11 @@ Rectangle {
 
     onQueryChanged: runSearch()
 
+    Connections {
+        target: root.deviceSync ?? null
+        function onRunningChanged() { if (root.searching) root.runSearch() }
+    }
+
     color: ComponentTokens.settingsSidebarBg
 
     Rectangle {
@@ -259,17 +267,23 @@ Rectangle {
             Accessible.name: qsTr("Search settings")
             Accessible.searchEdit: true
 
-            Keys.onDownPressed: if (resultsList.count > 0) resultsList.currentIndex = Math.min(resultsList.currentIndex + 1, resultsList.count - 1)
-            Keys.onUpPressed: if (resultsList.count > 0) resultsList.currentIndex = Math.max(resultsList.currentIndex - 1, 0)
-            Keys.onReturnPressed: root.openResult(resultsList.currentIndex)
-            Keys.onEnterPressed: root.openResult(resultsList.currentIndex)
-            Keys.onEscapePressed: function(event) {
-                if (text.length > 0) {
+            Keys.onPressed: function(event) {
+                // Let the input method navigate candidates and commit or cancel preedit.
+                if (inputMethodComposing) return
+                if (event.key === Qt.Key_Escape && text.length > 0) {
                     root.clearSearch()
-                    event.accepted = true
+                } else if (resultsList.count === 0) {
+                    return
+                } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) {
+                    const delta = event.key === Qt.Key_Down ? 1 : -1
+                    resultsList.currentIndex = Math.max(0, Math.min(resultsList.count - 1,
+                                                                   resultsList.currentIndex + delta))
+                } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    if (!event.isAutoRepeat) root.openResult(resultsList.currentIndex)
                 } else {
-                    event.accepted = false
+                    return
                 }
+                event.accepted = true
             }
 
             Text {

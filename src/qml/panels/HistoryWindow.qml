@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
@@ -34,6 +35,9 @@ Item {
     property string selectedKey: ""
     property int selectedIndex: -1
     property bool listMode: false
+    readonly property bool popupVisible: quickPreview.visible || contextMenu.visible
+                                         || sortCombo.popup.visible || narrowFilter.popup.visible
+    readonly property int listRowHeight: 92
     // The key whose delete waits for confirmation, or "".
     property string confirmKey: ""
     readonly property bool confirming: confirmKey !== ""
@@ -140,6 +144,47 @@ Item {
         selectedIndex = library ? library.indexOfKey(key) : -1
     }
 
+    // Both views use the same model and share the selected key.
+    readonly property var resultsView: hasVisibleResults ? results.item : null
+
+    function revealSelection() {
+        const view = resultsView
+        if (view && view.positionViewAtIndex && selectedIndex >= 0)
+            view.positionViewAtIndex(selectedIndex, GridView.Contain)
+    }
+
+    function navigateResults(key) {
+        const view = resultsView
+        if (!view || !view.positionViewAtIndex || selectedIndex < 0) return false
+        const columns = listMode ? 1 : Math.max(1, Math.floor(view.width / view.cellWidth))
+        const rowHeight = listMode ? listRowHeight + view.spacing : view.cellHeight
+        const page = Math.max(1, Math.floor(view.height / rowHeight)) * columns
+        const last = library.count - 1
+        let index = selectedIndex
+        switch (key) {
+        case Qt.Key_Left:
+            if (index % columns > 0) --index
+            break
+        case Qt.Key_Right:
+            if (index % columns < columns - 1) ++index
+            break
+        case Qt.Key_Up:
+            if (index >= columns) index -= columns
+            break
+        case Qt.Key_Down:
+            if (index - index % columns + columns <= last) index += columns
+            break
+        case Qt.Key_Home: index = 0; break
+        case Qt.Key_End: index = last; break
+        case Qt.Key_PageUp: index -= page; break
+        case Qt.Key_PageDown: index += page; break
+        default: return false
+        }
+        selectKey(library.keyAt(Math.max(0, Math.min(last, index))))
+        Qt.callLater(root.revealSelection)
+        return true
+    }
+
     function syncSelection() {
         if (!library || library.count === 0) {
             selectedKey = ""
@@ -155,6 +200,13 @@ Item {
         selectedIndex = next
         if (confirmKey !== "" && library.indexOfKey(confirmKey) < 0)
             confirmKey = ""
+    }
+
+    function closePopups() {
+        quickPreview.close()
+        contextMenu.close()
+        sortCombo.popup.close()
+        narrowFilter.popup.close()
     }
 
     function openContextMenu(globalX, globalY, key) {
@@ -271,9 +323,14 @@ Item {
             event.accepted = true
             return
         }
-        if (selectedIndex < 0 || confirming)
+        if (selectedIndex < 0 || confirming || popupVisible)
             return
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+        if (root.activeFocus && !(event.modifiers & ~Qt.KeypadModifier) && navigateResults(event.key)) {
+            event.accepted = true
+        } else if (root.activeFocus && event.key === Qt.Key_Space && !event.modifiers) {
+            if (!event.isAutoRepeat) quickPreview.open()
+            event.accepted = true
+        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             openSelected()
             event.accepted = true
         } else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
@@ -291,6 +348,7 @@ Item {
 
         function onModelReset() {
             root.syncSelection()
+            if (!root.hasVisibleResults) quickPreview.close()
         }
     }
 
@@ -638,6 +696,7 @@ Item {
         }
 
         Column {
+            id: cardDetails
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -672,7 +731,7 @@ Item {
                 delegate: Text {
                     required property var modelData
 
-                    width: parent.width
+                    width: cardDetails.width
                     text: modelData
                     color: SemanticTokens.textTertiary
                     font.pixelSize: SemanticTokens.fontSizeCaption
@@ -971,6 +1030,8 @@ Item {
             clip: true
             model: root.library
             currentIndex: root.selectedIndex
+            keyNavigationEnabled: false
+            onWidthChanged: Qt.callLater(root.revealSelection)
             cellWidth: width > 0 ? Math.max(240, Math.floor(width / Math.max(1, Math.floor(width / 280)))) : 280
             cellHeight: 316
             boundsBehavior: Flickable.StopAtBounds
@@ -1000,7 +1061,10 @@ Item {
                     detailLines: parent.detailText ? parent.detailText.split("\n") : []
                     selected: root.selectedKey === parent.key
 
-                    onSelectedEntry: function(entryKey) { root.selectKey(entryKey) }
+                    onSelectedEntry: function(entryKey) {
+                        root.selectKey(entryKey)
+                        root.forceActiveFocus(Qt.MouseFocusReason)
+                    }
                     onOpenRequested: function(entryKey) {
                         root.selectKey(entryKey)
                         root.openSelected()
@@ -1024,6 +1088,8 @@ Item {
             spacing: 8
             model: root.library
             currentIndex: root.selectedIndex
+            keyNavigationEnabled: false
+            onWidthChanged: Qt.callLater(root.revealSelection)
             boundsBehavior: Flickable.StopAtBounds
             Accessible.role: Accessible.List
             Accessible.name: root.currentTitle
@@ -1038,7 +1104,7 @@ Item {
                 required property url thumbnailUrl
 
                 width: listView.width
-                height: 92
+                height: root.listRowHeight
 
                 HistoryListRow {
                     anchors.fill: parent
@@ -1050,7 +1116,10 @@ Item {
                     tooltipText: parent.detailText
                     selected: root.selectedKey === parent.key
 
-                    onSelectedEntry: function(entryKey) { root.selectKey(entryKey) }
+                    onSelectedEntry: function(entryKey) {
+                        root.selectKey(entryKey)
+                        root.forceActiveFocus(Qt.MouseFocusReason)
+                    }
                     onOpenRequested: function(entryKey) {
                         root.selectKey(entryKey)
                         root.openSelected()
@@ -1408,6 +1477,7 @@ Item {
 
                             ComboBox {
                                 id: sortCombo
+                                objectName: "librarySort"
                                 width: headerRow.compactLayout ? 138 : 156
                                 height: 32
                                 model: root.sortOptions
@@ -1465,6 +1535,7 @@ Item {
                                 }
 
                                 delegate: ItemDelegate {
+                                    id: sortOption
                                     required property var modelData
                                     required property int index
                                     width: ListView.view ? ListView.view.width : sortCombo.width
@@ -1472,7 +1543,7 @@ Item {
                                     highlighted: sortCombo.highlightedIndex === index
 
                                     contentItem: Text {
-                                        text: modelData.text
+                                        text: sortOption.modelData.text
                                         color: SemanticTokens.textPrimary
                                         font.pixelSize: SemanticTokens.fontSizeBody
                                         font.family: SemanticTokens.fontFamily
@@ -1482,7 +1553,7 @@ Item {
 
                                     background: Rectangle {
                                         radius: SemanticTokens.radiusSmall
-                                        color: highlighted ? ComponentTokens.editorControlHover : "transparent"
+                                        color: sortOption.highlighted ? ComponentTokens.editorControlHover : "transparent"
                                     }
                                 }
                             }
@@ -1641,7 +1712,9 @@ Item {
                         height: parent.height - y
 
                         Loader {
+                            id: results
                             anchors.fill: parent
+                            onLoaded: Qt.callLater(root.revealSelection)
                             sourceComponent: !root.library ? null : !root.hasVisibleResults
                                 ? emptyResultsComponent
                                 : root.listMode
@@ -1650,6 +1723,99 @@ Item {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Use the existing local thumbnail. Opening a preview never launches the
+    // editor, touches a saved export, or starts video playback.
+    Popup {
+        id: quickPreview
+        objectName: "libraryQuickPreview"
+        anchors.centerIn: parent
+        width: parent.width - 2 * SemanticTokens.spacing16
+        height: parent.height - 2 * SemanticTokens.spacing16
+        padding: SemanticTokens.spacing16
+        focus: true
+        modal: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        function selectedRole(role) {
+            if (!visible || !root.library) return ""
+            // The row may change data without a change of selection.
+            void root.library.revision
+            return root.libraryRole(root.selectedIndex, role) || ""
+        }
+        onOpened: previewContent.forceActiveFocus()
+        onClosed: root.forceActiveFocus()
+        background: Rectangle {
+            radius: SemanticTokens.radiusMedium
+            color: ComponentTokens.editorSurface
+            border.color: ComponentTokens.editorBorder
+        }
+        contentItem: Item {
+            id: previewContent
+            focus: true
+            Keys.onPressed: function(event) {
+                if (event.modifiers & ~Qt.KeypadModifier) return
+                if (event.key === Qt.Key_Space) {
+                    if (!event.isAutoRepeat) quickPreview.close()
+                    event.accepted = true
+                } else if (root.navigateResults(event.key)) {
+                    event.accepted = true
+                }
+            }
+            Text {
+                id: previewTitle
+                anchors.left: parent.left
+                anchors.right: closePreview.left
+                anchors.rightMargin: SemanticTokens.spacing8
+                anchors.top: parent.top
+                text: quickPreview.selectedRole("title")
+                textFormat: Text.PlainText
+                elide: Text.ElideMiddle
+                color: SemanticTokens.textPrimary
+                font.pixelSize: SemanticTokens.fontSizeBody
+                font.weight: Font.Medium
+            }
+            Text {
+                anchors.left: previewTitle.left
+                anchors.right: previewTitle.right
+                anchors.top: previewTitle.bottom
+                anchors.topMargin: SemanticTokens.spacing4
+                text: quickPreview.selectedRole("kindLabel") + " · " + quickPreview.selectedRole("metaText")
+                textFormat: Text.PlainText
+                elide: Text.ElideRight
+                color: SemanticTokens.textSecondary
+                font.pixelSize: SemanticTokens.fontSizeCaption
+                font.family: SemanticTokens.fontFamily
+            }
+            DialogButton {
+                id: closePreview
+                anchors.right: parent.right
+                text: qsTr("Close")
+                onClicked: quickPreview.close()
+            }
+            Image {
+                id: previewImage
+                objectName: "libraryPreviewImage"
+                anchors.top: closePreview.bottom
+                anchors.topMargin: SemanticTokens.spacing8
+                anchors.bottom: parent.bottom
+                width: parent.width
+                source: quickPreview.selectedRole("thumbnailUrl")
+                sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio),
+                                    Math.ceil(height * Screen.devicePixelRatio))
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+                Accessible.role: Accessible.Graphic
+                Accessible.name: previewTitle.text
+            }
+            Text {
+                anchors.centerIn: previewImage
+                visible: previewImage.status === Image.Error || previewImage.status === Image.Null
+                text: qsTr("Preview unavailable")
+                color: SemanticTokens.textSecondary
             }
         }
     }

@@ -65,6 +65,8 @@ private slots:
     void init();
     void cleanup();
     void sectionsAndCounts();
+    void navigateAndPreviewAcrossViews();
+    void escapeDismissesSortBeforeWindow();
     void emptyActions();
     void showSectionOpensRecordings();
     void screenshotActions();
@@ -103,6 +105,7 @@ private:
 
 void tst_LibraryWindow::init()
 {
+    QTest::failOnWarning(QRegularExpression(".*HistoryWindow.qml:.*(TypeError|ReferenceError):.*"));
     m_dir = std::make_unique<QTemporaryDir>();
     qputenv("SNAPTRAY_HISTORY_DIR", m_dir->filePath(QStringLiteral("history")).toLocal8Bit());
     SnapTray::RecordingProjects::setRootForTests(m_dir->filePath(QStringLiteral("projects")));
@@ -279,6 +282,69 @@ void tst_LibraryWindow::emptyActions()
     QVERIFY(QMetaObject::invokeMethod(item("libraryEmptyAction"), "clicked"));
     QCOMPARE(settings.size(), 1);
     QCOMPARE(library()->source(), int(LibraryModel::AllCaptures));
+}
+
+void tst_LibraryWindow::escapeDismissesSortBeforeWindow()
+{
+    auto* sort = item("librarySort");
+    QVERIFY(sort);
+    QTest::mouseClick(m_window->view(), Qt::LeftButton, Qt::NoModifier,
+                      sort->mapToScene(sort->boundingRect().center()).toPoint());
+    QTRY_VERIFY(root()->property("popupVisible").toBool());
+    QTest::keyClick(m_window->view(), Qt::Key_Escape);
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
+    QVERIFY(m_window->isVisible());
+}
+
+void tst_LibraryWindow::navigateAndPreviewAcrossViews()
+{
+    auto* view = m_window->view();
+    QCOMPARE(library()->rowCount(), 3);
+    auto* grid = item("libraryGrid");
+    QVERIFY(grid);
+    QTRY_COMPARE(qFloor(grid->width() / grid->property("cellWidth").toReal()), 2);
+    const auto moveTo = [&](Qt::Key key, int index) {
+        QTest::keyClick(view, key);
+        QTRY_COMPARE(root()->property("selectedKey").toString(), library()->keyAt(index));
+        QCOMPARE(root()->property("selectedIndex").toInt(), index);
+    };
+    moveTo(Qt::Key_Home, 0);
+    moveTo(Qt::Key_Right, 1);
+    moveTo(Qt::Key_Right, 1); // do not wrap into another row
+    moveTo(Qt::Key_Down, 2); // incomplete last row
+    moveTo(Qt::Key_Up, 0);
+    moveTo(Qt::Key_End, 2);
+    root()->setProperty("listMode", true);
+    QTRY_VERIFY(item("libraryListView"));
+    QCOMPARE(root()->property("selectedKey").toString(), library()->keyAt(2));
+    moveTo(Qt::Key_Up, 1);
+    moveTo(Qt::Key_PageDown, 2);
+    moveTo(Qt::Key_PageUp, 0);
+
+    QSignalSpy opened(m_window.get(), &QmlHistoryWindow::openProjectRequested);
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(root()->property("popupVisible").toBool());
+    auto* image = root()->findChild<QQuickItem*>("libraryPreviewImage");
+    QVERIFY(image);
+    QTRY_COMPARE(image->property("status").toInt(), 1); // Image.Ready
+    moveTo(Qt::Key_Down, 1);
+    QTRY_COMPARE(image->property("source").toUrl(), library()->roleAt(1, "thumbnailUrl").toUrl());
+    QTest::keyClick(view, Qt::Key_Delete);
+    QVERIFY(!root()->property("confirming").toBool());
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
+    QVERIFY(m_window->isVisible());
+    QVERIFY(opened.isEmpty());
+    root()->setProperty("listMode", false);
+    QTRY_VERIFY(item("libraryGrid"));
+    QCOMPARE(root()->property("selectedKey").toString(), library()->keyAt(1));
+
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(root()->property("popupVisible").toBool());
+    view->close();
+    m_window->show();
+    QTRY_VERIFY(!root()->property("popupVisible").toBool());
+    QVERIFY(opened.isEmpty());
 }
 
 void tst_LibraryWindow::sectionsAndCounts()

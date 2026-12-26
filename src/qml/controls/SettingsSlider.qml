@@ -21,6 +21,7 @@ SettingsRow {
 
     Slider {
         id: slider
+        activeFocusOnTab: enabled
         objectName: "settingsSliderInput"
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width - valueText.width - 8

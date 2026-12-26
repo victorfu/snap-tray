@@ -170,6 +170,11 @@ void tst_LibraryEvidence::screenshots()
 
     QMetaObject::invokeMethod(root, "selectKey", Q_ARG(QVariant, demo));
     shot(QStringLiteral("01-library-all"), QSize(1240, 820));
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(root->property("popupVisible").toBool());
+    shot(QStringLiteral("05-library-preview"), QSize(860, 560));
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!root->property("popupVisible").toBool());
 
     QMetaObject::invokeMethod(root, "showSection", Q_ARG(QVariant, int(LibraryModel::Recordings)));
     QMetaObject::invokeMethod(root, "selectKey", Q_ARG(QVariant, demo));

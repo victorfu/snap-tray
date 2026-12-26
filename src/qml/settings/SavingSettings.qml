@@ -62,6 +62,7 @@ Flickable {
 
                 TextInput {
                     id: templateInput
+                    activeFocusOnTab: true
                     Accessible.role: Accessible.EditableText
                     Accessible.name: qsTr("Template")
                     anchors.fill: parent

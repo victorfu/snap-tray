@@ -15,6 +15,13 @@ Rectangle {
 
     signal activated(var value)
 
+    function selectedControl() {
+        for (const option of groupColumn.children) {
+            if (option.isSelected) return option.focusArea
+        }
+        return null
+    }
+
     width: parent ? parent.width - parent.leftPadding - parent.rightPadding : 0
     height: groupColumn.height + 2 * SemanticTokens.spacing8
     radius: SemanticTokens.radiusSmall

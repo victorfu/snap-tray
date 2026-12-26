@@ -13,6 +13,7 @@
 #include "sync/DeviceSyncController.h"
 #include <QPainter>
 #include <QJSValue>
+#include <QInputMethodEvent>
 #include <QQmlExpression>
 #include <QQuickView>
 
@@ -82,6 +83,7 @@ private slots:
     void searchFindsSettingsSectionsAndHotkeys();
     void searchFindsInputDeviceBeforeRecordingLoads();
     void searchResultRevealsTheRow();
+    void searchRespectsCompositionAndFocus();
     void longLabelWordWidensTheLabelColumn();
     void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
@@ -738,6 +740,71 @@ void tst_SettingsWindowFeatureGating::searchFindsInputDeviceBeforeRecordingLoads
     QVERIFY(y >= 0 && y + row->height() <= view.height());
 }
 
+void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
+{
+    SnapTray::SettingsBackend backend;
+    const bool saved = backend.shortcutHintsEnabled();
+    const auto restore = qScopeGuard([&] { backend.setShortcutHintsEnabled(saved); });
+    backend.setShortcutHintsEnabled(!RegionCaptureSettingsManager::kDefaultShortcutHintsEnabled);
+    const bool before = backend.shortcutHintsEnabled();
+    QQuickView view;
+    view.rootContext()->setContextProperty("settingsBackend", &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.resize(900, 560);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* root = view.rootObject();
+    auto* input = root->findChild<QQuickItem*>("settingsSearchInput");
+    auto* loader = root->findChild<QQuickItem*>("settingsPageLoader_capture");
+    QVERIFY(input && loader);
+    input->forceActiveFocus();
+    input->setProperty("text", "shortcut hints");
+    QInputMethodEvent composing(QStringLiteral("注音"), {});
+    QCoreApplication::sendEvent(input, &composing);
+    QVERIFY(input->property("inputMethodComposing").toBool());
+    QTest::keyClick(&view, Qt::Key_Return);
+    QVERIFY(!loader->isVisible());
+    QInputMethodEvent finish;
+    QCoreApplication::sendEvent(input, &finish);
+    QVERIFY(!input->property("inputMethodComposing").toBool());
+
+    QTest::keyClick(&view, Qt::Key_Enter);
+    QTRY_VERIFY(loader->isVisible());
+    QTRY_VERIFY(view.activeFocusItem() && loader->isAncestorOf(view.activeFocusItem()));
+    auto* focus = QAccessible::queryAccessibleInterface(view.activeFocusItem());
+    QVERIFY(focus);
+    QCOMPARE(focus->role(), QAccessible::CheckBox);
+    QCOMPARE(backend.shortcutHintsEnabled(), before);
+    QTest::keyClick(&view, Qt::Key_Space);
+    QCOMPARE(backend.shortcutHintsEnabled(), !before);
+    QCOMPARE(input->property("text").toString(), QStringLiteral("shortcut hints"));
+
+    QTest::keyClick(&view, Qt::Key_Escape);
+    QTRY_VERIFY(input->hasActiveFocus());
+    QVERIFY(input->property("text").toString().isEmpty());
+    input->setProperty("text", "kept in Library");
+    QTest::keyClick(&view, Qt::Key_Return);
+    // A new query cancels the deferred focus transfer.
+    input->setProperty("text", "theme");
+    QVERIFY(root->property("pendingReveal").isNull());
+    QVERIFY(input->hasActiveFocus());
+    QTest::keyClick(&view, Qt::Key_Return);
+    QTRY_VERIFY(view.activeFocusItem() && root->findChild<QQuickItem*>("appThemeCombo")
+                    && root->findChild<QQuickItem*>("appThemeCombo")->isAncestorOf(view.activeFocusItem()));
+
+    if (backend.ocrSettingsVisible()) {
+        input->forceActiveFocus();
+        input->setProperty("text", "After OCR Recognition");
+        QTest::keyClick(&view, Qt::Key_Return);
+        QTRY_VERIFY(view.activeFocusItem() && root->findChild<QQuickItem*>("ocrBehaviorGroup")
+                        && root->findChild<QQuickItem*>("ocrBehaviorGroup")->isAncestorOf(view.activeFocusItem()));
+        auto* option = QAccessible::queryAccessibleInterface(view.activeFocusItem());
+        QVERIFY(option && option->state().checked);
+    }
+}
+
 void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
 {
     SnapTray::SettingsBackend backend;
@@ -764,6 +831,7 @@ void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
     auto* row = flick->findChild<QQuickItem*>(QStringLiteral("libraryMaxScreenshotsSlider"));
     QVERIFY(row);
     QTRY_VERIFY(row->property("searchHighlight").toBool());
+    QTRY_COMPARE(view.activeFocusItem(), row->findChild<QQuickItem*>("settingsSliderInput"));
     QTRY_VERIFY_WITH_TIMEOUT(!row->property("searchHighlight").toBool(), 4000);
     // The row is inside the visible part of the page.
     const qreal y = row->mapToItem(qobject_cast<QQuickItem*>(flick), QPointF(0, 0)).y();

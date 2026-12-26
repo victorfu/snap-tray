@@ -48,13 +48,30 @@ Item {
         return null
     }
 
+    function searchControl(node) {
+        if (!node || !node.visible || !node.enabled) return null
+        if (node.searchContent) return searchControl(node.searchContent)
+        if (node.selectedControl) {
+            const selected = node.selectedControl()
+            if (selected?.enabled && selected.visible) return selected
+        }
+        if (node.activeFocusOnTab) return node
+        for (const child of node.children) {
+            const control = searchControl(child)
+            if (control) return control
+        }
+        return null
+    }
+
     // Opens a page and scrolls so the row named target (objectName or
     // resetKey) is visible, with a short highlight. Returns false if the page
     // is not offered.
     function revealSetting(page, target) {
         if (!selectPage(page))
             return false
-        pendingReveal = { page: page, target: target || "" }
+        // A page result for Device Sync leads to its always-present switch.
+        const destination = target || (page === "devicesync" ? "deviceSyncEnabledToggle" : "")
+        pendingReveal = { page: page, target: destination, origin: root.Window.window?.activeFocusItem }
         return true
     }
 
@@ -65,15 +82,20 @@ Item {
         var flick = loader ? loader.item : null
         if (!flick)
             return
-        var target = pendingReveal.target
+        const request = pendingReveal
+        const target = request.target
         pendingReveal = null
+        // Audio discovery may finish well after the user has moved elsewhere.
+        const mayFocus = !request.origin || request.origin === root.Window.window?.activeFocusItem
         if (target.length === 0) {
             flick.contentY = 0
             return
         }
         var row = findRow(flick, target)
-        if (!row || !flick.contentItem)
+        if (!row?.visible || !flick.contentItem)
             return
+        const control = searchControl(row)
+        if (control && mayFocus) control.forceActiveFocus(Qt.TabFocusReason)
         var y = row.mapToItem(flick.contentItem, 0, 0).y
         var maxY = Math.max(0, flick.contentHeight - flick.height)
         flick.contentY = Math.max(0, Math.min(maxY, y - ComponentTokens.settingsContentPadding))
@@ -116,12 +138,25 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Find]
-        onActivated: sidebar.focusSearch()
+        onActivated: {
+            root.pendingReveal = null
+            sidebar.focusSearch()
+        }
+    }
+
+    Keys.onEscapePressed: function(event) {
+        if (!sidebar.searching || sidebar.composing) {
+            event.accepted = false
+            return
+        }
+        sidebar.clearSearch()
+        sidebar.focusSearch()
     }
 
     Connections {
         target: sidebar
         function onCurrentKeyChanged() { root.pendingReveal = null }
+        function onQueryChanged() { root.pendingReveal = null }
         function onSettingRequested(page, target) { root.revealSetting(page, target) }
     }
 
