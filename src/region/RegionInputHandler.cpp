@@ -1745,7 +1745,7 @@ bool RegionInputHandler::handlePolylineAnnotationMove(const QPoint& pos) {
              
              if (m_activePolylineVertexIndex >= 0) {
                  // Move specific vertex
-                 QPoint currentPos = polylineItem->points()[m_activePolylineVertexIndex];
+                 QPoint currentPos = polylineItem->points().at(m_activePolylineVertexIndex);
                  polylineItem->setPoint(m_activePolylineVertexIndex, currentPos + delta);
              } else {
                  // Move entire polyline

@@ -12,6 +12,7 @@
 #include <QCoreApplication>
 #include <QSettings>
 #include <QMenu>
+#include <QPointer>
 #include <QAction>
 #include <QActionGroup>
 #include <QIcon>
@@ -301,15 +302,15 @@ void RegionSettingsHelper::showMenu(QMenu* menu, const QPoint& globalPos)
 {
     bool menuWasShown = false;
 
-    if (m_menuPresenter) {
-        menuWasShown = m_menuPresenter(menu, globalPos);
-        if (menuWasShown) {
+    const QPointer<RegionSettingsHelper> self(this);
+    const QPointer<QMenu> popup(menu);
+    if (const auto present = m_menuPresenter) {
+        menuWasShown = present(menu, globalPos);
+        if (menuWasShown && self) {
             emit dropdownShown();
-            emit dropdownHidden();
+            if (self) emit dropdownHidden();
         }
-        if (menu) {
-            menu->deleteLater();
-        }
+        if (popup) popup->deleteLater();
         return;
     }
 
@@ -337,10 +338,9 @@ void RegionSettingsHelper::showMenu(QMenu* menu, const QPoint& globalPos)
 
     bringToFront();
     menu->exec(globalPos);
-    if (menuWasShown) {
-        emit dropdownHidden();
-    }
-    menu->deleteLater();
+    // Screen removal can destroy the selector and either child during exec().
+    if (menuWasShown && self) emit dropdownHidden();
+    if (popup) popup->deleteLater();
 }
 
 void RegionSettingsHelper::populateFontSizeMenu(QMenu* menu, int currentSize)

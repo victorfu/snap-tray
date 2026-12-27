@@ -42,6 +42,7 @@ private slots:
     void testQmlToast_screenTopRightPositionForGeometry();
     void automaticToastDurations();
     void deviceSyncReportsPartialSuccess();
+    void unsavedPicturesWaitForSuccessfulCopy();
     void testQmlToast_screenToastDoesNotAcceptInputOrFocus();
     void testQmlToast_hidesNativeWindowAfterDisplayDuration();
     void testQmlToast_keptOutOfCapture_data();
@@ -178,6 +179,47 @@ void tst_PlacementHelpers::automaticToastDurations()
     QCOMPARE(duration(), capped);
     toast.showToast(Toast::Level::Error, title, {}, 1234);
     QCOMPARE(duration(), 1234);
+}
+
+void tst_PlacementHelpers::unsavedPicturesWaitForSuccessfulCopy()
+{
+    using namespace SnapTray;
+    DeviceSyncController sync;
+    std::function<void()> complete;
+    QImage copied;
+    sync.m_copyReceived = [&](const QImage& image, std::function<void()> done) {
+        copied = image;
+        complete = std::move(done);
+    };
+    QImage first(8, 8, QImage::Format_RGB32);
+    first.fill(Qt::red);
+    QImage second = first;
+    second.fill(Qt::blue);
+    sync.showReceivedCard(first, "First", {}, false);
+    auto dialog = sync.m_receivedCard;
+    QVERIFY(dialog);
+    auto* card = dialog->findChild<DeviceSyncCardViewModel*>();
+    QVERIFY(card);
+    sync.showReceivedCard(second, "Second", {}, false);
+    QCOMPARE(sync.m_receivedCard, dialog);
+    card->trigger("copy");
+    QCOMPARE(copied, first);
+    complete = {}; // Clipboard failure never invokes the success callback.
+    QCOMPARE(sync.m_receivedCard, dialog);
+    card->trigger("pin"); // No pin manager.
+    QCOMPARE(sync.m_receivedCard, dialog);
+    card->trigger("copy");
+    QVERIFY(complete);
+    complete();
+    QVERIFY(sync.m_receivedCard && sync.m_receivedCard != dialog);
+    card = sync.m_receivedCard->findChild<DeviceSyncCardViewModel*>();
+    QVERIFY(card);
+    card->trigger("copy");
+    QCOMPARE(copied, second);
+    card->trigger("dismiss");
+    QVERIFY(!sync.m_receivedCard);
+    complete(); // A late success must not resurrect or close another card.
+    QVERIFY(!sync.m_receivedCard);
 }
 
 void tst_PlacementHelpers::deviceSyncReportsPartialSuccess()

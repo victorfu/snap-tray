@@ -704,6 +704,16 @@
 <context>
     <name>GeneralSettings</name>
     <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="98" />
+        <source>Checking…</source>
+        <translation>Kontrollerar…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="99" />
+        <source>Timed out</source>
+        <translation>Tidsgränsen nådd</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="77" />
         <location filename="../src/qml/settings/GeneralSettings.qml" line="38" />
         <source>Start on login</source>
@@ -3619,6 +3629,11 @@ Storlek: %2</translation>
 </context>
 <context>
     <name>RecordingManager</name>
+    <message>
+        <location filename="../src/RecordingManager.cpp" line="2743" />
+        <source>%1 already exists. Replace it?</source>
+        <translation>%1 finns redan. Vill du ersätta filen?</translation>
+    </message>
     <message>
         <location filename="../src/RecordingManager.cpp" line="2361" />
         <source>Nothing usable could be kept.</source>

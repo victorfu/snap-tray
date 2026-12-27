@@ -809,20 +809,20 @@ void DeviceSyncController::copyToClipboard(const QImage& image, std::function<vo
         });
 }
 
-void DeviceSyncController::pinImage(const QImage& image)
+bool DeviceSyncController::pinImage(const QImage& image)
 {
     if (!m_pinWindowManager || image.isNull()) {
-        return;
+        return false;
     }
     QScreen* screen = targetScreen();
     if (!screen) {
-        return;
+        return false;
     }
     QPixmap pixmap = QPixmap::fromImage(image);
     pixmap.setDevicePixelRatio(screen->devicePixelRatio());
     const QSize logical = pixmap.deviceIndependentSize().toSize();
     const QPoint position = screen->availableGeometry().center() - QPoint(logical.width() / 2, logical.height() / 2);
-    m_pinWindowManager->createPinWindow(pixmap, position);
+    return !pixmap.isNull() && m_pinWindowManager->createPinWindow(pixmap, position);
 }
 
 QPointer<QmlDialog> DeviceSyncController::showCard(DeviceSyncCardViewModel* viewModel, bool centered, bool activate)
@@ -849,6 +849,16 @@ QPointer<QmlDialog> DeviceSyncController::showCard(DeviceSyncCardViewModel* view
 void DeviceSyncController::showReceivedCard(const QImage& image, const QString& sender, const QString& savedPath,
                                             bool fromOwnDevice)
 {
+    const bool unsaved = !fromOwnDevice && savedPath.isEmpty();
+    if (m_receivedCard && m_receivedCardUnsaved) {
+        // Keep every unsaved picture, but coalesce replaceable notices.
+        if (!m_waitingCards.isEmpty()) {
+            const auto& last = m_waitingCards.constLast();
+            if (last.fromOwnDevice || !last.savedPath.isEmpty()) m_waitingCards.removeLast();
+        }
+        m_waitingCards.append(ReceivedCard{image, sender, savedPath, fromOwnDevice});
+        return;
+    }
     if (m_receivedCard) {
         m_receivedCard->close();
     }
@@ -864,12 +874,26 @@ void DeviceSyncController::showReceivedCard(const QImage& image, const QString& 
     // A received picture is a notice that must not interrupt typing.
     QPointer<QmlDialog> dialog = showCard(viewModel, false, false);
     m_receivedCard = dialog;
+    m_receivedCardUnsaved = unsaved;
+    connect(dialog, &QmlDialog::closed, this, [this, dialog] {
+        if (m_receivedCard != dialog) return;
+        m_receivedCard.clear();
+        m_receivedCardUnsaved = false;
+        if (!m_waitingCards.isEmpty()) {
+            const auto next = m_waitingCards.takeFirst();
+            showReceivedCard(next.image, next.sender, next.savedPath, next.fromOwnDevice);
+        }
+    });
     connect(viewModel, &DeviceSyncCardViewModel::actionRequested, this,
             [this, dialog, image, savedPath](const QString& action) {
                 if (action == QLatin1String("copy")) {
-                    copyToClipboard(image, [this] { showToast(true, tr("Copied to clipboard")); });
+                    m_copyReceived(image, [this, dialog] {
+                        showToast(true, tr("Copied to clipboard"));
+                        if (dialog && dialog == m_receivedCard) dialog->close();
+                    });
+                    return;
                 } else if (action == QLatin1String("pin")) {
-                    pinImage(image);
+                    if (!pinImage(image)) return;
                 } else if (action == QLatin1String("open") && !savedPath.isEmpty()) {
                     QDesktopServices::openUrl(QUrl::fromLocalFile(savedPath));
                 } else if (action == QLatin1String("reveal") && !savedPath.isEmpty()) {
@@ -879,7 +903,7 @@ void DeviceSyncController::showReceivedCard(const QImage& image, const QString& 
                     dialog->close();
                 }
             });
-    if (!fromOwnDevice && savedPath.isEmpty()) {
+    if (unsaved) {
         // It could not be saved, so this card is the only copy: it stays
         // until the user copies, pins or closes it.
         return;
@@ -902,7 +926,7 @@ void DeviceSyncController::showRequestCard(const Sync::IncomingRequest& request)
         m_requestCard->close();
     }
     const QString imageId = QStringLiteral("device-sync-%1").arg(++m_cardSerial);
-    DialogImageProvider::setImage(imageId, request.thumbnail);
+    if (!request.thumbnail.isNull()) DialogImageProvider::setImage(imageId, request.thumbnail);
     const QString title = tr("%1 · %2 wants to send you a picture").arg(request.senderName, request.fingerprint);
     const QString message = tr("%1 × %2 · %3")
                                 .arg(request.dimensions.width())

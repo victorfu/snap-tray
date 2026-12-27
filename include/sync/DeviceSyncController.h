@@ -10,6 +10,7 @@
 
 #include <functional>
 
+class tst_PlacementHelpers;
 class PinWindowManager;
 class QMenu;
 
@@ -136,6 +137,7 @@ signals:
     void receiveModeChanged();
 
 private:
+    friend class ::tst_PlacementHelpers;
     DeviceSyncController();
     ~DeviceSyncController() override;
 
@@ -154,7 +156,7 @@ private:
     void copyToClipboard(const QImage& image, std::function<void()> onCopied = {});
     // A toast saying why nothing can be sent: turned off, or could not start.
     void explainNotRunning();
-    void pinImage(const QImage& image);
+    bool pinImage(const QImage& image);
     QString saveReceivedImage(const Sync::ReceivedImage& received);
     void showReceivedCard(const QImage& image, const QString& sender, const QString& savedPath, bool fromOwnDevice);
     void showRequestCard(const Sync::IncomingRequest& request);
@@ -172,7 +174,19 @@ private:
     bool m_pairingMessageIsError = false;
     QPointer<QmlDialog> m_requestCard;
     QString m_requestCardId;
+    struct ReceivedCard {
+        QImage image;
+        QString sender;
+        QString savedPath;
+        bool fromOwnDevice;
+    };
+    QList<ReceivedCard> m_waitingCards;
     QPointer<QmlDialog> m_receivedCard;
+    bool m_receivedCardUnsaved = false;
+    std::function<void(const QImage&, std::function<void()>)> m_copyReceived =
+        [this](const QImage& image, std::function<void()> done) {
+            copyToClipboard(image, std::move(done));
+        };
     int m_cardSerial = 0;
     int m_receiveMinutes = 0;
     QTimer m_countdownTimer;  // refreshes the code and receive-mode countdowns

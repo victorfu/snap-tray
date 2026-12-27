@@ -17,6 +17,7 @@
 #include <QJsonObject>
 #include <QLockFile>
 #include <QSaveFile>
+#include <QStandardPaths>
 
 namespace SnapTray::RecordingSession {
 
@@ -34,6 +35,12 @@ QString stateName(RecordingSessionInfo::State state)
 }
 
 } // namespace
+
+QString tempDirectory()
+{
+    const auto& path = tempDirectoryOverrideForTests();
+    return path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::TempLocation) : path;
+}
 
 QString manifestPathFor(const QString& videoPath)
 {

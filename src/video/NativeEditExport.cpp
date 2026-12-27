@@ -109,10 +109,7 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
         if (!tracks->hasSeparateTracks() && source.hasAudio)
             tracks->setFallback([&media](qint64 start, int count) { return media.audioAt(start, count); });
     }
-    for (const auto& s : segments) {
-        format.audio |= !s.isSilent() && (tracks || (source.hasAudio
-            && qMin(s.endMs, source.audioEndMs) > qMax(s.startMs, source.audioStartMs)));
-    }
+    format.audio = source.exportsAudio(segments, bool(tracks));
     QTemporaryDir staging(QFileInfo(request.outputPath).absolutePath() + QStringLiteral("/.snaptray-export-XXXXXX"));
     if (!staging.isValid()) return fail(QStringLiteral("Cannot create export staging directory."));
     const auto stopMedia = qScopeGuard([&media] { media.abort(); });

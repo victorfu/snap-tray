@@ -271,6 +271,8 @@ private slots:
     void closeAllWithPendingRegionLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
+    void closeAllDuringSave_data();
+    void closeAllDuringSave();
     void saveOnCloseCanRetry();
     void closeDuringFailedSaveOrClipboardRender();
     void lateTextEditSurvivesCloseDuringSave();
@@ -808,6 +810,44 @@ void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
     first->mergePinsFromContextMenu();
     QCOMPARE(manager.windowCount(), 1);
     QCOMPARE(manager.windows().first()->hasUnsavedEdits(), edited || draftLayout);
+}
+
+void TestPinWindowStyleSync::closeAllDuringSave_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("normal") << false;
+    QTest::newRow("beautified") << true;
+}
+
+void TestPinWindowStyleSync::closeAllDuringSave()
+{
+    QFETCH(bool, beautify);
+    auto& settings = PinWindowSettingsManager::instance();
+    const bool protect = settings.loadProtectUnsavedEdits();
+    const bool nativeDisabled = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
+    const bool autoSave = FileSettingsManager::instance().loadAutoSaveScreenshots();
+    const auto restore = qScopeGuard([&] {
+        settings.saveProtectUnsavedEdits(protect);
+        FileSettingsManager::instance().saveAutoSaveScreenshots(autoSave);
+        qApp->setAttribute(Qt::AA_DontUseNativeDialogs, nativeDisabled);
+    });
+    settings.saveProtectUnsavedEdits(false);
+    FileSettingsManager::instance().saveAutoSaveScreenshots(false);
+    qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
+    PinWindowManager manager;
+    auto* pin = manager.createPinWindow(createTestPixmap(), {});
+    manager.createPinWindow(createTestPixmap(), {});
+    bool blocked = false;
+    QTimer::singleShot(0, pin, [&] {
+        if (auto* picker = pin->findChild<QFileDialog*>()) {
+            blocked = !manager.closeAllWindows() && manager.windows().contains(pin);
+            static_cast<QDialog*>(picker)->reject();
+        }
+    });
+    if (beautify) pin->onBeautifySave(BeautifySettings{});
+    else pin->saveToFile();
+    QVERIFY(blocked);
+    QVERIFY(manager.closeAllWindows());
 }
 
 void TestPinWindowStyleSync::saveOnCloseCanRetry()

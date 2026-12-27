@@ -497,7 +497,8 @@ ZoomTrack ZoomTrack::fromJson(const QJsonObject& json)
     track.motionBlur = MotionBlur(std::clamp(json.value(QStringLiteral("motionBlur")).toInt(), 0, 2));
     track.reduceMotion = json.value(QStringLiteral("reduceMotion")).toBool(false);
     std::vector<ZoomSegment> segments;
-    for (const auto& value : json.value(QStringLiteral("segments")).toArray()) {
+    const QJsonArray segmentsArray = json.value(QStringLiteral("segments")).toArray();
+    for (const auto& value : segmentsArray) {
         const QJsonObject o = value.toObject();
         ZoomSegment s;
         s.startMs = o.value(QStringLiteral("start")).toInteger();

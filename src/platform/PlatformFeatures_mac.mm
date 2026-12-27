@@ -292,6 +292,11 @@ bool PlatformFeatures::uninstallCLI() const
 
 bool PlatformFeatures::hasScreenRecordingPermission()
 {
+    return screenRecordingPermission().value_or(false);
+}
+
+std::optional<bool> PlatformFeatures::screenRecordingPermission()
+{
 #if HAS_SCREENCAPTUREKIT
     if (@available(macOS 12.3, *)) {
         __block BOOL hasPermission = NO;
@@ -303,8 +308,10 @@ bool PlatformFeatures::hasScreenRecordingPermission()
             dispatch_semaphore_signal(semaphore);
         }];
 
-        dispatch_semaphore_wait(semaphore, dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC));
-        return hasPermission;
+        constexpr int kPermissionTimeoutSeconds = 3;
+        const auto deadline = dispatch_time(DISPATCH_TIME_NOW, kPermissionTimeoutSeconds * NSEC_PER_SEC);
+        if (dispatch_semaphore_wait(semaphore, deadline) != 0) return std::nullopt;
+        return bool(hasPermission);
     }
 #endif
     // For older macOS versions, assume permission granted

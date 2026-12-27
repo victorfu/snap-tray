@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTextStream>
 
@@ -102,8 +103,8 @@ bool AutoLaunchManager::setEnabled(bool enabled)
         return false;
     }
 
-    QFile file(path);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Text | QIODevice::Truncate)) {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
         return false;
     }
 
@@ -115,7 +116,8 @@ bool AutoLaunchManager::setEnabled(bool enabled)
     out << "Icon=snaptray\n";
     out << "Terminal=false\n";
     out << "Categories=Utility;Graphics;\n";
-    return true;
+    out.flush();
+    return out.status() == QTextStream::Ok && file.flush() && file.commit();
 }
 
 bool AutoLaunchManager::syncWithPreference()

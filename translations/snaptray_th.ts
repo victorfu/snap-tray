@@ -652,6 +652,16 @@
 <context>
     <name>GeneralSettings</name>
     <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="98" />
+        <source>Checking…</source>
+        <translation>กำลังตรวจสอบ…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="99" />
+        <source>Timed out</source>
+        <translation>หมดเวลา</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="77" />
         <location filename="../src/qml/settings/GeneralSettings.qml" line="38" />
         <source>Start on login</source>
@@ -3392,6 +3402,11 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RecordingManager</name>
+    <message>
+        <location filename="../src/RecordingManager.cpp" line="2743" />
+        <source>%1 already exists. Replace it?</source>
+        <translation>มีไฟล์ %1 อยู่แล้ว ต้องการแทนที่หรือไม่</translation>
+    </message>
     <message>
         <location filename="../src/RecordingManager.cpp" line="2361" />
         <source>Nothing usable could be kept.</source>

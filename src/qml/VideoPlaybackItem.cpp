@@ -49,6 +49,8 @@ void VideoPlaybackItem::createPlayer()
             this, &VideoPlaybackItem::durationChanged);
     connect(m_player, &IVideoPlayer::error,
             this, &VideoPlaybackItem::errorOccurred);
+    connect(m_player, &IVideoPlayer::audioPlaybackSupportedChanged,
+            this, &VideoPlaybackItem::audioPlaybackSupportedChanged);
     connect(m_player, &IVideoPlayer::mediaLoaded,
             this, &VideoPlaybackItem::onMediaLoaded);
     connect(m_player, &IVideoPlayer::playbackFinished,

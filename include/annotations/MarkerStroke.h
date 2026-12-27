@@ -50,14 +50,13 @@ private:
     bool m_hasLivePoint = false;
 
     mutable QPainterPath m_cachedPreviewPath;
-    mutable int m_cachedPreviewLastControlIndex = 0;
+    mutable int m_cachedPreviewPointCount = 0;
 
     // Performance optimization: cached bounding rect
     mutable QRect m_boundingRectCache;
     mutable bool m_boundingRectDirty = true;
 
-    void rebuildPreviewPath() const;
-    QPainterPath buildPreviewPath() const;
+    const QPainterPath& buildPreviewPath() const;
 };
 
 #endif // MARKERSTROKE_H

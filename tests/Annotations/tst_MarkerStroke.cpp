@@ -65,6 +65,7 @@ private slots:
     void testDraw_MultiplePoints();
     void testDrawPreview_MultiplePoints();
     void testDrawPreview_MatchesCommittedAcrossDpr();
+    void livePreviewTracksCommittedMidpoints();
     void testDraw_JitterPath_MatchesMidpointReference();
     void testTranslate_UpdatesBoundingRectAfterCacheWarmup();
     void testTranslate_RebuildsRenderedCacheAtNewPosition();
@@ -554,6 +555,29 @@ void TestMarkerStroke::testDrawPreview_MultiplePoints()
     painter.end();
 
     QVERIFY(regionHasNonWhitePixel(image, stroke.boundingRect().adjusted(-2, -2, 2, 2)));
+}
+
+void TestMarkerStroke::livePreviewTracksCommittedMidpoints()
+{
+    QVector<QPointF> points{{10, 40}, {20, 50}};
+    MarkerStroke preview(points, Qt::yellow, 12);
+    const QSize size(300, 120);
+    for (int i = 1; i <= 128; ++i) {
+        const QPointF cursor(20 + 2 * i, 60 + 30 * qSin(i * 0.2));
+        preview.setLivePoint(cursor);
+        auto reference = points;
+        reference.append(cursor);
+        const MarkerStroke committed(reference, Qt::yellow, 12);
+        QCOMPARE(renderMarkerStroke(preview, size, 1.25, true),
+                 renderMarkerStroke(committed, size, 1.25, false));
+        if (i % 2 == 0) {
+            points.append(cursor);
+            preview.addPoint(cursor);
+        }
+    }
+    preview.clearLivePoint();
+    QCOMPARE(renderMarkerStroke(preview, size, 1.25, true),
+             renderMarkerStroke(preview, size, 1.25, false));
 }
 
 void TestMarkerStroke::testDrawPreview_MatchesCommittedAcrossDpr()

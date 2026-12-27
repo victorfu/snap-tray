@@ -13,6 +13,7 @@ Column {
     property string label: ""
     property string description: ""
     property bool granted: false
+    property string statusOverride: ""
 
     signal openSettingsClicked()
 
@@ -30,8 +31,8 @@ Column {
 
             Text {
                 id: statusText
-                text: root.granted ? qsTr("Granted") : qsTr("Not Granted")
-                color: root.granted ? SemanticTokens.textSuccess : SemanticTokens.textError
+                text: root.statusOverride || (root.granted ? qsTr("Granted") : qsTr("Not Granted"))
+                color: root.statusOverride ? SemanticTokens.textSecondary : root.granted ? SemanticTokens.textSuccess : SemanticTokens.textError
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
                 font.letterSpacing: SemanticTokens.letterSpacingDefault

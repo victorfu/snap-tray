@@ -8,6 +8,7 @@
 
 #include <QDebug>
 #include <QPointer>
+#include <QScopeGuard>
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
@@ -749,6 +750,12 @@ void CoreAudioCaptureEngine::notifyActiveSourceChanged()
     }
 }
 
+bool CoreAudioCaptureEngine::startsAsynchronously() const
+{
+    return (m_source == AudioSource::SystemAudio || m_source == AudioSource::Both)
+        && isSystemAudioSupported();
+}
+
 bool CoreAudioCaptureEngine::start()
 {
     if (m_running) {
@@ -761,13 +768,8 @@ bool CoreAudioCaptureEngine::start()
         return false;
     }
 
-    struct StartFlagGuard
-    {
-        std::atomic<bool>& flag;
-        ~StartFlagGuard() { flag = false; }
-    };
     m_starting = true;
-    const StartFlagGuard startFlagGuard{m_starting};
+    auto clearStarting = qScopeGuard([this] { m_starting = false; });
 
     const bool wantsMicrophone = m_source == AudioSource::Microphone
         || m_source == AudioSource::Both;
@@ -912,168 +914,104 @@ bool CoreAudioCaptureEngine::start()
                       " continuing with system audio";
     }
 
-    bool systemAudioActive = false;
+    if (microphoneActive) {
+        [d->captureSession startRunning];
+        m_microphoneActive = d->captureSession.running && !m_reportedMicrophoneFormatFailure.load();
+        if (!m_microphoneActive) {
+            d->cleanupMicrophone();
+            m_mixer->setSourceEnabled(SnapTray::Audio::Source::Microphone, false, 0);
+        }
+    }
 
 #if HAS_SCREENCAPTUREKIT
-    // Set up system audio capture (macOS 13+)
-    if ((m_source == AudioSource::SystemAudio || m_source == AudioSource::Both) &&
-        isSystemAudioSupported()) {
-        if (@available(macOS 13.0, *)) {
-            qDebug() << "CoreAudioCaptureEngine: Setting up ScreenCaptureKit audio...";
+    if (@available(macOS 13.0, *)) {
+        if (startsAsynchronously()) {
+            // RecordingManager's audio-start deadline covers both SCK stages.
+            // Only the main queue may consult the owner or adopt a stream.
+            const QPointer<CoreAudioCaptureEngine> owner(this);
+            const quint64 generation = ++m_startGeneration;
+            const auto current = [owner, generation] {
+                return owner && owner->m_startGeneration == generation
+                    && owner->m_running && owner->m_starting;
+            };
+            const auto complete = [owner, current, generation](bool success) {
+                if (!current()) return;
+                const bool started = owner->finishStart(success);
+                if (owner && owner->m_startGeneration == generation) emit owner->startCompleted(started);
+            };
+            const auto startStream = [owner, current, complete](SCDisplay* display) {
+                if (!current()) return;
+                auto* d = owner->d;
+                if (!display) { complete(false); return; }
+                @try {
+                    SCContentFilter* filter = [[SCContentFilter alloc] initWithDisplay:display excludingWindows:@[]];
+                    if (!filter) { complete(false); return; }
+                    SCStreamConfiguration* config = [[SCStreamConfiguration alloc] init];
+                    config.capturesAudio = YES;
+                    config.excludesCurrentProcessAudio = YES;
+                    config.width = 2;
+                    config.height = 2;
+                    config.minimumFrameInterval = CMTimeMake(1, 1);
+                    config.sampleRate = 48000;
+                    config.channelCount = 2;
 
-            __block SCShareableContent *contentResult = nil;
-            __block NSError *contentError = nil;
+                    d->systemAudioFailureBridge = std::make_shared<SystemAudioFailureBridge>();
+                    d->systemAudioFailureBridge->engine = owner.data();
+                    d->scDelegate = [[SCKAudioCaptureDelegate alloc] init];
+                    d->scDelegate->failureBridge = d->systemAudioFailureBridge;
+                    d->scDelegate.engine = owner.data();
+                    d->scDelegate.startTime = owner->m_startTime;
+                    d->scDelegate.pausedDuration = owner->m_pausedDuration;
+                    d->scDelegate.paused = owner->m_paused.load();
+                    SCStream* stream = [[SCStream alloc] initWithFilter:filter
+                        configuration:config delegate:d->scDelegate];
+                    d->scStream = stream;
+                    NSError* addError = nil;
+                    d->scOutputAdded = [stream addStreamOutput:d->scDelegate type:SCStreamOutputTypeAudio
+                                             sampleHandlerQueue:d->captureQueue error:&addError];
+                    if (!d->scOutputAdded || addError) { complete(false); return; }
 
-            @try {
-                // Get shareable content (requires screen recording permission)
-                dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
-
-                [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent *shareableContent, NSError *error) {
-                    contentResult = shareableContent;
-                    contentError = error;
-                    dispatch_semaphore_signal(semaphore);
-                }];
-
-                dispatch_semaphore_wait(semaphore, DISPATCH_TIME_FOREVER);
-                qDebug() << "CoreAudioCaptureEngine: Got shareable content, error:" << (contentError != nil);
-
-                if (contentError) {
-                    qWarning() << "CoreAudioCaptureEngine: Content error:" << QString::fromNSString(contentError.localizedDescription);
-                } else if (!contentResult) {
-                    qWarning() << "CoreAudioCaptureEngine: No shareable content available";
-                } else {
-                    // Immediately capture displays array to prevent ARC issues
-                    qDebug() << "CoreAudioCaptureEngine: Checking displays...";
-                    NSArray<SCDisplay *> *displays = contentResult.displays;
-                    qDebug() << "CoreAudioCaptureEngine: Displays array:" << (displays ? "valid" : "nil");
-
-                    if (!displays || displays.count == 0) {
-                        qWarning() << "CoreAudioCaptureEngine: No displays available";
-                    } else {
-                        // Create a content filter for audio-only capture
-                        SCDisplay *display = displays.firstObject;
-                        qDebug() << "CoreAudioCaptureEngine: Got display:" << (display ? "valid" : "nil");
-
-                        if (!display) {
-                            qWarning() << "CoreAudioCaptureEngine: First display is nil";
-                        } else {
-                            qDebug() << "CoreAudioCaptureEngine: Creating content filter for display...";
-
-                            SCContentFilter *filter = [[SCContentFilter alloc] initWithDisplay:display excludingWindows:@[]];
-                            if (!filter) {
-                                qWarning() << "CoreAudioCaptureEngine: Failed to create content filter";
-                            } else {
-                                // Configure for audio capture
-                                SCStreamConfiguration *config = [[SCStreamConfiguration alloc] init];
-                                config.capturesAudio = YES;
-                                config.excludesCurrentProcessAudio = YES;
-                                config.width = 2;  // Minimal video (must be at least 2)
-                                config.height = 2;
-                                config.minimumFrameInterval = CMTimeMake(1, 1);  // 1 fps minimum
-                                config.sampleRate = 48000;
-                                config.channelCount = 2;
-
-                                qDebug() << "CoreAudioCaptureEngine: Creating delegate...";
-                                d->systemAudioFailureBridge =
-                                    std::make_shared<SystemAudioFailureBridge>();
-                                {
-                                    QMutexLocker locker(
-                                        &d->systemAudioFailureBridge->mutex);
-                                    d->systemAudioFailureBridge->engine = this;
-                                }
-                                d->scDelegate = [[SCKAudioCaptureDelegate alloc] init];
-                                d->scDelegate->failureBridge =
-                                    d->systemAudioFailureBridge;
-                                d->scDelegate.engine = this;
-                                d->scDelegate.invalidated = NO;
-                                d->scDelegate.startTime = m_startTime;
-                                d->scDelegate.pausedDuration = 0;
-                                d->scDelegate.paused = false;
-                                d->scDelegate.hasTimelineAnchor = NO;
-
-                                qDebug() << "CoreAudioCaptureEngine: Creating SCStream...";
-                                d->scStream = [[SCStream alloc]
-                                    initWithFilter:filter
-                                    configuration:config
-                                    delegate:d->scDelegate];
-
-                                if (!d->scStream) {
-                                    qWarning() << "CoreAudioCaptureEngine: Failed to create SCStream";
-                                    d->cleanupSystemAudio();
-                                } else {
-                                    qDebug() << "CoreAudioCaptureEngine: Adding stream output...";
-                                    NSError *addError = nil;
-                                    BOOL added = [d->scStream addStreamOutput:d->scDelegate type:SCStreamOutputTypeAudio sampleHandlerQueue:d->captureQueue error:&addError];
-                                    d->scOutputAdded = added;
-
-                                    if (!added || addError) {
-                                        qWarning() << "CoreAudioCaptureEngine: Failed to add stream output:"
-                                                   << (addError ? QString::fromNSString(addError.localizedDescription) : "unknown error");
-                                        d->cleanupSystemAudio();
-                                    } else {
-                                        qDebug() << "CoreAudioCaptureEngine: Starting capture...";
-                                        dispatch_semaphore_t startSem = dispatch_semaphore_create(0);
-                                        __block NSError *startError = nil;
-                                        m_systemAudioActive = true;
-
-                                        [d->scStream startCaptureWithCompletionHandler:^(NSError *error) {
-                                            startError = error;
-                                            dispatch_semaphore_signal(startSem);
-                                        }];
-
-                                        dispatch_semaphore_wait(startSem, DISPATCH_TIME_FOREVER);
-                                        qDebug() << "CoreAudioCaptureEngine: Capture start completed, error:" << (startError != nil);
-
-                                        if (startError) {
-                                            m_systemAudioActive = false;
-                                            qWarning() << "CoreAudioCaptureEngine: Start error:" << QString::fromNSString(startError.localizedDescription);
-                                            d->cleanupSystemAudio();
-                                        } else {
-                                            d->scCaptureStarted = true;
-                                            systemAudioActive =
-                                                !m_reportedSystemFormatFailure.load();
-                                            m_systemAudioActive = systemAudioActive;
-                                            qDebug() << "CoreAudioCaptureEngine: System audio capture active";
-                                        }
-                                    }
-                                }
+                    [stream startCaptureWithCompletionHandler:^(NSError* error) {
+                        dispatch_async(dispatch_get_main_queue(), ^{
+                            if (!current() || owner->d->scStream != stream) {
+                                // Cancellation can precede a successful native start.
+                                if (!error) [stream stopCaptureWithCompletionHandler:^(NSError*) {}];
+                                if (current()) complete(false);
+                                return;
                             }
-                        }
-                    }
+                            owner->d->scCaptureStarted = !error;
+                            complete(!error && !owner->m_reportedSystemFormatFailure.load()
+                                     && !owner->m_systemAudioFailed);
+                        });
+                    }];
+                } @catch (NSException* exception) {
+                    qWarning() << "CoreAudioCaptureEngine: SCK setup failed:" << QString::fromNSString(exception.reason);
+                    complete(false);
                 }
+            };
+            @try {
+                [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent* content, NSError* error) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        startStream(error ? nil : content.displays.firstObject);
+                    });
+                }];
+            } @catch (NSException* exception) {
+                qWarning() << "CoreAudioCaptureEngine: SCK query failed:" << QString::fromNSString(exception.reason);
+                dispatch_async(dispatch_get_main_queue(), ^{ complete(false); });
             }
-            @catch (NSException *exception) {
-                m_systemAudioActive = false;
-                qWarning() << "CoreAudioCaptureEngine: Exception during SCK setup:"
-                           << QString::fromNSString(exception.name) << "-" << QString::fromNSString(exception.reason);
-                d->cleanupSystemAudio();
-            }
-            @finally {
-                contentResult = nil;
-                contentError = nil;
-            }
+            clearStarting.dismiss();
+            return true;
         }
     }
 #endif
+    return finishStart(false);
+}
 
-    if (microphoneActive) {
-        [d->captureSession startRunning];
-        microphoneActive = d->captureSession.running
-            && !m_reportedMicrophoneFormatFailure.load();
-        m_microphoneActive = microphoneActive;
-        if (!microphoneActive) {
-            d->cleanupMicrophone();
-            m_mixer->setSourceEnabled(SnapTray::Audio::Source::Microphone, false, 0);
-            if (!systemAudioActive) {
-                emit error("Microphone capture could not start");
-                m_running = false;
-                d->cleanup();
-                m_mixer.reset();
-                return false;
-            }
-        }
-    }
-
+bool CoreAudioCaptureEngine::finishStart(bool systemAudioActive)
+{
+    const bool microphoneActive = m_microphoneActive.load();
+    const bool wantsSystemAudio = m_source == AudioSource::SystemAudio || m_source == AudioSource::Both;
+    m_starting = false;
     if (wantsSystemAudio && !systemAudioActive) {
         m_systemAudioActive = false;
 #if HAS_SCREENCAPTUREKIT
@@ -1097,9 +1035,7 @@ bool CoreAudioCaptureEngine::start()
         return false;
     }
 
-    m_microphoneActive = microphoneActive;
     m_systemAudioActive = systemAudioActive;
-    m_starting = false;
     notifyActiveSourceChanged();
 
     qDebug() << "CoreAudioCaptureEngine: Started with source" << static_cast<int>(m_source);
@@ -1294,6 +1230,8 @@ void CoreAudioCaptureEngine::stop()
 {
     if (!m_running) return;
     m_stopping = true;
+    ++m_startGeneration;
+    m_starting = false;
 
     qint64 endTimeNs = 0;
     {

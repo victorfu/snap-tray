@@ -8,60 +8,48 @@
 #include <QFutureWatcher>
 #include <QElapsedTimer>
 #include <QTimer>
-#include <QThread>
+#include <utility>
 #include <QtEndian>
 
 namespace {
 // Nonblocking writes to a bounded PulseAudio buffer. The threaded mainloop can
 // always be stopped, including when the server or output device disappears.
-class AudioOutput {
+class AudioOutput : public QObject {
 public:
+    AudioOutput() {
+        connect(&deadline, &QTimer::timeout, this, [this] { finish(false); });
+    }
     ~AudioOutput() { close(); }
-    bool open() {
+    // Only the player thread drives setup. PulseAudio callbacks post state
+    // changes there and close() joins their thread before releasing the loop.
+    void open(std::function<void(bool)> done) {
         close();
+        completion = std::move(done);
         loop = pa_threaded_mainloop_new();
+        if (!loop) { finish(false); return; }
         context = pa_context_new(pa_threaded_mainloop_get_api(loop), "SnapTray preview");
-        if (!context || pa_context_connect(context, nullptr, PA_CONTEXT_NOFLAGS, nullptr) < 0
-            || pa_threaded_mainloop_start(loop) < 0) { close(); return false; }
+        if (!context) { finish(false); return; }
+        pa_context_set_state_callback(context, [](pa_context*, void* data) {
+            static_cast<AudioOutput*>(data)->stateChanged();
+        }, this);
+        if (pa_context_connect(context, nullptr, PA_CONTEXT_NOFLAGS, nullptr) < 0
+            || pa_threaded_mainloop_start(loop) < 0) { finish(false); return; }
         started = true;
-        QElapsedTimer deadline; deadline.start();
-        while (deadline.elapsed() < 2000) {
-            pa_threaded_mainloop_lock(loop);
-            const auto state = pa_context_get_state(context);
-            pa_threaded_mainloop_unlock(loop);
-            if (state == PA_CONTEXT_READY) break;
-            if (!PA_CONTEXT_IS_GOOD(state)) { close(); return false; }
-            QThread::msleep(5);
-        }
-        pa_threaded_mainloop_lock(loop);
-        const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
-        stream = pa_stream_new(context, "Recording playback", &spec, nullptr);
-        // 150 ms maximum buffering, 20 ms minimum requests, start corked.
-        const pa_buffer_attr buffer{28800, 19200, 0, 3840, uint32_t(-1)};
-        const int status = stream ? pa_stream_connect_playback(stream, nullptr, &buffer,
-            pa_stream_flags_t(PA_STREAM_START_CORKED | PA_STREAM_VARIABLE_RATE | PA_STREAM_ADJUST_LATENCY
-                | PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_INTERPOLATE_TIMING), nullptr, nullptr) : -1;
-        pa_threaded_mainloop_unlock(loop);
-        if (status < 0) { close(); return false; }
-        deadline.restart();
-        while (deadline.elapsed() < 2000) {
-            pa_threaded_mainloop_lock(loop); const auto state = pa_stream_get_state(stream); pa_threaded_mainloop_unlock(loop);
-            if (state == PA_STREAM_READY) return true;
-            if (!PA_STREAM_IS_GOOD(state)) break;
-            QThread::msleep(5);
-        }
-        close(); return false;
+        armDeadline();
     }
     void close() {
         if (started) pa_threaded_mainloop_stop(loop);
+        deadline.stop();
+        completion = {};
         if (stream) { pa_stream_disconnect(stream); pa_stream_unref(stream); }
         if (context) { pa_context_disconnect(context); pa_context_unref(context); }
         if (loop) pa_threaded_mainloop_free(loop);
+        ++generation;
         loop = nullptr; context = nullptr; stream = nullptr; started = false;
     }
     void reset(bool playing, float rate) {
         Q_UNUSED(rate);
-        if (!stream) return;
+        if (!stream || completion) return;
         pa_threaded_mainloop_lock(loop);
         if (auto* op = pa_stream_cork(stream, !playing, nullptr, nullptr)) pa_operation_unref(op);
         if (auto* op = pa_stream_flush(stream, nullptr, nullptr)) pa_operation_unref(op);
@@ -91,9 +79,14 @@ public:
     }
     bool write(QByteArray data, float volume) {
         if (!stream) return false;
-        if (volume < 1.0f) for (qsizetype i = 0; i < data.size(); i += 2) {
-            const qint16 sample = qRound(qFromLittleEndian<qint16>(data.constData()+i)*volume);
-            qToLittleEndian(sample, data.data()+i);
+        if (volume <= 0.0f) {
+            data.fill(0);
+        } else if (volume < 1.0f) {
+            auto* samples = data.data();
+            for (qsizetype i = 0; i < data.size(); i += sizeof(qint16)) {
+                const qint16 sample = qRound(qFromLittleEndian<qint16>(samples + i) * volume);
+                qToLittleEndian(sample, samples + i);
+            }
         }
         pa_threaded_mainloop_lock(loop);
         const size_t available = pa_stream_writable_size(stream);
@@ -102,6 +95,47 @@ public:
         pa_threaded_mainloop_unlock(loop); return success;
     }
 private:
+    void armDeadline() {
+        constexpr int kStageTimeoutMs = 2000;
+        deadline.setSingleShot(true);
+        deadline.start(kStageTimeoutMs);
+    }
+    void finish(bool ready) {
+        auto done = std::exchange(completion, {});
+        deadline.stop();
+        if (!ready) close();
+        if (done) done(ready);
+    }
+    void stateChanged() {
+        QMetaObject::invokeMethod(this, [this, token = generation] {
+            if (token != generation || !completion) return;
+            pa_threaded_mainloop_lock(loop);
+            const auto state = pa_context_get_state(context);
+            bool failed = !PA_CONTEXT_IS_GOOD(state);
+            if (!failed && state == PA_CONTEXT_READY && !stream) {
+                const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
+                stream = pa_stream_new(context, "Recording playback", &spec, nullptr);
+                if (stream) {
+                    pa_stream_set_state_callback(stream, [](pa_stream*, void* data) {
+                        static_cast<AudioOutput*>(data)->stateChanged();
+                    }, this);
+                    // 150 ms maximum buffering, 20 ms minimum requests, start corked.
+                    const pa_buffer_attr buffer{28800, 19200, 0, 3840, uint32_t(-1)};
+                    failed = pa_stream_connect_playback(stream, nullptr, &buffer,
+                        pa_stream_flags_t(PA_STREAM_START_CORKED | PA_STREAM_VARIABLE_RATE | PA_STREAM_ADJUST_LATENCY
+                            | PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_INTERPOLATE_TIMING), nullptr, nullptr) < 0;
+                    armDeadline();
+                } else failed = true;
+            }
+            const auto streamState = stream ? pa_stream_get_state(stream) : PA_STREAM_UNCONNECTED;
+            if (stream && !PA_STREAM_IS_GOOD(streamState)) failed = true;
+            pa_threaded_mainloop_unlock(loop);
+            if (failed || streamState == PA_STREAM_READY) finish(!failed);
+        }, Qt::QueuedConnection);
+    }
+    QTimer deadline;
+    std::function<void(bool)> completion;
+    quint64 generation = 0;
     pa_threaded_mainloop* loop = nullptr;
     pa_context* context = nullptr;
     pa_stream* stream = nullptr;
@@ -115,7 +149,7 @@ public:
         timer.setTimerType(Qt::PreciseTimer);
         connect(&timer, &QTimer::timeout, this, [this] { tick(); });
         connect(&watcher, &QFutureWatcher<Decoded>::finished, this, [this] {
-            const auto decoded = watcher.result();
+            auto decoded = watcher.future().takeResult();
             if (decoded.generation != generation) { dispatch(); return; }
             if (!decoded.error.isEmpty()) { pendingSteps = 0; pause(); emit error(decoded.error); return; }
             decodedPosition = decoded.position;
@@ -123,7 +157,7 @@ public:
             if (!decoded.image.isNull()) emit frameReady(decoded.image, decoded.position);
             if (decoded.generation != generation) return;
             if (!decoded.pcm.isEmpty() && m_state == State::Playing) {
-                if (output.write(decoded.pcm, muted ? 0.0f : gain)) audioCursor = decoded.audioEnd;
+                if (output.write(std::move(decoded.pcm), muted ? 0.0f : gain)) audioCursor = decoded.audioEnd;
                 else {
                     // Retry at the current clock after an underrun or full buffer;
                     // never let delayed output grow without bound.
@@ -137,19 +171,23 @@ public:
     ~FFmpegPlayer() override { timer.stop(); watcher.waitForFinished(); }
     bool load(const QString& path) override {
         stop(); watcher.waitForFinished(); ++generation; output.close();
+        audioOpening = false;
+        if (std::exchange(audioReady, false)) emit audioPlaybackSupportedChanged();
         decodedPosition = -1;
         nextFramePosition = -1;
         media = SnapTray::FFmpeg::probeFile(path);
         video = std::make_unique<SnapTray::FFmpeg::FrameReader>(true);
         audio = std::make_unique<SnapTray::FFmpeg::AudioReader>();
         if (!media.valid || !video->load(path)) { emit error(video->lastError()); media = {}; return false; }
-        audioReady = media.hasAudio && audio->load(path) && output.open();
-        if (media.hasAudio && !audioReady) emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
         requestedPosition = 0; positionBase = 0; audioCursor = 0;
         // Deliver the first frame before mediaLoaded: consumers may immediately
         // inspect the frame size or request an export after successful load().
         const auto first = video->frameAt(0);
         if (first.isNull()) { emit error(video->lastError()); media = {}; return false; }
+        if (media.hasAudio) {
+            if (audio->load(path)) openAudio();
+            else emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
+        }
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
         emit frameReady(first); emit durationChanged(duration()); emit mediaLoaded(); return true;
@@ -214,15 +252,14 @@ public:
             QMutexLocker lock(&audioSourceMutex);
             audioSource = std::move(source);
         }
-        if (wantsAudio && !audioReady) {
-            audioReady = output.open();
-            if (!audioReady) emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
+        if (wantsAudio && !audioReady && !audioOpening) {
+            openAudio();
         } else if (!wantsAudio) {
-            audioReady = false;
+            audioReady = audioOpening = false;
             output.close();
         }
         seek(current); // Drop samples buffered with the previous source.
-        return !wantsAudio || audioReady;
+        return !wantsAudio || audioOpening || audioReady;
     }
     bool isMuted() const override { return muted; }
     void setLooping(bool value) override { loop = value; }
@@ -234,6 +271,21 @@ public:
     float playbackRate() const override { return rate; }
 private:
     struct Decoded { QImage image; QByteArray pcm; QString error; quint64 generation; qint64 position; qint64 audioEnd; qint64 nextFramePosition; };
+    void openAudio() {
+        audioOpening = true;
+        output.open([this](bool ready) {
+            const auto current = position();
+            audioOpening = false;
+            if (!ready) {
+                emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
+                return;
+            }
+            audioReady = true;
+            seekTo(current);
+            emit audioPlaybackSupportedChanged();
+        });
+    }
+    bool audioOpening = false;
     void seekTo(qint64 ms) {
         positionBase = qBound<qint64>(0, ms, duration()); requestedPosition = positionBase;
         clock.restart(); audioCursor = positionBase*48; ++generation;

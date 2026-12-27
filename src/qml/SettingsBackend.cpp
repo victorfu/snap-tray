@@ -384,11 +384,7 @@ void SettingsBackend::loadAllSettings()
     m_appTheme = static_cast<int>(ToolbarStyleConfig::loadStyle());
     m_cliInstalled = PlatformFeatures::instance().isCLIInstalled();
 
-#ifdef Q_OS_MACOS
-    m_hasScreenRecordingPermission = PlatformFeatures::hasScreenRecordingPermission();
-    m_hasAccessibilityPermission = PlatformFeatures::hasAccessibilityPermission();
-#endif
-
+    // QmlSettingsWindow refreshes permissions when it opens.
     // Advanced
     m_cursorCompanionStyle = cursorCompanionStyleToUiValue(
         RegionCaptureSettingsManager::instance().cursorCompanionStyle());
@@ -1336,8 +1332,20 @@ void SettingsBackend::openAccessibilitySettings()
 
 void SettingsBackend::refreshPermissions()
 {
-    m_hasScreenRecordingPermission = PlatformFeatures::hasScreenRecordingPermission();
+    if (m_checkingScreenPermission) return;
     m_hasAccessibilityPermission = PlatformFeatures::hasAccessibilityPermission();
+    m_checkingScreenPermission = true;
+    m_screenPermissionTimedOut = false;
+    auto* probe = new QFutureWatcher<std::optional<bool>>(this);
+    connect(probe, &QFutureWatcher<std::optional<bool>>::finished, this, [this, probe] {
+        const auto granted = probe->result();
+        probe->deleteLater();
+        m_checkingScreenPermission = false;
+        m_screenPermissionTimedOut = !granted.has_value();
+        if (granted) m_hasScreenRecordingPermission = *granted;
+        emit permissionsChanged();
+    });
+    probe->setFuture(QtConcurrent::run(&PlatformFeatures::screenRecordingPermission));
     emit permissionsChanged();
 }
 #endif

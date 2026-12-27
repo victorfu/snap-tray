@@ -1039,7 +1039,8 @@ void SyncService::connectToAddress(const QHostAddress& address, quint16 port)
     }
     if (m_discovery) {
         const std::uint8_t wants = kProbeGroup | kProbeReceivers | (m_adding ? kProbePairing : 0);
-        for (quint16 announcePort : m_discovery->announcePorts()) {
+        const auto ports = m_discovery->announcePorts();
+        for (quint16 announcePort : ports) {
             m_discovery->sendTo(Discovery::encodeProbe(wants), address, announcePort);
         }
     }
@@ -1368,7 +1369,8 @@ bool SyncService::addDevice(const QString& code, const QHostAddress& address)
         if (address.isNull()) {
             m_discovery->broadcast(probe);
         } else {
-            for (quint16 port : m_discovery->announcePorts()) {
+            const auto ports = m_discovery->announcePorts();
+            for (quint16 port : ports) {
                 m_discovery->sendTo(probe, address, port);
             }
         }

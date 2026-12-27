@@ -674,10 +674,14 @@ qint64 RecordingPreviewBackend::mp4EstimatedBytes() const
         source.videoSize = mp4BaseSize();
         source.hevc = probe.videoCodec == QLatin1String(kVideoCodecHevc);
     }
+    const auto timeline = timelineMap();
+    const bool mixed = !m_audioClips.isEmpty() || (audioMixActive() && m_hasSeparateTracks);
+    const bool withAudio = timeline.segments().empty() ? (mixed || probe.hasAudio)
+        : probe.exportsAudio(timeline.segments(), mixed);
     // durationMs is the kept, sped-up length.
     return SnapTray::Mp4SizeEstimate::expectedBytes(
         target, options.codec == SnapTray::Mp4ExportOptions::Codec::Hevc, source, outputSize,
-        probe.hasAudio, durationMs);
+        withAudio, durationMs);
 }
 
 qint64 RecordingPreviewBackend::keptSourceVideoBytes() const
@@ -1204,23 +1208,25 @@ void RecordingPreviewBackend::refreshPreviewAudio()
         emit processStatusChanged(); emit processingChanged();
         const QString source = m_videoPath;
         const qint64 audioStart = probe.audioStartMs;
-        const QPointer<RecordingPreviewBackend> weakThis(this);
         const auto cancel = m_audioImportCancelToken;
         cancel->store(false);
-        (void)QtConcurrent::run([source, audioStart, weakThis, cancel] {
+        struct CacheResult { bool ok; QString error; };
+        auto* watcher = new QFutureWatcher<CacheResult>(this);
+        connect(watcher, &QFutureWatcher<CacheResult>::finished, this, [this, watcher, cancel] {
+            const auto result = watcher->result();
+            watcher->deleteLater();
+            m_importingAudio = false;
+            emit processingChanged();
+            if (cancel->load()) return;
+            m_previewAudioCacheFailed = !result.ok;
+            if (!result.ok) setErrorMessage(tr("Cannot prepare audio preview: %1").arg(result.error));
+            refreshPreviewAudio();
+        });
+        watcher->setFuture(QtConcurrent::run([source, audioStart, cancel] {
             QString error;
             const bool ok = SnapTray::cacheRecordingAudio(source, audioStart, error, [cancel] { return cancel->load(); });
-            if (!weakThis) return;
-            QMetaObject::invokeMethod(weakThis, [weakThis, ok, error, cancel] {
-                if (!weakThis) return;
-                weakThis->m_importingAudio = false;
-                emit weakThis->processingChanged();
-                if (cancel->load()) return;
-                weakThis->m_previewAudioCacheFailed = !ok;
-                if (!ok) weakThis->setErrorMessage(RecordingPreviewBackend::tr("Cannot prepare audio preview: %1").arg(error));
-                weakThis->refreshPreviewAudio();
-            }, Qt::QueuedConnection);
-        });
+            return CacheResult{ok, error};
+        }));
         return;
     }
     m_previewAudio.reset();
@@ -2404,10 +2410,30 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
     const QString source = m_videoPath;
     const bool separate = m_hasSeparateTracks;
     const qint64 position = qBound<qint64>(0, m_position, qMax<qint64>(0, m_duration - 100));
-    QPointer<RecordingPreviewBackend> weakThis(this);
     const auto cancel = m_audioImportCancelToken;
     cancel->store(false);
-    (void)QtConcurrent::run([source, input = file.toLocalFile(), separate, position, weakThis, cancel] {
+    struct ImportResult { std::optional<SnapTray::AudioClip> clip; QString error; };
+    auto* watcher = new QFutureWatcher<ImportResult>(this);
+    connect(watcher, &QFutureWatcher<ImportResult>::finished, this, [this, watcher, position, cancel] {
+        const auto result = watcher->result();
+        watcher->deleteLater();
+        m_importingAudio = false;
+        emit processingChanged();
+        if (cancel->load()) return;
+        if (!result.clip) {
+            setErrorMessage(tr("Cannot import audio: %1").arg(result.error));
+            return;
+        }
+        auto added = *result.clip;
+        added.startMs = position;
+        added.endMs = qMin(m_duration, position + qMax<qint64>(100, added.durationMs()));
+        added.fadeInMs = added.fadeOutMs = qMin<qint64>(5, added.endMs - added.startMs);
+        m_audioClips.clips.push_back(added);
+        emit audioClipsChanged();
+        setSelectedAudioClip(int(m_audioClips.clips.size()) - 1);
+        recordEdit();
+    });
+    watcher->setFuture(QtConcurrent::run([source, input = file.toLocalFile(), separate, cancel] {
         QString error;
         const auto cancelled = [cancel] { return cancel->load(); };
         // Prepare playback before appending to the persistent clip archive.
@@ -2418,24 +2444,8 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
             || SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) {
             clip = SnapTray::importAudioClip(input, source, error, cancelled);
         }
-        if (!weakThis) return;
-        QMetaObject::invokeMethod(weakThis, [weakThis, clip, error, position, cancel] {
-            if (!weakThis) return;
-            auto* self = weakThis.data();
-            self->m_importingAudio = false;
-            emit self->processingChanged();
-            if (cancel->load()) return;
-            if (!clip) { self->setErrorMessage(RecordingPreviewBackend::tr("Cannot import audio: %1").arg(error)); return; }
-            auto added = *clip;
-            added.startMs = position;
-            added.endMs = qMin(self->m_duration, position + qMax<qint64>(100, added.durationMs()));
-            added.fadeInMs = added.fadeOutMs = qMin<qint64>(5, added.endMs - added.startMs);
-            self->m_audioClips.clips.push_back(added);
-            emit self->audioClipsChanged();
-            self->setSelectedAudioClip(int(self->m_audioClips.clips.size()) - 1);
-            self->recordEdit();
-        }, Qt::QueuedConnection);
-    });
+        return ImportResult{clip, error};
+    }));
 }
 void RecordingPreviewBackend::removeAudioClip(int index)
 {

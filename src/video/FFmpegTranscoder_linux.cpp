@@ -319,15 +319,7 @@ private:
                 return fail(QStringLiteral("Cannot read the separate audio tracks."));
             if (!tracks->setClips(request.audioClips)) return fail(QStringLiteral("Cannot read the imported audio clips."));
         }
-        bool withAudio = false;
-        if (tracks) {
-            for (const auto& segment : segments) withAudio = withAudio || !segment.isSilent();
-        } else if (source.hasAudio) {
-            for (const auto& segment : segments) {
-                withAudio = withAudio || ((!segment.isSilent())
-                    && qMin(segment.endMs, source.audioEndMs) - qMax(segment.startMs, source.audioStartMs) > 0);
-            }
-        }
+        const bool withAudio = source.exportsAudio(segments, bool(tracks));
         QTemporaryDir temporary(QFileInfo(request.outputPath).absolutePath() + QStringLiteral("/.snaptray-export-XXXXXX"));
         if (!temporary.isValid()) return fail(QStringLiteral("Cannot create export staging directory."));
         const QString staged = temporary.filePath("output.mp4");
