@@ -5,6 +5,8 @@
 #include "video/FFmpegMedia.h"
 #include <QtTest>
 #include <QTemporaryDir>
+#include <QLocalServer>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QtEndian>
 #include <atomic>
@@ -13,6 +15,53 @@
 class TestLinuxMedia : public QObject {
     Q_OBJECT
 private slots:
+    void stalledPlaybackServer() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        // Accept the connection but never answer the PulseAudio handshake.
+        QLocalServer server;
+        QVERIFY(server.listen(dir.filePath("stalled.sock")));
+        const auto original = qgetenv("PULSE_SERVER");
+        const auto restore = qScopeGuard([&] { qputenv("PULSE_SERVER", original); });
+        QVERIFY(qputenv("PULSE_SERVER", "unix:" + server.fullServerName().toUtf8()));
+
+        const QString path = dir.filePath("audio.mp4");
+        FFmpegEncoder encoder;
+        encoder.setAudioFormat(48000, 2, 16);
+        QVERIFY(encoder.start(path, QSize(160,120), 30));
+        QImage frame(160,120,QImage::Format_RGB32);
+        frame.fill(Qt::blue);
+        constexpr int samplesPerFrame = 48000 / 30;
+        for (int i = 0; i < 30; ++i) {
+            encoder.writeFrame(frame, qRound(i*1000.0/30));
+            encoder.writeAudioSamples(QByteArray(samplesPerFrame * 4, '\0'), i * samplesPerFrame);
+        }
+        encoder.finish();
+        QVERIFY2(encoder.lastError().isEmpty(), qPrintable(encoder.lastError()));
+
+        auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
+        QVERIFY(player);
+        QVERIFY(player->load(path));
+        QVERIFY(player->audioPlaybackPending());
+        QTRY_VERIFY(server.hasPendingConnections());
+        QVERIFY(player->audioPlaybackPending());
+        player.reset(); // Close while the server still has not answered.
+
+        player.reset(IVideoPlayer::create());
+        QVERIFY(player);
+        QSignalSpy errors(player.get(), &IVideoPlayer::error);
+        QSignalSpy changes(player.get(), &IVideoPlayer::audioPlaybackSupportedChanged);
+        QVERIFY(player->load(path));
+        QVERIFY(player->audioPlaybackPending());
+        changes.clear();
+        QTRY_VERIFY_WITH_TIMEOUT(!player->audioPlaybackPending(), 3500);
+        QVERIFY(!changes.isEmpty());
+        QVERIFY(!player->supportsAudioPlayback());
+        QVERIFY(player->hasVideo());
+        QVERIFY(errors.isEmpty());
+    }
+
     void silentVideoPlaysImportedAudio() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
         QTemporaryDir dir;

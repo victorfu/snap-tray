@@ -39,6 +39,7 @@ class VideoPlaybackItem : public QQuickPaintedItem
     Q_PROPERTY(qint64 framePosition READ framePosition NOTIFY framePositionChanged)
     Q_PROPERTY(qint64 duration READ duration NOTIFY durationChanged)
     Q_PROPERTY(bool audioPlaybackSupported READ audioPlaybackSupported NOTIFY audioPlaybackSupportedChanged)
+    Q_PROPERTY(bool audioPlaybackPending READ audioPlaybackPending NOTIFY audioPlaybackSupportedChanged)
     Q_PROPERTY(bool muted READ isMuted WRITE setMuted NOTIFY mutedChanged)
     Q_PROPERTY(qreal volume READ volume WRITE setVolume NOTIFY volumeChanged)
     Q_PROPERTY(qreal playbackRate READ playbackRate WRITE setPlaybackRate NOTIFY playbackRateChanged)
@@ -65,6 +66,7 @@ public:
     qint64 framePosition() const { return m_framePosition; }
     qint64 duration() const;
     bool audioPlaybackSupported() const;
+    bool audioPlaybackPending() const;
 
     bool isMuted() const;
     void setMuted(bool muted);

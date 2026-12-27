@@ -128,6 +128,11 @@ bool VideoPlaybackItem::audioPlaybackSupported() const
     return m_player && m_player->supportsAudioPlayback();
 }
 
+bool VideoPlaybackItem::audioPlaybackPending() const
+{
+    return m_player && m_player->audioPlaybackPending();
+}
+
 bool VideoPlaybackItem::isMuted() const
 {
     return m_player ? m_player->isMuted() : false;
