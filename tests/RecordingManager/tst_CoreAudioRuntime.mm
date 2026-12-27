@@ -10,6 +10,7 @@ class TestCoreAudioRuntime : public QObject
     Q_OBJECT
 private slots:
     void separateTracksKeepMixerTimestamp();
+    void systemStartupTimeoutKeepsMicrophone();
     void notificationDegradesOnlySelectedSource_data();
     void notificationDegradesOnlySelectedSource();
     void stoppedAndDestroyedEnginesIgnoreQueuedNotifications();
@@ -39,6 +40,41 @@ void TestCoreAudioRuntime::arm(CoreAudioCaptureEngine& engine, NSObject* session
     config.systemAudioEnabled = systemAudio;
     engine.m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
     engine.installMicrophoneObservers((__bridge void*)session, (__bridge void*)device);
+}
+
+void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
+{
+    CoreAudioCaptureEngine engine;
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, true);
+    engine.m_starting = true;
+    engine.m_systemAudioActive = false;
+    const auto pendingGeneration = engine.m_startGeneration;
+    QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
+    QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
+
+    QVERIFY(engine.continueAfterStartTimeout());
+    QVERIFY(engine.m_startGeneration != pendingGeneration);
+    QVERIFY(engine.isRunning());
+    QVERIFY(!engine.m_starting.load());
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(changed.first()[0].value<IAudioCaptureEngine::AudioSource>(),
+             IAudioCaptureEngine::AudioSource::Microphone);
+    QVERIFY(!engine.continueAfterStartTimeout());
+    QCOMPARE(changed.count(), 1);
+
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray pcm(480 * 4, '\1');
+    const auto system = engine.m_mixer->push(SnapTray::Audio::Source::SystemAudio,
+        {pcm, 1000000000, format}, 1020000000);
+    QCOMPARE(system.code, SnapTray::Audio::TimestampedPcmMixer::ResultCode::SourceDisabled);
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 1000000000, 1020000000);
+    engine.deliverMixerOutput(engine.m_mixer->advanceTo(1020000000));
+    bool heardMicrophone = false;
+    for (const auto& event : audio) heardMicrophone |= event[0].toByteArray().contains('\1');
+    QVERIFY(heardMicrophone);
+    engine.stop();
 }
 
 void TestCoreAudioRuntime::notificationDegradesOnlySelectedSource_data()

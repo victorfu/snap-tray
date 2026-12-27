@@ -49,6 +49,11 @@ public:
     QString defaultInputDevice() const override { return "saved-device"; }
     bool start() override { m_running = true; return true; }
     bool startsAsynchronously() const override { return m_state->asynchronous; }
+    bool continueAfterStartTimeout() override {
+        if (!m_running || m_source != AudioSource::Both) return false;
+        emit activeSourceChanged(AudioSource::Microphone);
+        return true;
+    }
     void stop() override { m_running = false; }
     void pause() override {}
     void resume() override {}
@@ -1715,16 +1720,20 @@ QTEST_MAIN(TestRecordingStartup)
 void TestRecordingStartup::asynchronousAudioStart_data()
 {
     QTest::addColumn<int>("result");
-    QTest::newRow("success") << 1;
-    QTest::newRow("failure while recording") << 0;
-    QTest::newRow("driver never replies") << -1;
-    QTest::newRow("cancel during startup") << -2;
+    QTest::addColumn<bool>("both");
+    QTest::newRow("success") << 1 << false;
+    QTest::newRow("failure while recording") << 0 << false;
+    QTest::newRow("driver never replies") << -1 << false;
+    QTest::newRow("system timeout keeps microphone") << -1 << true;
+    QTest::newRow("cancel during startup") << -2 << false;
 }
 void TestRecordingStartup::asynchronousAudioStart()
 {
     QFETCH(int, result);
+    QFETCH(bool, both);
     RecordingSettingsManager::instance().setAudioEnabled(true);
-    RecordingSettingsManager::instance().setAudioSource(0);
+    constexpr int kBothSourcesSetting = 2;
+    RecordingSettingsManager::instance().setAudioSource(both ? kBothSourcesSetting : 0);
     auto encoderState = std::make_shared<AudioEncoderTestState>();
     encoderState->acceptsFrames = true;
     auto audioState = std::make_shared<AudioCaptureTestState>();
@@ -1766,6 +1775,17 @@ void TestRecordingStartup::asynchronousAudioStart()
         QTest::qWait(1200); // A completed start must cancel its timeout.
         QCOMPARE(warnings.count(), 0);
         QVERIFY(manager.m_audioEngine);
+    } else if (both) {
+        QTRY_COMPARE_WITH_TIMEOUT(warnings.count(), 1, 1800);
+        QVERIFY(audio && audio->isRunning());
+        QCOMPARE(manager.m_audioEngine.get(), audio.data());
+        QVERIFY(manager.m_audioEnabled);
+        QVERIFY(!manager.m_audioStartPending);
+        QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Active);
+        QCOMPARE(manager.audioStatus().systemAudio, SnapTray::AudioSourceState::Unavailable);
+        emit audio->startCompleted(false);
+        QVERIFY(manager.m_audioEnabled);
+        QCOMPARE(warnings.count(), 1);
     } else {
         QTRY_COMPARE_WITH_TIMEOUT(warnings.count(), 1, 1800);
         QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Unavailable);

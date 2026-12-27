@@ -112,6 +112,9 @@ public:
      */
     virtual bool start() = 0;
     virtual bool startsAsynchronously() const { return false; }
+    // On the owner thread, retire pending sources and report the remaining
+    // active source. Return false if the whole engine must be disposed.
+    virtual bool continueAfterStartTimeout() { return false; }
 
     /**
      * @brief Stop audio capture

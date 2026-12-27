@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QMutex>
 #include <QFuture>
+#include <QFutureWatcher>
 #include <QSharedPointer>
 #include <memory>
 #include <optional>
@@ -333,6 +334,9 @@ private:
     // Session manifest and lock for crash recovery (#157).
     SnapTray::RecordingSessionInfo m_session;
     std::unique_ptr<class QLockFile> m_sessionLock;
+    QFutureWatcher<QList<SnapTray::RecordingSession::Recoverable>>* m_recoveryScan = nullptr;
+    bool m_rescanRequested = false;
+    void notifyRecoveryKept(const QString& path);
     int m_sessionHeartbeat = 0;
     bool m_previewIsNewRecording = false;
     SnapTray::RecordingSessionInfo makeSessionInfo(const QString& videoPath, const QSize& frameSize, bool audioRequired) const;

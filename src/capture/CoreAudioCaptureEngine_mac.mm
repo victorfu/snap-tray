@@ -756,6 +756,21 @@ bool CoreAudioCaptureEngine::startsAsynchronously() const
         && isSystemAudioSupported();
 }
 
+bool CoreAudioCaptureEngine::continueAfterStartTimeout()
+{
+    if (!m_running || !m_starting || m_source != AudioSource::Both || !m_microphoneActive)
+        return false;
+
+    // Invalidate both the shareable-content query and any in-flight stream
+    // start before detaching SCK. A late successful stream stops itself.
+    ++m_startGeneration;
+    handleSystemAudioCaptureFailure(QStringLiteral("System audio startup timed out"));
+    m_starting = false;
+    if (!m_microphoneActive) return false;
+    notifyActiveSourceChanged();
+    return true;
+}
+
 bool CoreAudioCaptureEngine::start()
 {
     if (m_running) {
