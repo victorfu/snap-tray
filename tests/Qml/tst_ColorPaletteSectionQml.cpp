@@ -22,6 +22,7 @@ class tst_ColorPaletteSectionQml : public QObject
 private slots:
     void initTestCase();
     void swatchesRunUnbrokenAndTheEyedropperEndsTheRow();
+    void hitTargetsReachTheEdges_data();
     void hitTargetsReachTheEdges();
     void narrowStripScrollsWithoutMovingTargets();
     void snapToTextSitsRightAfterTheEyedropper();
@@ -169,8 +170,16 @@ void tst_ColorPaletteSectionQml::narrowStripScrollsWithoutMovingTargets()
     QTRY_VERIFY(rectIn(viewport, root).contains(rectIn(focused, root).adjusted(-2, 0, 2, 0)));
 }
 
+void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges_data()
+{
+    QTest::addColumn<bool>("fractionalLabel");
+    QTest::newRow("native font") << false;
+    QTest::newRow("fractional label advance") << true;
+}
+
 void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges()
 {
+    QFETCH(bool, fractionalLabel);
     PinToolOptionsViewModel vm;
     vm.showForTool(int(ToolId::Pencil));
     auto view = load(vm);
@@ -178,6 +187,15 @@ void tst_ColorPaletteSectionQml::hitTargetsReachTheEdges()
     QSignalSpy custom(&vm, &PinToolOptionsViewModel::customColorPickerRequested);
     QSignalSpy selected(&vm, &PinToolOptionsViewModel::colorSelected);
     QSignalSpy picked(&vm, &PinToolOptionsViewModel::colorPickRequested);
+    if (fractionalLabel) {
+        auto* label = item(*view, "toolOptionsTargetLabel");
+        QVERIFY(label && !label->childItems().isEmpty());
+        auto* text = label->childItems().first();
+        const qreal width = qFloor(text->implicitWidth()) + 0.25;
+        text->setImplicitWidth(width);
+        label->parentItem()->ensurePolished();
+        QCOMPARE(text->implicitWidth(), width);
+    }
     const auto clickEdges = [&](QQuickItem* target) {
         QVERIFY(target);
         const QRect rect = rectIn(target, view->rootObject()).toRect();

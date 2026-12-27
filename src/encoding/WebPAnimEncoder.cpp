@@ -1,6 +1,7 @@
 #include "encoding/WebPAnimEncoder.h"
 #include <QDebug>
 #include <QFile>
+#include <QSaveFile>
 #include <QRect>
 
 #include <cmath>
@@ -412,20 +413,20 @@ void WebPAnimationEncoder::finish(qint64 endTimestampMs)
     bool success = false;
     if (WebPAnimEncoderAssemble(m_data->encoder, &webpData)) {
         // Write to file
-        QFile file(m_outputPath);
+        QSaveFile file(m_outputPath);
         if (file.open(QIODevice::WriteOnly)) {
             qint64 written = file.write(
                 reinterpret_cast<const char*>(webpData.bytes),
                 static_cast<qint64>(webpData.size)
             );
-            file.close();
-
-            if (written == static_cast<qint64>(webpData.size)) {
+            if (written != static_cast<qint64>(webpData.size)) {
+                m_lastError = QString("Failed to write WebP data: wrote %1 of %2 bytes")
+                    .arg(written).arg(webpData.size);
+            } else if (file.commit()) {
                 success = true;
                 qDebug() << "WebPAnimationEncoder: Saved" << webpData.size << "bytes to" << m_outputPath;
             } else {
-                m_lastError = QString("Failed to write WebP data: wrote %1 of %2 bytes")
-                    .arg(written).arg(webpData.size);
+                m_lastError = "Failed to commit WebP output: " + file.errorString();
             }
         } else {
             m_lastError = "Failed to open output file: " + file.errorString();
