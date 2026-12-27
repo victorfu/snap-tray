@@ -148,17 +148,17 @@ SelectionDimensionLabel::DisplayMetrics SelectionDimensionLabel::displayMetrics(
 #endif
 }
 
-SelectionDimensionLabel::DisplayMetrics SelectionDimensionLabel::displayMetrics(const QRect& logicalRect,
-                                                                                qreal dpr)
+SelectionDimensionLabel::DisplayMetrics SelectionDimensionLabel::displayMetrics(const QRect& logicalRect, qreal dpr, const QSize& background)
 {
     const QRect normalizedRect = logicalRect.normalized();
 
 #ifdef Q_OS_MACOS
     Q_UNUSED(dpr);
+    Q_UNUSED(background);
     return {normalizedRect.size(), QStringLiteral("pt")};
 #else
     const qreal effectiveDpr = dpr > 0.0 ? dpr : 1.0;
-    return {CoordinateHelper::toPhysicalCoveringRect(normalizedRect, effectiveDpr).size(),
+    return {CoordinateHelper::selectionPixels(normalizedRect, effectiveDpr, background).size(),
             QStringLiteral("px")};
 #endif
 }
@@ -168,9 +168,9 @@ QString SelectionDimensionLabel::label(const QSize& physicalSize, qreal dpr)
     return formatLabel(displayMetrics(physicalSize, dpr));
 }
 
-QString SelectionDimensionLabel::label(const QRect& logicalRect, qreal dpr)
+QString SelectionDimensionLabel::label(const QRect& logicalRect, qreal dpr, const QSize& background)
 {
-    return formatLabel(displayMetrics(logicalRect, dpr));
+    return formatLabel(displayMetrics(logicalRect, dpr, background));
 }
 
 QString SelectionDimensionLabel::sampleLabel()
@@ -183,9 +183,9 @@ QString SelectionDimensionLabel::widgetLabel(const QSize& physicalSize, qreal dp
     return formatWidgetLabel(displayMetrics(physicalSize, dpr));
 }
 
-QString SelectionDimensionLabel::widgetLabel(const QRect& logicalRect, qreal dpr)
+QString SelectionDimensionLabel::widgetLabel(const QRect& logicalRect, qreal dpr, const QSize& background)
 {
-    return formatWidgetLabel(displayMetrics(logicalRect, dpr));
+    return formatWidgetLabel(displayMetrics(logicalRect, dpr, background));
 }
 
 QString SelectionDimensionLabel::widgetSampleLabel()

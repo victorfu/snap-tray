@@ -95,15 +95,8 @@ QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int c
         return QPixmap();
     }
 
-    // A full-background selection uses Qt's rounded logical size. Converting
-    // that size back at fractional DPR can lose the last native row/column.
-    // Preserve the original pixel bounds when the entire background is selected.
-    const qreal effectiveDpr = m_devicePixelRatio > 0.0 ? m_devicePixelRatio : 1.0;
-    const QRect logicalBounds(QPoint(0, 0), m_backgroundPixmap.size() / effectiveDpr);
-    const QRect physicalRect = selectionRect == logicalBounds
-        ? m_backgroundPixmap.rect()
-        : CoordinateHelper::toPhysicalCoveringRect(selectionRect, m_devicePixelRatio);
-    const QRect clampedPhysicalRect = physicalRect.intersected(m_backgroundPixmap.rect());
+    const QRect clampedPhysicalRect = CoordinateHelper::selectionPixels(
+        selectionRect, m_devicePixelRatio, m_backgroundPixmap.size());
     if (clampedPhysicalRect.isEmpty()) {
         return QPixmap();
     }
@@ -119,10 +112,8 @@ QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int c
         QPainter painter(&selectedRegion);
         painter.setRenderHint(QPainter::Antialiasing, true);
 
-        // Only translate - no manual scale() needed
-        // Qt automatically handles DPR conversion because we set devicePixelRatio above
-        // Annotation at screen position P will appear at (P - sel.topLeft) in logical coords
-        painter.translate(-selectionRect.x(), -selectionRect.y());
+        // The outward-rounded crop may start before the logical selection.
+        painter.translate(-QPointF(clampedPhysicalRect.topLeft()) / selectedRegion.devicePixelRatio());
 
         qDebug() << "RegionExportManager: Drawing annotations: sel=" << selectionRect
                  << "DPR=" << m_devicePixelRatio
@@ -132,7 +123,7 @@ QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int c
 
     // Apply rounded corners mask if radius > 0
     if (cornerRadius > 0) {
-        return applyRoundedCorners(selectedRegion, cornerRadius, selectionRect);
+        return applyRoundedCorners(selectedRegion, cornerRadius);
     }
 
     return selectedRegion;
@@ -152,7 +143,7 @@ RegionExportManager::PreparedExport RegionExportManager::prepareExport(
     return prepared;
 }
 
-QPixmap RegionExportManager::applyRoundedCorners(const QPixmap &source, int radius, const QRect &logicalRect)
+QPixmap RegionExportManager::applyRoundedCorners(const QPixmap &source, int radius)
 {
     // Use an explicit alpha mask to guarantee transparent corners across platforms
     QImage sourceImage = source.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
@@ -165,7 +156,7 @@ QPixmap RegionExportManager::applyRoundedCorners(const QPixmap &source, int radi
     QPainter maskPainter(&alphaMask);
     maskPainter.setRenderHint(QPainter::Antialiasing, true);
     QPainterPath clipPath;
-    clipPath.addRoundedRect(QRectF(0, 0, logicalRect.width(), logicalRect.height()), radius, radius);
+    clipPath.addRoundedRect(QRectF(QPointF(), sourceImage.deviceIndependentSize()), radius, radius);
     maskPainter.fillPath(clipPath, Qt::white);
     maskPainter.end();
 

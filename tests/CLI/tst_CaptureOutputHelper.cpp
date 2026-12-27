@@ -38,6 +38,9 @@ void tst_CaptureOutputHelper::emitCaptureOutput_rawReturnsPngData()
 {
     CaptureOutputOptions options;
     options.toRaw = true;
+    const auto failed = emitCaptureOutput(QPixmap(), options);
+    QCOMPARE(failed.code, CLIResult::Code::FileError);
+    QVERIFY(failed.data.isEmpty());
 
     const CLIResult result = emitCaptureOutput(makeScreenshot(), options, CaptureMetadata{});
 

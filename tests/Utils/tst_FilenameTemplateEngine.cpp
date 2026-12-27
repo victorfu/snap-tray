@@ -87,6 +87,8 @@ void tst_FilenameTemplateEngine::testRender_MetadataFallbackToUnknown()
 
 void tst_FilenameTemplateEngine::testBuildUniqueFilePath_AppendsCounter()
 {
+    QCOMPARE(FilenameTemplateEngine::collisionFilename("A%1.{ext}", {}, "A%1.png", 1, {}),
+             QStringLiteral("A%1_1.png"));
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
 

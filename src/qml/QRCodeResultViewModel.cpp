@@ -7,6 +7,7 @@
 #include <QDesktopServices>
 #include <QRegularExpression>
 #include <QTimer>
+#include <QTextBoundaryFinder>
 #include <QUrl>
 #include <QUuid>
 
@@ -80,7 +81,9 @@ QString QRCodeResultViewModel::formatDisplayName() const
 
 QString QRCodeResultViewModel::characterCountText() const
 {
-    const int count = m_text.length();
+    QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, m_text);
+    qsizetype count = 0;
+    while (boundaries.toNextBoundary() > 0) ++count;
     QString countText = (count == 1) ? tr("%1 character").arg(count)
                                      : tr("%1 characters").arg(count);
     if (isEdited())

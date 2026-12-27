@@ -54,6 +54,7 @@ QRect selectionChromeBounds(const QRect& selectionRect)
 
 QRect selectionVisualRect(const QRect& selectionRect,
                           const QSize& viewportSize,
+                          const QSize& background,
                           qreal dpr,
                           bool ratioLocked)
 {
@@ -66,7 +67,7 @@ QRect selectionVisualRect(const QRect& selectionRect,
     font.setPointSize(12);
     const QRect dimRect = SelectionDimensionLabel::selectionPanelLayout(
         selectionRect,
-        SelectionDimensionLabel::widgetLabel(selectionRect, dpr),
+        SelectionDimensionLabel::widgetLabel(selectionRect, dpr, background),
         font,
         viewportSize,
         SelectionDimensionLabel::controlAnchorSize(ratioLocked)).panelRect;
@@ -112,7 +113,7 @@ void SelectionPreviewOverlay::syncToHost(QWidget* host,
     }
 
     m_visualRect = selectionVisualRect(
-        m_selectionRect, m_host->size(), m_devicePixelRatio, m_ratioLocked);
+        m_selectionRect, m_host->size(), m_backgroundPixmap->size(), m_devicePixelRatio, m_ratioLocked);
     if (!m_visualRect.isValid() || m_visualRect.isEmpty()) {
         hideOverlay();
         return;
@@ -183,7 +184,7 @@ void SelectionPreviewOverlay::paintEvent(QPaintEvent* event)
     drawHandle(localSelectionRect.left(), localSelectionRect.center().y());
     drawHandle(localSelectionRect.right(), localSelectionRect.center().y());
 
-    const QString dimensions = SelectionDimensionLabel::widgetLabel(m_selectionRect, m_devicePixelRatio);
+    const QString dimensions = SelectionDimensionLabel::widgetLabel(m_selectionRect, m_devicePixelRatio, m_backgroundPixmap->size());
     QFont font = painter.font();
     font.setPointSize(12);
     font.setBold(true);

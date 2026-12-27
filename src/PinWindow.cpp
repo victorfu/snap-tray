@@ -8117,6 +8117,9 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
     FilenameTemplateEngine::Context context;
     context.type = QStringLiteral("Screenshot");
     context.prefix = fileSettings.loadFilenamePrefix();
+    const int monitor = QGuiApplication::screens().indexOf(exportScreen);
+    if (monitor >= 0) context.monitor = QString::number(monitor);
+    if (!m_storedRegions.isEmpty()) context.regionIndex = m_storedRegions.first().index;
     const QSize logicalSourceSize = logicalSizeFromPixmap(sizeReferencePixmap);
     const QSize logicalOutputSize = BeautifyRenderer::calculateOutputSize(logicalSourceSize, settings);
     context.width = logicalOutputSize.width();
