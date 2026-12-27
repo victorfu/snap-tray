@@ -66,6 +66,8 @@ private slots:
     void testFinishWritesSidecarOnlyOnSuccess();
     void testFinishSkipsSidecarWithoutWindows();
     void testStaleSidecarsAreCleanedUp();
+    void staleRecoveryScan_data();
+    void staleRecoveryScan();
     void testCursorTimelineFollowsTheRecording();
     void testTrayMenuClickFiltering_data();
     void testTrayMenuClickFiltering();
@@ -459,6 +461,39 @@ void TestRecordingManagerLifecycle::testFinishSkipsSidecarWithoutWindows()
     m_manager->finishWindowTimeline(output, true);
     QVERIFY(!m_manager->m_windowTimelineRecorder);
     QVERIFY(!QFile::exists(SnapTray::WindowTimelineSidecar::pathFor(output)));
+}
+
+void TestRecordingManagerLifecycle::staleRecoveryScan_data()
+{
+    QTest::addColumn<bool>("kept");
+    QTest::newRow("newly kept recording") << true;
+    QTest::newRow("repeat scan request") << false;
+}
+
+void TestRecordingManagerLifecycle::staleRecoveryScan()
+{
+    QFETCH(bool, kept);
+    using namespace SnapTray;
+    const QString path = QDir(RecordingSession::tempDirectory()).filePath("SnapTray_Recording_rescan.gif");
+    QSignalSpy found(m_manager, &RecordingManager::recoveriesFound);
+    m_manager->scanForRecoveries();
+    // Finish the worker without delivering the queued result to the GUI.
+    m_manager->m_recoveryScan->waitForFinished();
+    QCOMPARE(found.count(), 0);
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+    file.close();
+    const auto cleanup = qScopeGuard([&] { RecordingSession::discard(path); });
+    const auto session = m_manager->makeSessionInfo(path, QSize(16, 16), false);
+    QVERIFY(RecordingSession::write(session));
+    if (kept) m_manager->notifyRecoveryKept(path);
+    else m_manager->scanForRecoveries();
+
+    QTRY_COMPARE(found.count(), 1);
+    const auto entries = found.first().first().value<QList<RecordingSession::Recoverable>>();
+    QCOMPARE(entries.size(), 1);
+    QCOMPARE(entries.first().info.videoPath, path);
+    QVERIFY(!m_manager->m_recoveryScan);
 }
 
 void TestRecordingManagerLifecycle::testStaleSidecarsAreCleanedUp()

@@ -281,7 +281,7 @@ RecordingManager::RecordingManager(QObject *parent)
     connect(&m_audioStartTimer, &QTimer::timeout, this, [this] {
         if (!m_audioStartPending) return;
         qWarning() << "RecordingManager: audio startup timed out";
-        finishAudioStart(false);
+        finishAudioStart(m_audioEngine && m_audioEngine->continueAfterStartTimeout());
     });
     cleanupStaleTempFiles();
 }
@@ -1812,11 +1812,35 @@ bool RecordingManager::isSessionActive(const QString& videoPath)
     return false;
 }
 
+void RecordingManager::notifyRecoveryKept(const QString& path)
+{
+    if (m_recoveryScan) m_rescanRequested = true;
+    emit recoveryKept(path);
+}
+
 void RecordingManager::scanForRecoveries()
 {
+    // Parallel scans can skip one another's locked sessions. Coalesce requests
+    // until the result is delivered, including the queued completion window.
+    if (m_recoveryScan) {
+        m_rescanRequested = true;
+        return;
+    }
+    using Scan = QFutureWatcher<QList<SnapTray::RecordingSession::Recoverable>>;
+    auto* watcher = new Scan(this);
+    m_recoveryScan = watcher;
+    connect(watcher, &Scan::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        m_recoveryScan = nullptr;
+        if (m_rescanRequested) {
+            m_rescanRequested = false;
+            scanForRecoveries();
+            return;
+        }
+        emit recoveriesFound(watcher->result());
+    });
     const QString directory = SnapTray::RecordingSession::tempDirectory();
-    const QPointer<RecordingManager> guard(this);
-    (void)QtConcurrent::run([guard, directory]() {
+    watcher->setFuture(QtConcurrent::run([directory]() {
         std::unique_ptr<IVideoTranscoder> transcoder = IVideoTranscoder::create();
         const SnapTray::RecordingSession::Probe videoProbe = [&transcoder](const QString& path) {
             SnapTray::RecordingSession::ProbeResult result;
@@ -1832,11 +1856,8 @@ void RecordingManager::scanForRecoveries()
         const auto probe = [&videoProbe](const QString& path) {
             return SnapTray::RecordingSession::probeForRecovery(path, videoProbe);
         };
-        const auto found = SnapTray::RecordingSession::scan(directory, probe, &RecordingManager::isSessionActive);
-        QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, found]() {
-            if (guard) emit guard->recoveriesFound(found);
-        }, Qt::QueuedConnection);
-    });
+        return SnapTray::RecordingSession::scan(directory, probe, &RecordingManager::isSessionActive);
+    }));
 }
 
 bool RecordingManager::openRecoveredRecording(const QString& videoPath)
@@ -1882,7 +1903,7 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
             }
             if (sessionLock) sessionLock->unlock();
             if (outcome != SaveOutcome::Saved) {
-                emit recoveryKept(videoPath); // still recoverable
+                notifyRecoveryKept(videoPath);
             }
         }, Qt::QueuedConnection);
         return true;
@@ -2545,7 +2566,7 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
                 // Publish only after unlocking so the tray can recover it immediately.
                 if (outcome != SaveOutcome::Saved && !sessionPath.isEmpty()
                     && SnapTray::RecordingSession::hasSession(sessionPath)) {
-                    emit recoveryKept(sessionPath);
+                    notifyRecoveryKept(sessionPath);
                 }
                 if (outcome == SaveOutcome::Cancelled) {
                     emit recordingWarning(tr("The recording is kept at %1.")

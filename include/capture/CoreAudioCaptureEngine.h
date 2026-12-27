@@ -37,6 +37,7 @@ public:
 
     bool start() override;
     bool startsAsynchronously() const override;
+    bool continueAfterStartTimeout() override;
     void stop() override;
     void disposeAsync() override;
     void pause() override;
