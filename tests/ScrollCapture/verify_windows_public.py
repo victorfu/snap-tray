@@ -6,8 +6,9 @@ repeated bottom, then end.png after End) and any measured fixed bands.
 Use --body-bottom for the independently measured article limit, including
 any viewport reserve and confirmed height changes, and --rounded for a
 rounded Edge document. The application run contains start.png, end.png,
-log, accepted frames and the saved segment.png. No wheel inputs in that
-Guest. A step limit is a separate partial result.
+log, accepted frames and the saved segment.png. Each accepted frame needs
+a SCROLL_TEST_POSITION UIA sample, including the initial frame. No wheel
+inputs in that Guest. A step limit is a separate partial result.
 For a separate fixed-step native reference, save offset0.png onward
 and pos0.txt onward with the independent readback ("offset N of M" in
 physical pixels). Report this comparison separately from the wheel run.
@@ -102,12 +103,11 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     require(len(list(folder.glob("accepted-*.png"))) == len(rows), "unexpected frame count")
     travel = rows[-1] - height
     positions = [json.loads(value) for value in re.findall(r"SCROLL_TEST_POSITION QJsonObject\((.*)\)", log)]
-    if positions:
-        require(len(positions) == len(rows), "missing UIA samples")
-        for before, after, shift in zip(positions, positions[1:], steps):
-            measured = (after["offset"] - before["offset"]) * scale / 100
-            require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
-                    "unexpected position or direction")
+    require(len(positions) == len(rows), "missing UIA samples")
+    for before, after, shift in zip(positions, positions[1:], steps):
+        measured = (after["offset"] - before["offset"]) * scale / 100
+        require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
+                "unexpected position or direction")
     if step_limit is not None:
         require(len(steps) == step_limit and "Stopped early" in log and "Capture limit reached." in log,
                 "unexpected early stop")
@@ -115,19 +115,18 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         raise ValueError("interrupted capture")
     elif body_bottom is not None:
         remaining = body_bottom - bottom - travel
-        main_end = (remaining == 0 and positions and positions[-1]["atBottom"]
+        main_end = (remaining == 0 and positions[-1]["atBottom"]
                     and "UIA.Main.BoundingRectangle" in positions[-1]["sources"]
                     and "Reached the bottom" in log and "partial capture" in log)
         require(main_end or ("Stopped early" in log and 0 <= remaining < quantum),
                 "incorrect body endpoint")
     else:
         if full:
-            require("Full scroll range verified" in log and positions and positions[0]["atTop"],
+            require("Full scroll range verified" in log and positions[0]["atTop"],
                     "missing full coverage or initial endpoint")
         else:
             require("Reached the bottom" in log and "partial capture" in log, "unexpected document label")
-        if positions:
-            require(positions[-1]["atBottom"], "missing UIA endpoint")
+        require(positions[-1]["atBottom"], "missing UIA endpoint")
 
     def corners(rows):
         if top_radius:
