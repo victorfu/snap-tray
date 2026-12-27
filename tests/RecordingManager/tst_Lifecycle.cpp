@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 #include <QSignalSpy>
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QMessageBox>
 #include <QScopeGuard>
 
@@ -236,12 +237,23 @@ void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
     const bool previous = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
     qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
     const auto restore = qScopeGuard([=] { qApp->setAttribute(Qt::AA_DontUseNativeDialogs, previous); });
+    const QString requestedName = QStringLiteral("demo.v2");
+    QString selectedName;
     bool confirmedTarget = false;
     QTimer poll;
     connect(&poll, &QTimer::timeout, this, [&] {
         auto* modal = QApplication::activeModalWidget();
         if (auto* dialog = qobject_cast<QFileDialog*>(modal)) {
-            dialog->selectFile(dir.filePath("demo.v2"));
+            // A visible QFileDialog preserves the current text while its filename editor has focus.
+            if (auto* focused = dialog->focusWidget()) {
+                focused->clearFocus();
+            }
+            dialog->selectFile(dir.filePath(requestedName));
+            selectedName = QFileInfo(dialog->selectedFiles().value(0)).fileName();
+            if (selectedName != requestedName) {
+                dialog->reject();
+                return;
+            }
             QMetaObject::invokeMethod(dialog, "accept");
         } else if (auto* question = qobject_cast<QMessageBox*>(modal)) {
             confirmedTarget = question->text().contains("demo.mp4");
@@ -251,6 +263,7 @@ void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
     poll.start(10);
     const auto outcome = m_manager->triggerSaveDialog(input);
     poll.stop();
+    QCOMPARE(selectedName, requestedName);
     QCOMPARE(outcome, RecordingManager::SaveOutcome::Cancelled);
     QVERIFY(confirmedTarget);
     for (const auto& path : {existing, input}) {
