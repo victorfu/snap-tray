@@ -2538,12 +2538,19 @@ void RecordingManager::onEncodingFinished(bool success, const QString &outputPat
                 if (outcome == SaveOutcome::Saved && !savedPath.isEmpty()) {
                     emit quickRecordingSaved(savedPath);
                 }
-                // Saved or discarded: nothing to recover. A failed save keeps
-                // the file in the temp folder, so its manifest stays.
-                if (outcome != SaveOutcome::Failed && !sessionPath.isEmpty()) {
+                if (outcome == SaveOutcome::Saved && !sessionPath.isEmpty()) {
                     SnapTray::RecordingSession::remove(sessionPath);
                 }
                 if (sessionLock) sessionLock->unlock();
+                // Publish only after unlocking so the tray can recover it immediately.
+                if (outcome != SaveOutcome::Saved && !sessionPath.isEmpty()
+                    && SnapTray::RecordingSession::hasSession(sessionPath)) {
+                    emit recoveryKept(sessionPath);
+                }
+                if (outcome == SaveOutcome::Cancelled) {
+                    emit recordingWarning(tr("The recording is kept at %1.")
+                                              .arg(QDir::toNativeSeparators(tempPath)));
+                }
             }, Qt::QueuedConnection);
         }
     } else {
@@ -2602,7 +2609,7 @@ RecordingManager::SaveOutcome RecordingManager::triggerSaveDialog(const QString 
 
 RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &tempOutputPath,
                                                                const QSize &outputSize,
-                                                               bool keepOnCancel,
+                                                               bool canRetry,
                                                                QString *savedPath)
 {
     // Once saved or deleted, the temp recording stops being a preview input
@@ -2715,24 +2722,17 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
     const QString savePath = forceFileExtension(dialogPath, extension);
 
     if (savePath.isEmpty()) {
-        if (keepOnCancel) {
-            // Back to the preview with the recording intact.
-            keepSidecar = true;
-            return SaveOutcome::Cancelled;
-        }
-        // No preview to return to: cancelling discards the temp file.
-        QFile::remove(tempOutputPath);
-        emit recordingCancelled();
+        keepSidecar = true;
         return SaveOutcome::Cancelled;
     }
     // A kept project's folder holds its source recording: a save there could
     // replace it with an edited export, losing the original (PR #203 review).
     if (!isAllowedSaveDestination(savePath)) {
         qWarning() << "RecordingManager: refusing to save inside the projects folder:" << savePath;
-        keepSidecar = keepOnCancel;
+        keepSidecar = canRetry;
         emit recordingError(tr("Recordings cannot be saved in the Recording Library's project folder.")
                             + QLatin1Char(' ')
-                            + (keepOnCancel ? tr("Your recording is kept; choose another location.")
+                            + (canRetry ? tr("Your recording is kept; choose another location.")
                                             : tr("The recording is kept at %1.")
                                                   .arg(QDir::toNativeSeparators(tempOutputPath))));
         return SaveOutcome::Failed;
@@ -2746,11 +2746,7 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
         question.setDefaultButton(QMessageBox::No);
         if (question.exec() != QMessageBox::Yes) {
             keepSidecar = true;
-            if (keepOnCancel) return SaveOutcome::Cancelled;
-            // Quick recordings need their recovery manifest after a refused replacement.
-            emit recordingError(tr("The recording is kept at %1.")
-                                    .arg(QDir::toNativeSeparators(tempOutputPath)));
-            return SaveOutcome::Failed;
+            return SaveOutcome::Cancelled;
         }
     }
     // Move/rename the file to chosen location
@@ -2765,11 +2761,11 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
         if (copies && destinationFree >= 0
             && destinationFree < fileBytes + SnapTray::DiskSpaceGuard::kFloorBytes) {
             qWarning() << "RecordingManager: destination too small:" << destinationFree << "for" << fileBytes;
-            keepSidecar = keepOnCancel;
+            keepSidecar = canRetry;
             const QString room = tr("Not enough free space at the chosen location (%1 free, %2 needed).")
                                      .arg(QLocale().formattedDataSize(destinationFree),
                                           QLocale().formattedDataSize(fileBytes));
-            emit recordingError(keepOnCancel
+            emit recordingError(canRetry
                 ? room + QLatin1Char(' ') + tr("Your recording is kept; choose another location.")
                 : room + QLatin1Char(' ') + tr("The recording is kept at %1.")
                                                .arg(QDir::toNativeSeparators(tempOutputPath)));
@@ -2785,8 +2781,8 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
         }
         qWarning() << "RecordingManager: Failed to save recording to:" << savePath
                    << saveError;
-        keepSidecar = keepOnCancel;
-        emit recordingError(keepOnCancel
+        keepSidecar = canRetry;
+        emit recordingError(canRetry
             ? tr("Failed to save recording to selected location")
             : tr("Failed to save recording to selected location") + QLatin1Char(' ')
                   + tr("The recording is kept at %1.").arg(QDir::toNativeSeparators(tempOutputPath)));

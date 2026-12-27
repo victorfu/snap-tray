@@ -155,8 +155,7 @@ signals:
     void recoveriesFound(const QList<SnapTray::RecordingSession::Recoverable>& recoveries);
     // A recording ended for a reason other than Stop; emitted once per recording.
     void recordingInterrupted(SnapTray::RecordingStopReason reason);
-    // A recovered recording that was not saved (cancelled or failed): it can
-    // still be recovered later.
+    // A quick or recovered recording remains available from the tray.
     void recoveryKept(const QString& videoPath);
     void diagnosticsAvailable();
     // recordedAsIntermediate: the recording was captured as the high-quality
@@ -202,10 +201,9 @@ private:
     void cleanupStaleTempFiles();      // Clean up old temp files on startup
     QString generateOutputPath() const;
     void setState(State newState);
-    // `keepOnCancel`: the preview flow keeps the file (and its window
-    // timeline) when the dialog is cancelled or the save fails.
+    // Cancellation preserves the recording. A preview can retry in place.
     SaveOutcome showSaveDialog(const QString &tempOutputPath, const QSize &outputSize = QSize(),
-                               bool keepOnCancel = false, QString *savedPath = nullptr);
+                               bool canRetry = false, QString *savedPath = nullptr);
     void loadAndValidateFrameRate();
     void resetPauseTracking();
     bool shouldUseDedicatedEncodingThread(bool hasNativeEncoder) const;

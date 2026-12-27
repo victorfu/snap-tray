@@ -2,6 +2,7 @@
 #include <QSignalSpy>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QLockFile>
 #include <QMessageBox>
 #include <QScopeGuard>
 
@@ -57,6 +58,7 @@ private slots:
     // Error handling tests
     void testErrorSignalOnInvalidOperation();
     void testAutoSaveKeepsExistingRecording();
+    void testDeclineNormalizedOverwrite_data();
     void testDeclineNormalizedOverwrite();
     void testSaveNameUsesCroppedOutputSize();
     void testWindowTimelineOnlyRecordedForPreview();
@@ -220,18 +222,36 @@ void TestRecordingManagerLifecycle::testAutoSaveKeepsExistingRecording()
     QVERIFY(!QFile::exists(temporary));
 }
 
+void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite_data()
+{
+    QTest::addColumn<bool>("quick");
+    QTest::addColumn<bool>("cancelPicker");
+    QTest::newRow("preview-decline") << false << false;
+    QTest::newRow("preview-cancel") << false << true;
+    QTest::newRow("quick-decline") << true << false;
+    QTest::newRow("quick-cancel") << true << true;
+}
+
 void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
 {
+    QFETCH(bool, quick);
+    QFETCH(bool, cancelPicker);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString existing = dir.filePath("demo.mp4");
-    const QString input = dir.filePath("input.mp4");
+    const QString input = dir.filePath("SnapTray_Recording_input.mp4");
     for (const auto& path : {existing, input}) {
         QFile file(path);
         QVERIFY(file.open(QIODevice::WriteOnly));
         QCOMPARE(file.write(path.toUtf8()), path.toUtf8().size());
     }
     auto& settings = FileSettingsManager::instance();
+    const auto oldPath = settings.loadRecordingPath();
+    const bool autoSave = settings.loadAutoSaveRecordings();
+    const auto restoreSettings = qScopeGuard([&] {
+        settings.saveRecordingPath(oldPath);
+        settings.saveAutoSaveRecordings(autoSave);
+    });
     settings.saveRecordingPath(dir.path());
     settings.saveAutoSaveRecordings(false);
     const bool previous = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
@@ -240,6 +260,7 @@ void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
     const QString requestedName = QStringLiteral("demo.v2");
     QString selectedName;
     bool confirmedTarget = false;
+    QList<SnapTray::RecordingSession::Recoverable> available;
     QTimer poll;
     connect(&poll, &QTimer::timeout, this, [&] {
         auto* modal = QApplication::activeModalWidget();
@@ -250,7 +271,7 @@ void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
             }
             dialog->selectFile(dir.filePath(requestedName));
             selectedName = QFileInfo(dialog->selectedFiles().value(0)).fileName();
-            if (selectedName != requestedName) {
+            if (cancelPicker || selectedName != requestedName) {
                 dialog->reject();
                 return;
             }
@@ -261,11 +282,38 @@ void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
         }
     });
     poll.start(10);
-    const auto outcome = m_manager->triggerSaveDialog(input);
+    QSignalSpy saved(m_manager, &RecordingManager::quickRecordingSaved);
+    QSignalSpy kept(m_manager, &RecordingManager::recoveryKept);
+    QSignalSpy warning(m_manager, &RecordingManager::recordingWarning);
+    if (quick) {
+        m_manager->m_startSettings.showPreview = false;
+        m_manager->m_session = m_manager->makeSessionInfo(input, QSize(16, 16), false);
+        m_manager->m_sessionLock = std::make_unique<QLockFile>(SnapTray::RecordingSession::lockPathFor(input));
+        QVERIFY(m_manager->m_sessionLock->tryLock());
+        connect(m_manager, &RecordingManager::recoveryKept, &poll, [&] {
+            available = SnapTray::RecordingSession::scan(dir.path(), [](const QString&) {
+                return SnapTray::RecordingSession::ProbeResult{true, 1000};
+            }, &RecordingManager::isSessionActive);
+        });
+        m_manager->m_state = RecordingManager::State::Encoding;
+        m_manager->onEncodingFinished(true, input);
+        QTRY_COMPARE(kept.count(), 1);
+        QCOMPARE(kept.first().first().toString(), input);
+        QCOMPARE(warning.count(), 1);
+        QVERIFY(warning.first().first().toString().contains(QDir::toNativeSeparators(input)));
+        QCOMPARE(available.size(), 1);
+        QCOMPARE(available.first().info.videoPath, input);
+        QVERIFY(available.first().complete);
+        QVERIFY(available.first().decodable);
+    } else {
+        QCOMPARE(m_manager->triggerSaveDialog(input), RecordingManager::SaveOutcome::Cancelled);
+        QCOMPARE(kept.count(), 0);
+        QCOMPARE(warning.count(), 0);
+    }
     poll.stop();
+    QCOMPARE(saved.count(), 0);
     QCOMPARE(selectedName, requestedName);
-    QCOMPARE(outcome, RecordingManager::SaveOutcome::Cancelled);
-    QVERIFY(confirmedTarget);
+    QCOMPARE(confirmedTarget, !cancelPicker);
     for (const auto& path : {existing, input}) {
         QFile file(path);
         QVERIFY(file.open(QIODevice::ReadOnly));
