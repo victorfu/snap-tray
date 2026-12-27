@@ -267,6 +267,7 @@ private slots:
 
     void closeChoiceBeforeWait();
     void cancelClosePreservesCroppedPinAndRemainder();
+    void closeProtectsPendingPolyline();
     void closeAllWithPendingRegionLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
@@ -656,6 +657,25 @@ void TestPinWindowStyleSync::closeChoiceBeforeWait()
     prompt.save();
     QTimer::singleShot(0, &prompt, &PinClosePrompt::cancel);
     QCOMPARE(prompt.waitForChoice(), PinClosePrompt::Save);
+}
+
+void TestPinWindowStyleSync::closeProtectsPendingPolyline()
+{
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* pin = manager.createPinWindow(createTestPixmap(), {}, false);
+    if (!pin->m_toolManager) pin->initializeAnnotationComponents();
+    pin->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
+    for (QPoint point : {QPoint(10, 10), QPoint(60, 40)}) {
+        pin->m_toolManager->handleMousePress(point);
+        pin->m_toolManager->handleMouseRelease(point);
+    }
+    QVERIFY(pin->m_toolManager->isDrawing());
+    chooseCloseAction(this, "cancelClose");
+    QVERIFY(!manager.closeAllWindows());
+    QVERIFY(pin->hasUnsavedEdits());
+    chooseCloseAction(this, "discardEdits");
+    QVERIFY(manager.closeAllWindows());
 }
 
 void TestPinWindowStyleSync::cancelClosePreservesCroppedPinAndRemainder()

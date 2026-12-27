@@ -261,7 +261,9 @@ Item {
             id: targetLabelItem
             objectName: "toolOptionsTargetLabel"
             visible: root.hasViewModel && root.viewModel.hasContent
-            width: targetLabelText.implicitWidth + root.targetLabelInset
+            // Keep the following hit targets on whole logical pixels even
+            // when the font gives this label a fractional advance.
+            width: Math.ceil(targetLabelText.implicitWidth) + root.targetLabelInset
             height: 28
             anchors.verticalCenter: parent.verticalCenter
 
