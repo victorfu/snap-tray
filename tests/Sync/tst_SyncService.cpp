@@ -6,6 +6,7 @@
 #include "sync/SyncStore.h"
 
 #include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QNetworkDatagram>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -177,6 +178,7 @@ private slots:
     void pairsAndSyncsBothWays();
     void oneReportPerSendAcrossDevices();
     void pendingSendEndsBeforeRestart();
+    void pendingReceiveEndsBeforeRestart();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
     void eachAnsweredGuessCountsEvenWithoutATag();
@@ -369,6 +371,37 @@ void tst_SyncService::oneReportPerSendAcrossDevices()
         }
     }
     QCOMPARE(transfers.count(), 6);
+}
+
+void tst_SyncService::pendingReceiveEndsBeforeRestart()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    QSignalSpy received(m_b.get(), &SyncService::imageReceived);
+    // Restart on the first queued decoder event, before finished is delivered.
+    struct RestartOnDecode : QObject {
+        SyncService* receiver = nullptr;
+        bool restarted = false;
+        bool finished = false;
+        bool eventFilter(QObject* object, QEvent* event) override
+        {
+            if (restarted || event->type() != QEvent::FutureCallOut || object->parent() != receiver)
+                return false;
+            auto* watcher = qobject_cast<QFutureWatcherBase*>(object);
+            if (!watcher) return false;
+            connect(watcher, &QFutureWatcherBase::finished, this, [this] { finished = true; });
+            receiver->stop();
+            restarted = receiver->start(QStringLiteral("Laptop"));
+            return false;
+        }
+    } filter;
+    filter.receiver = m_b.get();
+    qApp->installEventFilter(&filter);
+    QCOMPARE(m_a->sendToOwnDevices(testImage(Qt::red)), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(filter.finished, kTimeoutMs);
+    QVERIFY(filter.restarted);
+    QCOMPARE(received.size(), 0);
 }
 
 void tst_SyncService::pairsAndSyncsBothWays()

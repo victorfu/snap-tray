@@ -310,6 +310,7 @@ void SyncService::stop()
         return;
     }
     m_running = false;
+    ++m_receiveGeneration;
     if (m_joining) {
         m_joining.reset();
         m_pairingBeaconTimer.stop();
@@ -2034,12 +2035,13 @@ void SyncService::handleDone(SyncSession* session, SessionState& state)
     }
     auto* watcher = new QFutureWatcher<std::optional<QImage>>(this);
     connect(watcher, &QFutureWatcher<std::optional<QImage>>::finished, this,
-            [this, watcher, ack, png = incoming.data, name = incoming.senderName, senderDeviceId, fromOwnDevice] {
+            [this, watcher, ack, generation = m_receiveGeneration, png = incoming.data,
+             name = incoming.senderName, senderDeviceId, fromOwnDevice] {
                 const std::optional<QImage> image = watcher->result();
                 watcher->deleteLater();
                 ack(image.has_value());
-                if (!m_running) {
-                    // Turned off while decoding: the user no longer wants pictures.
+                if (!m_running || generation != m_receiveGeneration) {
+                    // A restart must not deliver an image from the previous run.
                     return;
                 }
                 if (!image) {

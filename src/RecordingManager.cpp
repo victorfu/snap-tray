@@ -2394,9 +2394,7 @@ void RecordingManager::stopFrameCapture()
 
     // Keep audio teardown before EncodingWorker teardown. AudioEnginePtr closes
     // and drains any in-flight DirectConnection callback before reset returns.
-    if (m_audioEngine) {
-        m_audioEngine.reset();
-    }
+    cleanupAudio();
 
     // Stop capture engine
     // Custom deleter handles disconnect + stop() + deleteLater()
