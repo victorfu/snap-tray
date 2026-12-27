@@ -120,6 +120,7 @@ private:
     bool m_showSubToolbar = true;
     int m_currentTool = 0;
     qreal m_devicePixelRatio = 1.0;
+    QSize m_backgroundPixels;
     bool m_selectionPreviewActive = false;
     bool m_captureChromeActive = false;
     QRect m_annotationViewport;

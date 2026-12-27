@@ -26,6 +26,18 @@ private slots:
     void screenCommand_rejectsNonNumericScreenOption();
     void regionCommand_rejectsNonNumericScreenOption();
     void regionCommand_rejectsNonNumericDelayOption();
+    void captureCommandsRejectNegativeDelay()
+    {
+        CLIHandler handler;
+        for (const QString& name : {QStringLiteral("full"), QStringLiteral("screen"), QStringLiteral("region")}) {
+            QStringList args{"snaptray", name, "--delay=-1"};
+            if (name == "region") args << "--region=0,0,10,10";
+            if (name == "screen") args << "--screen=0";
+            const auto result = handler.process(args);
+            QCOMPARE(result.code, CLIResult::Code::InvalidArguments);
+            QVERIFY2(result.message.contains("delay"), qPrintable(result.message));
+        }
+    }
     void guiCommand_validatesDelay_data();
     void guiCommand_validatesDelay();
     void fullCommand_rejectsNegativeScreen_data();

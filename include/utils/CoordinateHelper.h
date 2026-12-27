@@ -41,6 +41,7 @@ public:
     // Convert logical rect to a physical rect that fully covers it.
     // Uses floor() for left/top and ceil() for right/bottom boundaries.
     static QRect toPhysicalCoveringRect(const QRect& logical, qreal dpr);
+    static QRect selectionPixels(const QRect& logical, qreal dpr, const QSize& background);
 
     // Physical to Logical conversions
     static QPoint toLogical(const QPoint& physical, qreal dpr);

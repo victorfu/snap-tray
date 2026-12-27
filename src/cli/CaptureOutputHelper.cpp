@@ -137,8 +137,9 @@ CLIResult emitCaptureOutput(
 
         QByteArray data;
         QBuffer buffer(&data);
-        buffer.open(QIODevice::WriteOnly);
-        rawImage.save(&buffer, "PNG");
+        if (!buffer.open(QIODevice::WriteOnly) || !rawImage.save(&buffer, "PNG") || data.isEmpty()) {
+            return CLIResult::error(CLIResult::Code::FileError, QStringLiteral("Failed to encode PNG"));
+        }
         return CLIResult::withData(data);
     }
 

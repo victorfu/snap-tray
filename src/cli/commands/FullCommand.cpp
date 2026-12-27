@@ -30,7 +30,7 @@ CLIResult FullCommand::execute(const QCommandLineParser& parser)
     const QString delayValue = parser.value("delay");
     bool delayOk = false;
     int delay = delayValue.toInt(&delayOk);
-    if (!delayOk) {
+    if (!delayOk || delay < 0) {
         return CLIResult::error(
             CLIResult::Code::InvalidArguments,
             QString("Invalid delay value: %1").arg(delayValue));

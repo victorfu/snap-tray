@@ -88,6 +88,12 @@ private slots:
     void textAvailableBeforeAnalysis();
     void delayedAnalysisAfterCopy();
     void clipboardFormats();
+    void countsGraphemeClusters()
+    {
+        OCRResultViewModel model;
+        model.setText(QStringLiteral("\U0001F600e\u0301"));
+        QVERIFY(model.characterCountText().startsWith(QStringLiteral("2 ")));
+    }
     void editableCode();
     void profileFormats();
     void staleAnalysisIgnored();

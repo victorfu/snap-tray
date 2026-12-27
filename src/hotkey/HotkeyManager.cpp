@@ -629,13 +629,17 @@ void HotkeyManager::suspendRegistration()
 
 void HotkeyManager::resumeRegistration()
 {
-    for (auto it = m_configs.begin(); it != m_configs.end(); ++it) {
-        const HotkeyConfig& config = it.value();
-        if (!config.keySequence.isEmpty() && config.enabled) {
-            QHotkey* hotkey = m_hotkeys.value(it.key());
-            if (hotkey) {
-                hotkey->setRegistered(true);
-            }
+    // Another application may have acquired or released the shortcut
+    // while the editor was open. Reapply the same conflict rules as startup.
+    const auto actions = m_configs.keys();
+    for (HotkeyAction action : actions) {
+        const auto before = m_configs.value(action);
+        if (!before.enabled || before.keySequence.isEmpty()) continue;
+        refreshStatusAndRegistration(action);
+        const auto after = m_configs.value(action);
+        if (after.status != before.status) {
+            emit hotkeyChanged(action, after);
+            emit registrationStatusChanged(action, after.status);
         }
     }
 }

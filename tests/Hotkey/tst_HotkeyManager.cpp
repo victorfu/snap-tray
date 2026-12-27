@@ -74,6 +74,24 @@ private slots:
     void testUpdateHotkey_SystemReservedShortcut();
     void testUpdateHotkey_SystemReservedShortcut_data();
     void testInitialize_PersistedSystemReservedShortcutFails();
+    void resumeRechecksRegistration()
+    {
+        using namespace SnapTray;
+        manager().shutdown();
+        clearAllTestSettings();
+        manager().m_registerHotkeyOverride = [](HotkeyAction, const QString&) { return true; };
+        manager().initialize();
+        constexpr auto action = HotkeyAction::PinFromImage;
+        QVERIFY(manager().updateHotkey(action, QStringLiteral("Ctrl+Alt+1")));
+        for (bool available : {false, true}) {
+            manager().suspendRegistration();
+            manager().m_registerHotkeyOverride = [available](HotkeyAction, const QString&) { return available; };
+            QSignalSpy changed(&manager(), &HotkeyManager::registrationStatusChanged);
+            manager().resumeRegistration();
+            QCOMPARE(manager().getConfig(action).status, available ? HotkeyStatus::Registered : HotkeyStatus::Failed);
+            QVERIFY(!changed.isEmpty());
+        }
+    }
     void testLegacyPageShortcut()
     {
         using namespace SnapTray;

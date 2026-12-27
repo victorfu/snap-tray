@@ -466,10 +466,8 @@ QString FilenameTemplateEngine::appendCounter(const QString& filename, int count
     const QFileInfo info(filename);
     const QString baseName = info.completeBaseName();
     const QString ext = info.suffix();
-    if (ext.isEmpty()) {
-        return QStringLiteral("%1_%2").arg(baseName).arg(counter);
-    }
-    return QStringLiteral("%1_%2.%3").arg(baseName).arg(counter).arg(ext);
+    const QString numbered = baseName + QLatin1Char('_') + QString::number(counter);
+    return ext.isEmpty() ? numbered : numbered + QLatin1Char('.') + ext;
 }
 
 bool FilenameTemplateEngine::hasCounterToken(const QString& templ)

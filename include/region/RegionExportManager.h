@@ -127,7 +127,7 @@ private:
     /**
      * @brief Apply rounded corner mask to pixmap
      */
-    QPixmap applyRoundedCorners(const QPixmap &source, int radius, const QRect &logicalRect);
+    QPixmap applyRoundedCorners(const QPixmap &source, int radius);
 
     QPixmap m_backgroundPixmap;
     qreal m_devicePixelRatio = 1.0;

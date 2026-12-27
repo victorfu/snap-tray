@@ -82,6 +82,15 @@ QRect CoordinateHelper::toPhysicalCoveringRect(const QRect& logical, qreal dpr)
     return physicalRect;
 }
 
+QRect CoordinateHelper::selectionPixels(const QRect& logical, qreal dpr, const QSize& background)
+{
+    if (background.isEmpty()) return toPhysicalCoveringRect(logical, dpr);
+    // Qt rounds the full logical size. Converting it back can lose a native row or column.
+    const QRect bounds(QPoint(), background);
+    if (logical == QRect(QPoint(), background / (dpr > 0 ? dpr : 1.0))) return bounds;
+    return toPhysicalCoveringRect(logical, dpr).intersected(bounds);
+}
+
 // Physical to Logical conversions
 
 QPoint CoordinateHelper::toLogical(const QPoint& physical, qreal dpr)

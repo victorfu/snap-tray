@@ -22,12 +22,12 @@ public:
     SelectionDimensionLabel() = delete;
 
     static DisplayMetrics displayMetrics(const QSize& physicalSize, qreal dpr);
-    static DisplayMetrics displayMetrics(const QRect& logicalRect, qreal dpr);
+    static DisplayMetrics displayMetrics(const QRect& logicalRect, qreal dpr, const QSize& background = {});
     static QString label(const QSize& physicalSize, qreal dpr);
-    static QString label(const QRect& logicalRect, qreal dpr);
+    static QString label(const QRect& logicalRect, qreal dpr, const QSize& background = {});
     static QString sampleLabel();
     static QString widgetLabel(const QSize& physicalSize, qreal dpr);
-    static QString widgetLabel(const QRect& logicalRect, qreal dpr);
+    static QString widgetLabel(const QRect& logicalRect, qreal dpr, const QSize& background = {});
     static QString widgetSampleLabel();
     static QSize panelSize(const QString& label, const QFont& baseFont);
     static AttachmentLayout selectionPanelLayout(const QRect& selectionRect,
