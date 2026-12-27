@@ -216,6 +216,11 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         qDebug() << "Scroll capture rejected viewport" << edges << viewport << m_screenRect;
         return {Attachment::Invalid};
     }
+    QRect reading;
+    if (column.isEmpty() && renderer && maximized && !edge) {
+        const QRect content = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
+        reading = bindReadingColumn(*hit.area, content.translated(origin));
+    }
     if (!matchesScrollHit(*hit.area, m_target.window)) return {};
     if (snapshot.diagnostics.value("noScroll").toBool()) return {Attachment::Invalid};
     if (!snapshot.position.offset || !snapshot.position.viewportRatio) return {};
@@ -234,9 +239,12 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
             const int radius = qCeil(kCornerInset * m_scale);
             m_corners = {radius, edge ? radius : 0, radius};
         }
-        // A column's UIA rectangle can include a fractional browser border.
+        // Only the reading column is already bounded by the verified
+        // renderer. Raw UIA columns can include a fractional browser border.
         if (!column.isEmpty()) {
             m_pixels = column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        } else if (!reading.isEmpty()) {
+            m_pixels = reading.translated(-origin);
         } else if (renderer) {
             m_pixels = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
         } else {
@@ -263,7 +271,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
     if (!viewport.contains(crop) || !crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
         return {Attachment::Invalid};
-    m_fullViewport = (renderer || pane) && !rounded && column.isEmpty() && !m_hasFilter;
+    m_fullViewport = (renderer || pane) && !rounded && column.isEmpty() && reading.isEmpty() && !m_hasFilter;
     m_integerDip = snapshot.appName.compare("notepad", Qt::CaseInsensitive) == 0;
     m_bodyPixels = m_pixels.height() - m_corners.top - m_corners.bottom;
     m_fixedRows.reset();

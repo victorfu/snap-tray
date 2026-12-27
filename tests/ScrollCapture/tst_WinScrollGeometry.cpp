@@ -72,6 +72,46 @@ private slots:
         QVERIFY(articleColumn(doc, main, {}, right, hit).isEmpty());
         QVERIFY(articleColumn(doc, main, left, {}, hit).isEmpty());
     }
+    void readingColumnBounds()
+    {
+        using Role = LandmarkRole;
+        const QRect viewport(0, 100, 1800, 900);
+        const QPoint hit(650, 470);
+        const Landmark main{Role::Main, {350, 200, 1400, 5000}};
+        const Landmark left{Role::Sidebar, {10, 250, 320, 900}};
+        const Landmark toc{Role::Sidebar, {1420, 300, 300, 320}};
+        const Landmark article{Role::Article, {385, 320, 980, 4500}};
+        const Landmark book{Role::Sidebar, {10, 100, 1780, 900}};
+        const auto select = [&](std::vector<Landmark> nodes) {
+            return readingColumn(viewport, hit, nodes);
+        };
+        QCOMPARE(select({main, left}).pixels, QRect(350, 200, 1400, 800));
+        QCOMPARE(select({main, book}).pixels, QRect(350, 200, 1400, 800));
+        const auto shortToc = select({main, left, toc});
+        QCOMPARE(shortToc.right, 2);
+        QCOMPARE(shortToc.pixels, QRect(350, 200, 1070, 800));
+        QVERIFY(coversReadingColumn(shortToc.pixels, main.bounds.translated(0, -300), toc.bounds));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(-1, 0)));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, QRect{}));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(0, -500)));
+        const auto nested = select({main, article, left, toc});
+        QCOMPARE(nested.body, 1);
+        QCOMPARE(nested.right, -1);
+        QCOMPARE(nested.pixels, QRect(385, 320, 980, 680));
+        QVERIFY(coversReadingColumn(nested.pixels, article.bounds.translated(0, -300), std::nullopt));
+        QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(0, -3900), std::nullopt));
+        QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(1, 0), std::nullopt));
+        QCOMPARE(select({article, left}).pixels, nested.pixels);
+        QVERIFY(select({main}).pixels.isEmpty());
+        QVERIFY(select({main, article, article, toc}).pixels.isEmpty());
+        QVERIFY(select({main, left, toc, toc}).pixels.isEmpty());
+        QVERIFY(select({left, toc}).pixels.isEmpty());
+        QVERIFY(select({main, left, {Role::Article, {385, 320, 980, 640}}}).pixels.isEmpty());
+        QVERIFY(select({main, left, {Role::Article, {280, 320, 980, 4500}}}).pixels.isEmpty());
+        QVERIFY(select({main, article, {Role::Sidebar, {1200, 300, 400, 350}}}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, {500, 300, 400, 350}}}).pixels.isEmpty());
+        QVERIFY(readingColumn(viewport, toc.bounds.center(), {main, toc}).pixels.isEmpty());
+    }
     void contentPixels()
     {
         QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));

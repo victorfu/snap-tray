@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <vector>
 
 namespace snaptray::scrollcapture {
 
@@ -53,6 +54,75 @@ inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, 
     const QRect column(QPoint(main.left(), qMax(left.top(), viewport.top())),
                        QPoint(qMin(main.right(), right.left() - 1), viewport.bottom()));
     return column.contains(hit) && viewport.contains(column) ? column : QRect{};
+}
+
+enum class LandmarkRole { Main, Article, Sidebar };
+
+struct Landmark {
+    LandmarkRole role;
+    QRect bounds;
+};
+
+struct ReadingColumn {
+    int body = -1;
+    int right = -1;
+    QRect pixels;
+};
+
+// Resolve nested landmarks before input. A centered main alone isn't
+// evidence of a sidebar: keep the full document on ordinary pages.
+inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector<Landmark>& nodes)
+{
+    if (!viewport.contains(hit)) return {};
+    int main = -1, article = -1;
+    const int count = static_cast<int>(nodes.size());
+    for (int i = 0; i < count; ++i) {
+        const auto& node = nodes[i];
+        if (node.role == LandmarkRole::Sidebar || !node.bounds.contains(hit)) continue;
+        int& index = node.role == LandmarkRole::Article ? article : main;
+        if (index >= 0) return {};
+        index = i;
+    }
+    const int body = article >= 0 ? article : main;
+    if (body < 0 || (article >= 0 && main >= 0
+                     && !nodes[main].bounds.contains(nodes[article].bounds))) return {};
+    const QRect content = nodes[body].bounds;
+    QRect pixels = content.intersected(viewport);
+    if (pixels.width() != content.width() || pixels.bottom() != viewport.bottom()
+        || pixels.height() * 2 < viewport.height()) return {};
+    int right = -1;
+    bool flanked = false;
+    for (int i = 0; i < count; ++i) {
+        if (nodes[i].role != LandmarkRole::Sidebar) continue;
+        const QRect band = nodes[i].bounds.intersected(viewport);
+        if (band.isEmpty() || band.top() > hit.y() || band.bottom() < hit.y()) continue;
+        if (band.contains(hit)) {
+            // Previous/next page controls can share a viewport-sized
+            // navigation container around both sides of a book.
+            if (band.top() != viewport.top() || band.bottom() != viewport.bottom()
+                || band.left() >= content.left() || band.right() <= content.right()) return {};
+        } else if (band.right() < hit.x()) {
+            if (band.right() >= pixels.left()) return {};
+        } else if (band.left() <= content.right()) {
+            // A table of contents may be part of main, never cut an article.
+            if (article >= 0 || right >= 0 || band.right() > content.right()) return {};
+            right = i;
+            pixels.setRight(band.left() - 1);
+        }
+        flanked = true;
+    }
+    if (!flanked || pixels.width() == viewport.width()) return {};
+    return {body, right, pixels};
+}
+
+// A sticky header may collapse. Never follow a different column, extend
+// into a page footer or accept a table of contents that moves sideways.
+inline bool coversReadingColumn(QRect pixels, QRect body, std::optional<QRect> toc)
+{
+    if (pixels.isEmpty() || !body.contains(pixels) || body.left() != pixels.left()) return false;
+    if (!toc) return body.right() == pixels.right();
+    return !toc->isEmpty() && toc->left() == pixels.right() + 1 && toc->right() <= body.right()
+        && toc->top() <= pixels.bottom() && toc->bottom() >= pixels.top();
 }
 
 enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };

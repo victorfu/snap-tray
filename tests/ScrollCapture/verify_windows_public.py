@@ -6,6 +6,13 @@ home.png. From there (from end.png on refusal), save wheel0.png to wheel2.png
 after three separate 240-unit downward wheel inputs. For exports also take
 an independent start.png and wheel series through a repeated bottom frame
 in a separate profile. Press End and save end.png there as a cross-check.
+
+For a premeasured --column, use frame0.png through frame3.png from a separate
+Guest profile as the reference (initial desktop and three wheel steps).
+After Home, collect enough wheel steps to cover the entire exported prefix.
+Alternatively --column-series takes a third Guest's start.png and wheel
+series from first load. This checks the original page independently of
+any change caused by returning Home. Report the Home trial separately.
 """
 import argparse
 from pathlib import Path
@@ -21,10 +28,10 @@ BOUNDS = (0, 131, 2538, 1368)
 WHEEL_SHIFT = 300
 
 
-def desktop(folder, name):
+def desktop(folder, name, bounds=BOUNDS):
     image = read(folder / (name + ".png"))
     require(image.size == DESKTOP, "unexpected work area")
-    return image.crop(BOUNDS)
+    return image.crop(bounds)
 
 
 def difference(a, b):
@@ -95,10 +102,9 @@ def wheel_reference(folder, footer):
     return reference, fixed
 
 
-def verify_export(folder, samples, frames, accepted, footer):
+def verify_export(folder, frames, accepted, footer, reference, fixed, bounds=BOUNDS):
     w, h = frames[0].size
     body = h - footer
-    reference, fixed = wheel_reference(samples, footer)
     stride = 3 * w
 
     def check(image, y, name):
@@ -120,21 +126,54 @@ def verify_export(folder, samples, frames, accepted, footer):
         frame = read(path)
         require(frame.size == (w, h), "unexpected accepted frame")
         check(frame, y, path.name)
-    check(desktop(folder, "end"), positions[-1], "desktop end")
+    check(desktop(folder, "end", bounds), positions[-1], "desktop end")
     check(output, 0, "export")
     print("  verified prefix", output.size, "positions", positions, "footer", footer)
 
 
-def verify(folder, footer, reference=None):
+def verify_column(folder, samples, accepted, bounds, series):
+    left, top, right, bottom = bounds
+    require(BOUNDS[0] <= left < right <= BOUNDS[2] and BOUNDS[1] <= top < bottom == BOUNDS[3],
+            "column outside the calibrated document")
+    first = desktop(folder, "start", bounds)
+    if series:
+        require(series.resolve() not in (folder.resolve(), samples.resolve()), "need a separate series")
+        require(first.tobytes() == desktop(series, "start", bounds).tobytes(), "different initial desktop")
+        print("  independent first-load series, Home checked separately")
+    else:
+        require(first.tobytes() == desktop(folder, "home", bounds).tobytes(), "changed at Home")
+        series = folder
+    w, h = first.size
+    require(0 < WHEEL_SHIFT < h // 2, "insufficient overlap")
+    count = len(list(series.glob("wheel*.png")))
+    require(count >= 3, "missing wheel samples")
+    previous = first.tobytes()
+    reference = bytearray(previous)
+    step = WHEEL_SHIFT * w * 3
+    for i in range(count):
+        current = desktop(series, f"wheel{i}", bounds).tobytes()
+        overlap = current[:-step]
+        require(previous.find(overlap) == step and previous.rfind(overlap) == step,
+                f"missing or ambiguous column join {i}")
+        reference.extend(current[-step:])
+        previous = current
+    frames = [desktop(samples, f"frame{i}", bounds) for i in range(4)]
+    verify_export(folder, frames, accepted, 0, reference, b"", bounds)
+
+
+def verify(folder, footer, reference=None, column=None, series=None):
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
     require("0 failed, 0 skipped" in log, "failed or incomplete harness run")
-    start = desktop(folder, "start")
     accepted = sorted(folder.glob("accepted-*.png"), key=lambda p: int(p.stem.split("-")[1]))
     require(accepted, "missing initial frame")
+    print(folder.name)
+    if column:
+        require(reference and not footer and "Stopped early" in log, "expected a column prefix")
+        return verify_column(folder, reference, accepted, column, series)
+    start = desktop(folder, "start")
     initial = read(accepted[0])
     start_change = difference(start, initial).getbbox()
     wheels = [desktop(folder, f"wheel{i}") for i in range(3)]
-    print(folder.name)
     if "SCROLL_TEST_REJECTED" in log:
         require(len(accepted) == 1 and not (folder / "segment.png").exists(), "unexpected output")
         rejected = read(folder / "rejected.png")
@@ -151,7 +190,7 @@ def verify(folder, footer, reference=None):
         home = desktop(folder, "home")
         require(not difference(start, home).getbbox(), "changed at Home")
         require(reference, "an export needs --reference")
-        verify_export(folder, reference, [home, *wheels], accepted, footer)
+        verify_export(folder, [home, *wheels], accepted, footer, *wheel_reference(reference, footer))
 
 
 if __name__ == "__main__":
@@ -159,6 +198,11 @@ if __name__ == "__main__":
     parser.add_argument("folders", type=Path, nargs="+")
     parser.add_argument("--reference", type=Path, help="independent desktop run for an export")
     parser.add_argument("--footer", type=int, default=0, help="known fixed footer height in physical px")
+    parser.add_argument("--column", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
+                        help="independent desktop bounds in physical px, right and bottom exclusive")
+    parser.add_argument("--column-series", type=Path, help="separate Guest wheel series from first load")
     args = parser.parse_args()
+    if args.column_series and not args.column:
+        parser.error("--column-series requires --column")
     for folder in args.folders:
-        verify(folder, args.footer, args.reference)
+        verify(folder, args.footer, args.reference, args.column, args.column_series)

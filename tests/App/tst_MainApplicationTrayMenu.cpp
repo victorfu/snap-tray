@@ -1175,9 +1175,17 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(!find("Preview"));
         return;
     }
-    if (stop == "sequence") {
+    const bool column = stop == "column";
+    if (stop == "sequence" || column) {
         const int minimum = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_JOINS");
-        QVERIFY(minimum >= 10);
+        // Short articles may end before the ten-step timing trial.
+        if (column) {
+            QVERIFY(!nativeCrop.isEmpty());
+            QVERIFY(!scroll->m_backend->hasFullViewport());
+            QVERIFY(minimum >= 2);
+        } else {
+            QVERIFY(minimum >= 10);
+        }
         QTRY_VERIFY_WITH_TIMEOUT(joins >= minimum || scroll->status() == "failed", 30000);
         QVERIFY2(scroll->canFinish(), qPrintable(scroll->message()));
         click(controls, "finish");
@@ -1203,7 +1211,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     if (finishEarly) QVERIFY(image.height() < attached.height() * scale * 2);
     QVERIFY(image.height() > qRound(attached.height() * scale));
     qInfo() << "SCROLL_TEST_COVERAGE" << scroll->coverage();
-    if (finishEarly || stop == "sequence")
+    if (finishEarly || stop == "sequence" || column)
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
     if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_FULL"))
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Full scroll range verified"));

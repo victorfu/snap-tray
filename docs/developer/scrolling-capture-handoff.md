@@ -1,6 +1,7 @@
 # Scrolling capture handoff
 
-Start with the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusals-at-150),
+Start with the [Chrome reading columns](validation/scroll-capture.md#chrome-reading-columns-at-150),
+the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusals-at-150),
 the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
 the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
 and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
@@ -53,6 +54,8 @@ Check which milestones below are already present before implementing them.
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
 > 150% 已量測 Chrome 底列與左下圓角、Edge 圓角框。保留部分擷取標示與裁切警告。
 > Chrome 公開網站的 13 個拒絕案例已分類，Go 與 GNU 片段已通過獨立比對。
+> 最大化 Chrome 在 150% 下已驗證另外 8 站的正文片段。Wikipedia 的 Home 比對仍有差異，首次載入的獨立比對通過。
+> 保留原點擊位置、正文邊界和部分擷取標示，另追蹤 Git、Playwright 和 Mozilla。
 > 接著核對原先交付的 7 站，並用 Edge 跑同一份 20 站清單。保留第一步頁首檢查。
 > 補測原生 100%、125%，重拍 Chrome 100% 固定頁首的結束參考圖。
 > 使用原生自動捲動，保留所有安全檢查。
@@ -166,6 +169,13 @@ measure steps 2–11. On the 150% long inner pane the sequence is
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
 
+For a maximized Chrome document with a verified renderer, the fallback
+after the original flanking-pane check uses cached UIA landmarks at
+attachment. Keep the original article or main and any right-hand
+contents boundary. Never reacquire them during scrolling. Use the
+[reading-column comparison](validation/scroll-capture.md#chrome-reading-columns-at-150)
+with independently measured edges. A checked column is a partial result.
+
 All four controlled inner crops now match. The four stationary header
 up/down pairs produced identical PNGs within each browser and scale.
 Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
@@ -226,8 +236,10 @@ Phase one work for Windows, in order.
    Confirm the boundary decision separately from full coverage. Repeat
    calibration at 100% and 125% before extending either rule.
 3. The [Chrome refusal rerun](validation/scroll-capture.md#chrome-public-page-refusals-at-150)
-   verified Go and GNU prefixes. Ten sites had side differences and
-   Mozilla still differed at the top after the first step. Keep the
+   verified Go and GNU prefixes. Eight more sites have
+   [verified reading-column segments](validation/scroll-capture.md#chrome-reading-columns-at-150).
+   Git lacked a matching body, Playwright's article ended inside the
+   viewport and Mozilla still differed near the top. Keep the
    first-step header check. Use `SNAPTRAY_SCROLL_TEST_STOP=classify` to
    distinguish a checked prefix from a post-input refusal. Verify the
    seven earlier Chrome successes in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
