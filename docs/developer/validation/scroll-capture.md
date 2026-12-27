@@ -15,7 +15,7 @@ on 2026-12-26. No measurement was rerun for this change.
 
 | Platform | Browsers | Main gaps |
 |---|---|---|
-| Windows | Edge, Chrome | [Edge at 150%](#edge-rounded-documents-at-150) has independent references for visible article, header and footer segments. Corner content, other scales and Chrome whole-page edges remain open. Seven of 20 public sites delivered a segment |
+| Windows | Edge, Chrome | [Chrome](#chrome-document-edges-at-150) and [Edge](#edge-rounded-documents-at-150) have independent references for visible article, header and footer segments at 150%. Masked corners and other scales remain open. Seven of 20 public sites delivered a segment |
 | macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
 
 Phase one is complete when all of the following hold.
@@ -89,6 +89,111 @@ weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
 
+### Chrome document edges at 150%
+
+2026-12-26, working tree on `287689ad`, Chrome 159.0.8154.113.
+Use the [post-#540 environment and timing policy](#windows-live-rerun-after-540)
+and [live Qt command](#windows-application-evidence). Same desktop,
+Guest profiles, numbered fixture and evidence writes. These runs use
+the Debug tray test with QML, Save and Pin. No standalone tray,
+clipboard, CDP or probe schema.
+
+**Native bounds.** Compare the direct renderer, UIA and client area
+with the painted row colors before sending input. At ten restored
+positions and sizes the page began one physical pixel below the
+renderer top, at its left edge, and ended at the client bottom.
+The UIA bottom was zero to two pixels below that limit. The old
+one-row trim could include a window border or drop a visible row.
+Verify the same-owner child and client bounds throughout capture.
+Reserve the 23 px classic scrollbar from the renderer width before
+clipping to the visible area. This recovers column 2537 (zero-based)
+on the 2560 px work area without sampling the taskbar.
+
+The default restored crop is (71,167,1636,908) in physical x,y,width,height.
+Maximized it is (0,131,2538,1237). In both cases the last numbered row
+has 47 of 48 px on article and sticky. With a fixed footer all 60 rows
+are intact and the footer has 71 of 72 px. The straight edges are
+within 2 pt, with a bottom loss of 0.67 pt and no other straight-edge
+loss. Keep the warning and partial label. This measures the boundary
+tolerance separately from full coverage.
+
+**Independent reference.** Follow the [Edge wheel procedure](#edge-rounded-documents-at-150)
+with the matching Chrome window, saving the full desktop window to
+`chrome-<key>.measure`. For each size and mode also open the
+[numbered page](../../../tests/ScrollCapture/fixtures/windows-article.html)
+in a separate Guest with `&reference` appended. Press End, wait for
+painting and save the window as `extended.png` in the wheel directory.
+The 16 CSS px spacer lifts the bottom edge 24 physical pixels clear
+of the frame. This sample exposes the last line and corner at the
+same width. Use the unmodified page for all live exports.
+
+```bat
+set "D=build\chrome-265"
+set "V=tests\ScrollCapture\verify_windows_document.py"
+python %V% %D%\chrome-article.measure %D%\chrome-article article --chrome restored
+python %V% %D%\chrome-sticky.measure %D%\chrome-up sticky --chrome restored --up
+python %V% %D%\chrome-max-footer.measure %D%\chrome-max-footer footer --chrome maximized
+```
+
+For `*up` start at End with `SNAPTRAY_SCROLL_TEST_UP=1` and reuse the
+corresponding downward reference. Initial UIA position was 100% up,
+0% down. Use `SNAPTRAY_SCROLL_TEST_STOP=reject` for change and drift.
+Times are ms. All successful endpoint runs checked the clipping warning.
+
+| Local key | Queries / view ratio | Shifts px | Strict / confirmed p95 | Qt ms | Result |
+|---|---|---|---|---|---|
+| chrome-article | 5 / 0.315625 | 222 + 5 × 336 + 69 | 174 / 361 | 13181 | Partial bottom, 1636 × 2879 |
+| chrome-articleup | 4 / 0.315625 | 222 + 5 × 336 + 69 | 165 / 418 | 12458 | Partial top, 1636 × 2879 |
+| chrome-sticky | 4 / 0.307927 | 222 + 5 × 309 + 276 | 173 / 369 | 12664 | Partial bottom, 1636 × 2951 |
+| chrome-up | 4 / 0.307927 | 222 + 5 × 309 + 276 | 185 / 394 | 14211 | Partial top, 1636 × 2951 |
+| chrome-footer | 5 / 0.307927 | 222 + 5 × 312 + 261 | 177 / 357 | 12649 | Partial bottom, 1636 × 2951 |
+| chrome-footerup | 4 / 0.307927 | 222 + 5 × 312 + 261 | 205 / 474 | 18690 | Partial top, 1636 × 2951 |
+| chrome-max-article | 5 / 0.429861 | 309 + 2 × 462 + 409 | 194 / 480 | 17048 | Partial bottom, 2538 × 2879 |
+| chrome-max-articleup | 5 / 0.429861 | 309 + 2 × 462 + 409 | 156 / 419 | 14384 | Partial top, 2538 × 2879 |
+| chrome-max-sticky | 5 / 0.419377 | 309 + 3 × 435 + 100 | 184 / 391 | 15901 | Partial bottom, 2538 × 2951 |
+| chrome-max-up | 5 / 0.419377 | 309 + 3 × 435 + 100 | 191 / 487 | 18905 | Partial top, 2538 × 2951 |
+| chrome-max-footer | 5 / 0.419377 | 309 + 3 × 435 + 100 | 209 / 402 | 15339 | Partial bottom, 2538 × 2951 |
+| chrome-max-footerup | 4 / 0.419377 | 309 + 3 × 435 + 100 | 256 / 464 | 25900 | Partial top, 2538 × 2951 |
+| chrome-change | 4 / 0.307927 | — | — | 6776 | Refused after input, retry passed |
+| chrome-drift | 5 / 0.307927 | — | — | 4284 | Refused after input, retry passed |
+| chrome-article.two | 5 / 0.316319 | 222 + 5 × 336 + 67 | 195 / 368 | 14977 | Partial bottom, 1636 × 2878 |
+| chrome-article.last | 5 / 0.316319 | 222 + 5 × 336 + 67 | 231 / 412 | 15642 | Partial bottom, 1638 × 2879 |
+
+The two additional restored windows use physical x,y,width,height.
+At (61,37,1681,1051) the crop (72,168,1636,909) avoids a border row
+and loses two page rows (1.33 pt). At (62,38,1682,1052) the crop
+(73,169,1638,910) keeps a visible final UIA row and corrects the
+horizontal offset. Use the same `article` command with the matching
+`.two` or `.last` suffix on both directory keys before `.measure`.
+One local driver syntax error stopped before any extra guest launched.
+
+**Corner calibration.** In 44 restored desktop images (17 geometry
+samples and 27 standard wheel frames), compare each lower-left 20 × 20
+square to the same row's solid padding at x=26 inside the crop. From the
+bottom upward the affected widths were 10, 6, 4, 3, 2, 2, 1, 1, 1, 1 px.
+The 21 maximized frames showed none. Keep the restored 12 × 12 transparent
+mask. It hides some visible content and cannot prove the entire corner.
+There are no interior holes or top masks. The padded End comparison checks
+the overlap through the last visible row outside the mask.
+
+All 14 exports and their accepted frames matched every unmasked reference
+pixel across 84 joins. All six direction pairs were byte-identical.
+Zero wrong targets, wrong images, false endpoints, timeouts or zero-input
+refusals in 16 live runs. Both negative controls refused after input with
+no image. No run had ten equal nonterminal steps. Repeat at native 100%
+and 125%, including the outstanding 100% sticky end reference.
+The checker rejected six separate one-pixel changes to the padded sample,
+the top-right pixel, mask alpha, RGB beneath the transparent mask, an
+accepted frame and the bottom row next to the mask. All seven archived
+Edge document exports also passed the stricter RGBA check. All eight
+ScrollCapture tests passed separately.
+
+Rechecking the [100% sticky pair](#chromium-at-100-and-150) offline
+reproduced the 111,755 mismatches in the downward end sample. Their
+bounding box starts at (448,70) within the 1071 × 601 crop. The start
+of the opposite run matched the same accepted frame exactly. The
+single 150% display cannot supply a new native 100% sample.
+
 ### Edge rounded documents at 150%
 
 2026-12-26, working tree on `fc7f1e5a`, Edge 159.0.4402.78, same
@@ -127,17 +232,17 @@ and the fixture modes below. For each document take a separate desktop
 series from the top in a window of the same size. Save `start.png`, then
 `ref0.png`, `ref1.png` and so on after downward wheel inputs of 240 units
 at (604,439), waiting 650 ms before each shot. Use eight samples restored
-and six maximized. Run the [Pillow verifier](../../../tests/ScrollCapture/verify_windows_edge.py)
+and six maximized. Run the [Pillow verifier](../../../tests/ScrollCapture/verify_windows_document.py)
 from the repo root. It finds the four visible edges from the fixture
 colors and places the wheel frames using numbered row transitions,
 independently of the app's geometry, offsets and output.
 
 ```bat
 set "D=build\edge-265"
-python tests/ScrollCapture/verify_windows_edge.py %D%\edge-article.b.measure %D%\edge-article article
-python tests/ScrollCapture/verify_windows_edge.py %D%\edge-max-footer.measure %D%\edge-max-footer footer
-python tests/ScrollCapture/verify_windows_edge.py %D%\edge-sticky.measure %D%\edge-sticky sticky
-python tests/ScrollCapture/verify_windows_edge.py %D%\edge-max-many.measure %D%\edge-max-many many
+python tests/ScrollCapture/verify_windows_document.py %D%\edge-article.b.measure %D%\edge-article article
+python tests/ScrollCapture/verify_windows_document.py %D%\edge-max-footer.measure %D%\edge-max-footer footer
+python tests/ScrollCapture/verify_windows_document.py %D%\edge-sticky.measure %D%\edge-sticky sticky
+python tests/ScrollCapture/verify_windows_document.py %D%\edge-max-many.measure %D%\edge-max-many many
 ```
 
 For upward runs press End, set `SNAPTRAY_SCROLL_TEST_UP=1`, substitute
@@ -1740,6 +1845,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Chrome document edges](#chrome-document-edges-at-150) | `build/chrome-265/` with the live keys above, `*.sweep` geometry, `*.measure` wheel samples, padded `extended.png`, Qt logs, frames and exports |
 | [Edge rounded documents](#edge-rounded-documents-at-150) | `build/edge-265/` with the live keys above, `*.measure` desktop wheel samples, `edge-article.offset`, geometry, Qt logs, frames and exports |
 | [Live rerun after #540](#windows-live-rerun-after-540) | `build/phase1-265/` with the keys above, Qt logs, accepted frames, exports and long-pane wheel references |
 | [Notepad follow-up](#notepad-follow-up) | `note-uia-20261225/` with `probe.ps1`, window captures, `positions.log` and the comparison scripts |

@@ -9484,8 +9484,8 @@ It may be in use by another application.</source>
         <translation>末幀或拼接核對失敗，未產生長圖。</translation>
     </message>
     <message>
-        <source>One pixel row is hidden at the bottom of the browser. Check the segment edges.</source>
-        <translation>瀏覽器底部有一列像素不可見，請檢查片段邊界。</translation>
+        <source>Bottom edge clipped.</source>
+        <translation>底部已裁切。</translation>
     </message>
     <message>
         <source>Scrolling capture segment · SnapTray</source>

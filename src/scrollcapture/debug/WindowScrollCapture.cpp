@@ -790,7 +790,7 @@ void WindowScrollCapture::finalize(const QString& reason)
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
         m_previous = {};
-        setPhase(Preview, clipped ? tr("One pixel row is hidden at the bottom of the browser. Check the segment edges.") : QString{});
+        setPhase(Preview, clipped ? tr("Bottom edge clipped.") : QString{});
         auto* view = QmlOverlayManager::instance().createUtilityWindow();
         view->setTitle(tr("Scrolling capture segment · SnapTray"));
         view->setMinimumSize({620, 420});

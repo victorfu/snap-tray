@@ -25,12 +25,34 @@ private slots:
         const QRect screen(0,0,2560,1368);
         QCOMPARE(verifiedDocumentPixels(fractional.translated(0,1), fractional, screen),
                  QRect(0,131,2560,1237));
+        QCOMPARE(verifiedContentPixels(QRect(0,131,2560,1237), fractional.width(), {}, 1.5),
+                 QRect(0,131,2538,1237));
         const QRect tooWide = fractional.adjusted(0,0,1,0);
         QVERIFY(verifiedDocumentPixels(tooWide, tooWide, screen).isEmpty());
         QVERIFY(verifiedDocumentPixels(render.translated(0,2), render, work).isEmpty());
         QVERIFY(verifiedDocumentPixels(render.translated(1,0), render, work).isEmpty());
         QVERIFY(verifiedDocumentPixels(render, render, work.adjusted(0,0,0,-1)).isEmpty());
         QVERIFY(verifiedDocumentPixels(render, render.adjusted(4,0,-4,0), work).isEmpty());
+    }
+    void restoredChrome()
+    {
+        const QRect uia(71,167,1659,909);
+        const QRect renderer(71,166,1659,910);
+        const QRect client(71,36,1658,1039);
+        const QRect visible = restoredChromePixels150(uia, renderer, client);
+        QCOMPARE(visible, QRect(71,167,1658,908));
+        QCOMPARE(verifiedContentPixels(visible, uia.width(), {}, 1.5), QRect(71,167,1636,908));
+        // The last UIA row can be visible or two rows past the page.
+        QCOMPARE(restoredChromePixels150({74,168,1661,911}, {73,168,1661,911}, {73,38,1660,1041}),
+                 QRect(73,169,1660,910));
+        QCOMPARE(restoredChromePixels150({72,168,1659,911}, {72,167,1659,911}, {72,37,1659,1040}),
+                 QRect(72,168,1659,909));
+        QVERIFY(restoredChromePixels150(uia.translated(2,0), renderer, client).isEmpty());
+        QVERIFY(restoredChromePixels150(uia.translated(0,1), renderer, client).isEmpty());
+        QVERIFY(restoredChromePixels150(uia, renderer, client.adjusted(0,0,0,-1)).isEmpty());
+        QVERIFY(restoredChromePixels150(uia, renderer, client.adjusted(1,0,0,0)).isEmpty());
+        QVERIFY(restoredChromePixels150(uia, renderer.adjusted(0,0,-1,0), client).isEmpty());
+        QVERIFY(restoredChromePixels150(uia, renderer, client.adjusted(0,0,0,1)).isEmpty());
     }
     void articleBounds()
     {
