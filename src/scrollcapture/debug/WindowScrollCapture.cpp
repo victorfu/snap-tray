@@ -442,6 +442,12 @@ void WindowScrollCapture::dispatch()
         stopAtBoundary();
         return;
     }
+    // Stop at the last representable article row without claiming a
+    // document endpoint or sending input into the following section.
+    if (canFinish() && m_backend->atSegmentLimit(m_upward)) {
+        finish();
+        return;
+    }
     if (!m_session.remaining()) {
         fail(tr("Capture limit reached."));
         return;

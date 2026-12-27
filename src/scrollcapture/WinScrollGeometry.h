@@ -125,6 +125,50 @@ inline bool coversReadingColumn(QRect pixels, QRect body, std::optional<QRect> t
         && toc->top() <= pixels.bottom() && toc->bottom() >= pixels.top();
 }
 
+// Some documents expose only a two-child group. Keep the gutter in
+// the capture: a hit there still belongs to the original parent.
+inline QRect splitGroupColumn(QRect viewport, QPoint hit, QRect group, QRect rail, QRect content)
+{
+    if (group.isEmpty() || content.isEmpty() || content.top() != group.top()
+        || !group.contains(content) || content.right() != group.right()
+        || content.bottom() != group.bottom() || group.left() != rail.left()
+        || rail.isEmpty() || rail.right() >= content.left()
+        || rail.top() > hit.y() || rail.bottom() < hit.y()
+        || content.top() > viewport.top() || content.bottom() < viewport.bottom()
+        || group.left() < viewport.left() || group.right() > viewport.right()) return {};
+    const QRect column(QPoint(rail.right() + 1, viewport.top()),
+                       QPoint(content.right(), viewport.bottom()));
+    return column.contains(hit) ? column : QRect{};
+}
+
+// Use the start of the first heading, including overhanging text.
+// The navigation's bounding rectangle need not include its shadow.
+inline QRect headedColumn(QRect viewport, QPoint hit, QRect nav, QRect main,
+                          QRect section, QRect heading, QRect text)
+{
+    if (nav.top() != viewport.top() || nav.left() != viewport.left()
+        || nav.right() != viewport.right() || nav.isEmpty()
+        || main.left() != viewport.left() || main.right() != viewport.right()
+        || main.bottom() < viewport.bottom() || std::abs(main.top() - nav.bottom() - 1) > 1
+        || section.top() != main.top() || !main.contains(section)
+        || !section.contains(heading) || !section.contains(text) || !heading.intersects(text))
+        return {};
+    const int start = std::min(heading.top(), text.top());
+    if (start <= nav.bottom() || start > hit.y() || !section.contains(hit)) return {};
+    viewport.setTop(start);
+    return viewport;
+}
+
+// The footer below main may reflow. The retained main must remain
+// rigidly attached to the document, including on the step that resized it.
+inline bool tracksDocument(QRect initial, QRect current, double documentDeltaPx)
+{
+    constexpr double kHalfPixel = 0.5;
+    return !initial.isEmpty() && initial.size() == current.size()
+        && initial.left() == current.left()
+        && std::abs(initial.top() - current.top() - documentDeltaPx) <= kHalfPixel;
+}
+
 enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };
 
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
@@ -168,12 +212,24 @@ inline QRect nativeContentPixels(QRect physical, QPoint origin, int gutter, int 
     return physical.isEmpty() ? QRect{} : physical;
 }
 
+// Whole DIPs and whole physical pixels coincide every four DIPs at
+// 125%, every two at 150%, and every DIP at 100%.
+inline double scrollQuantum(double scale)
+{
+    for (int units = 1; units <= 4; ++units) {
+        const double pixels = units * scale;
+        if (pixels == std::floor(pixels)) return pixels;
+    }
+    return 1;
+}
+
 // The ratio uses the provider viewport, while the overlap limit applies
 // to the (possibly smaller) captured body. Keep a majority overlap and
 // leave room for fixed headers. Avoid fractional device-pixel requests.
 inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,
                                                double viewportPixels, bool upward,
-                                               double bodyPixels, double scale, bool integerDip)
+                                               double bodyPixels, double scale, bool integerDip,
+                                               std::optional<int> remaining = std::nullopt)
 {
     constexpr double stepRatio = 0.375;
     constexpr double percent = 100;
@@ -182,17 +238,9 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
         || !std::isfinite(viewportPixels) || !std::isfinite(bodyPixels) || !std::isfinite(scale))
         return {};
     double travel = viewportPixels * (1 - viewRatio) / viewRatio;
-    const double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
-    // Whole DIPs and whole physical pixels coincide every four DIPs
-    // at 125%, every two at 150%, and every DIP at 100%.
-    double quantum = 1;
-    for (int units = 1; units <= 4; ++units) {
-        const double pixels = units * scale;
-        if (pixels == std::floor(pixels)) {
-            quantum = pixels;
-            break;
-        }
-    }
+    double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
+    if (remaining) limit = std::min(limit, double(*remaining));
+    const double quantum = scrollQuantum(scale);
     const double step = std::floor(limit / quantum) * quantum;
     if (!std::isfinite(travel) || travel <= 0 || step <= 0) return {};
     double target = fraction * travel + (upward ? -step : step);

@@ -112,6 +112,42 @@ private slots:
         QVERIFY(select({main, {Role::Sidebar, {500, 300, 400, 350}}}).pixels.isEmpty());
         QVERIFY(readingColumn(viewport, toc.bounds.center(), {main, toc}).pixels.isEmpty());
     }
+    void splitGroupBounds()
+    {
+        const QRect view(0, 200, 1800, 800);
+        const QRect group(300, 200, 1200, 5000);
+        const QRect rail(300, 200, 300, 950);
+        const QRect body(630, 200, 870, 5000);
+        const QPoint gap(610, 500);
+        const QRect expected(600, 200, 900, 800);
+        QCOMPARE(splitGroupColumn(view, gap, group, rail, body), expected);
+        QCOMPARE(splitGroupColumn(view, gap, group.translated(0, -300), rail.translated(0, -100),
+                                  body.translated(0, -300)), expected);
+        QVERIFY(splitGroupColumn(view, rail.center(), group, rail, body).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail, body.adjusted(-40, 0, 0, 0)).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail, body.adjusted(0, 0, 0, -1)).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail.translated(0, -700), body).isEmpty());
+    }
+    void headingBounds()
+    {
+        const QRect view(0, 100, 1800, 900);
+        const QRect nav(0, 100, 1800, 90);
+        const QRect main(0, 189, 1800, 5000);
+        const QRect section(100, 189, 1600, 520);
+        const QRect heading(150, 280, 1500, 120);
+        const QRect text(150, 250, 900, 150);
+        const QPoint hit(620, 510);
+        QCOMPARE(headedColumn(view, hit, nav, main, section, heading, text), QRect(0, 250, 1800, 750));
+        QVERIFY(headedColumn(view, hit, nav, main, section, heading, {}).isEmpty());
+        QVERIFY(headedColumn(view, hit, nav.adjusted(0, 0, -1, 0), main, section, heading, text).isEmpty());
+        QVERIFY(headedColumn(view, hit, nav, main, section, heading, text.translated(0,-80)).isEmpty());
+        QVERIFY(headedColumn(view, {620, 225}, nav, main, section, heading, text).isEmpty());
+        const QRect moved = main.translated(0, -405);
+        QVERIFY(tracksDocument(main, moved, 405.0));
+        QVERIFY(!tracksDocument(main, moved, 404.0));
+        QVERIFY(!tracksDocument(main, moved.translated(1, 0), 405.0));
+        QVERIFY(!tracksDocument(main, moved.adjusted(0, 0, 0, 1), 405.0));
+    }
     void contentPixels()
     {
         QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));
@@ -176,6 +212,12 @@ void tst_WinScrollGeometry::percentSteps()
     // Inner pane at 150% and a narrower cropped body.
     QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 630, 1.5, false) * 6.3, 234.0);
     QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 320, 1.5, false) * 6.3, 120.0);
+    // The last input must stay inside the retained article even when
+    // there is still room to scroll the surrounding document.
+    QCOMPARE(scrollQuantum(1.5), 3.0);
+    QCOMPARE(*nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 37), 3.0);
+    QCOMPARE(*nextScrollPercent(0.5, 0.5, 1200, true, 1000, 1.5, false, 37), 47.0);
+    QVERIFY(!nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 2));
 }
 
 void tst_WinScrollGeometry::notepadSteps()

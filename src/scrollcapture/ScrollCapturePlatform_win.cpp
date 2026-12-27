@@ -281,6 +281,8 @@ public:
 
     struct Column {
         ComPtr<IUIAutomationElement> main, left, right;
+        ComPtr<IUIAutomationElement> sibling, header;
+        QRect splitViewport;
         QRect pixels;
         bool reading = false;
     };
@@ -345,6 +347,18 @@ public:
         }
         if (!m_column) return true;
         if (m_column->reading) {
+            const QRect pixels = m_column->pixels;
+            if (m_column->sibling) {
+                return splitGroupColumn(m_column->splitViewport, logicalToPhysical(m_logicalHitPoint),
+                                        elementBounds(m_column->main.Get()),
+                                        elementBounds(m_column->left.Get()),
+                                        elementBounds(m_column->sibling.Get())) == pixels;
+            }
+            if (m_column->header) {
+                const QRect header = elementBounds(m_column->header.Get());
+                if (header.isEmpty() || header.bottom() >= pixels.top()
+                    || header.left() != pixels.left() || header.right() != pixels.right()) return false;
+            }
             std::optional<QRect> toc;
             if (m_column->right) toc = elementBounds(m_column->right.Get());
             return coversReadingColumn(m_column->pixels, elementBounds(m_column->main.Get()), toc);
@@ -393,6 +407,75 @@ public:
         return column.pixels;
     }
 
+    std::optional<QRect> headedBodyBounds() const
+    {
+        if (!m_column || !m_column->header) return std::nullopt;
+        return elementBounds(m_column->main.Get());
+    }
+
+    std::optional<int> readingRoom(bool upward) const
+    {
+        if (!m_column || !m_column->reading) return std::nullopt;
+        const auto body = elementBounds(m_column->main.Get());
+        if (body.isEmpty()) return -1;
+        return upward ? m_column->pixels.top() - body.top() : body.bottom() - m_column->pixels.bottom();
+    }
+
+    static QString roleOf(IUIAutomationElement* node)
+    {
+        BSTR role = nullptr;
+        if (!node || FAILED(node->get_CurrentAriaRole(&role))) return {};
+        return takeBstr(role);
+    }
+
+    // No main/article landmark. Require a complementary pane and exactly
+    // one adjacent group under their shared parent.
+    QRect bindSplitGroup(QRect viewport, QPoint hit, const ComPtr<IUIAutomationElement>& rail)
+    {
+        Column column;
+        ComPtr<IUIAutomationElement> extra;
+        if (roleOf(rail.Get()) != "complementary"
+            || FAILED(m_walker->GetParentElement(rail.Get(), &column.main))
+            || roleOf(column.main.Get()) != "group"
+            || FAILED(m_walker->GetPreviousSiblingElement(rail.Get(), &extra)) || extra
+            || FAILED(m_walker->GetNextSiblingElement(rail.Get(), &column.sibling))
+            || roleOf(column.sibling.Get()) != "group"
+            || FAILED(m_walker->GetNextSiblingElement(column.sibling.Get(), &extra)) || extra)
+            return {};
+        const QRect group = elementBounds(column.main.Get());
+        const QRect side = elementBounds(rail.Get());
+        if (side.top() != group.top()) return {};
+        column.splitViewport = group.intersected(viewport);
+        column.pixels = splitGroupColumn(column.splitViewport, hit, group, side, elementBounds(column.sibling.Get()));
+        if (column.pixels.isEmpty() || column.pixels.bottom() != viewport.bottom()
+            || column.pixels.height() * 2 < viewport.height())
+            return {};
+        column.left = rail;
+        column.reading = true;
+        m_column = column;
+        return column.pixels;
+    }
+
+    QRect bindHeading(QRect viewport, QPoint hit, Column column)
+    {
+        ComPtr<IUIAutomationElement> section, heading, text;
+        CONTROLTYPEID type = 0;
+        if (roleOf(column.header.Get()) != "navigation"
+            || FAILED(m_walker->GetFirstChildElement(column.main.Get(), &section))
+            || roleOf(section.Get()) != "group"
+            || FAILED(m_walker->GetFirstChildElement(section.Get(), &heading))
+            || roleOf(heading.Get()) != "heading"
+            || FAILED(m_walker->GetFirstChildElement(heading.Get(), &text)) || !text
+            || FAILED(text->get_CurrentControlType(&type)) || type != UIA_TextControlTypeId) return {};
+        column.pixels = headedColumn(viewport, hit, elementBounds(column.header.Get()),
+                                     elementBounds(column.main.Get()), elementBounds(section.Get()),
+                                     elementBounds(heading.Get()), elementBounds(text.Get()));
+        if (column.pixels.isEmpty() || column.pixels.height() * 2 < viewport.height()) return {};
+        column.reading = true;
+        m_column = column;
+        return column.pixels;
+    }
+
     QRect bindReading(QRect viewport)
     {
         // One filtered traversal on attachment. Retain the actual UIA
@@ -426,6 +509,11 @@ public:
             return {};
         std::vector<Landmark> nodes;
         nodes.reserve(count);
+        ComPtr<IUIAutomationElement> rail;
+        Column headed;
+        int mains = 0, articles = 0, headers = 0, rails = 0;
+        bool sideAtHit = false;
+        const auto hit = logicalToPhysical(m_logicalHitPoint);
         for (int i = 0; i < count; ++i) {
             ComPtr<IUIAutomationElement> node;
             RECT r{};
@@ -437,10 +525,31 @@ public:
             const auto kind = role == "main" ? LandmarkRole::Main
                 : role == "article" ? LandmarkRole::Article : LandmarkRole::Sidebar;
             nodes.push_back({kind, QRect(r.left, r.top, r.right - r.left, r.bottom - r.top)});
+            if (kind == LandmarkRole::Main) {
+                headed.main = node;
+                ++mains;
+            } else if (kind == LandmarkRole::Article) {
+                ++articles;
+            } else if (r.top <= hit.y() && hit.y() < r.bottom) {
+                sideAtHit = true;
+                if (role == "complementary" && r.right <= hit.x()) {
+                    rail = node;
+                    ++rails;
+                }
+            } else if (role == "navigation" && r.top == viewport.top() && r.bottom <= hit.y()) {
+                headed.header = node;
+                ++headers;
+            }
         }
-        const auto selected = readingColumn(viewport, logicalToPhysical(m_logicalHitPoint), nodes);
+        const auto selected = readingColumn(viewport, hit, nodes);
+        if (selected.pixels.isEmpty()) {
+            if (!articles && !mains && rails == 1) return bindSplitGroup(viewport, hit, rail);
+            if (!articles && mains == 1 && headers == 1 && !sideAtHit)
+                return bindHeading(viewport, hit, headed);
+            return {};
+        }
         Column column;
-        if (selected.pixels.isEmpty() || FAILED(elements->GetElement(selected.body, &column.main))
+        if (FAILED(elements->GetElement(selected.body, &column.main))
             || !column.main) return {};
         if (selected.right >= 0
             && (FAILED(elements->GetElement(selected.right, &column.right)) || !column.right)) return {};
@@ -933,6 +1042,18 @@ QRect bindReadingColumn(ScrollArea& area, QRect viewport)
 {
     auto* native = dynamic_cast<WinScrollArea*>(&area);
     return native ? native->bindReading(viewport) : QRect{};
+}
+
+std::optional<int> readingRoom(const ScrollArea& area, bool upward)
+{
+    const auto* native = dynamic_cast<const WinScrollArea*>(&area);
+    return native ? native->readingRoom(upward) : std::nullopt;
+}
+
+std::optional<QRect> headedBodyBounds(const ScrollArea& area)
+{
+    const auto* native = dynamic_cast<const WinScrollArea*>(&area);
+    return native ? native->headedBodyBounds() : std::nullopt;
 }
 
 QRect bindPaneFilter(ScrollArea& area)

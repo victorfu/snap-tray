@@ -61,6 +61,8 @@ public:
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }
     virtual bool scroll(bool upward) = 0;
+    // A selected article may end before the document's scroll range.
+    virtual bool atSegmentLimit(bool) const { return false; }
     // Stationary physical rows found on the first accepted step. Until this
     // call a backend that sizes its own steps must leave room for them.
     virtual void reserveFixedRows(int) {}

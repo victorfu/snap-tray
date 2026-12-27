@@ -66,9 +66,14 @@ public:
     ScrollTarget targetAt(const QRect& area, QWindow* overlay = nullptr) const override;
     bool activate(const ScrollTarget& target, QPoint hit, QScreen* screen) override;
     Attachment attach(QWindow* overlay) override;
-    std::optional<ScrollPosition> position() const override;
+    std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
     bool scroll(bool upward) override;
+    bool atSegmentLimit(bool upward) const override
+    {
+        const auto room = m_area ? readingRoom(*m_area, upward) : std::nullopt;
+        return room && *room >= 0 && *room < scrollQuantum(m_scale);
+    }
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
@@ -82,6 +87,9 @@ public:
 
 private:
     bool active() const;
+    std::optional<ScrollPosition> checkedPosition(bool forInput) const;
+    std::optional<QRect> m_initialMain;
+    double m_initialOffset = 0;
     ScrollTarget m_target;
     QPoint m_hit;
     QPointer<QScreen> m_screen;
@@ -281,6 +289,8 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_restoredChrome = restoredChrome;
     m_visibleDocument = physical;
     m_physical = edges;
+    m_initialMain = headedBodyBounds(*hit.area);
+    m_initialOffset = *snapshot.position.offset;
     m_area = std::move(hit.area);
     qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
              << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)
@@ -288,7 +298,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     return {Attachment::Attached, viewport, crop};
 }
 
-std::optional<ScrollPosition> WinWindowScrollBackend::position() const
+std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forInput) const
 {
     if (!m_area || !active()) {
         qDebug() << "Scroll capture lost foreground or window geometry";
@@ -317,18 +327,39 @@ std::optional<ScrollPosition> WinWindowScrollBackend::position() const
     const double travel = *position.contentHeight * (1 - *position.viewportRatio) * m_scale;
     position.atTop = *position.fraction * travel <= kEndpointTolerancePx;
     position.atBottom = (1 - *position.fraction) * travel <= kEndpointTolerancePx;
+    if (m_initialMain) {
+        const auto main = headedBodyBounds(*m_area);
+        const double delta = (*position.offset - m_initialOffset) * m_scale;
+        if (!main || !tracksDocument(*m_initialMain, *main, delta)) return std::nullopt;
+        // SetPercent always addresses the live document. For verification
+        // report the selected main's own position and extent, so resizing
+        // content below it cannot change the range being verified.
+        if (!forInput) {
+            const QRect crop = m_pixels.translated(m_screenRect.topLeft());
+            const int range = main->height() - crop.height();
+            if (range <= 0 || !main->contains(crop)) return std::nullopt;
+            const int offset = crop.top() - main->top();
+            position.offset = offset / m_scale;
+            position.contentHeight = main->height() / m_scale;
+            position.viewportRatio = double(crop.height()) / main->height();
+            position.fraction = double(offset) / range;
+            position.atTop = offset == 0;
+            position.atBottom = offset == range;
+            position.sources << QStringLiteral("UIA.Main.BoundingRectangle");
+        }
+    }
     return position;
 }
 
 bool WinWindowScrollBackend::scroll(bool upward)
 {
-    const auto current = position();
+    const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
         || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
         m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
-        m_scale, m_integerDip);
+        m_scale, m_integerDip, readingRoom(*m_area, upward));
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

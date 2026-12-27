@@ -1,6 +1,7 @@
 # Scrolling capture handoff
 
-Start with the [Chrome reading columns](validation/scroll-capture.md#chrome-reading-columns-at-150),
+Start with the [Chrome article limits](validation/scroll-capture.md#chrome-article-limits-at-150),
+the [Chrome reading columns](validation/scroll-capture.md#chrome-reading-columns-at-150),
 the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusals-at-150),
 the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
 the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
@@ -55,7 +56,8 @@ Check which milestones below are already present before implementing them.
 > 150% 已量測 Chrome 底列與左下圓角、Edge 圓角框。保留部分擷取標示與裁切警告。
 > Chrome 公開網站的 13 個拒絕案例已分類，Go 與 GNU 片段已通過獨立比對。
 > 最大化 Chrome 在 150% 下已驗證另外 8 站的正文片段。Wikipedia 的 Home 比對仍有差異，首次載入的獨立比對通過。
-> 保留原點擊位置、正文邊界和部分擷取標示，另追蹤 Git、Playwright 和 Mozilla。
+> Git、Playwright 和 Mozilla 的正文片段已驗證。Git 較長輸出與相同步長的獨立重播一致，和滾輪參考圖仍有一個像素色差。
+> 保留原點擊位置、正文邊界和部分擷取標示。正文到達可捲動極限時，不得宣稱文件已到底。
 > 接著核對原先交付的 7 站，並用 Edge 跑同一份 20 站清單。保留第一步頁首檢查。
 > 補測原生 100%、125%，重拍 Chrome 100% 固定頁首的結束參考圖。
 > 使用原生自動捲動，保留所有安全檢查。
@@ -238,8 +240,11 @@ Phase one work for Windows, in order.
 3. The [Chrome refusal rerun](validation/scroll-capture.md#chrome-public-page-refusals-at-150)
    verified Go and GNU prefixes. Eight more sites have
    [verified reading-column segments](validation/scroll-capture.md#chrome-reading-columns-at-150).
-   Git lacked a matching body, Playwright's article ended inside the
-   viewport and Mozilla still differed near the top. Keep the
+   [Git, Playwright and Mozilla](validation/scroll-capture.md#chrome-article-limits-at-150)
+   have verified segments and automatic body limits. Keep Git's
+   one-pixel difference on the longer wheel comparison visible.
+   Preserve the original document offset check on Mozilla when its
+   footer changes size. Keep the
    first-step header check. Use `SNAPTRAY_SCROLL_TEST_STOP=classify` to
    distinguish a checked prefix from a post-input refusal. Verify the
    seven earlier Chrome successes in the [public site list](validation/scroll-capture.md#public-page-smoke-test)

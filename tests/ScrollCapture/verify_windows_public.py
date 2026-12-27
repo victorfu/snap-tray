@@ -13,6 +13,11 @@ After Home, collect enough wheel steps to cover the entire exported prefix.
 Alternatively --column-series takes a third Guest's start.png and wheel
 series from first load. This checks the original page independently of
 any change caused by returning Home. Report the Home trial separately.
+For an automatic article-limit run, --body-bottom gives the initial
+exclusive UIA bottom of the body in desktop coordinates.
+Use --uia-replay only to diagnose a disagreement with the wheel trial.
+Collect start.png and check0.png onward in a separate profile without
+SnapTray, using the same UIA step schedule. Report both comparisons.
 """
 import argparse
 from pathlib import Path
@@ -26,6 +31,7 @@ from verify_windows_inner import read, require
 DESKTOP = (2560, 1368)
 BOUNDS = (0, 131, 2538, 1368)
 WHEEL_SHIFT = 300
+SCROLL_QUANTUM = 3  # Two whole DIPs per three physical pixels at 150%.
 
 
 def desktop(folder, name, bounds=BOUNDS):
@@ -131,27 +137,42 @@ def verify_export(folder, frames, accepted, footer, reference, fixed, bounds=BOU
     print("  verified prefix", output.size, "positions", positions, "footer", footer)
 
 
-def verify_column(folder, samples, accepted, bounds, series):
+def verify_column(folder, samples, accepted, bounds, series, replay):
     left, top, right, bottom = bounds
     require(BOUNDS[0] <= left < right <= BOUNDS[2] and BOUNDS[1] <= top < bottom == BOUNDS[3],
             "column outside the calibrated document")
     first = desktop(folder, "start", bounds)
+    if replay:
+        series = replay
+        print("  same-step UIA replay, wheel comparison reported separately")
     if series:
         require(series.resolve() not in (folder.resolve(), samples.resolve()), "need a separate series")
         require(first.tobytes() == desktop(series, "start", bounds).tobytes(), "different initial desktop")
-        print("  independent first-load series, Home checked separately")
+        if not replay:
+            print("  independent first-load series, Home checked separately")
     else:
         require(first.tobytes() == desktop(folder, "home", bounds).tobytes(), "changed at Home")
         series = folder
     w, h = first.size
     require(0 < WHEEL_SHIFT < h // 2, "insufficient overlap")
-    count = len(list(series.glob("wheel*.png")))
-    require(count >= 3, "missing wheel samples")
+    prefix = "check" if replay else "wheel"
+    count = len(list(series.glob(f"{prefix}*.png")))
+    if replay:
+        require(count == len(accepted) - 1, "missing replay samples")
+    else:
+        require(count >= 3, "missing wheel samples")
     previous = first.tobytes()
     reference = bytearray(previous)
     step = WHEEL_SHIFT * w * 3
     for i in range(count):
-        current = desktop(series, f"wheel{i}", bounds).tobytes()
+        current = desktop(series, f"{prefix}{i}", bounds).tobytes()
+        if replay:
+            # Recover each displacement from desktop pixels independently
+            # of the accepted frame names, including a shorter final step.
+            step = previous.find(current[:(h // 2) * w * 3])
+            require(0 < step < (h // 2) * w * 3 and step % (w * 3) == 0, "invalid replay step")
+            require(len(reference) + step == int(accepted[i + 1].stem.split("-")[1]) * w * 3,
+                    "replay and application positions differ")
         overlap = current[:-step]
         require(previous.find(overlap) == step and previous.rfind(overlap) == step,
                 f"missing or ambiguous column join {i}")
@@ -161,7 +182,7 @@ def verify_column(folder, samples, accepted, bounds, series):
     verify_export(folder, frames, accepted, 0, reference, b"", bounds)
 
 
-def verify(folder, footer, reference=None, column=None, series=None):
+def verify(folder, footer, reference=None, column=None, series=None, body_bottom=None, replay=None):
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
     require("0 failed, 0 skipped" in log, "failed or incomplete harness run")
     accepted = sorted(folder.glob("accepted-*.png"), key=lambda p: int(p.stem.split("-")[1]))
@@ -169,7 +190,15 @@ def verify(folder, footer, reference=None, column=None, series=None):
     print(folder.name)
     if column:
         require(reference and not footer and "Stopped early" in log, "expected a column prefix")
-        return verify_column(folder, reference, accepted, column, series)
+        if body_bottom is not None:
+            _, top, _, bottom = column
+            room = body_bottom - bottom
+            require(room >= SCROLL_QUANTUM, "no room to scroll the body")
+            expected = bottom - top + room - room % SCROLL_QUANTUM
+            with Image.open(folder / "segment.png") as image:
+                require(image.height == expected, "did not stop at the last reachable body row")
+            print("  rows remaining in body", room % SCROLL_QUANTUM)
+        return verify_column(folder, reference, accepted, column, series, replay)
     start = desktop(folder, "start")
     initial = read(accepted[0])
     start_change = difference(start, initial).getbbox()
@@ -200,9 +229,12 @@ if __name__ == "__main__":
     parser.add_argument("--footer", type=int, default=0, help="known fixed footer height in physical px")
     parser.add_argument("--column", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="independent desktop bounds in physical px, right and bottom exclusive")
-    parser.add_argument("--column-series", type=Path, help="separate Guest wheel series from first load")
+    series = parser.add_mutually_exclusive_group()
+    series.add_argument("--column-series", type=Path, help="separate Guest wheel series from first load")
+    series.add_argument("--uia-replay", type=Path, help="separate same-step desktop replay for diagnosis")
+    parser.add_argument("--body-bottom", type=int, help="initial exclusive body bottom for article-limit")
     args = parser.parse_args()
-    if args.column_series and not args.column:
-        parser.error("--column-series requires --column")
+    if (args.column_series or args.uia_replay or args.body_bottom is not None) and not args.column:
+        parser.error("column verification options require --column")
     for folder in args.folders:
-        verify(folder, args.footer, args.reference, args.column, args.column_series)
+        verify(folder, args.footer, args.reference, args.column, args.column_series, args.body_bottom, args.uia_replay)
