@@ -32,7 +32,7 @@ public:
 
     ~WinSparkleUpdateService() override
     {
-        if (m_cleanup) {
+        if (m_initialized && m_cleanup) {
             m_cleanup();
         }
 
@@ -93,6 +93,8 @@ public:
                              reinterpret_cast<FARPROC*>(&m_setAutomaticCheck)) ||
             !resolveFunction("win_sparkle_set_update_check_interval",
                              reinterpret_cast<FARPROC*>(&m_setUpdateInterval))) {
+            FreeLibrary(m_module);
+            m_module = nullptr;
             if (errorMessage) {
                 *errorMessage = m_lastError;
             }
@@ -152,7 +154,7 @@ public:
         m_autoCheckEnabled = autoCheckEnabled;
         m_checkIntervalHours = checkIntervalHours;
 
-        if (!m_initialized && m_setAutomaticCheck == nullptr) {
+        if (!m_initialized) {
             return;
         }
 

@@ -8,8 +8,18 @@ class TestNativeOCR : public QObject
 {
     Q_OBJECT
 private slots:
+    void nativeChineseSpacing_data();
     void nativeChineseSpacing();
 };
+
+void TestNativeOCR::nativeChineseSpacing_data()
+{
+    QTest::addColumn<bool>("transparent");
+    QTest::newRow("opaque") << false;
+#ifdef Q_OS_WIN
+    QTest::newRow("transparent") << true;
+#endif
+}
 
 void TestNativeOCR::nativeChineseSpacing()
 {
@@ -26,14 +36,17 @@ void TestNativeOCR::nativeChineseSpacing()
     if (language.isEmpty()) {
         QSKIP("No Chinese OCR language installed");
     }
-    QImage input(1000, 120, QImage::Format_RGB32);
-    input.fill(Qt::white);
+    QFETCH(bool, transparent);
+    const int scale = transparent ? 2 : 1;
+    QImage input(1000 * scale, 120 * scale, transparent ? QImage::Format_RGBA8888 : QImage::Format_RGB32);
+    input.fill(transparent ? Qt::transparent : Qt::white);
     {
         QPainter painter(&input);
+        painter.scale(scale, scale);
         QFont font(QStringLiteral("Microsoft JhengHei"));
         font.setPixelSize(40);
         painter.setFont(font);
-        painter.setPen(Qt::black);
+        painter.setPen(transparent ? Qt::white : Qt::black);
         painter.drawText(QPoint(20, 75), QStringLiteral("你好世界 vision api XD 19:52"));
     }
     OCRManager manager;

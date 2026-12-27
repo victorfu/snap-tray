@@ -12,6 +12,7 @@
 
 #include <memory>
 #include <algorithm>
+#include <QScopeGuard>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -209,14 +210,23 @@ void TestWASAPIAudioCaptureEngineThreadSafetyWin::disposalWaitsForInFlightDirect
     QThread *emitterThread = QThread::create([engine]() {
         engine->deliverAudioData(QByteArrayLiteral("audio"), 0);
     });
+    QPointer<WASAPIAudioCaptureEngine> engineGuard(engine);
+    AudioEnginePtr owner(engine);
+    QThread *disposalThread = nullptr;
+    const auto drain = qScopeGuard([&] {
+        releaseCallback.release();
+        emitterThread->wait();
+        delete emitterThread;
+        if (disposalThread) {
+            disposalThread->wait();
+            delete disposalThread;
+        }
+    });
     emitterThread->start();
     QVERIFY2(callbackEntered.tryAcquire(1, 1000), "Direct callback did not start");
 
-    QPointer<WASAPIAudioCaptureEngine> engineGuard(engine);
-    auto owner = std::make_unique<AudioEnginePtr>(engine);
-    QThread *disposalThread = QThread::create([ownerPtr = owner.get(),
-                                               &disposalFinished]() {
-        ownerPtr->reset();
+    disposalThread = QThread::create([&owner, &disposalFinished]() {
+        owner.reset();
         disposalFinished.release();
     });
     disposalThread->start();
@@ -235,8 +245,6 @@ void TestWASAPIAudioCaptureEngineThreadSafetyWin::disposalWaitsForInFlightDirect
     QVERIFY2(disposalFinished.tryAcquire(1, 1000), "Disposal did not drain the callback");
     QVERIFY2(disposalThread->wait(1000), "Disposal thread did not finish");
 
-    delete emitterThread;
-    delete disposalThread;
     QTRY_VERIFY_WITH_TIMEOUT(engineGuard.isNull(), 2000);
 }
 

@@ -5,7 +5,6 @@
 #include <QScopeGuard>
 #include <QSemaphore>
 #include <QFutureWatcher>
-#include <QStandardPaths>
 #include <QUuid>
 #include <QTemporaryDir>
 #include <QThreadPool>
@@ -69,7 +68,8 @@ public:
     bool setRegion(const QRect&, QScreen*) override { return true; }
     bool start() override { return true; }
     void stop() override {}
-    bool isRunning() const override { return true; }
+    std::atomic<bool> running{true};
+    bool isRunning() const override { return running; }
     int framesRequested = 0;
     QImage captureFrame() override
     {
@@ -136,6 +136,7 @@ private slots:
     void captureExclusionWarning();
     void nativeStreamStopFinishesRecording_data();
     void nativeStreamStopFinishesRecording();
+    void streamFailedBeforeHandoff();
     void basicBackendIgnoresUnsupportedPreferences();
 private:
     static void beginSession(RecordingManager& manager, const QString& path, const QSize& size, bool audio)
@@ -161,6 +162,31 @@ void TestRecordingStartup::nativeStreamStopFinishesRecording_data()
     QTest::newRow("user-recording") << true << false;
     QTest::newRow("user-paused") << true << true;
     QTest::newRow("native-error") << false << false;
+}
+
+void TestRecordingStartup::streamFailedBeforeHandoff()
+{
+    RecordingManager manager;
+    prepare(manager);
+    auto task = QSharedPointer<RecordingInitTask>::create(RecordingInitTask::Config{});
+    auto capture = std::make_unique<FakeStartupCapture>();
+    QVERIFY(capture->start());
+    std::unique_ptr<QThread> callback(QThread::create([&] {
+        capture->running = false;
+        emit capture->error(QStringLiteral("lost during initialization"));
+    }));
+    callback->start();
+    callback->wait();
+    task->result().captureEngine = std::move(capture);
+    task->result().captureEngineStarted = true;
+    task->result().success = true;
+    manager.m_initTask = task;
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    manager.onInitializationComplete(task, manager.m_initGeneration);
+    QCOMPARE(manager.state(), RecordingManager::State::Idle);
+    QCOMPARE(errors.count(), 1);
+    QVERIFY(!manager.m_captureEngine);
+    QVERIFY(!manager.m_encodingWorker);
 }
 
 void TestRecordingStartup::nativeStreamStopFinishesRecording()
@@ -1279,7 +1305,7 @@ void TestRecordingStartup::quickModeSavesAndReportsTheFile()
 
 void TestRecordingStartup::staleCleanupSparesPendingRecoveries()
 {
-    const QDir temp(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
+    const QDir temp(SnapTray::RecordingSession::tempDirectory());
     const QString tag = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString pending = temp.filePath(QStringLiteral("SnapTray_Recording_t157_%1_a.mp4").arg(tag));
     const QString stale = temp.filePath(QStringLiteral("SnapTray_Recording_t157_%1_b.mp4").arg(tag));

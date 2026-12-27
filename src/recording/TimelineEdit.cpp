@@ -230,9 +230,11 @@ TimelineEdit TimelineEdit::fromJson(const QJsonObject& json)
 {
     TimelineEdit edit;
     std::vector<qint64> splits;
-    for (const auto& value : json.value(QStringLiteral("splits")).toArray()) splits.push_back(qint64(value.toDouble(-1)));
+    const QJsonArray splitsArray = json.value(QStringLiteral("splits")).toArray();
+    for (const auto& value : splitsArray) splits.push_back(qint64(value.toDouble(-1)));
     std::vector<Part> parts;
-    for (const auto& value : json.value(QStringLiteral("parts")).toArray()) {
+    const QJsonArray partsArray = json.value(QStringLiteral("parts")).toArray();
+    for (const auto& value : partsArray) {
         const QJsonObject object = value.toObject();
         Part part;
         part.deleted = object.value(QStringLiteral("deleted")).toBool(false);

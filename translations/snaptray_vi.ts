@@ -704,6 +704,16 @@
 <context>
     <name>GeneralSettings</name>
     <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="98" />
+        <source>Checking…</source>
+        <translation>Đang kiểm tra…</translation>
+    </message>
+    <message>
+        <location filename="../src/qml/settings/GeneralSettings.qml" line="99" />
+        <source>Timed out</source>
+        <translation>Hết thời gian chờ</translation>
+    </message>
+    <message>
         <location filename="../src/qml/settings/SettingsSidebar.qml" line="77" />
         <location filename="../src/qml/settings/GeneralSettings.qml" line="38" />
         <source>Start on login</source>
@@ -3618,6 +3628,11 @@ Kích thước: %2</translation>
 </context>
 <context>
     <name>RecordingManager</name>
+    <message>
+        <location filename="../src/RecordingManager.cpp" line="2743" />
+        <source>%1 already exists. Replace it?</source>
+        <translation>%1 đã tồn tại. Bạn có muốn thay thế không?</translation>
+    </message>
     <message>
         <location filename="../src/RecordingManager.cpp" line="2361" />
         <source>Nothing usable could be kept.</source>

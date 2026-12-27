@@ -162,6 +162,7 @@ private slots:
     void testWriteFrameIncrementsCount();
     void testWriteFrameWithTimestamp();
     void testWriteFrameConversion();
+    void borrowedPixelsSurviveBufferReuse();
     void testWriteFrameScaling();
     void testWriteNullFrame();
     void testWriteFrameNotRunning();
@@ -352,6 +353,27 @@ void TestNativeGifEncoder::testWriteFrameWithTimestamp()
     m_encoder->writeFrame(createTestFrame(QSize(100, 100)), 200);
 
     QCOMPARE(m_encoder->framesWritten(), 3);
+}
+
+void TestNativeGifEncoder::borrowedPixelsSurviveBufferReuse()
+{
+    const QSize size(64, 48);
+    const QString path = tempFilePath("borrowed.gif");
+    QVERIFY(m_encoder->start(path, size, 30));
+    QImage buffer(size, QImage::Format_RGBA8888);
+    buffer.fill(Qt::red);
+    QImage borrowed(buffer.bits(), size.width(), size.height(), buffer.bytesPerLine(), buffer.format());
+    m_encoder->writeFrame(borrowed, 0);
+    buffer.fill(Qt::blue);
+    m_encoder->writeFrame(borrowed, 100);
+    m_encoder->finish(200);
+    QCOMPARE(gifFrameDelays(path), QList<int>({10, 10}));
+    QImageReader reader(path);
+    const auto first = reader.read();
+    const auto second = reader.read();
+    QVERIFY(!first.isNull() && !second.isNull());
+    QVERIFY(first.pixelColor(0, 0).red() > 200);
+    QVERIFY(second.pixelColor(0, 0).blue() > 200);
 }
 
 void TestNativeGifEncoder::testWriteFrameConversion()

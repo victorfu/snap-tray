@@ -1,4 +1,5 @@
 #include "settings/Settings.h"
+#include "recording/RecordingSession.h"
 
 #include <QDir>
 #include <QTemporaryDir>
@@ -17,6 +18,7 @@ public:
             qFatal("Failed to create an isolated settings directory for SnapTray tests");
         }
 
+        SnapTray::RecordingSession::tempDirectoryOverrideForTests() = m_settingsDirectory.path();
         SnapTray::setSettingsPathOverrideForTests(
             m_settingsDirectory.filePath(QStringLiteral("settings.ini")));
     }

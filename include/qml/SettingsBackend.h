@@ -46,6 +46,8 @@ class SettingsBackend : public QObject
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────
+    Q_PROPERTY(bool checkingScreenPermission READ checkingScreenPermission NOTIFY permissionsChanged)
+    Q_PROPERTY(bool screenPermissionTimedOut READ screenPermissionTimedOut NOTIFY permissionsChanged)
     Q_PROPERTY(bool hasScreenRecordingPermission READ hasScreenRecordingPermission NOTIFY permissionsChanged)
     Q_PROPERTY(bool hasAccessibilityPermission READ hasAccessibilityPermission NOTIFY permissionsChanged)
 #endif
@@ -164,6 +166,8 @@ public:
 
 #ifdef Q_OS_MACOS
     // ──── macOS Permissions ────
+    bool checkingScreenPermission() const { return m_checkingScreenPermission; }
+    bool screenPermissionTimedOut() const { return m_screenPermissionTimedOut; }
     bool hasScreenRecordingPermission() const;
     bool hasAccessibilityPermission() const;
 #endif
@@ -457,6 +461,8 @@ private:
     bool m_cliInstalled = false;
 
 #ifdef Q_OS_MACOS
+    bool m_checkingScreenPermission = false;
+    bool m_screenPermissionTimedOut = false;
     bool m_hasScreenRecordingPermission = false;
     bool m_hasAccessibilityPermission = false;
 #endif

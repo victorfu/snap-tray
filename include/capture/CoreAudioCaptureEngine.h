@@ -36,6 +36,7 @@ public:
     QString defaultInputDevice() const override;
 
     bool start() override;
+    bool startsAsynchronously() const override;
     void stop() override;
     void disposeAsync() override;
     void pause() override;
@@ -63,6 +64,8 @@ private:
     void handleMicrophoneCaptureFailure(const QString& details);
     AudioSource activeAudioSource() const;
     void notifyActiveSourceChanged();
+    bool finishStart(bool systemAudioActive);
+    quint64 m_startGeneration = 0;
     void deliverMixerOutput(
         const SnapTray::Audio::TimestampedPcmMixer::ProcessResult& result);
 

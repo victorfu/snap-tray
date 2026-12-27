@@ -24,16 +24,16 @@ private slots:
             encoder.writeFrame(image, qRound(i*1000.0/30));
         }
         encoder.finish();
+        std::atomic<qint64> readFrames{0};
         auto player = std::unique_ptr<IVideoPlayer>(IVideoPlayer::create());
         QVERIFY(player->load(path));
         QVERIFY(!player->hasAudio());
         QVERIFY(!player->supportsAudioPlayback());
-        std::atomic<qint64> readFrames{0};
         QVERIFY(player->setAudioSource([&](qint64, int frames) {
             readFrames += frames;
             return QByteArray(frames * 4, '\1');
         }));
-        QVERIFY(player->supportsAudioPlayback());
+        QTRY_VERIFY(player->supportsAudioPlayback());
         player->play();
         QTRY_VERIFY_WITH_TIMEOUT(readFrames.load() >= 4800, 3000);
         player->pause();
@@ -50,13 +50,13 @@ private slots:
     void captureAudio() {
         if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private generated audio server");
         QFETCH(int, source);
+        std::atomic<qint64> samples{0}, loud{0}, lastEnd{-1};
+        std::atomic<bool> monotonic{true};
         PulseAudioCaptureEngine engine;
         QVERIFY(engine.isAvailable());
         QVERIFY(!engine.availableInputDevices().isEmpty());
         QCOMPARE(engine.defaultInputDevice(), QString("snaptray_microphone"));
         QVERIFY(engine.setAudioSource(static_cast<IAudioCaptureEngine::AudioSource>(source)));
-        std::atomic<qint64> samples{0}, loud{0}, lastEnd{-1};
-        std::atomic<bool> monotonic{true};
         connect(&engine, &IAudioCaptureEngine::audioDataReady, &engine, [&](const QByteArray& pcm, qint64 start) {
             if (lastEnd > start) monotonic = false;
             lastEnd = start+pcm.size()/4;
@@ -115,7 +115,7 @@ private slots:
         QSignalSpy frames(player.get(), &IVideoPlayer::frameReady);
         QSignalSpy errors(player.get(), &IVideoPlayer::error);
         QSignalSpy ended(player.get(), &IVideoPlayer::playbackFinished);
-        QVERIFY(player->load(path)); QVERIFY(player->supportsAudioPlayback());
+        QVERIFY(player->load(path)); QTRY_VERIFY(player->supportsAudioPlayback());
         QVERIFY(!frames.isEmpty());
         QVERIFY(qvariant_cast<QImage>(frames.last().first()).pixelColor(0,0).red() > 200);
         player->seek(1200);

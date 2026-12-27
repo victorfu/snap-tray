@@ -94,7 +94,7 @@ OcrEngine tryCreateOcrEngine(const QStringList &preferredLanguages)
 // Convert QImage to SoftwareBitmap
 SoftwareBitmap qImageToSoftwareBitmap(const QImage &image)
 {
-    QImage rgbaImage = image.convertToFormat(QImage::Format_RGBA8888);
+    const QImage rgbaImage = OCRImageUtils::winRtPixels(image);
     int width = rgbaImage.width();
     int height = rgbaImage.height();
 

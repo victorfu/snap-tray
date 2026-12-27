@@ -205,9 +205,6 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
 
     SnapTray::gaussianBlur(rgb, sigma);
 
-    // Copy blurred result (detaches from original buffer)
-    QImage blurred = rgb.copy();
-
     // Create result image with proper offset
     QImage resultImage(deviceStrokeBounds.size(), QImage::Format_ARGB32);
     resultImage.fill(Qt::transparent);
@@ -217,7 +214,7 @@ QImage MosaicStroke::applyGaussianBlur(const QRect &strokeBounds) const
     int offsetY = clampedBounds.y() - deviceStrokeBounds.y();
 
     QPainter p(&resultImage);
-    p.drawImage(offsetX, offsetY, blurred);
+    p.drawImage(offsetX, offsetY, rgb);
     p.end();
 
     return resultImage;

@@ -90,6 +90,8 @@ public:
 
 #ifdef Q_OS_MACOS
     // macOS permission management
+    // Blocking probe for workers. A deadline expiry is not a denial.
+    static std::optional<bool> screenRecordingPermission();
     static bool hasScreenRecordingPermission();
     static bool hasAccessibilityPermission();
     static void openScreenRecordingSettings();

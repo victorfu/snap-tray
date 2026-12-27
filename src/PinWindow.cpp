@@ -1803,8 +1803,9 @@ int PinWindow::eligibleMergePinCount() const
         return 0;
     }
 
+    const auto windows = m_pinWindowManager->windows();
     int count = 0;
-    for (PinWindow* window : m_pinWindowManager->windows()) {
+    for (PinWindow* window : windows) {
         if (window && window->isVisible() && !window->isLiveMode()) {
             ++count;
         }
@@ -1818,9 +1819,10 @@ void PinWindow::mergePinsFromContextMenu()
         return;
     }
 
+    const auto windows = m_pinWindowManager->windows();
     QList<PinWindow*> mergeCandidates;
-    mergeCandidates.reserve(m_pinWindowManager->windows().size());
-    for (PinWindow* window : m_pinWindowManager->windows()) {
+    mergeCandidates.reserve(windows.size());
+    for (PinWindow* window : windows) {
         if (!window || !window->isVisible() || window->isLiveMode()) {
             continue;
         }
@@ -4286,6 +4288,11 @@ bool PinWindow::confirmClose()
 
 void PinWindow::closeEvent(QCloseEvent* event)
 {
+    // Both save pickers run a nested event loop with this window as parent.
+    if (m_choosingSavePath) {
+        event->ignore();
+        return;
+    }
     if (!m_internalClose && PinWindowSettingsManager::instance().loadProtectUnsavedEdits()
         && !confirmClose()) {
         event->ignore();

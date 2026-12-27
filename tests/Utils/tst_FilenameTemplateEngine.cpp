@@ -16,6 +16,7 @@ private slots:
     void testRender_BasicTokens();
     void testRender_UnknownTokenFallsBack();
     void testRender_CounterTokenSkipsWhenZero();
+    void testOversizedCounter();
     void testRender_MetadataFallbackToUnknown();
     void testBuildUniqueFilePath_AppendsCounter();
     void testSanitize_InvalidCharacters();
@@ -71,6 +72,20 @@ void tst_FilenameTemplateEngine::testRender_CounterTokenSkipsWhenZero()
     context.counter = 2;
     auto second = FilenameTemplateEngine::renderFilename("shot_{#}.{ext}", context);
     QCOMPARE(second.filename, QString("shot_2.png"));
+}
+
+void tst_FilenameTemplateEngine::testOversizedCounter()
+{
+    FilenameTemplateEngine::Context context;
+    context.ext = "png";
+    for (const auto width : {"256", "1000000", "2147483647", "2147483648"}) {
+        const QString templ = QStringLiteral("shot_{#:%1}.{ext}").arg(width);
+        const auto first = FilenameTemplateEngine::renderFilename(templ, context);
+        QVERIFY(first.usedFallback);
+        QVERIFY(!first.error.isEmpty());
+        const auto next = FilenameTemplateEngine::collisionFilename(templ, context, first.filename, 1, {});
+        QVERIFY(next.endsWith("_1.png"));
+    }
 }
 
 void tst_FilenameTemplateEngine::testRender_MetadataFallbackToUnknown()

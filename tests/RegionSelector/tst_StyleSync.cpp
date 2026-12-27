@@ -162,6 +162,7 @@ private slots:
     void selectAllDuringSingleDragPreservesMoveUndo();
     void polylineVertexDragIsUndoable();
     void toolbarCopyCommitsInlineText();
+    void screenRemovedDuringDropdown();
     void sendMenuCommitsOpenArrowPolyline();
     void emojiMoveIsUndoable();
     void shapeMoveIsUndoable();
@@ -920,6 +921,24 @@ void TestRegionSelectorStyleSync::toolbarCopyCommitsInlineText()
     QVERIFY(!copy.isNull());
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));
     QVERIFY(!selector.m_textEditor->isEditing());
+}
+
+void TestRegionSelectorStyleSync::screenRemovedDuringDropdown()
+{
+    QPointer<RegionSelector> selector = new RegionSelector;
+    selector->m_currentScreen = QGuiApplication::primaryScreen();
+    auto* helper = selector->m_settingsHelper;
+    QSignalSpy cancelled(selector, &RegionSelector::selectionCancelled);
+    QSignalSpy hidden(helper, &RegionSettingsHelper::dropdownHidden);
+    helper->m_menuPresenter = [&](QMenu*, const QPoint&) {
+        selector->onScreenRemoved(QGuiApplication::primaryScreen());
+        QCoreApplication::sendPostedEvents(selector, QEvent::DeferredDelete);
+        return true;
+    };
+    helper->showFontSizeDropdown({}, 12);
+    QVERIFY(selector.isNull());
+    QCOMPARE(cancelled.count(), 1);
+    QCOMPARE(hidden.count(), 0);
 }
 
 void TestRegionSelectorStyleSync::sendMenuCommitsOpenArrowPolyline()

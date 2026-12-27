@@ -147,11 +147,13 @@ std::optional<WindowTimeline> WindowTimeline::fromJson(const QByteArray& json)
     if (timeline.m_frameSize.isEmpty()) {
         return std::nullopt;
     }
-    for (const QJsonValue& entryValue : root.value(QLatin1String(kKeyEntries)).toArray()) {
+    const QJsonArray entriesArray = root.value(QLatin1String(kKeyEntries)).toArray();
+    for (const QJsonValue& entryValue : entriesArray) {
         const QJsonObject entryObject = entryValue.toObject();
         WindowTimelineEntry entry;
         entry.tMs = static_cast<qint64>(entryObject.value(QLatin1String(kKeyTime)).toDouble());
-        for (const QJsonValue& windowValue : entryObject.value(QLatin1String(kKeyWindows)).toArray()) {
+        const QJsonArray windowsArray = entryObject.value(QLatin1String(kKeyWindows)).toArray();
+        for (const QJsonValue& windowValue : windowsArray) {
             const QJsonObject windowObject = windowValue.toObject();
             const std::optional<QRect> rect = rectFromJson(windowObject.value(QLatin1String(kKeyRect)));
             const std::optional<ElementType> type = typeFromJson(windowObject.value(QLatin1String(kKeyType)).toString());

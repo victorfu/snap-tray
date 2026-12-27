@@ -94,6 +94,9 @@ Flickable {
             description: qsTr("Required for capturing screenshots and recording your screen.")
             visible: settingsBackend.isMacOS
             granted: settingsBackend.isMacOS && settingsBackend.hasScreenRecordingPermission
+            statusOverride: !settingsBackend.isMacOS ? ""
+                            : settingsBackend.checkingScreenPermission ? qsTr("Checking…")
+                            : settingsBackend.screenPermissionTimedOut ? qsTr("Timed out") : ""
             onOpenSettingsClicked: settingsBackend.openScreenRecordingSettings()
         }
 

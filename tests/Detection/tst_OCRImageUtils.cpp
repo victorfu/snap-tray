@@ -9,6 +9,9 @@ private slots:
     void testPhysicalLimit();
     void testCoordinatesAfterResize();
     void testInvalidInput();
+#ifdef Q_OS_WIN
+    void winRtPixelLayout();
+#endif
 };
 
 void TestOCRImageUtils::testPhysicalLimit_data()
@@ -74,6 +77,20 @@ void TestOCRImageUtils::testInvalidInput()
     QVERIFY(OCRImageUtils::fitForRecognition(QImage(10, 10, QImage::Format_RGB32), 0).isNull());
     QCOMPARE(OCRImageUtils::normalizedBoundingRect(QRectF(1, 2, 3, 4), {}), QRectF());
 }
+
+#ifdef Q_OS_WIN
+void TestOCRImageUtils::winRtPixelLayout()
+{
+    QImage image(3, 1, QImage::Format_RGBA8888);
+    image.setPixelColor(0, 0, QColor(255, 0, 0, 128));
+    image.setPixelColor(1, 0, QColor(255, 255, 255, 0));
+    image.setPixelColor(2, 0, QColor(10, 20, 30, 255));
+    const auto pixels = OCRImageUtils::winRtPixels(image);
+    QCOMPARE(pixels.format(), QImage::Format_RGBA8888_Premultiplied);
+    QCOMPARE(QByteArray(reinterpret_cast<const char*>(pixels.constBits()), 12),
+             QByteArray::fromHex("80000080 00000000 0a141eff"));
+}
+#endif
 
 QTEST_MAIN(TestOCRImageUtils)
 #include "tst_OCRImageUtils.moc"

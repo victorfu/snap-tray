@@ -53,26 +53,6 @@ MarkerStroke::MarkerStroke(const QVector<QPointF> &points, const QColor &color, 
 {
 }
 
-void MarkerStroke::rebuildPreviewPath() const
-{
-    m_cachedPreviewPath = QPainterPath();
-    m_cachedPreviewLastControlIndex = 0;
-
-    if (m_points.size() < 3) {
-        return;
-    }
-
-    m_cachedPreviewPath.moveTo(m_points[0]);
-    const QPointF firstMid = (m_points[0] + m_points[1]) / 2.0;
-    m_cachedPreviewPath.lineTo(firstMid);
-
-    for (int i = 1; i < m_points.size() - 1; ++i) {
-        const QPointF mid = (m_points[i] + m_points[i + 1]) / 2.0;
-        m_cachedPreviewPath.quadTo(m_points[i], mid);
-        m_cachedPreviewLastControlIndex = i;
-    }
-}
-
 void MarkerStroke::draw(QPainter &painter) const
 {
     if (m_points.size() < 2) return;
@@ -102,40 +82,54 @@ void MarkerStroke::drawPreview(QPainter &painter) const
     painter.restore();
 }
 
-QPainterPath MarkerStroke::buildPreviewPath() const
+const QPainterPath& MarkerStroke::buildPreviewPath() const
 {
-    // The live cursor acts as one more input point so the body and tail stay
-    // a single path; separate paths would double-blend where they overlap.
-    QPainterPath path;
-    if (m_points.size() == 1) {
-        path.moveTo(m_points.first());
-        path.lineTo(m_livePoint);
-        return path;
-    }
-    if (m_points.size() == 2 && !m_hasLivePoint) {
-        path.moveTo(m_points[0]);
-        path.lineTo(m_points[1]);
+    // Keep a single path so translucent joins are painted only once. The
+    // cursor acts as one more point, exactly as in the committed stroke.
+    auto& path = m_cachedPreviewPath;
+    const int count = int(m_points.size()) + int(m_hasLivePoint);
+    const auto point = [this](int index) {
+        return index < m_points.size() ? m_points.at(index) : m_livePoint;
+    };
+    if (count == 2) {
+        path.clear();
+        path.moveTo(point(0));
+        path.lineTo(point(1));
+        m_cachedPreviewPointCount = 0;
         return path;
     }
 
-    if (m_points.size() >= 3) {
-        if (m_cachedPreviewPath.isEmpty() ||
-            m_cachedPreviewLastControlIndex != m_points.size() - 2) {
-            rebuildPreviewPath();
+    // quadTo stores three cubic elements. Only the last two curves can
+    // change when the cursor moves or becomes a committed point.
+    constexpr int kStartElements = 2; // move and initial line
+    constexpr int kCurveElements = 3;
+    int first = 1;
+    if (m_cachedPreviewPointCount >= 3 && count >= m_cachedPreviewPointCount) {
+        first = m_cachedPreviewPointCount - 2;
+    } else {
+        path.clear();
+        path.moveTo(point(0));
+        path.lineTo((point(0) + point(1)) / 2.0);
+    }
+    for (int i = first; i < count; ++i) {
+        const QPointF control = point(i);
+        const QPointF end = i + 1 == count ? control : (control + point(i + 1)) / 2.0;
+        const int offset = kStartElements + (i - 1) * kCurveElements;
+        if (offset >= path.elementCount()) {
+            path.quadTo(control, end);
+        } else {
+            const QPointF start = (point(i - 1) + control) / 2.0;
+            const QPointF c1 = (start + 2.0 * control) / 3.0;
+            const QPointF c2 = (end + 2.0 * control) / 3.0;
+            path.setElementPositionAt(offset, c1.x(), c1.y());
+            path.setElementPositionAt(offset + 1, c2.x(), c2.y());
+            path.setElementPositionAt(offset + 2, end.x(), end.y());
         }
-        path = m_cachedPreviewPath;
-    } else {
-        path.moveTo(m_points[0]);
-        path.lineTo((m_points[0] + m_points[1]) / 2.0);
     }
-
-    const QPointF& last = m_points.last();
-    if (m_hasLivePoint) {
-        path.quadTo(last, (last + m_livePoint) / 2.0);
-        path.lineTo(m_livePoint);
-    } else {
-        path.quadTo(last, last);
-    }
+    // Qt can omit zero-length lines or curves. Rebuild on the next update
+    // if their omission invalidates the element offsets.
+    const int expected = kStartElements + (count - 1) * kCurveElements;
+    m_cachedPreviewPointCount = path.elementCount() == expected ? count : 0;
     return path;
 }
 
@@ -185,7 +179,7 @@ void MarkerStroke::translate(const QPointF& delta)
     // Translation changes both geometry and rendered placement.
     m_boundingRectDirty = true;
     m_cachedPreviewPath = QPainterPath();
-    m_cachedPreviewLastControlIndex = 0;
+    m_cachedPreviewPointCount = 0;
 }
 
 void MarkerStroke::addPoint(const QPointF &point)
@@ -202,18 +196,6 @@ void MarkerStroke::addPoint(const QPointF &point)
             .adjusted(-margin, -margin, margin, margin);
         m_boundingRectCache = m_boundingRectCache.united(pointRect);
     }
-
-    if (m_points.size() >= 3) {
-        if (m_cachedPreviewPath.isEmpty() ||
-            m_cachedPreviewLastControlIndex + 1 != m_points.size() - 2) {
-            rebuildPreviewPath();
-        } else {
-            const int controlIndex = m_points.size() - 2;
-            const QPointF mid = (m_points[controlIndex] + m_points[controlIndex + 1]) / 2.0;
-            m_cachedPreviewPath.quadTo(m_points[controlIndex], mid);
-            m_cachedPreviewLastControlIndex = controlIndex;
-        }
-    }
 }
 
 void MarkerStroke::moveLastPoint(const QPointF &point)
@@ -222,9 +204,8 @@ void MarkerStroke::moveLastPoint(const QPointF &point)
         return;
     }
     m_points.last() = point;
-    // The cached preview ends at the midpoint toward the last point.
     m_cachedPreviewPath = QPainterPath();
-    m_cachedPreviewLastControlIndex = 0;
+    m_cachedPreviewPointCount = 0;
     m_boundingRectDirty = true;
 }
 

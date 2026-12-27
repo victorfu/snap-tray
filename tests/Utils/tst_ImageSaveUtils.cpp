@@ -41,7 +41,7 @@ private slots:
     void testUniqueSaveHonorsQuality();
     void testSaveEncodedWritesExactBytes();
     void testSaveEncodedFailureKeepsExistingFile();
-    void testOverwriteWithReadOnlyDirectoryUsesFallback();
+    void testReadOnlyDirectoryPreservesOriginal();
     void testSaveImageWithColorSpacePreservesProfile();
     void testUniqueConcurrentThreads();
     void testUniqueConcurrentProcesses();
@@ -533,10 +533,10 @@ void tst_ImageSaveUtils::testSaveEncodedFailureKeepsExistingFile()
     QCOMPARE(file.readAll(), QByteArray("keep me"));
 }
 
-void tst_ImageSaveUtils::testOverwriteWithReadOnlyDirectoryUsesFallback()
+void tst_ImageSaveUtils::testReadOnlyDirectoryPreservesOriginal()
 {
 #ifndef Q_OS_UNIX
-    QSKIP("Permission-based fallback scenario is Unix-only");
+    QSKIP("Permission-based overwrite scenario is Unix-only");
 #else
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
@@ -557,21 +557,28 @@ void tst_ImageSaveUtils::testOverwriteWithReadOnlyDirectoryUsesFallback()
     } guard{dirPath, originalDirPerms};
 
     QFileDevice::Permissions readOnlyDirPerms = originalDirPerms;
-    readOnlyDirPerms &= ~(QFileDevice::WriteOwner | QFileDevice::WriteGroup | QFileDevice::WriteOther);
+    readOnlyDirPerms &= ~(QFileDevice::WriteOwner | QFileDevice::WriteUser
+                          | QFileDevice::WriteGroup | QFileDevice::WriteOther);
     if (!QFile::setPermissions(dirPath, readOnlyDirPerms)) {
-        QSKIP("Unable to adjust directory permissions for fallback test");
+        QSKIP("Unable to adjust directory permissions for overwrite test");
     }
 
     QImage updated(10, 10, QImage::Format_ARGB32);
     updated.fill(QColor(0, 0, 255, 255));
     ImageSaveUtils::Error saveError;
-    const bool ok = ImageSaveUtils::saveImageAtomically(
-        updated, filePath, QByteArrayLiteral("PNG"), &saveError);
-    QVERIFY2(ok, qPrintable(QStringLiteral("stage=%1 message=%2").arg(saveError.stage, saveError.message)));
-
-    QImage loaded(filePath);
-    QVERIFY(!loaded.isNull());
-    QCOMPARE(loaded.pixelColor(0, 0), QColor(0, 0, 255, 255));
+    QFile probe(tempDir.filePath("probe"));
+    if (probe.open(QIODevice::WriteOnly | QIODevice::NewOnly))
+        QSKIP("Process can still create siblings in the read-only directory");
+    QFile original(filePath);
+    QVERIFY(original.open(QIODevice::ReadOnly));
+    const auto bytes = original.readAll();
+    original.close();
+    QVERIFY(!ImageSaveUtils::saveImageAtomically(updated, filePath, "PNG", &saveError));
+    QCOMPARE(saveError.stage, QStringLiteral("open"));
+    QVERIFY(!ImageSaveUtils::saveEncodedAtomically("replacement", filePath, &saveError));
+    QCOMPARE(saveError.stage, QStringLiteral("open"));
+    QVERIFY(original.open(QIODevice::ReadOnly));
+    QCOMPARE(original.readAll(), bytes);
 #endif
 }
 

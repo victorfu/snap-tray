@@ -483,7 +483,8 @@ void QmlFloatingToolbar::applyOverflowLayout(const QRect& usableBoundsGlobal)
     const bool boundsChanged = usableBoundsGlobal != m_overflowBounds;
     m_overflowBounds = usableBoundsGlobal;
     QVariantList available;
-    for (const auto& b : vm->buttons())
+    const auto buttons = vm->buttons();
+    for (const auto& b : buttons)
         if (!b.toMap().value("isOCR").toBool() || vm->ocrAvailable()) available.append(b);
     const ToolbarLayoutMetrics metrics{
         m_rootItem->property("buttonWidth").toInt(), m_rootItem->property("buttonSpacing").toInt(),
