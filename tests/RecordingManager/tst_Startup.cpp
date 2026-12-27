@@ -1683,6 +1683,7 @@ void TestRecordingStartup::asynchronousAudioStart_data()
     QTest::newRow("success") << 1;
     QTest::newRow("failure while recording") << 0;
     QTest::newRow("driver never replies") << -1;
+    QTest::newRow("cancel during startup") << -2;
 }
 void TestRecordingStartup::asynchronousAudioStart()
 {
@@ -1716,6 +1717,14 @@ void TestRecordingStartup::asynchronousAudioStart()
     QCOMPARE(manager.state(), RecordingManager::State::Recording);
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Starting);
     QPointer<IAudioCaptureEngine> audio(manager.m_audioEngine.get());
+    if (result == -2) {
+        QVERIFY(manager.m_audioStartTimer.isActive());
+        manager.cancelRecording();
+        QVERIFY(!manager.m_audioStartTimer.isActive());
+        QVERIFY(!manager.m_audioStartPending);
+        QCOMPARE(warnings.count(), 0);
+        return;
+    }
     if (result >= 0) emit audio->startCompleted(result == 1);
     if (result == 1) {
         QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Active);

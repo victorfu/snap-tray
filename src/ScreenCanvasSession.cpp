@@ -1487,12 +1487,13 @@ void ScreenCanvasSession::handleCopyAction(ToolId)
     }
     finalizePolylineForToolbarInteraction();
 
-    QScreen* targetScreen = resolveCopyTargetScreen();
+    QPointer<QScreen> targetScreen = resolveCopyTargetScreen();
     ScreenSnapshotVisibilityState hiddenUiState;
     const bool screenSnapshotUiAlreadyHidden =
         targetScreen && m_bgMode == CanvasBackgroundMode::Screen;
     if (screenSnapshotUiAlreadyHidden) {
         hiddenUiState = hideUiForScreenSnapshot();
+        if (!m_isOpen) return;
     }
 
     const QPixmap exportPixmap = exportCanvasPixmapForScreen(
@@ -1569,7 +1570,12 @@ QPixmap ScreenCanvasSession::buildCopyExportBasePixmap(QScreen* screen,
         }
 
         auto* mutableThis = const_cast<ScreenCanvasSession*>(this);
+        QPointer<QScreen> guardedScreen(screen);
         const ScreenSnapshotVisibilityState uiState = mutableThis->hideUiForScreenSnapshot();
+        if (!m_isOpen || !guardedScreen) {
+            mutableThis->restoreUiAfterScreenSnapshot(uiState);
+            return {};
+        }
         QPixmap snapshot;
         if (m_screenSnapshotProvider) {
             snapshot = m_screenSnapshotProvider(screen);
@@ -2175,12 +2181,14 @@ void ScreenCanvasSession::startColorPick()
         return;
     }
     QScreen* screen = resolveCopyTargetScreen();
-    QWidget* host = surfaceForScreen(screen);
+    QPointer<QWidget> host = surfaceForScreen(screen);
     if (!host) {
-        host = m_activeSurface;
+        host = m_activeSurface.data();
     }
+    const auto source = colorPickSource(screen);
+    if (!m_isOpen || !host || source.image.isNull()) return;
     m_colorPickOverlay = ColorPickOverlay::begin(
-        host, colorPickSource(screen), [this](const QColor& color) { applyPickedColor(color); });
+        host, source, [this](const QColor& color) { applyPickedColor(color); });
 }
 
 void ScreenCanvasSession::applyPickedColor(const QColor& color)

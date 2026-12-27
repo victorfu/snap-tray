@@ -16,6 +16,7 @@ class TestScreenCanvasCopyExport : public QObject
 private slots:
     void initTestCase();
     void testScreenSnapshotHidesSurfacesDuringCapture();
+    void snapshotStopsWhenCanvasCloses();
     void testScreenSnapshotAlreadyHiddenPathDoesNotRestorePrematurely();
 };
 
@@ -24,6 +25,22 @@ void TestScreenCanvasCopyExport::initTestCase()
     if (QGuiApplication::screens().isEmpty()) {
         QSKIP("No screens available for ScreenCanvas copy export tests.");
     }
+}
+
+void TestScreenCanvasCopyExport::snapshotStopsWhenCanvasCloses()
+{
+    ScreenCanvasSession session;
+    session.m_isOpen = true;
+    session.m_bgMode = CanvasBackgroundMode::Screen;
+    bool captured = false;
+    session.m_screenSnapshotProvider = [&](QScreen*) {
+        captured = true;
+        return QPixmap();
+    };
+    QMetaObject::invokeMethod(&session, [&] { session.m_isOpen = false; }, Qt::QueuedConnection);
+    QVERIFY(session.buildCopyExportBasePixmap(QGuiApplication::primaryScreen()).isNull());
+    QVERIFY(!session.m_isOpen);
+    QVERIFY(!captured);
 }
 
 void TestScreenCanvasCopyExport::testScreenSnapshotHidesSurfacesDuringCapture()
