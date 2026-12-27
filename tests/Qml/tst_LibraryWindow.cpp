@@ -504,7 +504,12 @@ void tst_LibraryWindow::deleteDefaultsToCancel()
     }
 
     QTest::keyClick(view, Qt::Key_Delete);
+    QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
     QTest::keyClick(view, Qt::Key_Tab, Qt::ShiftModifier);
+    QTRY_VERIFY(item("libraryConfirmDelete")->hasActiveFocus());
+    QTest::keyClick(view, Qt::Key_Tab);
+    QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
+    QTest::keyClick(view, Qt::Key_Backtab);
     QTRY_VERIFY(item("libraryConfirmDelete")->hasActiveFocus());
     QTest::keyClick(view, Qt::Key_Return);
     QTRY_VERIFY(!QFileInfo::exists(m_project));

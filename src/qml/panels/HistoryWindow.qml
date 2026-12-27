@@ -1719,6 +1719,7 @@ Item {
                                 id: confirmCancelButton
                                 objectName: "libraryConfirmCancel"
                                 textLabel: qsTr("Cancel")
+                                KeyNavigation.backtab: confirmDeleteButton
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.cancelDelete()
                             }
