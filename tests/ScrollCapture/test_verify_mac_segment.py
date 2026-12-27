@@ -1,0 +1,112 @@
+"""Offline counterexamples for the independent macOS desktop check."""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from PIL import Image
+
+from verify_mac_segment import verify
+
+
+class DesktopComparison(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.folder = Path(temp.name)
+        self.ref = self.folder / "desktop"
+        self.ref.mkdir()
+        self.log = self.folder / "log"
+        self.prepare(False)
+
+    def prepare(self, up):
+        # The desktop and app take different steps over the same 100 rows.
+        doc = Image.new("RGBA", (64, 100))
+        for y in range(100):
+            doc.paste((y, 55, 200, 255), (0, y, 64, y + 1))
+        for y in (0, 12, 24, 36, 40):
+            doc.crop((0, y, 64, y + 60)).save(self.ref / f"{y}.png")
+            geometry = {"x": -120, "y": 90, "width": 32, "height": 30, "scale": 2}
+            (self.ref / f"{y}.png.json").write_text(json.dumps(geometry))
+        lines = ["SCROLL_TEST_TARGET QRect(-120,90 32x30)"]
+        for travel in (0, 20, 40):
+            y = 40 - travel if up else travel
+            frame = doc.crop((0, y, 64, y + 60))
+            for x in (0, 60):
+                frame.paste((0, 0, 0, 0), (x, 56, x + 4, 60))
+            if up:
+                frame = frame.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            frame.save(self.folder / f"accepted-{60 + travel}.png")
+            position = {"relativeOffset": travel / (-2 if up else 2), "sources": ["AXRetainedFrames"]}
+            if travel:
+                lines.append("SCROLL_TEST_SETTLE 120 300")
+            lines.extend([f"SCROLL_TEST_ROWS {60 + travel}", f"SCROLL_TEST_POSITION QJsonObject({json.dumps(position)})"])
+        for x in (0, 60):
+            doc.paste((0, 0, 0, 0), (x, 96, x + 4, 100))
+        doc.save(self.folder / "segment.png")
+        self.log.write_text("\n".join(lines + ["0 failed, 0 skipped"]))
+
+    def check(self, up=False):
+        verify(self.folder, self.ref, 2, up, corners=(4, 0, 4))
+
+    def test_both_directions(self):
+        self.check()
+        self.prepare(True)
+        self.check(True)
+
+    def test_position_coverage(self):
+        good = self.log.read_text()
+        for count in (1, -1):
+            self.log.write_text(good.replace("QJsonObject(", "Changed(", count))
+            with self.assertRaisesRegex(ValueError, "missing or malformed"):
+                self.check()
+        self.log.write_text(good.replace('Offset": 10.0', 'Offset": 11.0'))
+        with self.assertRaisesRegex(ValueError, "AX travel"):
+            self.check()
+
+    def test_same_size_displaced_or_different_scale(self):
+        path = self.ref / "24.png.json"
+        geometry = json.loads(path.read_text())
+        for key, value, error in (("x", -117, "edge deltas"), ("y", 89, "edge deltas"),
+                                  ("scale", 1, "reference scale")):
+            with self.subTest(key=key):
+                path.write_text(json.dumps({**geometry, key: value}))
+                with self.assertRaisesRegex(ValueError, error):
+                    self.check()
+
+    def test_same_pixels_different_profile(self):
+        path = self.ref / "12.png"
+        with Image.open(path) as image:
+            image.load()
+            image.save(path, icc_profile=b"different")
+        with self.assertRaisesRegex(ValueError, "different ICC"):
+            self.check()
+
+    def test_fraction_range_and_wrong_layer(self):
+        good = self.log.read_text()
+        for fractions, error in (((0, 0.25, 0.4), "range changed"), ((0, 0, 0), "fraction mismatch"),
+                                 ((0, 0.25, None), "coverage changed")):
+            lines = good.splitlines()
+            samples = iter(fractions)
+            for i, line in enumerate(lines):
+                if "SCROLL_TEST_POSITION" in line:
+                    fraction = next(samples)
+                    if fraction is not None:
+                        lines[i] = line.replace("{", '{"fraction": ' + str(fraction) + ", ")
+            self.log.write_text("\n".join(lines))
+            with self.assertRaisesRegex(ValueError, error):
+                self.check()
+
+    def test_one_channel_one_pixel(self):
+        for name in ("desktop/0.png", "accepted-80.png", "segment.png"):
+            path = self.folder / name
+            with Image.open(path) as image:
+                image.putpixel((63, 18), (image.getpixel((63, 18))[0], 56, 200, 255))
+                image.save(path)
+            with self.assertRaisesRegex(ValueError, "1 pixels differ, max channel delta 1"):
+                self.check()
+            self.prepare(False)
+
+
+if __name__ == "__main__":
+    unittest.main()

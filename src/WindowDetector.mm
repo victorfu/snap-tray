@@ -612,6 +612,11 @@ void refinePopupBounds(std::vector<DetectedElement> &elements,
 
 } // anonymous namespace
 
+QImage WindowDetector::captureShadowlessWindow(uint32_t windowId)
+{
+    return PopupWindowCaptureSession({windowId}, {}).captureWindowImage(windowId);
+}
+
 WindowDetector::WindowDetector(QObject *parent)
     : QObject(parent)
     , m_currentScreen(nullptr)

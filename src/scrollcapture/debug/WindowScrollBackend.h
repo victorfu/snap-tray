@@ -12,12 +12,13 @@ class QWindow;
 
 namespace SnapTray {
 
-// Physical rows at the top/bottom where the left corner can be
-// outside the document. The scrollbar gutter already covers the right.
+// Physical rows where the window corners can expose another window.
+// Windows already excludes the right corner with the scrollbar gutter.
 struct ScrollCorners {
     int width = 0;
     int top = 0;
     int bottom = 0;
+    int rightWidth = 0;
 };
 
 struct ScrollTarget {

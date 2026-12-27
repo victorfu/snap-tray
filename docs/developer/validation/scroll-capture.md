@@ -426,8 +426,9 @@ Python had 46 wheel samples. The other eight had none. The replacement
 series carry the `.ref2` suffix. No app output was judged against an
 incomplete reference.
 
-**Follow-up.** A first-frame repaint can settle within the original
-deadline while the same position and target are retained. MDN's last
+**Historical follow-up.** That build allowed the first frame to settle
+again after a repaint. The current controller rejects a changed seed before
+input because a delayed tooltip can leave the overlap on the first step. MDN's last
 step was 15 px. Its two-rail check still requires the full UIA rectangle,
 three rows taller than the exported crop. IETF's short navigation left
 the screen at the same position relative to main. Chrome Developers'
@@ -1957,6 +1958,86 @@ either is implemented.
 
 ## macOS Debug application
 
+### Retained AX motion and desktop references
+
+**2026-12-27, local changes on PR #555. Debug only.** The current Safari
+and Chrome backend samples at least two distinct AX elements in the
+selected area. It holds them across one input and renews them only after
+checking the previous displacement. The signed relative displacement must
+match the exact image shift within 0.5 physical pixel. A scrollbar fraction,
+when present, must move in the same direction and stay consistent with
+previous travel. Relative motion alone establishes neither endpoint.
+The first usable AX hit stays bound across cursor parking and asynchronous
+window measurement. An inner area without its own fraction is refused
+to avoid chaining wheel events to the outer document. A stale inner AX frame cannot select a
+different ancestor. A changed seed before input fails without output.
+
+The AX viewport replaces the historical fixed insets. A reported permanent
+scrollbar track is excluded. Overlay scrollbars must disappear for an
+exact overlap. ScreenCaptureKit supplies a separate shadowless window
+image to measure translucent corners at the screen scale. Corner masks
+remain at the ends only. Masked segments cannot qualify as complete.
+A shadow, animated overlay or missing AX evidence can still cause a refusal.
+
+**Offline checks.** Controller tests cover stale and delayed anchors,
+disagreement with an outer fraction, range changes, retained partial
+results, two-sided corner masks in both directions and rejection of a
+late pixel on row 18 before a 125-row step. The desktop verifier tests
+use synthetic strips. No live browser result is inferred from them.
+
+**Independent desktop procedure.** Use a fresh disposable window, the same
+screen, zoom, viewport and scroll bar mode, and a separate run from
+the export. Measure the viewport independently in global points and
+the scroll offsets in physical pixels. Do not derive either from the
+export. With the browser positioned at each measured offset, run the
+following from the project root. Set the shell variables to the disposable
+PID, measured rectangle, private reference directory and measured offset.
+Use a new file for each sample. Only the target window may cover the crop.
+
+```bash
+SNAPTRAY_SCROLL_TEST_PID="$pid" SNAPTRAY_SCROLL_TEST_REGION="$x,$y,$w,$h" \
+  SNAPTRAY_SCROLL_TEST_REFERENCE="$refs/$offset.png" \
+  build/bin/App_MainApplicationTrayMenu scrollCaptureDesktopReference
+```
+
+The reference test checks the window identity and two equal grabs through
+the same desktop capture path. It writes the independently supplied
+rectangle and measured scale to a matching `<offset>.png.json` file.
+It does not invoke the scroll controller.
+Start at zero in reading order and cover the entire segment with overlapping
+strips, including the final viewport. In another session run
+`scrollCaptureLive` as described below, saving stdout and stderr to
+`log` beside `segment.png`. Use `SNAPTRAY_SCROLL_TEST_STOP=stationary`
+only for an expected unverified stationary stop. With Pillow 10 or later run
+[the verifier](../../../tests/ScrollCapture/verify_mac_segment.py).
+
+```bash
+python3 tests/ScrollCapture/verify_mac_segment.py "$run" "$refs" --scale 2
+python3 -B tests/ScrollCapture/test_verify_mac_segment.py
+```
+
+Pass `--up` for upward travel, independently measured fixed bands with
+`--header` and `--footer`, and measured mask dimensions with
+`--corners WIDTH TOP BOTTOM` in physical pixels. Preserve failed comparisons.
+The verifier checks each rectangle against the logged target and reports
+signed left, top, right and bottom deltas in points on a mismatch. The
+pixel comparison requires identical rectangles. Record any nonzero
+deltas separately against the 2 pt criterion. Different ICC profiles
+fail even if the raw channels agree. Two untagged images are reported
+as such. A match verifies only the given segment. Record endpoint evidence
+separately. Compare the same desktop strips against
+the original browser references before attributing differences to colour
+conversion, rendering or reflow.
+
+**Still open.** The original local evidence was unavailable and the test
+desktop was locked. The four historical Chrome differences remain
+unexplained. Safari and Chrome need unlocked tray runs on ordinary,
+sticky and nested pages in both directions, independent references,
+interruption and first-permission controls, the twenty public sites and
+non-Retina safety coverage. No Beta decision or reliability estimate.
+
+### Historical Debug entry
+
 **2026-12-13, working tree on `4c531c4e`.** Window attachment and
 automatic scrolling replace manual rectangle capture in the Debug tray.
 Neither browser extension nor debugger is used.
@@ -2007,8 +2088,8 @@ against the preview and creates a real pin.
 Direct process delivery left Chrome at y=0. A continuous pixel wheel
 routed to the original point moved it by 128 pt. Two raw first-pair
 comparisons each failed at 25,877 pixels concentrated in the first
-14 and last two physical rows. The fixed capture policy now excludes
-7 pt at the top of a full-width view, reserves 8 pt at window edges
+14 and last two physical rows. That build excluded
+7 pt at the top of a full-width view, reserved 8 pt at window edges
 and 16 pt on the right for scrollbars. This intentionally captures an
 inset segment. Text at those edges may be omitted. It does not meet
 the four-edge full-page criterion. All pixels inside the crop still
