@@ -2410,11 +2410,14 @@ void RecordingPreviewBackend::addAudioClip(const QUrl& file)
     (void)QtConcurrent::run([source, input = file.toLocalFile(), separate, position, weakThis, cancel] {
         QString error;
         const auto cancelled = [cancel] { return cancel->load(); };
-        auto clip = SnapTray::importAudioClip(input, source, error, cancelled);
+        // Prepare playback before appending to the persistent clip archive.
         auto media = IVideoTranscoder::create();
         const auto probe = media ? media->probe(source) : VideoFileProbe{};
-        if (clip && !separate && probe.hasAudio
-            && !SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) clip.reset();
+        std::optional<SnapTray::AudioClip> clip;
+        if (separate || !probe.hasAudio
+            || SnapTray::cacheRecordingAudio(source, probe.audioStartMs, error, cancelled)) {
+            clip = SnapTray::importAudioClip(input, source, error, cancelled);
+        }
         if (!weakThis) return;
         QMetaObject::invokeMethod(weakThis, [weakThis, clip, error, position, cancel] {
             if (!weakThis) return;
@@ -4206,6 +4209,7 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
         const char* moveReason = "";
         if (unsupported) {
             // Without a transcoder an unedited save still works as before.
+            if (mp4Options.mayChangeStream()) smartSave = false;
             moveInstead = smartSave;
             moveReason = "no transcoder on this platform";
             if (!moveInstead) result.errorMessage = unsupportedError;
@@ -4216,6 +4220,18 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             moveReason = "not an intermediate: recorded at the selected quality; saving as recorded";
         } else {
             sourceProbe = transcoder->probe(request.inputPath);
+            if (!sourceProbe.valid && mp4Options.mayChangeStream()) {
+                // Without stream metadata we cannot establish that moving the
+                // original would honor the requested size, frame rate or codec.
+                post([weakThis, cancelToken, keptMessage]() {
+                    if (!weakThis) return;
+                    weakThis->finishProcessing();
+                    if (cancelToken->load()) return;
+                    weakThis->m_canRetrySave = true;
+                    weakThis->setErrorMessage(keptMessage);
+                });
+                return;
+            }
             // A smaller size, a lower frame rate or another codec than the
             // source's is an export like any edit: never a move, and a failure
             // is reported instead of saving the recording as it is.

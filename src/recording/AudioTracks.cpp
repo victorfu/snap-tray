@@ -198,6 +198,11 @@ bool AudioTrackReader::open(const QString& path)
         m_file.close();
         return false;
     }
+    m_initialBytes = m_file.size();
+    if (m_initialBytes < kHeaderBytes) {
+        m_file.close();
+        return false;
+    }
     return true;
 }
 
@@ -212,10 +217,14 @@ QByteArray AudioTrackReader::read(qint64 startFrame, int frames)
     if (!m_file.isOpen() || frames <= 0) return out;
     const qint64 available = frames - qMax<qint64>(0, -startFrame);
     const qint64 from = qMax<qint64>(0, startFrame);
-    if (available <= 0 || from >= this->frames()) return out;
-    const qint64 count = qMin<qint64>(available, this->frames() - from);
-    if (!m_file.seek(kHeaderBytes + from * AudioTracks::kBytesPerFrame)) return out;
+    const qint64 bytes = m_file.size();
+    if (bytes < m_initialBytes) return {};
+    const qint64 length = (bytes - kHeaderBytes) / AudioTracks::kBytesPerFrame;
+    if (available <= 0 || from >= length) return out;
+    const qint64 count = qMin<qint64>(available, length - from);
+    if (!m_file.seek(kHeaderBytes + from * AudioTracks::kBytesPerFrame)) return {};
     const QByteArray data = m_file.read(count * AudioTracks::kBytesPerFrame);
+    if (data.size() != count * AudioTracks::kBytesPerFrame) return {};
     const qint64 offset = (from - startFrame) * AudioTracks::kBytesPerFrame;
     std::copy(data.constBegin(), data.constEnd(), out.begin() + offset);
     return out;
@@ -321,6 +330,8 @@ QByteArray AudioTrackMixer::read(qint64 startFrame, int frames)
     m_nextFrame = startFrame + frames;
     QByteArray microphone = m_microphone.read(startFrame, frames);
     const QByteArray system = m_systemAudio.read(startFrame, frames);
+    if (microphone.size() != frames * AudioTracks::kBytesPerFrame
+        || system.size() != frames * AudioTracks::kBytesPerFrame) return {};
     if (m_settings.microphoneNoiseReduction && !m_settings.microphoneMuted) m_reducer.process(microphone);
     const double gm = gainOf(m_settings.microphoneGainDb, m_settings.microphoneMuted);
     const double gs = gainOf(m_settings.systemAudioGainDb, m_settings.systemAudioMuted);
