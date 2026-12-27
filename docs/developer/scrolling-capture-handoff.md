@@ -1,6 +1,7 @@
 # Scrolling capture handoff
 
-Start with the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
+Start with the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusals-at-150),
+the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
 the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
 and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
 for the current step sizes and independent references. The earlier
@@ -51,6 +52,8 @@ Check which milestones below are already present before implementing them.
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
 > 150% 已量測 Chrome 底列與左下圓角、Edge 圓角框。保留部分擷取標示與裁切警告。
+> Chrome 公開網站的 13 個拒絕案例已分類，Go 與 GNU 片段已通過獨立比對。
+> 接著核對原先交付的 7 站，並用 Edge 跑同一份 20 站清單。保留第一步頁首檢查。
 > 補測原生 100%、125%，重拍 Chrome 100% 固定頁首的結束參考圖。
 > 使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
@@ -222,10 +225,13 @@ Phase one work for Windows, in order.
    and left corner. Keep the partial label and exact overlap check.
    Confirm the boundary decision separately from full coverage. Repeat
    calibration at 100% and 125% before extending either rule.
-3. Classify the refusals in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
-   and take independent references for the delivered segments. Run the
-   same list in Edge. Decide whether a header may change on the first
-   step only.
+3. The [Chrome refusal rerun](validation/scroll-capture.md#chrome-public-page-refusals-at-150)
+   verified Go and GNU prefixes. Ten sites had side differences and
+   Mozilla still differed at the top after the first step. Keep the
+   first-step header check. Use `SNAPTRAY_SCROLL_TEST_STOP=classify` to
+   distinguish a checked prefix from a post-input refusal. Verify the
+   seven earlier Chrome successes in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
+   against independent references and run all 20 sites in Edge.
 4. Test dynamic and responsive layouts, a sidebar at the top of the page
    and a controlled conversation page.
 5. Confirm cold attachment and nested pane identity in the Debug app.

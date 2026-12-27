@@ -4,7 +4,7 @@
 
 **Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications are tracked in [issue #542](https://github.com/victorfu/snap-tray/issues/542) and listed under [outside phase one](#outside-phase-one). Their existing evidence stays in this record.
 
-Last evidence review **2026-12-26** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-27** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
@@ -15,7 +15,7 @@ on 2026-12-26. No measurement was rerun for this change.
 
 | Platform | Browsers | Main gaps |
 |---|---|---|
-| Windows | Edge, Chrome | [Chrome](#chrome-document-edges-at-150) and [Edge](#edge-rounded-documents-at-150) have independent references for visible article, header and footer segments at 150%. Masked corners and other scales remain open. Seven of 20 public sites delivered a segment |
+| Windows | Edge, Chrome | [Chrome](#chrome-document-edges-at-150) and [Edge](#edge-rounded-documents-at-150) have independent references for visible article, header and footer segments at 150%. Masked corners and other scales remain open. The [13-site rerun](#chrome-public-page-refusals-at-150) verified two prefixes. The original seven successes still need references |
 | macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
 
 Phase one is complete when all of the following hold.
@@ -88,6 +88,116 @@ The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
+
+### Chrome public-page refusals at 150%
+
+2026-12-27 on `d268ae1d` with test instrumentation. Revisit the 13
+[earlier refusals](#public-page-smoke-test), using the same site numbers
+(zero-based), Chrome 159.0.8154.113 and the [post-#540 Windows setup](#windows-live-rerun-after-540).
+Fresh maximized Guest per URL, default zoom and right scrollbar. No CDP
+or preload. The document crop was (0,131,2538,1237) physical pixels on
+the 2560 × 1368 work area. All 13 selected runs started at UIA 0%.
+The first step was 309 px. The old 462 px first step and 2537 px width
+belong to the earlier sample.
+
+**Decision.** Keep rejecting a header that changes on the first step.
+In all 11 refusals a unique interior patch moved the requested distance,
+but some pixels outside it disagreed. All 11 also had differences on
+later independent wheel steps. Five had side differences only, five had
+both top and side differences, and Mozilla had top differences only.
+Mozilla's middle differed at y=18–100 on the first step and y=0–7 on
+each of three subsequent steps. Relaxing only the first comparison would
+leave the later seams unverified. A fixed header alone also cannot explain
+a mismatch halfway down the side of the page. Keep exact comparisons and
+identify any article bounds from the target before input. No change to
+product behavior or the UIA timeout.
+
+**Results.** Two verified prefixes, 11 post-input refusals with no image
+and a successful return to selection. No wrong target, false endpoint,
+incorrect export or timeout in those 13 runs. These are selected runs
+with the additional attempts listed below. Keep the original 7/20
+first-pass result separate. The seven original successes and Edge were
+outside this rerun.
+
+For each refusal compare the initial accepted frame with the actual
+rejected frame. Locate the middle quarter of the new image between
+one-quarter and one-half of its height exactly once in the old image.
+Use that displacement to compare the full overlap. The table gives
+inclusive physical pixel ranges in the overlap. Middle y covers the
+central third. Side x gives the outer limits of differences in each
+half below y=308. Gaps inside a range can match. These are diagnostic
+probes only. Qt elapsed times include evidence writes.
+
+| Site and local key | Queries / view ratio | Qt ms | Middle y | Left / right x | Outcome |
+|---|---|---:|---|---|---|
+| Wikipedia `01.park` | 4 / 0.0992146 | 7089 | — | 132–521 / 2016–2386 | Both sides |
+| Python `04` | 5 / 0.0762926 | 5755 | — | 39–545 / — | Left |
+| Rust `05` | 5 / 0.244181 | 5201 | — | 65–91 / 2436–2462 | Both sides |
+| Git `06` | 5 / 0.0771724 | 6214 | 169–798 | 564–878 / — | Left strip extends into middle third |
+| Go `07` | 4 / 0.532473 | 10954 | — | — | Verified prefix, 2538 × 1969 |
+| GNU `09` | 5 / 0.0698606 | 11747 | — | — | Verified prefix, 2538 × 2008 |
+| Linux kernel `10` | 5 / 0.1074 | 5625 | — | 24–369 / — | Left |
+| Qt `11` | 4 / 0.0723765 | 6039 | 0–8 | 98–429 / 2193–2516 | Top and sides |
+| Chrome Developers `12` | 5 / 0.0697033 | 5885 | 0–72 | 0–403 / 2007–2409 | 73 stationary rows and sides |
+| Playwright `13` | 4 / 0.552925 | 5757 | 90–94 | 30–446 / 2013 | Top and sides |
+| Mozilla `14` | 4 / 0.109441 | 5712 | 18–100 | — | Top only |
+| GitHub Docs `16.park` | 5 / 0.108998 | 6390 | 24–162 | 24–483 / 2131–2443 | Top and sides |
+| NumPy `19` | 5 / 0.0197272 | 6124 | 0–104 | 236–735 / 1965–2320 | Top and sides |
+
+Go's 108 px stationary footer accounted for all mismatches in its old
+pair. With footer support its new shifts were 309 and 423 px, strict /
+confirmed p95 138 / 317 ms. GNU shifted 309 and 462 px, p95 175 / 361 ms.
+The old GNU run has no second frame, a view ratio of 0.279901 and an
+untitled window. The new position check passed on a different measured
+document height. The old mismatch remains unexplained.
+
+Both exports stopped early by request. Compare every accepted frame,
+the PNG, the desktop endpoints and three wheel samples with a separate
+desktop run from the top through End. Go matched the corresponding
+prefix of 2324 visible rows (4 wheel joins). GNU matched the prefix of
+17,720 rows (55 joins). Neither establishes a complete app export or
+ten equal app steps. The checker rejected single-pixel changes to the
+PNG, an accepted frame, wheel overlap, End, fixed footer and rejected
+frame in six separate in-memory controls. Separately,
+`scripts\run-tests.bat ScrollCapture App` passed 14/14 and
+`ctest --test-dir build -R ScrollCapture --output-on-failure` passed
+9/9 overlapping checks. These tests do not visit the public sites.
+
+**Additional attempts.** Wikipedia `01` and `01.b` stopped before
+input after attachment (4 and 5 queries, 3421 and 3730 ms). The second
+reported a source change. GitHub `16`, `16.b` and `16.esc` stopped
+before Qt because a lower-left overlay covered the window. The last
+check identified the same browser process. Clearing the hover before
+the desktop shot allowed capture. Both `.park` trials moved the pointer
+to the HUD after attachment without changing the hit. Wikipedia's start
+changed in an 18 × 18 box before the first accepted frame. Playwright's
+changed in a 48 × 48 box on both runs. For these refusals use the actual
+accepted frame. Every rejected frame matched the post-test desktop.
+Playwright `13.b` (4 queries, 5841 ms) and Mozilla `14.b` (5 queries,
+5795 ms) reproduced the same first-step ranges and post-input refusals.
+Playwright's third wheel displacement was 92 px near the end. All other
+follow-up wheel displacements were 300 px.
+
+**Reproduction.** Use the [live command](#windows-application-evidence)
+with `SNAPTRAY_SCROLL_TEST_STOP=classify` and a fresh evidence directory.
+Use logical (604,439) and `SNAPTRAY_SCROLL_TEST_PARK=1` for the two
+`.park` runs only. Wait for the page title and painting. Save the work
+area as `start.png` before selection and `end.png` after dismissal.
+On export, press Home and save `home.png`. From there, or from the
+rejected position, save `wheel0.png` through `wheel2.png` after separate
+downward wheel inputs of 240 units with 650 ms to settle. For each
+export, repeat in a fresh Guest from the top. Save `start.png` and
+continue the wheel series until the last frame repeats, then press End
+and save `end.png`. Run the [Pillow checker](../../../tests/ScrollCapture/verify_windows_public.py)
+from the repo root.
+
+```bat
+set "D=build\public-265"
+set "V=tests\ScrollCapture\verify_windows_public.py"
+python %V% %D%\site01.park %D%\site04 %D%\site05 %D%\site06 %D%\site10 %D%\site11 %D%\site12 %D%\site13 %D%\site14 %D%\site16.park %D%\site19
+python %V% %D%\site07 --reference %D%\site07.reference --footer 108
+python %V% %D%\site09 --reference %D%\site09.reference
+```
 
 ### Chrome document edges at 150%
 
@@ -514,8 +624,9 @@ the original area. Mozilla had an eight-row discrepancy at the top.
 Keep first-step changes and moving sidebars as refusals.
 
 These observations measure whether a short segment can be produced.
-Independent reference coverage and wrong-image rates are unknown for all
-20 sites. There is no usage-weighted platform score or Release approval.
+No reference was taken for this first pass. The [separate refusal rerun](#chrome-public-page-refusals-at-150)
+checks Go and GNU against independent references. There is no
+usage-weighted platform score or Release approval.
 
 ### Historical Windows evidence
 
@@ -1845,6 +1956,7 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Chrome public-page refusals](#chrome-public-page-refusals-at-150) | `build/public-265/site*` with Qt logs, rejected and accepted frames, desktop samples, PNGs and separate `*.reference` series. Old `siteNN-*` runs in the earlier worktree's `build/longshot/` |
 | [Chrome document edges](#chrome-document-edges-at-150) | `build/chrome-265/` with the live keys above, `*.sweep` geometry, `*.measure` wheel samples, padded `extended.png`, Qt logs, frames and exports |
 | [Edge rounded documents](#edge-rounded-documents-at-150) | `build/edge-265/` with the live keys above, `*.measure` desktop wheel samples, `edge-article.offset`, geometry, Qt logs, frames and exports |
 | [Live rerun after #540](#windows-live-rerun-after-540) | `build/phase1-265/` with the keys above, Qt logs, accepted frames, exports and long-pane wheel references |

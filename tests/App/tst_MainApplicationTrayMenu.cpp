@@ -1076,9 +1076,14 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     int joins = 0;
     bool sentInput = false;
     bool savedPair = false;
+    bool savedRejection = false;
     QObject evidenceLifetime;
     connect(scroll, &SnapTray::WindowScrollCapture::changed, &evidenceLifetime, [&] {
         sentInput |= scroll->m_sent;
+        if (!savedRejection && !logDir.isEmpty() && !scroll->m_rejected.isNull()) {
+            savedRejection = true;
+            QVERIFY(scroll->m_rejected.save(QDir(logDir).filePath("rejected.png")));
+        }
         if (scroll->m_busy && !savedPair && !logDir.isEmpty()) {
             savedPair = true;
             scroll->m_previous.save(QDir(logDir).filePath("before.png"));
@@ -1097,10 +1102,21 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         }
     });
     const auto stop = qEnvironmentVariable("SNAPTRAY_SCROLL_TEST_STOP");
+    // A public page can change between trials. Classify its first step
+    // with the same assertions as a known refusal or a short export.
+    const bool classify = stop == "classify";
+    const bool finishEarly = stop == "finish" || classify;
+    // A rounded first frame can already exceed the fractional device height.
+    // Wait for an accepted join before testing either interruption.
     if (stop == "reject") {
-        // A preflight error is not proof of a post-input guard.
         QTRY_COMPARE_WITH_TIMEOUT(scroll->status(), QStringLiteral("failed"), 6500);
-        QVERIFY(sentInput);
+    } else {
+        QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish() || scroll->status() == "failed",
+                                  qPrintable(scroll->message()), 6500);
+    }
+    if (stop == "reject" || (classify && scroll->status() == "failed")) {
+        // A preflight error is not proof of a post-input guard.
+        QVERIFY2(sentInput, qPrintable(scroll->message()));
         QCOMPARE(joins, 0);
         QVERIFY(!scroll->m_backend);
         QVERIFY(scroll->image().isNull());
@@ -1112,10 +1128,6 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY(!scroll->active());
         return;
     }
-    // A rounded first frame can already exceed the fractional device height.
-    // Wait for an accepted join before testing either interruption.
-    QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish()
-        || scroll->status() == "failed", qPrintable(scroll->message()), 6500);
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
     if (!logDir.isEmpty()) QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
     if (stop == "cover" || stop == "focus") {
@@ -1170,7 +1182,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         QVERIFY2(scroll->canFinish(), qPrintable(scroll->message()));
         click(controls, "finish");
     }
-    if (stop == "finish") click(controls, "finish");
+    if (finishEarly) click(controls, "finish");
     QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed", 45000);
     QVERIFY2(find("Preview"), qPrintable(scroll->message()));
     auto* preview = find("Preview");
@@ -1188,10 +1200,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto scale = image.devicePixelRatio();
     QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
     QCOMPARE(image.height(), last);
-    if (stop == "finish") QVERIFY(image.height() < attached.height() * scale * 2);
+    if (finishEarly) QVERIFY(image.height() < attached.height() * scale * 2);
     QVERIFY(image.height() > qRound(attached.height() * scale));
     qInfo() << "SCROLL_TEST_COVERAGE" << scroll->coverage();
-    if (stop == "finish" || stop == "sequence")
+    if (finishEarly || stop == "sequence")
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
     if (qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_TEST_FULL"))
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Full scroll range verified"));
