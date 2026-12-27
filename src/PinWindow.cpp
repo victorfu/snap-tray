@@ -4251,6 +4251,7 @@ bool PinWindow::confirmClose()
     }
     QScopedValueRollback<bool> confirming(m_confirmingClose, true);
     finishPendingTextEdit();
+    finishPendingPolyline();
     const auto pending = waitForActiveExport();
     if (pending != FileSaveOutcome::NoFileSave) {
         return pending == FileSaveOutcome::Saved && !hasUnsavedEdits();

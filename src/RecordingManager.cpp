@@ -1889,7 +1889,24 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
 
 bool RecordingManager::isAllowedSaveDestination(const QString& path)
 {
-    return !path.isEmpty() && !SnapTray::RecordingProjects::contains(path);
+    if (path.isEmpty() || SnapTray::RecordingProjects::contains(path)) return false;
+    // Resolve directory aliases even when the proposed output does not exist yet.
+    const QFileInfo root(SnapTray::RecordingProjects::root());
+    if (!root.exists()) return true;
+    QFileInfo target(path);
+    while (!target.exists()) {
+        const QFileInfo parent(target.absolutePath());
+        if (parent.absoluteFilePath() == target.absoluteFilePath()) return false;
+        target = parent;
+    }
+    const QString canonical = target.canonicalFilePath();
+    if (canonical.isEmpty()) return false;
+    QDir ancestor(canonical);
+    if (target.isFile()) ancestor = QFileInfo(canonical).absoluteDir();
+    do {
+        if (QFileInfo(ancestor.absolutePath()) == root) return false;
+    } while (ancestor.cdUp());
+    return true;
 }
 
 bool RecordingManager::openProjectRecording(const QString& videoPath)
