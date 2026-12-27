@@ -593,7 +593,7 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
     controller.m_view->show();
     controller.setPhase(WindowScrollCapture::Capturing);
     controller.m_previous = QImage(240, 150, QImage::Format_ARGB32);
-    controller.dispatch();
+    controller.dispatch(controller.grab());
     QCOMPARE(controller.status(), QStringLiteral("failed"));
     QCOMPARE(calls.released, 4);
     QCOMPARE(calls.positions, 1);
@@ -738,6 +738,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         bool supportsFixedBands() const override { return true; }
         bool hasFullViewport() const override { return full; }
         bool hasClippedDocument() const override { return clipped; }
+        bool confirmsArticleGrowth(const ScrollPosition&) const override { return growth; }
+        bool growth = false;
         bool full = true;
         bool clipped = false;
         ScrollPosition current;
@@ -828,6 +830,48 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         QVERIFY(controller.rangeDescription() != complete);
     }
     controller.m_upward = false;
+    controller.cancel();
+
+    // An initial repaint can settle before the first input. A different
+    // position cannot replace the seed.
+    for (bool moved : {false, true}) {
+        begin();
+        backend->current = top;
+        controller.m_verified = controller.m_start = top;
+        controller.m_unsettled.start();
+        const auto repainted = tornAt(0);
+        controller.dispatch(repainted);
+        QCOMPARE(controller.status(), QStringLiteral("arming"));
+        QVERIFY(!controller.m_sent);
+        if (moved) backend->current = bottom;
+        QTRY_VERIFY_WITH_TIMEOUT(([&] {
+            if (controller.status() == "arming") controller.observe(repainted);
+            return controller.status() != "arming";
+        }()), 1000);
+        QCOMPARE(controller.status(), moved ? QStringLiteral("failed") : QStringLiteral("capturing"));
+        if (!moved) {
+            QCOMPARE(controller.m_previous, repainted);
+            QVERIFY(!controller.m_sent);
+        }
+        controller.cancel();
+    }
+
+    // Height changes still need the same exact shift and position. Only
+    // independently confirmed article growth on a partial crop is allowed.
+    begin();
+    backend->current = top;
+    backend->current.viewportRatio = double(height) / doc.height();
+    sendInput();
+    backend->current.offset = step;
+    backend->current.atTop = false;
+    backend->current.contentHeight = doc.height() + 12;
+    backend->current.viewportRatio = double(height) / *backend->current.contentHeight;
+    backend->current.fraction = step / (*backend->current.contentHeight - height);
+    backend->full = false;
+    QVERIFY(show(viewAt(step), rejected));
+    QCOMPARE(controller.pixels(), height);
+    backend->growth = true;
+    QVERIFY(show(viewAt(step), rows(height + step)));
     controller.cancel();
 
     // A frame caught before a late repaint is judged again with a later one.
@@ -971,7 +1015,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
 
     // Nothing was verified. There is no segment to keep.
     begin();
-    controller.dispatch();
+    controller.dispatch(controller.grab());
     QCOMPARE(controller.status(), QStringLiteral("failed"));
     QVERIFY(controller.image().isNull());
     QVERIFY(controller.notice().isEmpty());
@@ -1084,6 +1128,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
             savedRejection = true;
             QVERIFY(scroll->m_rejected.save(QDir(logDir).filePath("rejected.png")));
         }
+        // The first frame is provisional until the first input. Refresh
+        // the evidence if a repaint settled during arming.
+        if (!sentInput && last && scroll->status() == "capturing" && !logDir.isEmpty())
+            QVERIFY(scroll->m_previous.save(QDir(logDir).filePath(QString("accepted-%1.png").arg(last))));
         if (scroll->m_busy && !savedPair && !logDir.isEmpty()) {
             savedPair = true;
             scroll->m_previous.save(QDir(logDir).filePath("before.png"));
@@ -1097,6 +1145,8 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
             }
             last = scroll->pixels();
             qInfo() << "SCROLL_TEST_ROWS" << last;
+            if (scroll->m_verified)
+                qInfo() << "SCROLL_TEST_POSITION" << snaptray::scrollcapture::toJson(*scroll->m_verified);
             if (!logDir.isEmpty())
                 QVERIFY(scroll->m_previous.save(QDir(logDir).filePath(QString("accepted-%1.png").arg(last))));
         }
@@ -1193,14 +1243,27 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         click(controls, "finish");
     }
     if (finishEarly) click(controls, "finish");
-    QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed", 45000);
+    // An uninterrupted public page can run to the controller's step
+    // budget with raw PNG evidence enabled on every join.
+    const bool publicPage = stop == "public";
+    constexpr int publicTimeoutMs = 240000;
+    QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed",
+                             publicPage ? publicTimeoutMs : 45000);
     QVERIFY2(find("Preview"), qPrintable(scroll->message()));
     auto* preview = find("Preview");
     QVERIFY(QTest::qWaitForWindowExposed(preview));
     QTest::qWait(200);
     const auto image = scroll->image();
     // An uninterrupted run ends at a frame that is still on screen.
-    QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
+    if (publicPage && !scroll->notice().isEmpty()) {
+        QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
+        qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();
+        QVERIFY2(scroll->notice().endsWith(SnapTray::WindowScrollCapture::tr("Capture limit reached.")),
+                 qPrintable(scroll->notice()));
+        QCOMPARE(scroll->m_session.remaining(), 0);
+    } else {
+        QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
+    }
     if (clipped) {
         QCOMPARE(scroll->message(), SnapTray::WindowScrollCapture::tr("Bottom edge clipped."));
         qInfo() << "SCROLL_TEST_CLIPPED" << scroll->message();

@@ -12,5 +12,6 @@ QRect bindArticleColumn(ScrollArea& area);
 QRect bindReadingColumn(ScrollArea& area, QRect viewport);
 std::optional<int> readingRoom(const ScrollArea& area, bool upward);
 std::optional<QRect> headedBodyBounds(const ScrollArea& area);
+std::optional<QRect> readingArticleBounds(const ScrollArea& area);
 QRect bindPaneFilter(ScrollArea& area);
 } // namespace snaptray::scrollcapture

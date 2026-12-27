@@ -56,7 +56,7 @@ inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, 
     return column.contains(hit) && viewport.contains(column) ? column : QRect{};
 }
 
-enum class LandmarkRole { Main, Article, Sidebar };
+enum class LandmarkRole { Main, Article, Sidebar, Banner };
 
 struct Landmark {
     LandmarkRole role;
@@ -67,6 +67,8 @@ struct ReadingColumn {
     int body = -1;
     int right = -1;
     QRect pixels;
+    int banner = -1;
+    int rail = -1;
 };
 
 // Resolve nested landmarks before input. A centered main alone isn't
@@ -74,10 +76,19 @@ struct ReadingColumn {
 inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector<Landmark>& nodes)
 {
     if (!viewport.contains(hit)) return {};
-    int main = -1, article = -1;
+    int main = -1, article = -1, banner = -1;
     const int count = static_cast<int>(nodes.size());
     for (int i = 0; i < count; ++i) {
         const auto& node = nodes[i];
+        if (node.role == LandmarkRole::Banner) {
+            const auto band = node.bounds.intersected(viewport);
+            if (band.width() == viewport.width() && band.top() == viewport.top()
+                && band.bottom() < hit.y()) {
+                if (banner >= 0) return {};
+                banner = i;
+            }
+            continue;
+        }
         if (node.role == LandmarkRole::Sidebar || !node.bounds.contains(hit)) continue;
         int& index = node.role == LandmarkRole::Article ? article : main;
         if (index >= 0) return {};
@@ -90,7 +101,7 @@ inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector
     QRect pixels = content.intersected(viewport);
     if (pixels.width() != content.width() || pixels.bottom() != viewport.bottom()
         || pixels.height() * 2 < viewport.height()) return {};
-    int right = -1;
+    int right = -1, rail = -1;
     bool flanked = false;
     for (int i = 0; i < count; ++i) {
         if (nodes[i].role != LandmarkRole::Sidebar) continue;
@@ -108,21 +119,34 @@ inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector
             if (article >= 0 || right >= 0 || band.right() > content.right()) return {};
             right = i;
             pixels.setRight(band.left() - 1);
+        } else if (article >= 0 && content.top() < viewport.top() && banner >= 0
+                   && band.top() > nodes[banner].bounds.bottom() && band.bottom() == viewport.bottom()) {
+            // When starting partway through an article, an overlaid banner
+            // can cast a shadow beyond its bounds. A separate tall rail
+            // gives a visible start below it before any input is sent.
+            if (rail >= 0) return {};
+            rail = i;
+            pixels.setTop(band.top());
         }
         flanked = true;
     }
-    if (!flanked || pixels.width() == viewport.width()) return {};
-    return {body, right, pixels};
+    if (!flanked || pixels.width() == viewport.width() || pixels.height() * 2 < viewport.height()) return {};
+    return {body, right, pixels, rail >= 0 ? banner : -1, rail};
 }
 
 // A sticky header may collapse. Never follow a different column, extend
 // into a page footer or accept a table of contents that moves sideways.
-inline bool coversReadingColumn(QRect pixels, QRect body, std::optional<QRect> toc)
+inline bool coversReadingColumn(QRect pixels, QRect body, std::optional<QRect> toc,
+                                QRect relativeToc = {})
 {
     if (pixels.isEmpty() || !body.contains(pixels) || body.left() != pixels.left()) return false;
     if (!toc) return body.right() == pixels.right();
-    return !toc->isEmpty() && toc->left() == pixels.right() + 1 && toc->right() <= body.right()
-        && toc->top() <= pixels.bottom() && toc->bottom() >= pixels.top();
+    if (toc->isEmpty() || toc->left() != pixels.right() + 1 || toc->right() > body.right())
+        return false;
+    if (toc->top() <= pixels.bottom() && toc->bottom() >= pixels.top()) return true;
+    // A short inline navigation block can leave the viewport with the
+    // article. Require the original block at its exact in-body position.
+    return body.contains(*toc) && toc->translated(-body.topLeft()) == relativeToc;
 }
 
 // Some documents expose only a two-child group. Keep the gutter in
@@ -167,6 +191,18 @@ inline bool tracksDocument(QRect initial, QRect current, double documentDeltaPx)
     return !initial.isEmpty() && initial.size() == current.size()
         && initial.left() == current.left()
         && std::abs(initial.top() - current.top() - documentDeltaPx) <= kHalfPixel;
+}
+
+// Lazy content may add rows to an article during a downward step.
+// The retained article must account for the entire document growth
+// and its top must still move by the measured document offset.
+inline bool tracksGrowingArticle(QRect initial, QRect current, double documentDeltaPx,
+                                 double growthPx)
+{
+    constexpr double kHalfPixel = 0.5;
+    const int added = current.height() - initial.height();
+    return !initial.isEmpty() && added > 0 && std::abs(added - growthPx) <= kHalfPixel
+        && tracksDocument(initial.adjusted(0, 0, 0, added), current, documentDeltaPx);
 }
 
 enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };

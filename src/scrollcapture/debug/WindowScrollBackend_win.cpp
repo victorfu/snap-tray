@@ -69,6 +69,7 @@ public:
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
     bool scroll(bool upward) override;
+    bool confirmsArticleGrowth(const ScrollPosition& after) const override;
     bool atSegmentLimit(bool upward) const override
     {
         const auto room = m_area ? readingRoom(*m_area, upward) : std::nullopt;
@@ -89,6 +90,8 @@ private:
     bool active() const;
     std::optional<ScrollPosition> checkedPosition(bool forInput) const;
     std::optional<QRect> m_initialMain;
+    std::optional<QRect> m_initialArticle;
+    std::optional<double> m_initialHeight;
     double m_initialOffset = 0;
     ScrollTarget m_target;
     QPoint m_hit;
@@ -290,6 +293,8 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_visibleDocument = physical;
     m_physical = edges;
     m_initialMain = headedBodyBounds(*hit.area);
+    m_initialArticle = readingArticleBounds(*hit.area);
+    m_initialHeight = snapshot.position.contentHeight;
     m_initialOffset = *snapshot.position.offset;
     m_area = std::move(hit.area);
     qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
@@ -349,6 +354,15 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
         }
     }
     return position;
+}
+
+bool WinWindowScrollBackend::confirmsArticleGrowth(const ScrollPosition& after) const
+{
+    if (!m_area || !m_initialArticle || !m_initialHeight || !after.offset || !after.contentHeight)
+        return false;
+    const auto article = readingArticleBounds(*m_area);
+    return article && tracksGrowingArticle(*m_initialArticle, *article,
+        (*after.offset - m_initialOffset) * m_scale, (*after.contentHeight - *m_initialHeight) * m_scale);
 }
 
 bool WinWindowScrollBackend::scroll(bool upward)

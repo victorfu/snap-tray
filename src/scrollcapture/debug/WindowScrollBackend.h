@@ -63,6 +63,9 @@ public:
     virtual bool scroll(bool upward) = 0;
     // A selected article may end before the document's scroll range.
     virtual bool atSegmentLimit(bool) const { return false; }
+    // A retained article can independently corroborate document growth
+    // during a verified downward step. The result is always partial.
+    virtual bool confirmsArticleGrowth(const snaptray::scrollcapture::ScrollPosition&) const { return false; }
     // Stationary physical rows found on the first accepted step. Until this
     // call a backend that sizes its own steps must leave room for them.
     virtual void reserveFixedRows(int) {}

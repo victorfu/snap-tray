@@ -427,13 +427,23 @@ void WindowScrollCapture::fail(const QString& reason)
     else discard(reason);
 }
 
-void WindowScrollCapture::dispatch()
+void WindowScrollCapture::dispatch(const QImage& frame)
 {
     if (m_finishRequested) {
         stopAtBoundary();
         return;
     }
-    if (!matchesLastFrame()) {
+    // Before the first input a late repaint can still settle. Keep the
+    // original target, position and arming deadline. Once we have a join,
+    // never replace the last verified frame.
+    if (m_rows == m_previous.height() && m_verified && m_verified->offset && m_verified->fraction
+        && m_unsettled.isValid() && !frame.isNull() && frame.size() == m_previous.size()
+        && frame != m_previous) {
+        setPhase(Arming);
+        observe(frame);
+        return;
+    }
+    if (!matchesLastFrame(frame)) {
         fail(tr("The source window or its contents changed."));
         return;
     }
@@ -472,9 +482,9 @@ void WindowScrollCapture::stopAtBoundary()
     finalize();
 }
 
-bool WindowScrollCapture::matchesLastFrame() const
+bool WindowScrollCapture::matchesLastFrame(const QImage& frame) const
 {
-    if (grab() != m_previous || !m_verified) return false;
+    if (frame.isNull() || frame != m_previous || !m_verified) return false;
     const auto current = m_backend->position();
     return current && samePosition(*m_verified, *current, m_scale);
 }
@@ -554,7 +564,7 @@ void WindowScrollCapture::poll()
         return;
     }
     if (m_phase == Capturing && !m_sent) {
-        dispatch();
+        dispatch(grab());
         return;
     }
     observe(grab());
@@ -580,20 +590,23 @@ void WindowScrollCapture::observe(QImage frame)
     if (m_sent && frame == m_previous && m_unsettled.elapsed() < kNoMotionMs) return;
     if (frame == m_rejected && m_unsettled.elapsed() < kRetryMs) return;
     m_candidate = {};
-    m_unsettled.invalidate();
     if (m_phase == Arming) {
-        m_verified = m_backend->position();
-        if (!m_verified) {
+        const auto current = m_backend->position();
+        if (!current || (m_verified && !samePosition(m_start, *current, m_scale))) {
             fail(tr("The source window or its contents changed."));
             return;
         }
-        m_start = *m_verified;
+        if (!m_verified) m_start = *current;
+        m_verified = current;
         if (m_corners.top) m_prefix = frame.copy(0, 0, frame.width(), m_corners.top);
         m_previous = frame;
         m_rows = frame.height();
         m_thumb = extendThumbnail({}, frame, m_rows, m_rows);
         setPhase(Capturing);
-    } else if (frame == m_previous) {
+        return;
+    }
+    m_unsettled.invalidate();
+    if (frame == m_previous) {
         const auto atRest = m_backend->position();
         if (!atRest || !samePosition(*atRest, m_before, m_scale)) {
             fail(tr("Scroll position does not match the capture."));
@@ -696,12 +709,21 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             return;
         }
         const int direction = m_upward ? -1 : 1;
+        const bool sameRange = after->contentHeight == m_before.contentHeight
+            && after->viewportRatio == m_before.viewportRatio;
+        const auto confirmedGrowth = [&] {
+            return !m_upward && !m_backend->hasFullViewport() && m_before.offset && m_before.fraction
+                && m_before.contentHeight && after->contentHeight && *after->contentHeight > *m_before.contentHeight
+                && m_before.viewportRatio && after->viewportRatio && *after->viewportRatio < *m_before.viewportRatio
+                && std::abs(*after->contentHeight * *after->viewportRatio
+                            - *m_before.contentHeight * *m_before.viewportRatio) * m_scale <= kPositionTolerancePx
+                && m_backend->confirmsArticleGrowth(*after);
+        };
         if (error.isEmpty() && ((bands.any() && !m_before.offset)
             || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > kPositionTolerancePx))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))
-            || after->contentHeight != m_before.contentHeight
-            || after->viewportRatio != m_before.viewportRatio)) {
+            || (!sameRange && !confirmedGrowth()))) {
             qDebug() << "Scroll capture position mismatch" << direction * shift
                      << toJson(m_before) << toJson(*after);
             error = tr("Scroll position does not match the capture.");
@@ -764,7 +786,7 @@ void WindowScrollCapture::finalize(const QString& reason)
     // Otherwise a view that moved on is reported, not discarded. Every
     // delivered row still comes from frames that passed every check.
     const bool early = !reason.isEmpty();
-    bool moved = !early && !matchesLastFrame();
+    bool moved = !early && !matchesLastFrame(grab());
     m_timer.stop();
     setPhase(Checking);
     auto* watcher = new QFutureWatcher<QImage>(this);
@@ -779,7 +801,7 @@ void WindowScrollCapture::finalize(const QString& reason)
             discard(unusable);
             return;
         }
-        if (!early && !moved) moved = !matchesLastFrame();
+        if (!early && !moved) moved = !matchesLastFrame(grab());
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = std::move(image);
         // Reading order: an upward capture grew from its top edge.

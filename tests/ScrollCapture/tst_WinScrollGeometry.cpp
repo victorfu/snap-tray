@@ -94,6 +94,13 @@ private slots:
         QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(-1, 0)));
         QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, QRect{}));
         QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(0, -500)));
+        const auto relative = toc.bounds.translated(-main.bounds.topLeft());
+        const auto moved = main.bounds.translated(0, -500);
+        const auto above = toc.bounds.translated(0, -500);
+        QVERIFY(coversReadingColumn(shortToc.pixels, moved, above, relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, above, relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, moved, above.translated(0, 1), relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, moved, above.adjusted(0, 0, 1, 0), relative));
         const auto nested = select({main, article, left, toc});
         QCOMPARE(nested.body, 1);
         QCOMPARE(nested.right, -1);
@@ -102,6 +109,17 @@ private slots:
         QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(0, -3900), std::nullopt));
         QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(1, 0), std::nullopt));
         QCOMPARE(select({article, left}).pixels, nested.pixels);
+        const Landmark scrolled{Role::Article, article.bounds.translated(0, -1200)};
+        const Landmark banner{Role::Banner, {0, 100, 1800, 96}};
+        const Landmark rail{Role::Sidebar, {1420, 280, 300, 1000}};
+        const auto resumed = select({scrolled, left, banner, rail});
+        QCOMPARE(resumed.pixels, QRect(385, 280, 980, 720));
+        QCOMPARE(resumed.banner, 2);
+        QCOMPARE(resumed.rail, 3);
+        QCOMPARE(select({article, left, banner, rail}).pixels, nested.pixels);
+        QCOMPARE(select({scrolled, left, rail}).pixels.top(), viewport.top());
+        QCOMPARE(select({scrolled, left, banner, toc}).pixels.top(), viewport.top());
+        QVERIFY(select({scrolled, left, banner, rail, rail}).pixels.isEmpty());
         QVERIFY(select({main}).pixels.isEmpty());
         QVERIFY(select({main, article, article, toc}).pixels.isEmpty());
         QVERIFY(select({main, left, toc, toc}).pixels.isEmpty());
@@ -147,6 +165,12 @@ private slots:
         QVERIFY(!tracksDocument(main, moved, 404.0));
         QVERIFY(!tracksDocument(main, moved.translated(1, 0), 405.0));
         QVERIFY(!tracksDocument(main, moved.adjusted(0, 0, 0, 1), 405.0));
+        const auto grown = moved.adjusted(0, 0, 0, 12);
+        QVERIFY(tracksGrowingArticle(main, grown, 405.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, grown, 404.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, grown, 405.0, 11.0));
+        QVERIFY(!tracksGrowingArticle(main, grown.translated(1, 0), 405.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, moved.adjusted(0, 0, 0, -12), 405.0, -12.0));
     }
     void contentPixels()
     {
