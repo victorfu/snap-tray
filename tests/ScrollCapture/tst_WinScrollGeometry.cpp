@@ -36,19 +36,39 @@ private slots:
     }
     void insetEdge()
     {
+        const QRect nativeWork(0,0,2560,1392);
+        const QRect native(4,80,2552,1308);
+        QCOMPARE(insetEdgePixels(native, native, nativeWork, 1), native);
+        const QRect shadow(5,100,2550,1275);
+        const QRect work125(0,0,2560,1380);
+        QCOMPARE(insetEdgePixels(shadow, shadow, work125, 1.25), shadow);
+        QVERIFY(insetEdgePixels(shadow, shadow, work125, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(shadow.translated(0,1), shadow, work125, 1.25).isEmpty());
+        QVERIFY(insetEdgePixels(native, native, nativeWork, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(native, native, nativeWork, 2).isEmpty());
+        const QRect doubled(8,160,2544,1176);
+        QCOMPARE(insetEdgePixels(doubled, doubled, QRect(0,0,2560,1344), 2), doubled);
+        QVERIFY(insetEdgePixels(doubled, doubled, QRect(0,0,2560,1345), 2).isEmpty());
         const QRect work(0,0,2560,1368);
         const QRect render(6,120,2549,1242);
-        QCOMPARE(insetEdgePixels150(render, render, work), render);
+        QCOMPARE(insetEdgePixels(render, render, work, 1.5), render);
         const QRect even = render.adjusted(0,0,-1,0);
-        QCOMPARE(insetEdgePixels150(even, even, work), even);
+        QCOMPARE(insetEdgePixels(even, even, work, 1.5), even);
         QVERIFY(verifiedDocumentPixels(render, render, work).isEmpty());
-        QVERIFY(insetEdgePixels150(render.translated(0,1), render, work).isEmpty());
-        QVERIFY(insetEdgePixels150(render, render, work.adjusted(0,0,0,-1)).isEmpty());
-        QVERIFY(insetEdgePixels150(render, render, work.adjusted(1,0,0,0)).isEmpty());
-        QVERIFY(insetEdgePixels150(render, render, work.adjusted(0,0,-1,0)).isEmpty());
+        QVERIFY(insetEdgePixels(render.translated(0,1), render, work, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(0,0,0,-1), 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(1,0,0,0), 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(0,0,-1,0), 1.5).isEmpty());
     }
     void restoredChrome()
     {
+        const QRect window(40,24,1120,700);
+        const QRect chrome(48,111,1104,605);
+        const QRect edge(52,104,1096,608);
+        QCOMPARE(restoredDocumentPixels100(chrome, chrome, window), chrome);
+        QCOMPARE(restoredDocumentPixels100(edge, edge, window), edge);
+        QVERIFY(restoredDocumentPixels100(edge, edge.translated(0,1), window).isEmpty());
+        QVERIFY(restoredDocumentPixels100(chrome, chrome, window.adjusted(0,0,0,-1)).isEmpty());
         const QRect uia(71,167,1659,909);
         const QRect renderer(71,166,1659,910);
         const QRect client(71,36,1658,1039);
@@ -99,6 +119,14 @@ private slots:
             return readingColumn(viewport, hit, nodes);
         };
         QCOMPARE(select({main, left}).pixels, QRect(350, 200, 1400, 800));
+        const Landmark shared{Role::Sidebar, {10, 200, 341, 900}};
+        const auto bordered = select({main, shared});
+        QCOMPARE(bordered.sharedLeft, 1);
+        QCOMPARE(bordered.pixels, select({main, left}).pixels);
+        QCOMPARE(bordered.capturePixels(), QRect(351, 200, 1399, 800));
+        QVERIFY(select({main, shared, shared}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, shared.bounds.adjusted(0, 0, 1, 0)}}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, shared.bounds.translated(0, 1)}}).pixels.isEmpty());
         QCOMPARE(select({main, book}).pixels, QRect(350, 200, 1400, 800));
         const auto shortToc = select({main, left, toc});
         QCOMPARE(shortToc.right, 2);
@@ -185,6 +213,23 @@ private slots:
         QVERIFY(!tracksGrowingArticle(main, grown.translated(1, 0), 405.0, 12.0));
         QVERIFY(!tracksGrowingArticle(main, moved.adjusted(0, 0, 0, -12), 405.0, -12.0));
     }
+    void roundedGrowth()
+    {
+        const QRect article(685, 330, 1171, 14044);
+        const QRect main(0, 300, 2541, 14249);
+        const auto moved = article.translated(0, -9620).adjusted(0, 0, 0, 100);
+        const auto parent = main.translated(0, -9620).adjusted(0, 0, 0, 100);
+        const double reported = (11926.4 - 11845.6) * 1.25;
+        QVERIFY(confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, 102, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9619, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, {}, {}, 9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent.adjusted(0, 0, 0, 1),
+                                       9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved.translated(1, 0), main, parent,
+                                       9620, reported, 1.25));
+    }
     void contentPixels()
     {
         QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));
@@ -214,6 +259,14 @@ void tst_WinScrollGeometry::roundedDocument_data()
         << ChromiumFrame::RoundedEdge << QRect(52, 104, 1081, 607);
     QTest::newRow("edge-restored-125") << QRect(94, 140, 1323, 877) << qreal(1.25)
         << ChromiumFrame::RoundedEdge << QRect(94, 140, 1304, 876);
+    QTest::newRow("edge-inset-100") << QRect(4, 80, 2552, 1308) << qreal(1)
+        << ChromiumFrame::InsetEdge << QRect(4, 80, 2537, 1308);
+    QTest::newRow("edge-inset-125") << QRect(5, 100, 2550, 1275) << qreal(1.25)
+        << ChromiumFrame::InsetEdge << QRect(8, 103, 2528, 1271);
+    QTest::newRow("edge-inset-150") << QRect(6, 120, 2549, 1242) << qreal(1.5)
+        << ChromiumFrame::InsetEdge << QRect(7, 121, 2525, 1241);
+    QTest::newRow("edge-inset-200") << QRect(8, 160, 2544, 1176) << qreal(2)
+        << ChromiumFrame::InsetEdge << QRect(8, 160, 2514, 1176);
     QTest::newRow("chrome-restored-150") << QRect(71, 167, 1659, 909) << qreal(1.5)
         << ChromiumFrame::RoundedChrome << QRect(71, 167, 1636, 908);
 }

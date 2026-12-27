@@ -23,18 +23,35 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
     return uia.intersected(renderer).intersected(workArea);
 }
 
-// At 150% maximized Edge leaves a four-DIP frame around the renderer.
+// Maximized Edge leaves a four-DIP frame around the renderer.
 // Its right edge may round one pixel outwards. Unlike a work-area-wide
 // document this is still a rounded viewport, even with exact UIA bounds.
 inline constexpr qreal kEdgeBlendedFrameScale = 1.5;
-inline QRect insetEdgePixels150(QRect uia, QRect renderer, QRect workArea)
+inline constexpr qreal kScale125 = 1.25;
+inline constexpr qreal kScale200 = 2.0;
+inline QRect insetEdgePixels(QRect uia, QRect renderer, QRect workArea, qreal scale)
 {
-    constexpr int kInset = 6;
+    constexpr int kFrameDip = 4;
+    if (scale != 1 && scale != kScale125 && scale != kEdgeBlendedFrameScale && scale != kScale200)
+        return {};
+    const int inset = qRound(kFrameDip * scale);
     const int right = workArea.right() - renderer.right();
     if (renderer.isEmpty() || renderer != uia || !workArea.contains(renderer)
-        || renderer.left() - workArea.left() != kInset
-        || workArea.bottom() - renderer.bottom() != kInset
-        || (right != kInset && right != kInset - 1)) return {};
+        || renderer.left() - workArea.left() != inset
+        || workArea.bottom() - renderer.bottom() != inset
+        || (right != inset && !(scale == kEdgeBlendedFrameScale && right == inset - 1))) return {};
+    return renderer;
+}
+
+// A restored window may have a short viewport even when the article
+// fits on a maximized screen. At 100% both Chromium renderers agree
+// exactly with UIA and sit inside the native resize frame.
+inline QRect restoredDocumentPixels100(QRect uia, QRect renderer, QRect window)
+{
+    constexpr int kResizeFrame = 8;
+    if (renderer.isEmpty() || renderer != uia
+        || !window.adjusted(kResizeFrame, kResizeFrame, -kResizeFrame, -kResizeFrame).contains(renderer))
+        return {};
     return renderer;
 }
 
@@ -84,6 +101,12 @@ struct ReadingColumn {
     QRect pixels;
     int banner = -1;
     int rail = -1;
+    int sharedLeft = -1;
+
+    QRect capturePixels() const
+    {
+        return sharedLeft < 0 ? pixels : pixels.adjusted(1, 0, 0, 0);
+    }
 };
 
 // Resolve nested landmarks before input. A centered main alone isn't
@@ -116,7 +139,7 @@ inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector
     QRect pixels = content.intersected(viewport);
     if (pixels.width() != content.width() || pixels.bottom() != viewport.bottom()
         || pixels.height() * 2 < viewport.height()) return {};
-    int right = -1, rail = -1;
+    int right = -1, rail = -1, sharedLeft = -1;
     bool flanked = false;
     for (int i = 0; i < count; ++i) {
         if (nodes[i].role != LandmarkRole::Sidebar) continue;
@@ -128,7 +151,14 @@ inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector
             if (band.top() != viewport.top() || band.bottom() != viewport.bottom()
                 || band.left() >= content.left() || band.right() <= content.right()) return {};
         } else if (band.right() < hit.x()) {
-            if (band.right() >= pixels.left()) return {};
+            if (band.right() >= pixels.left()) {
+                // Fractional UIA rounding can assign the divider to both
+                // landmarks. Exclude that one shared column before input,
+                // retaining the original main for all geometry checks.
+                if (band.right() != pixels.left() || article >= 0 || sharedLeft >= 0
+                    || band.top() != pixels.top() || band.bottom() != pixels.bottom()) return {};
+                sharedLeft = i;
+            }
         } else if (band.left() <= content.right()) {
             // A table of contents may be part of main, never cut an article.
             if (article >= 0 || right >= 0 || band.right() > content.right()) return {};
@@ -146,7 +176,7 @@ inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector
         flanked = true;
     }
     if (!flanked || pixels.width() == viewport.width() || pixels.height() * 2 < viewport.height()) return {};
-    return {body, right, pixels, rail >= 0 ? banner : -1, rail};
+    return {body, right, pixels, rail >= 0 ? banner : -1, rail, sharedLeft};
 }
 
 // A sticky header may collapse. Never follow a different column, extend
@@ -220,7 +250,21 @@ inline bool tracksGrowingArticle(QRect initial, QRect current, double documentDe
         && tracksDocument(initial.adjusted(0, 0, 0, added), current, documentDeltaPx);
 }
 
-enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };
+// At 125% the scroll range and landmark heights can round differently.
+// Only resolve a one-pixel discrepancy when two retained, nested UIA
+// rectangles agree on both the exact growth and the document motion.
+inline bool confirmsRoundedGrowth(QRect article, QRect current, QRect main, QRect currentMain,
+                                  double deltaPx, double growthPx, qreal scale)
+{
+    const int added = current.height() - article.height();
+    return scale == kScale125 && growthPx > 0
+        && (qFuzzyCompare(growthPx, added + 1.0) || qFuzzyCompare(growthPx, added - 1.0))
+        && main.contains(article) && currentMain.contains(current)
+        && tracksGrowingArticle(article, current, deltaPx, added)
+        && tracksGrowingArticle(main, currentMain, deltaPx, added);
+}
+
+enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge, InsetEdge };
 
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
 // pixels at 150%). Keep the UIA edges in device pixels until the grab.
@@ -232,11 +276,17 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
-    if (frame == ChromiumFrame::RoundedEdge && scale == kEdgeBlendedFrameScale) {
+    if (frame == ChromiumFrame::InsetEdge && scale == kScale125) {
+        // At 125% the third column and row are only intermittently
+        // blended. A single sample in the middle can miss the shadow.
+        constexpr int kShadowPixels = 3;
+        physical.adjust(kShadowPixels, kShadowPixels, 0, -kBorderPixels);
+    } else if ((frame == ChromiumFrame::RoundedEdge || frame == ChromiumFrame::InsetEdge)
+               && scale == kEdgeBlendedFrameScale) {
         // Edge blends the top row and left column with its rounded frame
         // at 150%. The last renderer row still contains page pixels.
         physical.adjust(kBorderPixels, kBorderPixels, 0, 0);
-    } else if (frame != ChromiumFrame::Rectangular) {
+    } else if (frame != ChromiumFrame::Rectangular && frame != ChromiumFrame::InsetEdge) {
         // Restored Chrome can include its bottom window border in UIA.
         physical.adjust(0, 0, 0, -kBorderPixels);
     }

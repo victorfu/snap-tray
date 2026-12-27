@@ -281,7 +281,7 @@ public:
 
     struct Column {
         ComPtr<IUIAutomationElement> main, left, right;
-        ComPtr<IUIAutomationElement> sibling, header;
+        ComPtr<IUIAutomationElement> sibling, header, enclosingMain;
         ComPtr<IUIAutomationElement> banner, rail;
         QRect bannerBounds, railBounds;
         QRect splitViewport;
@@ -360,6 +360,10 @@ public:
                                         elementBounds(m_column->left.Get()),
                                         elementBounds(m_column->sibling.Get())) == pixels;
             }
+            if (m_column->left) {
+                const QRect left = elementBounds(m_column->left.Get());
+                if (left.isEmpty() || left.right() != pixels.left()) return false;
+            }
             if (m_column->header) {
                 const QRect header = elementBounds(m_column->header.Get());
                 if (header.isEmpty() || header.bottom() >= pixels.top()
@@ -420,10 +424,11 @@ public:
         return elementBounds(m_column->main.Get());
     }
 
-    std::optional<QRect> readingArticleBounds() const
+    std::optional<ArticleBounds> readingArticleBounds() const
     {
         if (!m_column || !m_column->article) return std::nullopt;
-        return elementBounds(m_column->main.Get());
+        return ArticleBounds{elementBounds(m_column->main.Get()),
+                             m_column->enclosingMain ? elementBounds(m_column->enclosingMain.Get()) : QRect{}};
     }
 
     std::optional<int> readingRoom(bool upward) const
@@ -571,6 +576,8 @@ public:
             || !column.main) return {};
         if (selected.right >= 0
             && (FAILED(elements->GetElement(selected.right, &column.right)) || !column.right)) return {};
+        if (selected.sharedLeft >= 0
+            && (FAILED(elements->GetElement(selected.sharedLeft, &column.left)) || !column.left)) return {};
         if (column.right) {
             const QRect body = nodes[selected.body].bounds;
             const QRect toc = nodes[selected.right].bounds;
@@ -585,8 +592,9 @@ public:
         column.reading = true;
         column.pixels = selected.pixels;
         column.article = nodes[selected.body].role == LandmarkRole::Article;
+        if (column.article && mains == 1) column.enclosingMain = headed.main;
         m_column = std::move(column);
-        return selected.pixels;
+        return selected.capturePixels();
     }
 
     // Chromium can return the document itself from ElementFromPoint over a
@@ -1086,7 +1094,7 @@ std::optional<QRect> headedBodyBounds(const ScrollArea& area)
     return native ? native->headedBodyBounds() : std::nullopt;
 }
 
-std::optional<QRect> readingArticleBounds(const ScrollArea& area)
+std::optional<ArticleBounds> readingArticleBounds(const ScrollArea& area)
 {
     const auto* native = dynamic_cast<const WinScrollArea*>(&area);
     return native ? native->readingArticleBounds() : std::nullopt;

@@ -6,6 +6,7 @@
 #include <QGuiApplication>
 #include <QDesktopServices>
 #include <QElapsedTimer>
+#include <QJsonArray>
 #include <QPointer>
 #include <QScreen>
 #include <QWindow>
@@ -27,9 +28,9 @@ constexpr double kEndpointTolerancePx = 0.5;
 // gives a quarter-body step, a majority overlap with bars up to half of it.
 constexpr double kFirstStepBodyRatio = 2.0 / 3;
 
-enum class DocumentFrame { Maximized, RestoredChrome, InsetEdge };
+enum class DocumentFrame { Maximized, RestoredChrome, InsetEdge, RestoredColumn };
 
-QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame)
+QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame, qreal scale)
 {
     RECT r{};
     MONITORINFO info{};
@@ -41,6 +42,11 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame)
     const auto rect = [](RECT bounds) {
         return QRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
     };
+    if (frame == DocumentFrame::RestoredColumn) {
+        RECT window{};
+        if (IsZoomed(root) || scale != 1 || !GetWindowRect(root, &window)) return {};
+        return restoredDocumentPixels100(uia, rect(r), rect(window));
+    }
     if (frame == DocumentFrame::RestoredChrome) {
         RECT client{};
         POINT origin{};
@@ -50,7 +56,7 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame)
     if (!IsZoomed(root) || !GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTONULL), &info))
         return {};
     if (frame == DocumentFrame::InsetEdge)
-        return insetEdgePixels150(uia, rect(r), rect(info.rcWork));
+        return insetEdgePixels(uia, rect(r), rect(info.rcWork), scale);
     return verifiedDocumentPixels(uia, rect(r), rect(info.rcWork));
 }
 
@@ -87,14 +93,15 @@ public:
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
     bool hasClippedDocument() const override
     {
-        return m_renderer && m_document.height() > m_visibleDocument.height();
+        return m_renderer && (m_document.height() > m_visibleDocument.height()
+                              || (m_frame == DocumentFrame::InsetEdge && m_scale == kScale125));
     }
 
 private:
     bool active() const;
     std::optional<ScrollPosition> checkedPosition(bool forInput) const;
     std::optional<QRect> m_initialMain;
-    std::optional<QRect> m_initialArticle;
+    std::optional<ArticleBounds> m_initialArticle;
     std::optional<double> m_initialHeight;
     double m_initialOffset = 0;
     ScrollTarget m_target;
@@ -210,17 +217,26 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
                    QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
     HWND renderer = nullptr;
     const bool document = browser && snapshot.role == "Document";
+    // A button can paint a tooltip inside the document. If it lies in
+    // the first outgoing rows, no later overlap can disprove it. Check
+    // only the original selection, never the rows moving under the hit.
+    if (document && snapshot.diagnostics.value("rolePath").toArray().contains(QStringLiteral("Button"))) {
+        qDebug() << "Scroll capture rejected a document button";
+        return {Attachment::Invalid};
+    }
     const QRect column = document ? bindArticleColumn(*hit.area) : QRect{};
     const bool maximized = IsZoomed(hwnd);
     const bool restoredChrome = document && !edge && !maximized && column.isEmpty()
         && m_scale == kRestoredChromeScale;
-    const bool insetEdge = document && edge && maximized && column.isEmpty()
-        && m_scale == kEdgeBlendedFrameScale && physical.left() > origin.x();
-    m_frame = restoredChrome ? DocumentFrame::RestoredChrome
-        : insetEdge ? DocumentFrame::InsetEdge : DocumentFrame::Maximized;
-    if (document && (maximized || restoredChrome)) {
+    const bool insetEdge = document && edge && maximized && column.isEmpty() && physical.left() > origin.x();
+    const bool restoredColumn = document && !maximized && column.isEmpty() && m_scale == 1;
+    m_frame = DocumentFrame::Maximized;
+    if (restoredChrome) m_frame = DocumentFrame::RestoredChrome;
+    else if (insetEdge) m_frame = DocumentFrame::InsetEdge;
+    else if (restoredColumn) m_frame = DocumentFrame::RestoredColumn;
+    if (document && (maximized || restoredChrome || restoredColumn)) {
         renderer = FindWindowExW(hwnd, nullptr, L"Chrome_RenderWidgetHostHWND", nullptr);
-        const QRect confirmed = documentPixels(hwnd, renderer, physical, m_frame);
+        const QRect confirmed = documentPixels(hwnd, renderer, physical, m_frame, m_scale);
         if (!confirmed.isEmpty()) {
             m_document = physical;
             physical = confirmed;
@@ -236,9 +252,15 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         return {Attachment::Invalid};
     }
     QRect reading;
-    if (column.isEmpty() && renderer && maximized && (!edge || insetEdge)) {
+    if (column.isEmpty() && renderer && (restoredColumn || (maximized && (!edge || insetEdge)))) {
         const QRect content = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
         reading = bindReadingColumn(*hit.area, content.translated(origin));
+        // Keep the existing rounded document path unless the selection
+        // is a retained interior column clear of the left corners.
+        if (restoredColumn) {
+            if (reading.isEmpty()) renderer = nullptr;
+            else if (reading.left() < physical.left() + kCornerInset) return {Attachment::Invalid};
+        }
     }
     if (!matchesScrollHit(*hit.area, m_target.window)) return {};
     if (snapshot.diagnostics.value("noScroll").toBool()) return {Attachment::Invalid};
@@ -259,7 +281,9 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         if (!column.isEmpty()) {
             m_pixels = column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
         } else if (rounded) {
-            const auto frame = edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
+            // Corner masks are required independently of the outer crop.
+            const auto frame = insetEdge && renderer ? ChromiumFrame::InsetEdge
+                : edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
             const QRect visible = chromiumContentPixels(physical, origin, m_scale, frame);
             // Keep the original UIA column for tracking. Mask only the
             // part of the native corners still present in the export.
@@ -331,7 +355,7 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
     const auto snapshot = m_area->snapshot();
     if (snapshot.processId != m_target.pid || snapshot.bounds != m_uiaViewport
         || (m_renderer && documentPixels(reinterpret_cast<HWND>(m_target.window), m_renderer,
-                                         m_document, m_frame) != m_visibleDocument)
+                                         m_document, m_frame, m_scale) != m_visibleDocument)
         || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
         || !snapshot.diagnostics.value("verticallyScrollable").toBool()
         || snapshot.diagnostics.value("noScroll").toBool() || !active()) {
@@ -376,8 +400,12 @@ bool WinWindowScrollBackend::confirmsArticleGrowth(const ScrollPosition& after) 
     if (!m_area || !m_initialArticle || !m_initialHeight || !after.offset || !after.contentHeight)
         return false;
     const auto article = readingArticleBounds(*m_area);
-    return article && tracksGrowingArticle(*m_initialArticle, *article,
-        (*after.offset - m_initialOffset) * m_scale, (*after.contentHeight - *m_initialHeight) * m_scale);
+    if (!article) return false;
+    const double delta = (*after.offset - m_initialOffset) * m_scale;
+    const double growth = (*after.contentHeight - *m_initialHeight) * m_scale;
+    return tracksGrowingArticle(m_initialArticle->article, article->article, delta, growth)
+        || confirmsRoundedGrowth(m_initialArticle->article, article->article,
+                                 m_initialArticle->main, article->main, delta, growth, m_scale);
 }
 
 bool WinWindowScrollBackend::scroll(bool upward)

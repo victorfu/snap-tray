@@ -27,10 +27,10 @@ def p95(samples):
     return sorted(samples)[math.ceil(len(samples) * 0.95) - 1]
 
 
-def verify(folder, row_count=60):
+def verify(folder, row_count=60, upward=None):
     start = read(folder / "start.png")
     scale = start.width / 1120
-    require(scale in (1, 1.5) and start.height == 700 * scale, "unexpected window")
+    require(scale in (1, 1.25, 1.5) and start.height == 700 * scale, "unexpected window")
     colors = {(200 + n % 52, 250 - n % 45, 225 + n % 30): n for n in range(1, row_count + 1)}
     line = round(32 * scale)
     height = round(420 * scale)
@@ -100,12 +100,40 @@ def verify(folder, row_count=60):
     sd = statistics.stdev(shifts[1:11])
     print(folder.name, bounds, segment.size, shifts, f"SD={sd:.3f}", p95(strict), p95(confirmed))
     require(sd <= 1 and p95(strict) <= 500, "motion or settle gate")
+    if upward:
+        # Start from the same last message in another run. The numbered
+        # article outside the pane must stay put in both directions.
+        for run, endpoints in ((folder, (0, positions[-1])), (upward, (positions[-1], 0))):
+            for filename, pos in zip(("start.png", "end.png"), endpoints):
+                desktop = read(run / filename)
+                check(desktop.crop(bounds), pos)
+                outside = (x, y + height, right, start.height)
+                require(desktop.crop(outside).tobytes() == start.crop(outside).tobytes(),
+                        "outer article moved")
+        require("0 failed, 0 skipped" in (upward / "log").read_text(errors="replace"),
+                "upward harness failed")
+        result = read(upward / "segment.png")
+        require(result.size == reference.size and result.tobytes() == reference.tobytes(), "upward export")
+        previous = None
+        for path in sorted(upward.glob("accepted-*.png"), key=lambda p: int(p.stem.split("-")[1])):
+            frame = read(path).transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+            origin = offset(frame)
+            check(frame, origin)
+            require(origin == positions[-1] if previous is None else origin < previous < origin + height,
+                    "disconnected upward frames")
+            previous = origin
+        require(previous == 0, "missing upward endpoint")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--long", action="store_true", help="300-row fixture (?mode=inner&long)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--long", action="store_true", help="300-row fixture (?mode=inner&long)")
+    mode.add_argument("--conversation", type=Path, metavar="UPWARD",
+                      help="80 messages, also compare an upward run against the same reference")
     parser.add_argument("folders", nargs="+", type=Path)
     args = parser.parse_args()
+    if args.conversation and len(args.folders) != 1:
+        parser.error("supply one downward run and one upward run")
     for folder in args.folders:
-        verify(folder, 300 if args.long else 60)
+        verify(folder, 300 if args.long else 80 if args.conversation else 60, args.conversation)

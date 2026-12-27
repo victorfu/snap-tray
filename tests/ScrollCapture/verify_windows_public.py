@@ -1,4 +1,4 @@
-"""Check the Windows 150% maximized browser public-page trials with Pillow.
+"""Check Windows maximized browser public-page trials with Pillow.
 
 For --automatic supply --column (the calibrated desktop rectangle),
 --reference (a separate Guest's start.png, wheel0.png ... through a
@@ -47,15 +47,13 @@ DESKTOP = (2560, 1368)
 BOUNDS = (0, 131, 2538, 1368)
 WHEEL_SHIFT = 300
 SCROLL_QUANTUM = 3  # Two whole DIPs per three physical pixels at 150%.
-EDGE_RADIUS = 12
-EDGE_BOUNDS = (7, 121, 2532, 1362)
-SCALE = 1.5
+EDGE_BOUNDS = {100: (4, 80, 2541, 1388), 125: (8, 103, 2536, 1374), 150: (7, 121, 2532, 1362)}
 POSITION_TOLERANCE = 0.5
 
 
-def desktop(folder, name, bounds=BOUNDS):
+def desktop(folder, name, bounds=BOUNDS, work_area=DESKTOP):
     image = read(folder / (name + ".png"))
-    require(image.size == DESKTOP, "unexpected work area")
+    require(image.size == work_area, "unexpected work area")
     return image.crop(bounds)
 
 
@@ -65,23 +63,36 @@ def difference(a, b):
 
 
 def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=None, rounded=False,
-                     step_limit=None, wheel_shift=WHEEL_SHIFT, offset_step=None):
+                     step_limit=None, wheel_shift=WHEEL_SHIFT, offset_step=None, scale=150,
+                     full=False, window_height=None):
     """Measure travel from desktop pairs, then check every frame against the PNG."""
     require(samples.resolve() != folder.resolve(), "need an independent reference")
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
     require("0 failed, 0 skipped" in log and "SCROLL_TEST_RESULT" in log, "incomplete application run")
     left, top, right, bottom = bounds
-    require(0 <= left < right <= DESKTOP[0] and 0 <= top < bottom <= DESKTOP[1], "invalid bounds")
+    work_area = (2560, 1440 - 48 * scale // 100)
+    if window_height is not None:
+        require(body_bottom is not None and not rounded and 0 < window_height < work_area[1],
+                "a shorter window requires an interior article")
+        work_area = (work_area[0], window_height)
+    quantum = {100: 1, 125: 5, 150: SCROLL_QUANTUM}[scale]
+    require(0 <= left < right <= work_area[0] and 0 <= top < bottom <= work_area[1], "invalid bounds")
+    require(not full or (not rounded and body_bottom is None and step_limit is None),
+            "full coverage requires an unobstructed document")
+
+    def sample(folder, name):
+        return desktop(folder, name, bounds, work_area)
+
     width, height = right - left, bottom - top
-    radius = EDGE_RADIUS if rounded else 0
+    radius = 8 * scale // 100 if rounded else 0
+    top_radius = 0
     if rounded:
-        x0, y0, x1, y1 = EDGE_BOUNDS
+        x0, y0, x1, y1 = EDGE_BOUNDS[scale]
         require(x0 <= left < right <= x1 and y0 <= top < bottom <= y1, "outside Edge content")
         require(left == x0 and bottom == y1 and (top == y0 or top >= y0 + radius),
                 "uncalibrated corner intersection")
-    # A reading column can start below the upper corner. Those first
-    # rows must then be fully opaque, including their leftmost pixels.
-    top_radius = radius if top == EDGE_BOUNDS[1] else 0
+        # A column below the top corner must have an opaque first row.
+        top_radius = radius if top == y0 else 0
     body = height - header - footer
     interval = wheel_shift if offset_step is None else offset_step
     require(min(header, footer) >= 0 and 0 < interval < body // 2 - radius, "insufficient overlap")
@@ -94,7 +105,7 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     if positions:
         require(len(positions) == len(rows), "missing UIA samples")
         for before, after, shift in zip(positions, positions[1:], steps):
-            measured = (after["offset"] - before["offset"]) * SCALE
+            measured = (after["offset"] - before["offset"]) * scale / 100
             require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
                     "unexpected position or direction")
     if step_limit is not None:
@@ -103,10 +114,18 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     elif "SCROLL_TEST_NOTICE" in log:
         raise ValueError("interrupted capture")
     elif body_bottom is not None:
-        require("Stopped early" in log and 0 <= body_bottom - bottom - travel < SCROLL_QUANTUM,
+        remaining = body_bottom - bottom - travel
+        main_end = (remaining == 0 and positions and positions[-1]["atBottom"]
+                    and "UIA.Main.BoundingRectangle" in positions[-1]["sources"]
+                    and "Reached the bottom" in log and "partial capture" in log)
+        require(main_end or ("Stopped early" in log and 0 <= remaining < quantum),
                 "incorrect body endpoint")
     else:
-        require("Reached the bottom" in log and "partial capture" in log, "unexpected document label")
+        if full:
+            require("Full scroll range verified" in log and positions and positions[0]["atTop"],
+                    "missing full coverage or initial endpoint")
+        else:
+            require("Reached the bottom" in log and "partial capture" in log, "unexpected document label")
         if positions:
             require(positions[-1]["atBottom"], "missing UIA endpoint")
 
@@ -150,13 +169,13 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         mismatch = delta.getbbox(alpha_only=False)
         require(not mismatch, f"{name} at {pos} differs at {mismatch}")
 
-    check(masked(desktop(folder, "start", bounds)), 0, "desktop start")
-    check(masked(desktop(folder, "end", bounds)), travel, "desktop end")
+    check(masked(sample(folder, "start")), 0, "desktop start")
+    check(masked(sample(folder, "end")), travel, "desktop end")
     for row in rows:
         with Image.open(folder / f"accepted-{row}.png") as frame:
             check(frame, row - height, f"accepted-{row}")
 
-    previous = desktop(samples, "start", bounds)
+    previous = sample(samples, "start")
     check(masked(previous), 0, "independent start")
     pos = 0
     partial = body_bottom is not None or step_limit is not None
@@ -165,10 +184,10 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     files = sorted(samples.glob(f"{prefix}*.png"), key=lambda p: int(p.stem[len(prefix):]))
     for i, path in enumerate(files):
         require(path.stem == f"{prefix}{i}", "gap in reference series")
-        current = desktop(samples, path.stem, bounds)
+        current = sample(samples, path.stem)
         if not partial and i == len(files) - 1:
             require(pos == travel and not difference(current, previous).getbbox()
-                    and not difference(current, desktop(samples, "end", bounds)).getbbox(),
+                    and not difference(current, sample(samples, "end")).getbbox(),
                     "unconfirmed document endpoint")
             break
         # A unique interior strip identifies a displacement independently
@@ -391,6 +410,10 @@ if __name__ == "__main__":
     parser.add_argument("--automatic", action="store_true", help="uninterrupted application run")
     parser.add_argument("--header", type=int, default=0, help="known fixed header height in physical px")
     parser.add_argument("--rounded", action="store_true", help="rounded Edge document")
+    parser.add_argument("--scale", type=int, choices=sorted(EDGE_BOUNDS), default=150,
+                        help="Windows display percentage at default zoom")
+    parser.add_argument("--full", action="store_true", help="require verified full scroll range")
+    parser.add_argument("--window-height", type=int, help="height of a shorter article window in physical px")
     parser.add_argument("--step-limit", type=int, help="expected controller step limit")
     driver = parser.add_mutually_exclusive_group()
     driver.add_argument("--wheel-shift", type=int, default=WHEEL_SHIFT, help="expected wheel step in px")
@@ -401,13 +424,15 @@ if __name__ == "__main__":
     if args.automatic and (not args.reference or not args.column or args.column_series or args.uia_replay):
         parser.error("--automatic requires --reference and --column without a second series")
     automatic_options = args.header or args.rounded or args.step_limit is not None or args.wheel_shift != WHEEL_SHIFT
-    if (automatic_options or args.offset_step is not None) and not args.automatic:
+    if (automatic_options or args.offset_step is not None or args.full or args.scale != 150
+            or args.window_height is not None) and not args.automatic:
         parser.error("fixed header, corner, step limit and wheel options require --automatic")
     if args.step_limit is not None and args.body_bottom is not None:
         parser.error("choose either an article endpoint or a step limit")
     for folder in args.folders:
         if args.automatic:
             verify_automatic(folder, args.reference, args.column, args.header, args.footer,
-                             args.body_bottom, args.rounded, args.step_limit, args.wheel_shift, args.offset_step)
+                             args.body_bottom, args.rounded, args.step_limit, args.wheel_shift,
+                             args.offset_step, args.scale, args.full, args.window_height)
         else:
             verify(folder, args.footer, args.reference, args.column, args.column_series, args.body_bottom, args.uia_replay)
