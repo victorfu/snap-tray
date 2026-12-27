@@ -23,6 +23,7 @@
 #include <QtQml/qqml.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace SnapTray {
@@ -50,9 +51,29 @@ bool samePosition(const ScrollPosition& a, const ScrollPosition& b, qreal scale)
     if (a.viewportRatio != b.viewportRatio || a.contentHeight != b.contentHeight
         || a.atTop != b.atTop || a.atBottom != b.atBottom
         || a.offset.has_value() != b.offset.has_value()) return false;
+    if (a.relativeOffset != b.relativeOffset || (a.relativeOffset && a.fraction != b.fraction)) return false;
     if (!a.offset) return a.fraction == b.fraction;
     return a.fraction.has_value() == b.fraction.has_value()
         && std::abs(*a.offset - *b.offset) * scale <= kPositionTolerancePx;
+}
+
+// A relative AX measurement must corroborate every step. Safari can
+// supply a fraction without a range, so cross-check later fractions
+// against travel verified since attachment to detect changing heights.
+bool anchorsMatch(const ScrollPosition& start, const ScrollPosition& before,
+                  const ScrollPosition& after, int shift, qreal scale)
+{
+    if (!before.relativeOffset) return !after.relativeOffset;
+    if (!after.relativeOffset || before.fraction.has_value() != after.fraction.has_value()) return false;
+    const double movement = (*after.relativeOffset - *before.relativeOffset) * scale;
+    if (!std::isfinite(movement) || std::abs(movement - shift) > kPositionTolerancePx) return false;
+    if (!start.fraction || !start.relativeOffset || !before.fraction
+        || *before.fraction == *start.fraction) return true;
+    const double range = (*before.relativeOffset - *start.relativeOffset)
+        / (*before.fraction - *start.fraction);
+    const double predicted = (*after.fraction - *start.fraction) * range;
+    const double actual = *after.relativeOffset - *start.relativeOffset;
+    return std::abs(predicted - actual) * scale <= kPositionTolerancePx;
 }
 
 // Use row votes only to propose a split. Every mismatch must fall in a
@@ -427,19 +448,27 @@ void WindowScrollCapture::fail(const QString& reason)
     else discard(reason);
 }
 
-void WindowScrollCapture::dispatch()
+void WindowScrollCapture::dispatch(const QImage& frame)
 {
     if (m_finishRequested) {
         stopAtBoundary();
         return;
     }
-    if (!matchesLastFrame()) {
+    // The first step scrolls the leading rows out of view. A late overlay
+    // there cannot be disproved by any subsequent overlap check.
+    if (!matchesLastFrame(frame)) {
         fail(tr("The source window or its contents changed."));
         return;
     }
     m_before = *m_verified;
     if ((m_upward ? m_before.atTop : m_before.atBottom).value_or(false)) {
         stopAtBoundary();
+        return;
+    }
+    // Stop at the last representable article row without claiming a
+    // document endpoint or sending input into the following section.
+    if (canFinish() && m_backend->atSegmentLimit(m_upward)) {
+        finish();
         return;
     }
     if (!m_session.remaining()) {
@@ -466,9 +495,9 @@ void WindowScrollCapture::stopAtBoundary()
     finalize();
 }
 
-bool WindowScrollCapture::matchesLastFrame() const
+bool WindowScrollCapture::matchesLastFrame(const QImage& frame) const
 {
-    if (grab() != m_previous || !m_verified) return false;
+    if (frame.isNull() || frame != m_previous || !m_verified) return false;
     const auto current = m_backend->position();
     return current && samePosition(*m_verified, *current, m_scale);
 }
@@ -520,14 +549,17 @@ QImage WindowScrollCapture::grab() const
     image = image.convertToFormat(QImage::Format_ARGB32);
     if (m_upward) image = image.flipped(Qt::Vertical);
     if (m_corners.width) {
-        if (m_corners.width >= image.width() || m_corners.top + m_corners.bottom >= image.height())
+        if (m_corners.width + m_corners.rightWidth >= image.width() || m_corners.top + m_corners.bottom >= image.height())
             return {};
         // Never copy another window's pixels through a rounded corner.
         QPainter painter(&image);
         painter.setCompositionMode(QPainter::CompositionMode_Source);
-        painter.fillRect(0, 0, m_corners.width, m_corners.top, Qt::transparent);
-        painter.fillRect(0, image.height() - m_corners.bottom, m_corners.width, m_corners.bottom,
-                         Qt::transparent);
+        const auto mask = [&](int x, int width) {
+            painter.fillRect(x, 0, width, m_corners.top, Qt::transparent);
+            painter.fillRect(x, image.height() - m_corners.bottom, width, m_corners.bottom, Qt::transparent);
+        };
+        mask(0, m_corners.width);
+        mask(image.width() - m_corners.rightWidth, m_corners.rightWidth);
     }
     return image;
 }
@@ -548,7 +580,7 @@ void WindowScrollCapture::poll()
         return;
     }
     if (m_phase == Capturing && !m_sent) {
-        dispatch();
+        dispatch(grab());
         return;
     }
     observe(grab());
@@ -574,20 +606,23 @@ void WindowScrollCapture::observe(QImage frame)
     if (m_sent && frame == m_previous && m_unsettled.elapsed() < kNoMotionMs) return;
     if (frame == m_rejected && m_unsettled.elapsed() < kRetryMs) return;
     m_candidate = {};
-    m_unsettled.invalidate();
     if (m_phase == Arming) {
-        m_verified = m_backend->position();
-        if (!m_verified) {
+        const auto current = m_backend->position();
+        if (!current) {
             fail(tr("The source window or its contents changed."));
             return;
         }
-        m_start = *m_verified;
+        m_start = *current;
+        m_verified = current;
         if (m_corners.top) m_prefix = frame.copy(0, 0, frame.width(), m_corners.top);
         m_previous = frame;
         m_rows = frame.height();
         m_thumb = extendThumbnail({}, frame, m_rows, m_rows);
         setPhase(Capturing);
-    } else if (frame == m_previous) {
+        return;
+    }
+    m_unsettled.invalidate();
+    if (frame == m_previous) {
         const auto atRest = m_backend->position();
         if (!atRest || !samePosition(*atRest, m_before, m_scale)) {
             fail(tr("Scroll position does not match the capture."));
@@ -618,7 +653,7 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         // including a last displacement shorter than the reserved band.
         const auto matches = [&](int y, int count, bool fixed) {
             if (!count) return true;
-            const QRect band(corners.width, y, frame.width() - corners.width, count);
+            const QRect band(corners.width, y, frame.width() - corners.width - corners.rightWidth, count);
             const auto before = previous.copy(band.translated(0, fixed ? 0 : shift));
             return !before.isNull() && before == frame.copy(band);
         };
@@ -690,12 +725,22 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             return;
         }
         const int direction = m_upward ? -1 : 1;
-        if (error.isEmpty() && ((bands.any() && !m_before.offset)
+        const bool sameRange = after->contentHeight == m_before.contentHeight
+            && after->viewportRatio == m_before.viewportRatio;
+        const auto confirmedGrowth = [&] {
+            return !m_upward && !m_backend->hasFullViewport() && m_before.offset && m_before.fraction
+                && m_before.contentHeight && after->contentHeight && *after->contentHeight > *m_before.contentHeight
+                && m_before.viewportRatio && after->viewportRatio && *after->viewportRatio < *m_before.viewportRatio
+                && std::abs(*after->contentHeight * *after->viewportRatio
+                            - *m_before.contentHeight * *m_before.viewportRatio) * m_scale <= kPositionTolerancePx
+                && m_backend->confirmsArticleGrowth(*after);
+        };
+        if (error.isEmpty() && ((bands.any() && !m_before.offset && !m_before.relativeOffset)
+            || !anchorsMatch(m_start, m_before, *after, direction * shift, m_scale)
             || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > kPositionTolerancePx))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))
-            || after->contentHeight != m_before.contentHeight
-            || after->viewportRatio != m_before.viewportRatio)) {
+            || (!sameRange && !confirmedGrowth()))) {
             qDebug() << "Scroll capture position mismatch" << direction * shift
                      << toJson(m_before) << toJson(*after);
             error = tr("Scroll position does not match the capture.");
@@ -724,7 +769,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_previous = frame;
         emit changed();
     });
-    const bool checkBands = m_backend->supportsFixedBands() && m_before.offset.has_value();
+    const bool checkBands = m_backend->supportsFixedBands() && (m_before.offset || m_before.relativeOffset);
     watcher->setFuture(QtConcurrent::run([verified=m_stream, previous=m_previous, frame, checkBands,
                                          bands=m_bands, rows=m_rows, corners=m_corners] {
         // Judge the step on a copy. The verified joins must survive a
@@ -758,7 +803,7 @@ void WindowScrollCapture::finalize(const QString& reason)
     // Otherwise a view that moved on is reported, not discarded. Every
     // delivered row still comes from frames that passed every check.
     const bool early = !reason.isEmpty();
-    bool moved = !early && !matchesLastFrame();
+    bool moved = !early && !matchesLastFrame(grab());
     m_timer.stop();
     setPhase(Checking);
     auto* watcher = new QFutureWatcher<QImage>(this);
@@ -773,7 +818,7 @@ void WindowScrollCapture::finalize(const QString& reason)
             discard(unusable);
             return;
         }
-        if (!early && !moved) moved = !matchesLastFrame();
+        if (!early && !moved) moved = !matchesLastFrame(grab());
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = std::move(image);
         // Reading order: an upward capture grew from its top edge.

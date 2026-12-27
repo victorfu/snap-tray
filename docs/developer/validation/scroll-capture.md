@@ -4,7 +4,7 @@
 
 **Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications are tracked in [issue #542](https://github.com/victorfu/snap-tray/issues/542) and listed under [outside phase one](#outside-phase-one). Their existing evidence stays in this record.
 
-Last evidence review **2026-12-26** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-27** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
@@ -15,7 +15,7 @@ on 2026-12-26. No measurement was rerun for this change.
 
 | Platform | Browsers | Main gaps |
 |---|---|---|
-| Windows | Edge, Chrome | [Chrome](#chrome-document-edges-at-150) and [Edge](#edge-rounded-documents-at-150) have independent references for visible article, header and footer segments at 150%. Masked corners and other scales remain open. Seven of 20 public sites delivered a segment |
+| Windows | Edge, Chrome | The [100%](#windows-public-pages-at-100), [125%](#windows-public-pages-at-125) and [150%](#windows-public-pages-at-150) trials distinguish whole documents from partial results. Edge at 125% exceeds the 2 DIP target. Rounded corners, clipped edges and cross-run rendering differences limit coverage. |
 | macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
 
 Phase one is complete when all of the following hold.
@@ -83,11 +83,847 @@ probes separate from the automatic desktop path.
 ## Windows
 
 **Windows Debug integrated in `877facd1` (base `b885a467`).**
-Chrome and Edge passed a controlled article comparison at native 125%.
-The production capability remains off. Windows coverage and unknown
+Chrome and Edge have a matching result for each of the 20 public
+URLs at each of 100%, 125% and 150%, including alternate references,
+window sizes and the 150% NumPy restart. Only seven public results
+at 100% in Chrome were full documents. Review the exceptions below
+before interpreting the counts. The 200% check covers a numbered
+fixture only. The production capability remains off. Windows coverage and unknown
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
+
+### Windows controls at 100%
+
+On 2026-12-27 use the [150% environment](#windows-public-pages-at-150)
+at native 96 DPI, work area 2560 × 1392. The numbered fixture uses
+60 rows of 32 px and fixed bars of 48 px. Start each maximized case
+in a new Guest. In separate Guests take the initial desktop and
+ten 240-unit downward wheel samples. Compare every accepted frame
+and the exported PNG with the independent sequence using the
+[document checker](../../../tests/ScrollCapture/verify_windows_document.py).
+The `96-<browser>-max-<case>.b` evidence uses the corresponding
+`.b.measure` reference under `build/matrix-265`. Use the sticky
+reference for both directions. The Debug binary on `8dbffc79` plus
+the 100% Edge frame change had SHA-256
+`63e162be902cfb99eb3f4e6f7b685b9e3d07bca71f7f00a50a6eacc3474c7cb2`.
+
+| Browser | Case | Crop x,y,w,h | Output px | Shifts px | Strict / confirmed p95 ms | Coverage |
+|---|---|---|---|---|---|---|
+| Chrome | article | 0,87,2545,1305 | 2545 × 1920 | 326,289 | 181 / 359 | Full |
+| Chrome | sticky / up | same | 2545 × 1968 | 326,337 | 193 / 382 and 142 / 438 | Full |
+| Chrome | footer | same | 2545 × 1968 | 326,337 | 110 / 297 | Full |
+| Edge | article | 4,80,2537,1308 | 2537 × 1920 | 320,292 | 196 / 388 | Partial |
+| Edge | sticky / up | same | 2537 × 1968 | 320,340 | 188 / 360 and 179 / 443 | Partial |
+| Edge | footer | same | 2537 × 1968 | 320,340 | 127 / 282 | Partial |
+
+Three initial trials encountered an overlay before input. Repeat on a
+clear desktop. Both Chrome sticky directions now match the fresh desktop
+endpoints and each other. The first Edge sticky runs omitted one visible
+bottom row. Both UIA and the visible child renderer measured
+(4,80,2552,1308). The outer row and column are opaque outside the two
+8 × 8 left corners. Preserve them only on that verified frame. The four
+Edge repeats matched with both corner masks. All eight document runs
+had two joins, too few for ten-step SD.
+
+Repeat the [conversation check](#windows-conversation-and-sidebar-controls-at-150)
+at (40,24,1120,700). Chrome selected (188,163,745,420) and Edge
+(192,156,745,420). Each cold downward and warm upward result matched
+the independent 745 × 2560 reference in full. The four sequences were
+105, 12 × 157, 151 px, SD 0. Strict p95 was 155–182 ms and confirmed
+p95 was 339–365 ms. These trials preceded the Edge document change.
+
+### Windows public pages at 100%
+
+Use the [same URLs and equipment](#windows-public-pages-at-150) and
+the [96 DPI desktop](#windows-controls-at-100). Run Chrome then Edge.
+For each fresh Guest, inspect UIA landmarks before selection and retain
+the desktop, app frames and PNG. Dismiss the preview, press Home and
+collect independent desktop frames with 480-unit wheel inputs (400 px).
+Use 360 units (300 px) on Qt, Chrome Developers, Playwright and GitHub
+Docs. Measure the displacements independently and check End on full
+documents. The reference driver never reads the app's requested steps.
+
+The first batch used the controls build above, a hit at (1029,439)
+and the pointer on the HUD. The retry set
+`SNAPTRAY_SCROLL_TEST_PARK=title` and `SNAPTRAY_SCROLL_TEST_X=1272`
+(1100 for Python, NumPy and the text selection on Chrome Developers).
+The test moves the pointer off the link before discovery. The app
+does not move it. A hover can change link pixels or open a temporary
+status window at the lower edge. Retain both refusal and preview
+outcomes. Go scrolled to its endpoint in a single step. The original
+test timed out waiting for Finish after automatic finalization.
+Both repeats matched, including a fixed footer of 73 px.
+
+* Playwright's 960 px article was already visible in a maximized
+  Guest. Both attempts refused the first join. At (0,0,2560,900)
+  both browsers matched the visible native renderer and UIA exactly.
+  Limit the crop to an interior, retained article. Both results
+  measured 959 × 960 px after two joins. Count the alternate window
+  separately from maximized success.
+* The Chrome Developers selection at x=1272 landed on a Save button.
+  A 64 × 22 tooltip survived in the first outgoing rows of the
+  Chrome PNG. Both independent desktop starts disagreed. This is a
+  failed output. The new check refuses a button in the original
+  document hit path before input. Use `SNAPTRAY_SCROLL_TEST_STOP=button`
+  to check the refusal, then select body text instead. Do not apply
+  this check to new rows moving under the original hit.
+* Fresh 300 px wheel series matched the original Chrome Git and
+  GNU PNGs. The same Guest after Home disagreed by one green level
+  at isolated pixels. Keep both comparisons. The first Edge GNU
+  launch had no page title and received no input. The original Edge
+  PNG differed by one green level at (1339,542) after Home and against
+  both new 300 px sequences. The second PNG differed at (1599,6385)
+  against both 300 px sequences but matched the first Guest's 400 px
+  sequence. The discrepancy across samples remains unresolved.
+* On NumPy, wheel frame 3 differed at (43,2676) through (105,2691)
+  on both browsers. A 360 px fixed UIA sequence stopped short of the
+  exported bottom on both. Chrome's 450 px reference repeated position
+  34650 on input 78. Independent 410 px Chrome and 450 px Edge series
+  matched all 41,632 rows, including the final article row. Both ran
+  92 joins in a single capture. The Edge Wikipedia repeat matched
+  after an earlier refusal during a pulsing indicator.
+
+The Chrome retries through NumPy used SHA-256
+`4900eea2d74972809ce8d5a2ff851fa697eeec9498398297472164d6da0bd955`.
+The Edge retries and the later button and text checks used
+`79fadc7879a72257b2a148e57afd5bddcf1217811a17269fdf709f5f2767837f`.
+In the [100% log](scroll-windows-100.csv), revision means the first
+eight digits of the executable hash. A second row for the same PNG
+records a separate comparison. Each browser had a matching export
+for 19 of 20 sites maximized and one in the shorter window. The seven
+Chrome document results were full. The seven Edge documents were
+partial. All 13 article results per browser were partial. Keep the
+pre-fix tooltip failure and the alternative comparisons above in the
+denominator when reviewing reliability.
+
+| Matching 100% runs | Joins | Runs with ten equal shifts | SD px | Strict p95 ms | Confirmed p95 ms |
+|---|---:|---:|---:|---:|---:|
+| Chrome | 305 | 10 | 0 | 142–222 | 337–417 |
+| Edge | 306 | 10 | 0 | 95–226 | 298–451 |
+
+### Windows controls at 125%
+
+Repeat the [numbered document checks](#windows-controls-at-100) at
+native 120 DPI, work area 2560 × 1380. Use the `120-` prefix instead
+of `96-`. Each numbered row occupies 40 px and each fixed bar 60 px.
+Add a separate End sample with `&reference` for both browsers, including
+for the fixed footer. Save that desktop as `extended.png` beside the
+wheel frames. This leaves a 20 px strip of white below the whole
+last row or footer. Compare the full overlap outside the corner
+masks. The Debug binary for these documents had SHA-256
+`d45b3e9c5d5f21591de4fa4e08b0b2ce976dd38d33e093b63a4ddee8bc54cc98`.
+
+Chrome's renderer began at y=108. UIA measured y=109 through 1380
+inclusive. The desktop ended at 1379. Edge's renderer and UIA
+agreed at (5,100,2550,1275). Its first three rows, left three
+columns and last row included frame color. On the first article
+desktop, only 213 of the 1246 tested interior pixels in the third
+column differed from the row background. A sample at mid-height
+would have missed it. Exclude all three columns before scrolling.
+Keep the two 10 × 10 transparent corner masks. This excludes more
+than 2 DIP on the top and left. All eight results were partial, with
+the bottom warning. The padded references confirmed one missing
+bottom row in every case.
+
+| Browser | Crop x,y,w,h | Plain / fixed height px | Plain shifts px | Header down, up and footer shifts px | Strict / confirmed p95 ms |
+|---|---|---|---|---|---|
+| Chrome | 0,109,2541,1271 | 2399 / 2459 | 315,475,338 | 315,450,423 | 176–189 / 349–381 |
+| Edge | 8,103,2528,1271 | 2396 / 2456 | 310,460,355 | 310,450,425 | 173–212 / 360–384 |
+
+Before that change, the `79fadc78` binary passed four conversation
+comparisons at (50,30,1400,875). Chrome selected (234,204,931,525)
+and Edge (239,195,931,525). All four full 931 × 3200 images matched.
+Steps were 130, 13 × 195, 10 px with SD 0, strict p95 162–175 ms and
+confirmed p95 345–363 ms. The two maximized `?mode=button` trials
+at (604,439) logical refused before the first frame as expected.
+
+### Windows public pages at 125%
+
+Repeat the [100% method](#windows-public-pages-at-100) on the
+[120 DPI desktop](#windows-controls-at-125), always maximized.
+Use `SNAPTRAY_SCROLL_TEST_PARK=title` with x=1018 logical (880 for
+Python, Linux kernel, Chrome Developers and NumPy), y=439.
+The wheel series used 500 px shifts, or 375 px for MDN, Git, GNU,
+Qt, Chrome Developers, Playwright, GitHub Docs and NumPy. Go's
+stationary footer measured 90 px. Playwright needed one join in
+both browsers. The controller floors ordinary requests to multiples
+of 5 px. Rounded full-width Edge steps use 10 px bands. Actual
+endpoint travel can be shorter.
+
+The initial Chrome run used the `d45b3e9c` controls binary. It
+matched 15 sites directly. Keep all five exceptions.
+
+* Python and Linux kernel included the same physical column in the
+  navigation and the main rectangle. On Python the gray divider
+  occupied x=457, with white main padding starting at 458. The first
+  attempts refused their first document join. Only exclude a shared
+  column before input if the navigation runs the full height of the
+  visible main. Retain and recheck both UIA elements.
+* Chrome Developers added content during scrolling. At step 25 both
+  article and enclosing main had grown by 100 px and moved by 9620 px.
+  The scroll range had grown by 101 px. The first attempt stopped with
+  a partial preview after 24 joins. At 125% require two retained nested
+  rectangles to corroborate a one-pixel difference in reported growth.
+  Keep the half-pixel motion tolerance, exact RGB comparison and
+  unchanged horizontal bounds. A disagreement between the rectangles
+  still stops the run.
+* On MDN, Home painted a divider one row lower than on first load,
+  across the top of the column. Both browsers exhibited the change.
+  On NumPy, Chrome's wheel frame 5 differed at (54,3343) through
+  (131,3363). Preserve these comparisons separately.
+
+The Edge batch and subsequent Chrome application runs used SHA-256
+`fd849e8de05f8769ad9ee613f1fe45e06c94168e86668a9fa89ad954c7d0e6e8`.
+Both browsers matched fresh 375 px MDN wheel series without pressing
+Home. The original Chrome NumPy PNG matched a separate Guest at
+independent 425 px UIA intervals. Edge matched the 375 px wheel
+series. Chrome took 123 joins for 51,973 rows and Edge took 122
+for 51,971 rows. Both stopped inside the article in one invocation.
+Both browsers also matched the separate wheel sequence through
+34 joins on Chrome Developers. Python and Linux kernel matched on
+the first Edge trial and on the Chrome rerun.
+
+In the [125% log](scroll-windows-125.csv) each reference has a separate
+row, with the executable hash prefix under revision. Across the first
+20 application attempts per browser, 15 Chrome and 19 Edge results
+matched directly. After the three Chrome reruns and three independent
+reference repeats, all 20 sites per browser had matching results in
+maximized windows. All are partial, seven document endpoints and
+13 retained article limits per browser. No wrong target, false full
+label or incorrect endpoint was observed in the 40 matching runs.
+
+| Matching 125% runs | Joins | Runs with ten equal shifts | SD px | Strict p95 ms | Confirmed p95 ms |
+|---|---:|---:|---:|---:|---:|
+| Chrome | 412 | 10 | 0 | 124–223 | 326–435 |
+| Edge | 414 | 11 | 0 | 128–222 | 282–450 |
+
+Example checks for the two lower scales, with the [checker](../../../tests/ScrollCapture/verify_windows_public.py)
+and Python with Pillow 10 or later installed.
+
+```bat
+set "D=build\matrix-265"
+set "CHECK=tests\ScrollCapture\verify_windows_public.py"
+python %CHECK% --automatic %D%\site07.chrome.96.fix.paired --reference %D%\site07.chrome.96.fix.paired.home --column 0 87 2545 1392 --scale 100 --wheel-shift 400 --full --footer 73
+python %CHECK% --automatic %D%\site13.edge.96.shorter.paired --reference %D%\site13.edge.96.shorter.paired.home --column 778 156 1737 888 --scale 100 --window-height 900 --body-bottom 1116 --wheel-shift 300
+python %CHECK% --automatic %D%\site19.chrome.120.slow.paired --reference %D%\site19.chrome.120.cross.independent.ref --column 850 262 1791 1380 --scale 125 --offset-step 425 --body-bottom 52237
+python %CHECK% --automatic %D%\site07.edge.120.paired --reference %D%\site07.edge.120.paired.home --column 8 103 2536 1374 --scale 125 --wheel-shift 500 --rounded --footer 90
+```
+
+### Windows interruption and 200% checks
+
+Repeat the [live controls](#windows-live-rerun-after-540) on `fd849e8d`
+at 96 and 120 DPI with Chrome and Edge. Use the original hit at
+(604,439), `SNAPTRAY_SCROLL_TEST_PARK=1` and the same tray harness.
+All 20 trials passed. The evidence keys below are relative to
+`build/matrix-265/<dpi>-<browser>-`. No PNG was exported.
+
+| Key | Mode / STOP | Four results per row |
+|---|---|---|
+| cover | inner / cover | An interior 32 × 32 obstruction after the first join stopped capture. The preview retained 525 rows at 100% or 655 at 125%. |
+| focus | inner / focus | The test confirmed a foreground change outside the pane. Same partial previews with an interruption warning. |
+| cancel | inner / cancel | Cancelled after the first join. No result. |
+| max-change | change / reject | Changed header rejected after input, no accepted join. |
+| max-drift | drift / reject | Sidebar movement rejected after input, no accepted join. |
+
+At native 192 DPI, work area 2560 × 1344, repeat only the maximized
+article with 64 px rows and ten 240-unit downward wheel samples
+in separate Guests. Use the document checker with `--scale 200`
+and add `--chrome maximized` for Chrome. The reference keys end
+in `.b.measure`. Both browsers needed five UIA queries.
+
+| Key | Visible crop x,y,w,h | Shifts px | Strict / confirmed p95 ms | Qt ms | Outcome |
+|---|---|---|---|---:|---|
+| 192-chrome-max-article.b | 0,174,2530,1170 | 292, 5 × 438, 188 | 167 / 356 | 16996 | Full 2530 × 3840, exact |
+| 192-edge-max-article.b | 8,160,2514,1175 | 284, 5 × 428, 240 | 183 / 372 | 17061 | Partial 2514 × 3839, omitted one visible row |
+| 192-edge-max-article.c | 8,160,2514,1176 | 272, 5 × 416, 312 | 156 / 342 | 15796 | Partial 2514 × 3840, exact outside both 16 × 16 corner masks |
+
+The first two runs used `fd849e8d`. Edge's UIA document and renderer
+both measured (8,160,2544,1176). The repeat used SHA-256
+`2de800bec34424d316455ca0518831e815333b8c912536f413625efb603e5beb`
+with the integral frame rule enabled for that verified geometry.
+Windows was restored to 144 DPI after testing. Mixed-DPI and
+negative-origin safety checks still need a second display.
+
+At `d81f5513` the Windows affected-test preview selected App, Docs,
+RegionSelector and ScrollCapture. After restoring 150%,
+`scripts\run-tests.bat ScrollCapture App RegionSelector Docs` passed
+44/44 in 224.12 s. With the Qt bin directory first on PATH,
+`ctest --test-dir build -R ScrollCapture --output-on-failure` passed
+9/9 in 15.27 s. These test selections overlap. The full suite was
+not run. The live evidence above spans multiple builds, with targeted
+repeats after each fix.
+
+### Windows public pages at 150%
+
+2026-12-27, Windows 11 build 26300, Qt 6.12.0 MSVC Debug, one
+2560 × 1440 display, 2560 × 1368 work area, default zoom, classic right
+scrollbar, medium integrity, wheel routing 2 and three lines per notch.
+Use the [20 URLs](#twenty-site-cdp-trial) in order, numbered 00–19.
+These are native app trials without CDP, preload or a probe schema.
+The [tray harness](#windows-application-evidence) triggers the actual
+action, selects (604,439) logical, parks the pointer on the HUD, saves
+the PNG, compares every saved byte and pins the result. Leave the
+clipboard opt-in unset. No Finish click.
+
+**Method.** Run each site in a separate maximized Guest. Save the desktop
+before selection and after dismissal. Keep the first-image check separate
+from a comparison after Home. Scroll the original UIA element using
+SetPercent from the current position. The first request is 25% of the
+body, later requests 37.5% excluding fixed bands, rounded down to a
+multiple of three physical pixels. Poll every 80 ms and require 150 ms of
+stable pixels. Preserve raw frames and both desktop endpoints locally.
+
+In another Guest record the desktop and UIA landmarks at the top.
+Collect downward wheel frames at 240 units (300 px) per input, parking
+the pointer outside the document after each wheel event. Save a repeat
+at the bottom and a separate End sample. Measure displacements from
+unique desktop overlaps. Compare the PNG against all accepted frames,
+both live endpoints and every independently visible row through the
+export. Check alpha and RGB under any corner masks. An article limit
+is the last reachable row inside the retained body. A document endpoint
+can still have a clipped last row or masked corners. Neither qualifies
+as full coverage.
+
+The [run table](scroll-windows-public.csv) separates the baseline, fixes,
+candidate and extra controls. Run and reference keys map to
+`build/matrix-265/site<key>` unless a path under `build/` is given.
+An empty timing or size means the sample or export was unavailable.
+Fractions and viewport ratios are on a 0–1 scale, from the first and
+last accepted positions. Mozilla reports positions relative to main.
+The capture still checks displacement against the native document.
+For a repeated shift, `10x462` means ten joins of 462 physical pixels.
+The SD uses the first ten steps after the initial short step and excludes
+the terminal step. Timings include neither the independent reference
+run nor the browser launch.
+
+For an uninterrupted run set `SNAPTRAY_SCROLL_TEST_STOP=public`,
+`SNAPTRAY_SCROLL_TEST_PARK=1` and the Guest PID and evidence directory
+as in the [live command](#windows-application-evidence). Keep the desktop
+samples in the corresponding directories. Examples using the
+[Pillow checker](../../../tests/ScrollCapture/verify_windows_public.py)
+from the repository root follow.
+
+```bat
+set "D=build\matrix-265"
+set "CHECK=tests\ScrollCapture\verify_windows_public.py"
+python %CHECK% --automatic %D%\site07.f --reference %D%\site07.c.ref2 --column 0 131 2538 1368 --footer 108
+python %CHECK% --automatic %D%\site12.f --reference %D%\site12.c.ref --column 567 396 1971 1368 --body-bottom 17408
+python %CHECK% --automatic %D%\site19.d.parts --reference %D%\site19.ref.independent2 --column 765 315 1893 1368 --offset-step 360 --step-limit 128
+python %CHECK% --automatic %D%\site19.d.parts.continued --reference %D%\site19.d.resume.ref450 --column 765 322 1893 1368 --wheel-shift 450 --body-bottom 12455
+```
+
+**Chrome 159.0.8154.113 baseline.** At `8a8f3ff9`, 15 of 20 runs saved
+PNGs. Wikipedia changed before input in a 54 × 54 box. MDN and IETF
+lost their column checks after eight and one joins. Chrome Developers
+grew by 12 px during step 12. NumPy reached the 128-step limit. The
+last four had partial previews. The old uninterrupted test rejected
+their notices before saving. Preserve the separate
+[Git reference disagreement](#chrome-article-limits-at-150).
+
+Nine Chrome reference attempts stopped on an obscured desktop.
+Python had 46 wheel samples. The other eight had none. The replacement
+series carry the `.ref2` suffix. No app output was judged against an
+incomplete reference.
+
+**Historical follow-up.** That build allowed the first frame to settle
+again after a repaint. The current controller rejects a changed seed before
+input because a delayed tooltip can leave the overlap on the first step. MDN's last
+step was 15 px. Its two-rail check still requires the full UIA rectangle,
+three rows taller than the exported crop. IETF's short navigation left
+the screen at the same position relative to main. Chrome Developers'
+document and article both grew by 168 px. Its article top moved by
+16,038 px, matching the native document offset. The 17,010-row result
+matched the independent desktop sequence, leaving two rows in the
+article. Keep the raw offset, exact overlap, direction, unchanged
+viewport and retained article checks on every supported change.
+
+**Chrome candidate.** All 20 URLs used the same Debug executable at
+`42d561bc` (SHA-256
+`63bd28607d9da6cb6cfd76fd6cbf510deac07cd9297bcd6f35796d57105a8a41`).
+The 21 PNGs include one manual continuation, with 535 accepted joins.
+The 13 runs with ten equal requests after the first step had sample
+SD 0 px. The other eight ended too soon for that measurement. Per-run
+strict p95 was 111–231 ms and confirmation p95 was 306–442 ms. The
+Qt tests took 615.711 s in total, including raw evidence and export.
+Seven document captures reached the bottom. Twelve other pages stopped
+at the retained body limit. NumPy required two invocations. All results
+were marked partial. No full-page claims were tested by this batch.
+
+- MDN had five changed pixels between the desktop before selection
+  and the first accepted frame in `02.b`. Keep that failed check.
+  The warm repeat `02.d.warm` matched both desktop series.
+- Git's pixel at (363,12817) varied across profiles with either driver.
+  The 130 variant in `06.c` matched both new wheel series. The 129
+  variant in `06.f` matched the earlier separate series, but differed
+  from the new series. In the extra `06.confirm.paired` control both
+  app frames and the PNG had red 129. All four covering wheel frames
+  after Home had 130. That comparison remains a failure.
+- On GitHub Docs, embedded images differed between Guest profiles.
+  The application run `16.f.paired` matched the full independent
+  wheel sequence from Home in the same Guest. This checks the visible
+  source, without establishing reproducibility across page loads.
+- NumPy reached the 128-step limit at offset 50,172 px. A fresh
+  selection there originally included a 96 px banner and nine more
+  rows of shadow. It rejected the first join. On the repeat, the
+  original article, banner and separate right rail gave a start at
+  y=322 before input. Both the banner and rail must stay in place.
+  The first 51,225-row PNG and the next 12,131-row PNG shared 1,046
+  identical rows. Together they cover 62,310 distinct rows, ending
+  two rows before the article boundary. The first matched a separate
+  Guest driven by fixed 360 px UIA offsets, checking both its native
+  readbacks and unique desktop overlaps. The 300 px and 450 px wheel
+  series disagreed internally around row 4009. The 300 px series also
+  disagreed around row 6140. Keep these failed wheel comparisons.
+  The second run matched a
+  different Guest placed at the same offset, then driven by 450 px
+  wheel inputs. This is a manual restart at the retained position.
+  A single 1128 × 62310 image exceeds the existing 64 Mi-pixel limit.
+  Keep the stop warning and both limits for this trial.
+
+**Edge 159.0.4402.78.** The same 20 URLs use separate desktop measurements.
+Three initial Guest windows (Mozilla, Wikipedia and Python) were missed
+by the reference launcher. No input was sent. Repeat with the window
+handle and process ID checked together. Use the [measured frame](#edge-rounded-documents-at-150)
+only when the maximized renderer is a visible child of the same process
+and agrees with the UIA rectangle at attachment and on every position
+check. A full-width reading selection still has to clear the blended
+left column. IETF and Mozilla begin below the top corner, so only the
+lower left corner has a 12 × 12 mask. Go's stationary footer measures
+109 px on Edge and 108 px on Chrome. Git's initial hit remains in the
+gutter between the rail and its sibling. Both a fresh Guest and the
+post-Home wheel series in the same Guest matched the 15,780-row output.
+
+The first Edge build on `42d561bc` (SHA-256
+`d8401b5659377f713ac72259d4926f7423809ba2c8703ccafa3a291967dea2ac`)
+saved segments on 18 of 20 sites. Keep the following cases separate.
+
+- Wikipedia timed out before any movement in `01.e`. Desktop samples
+  120 ms apart showed the watchlist icon pulsing in a 54 × 54 box.
+  The repeat matched the original independent series. No animation
+  was disabled and the 2.4 s arming deadline stayed in force.
+- Apple stopped after two joins in both `15.e` and `15.e.retry`.
+  The third step moved 456 px as requested. At cumulative offset 1215,
+  four pixels near an illustration differed by one per RGB channel.
+  Both rejected frames were identical. A separate UIA scan reproduced
+  the difference against the 1200 px wheel sample at offsets 1215
+  and 1224. It matched at 1209, 1212, 1218 and 1221.
+- GitHub Docs matched the same-Guest Home series. The fresh Guest
+  differed in an embedded image starting at output row 4186.
+- NumPy's two exports share 1051 identical rows, covering all 62,312
+  article rows. The first 51,614 rows match a separate Guest with
+  360 px UIA requests and independent overlap checks. Two earlier
+  reference runs read the prior offset on requests 50 and 72.
+  Discard both incomplete series. The successful run reacquired the
+  document for every absolute request. The second 11,749 rows match
+  a 450 px wheel series starting at offset 50,556 in another Guest.
+
+**Rounded document rerun.** For confirmed maximized Edge frames at
+150% with both left corners, round nonterminal document requests down
+to whole corner bands (12 px). The first move on this display is
+300 px instead of 303. The next two moves on Apple reach 756 and
+1212 px. This changes where the browser paints each frame. It cannot
+guarantee stable rasterization, as the 1224 px control shows. Keep all
+pixel, position and terminal checks. The smaller article quantum is
+unchanged. Repeat all seven affected documents, including Go's fixed
+footer. The rerun executable has SHA-256
+`c78e37246650ce1fbd2d4b80d63f9dcda20ba941b05d1d88bea394ca3915a2ed`.
+
+All seven reruns at `8dbffc79` passed. Count these once alongside
+the 13 unaffected sites from the preceding build, using the repeat
+for Wikipedia. Edge had 537 joins in 21 partial PNGs, SD 0 px in
+13 eligible runs, strict p95 161–230 ms and confirmed p95 345–421 ms.
+Total Qt time was 610.014 s. Deliberately changing a single pixel
+in memory at the top, the first unmasked corner row, the fixed footer
+or under a transparent mask failed the checker in all five controls.
+
+| Windows 150% outcome | Chrome | Edge |
+|---|---:|---:|
+| Distinct sites in the candidate batch | 20 | 20 |
+| Visible document to bottom, partial | 7 | 7 |
+| Article limit in one capture, partial | 12 | 12 |
+| Manual restart needed, two partial exports | 1 | 1 |
+| Verified as full scroll range | 0 | 0 |
+| Wrong target or false full claim observed | 0 | 0 |
+
+All 42 PNGs have a matching independent sequence under the qualifications
+above. The earlier failures and alternate references remain in the
+record. These counts measure segment delivery at one display scale.
+They do not establish whole-page support or usage-weighted coverage.
+
+```bat
+python %CHECK% --automatic %D%\site14.e --reference %D%\site14.e.ref2 --column 7 270 2532 1362 --rounded --body-bottom 10178
+python %CHECK% --automatic %D%\site07.e --reference %D%\site07.e.ref --column 7 121 2532 1362 --rounded --footer 109
+python %CHECK% --automatic %D%\site02.e.warm --reference %D%\site02.e.ref --column 693 403 1893 1360 --body-bottom 4109
+python %CHECK% --automatic %D%\site15.g --reference %D%\site15.e.ref --column 7 121 2532 1362 --rounded
+python %CHECK% --automatic %D%\site19.e.parts --reference %D%\site19.e.absolute.ref --column 765 304 1893 1362 --offset-step 360 --step-limit 128
+python %CHECK% --automatic %D%\site19.e.parts.continued --reference %D%\site19.e.resume.ref450 --column 765 311 1893 1362 --wheel-shift 450 --body-bottom 12060
+```
+
+### Windows conversation and sidebar controls at 150%
+
+Use the [public trial environment and command](#windows-public-pages-at-150)
+with the Debug binary from `8dbffc79` and the updated
+[numbered fixture](../../../tests/ScrollCapture/fixtures/windows-article.html).
+The conversation uses `?mode=conversation` in a restored Guest at
+(60,36,1680,1050) physical x,y,width,height. Keep the click at (604,439)
+logical and set `SNAPTRAY_SCROLL_TEST_FULL=1`. The first run starts at
+message 1 without a UIA preflight. After delivery take 11 wheel samples
+of 240 units upward, 650 ms apart. In a second Guest scroll down with
+the opposite wheel inputs, inspect UIA and set `SNAPTRAY_SCROLL_TEST_UP=1`.
+The outer numbered article below the log stayed put. Both directions
+matched every pixel of the independent 80-message reference, including
+the ends of alternating left and right messages.
+
+All four runs selected level 2, view ratio 0.1640625 and position
+0 ↔ 100%. Each sequence was 156, 13 × 234, 12 physical pixels, SD 0.
+Chrome captured (281,245,1117,630) and Edge (287,234,1117,630).
+The two maximized controls use `?mode=sidebar` and `?mode=grow`.
+Both have a fixed 200 CSS px sidebar and start with 60 rows. The latter
+appends ten rows on the first scroll. The retained article and document
+grew by exactly 480 px. Chrome's (300,131,2238,1237) crop stopped two
+rows short. Edge's (306,121,2226,1241) reached the bottom with one
+blended top row excluded. Both controls kept the partial label.
+
+| Key under `build/matrix-265` | UIA queries | Shifts px | Strict / confirmed p95 ms | Qt ms | Verified PNG |
+|---|---:|---|---:|---:|---|
+| chrome-chat | 5 | Down ×15 | 174 / 367 | 14062 | Full 1117 × 3840 |
+| chrome-chatup.warm | 5 | Up ×15 | 148 / 350 | 13501 | Full 1117 × 3840 |
+| edge-chat | 5 | Down ×15 | 168 / 367 | 13888 | Full 1117 × 3840 |
+| edge-chatup.warm | 4 | Up ×15 | 178 / 366 | 13391 | Full 1117 × 3840 |
+| site20.chrome.cold | 5 | 309, 2 × 462, 408 | 162 / 384 | 13690 | Partial 2238 × 2878 |
+| site21.chrome.cold | 4 | 309, 3 × 462, 426 | 182 / 357 | 14401 | Partial 2238 × 3358 |
+| site20.edge.cold | 5 | 309, 2 × 465, 399 | 173 / 373 | 12892 | Partial 2226 × 2879 |
+| site21.edge.cold | 4 | 309, 3 × 465, 414 | 176 / 363 | 13561 | Partial 2226 × 3359 |
+
+```bat
+set "D=build\matrix-265"
+set "CHECK=tests\ScrollCapture\verify_windows_public.py"
+python tests/ScrollCapture/verify_windows_inner.py --conversation %D%\chrome-chatup.warm %D%\chrome-chat
+python tests/ScrollCapture/verify_windows_inner.py --conversation %D%\edge-chatup.warm %D%\edge-chat
+python %CHECK% --automatic %D%\site20.chrome.cold --reference %D%\site20.chrome.ref --column 300 131 2538 1368 --body-bottom 3011
+python %CHECK% --automatic %D%\site21.chrome.cold --reference %D%\site21.chrome.ref --column 300 131 2538 1368 --body-bottom 3491
+python %CHECK% --automatic %D%\site20.edge.cold --reference %D%\site20.edge.ref --column 306 121 2532 1362
+python %CHECK% --automatic %D%\site21.edge.cold --reference %D%\site21.edge.ref --column 306 121 2532 1362
+```
+
+### Chrome article limits at 150%
+
+2026-12-27, working tree on `a1371c20`. Use the same Windows 11
+build 26300, Chrome 159.0.8154.113, Qt 6.12.0 MSVC Debug, maximized
+Guest, 150% desktop, default zoom, right scrollbar, original hit and
+[desktop comparison](#chrome-reading-columns-at-150). No CDP or probe
+schema. These are the other three sites from the
+[13 earlier refusals](#chrome-public-page-refusals-at-150).
+
+**Selection.** Git exposed no main or article. The hit at (906,659)
+was in the gap between a complementary rail ending at x=891 and its
+only sibling beginning at x=921. Keep the gap, use the shared group's
+right edge and recheck both elements. Playwright's article ended
+before the document. Clamp every request to the remaining body travel
+in whole DIP and pixel steps. At 150% one step unit is 3 px. Finish
+when less than one unit remains. Never assert a document endpoint.
+Mozilla had full-width navigation above main. Its first heading began
+at y=311 but the heading text extended up to y=281. Bind the earlier
+edge before the first input. Keep the first-step overlap checks.
+
+**Automatic stops.** The last three application runs used no Finish
+click. Each reached the final representable step, retained the clipping
+warning and reported `Stopped early`. Coordinates are physical, right
+and bottom exclusive. All crops end at desktop y=1368. Remaining rows
+refer only to the selected body. These images exclude other content.
+
+| Site and local run | Left, top, right | Initial body bottom | Input shifts in px | PNG px | Remaining rows |
+|---|---|---:|---|---|---:|
+| Git `06.auto.cold` | 891, 248, 1974 | 16028 | 279, 34 × 420, 99 | 1083 × 15778 | 2 |
+| Playwright `13.auto.cold` | 528, 245, 1965 | 1684 | 279, 36 | 1437 × 1438 | 1 |
+| Mozilla `14.long.auto.b` | 0, 281, 2538 | 10189 | 270, 21 × 405, 45 | 2538 × 9907 | 1 |
+
+**Reference results.** The earlier Git and Mozilla runs ended on
+request after 11 joins. Their 5599 and 5407 row PNGs passed the
+independent 300 px wheel comparison. Playwright stopped automatically
+after two joins and passed. Its two subsequent exports were identical.
+Git and Playwright also ran without preloading the accessibility tree.
+Their cold exports matched the preceding automatic exports byte for byte.
+
+Git's longer PNG differed from both 49-step wheel series at exactly
+one zero-based pixel (363,12817). The app recorded RGB (130,132,96)
+in both overlapping frames. Both wheel series gave (129,132,96).
+A fresh Guest jumping directly into this region also gave 129 at
+offset 12039. A separate UIA driver without SnapTray advanced from the
+top using the table's step schedule, reading back each offset. It gave
+130 at offsets 12039 and 12459. All 37 independent desktop frames,
+overlaps and the reassembled PNG matched exactly on that path. Retain
+the different-step failure. No color tolerance or mask was applied.
+
+The first automatic Mozilla run stopped after 19 joins. On step 20
+the document grew by four physical pixels while the body moved 405 px.
+An independent Guest showed the footer changing height, main staying
+9974 px tall and the rejected frame matching the wheel reference.
+The revised backend uses the selected main's extent for verification
+on this layout. Its size and horizontal position must stay fixed and
+its movement must agree with the native document offset within half
+a pixel. Input still uses the actual document range. The repeat passed
+both the Home and separate first-load 30-step wheel comparisons.
+
+Across nine application trials there were eight saved results and one
+interrupted Mozilla trial with a partial preview. No pre-input stops,
+wrong targets or false document endpoints were observed. Keep the
+same-step result separate from different-step verification. Across the
+three batches all 13 earlier refusals have at least one independently
+checked segment. This does not measure whole-page coverage.
+
+**Reproduction.** Follow the [reading-column setup](#chrome-reading-columns-at-150)
+and [Windows harness](#windows-application-evidence) with a new evidence
+directory per attempt. Keep the raw accepted frames, desktop endpoints,
+preview and PNG. Poll at 80 ms and require 150 ms stable pixels. In a
+separate Guest save the top desktop and three 300 px wheel frames for
+each site. In the longer series save `start.png` and `wheel0.png`
+onward (49, 3 and 30 steps respectively). For the Git replay save
+`start.png` and `check0.png` through `check35.png` from the desktop,
+after independent UIA SetPercent requests at the offsets above.
+
+```bat
+set "SNAPTRAY_SCROLL_TEST_PARK=1"
+set "SNAPTRAY_SCROLL_TEST_STOP=article-limit"
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive
+set "D=build\remaining-265"
+set "R=build\scroll-research-265"
+set "V=tests\ScrollCapture\verify_windows_public.py"
+python %V% %D%\site06.long --reference %R%\site06 --column 891 248 1974 1368
+python %V% %D%\site06.auto.cold --reference %R%\site06 --column 891 248 1974 1368 --body-bottom 16028 --uia-replay %D%\site06.replay
+python %V% %D%\site13.long.auto --reference %R%\site13 --column 528 245 1965 1368 --body-bottom 1684
+python %V% %D%\site14.long.auto.b --reference %R%\site14 --column 0 281 2538 1368 --body-bottom 10189 --column-series %D%\site14.long.ref
+```
+
+To reproduce the Git discrepancy replace `--uia-replay %D%\site06.replay`
+with `--column-series %D%\site06.long.ref`. The checker must reject it.
+It also rejected an incorrect Playwright body bottom of 1687.
+`scripts\run-tests.bat ScrollCapture App RegionSelector` passed 42/42.
+With Qt bin first on PATH, `ctest --test-dir build -R ScrollCapture --output-on-failure`
+passed 9/9 overlapping tests. Live trials were separate.
+
+### Chrome reading columns at 150%
+
+2026-12-27, working tree on `87f3f0f8`. Windows 11 build 26300,
+Chrome 159.0.8154.113, Qt 6.12.0 MSVC Debug. Eight of the eleven
+[remaining refusals](#chrome-public-page-refusals-at-150), selected
+after independent UIA and wheel measurements. Same maximized Guest
+environment, zoom, scrollbar and desktop. No probe schema or CDP.
+
+When the existing flanking-pane check finds no column, maximized
+Chrome with a verified renderer can use a unique article or main
+at the hit. Require evidence of side navigation. A short table of
+contents inside main can delimit the right side. Keep the selected
+rectangle fixed and recheck the retained elements, original scroll
+target and position at each step. A column never qualifies for full
+viewport coverage. The bottom clipping warning remains visible.
+
+**First pass.** All eight cold runs exported after two joins with
+`SNAPTRAY_SCROLL_TEST_STOP=classify`. Seven passed all desktop comparisons. On Wikipedia
+the pre-selection desktop differed from the first accepted frame in
+a 34 × 34 box. Its accepted frames and PNG matched the separate
+profile and the wheel series from Home. Keep the pre-selection
+discrepancy. The subsequent revision retains the original border
+reserve for legacy columns and rejects ambiguous or moving contents
+boundaries.
+
+**Longer runs.** Use UIA SetPercent on the original document, a quarter
+of the selected height for the first step and 37.5% thereafter, rounded
+down to the shared physical and logical pixel grid. Use the standard
+80 ms poll and 150 ms stability requirement. Stop after asking for ten
+joins (seven for the shorter Rust page). One input can already be in
+flight. Save every accepted frame, the preview and the actual PNG with
+the application harness. Record landmarks before starting these runs.
+The table gives physical screen coordinates. Every lower edge is 1368
+exclusive. These are segments of the chosen body only.
+
+| Site | Left, top, right | First / later step | Joins | PNG px |
+|---|---|---|---:|---|
+| Wikipedia 01 | 558, 266, 2016 | 273 / 411 | 11 | 1458 × 5485 |
+| Python 04 | 549, 235, 1778 | 282 / 423 | 11 | 1229 × 5645 |
+| Rust 05 | 706, 297, 1832 | 267 / 399 | 8 | 1126 × 4131 |
+| Linux kernel 10 | 375, 161, 2523 | 300 / 450 | 11 | 2148 × 6007 |
+| Qt 11 | 480, 462, 1948 | 225 / 339 | 11 | 1468 × 4521 |
+| Chrome Developers 12 | 567, 396, 1971 | 243 / 363 | 11 | 1404 × 4845 |
+| GitHub Docs 16 | 489, 294, 2086 | 267 / 402 | 11 | 1597 × 5361 |
+| NumPy 19 | 765, 315, 1893 | 261 / 393 | 11 | 1128 × 5244 |
+
+In the first eight long runs five passed all comparisons. Wikipedia
+again changed before selection in a 28 × 28 box. A desktop occlusion
+interrupted the independent Rust sample after only two wheel steps.
+Qt's sample stopped after 13 wheel steps, enough to cover the entire
+export. NumPy's wheel samples differed at the right edge of code blocks
+starting at wheel10. Keep these attempts separate from the repeats.
+
+For the repeats (`.long.b`), start from a stable desktop and move the
+pointer away 50 ms after each reference input. Allow 1050 ms to settle
+and wait for any occlusion to clear. Rust and NumPy now passed. On
+Wikipedia the first desktop matched, but a 26 × 26 box changed on Home.
+All three repeat PNGs were byte-identical to their first long runs.
+Wikipedia `.long.c` waited another ten seconds and required two equal
+desktop shots one second apart at Home. Its Home comparison still
+failed in an 18 × 18 box. A fresh Guest without SnapTray or Home
+independently captured the first desktop and 17 wheel steps. That
+series matched the initial desktop, all accepted frames, final desktop
+and entire PNG of `.long.c`. All three Wikipedia PNGs were identical.
+
+**Result.** Twelve long application trials exported, with zero wrong
+targets, false endpoints or pre-input stops observed. Seven trials
+passed the Home comparison, one passed the independent first-load
+comparison only and four lacked a passing full reference in that run.
+The eight selected exports cover 85 joins with no incorrect pixels
+observed within the selected rectangles. Use `.long.c` for Wikipedia,
+`.long.b` for Rust and NumPy and `.long` for the others. These
+selected results do not measure general site coverage or certify
+an entire article. Keep the original 20-site denominator separate.
+The Go and GNU controls retained the 2538 px document width. Their
+1969 and 2008 row exports passed the original independent wheel
+references, including Go's 108 px stationary footer.
+
+`scripts\run-tests.bat ScrollCapture App RegionSelector` passed 42/42.
+With Qt bin first on PATH, `ctest --test-dir build -R ScrollCapture --output-on-failure`
+passed 9/9 overlapping tests. Neither command visits the websites.
+
+**Reproduction.** Use the [Windows harness](#windows-application-evidence)
+with a fresh Guest per site. Start at the top, point (906,659) in
+physical pixels. The harness parks the pointer on the HUD after
+attachment. The app never moves it. In a separate Guest record
+`frame0.png` through `frame3.png` at the top and after each of three
+240-unit downward wheel inputs. Record the UIA bounds before input.
+For the application run, save the entire 2560 × 1368 desktop before
+selection (`start.png`), after dismissal (`end.png`) and after Home
+(`home.png`). From Home save `wheel0.png` onward at 300 px intervals
+until the reference covers the output. Move the pointer away from the
+page before each screenshot.
+
+```bat
+set "SNAPTRAY_SCROLL_TEST_PARK=1"
+set "SNAPTRAY_SCROLL_TEST_STOP=column"
+set "SNAPTRAY_SCROLL_TEST_JOINS=10"
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive
+python tests\ScrollCapture\verify_windows_public.py build\columns-265\site04.long --reference build\scroll-research-265\site04 --column 549 235 1778 1368
+python tests\ScrollCapture\verify_windows_public.py build\columns-265\site01.long.c --reference build\scroll-research-265\site01 --column 558 266 2016 1368 --column-series build\columns-265\site01.long.reference
+```
+
+The [checker](../../../tests/ScrollCapture/verify_windows_public.py)
+uses independently measured screen edges, exclusive right and bottom.
+It requires an unambiguous exact overlap for every wheel step. Compare
+the separate profile's four frames, every accepted frame, the desktop
+end and every exported pixel against the wheel reference. Eight
+single-pixel changes to the Python sample were each rejected in memory
+(start, Home, two wheel frames, separate profile, end, accepted frame
+and PNG).
+
+### Chrome public-page refusals at 150%
+
+2026-12-27 on `d268ae1d` with test instrumentation. Revisit the 13
+[earlier refusals](#public-page-smoke-test), using the same site numbers
+(zero-based), Chrome 159.0.8154.113 and the [post-#540 Windows setup](#windows-live-rerun-after-540).
+Fresh maximized Guest per URL, default zoom and right scrollbar. No CDP
+or preload. The document crop was (0,131,2538,1237) physical pixels on
+the 2560 × 1368 work area. All 13 selected runs started at UIA 0%.
+The first step was 309 px. The old 462 px first step and 2537 px width
+belong to the earlier sample.
+
+**Decision.** Keep rejecting a header that changes on the first step.
+In all 11 refusals a unique interior patch moved the requested distance,
+but some pixels outside it disagreed. All 11 also had differences on
+later independent wheel steps. Five had side differences only, five had
+both top and side differences, and Mozilla had top differences only.
+Mozilla's middle differed at y=18–100 on the first step and y=0–7 on
+each of three subsequent steps. Relaxing only the first comparison would
+leave the later seams unverified. A fixed header alone also cannot explain
+a mismatch halfway down the side of the page. Keep exact comparisons and
+identify any article bounds from the target before input. No change to
+product behavior or the UIA timeout.
+
+**Results.** Two verified prefixes, 11 post-input refusals with no image
+and a successful return to selection. No wrong target, false endpoint,
+incorrect export or timeout in those 13 runs. These are selected runs
+with the additional attempts listed below. Keep the original 7/20
+first-pass result separate. The seven original successes and Edge were
+outside this rerun.
+
+For each refusal compare the initial accepted frame with the actual
+rejected frame. Locate the middle quarter of the new image between
+one-quarter and one-half of its height exactly once in the old image.
+Use that displacement to compare the full overlap. The table gives
+inclusive physical pixel ranges in the overlap. Middle y covers the
+central third. Side x gives the outer limits of differences in each
+half below y=308. Gaps inside a range can match. These are diagnostic
+probes only. Qt elapsed times include evidence writes.
+
+| Site and local key | Queries / view ratio | Qt ms | Middle y | Left / right x | Outcome |
+|---|---|---:|---|---|---|
+| Wikipedia `01.park` | 4 / 0.0992146 | 7089 | — | 132–521 / 2016–2386 | Both sides |
+| Python `04` | 5 / 0.0762926 | 5755 | — | 39–545 / — | Left |
+| Rust `05` | 5 / 0.244181 | 5201 | — | 65–91 / 2436–2462 | Both sides |
+| Git `06` | 5 / 0.0771724 | 6214 | 169–798 | 564–878 / — | Left strip extends into middle third |
+| Go `07` | 4 / 0.532473 | 10954 | — | — | Verified prefix, 2538 × 1969 |
+| GNU `09` | 5 / 0.0698606 | 11747 | — | — | Verified prefix, 2538 × 2008 |
+| Linux kernel `10` | 5 / 0.1074 | 5625 | — | 24–369 / — | Left |
+| Qt `11` | 4 / 0.0723765 | 6039 | 0–8 | 98–429 / 2193–2516 | Top and sides |
+| Chrome Developers `12` | 5 / 0.0697033 | 5885 | 0–72 | 0–403 / 2007–2409 | 73 stationary rows and sides |
+| Playwright `13` | 4 / 0.552925 | 5757 | 90–94 | 30–446 / 2013 | Top and sides |
+| Mozilla `14` | 4 / 0.109441 | 5712 | 18–100 | — | Top only |
+| GitHub Docs `16.park` | 5 / 0.108998 | 6390 | 24–162 | 24–483 / 2131–2443 | Top and sides |
+| NumPy `19` | 5 / 0.0197272 | 6124 | 0–104 | 236–735 / 1965–2320 | Top and sides |
+
+Go's 108 px stationary footer accounted for all mismatches in its old
+pair. With footer support its new shifts were 309 and 423 px, strict /
+confirmed p95 138 / 317 ms. GNU shifted 309 and 462 px, p95 175 / 361 ms.
+The old GNU run has no second frame, a view ratio of 0.279901 and an
+untitled window. The new position check passed on a different measured
+document height. The old mismatch remains unexplained.
+
+Both exports stopped early by request. Compare every accepted frame,
+the PNG, the desktop endpoints and three wheel samples with a separate
+desktop run from the top through End. Go matched the corresponding
+prefix of 2324 visible rows (4 wheel joins). GNU matched the prefix of
+17,720 rows (55 joins). Neither establishes a complete app export or
+ten equal app steps. The checker rejected single-pixel changes to the
+PNG, an accepted frame, wheel overlap, End, fixed footer and rejected
+frame in six separate in-memory controls. Separately,
+`scripts\run-tests.bat ScrollCapture App` passed 14/14 and
+`ctest --test-dir build -R ScrollCapture --output-on-failure` passed
+9/9 overlapping checks. These tests do not visit the public sites.
+
+**Additional attempts.** Wikipedia `01` and `01.b` stopped before
+input after attachment (4 and 5 queries, 3421 and 3730 ms). The second
+reported a source change. GitHub `16`, `16.b` and `16.esc` stopped
+before Qt because a lower-left overlay covered the window. The last
+check identified the same browser process. Clearing the hover before
+the desktop shot allowed capture. Both `.park` trials moved the pointer
+to the HUD after attachment without changing the hit. Wikipedia's start
+changed in an 18 × 18 box before the first accepted frame. Playwright's
+changed in a 48 × 48 box on both runs. For these refusals use the actual
+accepted frame. Every rejected frame matched the post-test desktop.
+Playwright `13.b` (4 queries, 5841 ms) and Mozilla `14.b` (5 queries,
+5795 ms) reproduced the same first-step ranges and post-input refusals.
+Playwright's third wheel displacement was 92 px near the end. All other
+follow-up wheel displacements were 300 px.
+
+**Reproduction.** Use the [live command](#windows-application-evidence)
+with `SNAPTRAY_SCROLL_TEST_STOP=classify` and a fresh evidence directory.
+Use logical (604,439) and `SNAPTRAY_SCROLL_TEST_PARK=1` for the two
+`.park` runs only. Wait for the page title and painting. Save the work
+area as `start.png` before selection and `end.png` after dismissal.
+On export, press Home and save `home.png`. From there, or from the
+rejected position, save `wheel0.png` through `wheel2.png` after separate
+downward wheel inputs of 240 units with 650 ms to settle. For each
+export, repeat in a fresh Guest from the top. Save `start.png` and
+continue the wheel series until the last frame repeats, then press End
+and save `end.png`. Run the [Pillow checker](../../../tests/ScrollCapture/verify_windows_public.py)
+from the repo root.
+
+```bat
+set "D=build\public-265"
+set "V=tests\ScrollCapture\verify_windows_public.py"
+python %V% %D%\site01.park %D%\site04 %D%\site05 %D%\site06 %D%\site10 %D%\site11 %D%\site12 %D%\site13 %D%\site14 %D%\site16.park %D%\site19
+python %V% %D%\site07 --reference %D%\site07.reference --footer 108
+python %V% %D%\site09 --reference %D%\site09.reference
+```
 
 ### Chrome document edges at 150%
 
@@ -514,8 +1350,9 @@ the original area. Mozilla had an eight-row discrepancy at the top.
 Keep first-step changes and moving sidebars as refusals.
 
 These observations measure whether a short segment can be produced.
-Independent reference coverage and wrong-image rates are unknown for all
-20 sites. There is no usage-weighted platform score or Release approval.
+No reference was taken for this first pass. The [separate refusal rerun](#chrome-public-page-refusals-at-150)
+checks Go and GNU against independent references. There is no
+usage-weighted platform score or Release approval.
 
 ### Historical Windows evidence
 
@@ -1121,6 +1958,86 @@ either is implemented.
 
 ## macOS Debug application
 
+### Retained AX motion and desktop references
+
+**2026-12-27, local changes on PR #555. Debug only.** The current Safari
+and Chrome backend samples at least two distinct AX elements in the
+selected area. It holds them across one input and renews them only after
+checking the previous displacement. The signed relative displacement must
+match the exact image shift within 0.5 physical pixel. A scrollbar fraction,
+when present, must move in the same direction and stay consistent with
+previous travel. Relative motion alone establishes neither endpoint.
+The first usable AX hit stays bound across cursor parking and asynchronous
+window measurement. An inner area without its own fraction is refused
+to avoid chaining wheel events to the outer document. A stale inner AX frame cannot select a
+different ancestor. A changed seed before input fails without output.
+
+The AX viewport replaces the historical fixed insets. A reported permanent
+scrollbar track is excluded. Overlay scrollbars must disappear for an
+exact overlap. ScreenCaptureKit supplies a separate shadowless window
+image to measure translucent corners at the screen scale. Corner masks
+remain at the ends only. Masked segments cannot qualify as complete.
+A shadow, animated overlay or missing AX evidence can still cause a refusal.
+
+**Offline checks.** Controller tests cover stale and delayed anchors,
+disagreement with an outer fraction, range changes, retained partial
+results, two-sided corner masks in both directions and rejection of a
+late pixel on row 18 before a 125-row step. The desktop verifier tests
+use synthetic strips. No live browser result is inferred from them.
+
+**Independent desktop procedure.** Use a fresh disposable window, the same
+screen, zoom, viewport and scroll bar mode, and a separate run from
+the export. Measure the viewport independently in global points and
+the scroll offsets in physical pixels. Do not derive either from the
+export. With the browser positioned at each measured offset, run the
+following from the project root. Set the shell variables to the disposable
+PID, measured rectangle, private reference directory and measured offset.
+Use a new file for each sample. Only the target window may cover the crop.
+
+```bash
+SNAPTRAY_SCROLL_TEST_PID="$pid" SNAPTRAY_SCROLL_TEST_REGION="$x,$y,$w,$h" \
+  SNAPTRAY_SCROLL_TEST_REFERENCE="$refs/$offset.png" \
+  build/bin/App_MainApplicationTrayMenu scrollCaptureDesktopReference
+```
+
+The reference test checks the window identity and two equal grabs through
+the same desktop capture path. It writes the independently supplied
+rectangle and measured scale to a matching `<offset>.png.json` file.
+It does not invoke the scroll controller.
+Start at zero in reading order and cover the entire segment with overlapping
+strips, including the final viewport. In another session run
+`scrollCaptureLive` as described below, saving stdout and stderr to
+`log` beside `segment.png`. Use `SNAPTRAY_SCROLL_TEST_STOP=stationary`
+only for an expected unverified stationary stop. With Pillow 10 or later run
+[the verifier](../../../tests/ScrollCapture/verify_mac_segment.py).
+
+```bash
+python3 tests/ScrollCapture/verify_mac_segment.py "$run" "$refs" --scale 2
+python3 -B tests/ScrollCapture/test_verify_mac_segment.py
+```
+
+Pass `--up` for upward travel, independently measured fixed bands with
+`--header` and `--footer`, and measured mask dimensions with
+`--corners WIDTH TOP BOTTOM` in physical pixels. Preserve failed comparisons.
+The verifier checks each rectangle against the logged target and reports
+signed left, top, right and bottom deltas in points on a mismatch. The
+pixel comparison requires identical rectangles. Record any nonzero
+deltas separately against the 2 pt criterion. Different ICC profiles
+fail even if the raw channels agree. Two untagged images are reported
+as such. A match verifies only the given segment. Record endpoint evidence
+separately. Compare the same desktop strips against
+the original browser references before attributing differences to colour
+conversion, rendering or reflow.
+
+**Still open.** The original local evidence was unavailable and the test
+desktop was locked. The four historical Chrome differences remain
+unexplained. Safari and Chrome need unlocked tray runs on ordinary,
+sticky and nested pages in both directions, independent references,
+interruption and first-permission controls, the twenty public sites and
+non-Retina safety coverage. No Beta decision or reliability estimate.
+
+### Historical Debug entry
+
 **2026-12-13, working tree on `4c531c4e`.** Window attachment and
 automatic scrolling replace manual rectangle capture in the Debug tray.
 Neither browser extension nor debugger is used.
@@ -1171,8 +2088,8 @@ against the preview and creates a real pin.
 Direct process delivery left Chrome at y=0. A continuous pixel wheel
 routed to the original point moved it by 128 pt. Two raw first-pair
 comparisons each failed at 25,877 pixels concentrated in the first
-14 and last two physical rows. The fixed capture policy now excludes
-7 pt at the top of a full-width view, reserves 8 pt at window edges
+14 and last two physical rows. That build excluded
+7 pt at the top of a full-width view, reserved 8 pt at window edges
 and 16 pt on the right for scrollbars. This intentionally captures an
 inset segment. Text at those edges may be omitted. It does not meet
 the four-edge full-page criterion. All pixels inside the crop still
@@ -1845,6 +2762,13 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Windows public pages](#windows-public-pages-at-150) | `build/matrix-265/site*` for application logs, accepted frames, saved PNGs, UIA landmarks and independent desktop wheel series |
+| Windows [100%](#windows-controls-at-100) and [125%](#windows-controls-at-125) | `build/matrix-265/96-*`, `120-*`, `site*.<browser>.96.*` and `site*.<browser>.120.*` for the controls, paired public runs and alternate references |
+| [Windows safety checks](#windows-interruption-and-200-checks) | `build/matrix-265/guards96.log`, `guards120.log` and `192-*` for interruption controls and 200% desktop samples |
+| [Conversation and sidebar controls](#windows-conversation-and-sidebar-controls-at-150) | `build/matrix-265/*chat*` and `site2[01].*` for both directions and the separate desktop references |
+| [Chrome article limits](#chrome-article-limits-at-150) | `build/remaining-265/site*` for raw landmarks, Qt logs, desktop frames, saved PNGs and independent wheel and UIA series |
+| [Chrome reading columns](#chrome-reading-columns-at-150) | `build/columns-265/site*` for live Qt logs, frames, PNGs and wheel references. `build/scroll-research-265/site*` for independent initial geometry and wheel steps |
+| [Chrome public-page refusals](#chrome-public-page-refusals-at-150) | `build/public-265/site*` with Qt logs, rejected and accepted frames, desktop samples, PNGs and separate `*.reference` series. Old `siteNN-*` runs in the earlier worktree's `build/longshot/` |
 | [Chrome document edges](#chrome-document-edges-at-150) | `build/chrome-265/` with the live keys above, `*.sweep` geometry, `*.measure` wheel samples, padded `extended.png`, Qt logs, frames and exports |
 | [Edge rounded documents](#edge-rounded-documents-at-150) | `build/edge-265/` with the live keys above, `*.measure` desktop wheel samples, `edge-article.offset`, geometry, Qt logs, frames and exports |
 | [Live rerun after #540](#windows-live-rerun-after-540) | `build/phase1-265/` with the keys above, Qt logs, accepted frames, exports and long-pane wheel references |

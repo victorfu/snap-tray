@@ -34,8 +34,41 @@ private slots:
         QVERIFY(verifiedDocumentPixels(render, render, work.adjusted(0,0,0,-1)).isEmpty());
         QVERIFY(verifiedDocumentPixels(render, render.adjusted(4,0,-4,0), work).isEmpty());
     }
+    void insetEdge()
+    {
+        const QRect nativeWork(0,0,2560,1392);
+        const QRect native(4,80,2552,1308);
+        QCOMPARE(insetEdgePixels(native, native, nativeWork, 1), native);
+        const QRect shadow(5,100,2550,1275);
+        const QRect work125(0,0,2560,1380);
+        QCOMPARE(insetEdgePixels(shadow, shadow, work125, 1.25), shadow);
+        QVERIFY(insetEdgePixels(shadow, shadow, work125, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(shadow.translated(0,1), shadow, work125, 1.25).isEmpty());
+        QVERIFY(insetEdgePixels(native, native, nativeWork, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(native, native, nativeWork, 2).isEmpty());
+        const QRect doubled(8,160,2544,1176);
+        QCOMPARE(insetEdgePixels(doubled, doubled, QRect(0,0,2560,1344), 2), doubled);
+        QVERIFY(insetEdgePixels(doubled, doubled, QRect(0,0,2560,1345), 2).isEmpty());
+        const QRect work(0,0,2560,1368);
+        const QRect render(6,120,2549,1242);
+        QCOMPARE(insetEdgePixels(render, render, work, 1.5), render);
+        const QRect even = render.adjusted(0,0,-1,0);
+        QCOMPARE(insetEdgePixels(even, even, work, 1.5), even);
+        QVERIFY(verifiedDocumentPixels(render, render, work).isEmpty());
+        QVERIFY(insetEdgePixels(render.translated(0,1), render, work, 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(0,0,0,-1), 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(1,0,0,0), 1.5).isEmpty());
+        QVERIFY(insetEdgePixels(render, render, work.adjusted(0,0,-1,0), 1.5).isEmpty());
+    }
     void restoredChrome()
     {
+        const QRect window(40,24,1120,700);
+        const QRect chrome(48,111,1104,605);
+        const QRect edge(52,104,1096,608);
+        QCOMPARE(restoredDocumentPixels100(chrome, chrome, window), chrome);
+        QCOMPARE(restoredDocumentPixels100(edge, edge, window), edge);
+        QVERIFY(restoredDocumentPixels100(edge, edge.translated(0,1), window).isEmpty());
+        QVERIFY(restoredDocumentPixels100(chrome, chrome, window.adjusted(0,0,0,-1)).isEmpty());
         const QRect uia(71,167,1659,909);
         const QRect renderer(71,166,1659,910);
         const QRect client(71,36,1658,1039);
@@ -72,6 +105,131 @@ private slots:
         QVERIFY(articleColumn(doc, main, {}, right, hit).isEmpty());
         QVERIFY(articleColumn(doc, main, left, {}, hit).isEmpty());
     }
+    void readingColumnBounds()
+    {
+        using Role = LandmarkRole;
+        const QRect viewport(0, 100, 1800, 900);
+        const QPoint hit(650, 470);
+        const Landmark main{Role::Main, {350, 200, 1400, 5000}};
+        const Landmark left{Role::Sidebar, {10, 250, 320, 900}};
+        const Landmark toc{Role::Sidebar, {1420, 300, 300, 320}};
+        const Landmark article{Role::Article, {385, 320, 980, 4500}};
+        const Landmark book{Role::Sidebar, {10, 100, 1780, 900}};
+        const auto select = [&](std::vector<Landmark> nodes) {
+            return readingColumn(viewport, hit, nodes);
+        };
+        QCOMPARE(select({main, left}).pixels, QRect(350, 200, 1400, 800));
+        const Landmark shared{Role::Sidebar, {10, 200, 341, 900}};
+        const auto bordered = select({main, shared});
+        QCOMPARE(bordered.sharedLeft, 1);
+        QCOMPARE(bordered.pixels, select({main, left}).pixels);
+        QCOMPARE(bordered.capturePixels(), QRect(351, 200, 1399, 800));
+        QVERIFY(select({main, shared, shared}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, shared.bounds.adjusted(0, 0, 1, 0)}}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, shared.bounds.translated(0, 1)}}).pixels.isEmpty());
+        QCOMPARE(select({main, book}).pixels, QRect(350, 200, 1400, 800));
+        const auto shortToc = select({main, left, toc});
+        QCOMPARE(shortToc.right, 2);
+        QCOMPARE(shortToc.pixels, QRect(350, 200, 1070, 800));
+        QVERIFY(coversReadingColumn(shortToc.pixels, main.bounds.translated(0, -300), toc.bounds));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(-1, 0)));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, QRect{}));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, toc.bounds.translated(0, -500)));
+        const auto relative = toc.bounds.translated(-main.bounds.topLeft());
+        const auto moved = main.bounds.translated(0, -500);
+        const auto above = toc.bounds.translated(0, -500);
+        QVERIFY(coversReadingColumn(shortToc.pixels, moved, above, relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, main.bounds, above, relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, moved, above.translated(0, 1), relative));
+        QVERIFY(!coversReadingColumn(shortToc.pixels, moved, above.adjusted(0, 0, 1, 0), relative));
+        const auto nested = select({main, article, left, toc});
+        QCOMPARE(nested.body, 1);
+        QCOMPARE(nested.right, -1);
+        QCOMPARE(nested.pixels, QRect(385, 320, 980, 680));
+        QVERIFY(coversReadingColumn(nested.pixels, article.bounds.translated(0, -300), std::nullopt));
+        QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(0, -3900), std::nullopt));
+        QVERIFY(!coversReadingColumn(nested.pixels, article.bounds.translated(1, 0), std::nullopt));
+        QCOMPARE(select({article, left}).pixels, nested.pixels);
+        const Landmark scrolled{Role::Article, article.bounds.translated(0, -1200)};
+        const Landmark banner{Role::Banner, {0, 100, 1800, 96}};
+        const Landmark rail{Role::Sidebar, {1420, 280, 300, 1000}};
+        const auto resumed = select({scrolled, left, banner, rail});
+        QCOMPARE(resumed.pixels, QRect(385, 280, 980, 720));
+        QCOMPARE(resumed.banner, 2);
+        QCOMPARE(resumed.rail, 3);
+        QCOMPARE(select({article, left, banner, rail}).pixels, nested.pixels);
+        QCOMPARE(select({scrolled, left, rail}).pixels.top(), viewport.top());
+        QCOMPARE(select({scrolled, left, banner, toc}).pixels.top(), viewport.top());
+        QVERIFY(select({scrolled, left, banner, rail, rail}).pixels.isEmpty());
+        QVERIFY(select({main}).pixels.isEmpty());
+        QVERIFY(select({main, article, article, toc}).pixels.isEmpty());
+        QVERIFY(select({main, left, toc, toc}).pixels.isEmpty());
+        QVERIFY(select({left, toc}).pixels.isEmpty());
+        QVERIFY(select({main, left, {Role::Article, {385, 320, 980, 640}}}).pixels.isEmpty());
+        QVERIFY(select({main, left, {Role::Article, {280, 320, 980, 4500}}}).pixels.isEmpty());
+        QVERIFY(select({main, article, {Role::Sidebar, {1200, 300, 400, 350}}}).pixels.isEmpty());
+        QVERIFY(select({main, {Role::Sidebar, {500, 300, 400, 350}}}).pixels.isEmpty());
+        QVERIFY(readingColumn(viewport, toc.bounds.center(), {main, toc}).pixels.isEmpty());
+    }
+    void splitGroupBounds()
+    {
+        const QRect view(0, 200, 1800, 800);
+        const QRect group(300, 200, 1200, 5000);
+        const QRect rail(300, 200, 300, 950);
+        const QRect body(630, 200, 870, 5000);
+        const QPoint gap(610, 500);
+        const QRect expected(600, 200, 900, 800);
+        QCOMPARE(splitGroupColumn(view, gap, group, rail, body), expected);
+        QCOMPARE(splitGroupColumn(view, gap, group.translated(0, -300), rail.translated(0, -100),
+                                  body.translated(0, -300)), expected);
+        QVERIFY(splitGroupColumn(view, rail.center(), group, rail, body).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail, body.adjusted(-40, 0, 0, 0)).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail, body.adjusted(0, 0, 0, -1)).isEmpty());
+        QVERIFY(splitGroupColumn(view, gap, group, rail.translated(0, -700), body).isEmpty());
+    }
+    void headingBounds()
+    {
+        const QRect view(0, 100, 1800, 900);
+        const QRect nav(0, 100, 1800, 90);
+        const QRect main(0, 189, 1800, 5000);
+        const QRect section(100, 189, 1600, 520);
+        const QRect heading(150, 280, 1500, 120);
+        const QRect text(150, 250, 900, 150);
+        const QPoint hit(620, 510);
+        QCOMPARE(headedColumn(view, hit, nav, main, section, heading, text), QRect(0, 250, 1800, 750));
+        QVERIFY(headedColumn(view, hit, nav, main, section, heading, {}).isEmpty());
+        QVERIFY(headedColumn(view, hit, nav.adjusted(0, 0, -1, 0), main, section, heading, text).isEmpty());
+        QVERIFY(headedColumn(view, hit, nav, main, section, heading, text.translated(0,-80)).isEmpty());
+        QVERIFY(headedColumn(view, {620, 225}, nav, main, section, heading, text).isEmpty());
+        const QRect moved = main.translated(0, -405);
+        QVERIFY(tracksDocument(main, moved, 405.0));
+        QVERIFY(!tracksDocument(main, moved, 404.0));
+        QVERIFY(!tracksDocument(main, moved.translated(1, 0), 405.0));
+        QVERIFY(!tracksDocument(main, moved.adjusted(0, 0, 0, 1), 405.0));
+        const auto grown = moved.adjusted(0, 0, 0, 12);
+        QVERIFY(tracksGrowingArticle(main, grown, 405.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, grown, 404.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, grown, 405.0, 11.0));
+        QVERIFY(!tracksGrowingArticle(main, grown.translated(1, 0), 405.0, 12.0));
+        QVERIFY(!tracksGrowingArticle(main, moved.adjusted(0, 0, 0, -12), 405.0, -12.0));
+    }
+    void roundedGrowth()
+    {
+        const QRect article(685, 330, 1171, 14044);
+        const QRect main(0, 300, 2541, 14249);
+        const auto moved = article.translated(0, -9620).adjusted(0, 0, 0, 100);
+        const auto parent = main.translated(0, -9620).adjusted(0, 0, 0, 100);
+        const double reported = (11926.4 - 11845.6) * 1.25;
+        QVERIFY(confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, 102, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9619, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, {}, {}, 9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent.adjusted(0, 0, 0, 1),
+                                       9620, reported, 1.25));
+        QVERIFY(!confirmsRoundedGrowth(article, moved.translated(1, 0), main, parent,
+                                       9620, reported, 1.25));
+    }
     void contentPixels()
     {
         QCOMPARE(chromiumContentPixels({188,163,760,420}, {}, 1), QRect(188,163,745,420));
@@ -101,6 +259,14 @@ void tst_WinScrollGeometry::roundedDocument_data()
         << ChromiumFrame::RoundedEdge << QRect(52, 104, 1081, 607);
     QTest::newRow("edge-restored-125") << QRect(94, 140, 1323, 877) << qreal(1.25)
         << ChromiumFrame::RoundedEdge << QRect(94, 140, 1304, 876);
+    QTest::newRow("edge-inset-100") << QRect(4, 80, 2552, 1308) << qreal(1)
+        << ChromiumFrame::InsetEdge << QRect(4, 80, 2537, 1308);
+    QTest::newRow("edge-inset-125") << QRect(5, 100, 2550, 1275) << qreal(1.25)
+        << ChromiumFrame::InsetEdge << QRect(8, 103, 2528, 1271);
+    QTest::newRow("edge-inset-150") << QRect(6, 120, 2549, 1242) << qreal(1.5)
+        << ChromiumFrame::InsetEdge << QRect(7, 121, 2525, 1241);
+    QTest::newRow("edge-inset-200") << QRect(8, 160, 2544, 1176) << qreal(2)
+        << ChromiumFrame::InsetEdge << QRect(8, 160, 2514, 1176);
     QTest::newRow("chrome-restored-150") << QRect(71, 167, 1659, 909) << qreal(1.5)
         << ChromiumFrame::RoundedChrome << QRect(71, 167, 1636, 908);
 }
@@ -136,6 +302,26 @@ void tst_WinScrollGeometry::percentSteps()
     // Inner pane at 150% and a narrower cropped body.
     QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 630, 1.5, false) * 6.3, 234.0);
     QCOMPARE(*nextScrollPercent(0, 0.5, 630, false, 320, 1.5, false) * 6.3, 120.0);
+    // The last input must stay inside the retained article even when
+    // there is still room to scroll the surrounding document.
+    QCOMPARE(scrollQuantum(1.5), 3.0);
+    // Maximized Edge at 150%. A 1241-row viewport has two 12-row
+    // corner bands. Keep the terminal request independent of that grid.
+    const auto rounded = [](double offset, bool up, double body, std::optional<int> room = {}) {
+        constexpr double travel = 6262;
+        const auto percent = nextScrollPercent(offset / travel, 1242.0 / (1242 + travel),
+                                               1242, up, body, 1.5, false, room, 12);
+        return percent.value_or(-1) * travel / 100;
+    };
+    QCOMPARE(rounded(0, false, 1217 * 2.0 / 3), 300.0);
+    QCOMPARE(rounded(300, false, 1217), 756.0);
+    QCOMPARE(rounded(756, false, 1217), 1212.0);
+    QCOMPARE(rounded(1212, true, 1217), 756.0);
+    QCOMPARE(rounded(6261, false, 1217), 6262.0);
+    QCOMPARE(rounded(300, false, 1217, 5), 303.0);
+    QCOMPARE(*nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 37), 3.0);
+    QCOMPARE(*nextScrollPercent(0.5, 0.5, 1200, true, 1000, 1.5, false, 37), 47.0);
+    QVERIFY(!nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 2));
 }
 
 void tst_WinScrollGeometry::notepadSteps()

@@ -2,6 +2,8 @@
 #include "WindowScrollBackend_mac.h"
 
 #include "PlatformFeatures.h"
+#include "WindowDetector.h"
+#include "../MacScrollPosition.h"
 #include "scrollcapture/ScrollInjector.h"
 
 #include <QCursor>
@@ -10,6 +12,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QWindow>
+#include <QtConcurrentRun>
 #import <AppKit/AppKit.h>
 
 namespace SnapTray {
@@ -18,6 +21,8 @@ using namespace snaptray::scrollcapture;
 namespace {
 constexpr int kMinSide = 96;
 constexpr int kMaxStepPt = 128;
+
+bool scrollTargetActive(qint64 pid);
 
 class MacWindowScrollBackend final : public WindowScrollBackend
 {
@@ -30,7 +35,15 @@ public:
     bool activate(const ScrollTarget& target, QPoint hit, QScreen* screen) override;
     Attachment attach(QWindow* overlay) override;
     std::optional<ScrollPosition> position() const override;
+    // During animation AX can update individual rows at different times.
+    // Check the whole retained selection again at acceptance and dispatch.
+    bool canSample() const override { return m_area && scrollTargetActive(m_target.pid); }
     bool scroll(bool upward) override;
+    ScrollCorners corners() const override { return m_corners; }
+    bool supportsFixedBands() const override { return m_browser; }
+    void reserveFixedRows(int rows) override { m_fixedRows = rows; }
+    // Web AX frames and scrollbar thumbs do not independently prove the
+    // document height. Keep the default partial coverage even at an edge.
 
 private:
     ScrollTarget m_target;
@@ -41,6 +54,10 @@ private:
     bool m_requestedTree = false;
     QRect m_viewport;
     QRect m_crop;
+    ScrollCorners m_corners;
+    QFuture<QImage> m_windowImage;
+    bool m_browser = false;
+    int m_fixedRows = 0;
     std::unique_ptr<ScrollAreaLocator> m_locator;
     std::unique_ptr<ScrollInjector> m_injector;
     std::unique_ptr<ScrollArea> m_area;
@@ -124,20 +141,50 @@ bool MacWindowScrollBackend::activate(const ScrollTarget& target, QPoint hit, QS
     return m_locator && m_injector && activateScrollTarget(target.pid);
 }
 
-QRect mac::captureBounds(const QRect& viewport, const QRect& window)
+QRect mac::captureBounds(const QRect& viewport, const QRect& window, const QRect& gutter)
 {
     if (!window.contains(viewport)) return {};
-    // Keep the system scrollbar gutter and rounded window corners
-    // outside the advertised crop. Never discard pixels after matching.
-    constexpr int edge = 8;
-    const int left = qMax(0, window.left() + edge - viewport.left());
-    const int right = qMax(16, viewport.right() - window.right() + edge);
-    // On macOS the Chrome toolbar shadow covers the first 7 pt,
-    // and the frame/rounded corners interfere at the bottom edge.
-    const int bottom = qMax(0, viewport.bottom() - window.bottom() + edge);
-    const int top = viewport.width() == window.width() ? 7 : 0;
-    const QRect inner = viewport.adjusted(left, top, -right, -bottom);
-    return inner.width() >= kMinSide && inner.height() >= kMinSide ? inner : QRect();
+    QRect crop = viewport;
+    const QRect track = viewport.intersected(gutter);
+    if (!track.isEmpty()) {
+        if (track.height() < viewport.height() / 2) return {};
+        if (track.right() == viewport.right()) crop.setRight(track.left() - 1);
+        else if (track.left() == viewport.left()) crop.setLeft(track.right() + 1);
+        else return {};
+    }
+    return crop.width() >= kMinSide && crop.height() >= kMinSide ? crop : QRect();
+}
+
+std::optional<ScrollCorners> mac::measureCorners(const QImage& window, const QRect& crop)
+{
+    if (!window.hasAlphaChannel() || crop.isEmpty() || !window.rect().contains(crop)) return std::nullopt;
+    ScrollCorners mask;
+    // Measure translucent pixels on a shadowless, isolated image. Never
+    // sample desktop colours to decide whether another window is showing.
+    const auto pixels = window.convertToFormat(QImage::Format_ARGB32_Premultiplied);
+    if (pixels.isNull()) return std::nullopt;
+    for (int y = crop.top(); y <= crop.bottom(); ++y) {
+        const auto* line = reinterpret_cast<const QRgb*>(pixels.constScanLine(y));
+        for (int x = crop.left(); x <= crop.right(); ++x) {
+            if (qAlpha(line[x]) == 255) continue;
+            const int dx = qMin(x - crop.left(), crop.right() - x) + 1;
+            const int dy = qMin(y - crop.top(), crop.bottom() - y) + 1;
+            if (dx > crop.width() / 4 || dy > crop.height() / 4) return std::nullopt;
+            mask.width = qMax(mask.width, dx);
+            auto& rows = y <= crop.center().y() ? mask.top : mask.bottom;
+            rows = qMax(rows, dy);
+        }
+    }
+    mask.rightWidth = mask.width;
+    return mask;
+}
+
+static QRect scrollbarGutter(const ScrollAreaSnapshot& snapshot)
+{
+    if (NSScroller.preferredScrollerStyle == NSScrollerStyleOverlay) return {};
+    const auto bar = snapshot.diagnostics.value("scrollBarFrame").toObject();
+    return QRectF(bar.value("x").toDouble(), bar.value("y").toDouble(),
+                  bar.value("width").toDouble(), bar.value("height").toDouble()).toAlignedRect();
 }
 
 int mac::stepSize(int height)
@@ -150,44 +197,66 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
     if (!m_locator || !m_injector || !m_screen) return {Attachment::Invalid, {}, {}};
     if (!scrollTargetActive(m_target.pid) || !m_target.matches(targetAt(QRect(m_hit, QSize(1, 1)))))
         return {};
-    LocateOptions options;
-    options.retainDocument = true;
-    auto hit = m_locator->locateAt(m_hit, options);
-    if (!hit.area || hit.processId != m_target.pid) return {};
-    const auto snapshot = hit.area->snapshot();
-    // A cold Chromium hit can be an empty outer scroll area. Ask once,
-    // then wait for the inner target instead of scrolling the placeholder.
-    if (snapshot.diagnostics.value("bundleIdentifier") == "com.google.Chrome"
-        && !snapshot.diagnostics.value("rolePath").toArray().contains("AXWebArea")
-        && snapshot.diagnostics.value("contentsRole") != "AXWebArea") {
-        if (!m_requestedTree) {
-            m_requestedTree = true;
-            m_locator->requestFullAccessibilityTree(m_target.pid, AccessibilityBoost::EnhancedUserInterface);
+    // Pin the first usable AX hit before parking the pointer or waiting
+    // for ScreenCaptureKit. Re-locating after either can select an ancestor.
+    if (!m_area) {
+        LocateOptions options;
+        options.retainDocument = true;
+        auto hit = m_locator->locateAt(m_hit, options);
+        if (hit.status == LocateStatus::Unsupported) return {Attachment::Invalid, {}, {}};
+        if (!hit.area || hit.processId != m_target.pid) return {};
+        const auto snapshot = hit.area->snapshot();
+        const auto bundle = snapshot.diagnostics.value("bundleIdentifier").toString();
+        const auto path = snapshot.diagnostics.value("rolePath").toArray();
+        const bool web = path.contains("AXWebArea") || snapshot.diagnostics.value("contentsRole") == "AXWebArea";
+        if (bundle == "com.google.Chrome" && !web) {
+            // The first Chromium hit can be an empty outer placeholder.
+            if (!m_requestedTree) {
+                m_requestedTree = true;
+                m_locator->requestFullAccessibilityTree(m_target.pid, AccessibilityBoost::EnhancedUserInterface);
+            }
+            return {};
         }
-        return {};
+        m_browser = bundle == "com.google.Chrome" || bundle == "com.apple.Safari";
+        if (m_browser && path.contains("AXButton")) {
+            qDebug() << "Scroll capture rejected a document button";
+            return {Attachment::Invalid, {}, {}};
+        }
+        if (m_browser && (!web || (snapshot.availableLevels > 1 && !snapshot.position.fraction)))
+            return {Attachment::Invalid, {}, {}};
+        m_area = std::move(hit.area);
+        m_viewport = snapshot.bounds;
+        m_crop = mac::captureBounds(m_viewport, m_target.bounds.toAlignedRect(), scrollbarGutter(snapshot));
+        if (m_crop.isEmpty() || !m_screenRect.contains(m_viewport) || !m_crop.contains(m_hit))
+            return {Attachment::Invalid, {}, {}};
     }
+    const auto window = m_target.bounds.toAlignedRect();
     // Keep Chrome link previews away from the measured content. Do not
     // take the pointer back if the user moved it during attachment.
     if (!m_parked && (QCursor::pos() - m_hit).manhattanLength() <= 2) {
-        const QPoint margin(snapshot.bounds.left() + 5, m_hit.y());
-        if (snapshot.bounds.contains(margin) && m_target.matches(targetAt(QRect(margin, QSize(1, 1)), overlay))) {
+        const QPoint margin(m_viewport.left() + 5, m_hit.y());
+        if (m_viewport.contains(margin) && m_target.matches(targetAt(QRect(margin, QSize(1, 1)), overlay))) {
             QCursor::setPos(margin);
             m_parked = margin;
             return {};
         }
     }
-    const auto crop = mac::captureBounds(snapshot.bounds, m_target.bounds.toAlignedRect());
-    if (crop.isEmpty() || !m_screenRect.contains(snapshot.bounds)
-        || !snapshot.bounds.contains(m_hit) || snapshot.processId != m_target.pid) {
-        qDebug() << "Scroll capture: unavailable viewport" << snapshot.bounds << m_target.bounds
-                 << m_hit << snapshot.role;
-        return {Attachment::Invalid, {}, {}};
+    if (!m_target.matches(targetAt(m_viewport, overlay))) return {};
+    if (!m_windowImage.isValid()) {
+        m_windowImage = QtConcurrent::run(&WindowDetector::captureShadowlessWindow, uint32_t(m_target.window));
+        return {};
     }
-    // A transient pop-up must actually disappear before we can start.
-    if (!m_target.matches(targetAt(snapshot.bounds, overlay))) return {};
-    m_viewport = snapshot.bounds;
-    m_crop = crop;
-    m_area = std::move(hit.area);
+    if (!m_windowImage.isFinished()) return {};
+    const auto image = m_windowImage.result();
+    const auto scale = m_screen->devicePixelRatio();
+    const auto local = m_crop.translated(-window.topLeft());
+    if (image.size() != window.size() * scale) return {Attachment::Invalid, {}, {}};
+    const auto mask = mac::measureCorners(image, QRect(local.topLeft() * scale, local.size() * scale));
+    if (!mask || !macAreaStillAt(*m_area, m_hit)
+        || (m_browser && !bindMacWebAnchors(*m_area, m_crop, 0)) || !position())
+        return {Attachment::Invalid, {}, {}};
+    m_corners = *mask;
+    m_windowImage = {};
     return {Attachment::Attached, m_viewport, m_crop};
 }
 
@@ -209,15 +278,32 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
         qDebug() << "Scroll capture: stale document or AX frame" << area.bounds << m_viewport;
         return std::nullopt;
     }
-    return area.position;
+    if (mac::captureBounds(area.bounds, m_target.bounds.toAlignedRect(), scrollbarGutter(area)) != m_crop
+        || (m_browser && (!area.position.relativeOffset
+                          || (area.availableLevels > 1 && !area.position.fraction)))) return std::nullopt;
+    auto position = area.position;
+    if (m_browser && position.fraction) {
+        const auto raw = area.diagnostics.value("scrollBarValue");
+        if (!raw.isDouble() || raw.toDouble() != *position.fraction) return std::nullopt;
+        // A near-end fraction on a long page can still hide many rows.
+        position.atTop = *position.fraction == 0;
+        position.atBottom = *position.fraction == 1;
+    }
+    return position;
 }
 
 bool MacWindowScrollBackend::scroll(bool upward)
 {
-    if (!m_injector || !position()) return false;
+    const auto before = position();
+    if (!m_injector || !before) return false;
+    if (m_browser && !bindMacWebAnchors(*m_area, m_crop, *before->relativeOffset)) return false;
     ScrollRequest request;
     request.method = ScrollMethod::WheelPixelsContinuous;
-    request.amount = (upward ? -1 : 1) * mac::stepSize(m_crop.height());
+    if (!m_screen) return false;
+    const int reserved = m_fixedRows + m_corners.top + m_corners.bottom;
+    const int movingHeight = m_crop.height() - qCeil(reserved / m_screen->devicePixelRatio());
+    if (movingHeight <= 0) return false;
+    request.amount = (upward ? -1 : 1) * mac::stepSize(movingHeight);
     request.targetPoint = m_hit;
     return m_injector->scroll(*m_area, request).ok;
 }

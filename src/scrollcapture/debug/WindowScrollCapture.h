@@ -104,12 +104,12 @@ private:
     void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
-    bool matchesLastFrame() const;
+    bool matchesLastFrame(const QImage& frame) const;
     QString rangeDescription() const;
     void poll();
     void observe(QImage frame);
     void attach();
-    void dispatch();
+    void dispatch(const QImage& frame);
     void finalize(const QString& reason = {});
     void stopAtBoundary();
     void acceptFrame(QImage frame);

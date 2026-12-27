@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <vector>
 
 namespace snaptray::scrollcapture {
 
@@ -20,6 +21,38 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
         return {};
     if (uia != renderer && uia != renderer.translated(0, 1)) return {};
     return uia.intersected(renderer).intersected(workArea);
+}
+
+// Maximized Edge leaves a four-DIP frame around the renderer.
+// Its right edge may round one pixel outwards. Unlike a work-area-wide
+// document this is still a rounded viewport, even with exact UIA bounds.
+inline constexpr qreal kEdgeBlendedFrameScale = 1.5;
+inline constexpr qreal kScale125 = 1.25;
+inline constexpr qreal kScale200 = 2.0;
+inline QRect insetEdgePixels(QRect uia, QRect renderer, QRect workArea, qreal scale)
+{
+    constexpr int kFrameDip = 4;
+    if (scale != 1 && scale != kScale125 && scale != kEdgeBlendedFrameScale && scale != kScale200)
+        return {};
+    const int inset = qRound(kFrameDip * scale);
+    const int right = workArea.right() - renderer.right();
+    if (renderer.isEmpty() || renderer != uia || !workArea.contains(renderer)
+        || renderer.left() - workArea.left() != inset
+        || workArea.bottom() - renderer.bottom() != inset
+        || (right != inset && !(scale == kEdgeBlendedFrameScale && right == inset - 1))) return {};
+    return renderer;
+}
+
+// A restored window may have a short viewport even when the article
+// fits on a maximized screen. At 100% both Chromium renderers agree
+// exactly with UIA and sit inside the native resize frame.
+inline QRect restoredDocumentPixels100(QRect uia, QRect renderer, QRect window)
+{
+    constexpr int kResizeFrame = 8;
+    if (renderer.isEmpty() || renderer != uia
+        || !window.adjusted(kResizeFrame, kResizeFrame, -kResizeFrame, -kResizeFrame).contains(renderer))
+        return {};
+    return renderer;
 }
 
 // Restored Chrome at 150% paints one row below the renderer origin.
@@ -55,7 +88,183 @@ inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, 
     return column.contains(hit) && viewport.contains(column) ? column : QRect{};
 }
 
-enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };
+enum class LandmarkRole { Main, Article, Sidebar, Banner };
+
+struct Landmark {
+    LandmarkRole role;
+    QRect bounds;
+};
+
+struct ReadingColumn {
+    int body = -1;
+    int right = -1;
+    QRect pixels;
+    int banner = -1;
+    int rail = -1;
+    int sharedLeft = -1;
+
+    QRect capturePixels() const
+    {
+        return sharedLeft < 0 ? pixels : pixels.adjusted(1, 0, 0, 0);
+    }
+};
+
+// Resolve nested landmarks before input. A centered main alone isn't
+// evidence of a sidebar: keep the full document on ordinary pages.
+inline ReadingColumn readingColumn(QRect viewport, QPoint hit, const std::vector<Landmark>& nodes)
+{
+    if (!viewport.contains(hit)) return {};
+    int main = -1, article = -1, banner = -1;
+    const int count = static_cast<int>(nodes.size());
+    for (int i = 0; i < count; ++i) {
+        const auto& node = nodes[i];
+        if (node.role == LandmarkRole::Banner) {
+            const auto band = node.bounds.intersected(viewport);
+            if (band.width() == viewport.width() && band.top() == viewport.top()
+                && band.bottom() < hit.y()) {
+                if (banner >= 0) return {};
+                banner = i;
+            }
+            continue;
+        }
+        if (node.role == LandmarkRole::Sidebar || !node.bounds.contains(hit)) continue;
+        int& index = node.role == LandmarkRole::Article ? article : main;
+        if (index >= 0) return {};
+        index = i;
+    }
+    const int body = article >= 0 ? article : main;
+    if (body < 0 || (article >= 0 && main >= 0
+                     && !nodes[main].bounds.contains(nodes[article].bounds))) return {};
+    const QRect content = nodes[body].bounds;
+    QRect pixels = content.intersected(viewport);
+    if (pixels.width() != content.width() || pixels.bottom() != viewport.bottom()
+        || pixels.height() * 2 < viewport.height()) return {};
+    int right = -1, rail = -1, sharedLeft = -1;
+    bool flanked = false;
+    for (int i = 0; i < count; ++i) {
+        if (nodes[i].role != LandmarkRole::Sidebar) continue;
+        const QRect band = nodes[i].bounds.intersected(viewport);
+        if (band.isEmpty() || band.top() > hit.y() || band.bottom() < hit.y()) continue;
+        if (band.contains(hit)) {
+            // Previous/next page controls can share a viewport-sized
+            // navigation container around both sides of a book.
+            if (band.top() != viewport.top() || band.bottom() != viewport.bottom()
+                || band.left() >= content.left() || band.right() <= content.right()) return {};
+        } else if (band.right() < hit.x()) {
+            if (band.right() >= pixels.left()) {
+                // Fractional UIA rounding can assign the divider to both
+                // landmarks. Exclude that one shared column before input,
+                // retaining the original main for all geometry checks.
+                if (band.right() != pixels.left() || article >= 0 || sharedLeft >= 0
+                    || band.top() != pixels.top() || band.bottom() != pixels.bottom()) return {};
+                sharedLeft = i;
+            }
+        } else if (band.left() <= content.right()) {
+            // A table of contents may be part of main, never cut an article.
+            if (article >= 0 || right >= 0 || band.right() > content.right()) return {};
+            right = i;
+            pixels.setRight(band.left() - 1);
+        } else if (article >= 0 && content.top() < viewport.top() && banner >= 0
+                   && band.top() > nodes[banner].bounds.bottom() && band.bottom() == viewport.bottom()) {
+            // When starting partway through an article, an overlaid banner
+            // can cast a shadow beyond its bounds. A separate tall rail
+            // gives a visible start below it before any input is sent.
+            if (rail >= 0) return {};
+            rail = i;
+            pixels.setTop(band.top());
+        }
+        flanked = true;
+    }
+    if (!flanked || pixels.width() == viewport.width() || pixels.height() * 2 < viewport.height()) return {};
+    return {body, right, pixels, rail >= 0 ? banner : -1, rail, sharedLeft};
+}
+
+// A sticky header may collapse. Never follow a different column, extend
+// into a page footer or accept a table of contents that moves sideways.
+inline bool coversReadingColumn(QRect pixels, QRect body, std::optional<QRect> toc,
+                                QRect relativeToc = {})
+{
+    if (pixels.isEmpty() || !body.contains(pixels) || body.left() != pixels.left()) return false;
+    if (!toc) return body.right() == pixels.right();
+    if (toc->isEmpty() || toc->left() != pixels.right() + 1 || toc->right() > body.right())
+        return false;
+    if (toc->top() <= pixels.bottom() && toc->bottom() >= pixels.top()) return true;
+    // A short inline navigation block can leave the viewport with the
+    // article. Require the original block at its exact in-body position.
+    return body.contains(*toc) && toc->translated(-body.topLeft()) == relativeToc;
+}
+
+// Some documents expose only a two-child group. Keep the gutter in
+// the capture: a hit there still belongs to the original parent.
+inline QRect splitGroupColumn(QRect viewport, QPoint hit, QRect group, QRect rail, QRect content)
+{
+    if (group.isEmpty() || content.isEmpty() || content.top() != group.top()
+        || !group.contains(content) || content.right() != group.right()
+        || content.bottom() != group.bottom() || group.left() != rail.left()
+        || rail.isEmpty() || rail.right() >= content.left()
+        || rail.top() > hit.y() || rail.bottom() < hit.y()
+        || content.top() > viewport.top() || content.bottom() < viewport.bottom()
+        || group.left() < viewport.left() || group.right() > viewport.right()) return {};
+    const QRect column(QPoint(rail.right() + 1, viewport.top()),
+                       QPoint(content.right(), viewport.bottom()));
+    return column.contains(hit) ? column : QRect{};
+}
+
+// Use the start of the first heading, including overhanging text.
+// The navigation's bounding rectangle need not include its shadow.
+inline QRect headedColumn(QRect viewport, QPoint hit, QRect nav, QRect main,
+                          QRect section, QRect heading, QRect text)
+{
+    if (nav.top() != viewport.top() || nav.left() != viewport.left()
+        || nav.right() != viewport.right() || nav.isEmpty()
+        || main.left() != viewport.left() || main.right() != viewport.right()
+        || main.bottom() < viewport.bottom() || std::abs(main.top() - nav.bottom() - 1) > 1
+        || section.top() != main.top() || !main.contains(section)
+        || !section.contains(heading) || !section.contains(text) || !heading.intersects(text))
+        return {};
+    const int start = std::min(heading.top(), text.top());
+    if (start <= nav.bottom() || start > hit.y() || !section.contains(hit)) return {};
+    viewport.setTop(start);
+    return viewport;
+}
+
+// The footer below main may reflow. The retained main must remain
+// rigidly attached to the document, including on the step that resized it.
+inline bool tracksDocument(QRect initial, QRect current, double documentDeltaPx)
+{
+    constexpr double kHalfPixel = 0.5;
+    return !initial.isEmpty() && initial.size() == current.size()
+        && initial.left() == current.left()
+        && std::abs(initial.top() - current.top() - documentDeltaPx) <= kHalfPixel;
+}
+
+// Lazy content may add rows to an article during a downward step.
+// The retained article must account for the entire document growth
+// and its top must still move by the measured document offset.
+inline bool tracksGrowingArticle(QRect initial, QRect current, double documentDeltaPx,
+                                 double growthPx)
+{
+    constexpr double kHalfPixel = 0.5;
+    const int added = current.height() - initial.height();
+    return !initial.isEmpty() && added > 0 && std::abs(added - growthPx) <= kHalfPixel
+        && tracksDocument(initial.adjusted(0, 0, 0, added), current, documentDeltaPx);
+}
+
+// At 125% the scroll range and landmark heights can round differently.
+// Only resolve a one-pixel discrepancy when two retained, nested UIA
+// rectangles agree on both the exact growth and the document motion.
+inline bool confirmsRoundedGrowth(QRect article, QRect current, QRect main, QRect currentMain,
+                                  double deltaPx, double growthPx, qreal scale)
+{
+    const int added = current.height() - article.height();
+    return scale == kScale125 && growthPx > 0
+        && (qFuzzyCompare(growthPx, added + 1.0) || qFuzzyCompare(growthPx, added - 1.0))
+        && main.contains(article) && currentMain.contains(current)
+        && tracksGrowingArticle(article, current, deltaPx, added)
+        && tracksGrowingArticle(main, currentMain, deltaPx, added);
+}
+
+enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge, InsetEdge };
 
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
 // pixels at 150%). Keep the UIA edges in device pixels until the grab.
@@ -64,15 +273,20 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
 {
     constexpr int kClassicScrollbar = 15;
     constexpr int kBorderPixels = 1;
-    constexpr qreal kEdgeBlendedFrameScale = 1.5;
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
-    if (frame == ChromiumFrame::RoundedEdge && scale == kEdgeBlendedFrameScale) {
+    if (frame == ChromiumFrame::InsetEdge && scale == kScale125) {
+        // At 125% the third column and row are only intermittently
+        // blended. A single sample in the middle can miss the shadow.
+        constexpr int kShadowPixels = 3;
+        physical.adjust(kShadowPixels, kShadowPixels, 0, -kBorderPixels);
+    } else if ((frame == ChromiumFrame::RoundedEdge || frame == ChromiumFrame::InsetEdge)
+               && scale == kEdgeBlendedFrameScale) {
         // Edge blends the top row and left column with its rounded frame
         // at 150%. The last renderer row still contains page pixels.
         physical.adjust(kBorderPixels, kBorderPixels, 0, 0);
-    } else if (frame != ChromiumFrame::Rectangular) {
+    } else if (frame != ChromiumFrame::Rectangular && frame != ChromiumFrame::InsetEdge) {
         // Restored Chrome can include its bottom window border in UIA.
         physical.adjust(0, 0, 0, -kBorderPixels);
     }
@@ -98,12 +312,25 @@ inline QRect nativeContentPixels(QRect physical, QPoint origin, int gutter, int 
     return physical.isEmpty() ? QRect{} : physical;
 }
 
+// Whole DIPs and whole physical pixels coincide every four DIPs at
+// 125%, every two at 150%, and every DIP at 100%.
+inline double scrollQuantum(double scale)
+{
+    for (int units = 1; units <= 4; ++units) {
+        const double pixels = units * scale;
+        if (pixels == std::floor(pixels)) return pixels;
+    }
+    return 1;
+}
+
 // The ratio uses the provider viewport, while the overlap limit applies
 // to the (possibly smaller) captured body. Keep a majority overlap and
 // leave room for fixed headers. Avoid fractional device-pixel requests.
 inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,
                                                double viewportPixels, bool upward,
-                                               double bodyPixels, double scale, bool integerDip)
+                                               double bodyPixels, double scale, bool integerDip,
+                                               std::optional<int> remaining = std::nullopt,
+                                               int cornerBand = 0)
 {
     constexpr double stepRatio = 0.375;
     constexpr double percent = 100;
@@ -112,17 +339,15 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
         || !std::isfinite(viewportPixels) || !std::isfinite(bodyPixels) || !std::isfinite(scale))
         return {};
     double travel = viewportPixels * (1 - viewRatio) / viewRatio;
-    const double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
-    // Whole DIPs and whole physical pixels coincide every four DIPs
-    // at 125%, every two at 150%, and every DIP at 100%.
-    double quantum = 1;
-    for (int units = 1; units <= 4; ++units) {
-        const double pixels = units * scale;
-        if (pixels == std::floor(pixels)) {
-            quantum = pixels;
-            break;
-        }
-    }
+    double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
+    if (remaining) limit = std::min(limit, double(*remaining));
+    // For rounded full documents, advance by whole corner bands when
+    // possible. Fractional-band positions can change rasterization even
+    // on a static page. Never round past the requested overlap or apply
+    // this coarser grid to the last few rows of an article.
+    const double unit = scrollQuantum(scale);
+    const double quantum = !remaining && cornerBand > 0 && cornerBand <= limit
+        && std::fmod(cornerBand, unit) == 0 ? cornerBand : unit;
     const double step = std::floor(limit / quantum) * quantum;
     if (!std::isfinite(travel) || travel <= 0 || step <= 0) return {};
     double target = fraction * travel + (upward ? -step : step);

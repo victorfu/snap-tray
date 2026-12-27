@@ -12,12 +12,13 @@ class QWindow;
 
 namespace SnapTray {
 
-// Physical rows at the top/bottom where the left corner can be
-// outside the document. The scrollbar gutter already covers the right.
+// Physical rows where the window corners can expose another window.
+// Windows already excludes the right corner with the scrollbar gutter.
 struct ScrollCorners {
     int width = 0;
     int top = 0;
     int bottom = 0;
+    int rightWidth = 0;
 };
 
 struct ScrollTarget {
@@ -61,6 +62,11 @@ public:
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }
     virtual bool scroll(bool upward) = 0;
+    // A selected article may end before the document's scroll range.
+    virtual bool atSegmentLimit(bool) const { return false; }
+    // A retained article can independently corroborate document growth
+    // during a verified downward step. The result is always partial.
+    virtual bool confirmsArticleGrowth(const snaptray::scrollcapture::ScrollPosition&) const { return false; }
     // Stationary physical rows found on the first accepted step. Until this
     // call a backend that sizes its own steps must leave room for them.
     virtual void reserveFixedRows(int) {}

@@ -9,6 +9,7 @@ class tst_MacScrollPosition : public QObject
     Q_OBJECT
 private slots:
     void scrollAreaMustCoverHitPoint();
+    void retainedAnchorMotion();
     void finderViewportRequiresCorroboratedHeader();
     void webViewportDoesNotProveEndpoints();
     void webScrollBarStillReportsEndpoints_data();
@@ -19,6 +20,16 @@ private slots:
     void viewportGeometryWithScrollBar();
     void viewportGeometryWithOnlyThumbRatio();
 };
+
+void tst_MacScrollPosition::retainedAnchorMotion()
+{
+    const QRectF row(-200, 325, 100, 18);
+    QCOMPARE(macAnchorShift(row, row.translated(0, -128.5)).value(), 128.5);
+    QCOMPARE(macAnchorShift(row, row.translated(0, 24)).value(), -24.);
+    QVERIFY(!macAnchorShift(row, row.translated(1, -128)));
+    QVERIFY(!macAnchorShift(row, row.adjusted(0, 0, 0, -1)));
+    QVERIFY(!macAnchorShift(row, {}));
+}
 
 void tst_MacScrollPosition::scrollAreaMustCoverHitPoint()
 {

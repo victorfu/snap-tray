@@ -199,17 +199,17 @@ bool isMessageLog(AXUIElementRef element)
     return value && CFEqual(value.get(), CFSTR("AXApplicationLog"));
 }
 
-bool isScrollAreaCandidate(AXUIElementRef element, const QString& role, const QPoint& point,
-                           bool includeLog = false)
+enum class AreaHit { NotScrollable, Outside, Inside };
+
+AreaHit scrollAreaHit(AXUIElementRef element, const QString& role, const QPoint& point, bool includeLog)
 {
     if (role != kScrollAreaRole && !(includeLog && role == "AXGroup" && isMessageLog(element))) {
         ScopedCF<AXUIElementRef> scrollBar(copyAXElementAttribute(element, kAXVerticalScrollBarAttribute));
-        if (!scrollBar) {
-            return false;
-        }
+        if (!scrollBar) return AreaHit::NotScrollable;
     }
     CGRect frame = CGRectZero;
-    return getAXElementFrame(element, frame) && macScrollAreaContainsPoint(frameToRect(frame), point);
+    return getAXElementFrame(element, frame) && macScrollAreaContainsPoint(frameToRect(frame), point)
+        ? AreaHit::Inside : AreaHit::Outside;
 }
 
 // Innermost scroll area of an application at a point, retained, or null.
@@ -229,9 +229,9 @@ AXUIElementRef copyInnermostScrollAreaAt(pid_t processId, const QPoint& point, b
         if (kWalkStopRoles.contains(role)) {
             break;
         }
-        if (isScrollAreaCandidate(current.get(), role, point, includeLog)) {
-            return current.release();
-        }
+        const auto hit = scrollAreaHit(current.get(), role, point, includeLog);
+        if (hit == AreaHit::Inside) return current.release();
+        if (includeLog && hit == AreaHit::Outside) return nullptr;
         current.reset(copyAXElementAttribute(current.get(), kAXParentAttribute));
     }
     return nullptr;
@@ -409,6 +409,65 @@ private:
     std::vector<ScopedCF<AXUIElementRef>> m_nodes;
 };
 
+// Rebind in the middle of the selected viewport before each wheel event.
+// Chromium clips element frames at the edges. Holding the same AX objects
+// across one step avoids matching replacement rows by index or by text.
+class WebAnchors
+{
+public:
+    bool bind(pid_t pid, AXUIElementRef area, const QRect& viewport, double origin)
+    {
+        ScopedCF<AXUIElementRef> app(AXUIElementCreateApplication(pid));
+        AXUIElementSetMessagingTimeout(app.get(), kAXMessagingTimeoutSeconds);
+        constexpr int kSlices = 8;
+        for (int row : {3, 4, 5}) {
+            for (int column : {2, 4, 6, 1}) {
+                const QPoint point = viewport.topLeft() + QPoint(viewport.width() * column / kSlices,
+                                                               viewport.height() * row / kSlices);
+                AXUIElementRef hit = nullptr;
+                if (AXUIElementCopyElementAtPosition(app.get(), point.x(), point.y(), &hit) != kAXErrorSuccess || !hit)
+                    continue;
+                ScopedCF<AXUIElementRef> node(hit);
+                const auto role = getAXElementRole(hit);
+                if (role != "AXStaticText" && role != "AXGroup" && role != "AXLink") continue;
+                CGRect rect{};
+                if (!getAXElementFrame(hit, rect) || !frameToRect(rect).contains(point)
+                    || rect.size.height > viewport.height() / 4) continue;
+                ScopedCF<AXUIElementRef> owner(copyInnermostScrollAreaAt(pid, point, true));
+                if (!owner || !CFEqual(owner.get(), area)) continue;
+                const QRectF box = QRectF::fromCGRect(rect);
+                if (!m_items.empty() && box.top() <= m_items.back().box.top()) continue;
+                m_items.push_back({std::move(node), box});
+                break;
+            }
+        }
+        m_origin = origin;
+        return m_items.size() >= 2 && offset() == origin;
+    }
+
+    std::optional<double> offset() const
+    {
+        std::optional<double> delta;
+        for (const auto& item : m_items) {
+            CGRect rect{};
+            if (!getAXElementFrame(item.node.get(), rect)) return std::nullopt;
+            const auto shift = macAnchorShift(item.box, QRectF::fromCGRect(rect));
+            if (!shift || (delta && delta != shift)) return std::nullopt;
+            delta = shift;
+        }
+        if (!delta) return std::nullopt;
+        return m_origin + *delta;
+    }
+
+private:
+    struct Item {
+        ScopedCF<AXUIElementRef> node;
+        QRectF box;
+    };
+    std::vector<Item> m_items;
+    double m_origin = 0;
+};
+
 class MacScrollArea final : public ScrollArea
 {
 public:
@@ -437,6 +496,16 @@ public:
         }
     }
 
+    bool bindAnchors(const QRect& viewport, double origin)
+    {
+        WebAnchors next;
+        if (!next.bind(m_processId, m_element.get(), viewport, origin)
+            || (m_webAnchors && m_webAnchors->offset() != origin)) return false;
+        m_webAnchors = std::move(next);
+        return true;
+    }
+
+    bool hasWebAnchors() const { return m_webAnchors.has_value(); }
     AXUIElementRef element() const { return m_element.get(); }
     pid_t processId() const { return m_processId; }
 
@@ -458,6 +527,10 @@ public:
         }
         snapshot.bounds = frameToRect(frame);
         readPosition(frame, snapshot);
+        if (m_webAnchors) {
+            snapshot.position.relativeOffset = m_webAnchors->offset();
+            if (snapshot.position.relativeOffset) snapshot.position.sources << QStringLiteral("AXRetainedFrames");
+        }
         if (m_textAnchor) {
             CGRect anchor = CGRectZero;
             if (getAXElementFrame(m_textAnchor.get(), anchor)) {
@@ -551,6 +624,7 @@ private:
     QString m_appName;
     QString m_appVersion;
     QJsonObject m_hitDiagnostics;
+    std::optional<WebAnchors> m_webAnchors;
     std::optional<StructureAnchors> m_anchors;
     bool m_verifyWebDocument;
     ScopedCF<AXUIElementRef> m_document;
@@ -791,9 +865,15 @@ private:
             if (kWalkStopRoles.contains(role)) {
                 break;
             }
-            if (isScrollAreaCandidate(current.get(), role, globalPos, options.retainDocument)) {
+            const auto hit = scrollAreaHit(current.get(), role, globalPos, options.retainDocument);
+            if (hit == AreaHit::Inside) {
                 CFRetain(current.get());
                 candidates.push_back(current.get());
+            } else if (options.retainDocument && candidates.empty() && hit == AreaHit::Outside) {
+                // A stale inner frame must not promote the outer document.
+                result.status = LocateStatus::Unsupported;
+                result.detail = QStringLiteral("inner AX scroll area does not cover the hit");
+                return result;
             }
             current.reset(copyAXElementAttribute(current.get(), kAXParentAttribute));
         }
@@ -857,6 +937,8 @@ public:
             return InjectResult::failed(QStringLiteral("not a macOS scroll area"));
         }
         const ScrollAreaSnapshot snapshot = area.snapshot();
+        if (macArea->hasWebAnchors() && !snapshot.position.relativeOffset)
+            return InjectResult::failed(QStringLiteral("retained web anchors changed before dispatch"));
         if (snapshot.diagnostics.contains("anchorKind") && !snapshot.diagnostics.contains("anchorFrames"))
             return InjectResult::failed(QStringLiteral("structural anchors changed before dispatch"));
         if (snapshot.diagnostics.contains("webDocumentVerified")
@@ -924,6 +1006,20 @@ public:
 };
 
 } // namespace
+
+bool macAreaStillAt(const ScrollArea& area, const QPoint& point)
+{
+    const auto* mac = dynamic_cast<const MacScrollArea*>(&area);
+    if (!mac) return false;
+    ScopedCF<AXUIElementRef> hit(copyInnermostScrollAreaAt(mac->processId(), point, true));
+    return hit && CFEqual(hit.get(), mac->element());
+}
+
+bool bindMacWebAnchors(ScrollArea& area, const QRect& viewport, double origin)
+{
+    auto* mac = dynamic_cast<MacScrollArea*>(&area);
+    return mac && mac->bindAnchors(viewport, origin);
+}
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()
 {

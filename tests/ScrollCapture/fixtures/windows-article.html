@@ -5,6 +5,16 @@
   body { margin: 0; font: 18px/32px Consolas; color: #173552; }
   div { padding: 0 32px; }
   b { float: right; }
+  .sidebar { display: grid; grid-template-columns: 200px 1fr; }
+  .sidebar aside { position: sticky; top: 0; height: 100vh; background: #eee; }
+  @media (max-width: 1200px) {
+    .sidebar { display: block; }
+    .sidebar aside { display: none; }
+  }
+  [role="log"] div:nth-child(even) { text-align: right; }
+  [role="log"] span { padding: 2px 12px; border-radius: 8px; background: white; }
+  button { position: absolute; left: 560px; top: 320px; width: 96px; height: 64px; }
+  button:hover::after { content: "Save page"; position: absolute; top: 100%; left: 0; background: white; }
 </style>
 <body>
 <script>
@@ -12,7 +22,18 @@
   const mode = params.get("mode");
   let pane;
   let article = document.body;
-  if (mode === "rails" || mode === "drift") {
+  const conversation = mode === "conversation";
+  if (mode === "button") {
+    const button = document.createElement("button");
+    button.textContent = "Save";
+    document.body.append(button);
+  } else if (mode === "sidebar" || mode === "grow") {
+    document.body.className = "sidebar";
+    const side = document.createElement("aside");
+    side.textContent = "Fixed navigation";
+    article = document.createElement("article");
+    document.body.append(side, article);
+  } else if (mode === "rails" || mode === "drift") {
     document.body.style.cssText = "display:grid;grid-template-columns:160px 1fr 160px";
     const header = document.createElement("header");
     header.style.cssText = "position:sticky;top:0;grid-column:1/-1;background:white;height:48px";
@@ -35,13 +56,18 @@
     if (mode === "change") {
       addEventListener("scroll", () => { header.textContent = "Updated"; }, { once: true });
     }
-  } else if (mode === "inner" || mode === "outer") {
+  } else if (mode === "inner" || mode === "outer" || conversation) {
     const header = document.createElement("header");
     header.style.height = "52px";
     header.textContent = "Outer article start";
     pane = document.createElement("section");
-    pane.style.cssText = "height:420px;overflow:auto;" + (mode === "inner"
+    pane.style.cssText = "height:420px;overflow:auto;" + (mode !== "outer"
       ? "width:760px;margin-left:140px" : "width:350px;margin-left:670px");
+    if (conversation) {
+      pane.setAttribute("role", "log");
+      pane.setAttribute("aria-label", "Messages");
+      header.textContent = "Conversation";
+    }
     document.body.append(header, pane);
   }
   if (mode === "footer") {
@@ -53,8 +79,8 @@
   }
   // 1920 CSS pixels at normal width. Distinct row colors make the reference
   // offsets observable without asking the browser for its scroll position.
-  const count = params.has("long") ? 300 : 60;
-  for (let n = 1; n <= count; ++n) {
+  const count = params.has("long") ? 300 : conversation ? 80 : 60;
+  function appendRow(n) {
     const id = String(n).padStart(3, '0');
     const row = document.createElement('div');
     row.style.backgroundColor = `rgb(${200 + n % 52}, ${250 - n % 45}, ${225 + n % 30})`;
@@ -67,8 +93,20 @@
       sample.innerText = "a\nb\nc";
       row.append(sample);
     }
-    if (pane) pane.append(row.cloneNode(true));
+    if (conversation) {
+      const message = document.createElement("span");
+      message.textContent = `${n % 2 ? "Ada" : "Sam"} · Message ${id} · ${n ** 3}`;
+      const entry = row.cloneNode(false);
+      entry.append(message);
+      pane.append(entry);
+    } else if (pane) pane.append(row.cloneNode(true));
     article.append(row);
+  }
+  for (let n = 1; n <= count; ++n) appendRow(n);
+  if (mode === "grow") {
+    addEventListener("scroll", () => {
+      for (let n = count + 1; n <= count + 10; ++n) appendRow(n);
+    }, { once: true });
   }
   // Desktop reference only. At End the entire last row and its corners
   // sit above the window frame, with the same width and text layout.

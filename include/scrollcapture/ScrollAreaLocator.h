@@ -25,6 +25,8 @@ struct ScrollPosition {
     std::optional<bool> atTop;
     std::optional<bool> atBottom;
     QStringList sources;
+    // Displacement from retained AX anchors, never a document endpoint.
+    std::optional<double> relativeOffset;
 };
 
 struct ScrollAreaSnapshot {

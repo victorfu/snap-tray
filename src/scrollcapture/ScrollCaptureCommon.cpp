@@ -132,6 +132,7 @@ QJsonObject toJson(const ScrollPosition& position)
     insertOptional(object, "viewportRatio", position.viewportRatio);
     insertOptional(object, "contentHeight", position.contentHeight);
     insertOptional(object, "offset", position.offset);
+    insertOptional(object, "relativeOffset", position.relativeOffset);
     insertOptional(object, "atTop", position.atTop);
     insertOptional(object, "atBottom", position.atBottom);
     object.insert(QStringLiteral("sources"), QJsonArray::fromStringList(position.sources));
