@@ -1,7 +1,9 @@
 # Scrolling capture handoff
 
-Start with the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
-for the current step sizes and Edge refusals. The earlier
+Start with the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
+the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
+and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
+for the current step sizes and independent references. The earlier
 [public site results](validation/scroll-capture.md#public-page-smoke-test)
 used a different first step.
 
@@ -48,7 +50,8 @@ Check which milestones below are already present before implementing them.
 
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
-> #540 後已在 150% 重跑受控案例。補測 100%、125%，並用整頁獨立參考核對 Edge 上緣與 Chrome 底列。
+> 150% 已量測 Chrome 底列與左下圓角、Edge 圓角框。保留部分擷取標示與裁切警告。
+> 補測原生 100%、125%，重拍 Chrome 100% 固定頁首的結束參考圖。
 > 使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
@@ -193,8 +196,9 @@ Keep both milestones open for general use. The
 [maximized browser checks](validation/scroll-capture.md#windows-maximized-browser-edges)
 explain why full documents still need work. At 150% maximized Chrome
 can hide the last physical row. Preserve the preview warning and segment
-label. Never invent pixels or include the taskbar. Measure rounded Edge
-and restored window edges against independent references. The controller
+label. Never invent pixels or include the taskbar. Restored Chrome at
+150% can hide one or two rows. Check the renderer against the native
+client area on every step. The controller
 reserves corner bands before input, masks the uncertain left corner pixels
 and preserves full-width interior rows. Use `?mode=inner&long` and the
 inner verifier's `--long` option for ten equal steps. Validate dynamic
@@ -209,10 +213,15 @@ Phase one work for Windows, in order.
 2. Measure whole pages against independent whole-page references within
    2 pt. This covers the restored-window corner bands, the rounded Edge
    content frame and the hidden last row at 150% maximized. Retake the
-   Chrome 100% sticky-header end reference. On Edge at 150%, inspect
-   the first physical row of the restored article and the maximized
-   footer and many-element pages before changing the crop. Keep the
-   overlap check.
+   Chrome 100% sticky-header end reference. On rounded Edge documents
+   at 150%, the [wheel comparison](validation/scroll-capture.md#edge-rounded-documents-at-150)
+   confirmed a blended top row and left column. Reserve both before input
+   and keep the bottom row. The three previous refusals now yield checked
+   segments. The [Chrome reference](validation/scroll-capture.md#chrome-document-edges-at-150)
+   uses an extra `&reference` End sample to expose the entire last row
+   and left corner. Keep the partial label and exact overlap check.
+   Confirm the boundary decision separately from full coverage. Repeat
+   calibration at 100% and 125% before extending either rule.
 3. Classify the refusals in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
    and take independent references for the delivered segments. Run the
    same list in Edge. Decide whether a header may change on the first

@@ -21,24 +21,32 @@ constexpr int kCornerInset = 8;
 constexpr int kBorderInset = 2;
 constexpr int kMaxWindows = 4096;
 constexpr int kDiscoveryMs = 300;
+constexpr qreal kRestoredChromeScale = 1.5;
 constexpr double kEndpointTolerancePx = 0.5;
 // Fixed bars are unknown before the first join. Two thirds of the body
 // gives a quarter-body step, a majority overlap with bars up to half of it.
 constexpr double kFirstStepBodyRatio = 2.0 / 3;
 
-QRect documentPixels(HWND root, HWND renderer, QRect uia)
+QRect documentPixels(HWND root, HWND renderer, QRect uia, bool restoredChrome)
 {
     RECT r{};
     MONITORINFO info{};
     info.cbSize = sizeof(info);
     DWORD owner = 0, child = 0;
-    if (!renderer || !IsZoomed(root) || GetParent(renderer) != root || !IsWindowVisible(renderer)
+    if (!renderer || GetParent(renderer) != root || !IsWindowVisible(renderer)
         || !GetWindowThreadProcessId(root, &owner) || !GetWindowThreadProcessId(renderer, &child)
-        || owner != child || !GetWindowRect(renderer, &r)
-        || !GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTONULL), &info)) return {};
+        || owner != child || !GetWindowRect(renderer, &r)) return {};
     const auto rect = [](RECT bounds) {
         return QRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
     };
+    if (restoredChrome) {
+        RECT client{};
+        POINT origin{};
+        if (IsZoomed(root) || !GetClientRect(root, &client) || !ClientToScreen(root, &origin)) return {};
+        return restoredChromePixels150(uia, rect(r), rect(client).translated(origin.x, origin.y));
+    }
+    if (!IsZoomed(root) || !GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTONULL), &info))
+        return {};
     return verifiedDocumentPixels(uia, rect(r), rect(info.rcWork));
 }
 
@@ -69,7 +77,7 @@ public:
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
     bool hasClippedDocument() const override
     {
-        return m_renderer && m_document.bottom() != m_visibleDocument.bottom();
+        return m_renderer && m_document.height() > m_visibleDocument.height();
     }
 
 private:
@@ -82,6 +90,7 @@ private:
     QRect m_viewport;
     QRect m_uiaViewport;
     HWND m_renderer = nullptr;
+    bool m_restoredChrome = false;
     QRect m_document;
     QRect m_visibleDocument;
     QRect m_pixels;
@@ -179,20 +188,26 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     auto viewport = snapshot.bounds;
     const auto hwnd = reinterpret_cast<HWND>(m_target.window);
     const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
-    const bool browser = snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0
-        || snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const bool browser = edge || snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0;
     const QPoint origin = m_screenRect.topLeft();
     QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
                    QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
     HWND renderer = nullptr;
-    if (browser && snapshot.role == "Document" && IsZoomed(hwnd)) {
+    const bool document = browser && snapshot.role == "Document";
+    const QRect column = document ? bindArticleColumn(*hit.area) : QRect{};
+    const bool maximized = IsZoomed(hwnd);
+    const bool restoredChrome = document && !edge && !maximized && column.isEmpty()
+        && m_scale == kRestoredChromeScale;
+    if (document && (maximized || restoredChrome)) {
         renderer = FindWindowExW(hwnd, nullptr, L"Chrome_RenderWidgetHostHWND", nullptr);
-        const QRect confirmed = documentPixels(hwnd, renderer, physical);
+        const QRect confirmed = documentPixels(hwnd, renderer, physical, restoredChrome);
         if (!confirmed.isEmpty()) {
             m_document = physical;
             physical = confirmed;
             viewport = logicalScrollBounds(physical, origin, m_scale);
         } else {
+            if (restoredChrome) return {Attachment::Invalid};
             renderer = nullptr;
         }
     }
@@ -209,23 +224,24 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     // capture. Never trim an observed mismatch out of the overlap.
     const int gutter = GetSystemMetricsForDpi(SM_CXVSCROLL, GetDpiForWindow(hwnd));
     if (gutter <= 0) return {Attachment::Invalid};
-    const QRect column = browser && snapshot.role == "Document" ? bindArticleColumn(*hit.area) : QRect{};
     // Maximized Edge can still inset and round the document. Require the
     // native document to span the monitor before using rectangular edges.
     const bool pane = browser && snapshot.availableLevels > 1 && snapshot.role == "Group";
-    const bool rounded = browser && snapshot.role == "Document" && !renderer && column.isEmpty();
+    const bool rounded = document && (!renderer || restoredChrome) && column.isEmpty();
     if (!column.isEmpty() || pane || renderer || rounded) {
-        // A column's UIA rectangle can include a fractional browser border.
-        m_pixels = column.isEmpty() ? chromiumContentPixels(physical, origin, m_scale)
-                                    : column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        auto frame = ChromiumFrame::Rectangular;
         if (rounded) {
-            // At 150% the last UIA row of restored Chrome is the
-            // window border. Exclude it before any matching.
-            constexpr int borderPixels = 1;
-            m_pixels.adjust(0, 0, 0, -borderPixels);
             const int radius = qCeil(kCornerInset * m_scale);
-            const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
             m_corners = {radius, edge ? radius : 0, radius};
+        }
+        // A column's UIA rectangle can include a fractional browser border.
+        if (!column.isEmpty()) {
+            m_pixels = column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        } else if (renderer) {
+            m_pixels = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
+        } else {
+            if (rounded) frame = edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
+            m_pixels = chromiumContentPixels(physical, origin, m_scale, frame);
         }
         if (pane) {
             const QRect list = bindPaneFilter(*hit.area);
@@ -247,13 +263,14 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
     if (!viewport.contains(crop) || !crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
         return {Attachment::Invalid};
-    m_fullViewport = (renderer || pane) && column.isEmpty() && !m_hasFilter;
+    m_fullViewport = (renderer || pane) && !rounded && column.isEmpty() && !m_hasFilter;
     m_integerDip = snapshot.appName.compare("notepad", Qt::CaseInsensitive) == 0;
     m_bodyPixels = m_pixels.height() - m_corners.top - m_corners.bottom;
     m_fixedRows.reset();
     m_viewport = viewport;
     m_uiaViewport = snapshot.bounds;
     m_renderer = renderer;
+    m_restoredChrome = restoredChrome;
     m_visibleDocument = physical;
     m_physical = edges;
     m_area = std::move(hit.area);
@@ -276,7 +293,7 @@ std::optional<ScrollPosition> WinWindowScrollBackend::position() const
     const auto snapshot = m_area->snapshot();
     if (snapshot.processId != m_target.pid || snapshot.bounds != m_uiaViewport
         || (m_renderer && documentPixels(reinterpret_cast<HWND>(m_target.window), m_renderer,
-                                         m_document) != m_visibleDocument)
+                                         m_document, m_restoredChrome) != m_visibleDocument)
         || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
         || !snapshot.diagnostics.value("verticallyScrollable").toBool()
         || snapshot.diagnostics.value("noScroll").toBool() || !active()) {

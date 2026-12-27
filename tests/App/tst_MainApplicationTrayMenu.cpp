@@ -932,22 +932,29 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         painter.end();
         return frame;
     };
-    for (bool up : {false, true}) {
+    // Chrome has only a bottom mask. Reversing it must not invent a
+    // second corner or drop the first rows from the other end.
+    const auto checkCorners = [&](bool up, bool maskTop) {
         begin();
         const auto orient = [up](const QImage& frame) { return up ? frame.flipped(Qt::Vertical) : frame; };
-        const auto sample = [&](int y) { return orient(masked(viewAt(y), true, true)); };
+        const auto sample = [&](int y) { return orient(masked(viewAt(y), maskTop, true)); };
         controller.m_upward = up;
-        controller.m_corners = {radius, radius, radius};
+        controller.m_corners = {radius, maskTop || up ? radius : 0, maskTop || !up ? radius : 0};
         controller.m_previous = sample(up ? step + 3 : 0);
-        controller.m_prefix = controller.m_previous.copy(0, 0, width, radius);
+        if (controller.m_corners.top)
+            controller.m_prefix = controller.m_previous.copy(0, 0, width, radius);
         sendInput();
         QVERIFY(show(sample(up ? 3 : step), rows(height + step)));
         sendInput();
         QVERIFY(show(sample(up ? 0 : step + 3), rows(height + step + 3)));
         controller.finish();
         QTRY_VERIFY(status("preview")());
-        QCOMPARE(controller.image(), masked(doc.copy(0, 0, width, height + step + 3), true, true));
+        QCOMPARE(controller.image(), masked(doc.copy(0, 0, width, height + step + 3), maskTop, true));
         controller.cancel();
+    };
+    for (bool up : {false, true}) {
+        checkCorners(up, true);
+        checkCorners(up, false);
     }
     controller.m_upward = false;
 
@@ -1172,7 +1179,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto image = scroll->image();
     // An uninterrupted run ends at a frame that is still on screen.
     QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
-    if (clipped) QVERIFY(!scroll->message().isEmpty());
+    if (clipped) {
+        QCOMPARE(scroll->message(), SnapTray::WindowScrollCapture::tr("Bottom edge clipped."));
+        qInfo() << "SCROLL_TEST_CLIPPED" << scroll->message();
+        if (!logDir.isEmpty())
+            QVERIFY(preview->grabWindow().save(QDir(logDir).filePath("clipped.png")));
+    }
     const auto scale = image.devicePixelRatio();
     QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
     QCOMPARE(image.height(), last);

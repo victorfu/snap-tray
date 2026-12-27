@@ -22,6 +22,24 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
     return uia.intersected(renderer).intersected(workArea);
 }
 
+// Restored Chrome at 150% paints one row below the renderer origin.
+// UIA rounds the origin and extent independently. The client bottom,
+// not the last UIA row, separates the page from the resize border.
+inline QRect restoredChromePixels150(QRect uia, QRect renderer, QRect client)
+{
+    const auto rounded = [](int delta) { return delta == 0 || delta == 1; };
+    if (client.isEmpty() || renderer.isEmpty() || uia.width() != renderer.width()
+        || renderer.left() != client.left() || renderer.top() < client.top()
+        || !rounded(renderer.right() - client.right())
+        || !rounded(renderer.bottom() - client.bottom())
+        || !rounded(uia.left() - renderer.left()) || !rounded(uia.top() - renderer.top())
+        || std::abs(uia.bottom() - renderer.bottom()) > 1) return {};
+    const QRect visible = renderer.intersected(client).adjusted(0, 1, 0, 0);
+    const int hidden = uia.height() - visible.height();
+    if (visible.isEmpty() || (hidden != 1 && hidden != 2)) return {};
+    return visible;
+}
+
 // Only a full-height pair of flanking panes with a common top can
 // delimit an article. Select the rectangle once, before the first input.
 inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, QPoint hit)
@@ -37,15 +55,37 @@ inline QRect articleColumn(QRect viewport, QRect main, QRect left, QRect right, 
     return column.contains(hit) && viewport.contains(column) ? column : QRect{};
 }
 
+enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge };
+
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
 // pixels at 150%). Keep the UIA edges in device pixels until the grab.
-inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale)
+inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
+                                   ChromiumFrame frame = ChromiumFrame::Rectangular)
 {
     constexpr int kClassicScrollbar = 15;
+    constexpr int kBorderPixels = 1;
+    constexpr qreal kEdgeBlendedFrameScale = 1.5;
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
+    if (frame == ChromiumFrame::RoundedEdge && scale == kEdgeBlendedFrameScale) {
+        // Edge blends the top row and left column with its rounded frame
+        // at 150%. The last renderer row still contains page pixels.
+        physical.adjust(kBorderPixels, kBorderPixels, 0, 0);
+    } else if (frame != ChromiumFrame::Rectangular) {
+        // Restored Chrome can include its bottom window border in UIA.
+        physical.adjust(0, 0, 0, -kBorderPixels);
+    }
     return physical.isEmpty() ? QRect{} : physical;
+}
+
+// A rounded-up renderer can extend one column past the client or work
+// area. Charge that column to the scrollbar before clipping the grab.
+inline QRect verifiedContentPixels(QRect visible, int rendererWidth, QPoint origin, qreal scale)
+{
+    QRect document = visible;
+    document.setWidth(rendererWidth);
+    return chromiumContentPixels(document, origin, scale).intersected(visible.translated(-origin));
 }
 
 // Convert a native non-browser crop once. Dividing a 2560 pixel screen
