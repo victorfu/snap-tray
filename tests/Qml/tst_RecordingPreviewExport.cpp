@@ -426,6 +426,7 @@ private slots:
     void saveMp4EditsUseOutputQuality();
     void smartSaveMovesLowBitrateRecording();
     void smartSaveReencodesHighBitrateRecording();
+    void smartSaveMovesUnprobeableRecording_data();
     void smartSaveMovesUnprobeableRecording();
     void smartSaveMovesRecordingNotRecordedAsIntermediate();
     void failedSmartSaveReencodeSavesOriginal();
@@ -1182,8 +1183,27 @@ void tst_RecordingPreviewExport::smartSaveMovesLowBitrateRecording()
     QCOMPARE(log->calls, 0);
 }
 
+void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording_data()
+{
+    QTest::addColumn<bool>("resize");
+    QTest::newRow("original") << false;
+    QTest::newRow("explicit resize") << true;
+}
+
 void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording()
 {
+    QFETCH(bool, resize);
+    const auto options = RecordingSettingsManager::instance().mp4ExportOptions();
+    const auto resetOptions = qScopeGuard([options] {
+        RecordingSettingsManager::instance().setMp4ExportOptions(options);
+    });
+    RecordingSettingsManager::instance().setMp4ExportOptions({});
+    class ResizeTranscoder final : public FakeTranscoder {
+    public:
+        using FakeTranscoder::FakeTranscoder;
+        bool supportsOutputOptions() const override { return true; }
+        VideoFileProbe probe(const QString&) override { return {}; }
+    };
     QTemporaryDir directory;
     QVERIFY(directory.isValid());
     const QString inputPath = directory.filePath(QStringLiteral("recording.mp4"));
@@ -1199,21 +1219,31 @@ void tst_RecordingPreviewExport::smartSaveMovesUnprobeableRecording()
     auto restore = qScopeGuard([]() { RecordingPreviewBackend::transcoderFactoryOverride() = {}; });
     const auto log = std::make_shared<FakeTranscodeLog>();
     RecordingPreviewBackend::transcoderFactoryOverride() = [log]() {
-        return std::unique_ptr<IVideoTranscoder>(new FakeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
+        return std::unique_ptr<IVideoTranscoder>(new ResizeTranscoder(FakeTranscodeOutcome::Real, QString(), log));
     };
 
     RecordingPreviewBackend backend(inputPath);
     backend.setSelectedFormat(RecordingPreviewBackend::MP4);
     backend.updateVideoSize(QSize(160, 120));
     backend.updateDuration(2000);
+    if (resize) {
+        if (!backend.mp4OutputOptionsAvailable()) QSKIP("Resize unavailable");
+        backend.setMp4Resolution(int(SnapTray::Mp4ExportOptions::Resolution::CustomWidth));
+        backend.setMp4CustomWidth(80);
+    }
     QSignalSpy savedSpy(&backend, &RecordingPreviewBackend::saveRequested);
     backend.save();
     WAIT_FOR_EXPORT(backend, savedSpy, 20000);
-    QTRY_COMPARE(savedSpy.count(), 1);
-    QCOMPARE(savedSpy.first().at(0).toString(), inputPath);
-    QCOMPARE(savedSpy.first().at(1).toSize(), QSize());
     QVERIFY(QFileInfo::exists(inputPath));
-    QVERIFY(backend.errorMessage().isEmpty());
+    if (resize) {
+        QCOMPARE(savedSpy.count(), 0);
+        QVERIFY(!backend.errorMessage().isEmpty());
+    } else {
+        QTRY_COMPARE(savedSpy.count(), 1);
+        QCOMPARE(savedSpy.first().at(0).toString(), inputPath);
+        QCOMPARE(savedSpy.first().at(1).toSize(), QSize());
+        QVERIFY(backend.errorMessage().isEmpty());
+    }
     std::lock_guard<std::mutex> lock(log->mutex);
     QCOMPARE(log->calls, 0);
 }
@@ -3849,6 +3879,17 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
     backend.updateVideoSize(kFrameSize);
     backend.updateDuration(kFrameCount * kFrameIntervalMs);
     QVERIFY(backend.audioClipsAvailable());
+    // Block the mixed-audio cache staging path. A retry must not append a
+    // second copy of the same audio to the project's imported clip archive.
+    const QString blocked = source + QLatin1String(SnapTray::AudioClipTrack::kMixedSuffix) + ".part";
+    QVERIFY(QDir().mkdir(blocked));
+    backend.addAudioClip(QUrl::fromLocalFile(wav));
+    QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio(), 20000);
+    QVERIFY(!backend.errorMessage().isEmpty());
+    QVERIFY(backend.audioClips().isEmpty());
+    QVERIFY(!QFileInfo::exists(source + QLatin1String(SnapTray::AudioClipTrack::kSuffix)));
+    QVERIFY(QDir().rmdir(blocked));
+    backend.clearError();
     backend.addAudioClip(QUrl::fromLocalFile(wav));
     QTRY_VERIFY_WITH_TIMEOUT(!backend.importingAudio(), 20000);
     QVERIFY2(backend.errorMessage().isEmpty(), qPrintable(backend.errorMessage()));
