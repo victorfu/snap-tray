@@ -1711,6 +1711,10 @@ Item {
                                 objectName: "libraryConfirmDelete"
                                 textLabel: qsTr("Delete")
                                 danger: true
+                                Keys.onTabPressed: event => {
+                                    event.accepted = event.modifiers === Qt.NoModifier
+                                    if (event.accepted) confirmCancelButton.forceActiveFocus(Qt.TabFocusReason)
+                                }
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.confirmDelete()
                             }
@@ -1719,7 +1723,16 @@ Item {
                                 id: confirmCancelButton
                                 objectName: "libraryConfirmCancel"
                                 textLabel: qsTr("Cancel")
-                                KeyNavigation.backtab: confirmDeleteButton
+                                // macOS can restrict the native Tab chain to text fields.
+                                // Accept both forms of reverse traversal within this pair.
+                                Keys.onTabPressed: event => {
+                                    event.accepted = event.modifiers === Qt.ShiftModifier
+                                    if (event.accepted) confirmDeleteButton.forceActiveFocus(Qt.BacktabFocusReason)
+                                }
+                                Keys.onBacktabPressed: event => {
+                                    event.accepted = !(event.modifiers & ~Qt.ShiftModifier)
+                                    if (event.accepted) confirmDeleteButton.forceActiveFocus(Qt.BacktabFocusReason)
+                                }
                                 Keys.onEscapePressed: root.cancelDelete()
                                 onClicked: root.cancelDelete()
                             }

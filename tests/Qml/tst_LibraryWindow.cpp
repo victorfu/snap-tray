@@ -12,6 +12,7 @@
 #include <QQuickView>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QStyleHints>
 #include <QTemporaryDir>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -74,6 +75,7 @@ private slots:
     void recordingActions();
     void deleteScreenshotAsksFirst();
     void deleteProjectAsksFirst();
+    void deleteDefaultsToCancel_data();
     void deleteDefaultsToCancel();
     void escapeCancelsConfirmation();
     void privacyAndRetentionNote();
@@ -491,8 +493,20 @@ void tst_LibraryWindow::deleteProjectAsksFirst()
     QCOMPARE(library()->recordingCount(), 1);
 }
 
+void tst_LibraryWindow::deleteDefaultsToCancel_data()
+{
+    QTest::addColumn<Qt::TabFocusBehavior>("tabPolicy");
+    QTest::newRow("all controls") << Qt::TabFocusAllControls;
+    QTest::newRow("text controls only") << Qt::TabFocusTextControls;
+}
+
 void tst_LibraryWindow::deleteDefaultsToCancel()
 {
+    QFETCH(Qt::TabFocusBehavior, tabPolicy);
+    auto* hints = QGuiApplication::styleHints();
+    const auto previous = hints->tabFocusBehavior();
+    const auto restore = qScopeGuard([=] { hints->setTabFocusBehavior(previous); });
+    hints->setTabFocusBehavior(tabPolicy);
     select(m_project);
     auto* view = m_window->view();
     for (const auto key : {Qt::Key_Return, Qt::Key_Enter, Qt::Key_Space}) {
