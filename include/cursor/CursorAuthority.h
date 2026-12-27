@@ -94,6 +94,7 @@ private:
         CursorSurfaceMode mode = CursorSurfaceMode::Shadow;
         QPointer<QWidget> widget;
         QPointer<QWindow> window;
+        QMetaObject::Connection widgetDestroyed;
         QMetaObject::Connection windowDestroyed;
         QHash<QString, RequestState> requests;
         CursorStyleSpec legacyApplied;

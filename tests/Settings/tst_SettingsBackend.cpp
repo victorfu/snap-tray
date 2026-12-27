@@ -454,6 +454,12 @@ void tst_SettingsBackend::testNormalizeRecordingAudioSettings_PreservesUnavailab
     QVERIFY(!backend.normalizeRecordingAudioSettings());
     QCOMPARE(backend.recordingAudioDevice(), QStringLiteral("stale-device"));
     QCOMPARE(deviceChangedSpy.count(), 0);
+    const auto missing = backend.recordingAudioDevices().last().toMap();
+    QVERIFY(missing.value("missing").toBool());
+    QCOMPARE(missing.value("value").toString(), backend.recordingAudioDevice());
+    backend.loadRecordingAudioDevices();
+    QVERIFY(backend.recordingAudioDevicesLoading());
+    QTRY_VERIFY(!backend.recordingAudioDevicesLoading());
 }
 
 void tst_SettingsBackend::testUseLastScreenshotSaveLocation_RoundTripPersistsAndSignals()

@@ -728,7 +728,7 @@ void WGCCaptureEngine::stop()
 
 bool WGCCaptureEngine::isRunning() const
 {
-    return d->running;
+    return d->running && !d->captureFailed;
 }
 
 QImage WGCCaptureEngine::captureFrame()

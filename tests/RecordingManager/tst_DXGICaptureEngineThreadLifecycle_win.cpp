@@ -217,10 +217,10 @@ void TestDXGICaptureEngineThreadLifecycleWin::testConfiguredFrameRate()
 
 void TestDXGICaptureEngineThreadLifecycleWin::testFrameRateChangesWhileRunning()
 {
+    std::atomic<int> ticks{0};
     DXGICaptureEngine engine;
     if (!configureEngine(engine)) QSKIP("No screen available");
     WarningCaptureScope warnings;
-    std::atomic<int> ticks{0};
     engine.m_captureTickObserver = [&] { ++ticks; };
     engine.setFrameRate(15);
     QVERIFY(engine.start());

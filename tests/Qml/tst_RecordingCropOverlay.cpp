@@ -1566,14 +1566,18 @@ void tst_RecordingCropOverlay::previewSmallSelectionMoves()
     // A 4000px-wide video shown 800px wide: the minimum crop is 12.8 view px.
     OPEN_PREVIEW_OR_FAIL(QSize(4000, 1000));
     m_backend->setCropRect(QRect(1000, 200, 64, 64));
-    QObject* overlay = previewOverlay();
-    const QRectF committedView = overlay->property("committedRect").toRectF();
-    QVERIFY(committedView.width() < 20.0);
-
     click(previewItem("previewCropButton"));
     QVERIFY(editing());
-    const QPoint centre = overlayPoint(committedView.center().x(), committedView.center().y());
-    QTRY_COMPARE(cursorAt(centre), Qt::SizeAllCursor);
+
+    // Entering the editor can refit the video. A point saved before click()
+    // can miss this tiny crop entirely once the preview layout settles.
+    auto* overlay = previewItem("previewCropOverlay");
+    QVERIFY(overlay);
+    const auto committed = [overlay] { return overlay->property("committedRect").toRectF(); };
+    QTRY_COMPARE(cursorAt(scenePoint(overlay, committed().center())), Qt::SizeAllCursor);
+    const QRectF committedView = committed();
+    QVERIFY(!committedView.isEmpty() && committedView.width() < 20.0);
+    const QPoint centre = scenePoint(overlay, committedView.center());
 
     drag(centre, centre + QPoint(20, 10));
     QTRY_VERIFY_WITH_TIMEOUT(overlay->property("draftRect").toRectF() != committedView, 2000);

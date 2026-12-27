@@ -51,19 +51,28 @@ bool AnnotationLayer::isSelectable(const AnnotationItem& item)
 std::vector<AnnotationLayer::AnnotationId> AnnotationLayer::selectedIds() const
 {
     std::vector<AnnotationId> ids;
+    for (int index : selectedIndices()) ids.push_back(m_items[index].id);
+    return ids;
+}
+
+std::vector<int> AnnotationLayer::selectedIndices() const
+{
+    std::vector<int> indices;
     if (m_multiSelection.empty()) {
         const int index = selectedIndex();
         if (index >= 0 && m_items[index].item && m_items[index]->isVisible())
-            ids.push_back(m_items[index].id);
-        return ids;
+            indices.push_back(index);
+        return indices;
     }
     // Drawing order; ids that left the scene (undo, eraser) or are hidden
     // (a text being re-edited) are skipped.
     const QSet<AnnotationId> wanted(m_multiSelection.cbegin(), m_multiSelection.cend());
-    for (const auto& scene : m_items) {
-        if (scene.item && scene->isVisible() && wanted.contains(scene.id)) ids.push_back(scene.id);
+    indices.reserve(m_multiSelection.size());
+    for (int index = 0; index < static_cast<int>(m_items.size()); ++index) {
+        const auto& scene = m_items[index];
+        if (scene.item && scene->isVisible() && wanted.contains(scene.id)) indices.push_back(index);
     }
-    return ids;
+    return indices;
 }
 
 bool AnnotationLayer::isSelected(AnnotationId id) const
@@ -76,9 +85,9 @@ bool AnnotationLayer::isSelected(AnnotationId id) const
 void AnnotationLayer::setSelectedIds(const std::vector<AnnotationId>& ids)
 {
     std::vector<AnnotationId> next;
+    const QSet<AnnotationId> wanted(ids.cbegin(), ids.cend());
     for (const auto& scene : m_items) {
-        if (scene.item && isSelectable(*scene.item)
-            && std::find(ids.cbegin(), ids.cend(), scene.id) != ids.cend())
+        if (scene.item && isSelectable(*scene.item) && wanted.contains(scene.id))
             next.push_back(scene.id);
     }
     if (next.size() <= 1) {
@@ -139,10 +148,7 @@ std::vector<AnnotationLayer::AnnotationId> AnnotationLayer::selectableIdsInterse
 QRect AnnotationLayer::selectionBoundingRect() const
 {
     QRect bounds;
-    for (AnnotationId id : selectedIds()) {
-        const auto it = findSceneItem(id);
-        if (it != m_items.cend() && it->item) bounds = bounds.united(it->item->boundingRect());
-    }
+    for (int index : selectedIndices()) bounds = bounds.united(m_items[index]->boundingRect());
     return bounds;
 }
 
@@ -167,7 +173,11 @@ void AnnotationLayer::applyGroupOffset(const std::vector<GroupSnapshot>& from, c
     // to it onto the already moved arrow, instead of moving them twice.
     for (bool arrows : {true, false}) {
         for (const auto& snapshot : from) {
-            auto sceneIt = findSceneItem(snapshot.id);
+            // Most drag events leave scene order intact. Validate the index
+            // against the stable ID before using it after any structural edit.
+            const int index = snapshot.index;
+            auto sceneIt = index >= 0 && index < static_cast<int>(m_items.size()) && m_items[index].id == snapshot.id
+                ? m_items.begin() + index : findSceneItem(snapshot.id);
             if (sceneIt == m_items.end() || !sceneIt->item || !snapshot.item) continue;
             AnnotationItem& item = *sceneIt->item;
             auto* arrow = dynamic_cast<ArrowAnnotation*>(&item);
@@ -197,13 +207,13 @@ bool AnnotationLayer::beginGroupGesture()
         commitGesture(ModifyStyle | ModifyGeometry);
     }
     if (isGroupGestureActive()) commitGroupGesture();
-    const auto ids = selectedIds();
-    if (ids.empty()) return false;
+    const auto indices = selectedIndices();
+    if (indices.empty()) return false;
     endModifyCoalescing();
     clearDirtyRect();
-    for (AnnotationId id : ids) {
-        auto sceneIt = findSceneItem(id);
-        m_groupSnapshots.push_back({id, sceneIt->item->clone()});
+    for (int index : indices) {
+        const auto& scene = m_items[index];
+        m_groupSnapshots.push_back({scene.id, scene.item->clone(), index});
     }
     emit changed();   // Undo/Redo availability
     return true;
@@ -294,7 +304,10 @@ bool AnnotationLayer::translateSelectedItems(const QPointF& delta, const QString
     const auto ids = selectedIds();
     if (ids.empty()) return false;
     std::vector<GroupSnapshot> snapshots;
-    for (AnnotationId id : ids) snapshots.push_back({id, findSceneItem(id)->item->clone()});
+    for (int index : selectedIndices()) {
+        const auto& scene = m_items[index];
+        snapshots.push_back({scene.id, scene.item->clone(), index});
+    }
     applyGroupOffset(snapshots, delta);
 
     std::vector<RemovedItem> befores;

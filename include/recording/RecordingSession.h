@@ -52,6 +52,15 @@ struct RecordingSessionInfo {
 
 namespace RecordingSession {
 
+// Set once by the test bootstrap, before any manager scans for stale files.
+inline QString& tempDirectoryOverrideForTests()
+{
+    static QString path;
+    return path;
+}
+
+QString tempDirectory();
+
 QString manifestPathFor(const QString& videoPath);
 // QLockFile path held while this process owns the session.
 QString lockPathFor(const QString& videoPath);

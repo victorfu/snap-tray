@@ -65,7 +65,8 @@ private:
     int m_chunksSinceFlush = 0;
 };
 
-// Reads a track at any frame; past its end is silence. The track can be
+// Reads a track at any frame; past its end is silence. An in-range
+// I/O error returns an empty block. The track can be
 // moved or removed while it is open (a save while the preview plays it).
 class AudioTrackReader {
 public:
@@ -76,6 +77,7 @@ public:
 
 private:
     QFile m_file;
+    qint64 m_initialBytes = 0;
 };
 
 // The mix after recording: each track's volume, mute, and noise reduction

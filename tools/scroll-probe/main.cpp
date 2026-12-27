@@ -52,6 +52,7 @@
 #include <chrono>
 #include <cmath>
 #include <csignal>
+#include <filesystem>
 #include <optional>
 #include <vector>
 
@@ -1409,6 +1410,21 @@ int runInspect(const ProbeOptions& options)
     return code;
 }
 
+bool sameOutputFile(const QString& first, const QString& second)
+{
+    const QFileInfo a(first), b(second);
+    std::error_code error;
+    if (std::filesystem::equivalent(a.filesystemAbsoluteFilePath(), b.filesystemAbsoluteFilePath(), error))
+        return true; // Includes existing hard links.
+    // The files may not exist yet. Resolve symlinks in the existing parents.
+    const auto resolved = [](const QFileInfo& file) {
+        std::error_code ec;
+        const auto path = std::filesystem::weakly_canonical(file.filesystemAbsoluteFilePath(), ec);
+        return ec ? file : QFileInfo(path);
+    };
+    return resolved(a) == resolved(b);
+}
+
 std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLineParser& parser)
 {
     QStringList methodNames;
@@ -1563,7 +1579,7 @@ std::optional<ProbeOptions> parseOptions(const QApplication& app, QCommandLinePa
         return std::nullopt;
     }
     if (!options.output.isEmpty() && !options.contentOutput.isEmpty()
-        && QFileInfo(options.output).absoluteFilePath() == QFileInfo(options.contentOutput).absoluteFilePath()) {
+        && sameOutputFile(options.output, options.contentOutput)) {
         err() << "PNG and JSON destinations must be separate\n";
         return std::nullopt;
     }

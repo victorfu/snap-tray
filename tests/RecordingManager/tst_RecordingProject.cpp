@@ -503,6 +503,8 @@ void tst_RecordingProject::manifestBackupRecovery()
     const auto recovered = RecordingProjects::load(project->dir);
     QVERIFY(recovered);
     QVERIFY(recovered->recoveredFromBackup);
+    QCOMPARE(RecordingProjects::removeOlderThan(30, recovered->modified.addDays(31)), 0);
+    QVERIFY(QFileInfo::exists(recovered->videoPath()));
     QCOMPARE(recovered->savedPath, QStringLiteral("first.mp4"));
     RecordingProjects::failNextManifestReadForTests();
     QVERIFY(!RecordingProjects::load(project->dir)); // I/O failure never uses the backup

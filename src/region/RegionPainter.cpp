@@ -109,6 +109,7 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
         return;
     }
 
+    m_backgroundPixels = background.size();
     m_lastDimensionInfoRect = QRect();
 
     const QRegion updateRegion = dirtyRegion.isEmpty()
@@ -372,7 +373,7 @@ void RegionPainter::drawSelectionChrome(QPainter& painter, const QRect& selectio
 void RegionPainter::drawDimensionInfo(QPainter& painter)
 {
     QRect sel = m_selectionManager->selectionRect();
-    const QString dimensions = SelectionDimensionLabel::widgetLabel(sel, m_devicePixelRatio);
+    const QString dimensions = SelectionDimensionLabel::widgetLabel(sel, m_devicePixelRatio, m_backgroundPixels);
     QFont font = painter.font();
     font.setPointSize(12);
     font.setBold(true);
@@ -460,7 +461,7 @@ void RegionPainter::drawDetectedWindow(QPainter& painter)
 
     drawSelectionChrome(painter, m_highlightedWindowRect);
     const QString dimensions =
-        SelectionDimensionLabel::label(m_highlightedWindowRect, m_devicePixelRatio);
+        SelectionDimensionLabel::label(m_highlightedWindowRect, m_devicePixelRatio, m_backgroundPixels);
     m_lastDimensionInfoRect = drawDimensionInfoPanel(painter, m_highlightedWindowRect, dimensions);
 }
 
@@ -560,7 +561,7 @@ QRect RegionPainter::getWindowHighlightVisualRect(const QRect& windowRect) const
         return QRect();
     }
 
-    const QString dimensions = SelectionDimensionLabel::label(windowRect, m_devicePixelRatio);
+    const QString dimensions = SelectionDimensionLabel::label(windowRect, m_devicePixelRatio, m_backgroundPixels);
     const QFont baseFont;
     const QRect panelRect = dimensionInfoPanelRect(windowRect, dimensions, baseFont);
     return selectionChromeBounds(windowRect).united(panelRect);

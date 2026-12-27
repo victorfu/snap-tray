@@ -1,5 +1,9 @@
 #include <QtTest/QtTest>
 #include <QSignalSpy>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QScopeGuard>
 
 #include "RecordingManager.h"
 #include "recording/CapturedFrame.h"
@@ -53,6 +57,7 @@ private slots:
     // Error handling tests
     void testErrorSignalOnInvalidOperation();
     void testAutoSaveKeepsExistingRecording();
+    void testDeclineNormalizedOverwrite();
     void testSaveNameUsesCroppedOutputSize();
     void testWindowTimelineOnlyRecordedForPreview();
     void testWindowTimelinePausesWithRecording();
@@ -83,6 +88,8 @@ private:
 
 void TestRecordingManagerLifecycle::initTestCase()
 {
+    QVERIFY(QDir(SnapTray::RecordingSession::tempDirectory()) !=
+            QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)));
 }
 
 void TestRecordingManagerLifecycle::cleanupTestCase()
@@ -211,6 +218,59 @@ void TestRecordingManagerLifecycle::testAutoSaveKeepsExistingRecording()
     QVERIFY(original.open(QIODevice::ReadOnly));
     QCOMPARE(original.readAll(), QByteArray("original"));
     QVERIFY(!QFile::exists(temporary));
+}
+
+void TestRecordingManagerLifecycle::testDeclineNormalizedOverwrite()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString existing = dir.filePath("demo.mp4");
+    const QString input = dir.filePath("input.mp4");
+    for (const auto& path : {existing, input}) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly));
+        QCOMPARE(file.write(path.toUtf8()), path.toUtf8().size());
+    }
+    auto& settings = FileSettingsManager::instance();
+    settings.saveRecordingPath(dir.path());
+    settings.saveAutoSaveRecordings(false);
+    const bool previous = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
+    qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto restore = qScopeGuard([=] { qApp->setAttribute(Qt::AA_DontUseNativeDialogs, previous); });
+    const QString requestedName = QStringLiteral("demo.v2");
+    QString selectedName;
+    bool confirmedTarget = false;
+    QTimer poll;
+    connect(&poll, &QTimer::timeout, this, [&] {
+        auto* modal = QApplication::activeModalWidget();
+        if (auto* dialog = qobject_cast<QFileDialog*>(modal)) {
+            // A visible QFileDialog preserves the current text while its filename editor has focus.
+            if (auto* focused = dialog->focusWidget()) {
+                focused->clearFocus();
+            }
+            dialog->selectFile(dir.filePath(requestedName));
+            selectedName = QFileInfo(dialog->selectedFiles().value(0)).fileName();
+            if (selectedName != requestedName) {
+                dialog->reject();
+                return;
+            }
+            QMetaObject::invokeMethod(dialog, "accept");
+        } else if (auto* question = qobject_cast<QMessageBox*>(modal)) {
+            confirmedTarget = question->text().contains("demo.mp4");
+            question->done(QMessageBox::No);
+        }
+    });
+    poll.start(10);
+    const auto outcome = m_manager->triggerSaveDialog(input);
+    poll.stop();
+    QCOMPARE(selectedName, requestedName);
+    QCOMPARE(outcome, RecordingManager::SaveOutcome::Cancelled);
+    QVERIFY(confirmedTarget);
+    for (const auto& path : {existing, input}) {
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), path.toUtf8());
+    }
 }
 
 // {w}x{h} names a cropped export by its own pixel size; any other save keeps
@@ -355,7 +415,7 @@ void TestRecordingManagerLifecycle::testFinishSkipsSidecarWithoutWindows()
 
 void TestRecordingManagerLifecycle::testStaleSidecarsAreCleanedUp()
 {
-    const QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString tempDir = SnapTray::RecordingSession::tempDirectory();
     const QString stale = QDir(tempDir).filePath(QStringLiteral("SnapTray_Recording_stale-test.mp4.windows.json"));
     const QString fresh = QDir(tempDir).filePath(QStringLiteral("SnapTray_Recording_fresh-test.mp4.windows.json"));
     for (const QString& path : {stale, fresh}) {
@@ -372,6 +432,9 @@ void TestRecordingManagerLifecycle::testStaleSidecarsAreCleanedUp()
     const QString staleCursor = QDir(tempDir).filePath(QStringLiteral("SnapTray_Recording_stale-c.mp4.cursor.jsonl"));
     const QString pendingVideo = QDir(tempDir).filePath(QStringLiteral("SnapTray_Recording_pending-c.mp4"));
     const QString pendingCursor = SnapTray::CursorTimelineSidecar::pathFor(pendingVideo);
+    QFile video(pendingVideo);
+    QVERIFY(video.open(QIODevice::WriteOnly | QIODevice::NewOnly));
+    video.close();
     SnapTray::RecordingSessionInfo pending;
     pending.videoPath = pendingVideo;
     QVERIFY(SnapTray::RecordingSession::write(pending));

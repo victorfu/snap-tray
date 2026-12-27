@@ -377,16 +377,23 @@ void tst_WindowsCursorSupport::queueSurvivesAWriterThread()
             else std::this_thread::yield();
         }
     });
+    int firstMismatch = -1;
+    int actual = -1;
     int expected = 0;
     while (expected < kCount) {
         if (const auto value = queue.pop()) {
-            QCOMPARE(*value, expected);
+            // Keep draining even after a mismatch so the writer can finish.
+            if (*value != expected && firstMismatch < 0) {
+                firstMismatch = expected;
+                actual = *value;
+            }
             ++expected;
         } else {
             std::this_thread::yield();
         }
     }
     writer.join();
+    if (firstMismatch >= 0) QCOMPARE(actual, firstMismatch);
     QVERIFY(!queue.pop().has_value());
 }
 

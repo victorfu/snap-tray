@@ -161,7 +161,8 @@ void AnnotationLayer::bindingGeometryChanged(AnnotationItem& item)
         else ++it;
     }
     // No layer scan on target edits. Only arrows in the reverse dependency index.
-    for (auto* arrow : m_bindingDependents.value(item.persistentId())) {
+    const auto dependents = m_bindingDependents.value(item.persistentId());
+    for (auto* arrow : dependents) {
         const QRect before = arrow->boundingRect();
         resolveArrow(*arrow);
         markDirtyRect(before.united(arrow->boundingRect()));
@@ -256,7 +257,8 @@ std::vector<AnnotationItem*> AnnotationLayer::bindingDragItems(int excludeIndex)
     if (excludeIndex < 0 || excludeIndex >= static_cast<int>(m_items.size())) return {};
     auto* target = m_items[excludeIndex].get();
     std::vector<AnnotationItem*> result{target};
-    for (auto* arrow : m_bindingDependents.value(target->persistentId())) result.push_back(arrow);
+    const auto dependents = m_bindingDependents.value(target->persistentId());
+    for (auto* arrow : dependents) result.push_back(arrow);
     std::sort(result.begin(), result.end(), [this](auto* a, auto* b) {
         return m_bindingOrder.value(a) < m_bindingOrder.value(b);
     });

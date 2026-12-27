@@ -2969,7 +2969,7 @@ QRect RegionSelector::currentSelectionDimensionInfoRect() const
 
     return SelectionDimensionLabel::selectionPanelLayout(
         selectionRect,
-        SelectionDimensionLabel::widgetLabel(selectionRect, m_devicePixelRatio),
+        SelectionDimensionLabel::widgetLabel(selectionRect, m_devicePixelRatio, m_backgroundPixmap.size()),
         font,
         size(),
         SelectionDimensionLabel::controlAnchorSize(m_selectionManager->aspectRatio() > 0.0)).panelRect;
@@ -3547,7 +3547,7 @@ void RegionSelector::positionRegionControlPanel()
     const QRect selectionRect = m_selectionManager
         ? m_selectionManager->selectionRect().normalized()
         : QRect();
-    const QString dimensions = SelectionDimensionLabel::widgetLabel(selectionRect, m_devicePixelRatio);
+    const QString dimensions = SelectionDimensionLabel::widgetLabel(selectionRect, m_devicePixelRatio, m_backgroundPixmap.size());
     const QSize controlAnchorSize = SelectionDimensionLabel::controlAnchorSize(
         m_selectionManager && m_selectionManager->aspectRatio() > 0.0);
     QFont font;

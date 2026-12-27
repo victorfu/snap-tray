@@ -267,9 +267,12 @@ private slots:
 
     void closeChoiceBeforeWait();
     void cancelClosePreservesCroppedPinAndRemainder();
+    void closeProtectsPendingPolyline();
     void closeAllWithPendingRegionLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
+    void closeAllDuringSave_data();
+    void closeAllDuringSave();
     void saveOnCloseCanRetry();
     void closeDuringFailedSaveOrClipboardRender();
     void lateTextEditSurvivesCloseDuringSave();
@@ -658,6 +661,25 @@ void TestPinWindowStyleSync::closeChoiceBeforeWait()
     QCOMPARE(prompt.waitForChoice(), PinClosePrompt::Save);
 }
 
+void TestPinWindowStyleSync::closeProtectsPendingPolyline()
+{
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* pin = manager.createPinWindow(createTestPixmap(), {}, false);
+    if (!pin->m_toolManager) pin->initializeAnnotationComponents();
+    pin->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
+    for (QPoint point : {QPoint(10, 10), QPoint(60, 40)}) {
+        pin->m_toolManager->handleMousePress(point);
+        pin->m_toolManager->handleMouseRelease(point);
+    }
+    QVERIFY(pin->m_toolManager->isDrawing());
+    chooseCloseAction(this, "cancelClose");
+    QVERIFY(!manager.closeAllWindows());
+    QVERIFY(pin->hasUnsavedEdits());
+    chooseCloseAction(this, "discardEdits");
+    QVERIFY(manager.closeAllWindows());
+}
+
 void TestPinWindowStyleSync::cancelClosePreservesCroppedPinAndRemainder()
 {
     ScopedCloseProtection guard;
@@ -788,6 +810,44 @@ void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
     first->mergePinsFromContextMenu();
     QCOMPARE(manager.windowCount(), 1);
     QCOMPARE(manager.windows().first()->hasUnsavedEdits(), edited || draftLayout);
+}
+
+void TestPinWindowStyleSync::closeAllDuringSave_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("normal") << false;
+    QTest::newRow("beautified") << true;
+}
+
+void TestPinWindowStyleSync::closeAllDuringSave()
+{
+    QFETCH(bool, beautify);
+    auto& settings = PinWindowSettingsManager::instance();
+    const bool protect = settings.loadProtectUnsavedEdits();
+    const bool nativeDisabled = qApp->testAttribute(Qt::AA_DontUseNativeDialogs);
+    const bool autoSave = FileSettingsManager::instance().loadAutoSaveScreenshots();
+    const auto restore = qScopeGuard([&] {
+        settings.saveProtectUnsavedEdits(protect);
+        FileSettingsManager::instance().saveAutoSaveScreenshots(autoSave);
+        qApp->setAttribute(Qt::AA_DontUseNativeDialogs, nativeDisabled);
+    });
+    settings.saveProtectUnsavedEdits(false);
+    FileSettingsManager::instance().saveAutoSaveScreenshots(false);
+    qApp->setAttribute(Qt::AA_DontUseNativeDialogs);
+    PinWindowManager manager;
+    auto* pin = manager.createPinWindow(createTestPixmap(), {});
+    manager.createPinWindow(createTestPixmap(), {});
+    bool blocked = false;
+    QTimer::singleShot(0, pin, [&] {
+        if (auto* picker = pin->findChild<QFileDialog*>()) {
+            blocked = !manager.closeAllWindows() && manager.windows().contains(pin);
+            static_cast<QDialog*>(picker)->reject();
+        }
+    });
+    if (beautify) pin->onBeautifySave(BeautifySettings{});
+    else pin->saveToFile();
+    QVERIFY(blocked);
+    QVERIFY(manager.closeAllWindows());
 }
 
 void TestPinWindowStyleSync::saveOnCloseCanRetry()

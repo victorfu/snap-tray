@@ -181,9 +181,10 @@ void AnnotationSelectionController::draw(QPainter& painter) const
     pen.setCosmetic(true);
     painter.setPen(pen);
     painter.setBrush(Qt::NoBrush);
-    if (m_layer->isMultiSelection()) {
-        for (auto id : m_layer->selectedIds()) {
-            const AnnotationItem* item = m_layer->itemAt(m_layer->indexOfId(id));
+    const auto indices = m_layer->selectedIndices();
+    if (indices.size() > 1) {
+        for (int index : indices) {
+            const AnnotationItem* item = m_layer->itemAt(index);
             if (item) {
                 painter.drawRect(item->boundingRect().adjusted(
                     -kOutlinePadding, -kOutlinePadding, kOutlinePadding, kOutlinePadding));

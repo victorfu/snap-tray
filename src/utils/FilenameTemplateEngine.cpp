@@ -13,6 +13,8 @@
 
 namespace {
 
+constexpr int kDefaultComponentLimit = 255;
+
 QString normalizeExt(QString ext)
 {
     ext = ext.trimmed();
@@ -67,7 +69,7 @@ QString renderTemplateInternal(const QString& templ,
         if (token.startsWith(QStringLiteral("#:"))) {
             bool widthOk = false;
             const int width = token.mid(2).toInt(&widthOk);
-            if (!widthOk || width <= 0) {
+            if (!widthOk || width <= 0 || width > kDefaultComponentLimit) {
                 *ok = false;
                 if (error) {
                     *error = QStringLiteral("Invalid counter token: {%1}").arg(token);
@@ -292,7 +294,8 @@ QString FilenameTemplateEngine::collisionFilename(const QString& templ, const Co
     if (hasCounterToken(effectiveTemplate)) {
         Context numbered = context;
         numbered.counter = attempt;
-        return renderFilename(effectiveTemplate, numbered).filename;
+        const auto result = renderFilename(effectiveTemplate, numbered);
+        if (!result.usedFallback) return result.filename;
     }
     return enforceLengthLimit(appendCounter(initialFilename, attempt), context.outputDir,
                               QChar('_') + QString::number(attempt));
@@ -396,7 +399,6 @@ QString FilenameTemplateEngine::ensureExtension(const QString& filename, const Q
 QString FilenameTemplateEngine::enforceLengthLimit(const QString& filename, const QString& outputDir,
                                                    const QString& collisionSuffix)
 {
-    constexpr int kDefaultComponentLimit = 255;
     int maxNameLength = kDefaultComponentLimit;
 #ifdef Q_OS_WIN
     if (!outputDir.isEmpty()) {
@@ -466,10 +468,8 @@ QString FilenameTemplateEngine::appendCounter(const QString& filename, int count
     const QFileInfo info(filename);
     const QString baseName = info.completeBaseName();
     const QString ext = info.suffix();
-    if (ext.isEmpty()) {
-        return QStringLiteral("%1_%2").arg(baseName).arg(counter);
-    }
-    return QStringLiteral("%1_%2.%3").arg(baseName).arg(counter).arg(ext);
+    const QString numbered = baseName + QLatin1Char('_') + QString::number(counter);
+    return ext.isEmpty() ? numbered : numbered + QLatin1Char('.') + ext;
 }
 
 bool FilenameTemplateEngine::hasCounterToken(const QString& templ)

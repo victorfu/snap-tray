@@ -107,7 +107,8 @@ QJsonObject RedactionTrack::toJson() const
 RedactionTrack RedactionTrack::fromJson(const QJsonObject& json)
 {
     RedactionTrack track;
-    for (const auto& value : json.value(QStringLiteral("masks")).toArray()) {
+    const QJsonArray masksArray = json.value(QStringLiteral("masks")).toArray();
+    for (const auto& value : masksArray) {
         const QJsonObject o = value.toObject();
         RedactionMask mask;
         mask.rect = QRect(o.value(QStringLiteral("x")).toInt(), o.value(QStringLiteral("y")).toInt(),

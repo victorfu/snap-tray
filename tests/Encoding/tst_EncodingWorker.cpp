@@ -1,6 +1,7 @@
 #include "encoding/NativeGifEncoder.h"
 #include <QtTest/QtTest>
 #include <QSignalSpy>
+#include <QScopeGuard>
 #include <QtConcurrent>
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -494,14 +495,9 @@ void TestEncodingWorker::testRequestFinishAfterFailureDoesNotEmitFinished()
 
 void TestEncodingWorker::testRequestFinishIsAsyncAndRunsOnWorkerThread()
 {
-    EncodingWorker worker;
     auto* encoder = new SlowFinishVideoEncoder(200);
-    worker.setEncoderType(EncodingWorker::EncoderType::Video);
-    worker.setVideoEncoder(encoder);
-
-    QThread workerThread;
-    worker.moveToThread(&workerThread);
-    workerThread.start();
+    ThreadedWorker fixture(encoder);
+    auto& worker = fixture.worker;
 
     QVERIFY(worker.start());
 
@@ -528,26 +524,14 @@ void TestEncodingWorker::testRequestFinishIsAsyncAndRunsOnWorkerThread()
     QCOMPARE(encoder->finishCallCount(), 1);
     QCOMPARE(encoder->finishThreadId(), workerThreadId.load());
     QVERIFY(encoder->finishThreadId() != reinterpret_cast<quintptr>(QThread::currentThreadId()));
-
-    QThread* mainThread = QCoreApplication::instance()->thread();
-    const bool movedBack = QMetaObject::invokeMethod(&worker, [&worker, mainThread]() {
-        worker.moveToThread(mainThread);
-    }, Qt::BlockingQueuedConnection);
-    QVERIFY(movedBack);
-
-    workerThread.quit();
-    QVERIFY(workerThread.wait(3000));
 }
 
 void TestEncodingWorker::testStopDuringFrameProcessingResetsProcessingState()
 {
-    EncodingWorker worker;
     auto* encoder = new BlockingVideoEncoder();
-    worker.setEncoderType(EncodingWorker::EncoderType::Video);
-    worker.setVideoEncoder(encoder);
-    QThread workerThread;
-    worker.moveToThread(&workerThread);
-    workerThread.start();
+    ThreadedWorker fixture(encoder);
+    auto& worker = fixture.worker;
+    const auto unblock = qScopeGuard([encoder] { encoder->releaseWrite(); });
     QVERIFY(worker.start());
 
     EncodingWorker::FrameData frameData;
@@ -556,9 +540,10 @@ void TestEncodingWorker::testStopDuringFrameProcessingResetsProcessingState()
     QVERIFY(worker.enqueueFrame(frameData));
     QVERIFY(encoder->waitUntilWriteEntered(3000));
 
-    const QFuture<void> stopFuture = QtConcurrent::run([&worker]() {
+    QFuture<void> stopFuture = QtConcurrent::run([&worker]() {
         worker.stop();
     });
+    const auto joinStop = qScopeGuard([&] { stopFuture.waitForFinished(); });
 
     encoder->releaseWrite();
     QTRY_VERIFY_WITH_TIMEOUT(stopFuture.isFinished(), 3000);
@@ -572,15 +557,6 @@ void TestEncodingWorker::testStopDuringFrameProcessingResetsProcessingState()
     QVERIFY(worker.enqueueFrame(frameData));
     QTRY_COMPARE_WITH_TIMEOUT(encoder->writeCount(), 2, 3000);
     QTRY_VERIFY_WITH_TIMEOUT(!worker.isProcessing(), 3000);
-
-    QThread* mainThread = QCoreApplication::instance()->thread();
-    const bool movedBack = QMetaObject::invokeMethod(&worker, [&worker, mainThread]() {
-        worker.moveToThread(mainThread);
-    }, Qt::BlockingQueuedConnection);
-    QVERIFY(movedBack);
-
-    workerThread.quit();
-    QVERIFY(workerThread.wait(3000));
 }
 
 namespace {

@@ -36,7 +36,7 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QScreen>
-#include <QStandardPaths>
+#include <QMessageBox>
 #include <QDir>
 #include <QDateTime>
 #include <QDebug>
@@ -1144,9 +1144,18 @@ void RecordingManager::onInitializationComplete(const QSharedPointer<RecordingIn
             interruptRecording(SnapTray::RecordingStopReason::SystemControl);
         });
         connect(m_captureEngine.get(), &ICaptureEngine::error,
-                this, [this](const QString &msg) {
-            interruptRecording(SnapTray::RecordingStopReason::CaptureFailed, msg);
+                this, [this, startGeneration](const QString &msg) {
+            if (startGeneration == m_startGeneration)
+                interruptRecording(SnapTray::RecordingStopReason::CaptureFailed, msg);
         });
+        // WGC latches callback failures even before the init worker hands
+        // off the engine. Connect first so no failure can fall in the gap.
+        if (!m_captureEngine->isRunning()) {
+            task->discardResult();
+            m_initTask.clear();
+            interruptRecording(SnapTray::RecordingStopReason::CaptureFailed);
+            return;
+        }
     }
 
     m_usingNativeEncoder = result.usingNativeEncoder;
@@ -1805,7 +1814,7 @@ bool RecordingManager::isSessionActive(const QString& videoPath)
 
 void RecordingManager::scanForRecoveries()
 {
-    const QString directory = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    const QString directory = SnapTray::RecordingSession::tempDirectory();
     const QPointer<RecordingManager> guard(this);
     (void)QtConcurrent::run([guard, directory]() {
         std::unique_ptr<IVideoTranscoder> transcoder = IVideoTranscoder::create();
@@ -1889,7 +1898,24 @@ bool RecordingManager::openRecoveredRecording(const QString& videoPath)
 
 bool RecordingManager::isAllowedSaveDestination(const QString& path)
 {
-    return !path.isEmpty() && !SnapTray::RecordingProjects::contains(path);
+    if (path.isEmpty() || SnapTray::RecordingProjects::contains(path)) return false;
+    // Resolve directory aliases even when the proposed output does not exist yet.
+    const QFileInfo root(SnapTray::RecordingProjects::root());
+    if (!root.exists()) return true;
+    QFileInfo target(path);
+    while (!target.exists()) {
+        const QFileInfo parent(target.absolutePath());
+        if (parent.absoluteFilePath() == target.absoluteFilePath()) return false;
+        target = parent;
+    }
+    const QString canonical = target.canonicalFilePath();
+    if (canonical.isEmpty()) return false;
+    QDir ancestor(canonical);
+    if (target.isFile()) ancestor = QFileInfo(canonical).absoluteDir();
+    do {
+        if (QFileInfo(ancestor.absolutePath()) == root) return false;
+    } while (ancestor.cdUp());
+    return true;
 }
 
 bool RecordingManager::openProjectRecording(const QString& videoPath)
@@ -2377,9 +2403,7 @@ void RecordingManager::stopFrameCapture()
 
     // Keep audio teardown before EncodingWorker teardown. AudioEnginePtr closes
     // and drains any in-flight DirectConnection callback before reset returns.
-    if (m_audioEngine) {
-        m_audioEngine.reset();
-    }
+    cleanupAudio();
 
     // Stop capture engine
     // Custom deleter handles disconnect + stop() + deleteLater()
@@ -2713,6 +2737,22 @@ RecordingManager::SaveOutcome RecordingManager::showSaveDialog(const QString &te
                                                   .arg(QDir::toNativeSeparators(tempOutputPath))));
         return SaveOutcome::Failed;
     }
+    // The native picker only confirmed the name it returned.
+    if (savePath != dialogPath && savePath != tempOutputPath && QFileInfo::exists(savePath)) {
+        QMessageBox question(QMessageBox::Question, tr("Save Recording"),
+                             tr("%1 already exists. Replace it?").arg(QDir::toNativeSeparators(savePath)),
+                             QMessageBox::Yes | QMessageBox::No);
+        question.setTextFormat(Qt::PlainText);
+        question.setDefaultButton(QMessageBox::No);
+        if (question.exec() != QMessageBox::Yes) {
+            keepSidecar = true;
+            if (keepOnCancel) return SaveOutcome::Cancelled;
+            // Quick recordings need their recovery manifest after a refused replacement.
+            emit recordingError(tr("The recording is kept at %1.")
+                                    .arg(QDir::toNativeSeparators(tempOutputPath)));
+            return SaveOutcome::Failed;
+        }
+    }
     // Move/rename the file to chosen location
     if (savePath != tempOutputPath) {
         // A copy (another volume, or replacing an existing file, #171 review)
@@ -2786,7 +2826,7 @@ void RecordingManager::onEncodingError(const QString &error)
 QString RecordingManager::generateOutputPath() const
 {
     // Use system temp directory for recording (file is moved to user-selected location after save dialog)
-    QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    QString tempDir = SnapTray::RecordingSession::tempDirectory();
 
     // Get output format from settings
     const int formatInt = m_startSettings.outputFormat;
@@ -3026,7 +3066,7 @@ void RecordingManager::dropRecordingSidecars(bool removeFiles)
 
 void RecordingManager::cleanupStaleTempFiles()
 {
-    QString tempDir = QStandardPaths::writableLocation(QStandardPaths::TempLocation);
+    QString tempDir = SnapTray::RecordingSession::tempDirectory();
     QDir dir(tempDir);
 
     // Clean up SnapTray recording temp files older than 24 hours

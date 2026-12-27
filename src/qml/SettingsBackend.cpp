@@ -384,11 +384,7 @@ void SettingsBackend::loadAllSettings()
     m_appTheme = static_cast<int>(ToolbarStyleConfig::loadStyle());
     m_cliInstalled = PlatformFeatures::instance().isCLIInstalled();
 
-#ifdef Q_OS_MACOS
-    m_hasScreenRecordingPermission = PlatformFeatures::hasScreenRecordingPermission();
-    m_hasAccessibilityPermission = PlatformFeatures::hasAccessibilityPermission();
-#endif
-
+    // QmlSettingsWindow refreshes permissions when it opens.
     // Advanced
     m_cursorCompanionStyle = cursorCompanionStyleToUiValue(
         RegionCaptureSettingsManager::instance().cursorCompanionStyle());
@@ -980,7 +976,10 @@ void SettingsBackend::refreshRecordingMode()
     };
     refresh(m_recordingAudioEnabled, settings.audioEnabled(), [this] { emit recordingAudioEnabledChanged(); });
     refresh(m_recordingAudioSource, settings.audioSource(), [this] { emit recordingAudioSourceChanged(); });
-    refresh(m_recordingAudioDevice, settings.audioDevice(), [this] { emit recordingAudioDeviceChanged(); });
+    refresh(m_recordingAudioDevice, settings.audioDevice(), [this] {
+        emit recordingAudioDeviceChanged();
+        emit recordingAudioDevicesChanged();
+    });
     refresh(m_recordingShowSetup, settings.showSetupBeforeRecording(), [this] { emit recordingShowSetupChanged(); });
     emit recordingQuickSaveActionChanged();
     emit recordingPreselectAreaChanged();
@@ -1057,6 +1056,7 @@ void SettingsBackend::setRecordingAudioDevice(const QString& v) {
         m_recordingAudioDevice = v;
         RecordingSettingsManager::instance().setAudioDevice(m_recordingAudioDevice);
         emit recordingAudioDeviceChanged();
+        emit recordingAudioDevicesChanged();
     }
 }
 
@@ -1072,7 +1072,16 @@ bool SettingsBackend::recordingAudioDevicesLoaded() const
 
 QVariantList SettingsBackend::recordingAudioDevices() const
 {
-    return m_recordingAudioDeviceItems;
+    QVariantList items = m_recordingAudioDeviceItems;
+    if (m_recordingAudioDevicesLoaded && !m_recordingAudioDevice.isEmpty()
+        && !hasRecordingAudioDevice(m_recordingAudioDevice)) {
+        items.append(QVariantMap{
+            {QStringLiteral("text"), QCoreApplication::translate("SnapTray::ScreenPickerViewModel", "Not connected: %1").arg(m_recordingAudioDevice)},
+            {QStringLiteral("value"), m_recordingAudioDevice},
+            {QStringLiteral("missing"), true},
+        });
+    }
+    return items;
 }
 
 bool SettingsBackend::countdownEnabled() const { return m_countdownEnabled; }
@@ -1323,8 +1332,20 @@ void SettingsBackend::openAccessibilitySettings()
 
 void SettingsBackend::refreshPermissions()
 {
-    m_hasScreenRecordingPermission = PlatformFeatures::hasScreenRecordingPermission();
+    if (m_checkingScreenPermission) return;
     m_hasAccessibilityPermission = PlatformFeatures::hasAccessibilityPermission();
+    m_checkingScreenPermission = true;
+    m_screenPermissionTimedOut = false;
+    auto* probe = new QFutureWatcher<std::optional<bool>>(this);
+    connect(probe, &QFutureWatcher<std::optional<bool>>::finished, this, [this, probe] {
+        const auto granted = probe->result();
+        probe->deleteLater();
+        m_checkingScreenPermission = false;
+        m_screenPermissionTimedOut = !granted.has_value();
+        if (granted) m_hasScreenRecordingPermission = *granted;
+        emit permissionsChanged();
+    });
+    probe->setFuture(QtConcurrent::run(&PlatformFeatures::screenRecordingPermission));
     emit permissionsChanged();
 }
 #endif
@@ -1438,7 +1459,7 @@ void SettingsBackend::loadOcrLanguages()
 
 void SettingsBackend::loadRecordingAudioDevices()
 {
-    if (m_recordingAudioDevicesLoaded || m_recordingAudioDevicesLoading)
+    if (m_recordingAudioDevicesLoading)
         return;
 
     if (!m_recordingAudioDevicesWatcher) {
@@ -1596,6 +1617,7 @@ void SettingsBackend::editHotkey(int action)
     mgr.suspendRegistration();
     const int dialogResult = dialog.exec();
     mgr.resumeRegistration();
+    if (dialogResult != QDialog::Accepted) emit hotkeysChanged();
 
     if (dialogResult == QDialog::Accepted) {
         const auto hotkeyAction = static_cast<HotkeyAction>(action);

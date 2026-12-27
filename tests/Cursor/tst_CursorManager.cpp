@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 
 #include <QWidget>
+#include <memory>
 
 #include "cursor/CursorAuthority.h"
 #include "cursor/CursorManager.h"
@@ -26,6 +27,8 @@ void verifyMoveCursor(const QCursor& cursor)
 class TestCursorManagerWidget : public QWidget
 {
     Q_OBJECT
+public:
+    int cleanupCount() const { return receivers(SIGNAL(destroyed(QObject*))); }
 };
 
 class TestCursorManager : public QObject
@@ -33,6 +36,23 @@ class TestCursorManager : public QObject
     Q_OBJECT
 
 private slots:
+    void clearDoesNotAccumulateConnections()
+    {
+        auto& manager = CursorManager::instance();
+        auto& authority = CursorAuthority::instance();
+        auto widget = std::make_unique<TestCursorManagerWidget>();
+        manager.registerWidget(widget.get());
+        const auto initial = widget->cleanupCount();
+        for (int i = 0; i < 20; ++i) {
+            manager.clearAllForWidget(widget.get());
+            manager.pushCursorForWidget(widget.get(), CursorContext::Hover, Qt::ArrowCursor);
+        }
+        QCOMPARE(widget->cleanupCount(), initial);
+        auto* key = widget.get();
+        QVERIFY(!authority.surfaceIdForWidget(key).isEmpty());
+        widget.reset();
+        QVERIFY(authority.surfaceIdForWidget(key).isEmpty());
+    }
     void testShadowModeKeepsLegacyCursor();
     void testAuthorityModeUsesResolvedCursorAndRestores();
     void testSelectionDragUsesArrowAndRestores();

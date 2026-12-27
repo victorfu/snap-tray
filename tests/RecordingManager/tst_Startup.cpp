@@ -5,7 +5,6 @@
 #include <QScopeGuard>
 #include <QSemaphore>
 #include <QFutureWatcher>
-#include <QStandardPaths>
 #include <QUuid>
 #include <QTemporaryDir>
 #include <QThreadPool>
@@ -69,7 +68,8 @@ public:
     bool setRegion(const QRect&, QScreen*) override { return true; }
     bool start() override { return true; }
     void stop() override {}
-    bool isRunning() const override { return true; }
+    std::atomic<bool> running{true};
+    bool isRunning() const override { return running; }
     int framesRequested = 0;
     QImage captureFrame() override
     {
@@ -136,6 +136,7 @@ private slots:
     void captureExclusionWarning();
     void nativeStreamStopFinishesRecording_data();
     void nativeStreamStopFinishesRecording();
+    void streamFailedBeforeHandoff();
     void basicBackendIgnoresUnsupportedPreferences();
 private:
     static void beginSession(RecordingManager& manager, const QString& path, const QSize& size, bool audio)
@@ -161,6 +162,31 @@ void TestRecordingStartup::nativeStreamStopFinishesRecording_data()
     QTest::newRow("user-recording") << true << false;
     QTest::newRow("user-paused") << true << true;
     QTest::newRow("native-error") << false << false;
+}
+
+void TestRecordingStartup::streamFailedBeforeHandoff()
+{
+    RecordingManager manager;
+    prepare(manager);
+    auto task = QSharedPointer<RecordingInitTask>::create(RecordingInitTask::Config{});
+    auto capture = std::make_unique<FakeStartupCapture>();
+    QVERIFY(capture->start());
+    std::unique_ptr<QThread> callback(QThread::create([&] {
+        capture->running = false;
+        emit capture->error(QStringLiteral("lost during initialization"));
+    }));
+    callback->start();
+    callback->wait();
+    task->result().captureEngine = std::move(capture);
+    task->result().captureEngineStarted = true;
+    task->result().success = true;
+    manager.m_initTask = task;
+    QSignalSpy errors(&manager, &RecordingManager::recordingError);
+    manager.onInitializationComplete(task, manager.m_initGeneration);
+    QCOMPARE(manager.state(), RecordingManager::State::Idle);
+    QCOMPARE(errors.count(), 1);
+    QVERIFY(!manager.m_captureEngine);
+    QVERIFY(!manager.m_encodingWorker);
 }
 
 void TestRecordingStartup::nativeStreamStopFinishesRecording()
@@ -1279,7 +1305,7 @@ void TestRecordingStartup::quickModeSavesAndReportsTheFile()
 
 void TestRecordingStartup::staleCleanupSparesPendingRecoveries()
 {
-    const QDir temp(QStandardPaths::writableLocation(QStandardPaths::TempLocation));
+    const QDir temp(SnapTray::RecordingSession::tempDirectory());
     const QString tag = QUuid::createUuid().toString(QUuid::WithoutBraces);
     const QString pending = temp.filePath(QStringLiteral("SnapTray_Recording_t157_%1_a.mp4").arg(tag));
     const QString stale = temp.filePath(QStringLiteral("SnapTray_Recording_t157_%1_b.mp4").arg(tag));
@@ -1403,6 +1429,15 @@ void TestRecordingStartup::savesNeverGoIntoTheProjectsFolder()
     QVERIFY(!RecordingManager::isAllowedSaveDestination(QString()));
     QVERIFY(RecordingManager::isAllowedSaveDestination(dir.filePath(QStringLiteral("saved.mp4"))));
     QVERIFY(RecordingManager::isAllowedSaveDestination(root + QStringLiteral("-elsewhere/saved.mp4")));
+    const QString project = root + QStringLiteral("/existing");
+    QVERIFY(QDir().mkpath(project));
+#ifdef Q_OS_UNIX
+    const QString alias = dir.filePath(QStringLiteral("alias"));
+    QVERIFY(QFile::link(project, alias));
+    QVERIFY(!RecordingManager::isAllowedSaveDestination(alias + QStringLiteral("/new.mp4")));
+#endif
+    if (QFileInfo::exists(root.toUpper()))
+        QVERIFY(!RecordingManager::isAllowedSaveDestination(root.toUpper() + QStringLiteral("/new.mp4")));
 }
 
 void TestRecordingStartup::startFakeRecording(RecordingManager& manager,
@@ -1683,6 +1718,7 @@ void TestRecordingStartup::asynchronousAudioStart_data()
     QTest::newRow("success") << 1;
     QTest::newRow("failure while recording") << 0;
     QTest::newRow("driver never replies") << -1;
+    QTest::newRow("cancel during startup") << -2;
 }
 void TestRecordingStartup::asynchronousAudioStart()
 {
@@ -1716,6 +1752,14 @@ void TestRecordingStartup::asynchronousAudioStart()
     QCOMPARE(manager.state(), RecordingManager::State::Recording);
     QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Starting);
     QPointer<IAudioCaptureEngine> audio(manager.m_audioEngine.get());
+    if (result == -2) {
+        QVERIFY(manager.m_audioStartTimer.isActive());
+        manager.cancelRecording();
+        QVERIFY(!manager.m_audioStartTimer.isActive());
+        QVERIFY(!manager.m_audioStartPending);
+        QCOMPARE(warnings.count(), 0);
+        return;
+    }
     if (result >= 0) emit audio->startCompleted(result == 1);
     if (result == 1) {
         QCOMPARE(manager.audioStatus().microphone, SnapTray::AudioSourceState::Active);

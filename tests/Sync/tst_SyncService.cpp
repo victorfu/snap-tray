@@ -5,6 +5,8 @@
 #include "sync/SyncSession.h"
 #include "sync/SyncStore.h"
 
+#include <QElapsedTimer>
+#include <QFutureWatcher>
 #include <QNetworkDatagram>
 #include <QSignalSpy>
 #include <QTcpServer>
@@ -176,6 +178,7 @@ private slots:
     void pairsAndSyncsBothWays();
     void oneReportPerSendAcrossDevices();
     void pendingSendEndsBeforeRestart();
+    void pendingReceiveEndsBeforeRestart();
     void wrongCodeIsRejectedAndCounted();
     void joiningRefusedWhenAlreadyGrouped();
     void eachAnsweredGuessCountsEvenWithoutATag();
@@ -368,6 +371,37 @@ void tst_SyncService::oneReportPerSendAcrossDevices()
         }
     }
     QCOMPARE(transfers.count(), 6);
+}
+
+void tst_SyncService::pendingReceiveEndsBeforeRestart()
+{
+    pair();
+    QVERIFY(waitOnline(*m_a, 1));
+    QVERIFY(waitOnline(*m_b, 1));
+    QSignalSpy received(m_b.get(), &SyncService::imageReceived);
+    // Restart on the first queued decoder event, before finished is delivered.
+    struct RestartOnDecode : QObject {
+        SyncService* receiver = nullptr;
+        bool restarted = false;
+        bool finished = false;
+        bool eventFilter(QObject* object, QEvent* event) override
+        {
+            if (restarted || event->type() != QEvent::FutureCallOut || object->parent() != receiver)
+                return false;
+            auto* watcher = qobject_cast<QFutureWatcherBase*>(object);
+            if (!watcher) return false;
+            connect(watcher, &QFutureWatcherBase::finished, this, [this] { finished = true; });
+            receiver->stop();
+            restarted = receiver->start(QStringLiteral("Laptop"));
+            return false;
+        }
+    } filter;
+    filter.receiver = m_b.get();
+    qApp->installEventFilter(&filter);
+    QCOMPARE(m_a->sendToOwnDevices(testImage(Qt::red)), 1);
+    QTRY_VERIFY_WITH_TIMEOUT(filter.finished, kTimeoutMs);
+    QVERIFY(filter.restarted);
+    QCOMPARE(received.size(), 0);
 }
 
 void tst_SyncService::pairsAndSyncsBothWays()
@@ -729,7 +763,8 @@ void tst_SyncService::strangerSessionsAreCapped()
 
 void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
 {
-    SyncService::setStrangerIdleMsForTesting(300);
+    constexpr int idleMs = 300;
+    SyncService::setStrangerIdleMsForTesting(idleMs);
     m_b->setReceiveMode(10);
     RawSender idle;
     QVERIFY(idle.connect(m_b->tcpPort()));
@@ -742,16 +777,20 @@ void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
     const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
     asking.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
     QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
-    QTest::qWait(450);  // one idle check while waiting for the user
+    QTest::qWait(idleMs + idleMs / 2);  // one idle check while waiting for the user
     QVERIFY(asking.isConnected());
+    // The service restarts its idle timer at acceptance, before the reply
+    // crosses the socket. Include delivery time even on a busy runner.
+    QElapsedTimer sinceAcceptance;
+    sinceAcceptance.start();
     m_b->respondToIncoming(requests.first().first().value<IncomingRequest>().id, true);
     const auto reply = asking.receive();
     QVERIFY(reply.has_value());
     QCOMPARE(reply->type, MessageType::Accept);
-    // The previous timer would expire here. The sender still has time.
-    QTest::qWait(210);
-    QVERIFY(asking.isConnected());
     QVERIFY(asking.waitClosed(3000));
+    // Qt's default coarse timer may fire up to 5% early.
+    constexpr int earlyToleranceMs = idleMs / 20;
+    QCOMPARE_GE(sinceAcceptance.elapsed(), idleMs - earlyToleranceMs);
 }
 
 void tst_SyncService::fourthOfferFromOneHostIsBusy()

@@ -1,6 +1,8 @@
 #include <QtTest/QtTest>
 
 #include "region/RegionExportManager.h"
+#include "region/SelectionDimensionLabel.h"
+#include "utils/CoordinateHelper.h"
 #include "settings/Settings.h"
 #include "region/SelectionStateManager.h"
 #include "annotations/AnnotationLayer.h"
@@ -70,6 +72,27 @@ private slots:
     void init();
     void cleanup();
     void testPrepareExport_NormalizesHighDpiCrop();
+    void fractionalSelectionUsesActualPixels()
+    {
+        QPixmap source(200, 200);
+        source.fill(Qt::blue);
+        RegionExportManager exporter;
+        exporter.setBackgroundPixmap(source);
+        exporter.setDevicePixelRatio(1.25);
+        const auto image = exporter.prepareExport(QRect(3, 3, 100, 100), 8).image;
+        QCOMPARE(image.size(), QSize(126, 126));
+        QCOMPARE(image.pixelColor(125, 60).alpha(), 255);
+        QCOMPARE(image.pixelColor(60, 125).alpha(), 255);
+        QCOMPARE(image.pixelColor(0, 0).alpha(), 0);
+
+        const QSize pixels(2560, 1440);
+        const QRect full(0, 0, 1707, 960);
+        QCOMPARE(CoordinateHelper::selectionPixels(full, 1.5, pixels).size(), pixels);
+#ifndef Q_OS_MACOS
+        QCOMPARE(SelectionDimensionLabel::widgetLabel(full, 1.5, pixels),
+                 SelectionDimensionLabel::widgetLabel(pixels, 1.5));
+#endif
+    }
     void testBoundedSelectionMatchesExportAndAnnotationCoordinates();
     void testCreateSaveRequest_ManualUsesRememberedDirectory();
     void testCreateSaveRequest_ManualUsesScreenshotDirectoryWhenDisabled();

@@ -210,9 +210,6 @@ bool ImageSaveUtils::saveImageAtomically(const QImage& image,
     }
 
     QSaveFile saveFile(filePath);
-    // Preserve overwrite behavior on filesystems where the target file is writable
-    // but the directory disallows creating a temp sibling for atomic rename.
-    saveFile.setDirectWriteFallback(true);
     if (!saveFile.open(QIODevice::WriteOnly)) {
         const QString saveError = saveFile.errorString().trimmed();
         setError(error, QStringLiteral("open"),
@@ -253,9 +250,6 @@ bool ImageSaveUtils::saveEncodedAtomically(const QByteArray& data,
     }
 
     QSaveFile saveFile(filePath);
-    // Same fallback as saveImageAtomically(): a writable file in a directory
-    // that refuses a temporary sibling is still overwritten.
-    saveFile.setDirectWriteFallback(true);
     if (!saveFile.open(QIODevice::WriteOnly)) {
         const QString saveError = saveFile.errorString().trimmed();
         setError(error, QStringLiteral("open"),

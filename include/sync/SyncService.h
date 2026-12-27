@@ -356,6 +356,7 @@ private:
     QHash<QByteArray, LastAddress> m_addresses;
     QString m_deviceName;
     bool m_running = false;
+    quint64 m_receiveGeneration = 0;
     // leaveGroup() could not save a new identity: renew it before pairing again.
     bool m_identityStale = false;
     quint64 m_addingAttempt = 0;

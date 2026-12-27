@@ -9,6 +9,7 @@
 #include <QFutureWatcher>
 #include <QPointer>
 #include <QTimer>
+#include <QTextBoundaryFinder>
 #include <QtConcurrent/QtConcurrentRun>
 #include <algorithm>
 
@@ -251,7 +252,9 @@ void OCRResultViewModel::setText(const QString& text)
 
 QString OCRResultViewModel::characterCountText() const
 {
-    const int count = m_text.length();
+    QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, m_text);
+    qsizetype count = 0;
+    while (boundaries.toNextBoundary() > 0) ++count;
     QString countText = (count == 1) ? tr("%1 character").arg(count)
                                      : tr("%1 characters").arg(count);
     if (isEdited())

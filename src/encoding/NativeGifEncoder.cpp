@@ -139,11 +139,17 @@ void NativeGifEncoder::writeFrame(const QImage &frame, qint64 timestampMs)
                  << "expected:" << (processed.width() * 4);
     }
 
+    // Scaling or converting already allocated owned pixels. Only an unchanged
+    // input can still point at a capture buffer that is reused after this call.
+    const auto retainFrame = [&] {
+        return processed.constBits() == frame.constBits() ? processed.copy() : std::move(processed);
+    };
+
     // A GIF frame's delay describes how long that frame remains visible. Keep
     // one processed frame pending so the next timestamp can determine the
     // previous frame's delay instead of shifting every interval forward.
     if (m_pendingFrame.isNull()) {
-        m_pendingFrame = processed.copy();
+        m_pendingFrame = retainFrame();
         m_pendingTimestampMs = timestampMs;
         m_lastInputTimestampMs = timestampMs;
         m_framesWritten = 1;
@@ -172,7 +178,7 @@ void NativeGifEncoder::writeFrame(const QImage &frame, qint64 timestampMs)
         return;
     }
 
-    m_pendingFrame = processed.copy();
+    m_pendingFrame = retainFrame();
     m_pendingTimestampMs = nextPendingTimestampMs;
     m_lastInputTimestampMs = nextPendingTimestampMs;
     m_framesWritten++;

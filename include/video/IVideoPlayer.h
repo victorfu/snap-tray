@@ -73,6 +73,7 @@ signals:
     void frameReady(const QImage &frame, qint64 positionMs = -1);
     void error(const QString &message);
     void mediaLoaded();
+    void audioPlaybackSupportedChanged();
     void playbackFinished();
     void playbackRateChanged(float rate);
 };

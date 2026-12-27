@@ -8,6 +8,8 @@
 #include <QtQml/qqmlextensionplugin.h>
 
 #include <atomic>
+#include <QScopeGuard>
+#include <chrono>
 #include <condition_variable>
 #include <mutex>
 
@@ -66,7 +68,14 @@ struct GatedEncoder
             std::unique_lock<std::mutex> lock(mutex);
             const int ticket = ++entered;
             condition.notify_all();
-            condition.wait(lock, [&] { return released >= ticket; });
+            constexpr auto kGateTimeout = std::chrono::seconds(15);
+            if (!condition.wait_for(lock, kGateTimeout, [&] { return released >= ticket; })) {
+                --concurrent;
+                ImageExport::Encoded failed;
+                failed.options = options;
+                failed.error = QStringLiteral("Encoder gate timed out");
+                return failed;
+            }
         }
         const ImageExport::Encoded encoded = ImageExport::encode(image, options);
         --concurrent;
@@ -282,6 +291,7 @@ void tst_ImageExportDialog::noteExplainsLossyAndTransparency()
 void tst_ImageExportDialog::staleResultIsDropped()
 {
     auto gate = std::make_shared<GatedEncoder>();
+    const auto release = qScopeGuard([gate] { gate->releaseAll(); });
     const QImage source = sampleImage();
     ImageExportOptions first;
     first.format = Format::Jpeg;
@@ -306,12 +316,12 @@ void tst_ImageExportDialog::staleResultIsDropped()
     QTRY_VERIFY(vm.canSave());
     QCOMPARE(vm.candidate()->options.jpegQuality, 95);
     QCOMPARE(vm.candidate()->data, ImageExport::encode(source, vm.options()).data);
-    gate->releaseAll();
 }
 
 void tst_ImageExportDialog::rapidChangesEncodeOneAtATime()
 {
     auto gate = std::make_shared<GatedEncoder>();
+    const auto release = qScopeGuard([gate] { gate->releaseAll(); });
     ImageExportOptions options;
     options.format = Format::Jpeg;
     ImageExportViewModel vm(sampleImage(), options);
@@ -340,6 +350,7 @@ void tst_ImageExportDialog::rapidChangesEncodeOneAtATime()
 void tst_ImageExportDialog::destroyingWhileEncodingIsSafe()
 {
     auto gate = std::make_shared<GatedEncoder>();
+    const auto release = qScopeGuard([gate] { gate->releaseAll(); });
     {
         ImageExportViewModel vm(sampleImage(), ImageExportOptions());
         vm.setEncoderForTesting([gate](const QImage& image, const ImageExportOptions& o) {

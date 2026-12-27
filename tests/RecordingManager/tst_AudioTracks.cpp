@@ -212,6 +212,9 @@ void TestAudioTracks::readerValidatesAndPadsWithSilence()
     QCOMPARE(sampleAt(around, 0), qint16(0));
     QCOMPARE(sampleAt(around, 50 + 10), sampleAt(tone(100, 440, 0.5), 10));
     QCOMPARE(sampleAt(around, 199), qint16(0));
+    // Losing previously readable samples is not normal silence after EOF.
+    QVERIFY(QFile::resize(path, 0));
+    QVERIFY(reader.read(0, 100).isEmpty());
     // Not a track file.
     QFile other(dir.filePath(QStringLiteral("x.pcm")));
     QVERIFY(other.open(QIODevice::WriteOnly));

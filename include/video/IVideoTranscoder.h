@@ -86,6 +86,16 @@ struct VideoFileProbe {
     qint64 audioEndMs = -1;
     double frameRate = 0.0;   // nominal fps of the first video track; 0 when unknown
     QString videoCodec;       // "h264", "hevc", or empty when unknown
+
+    bool exportsAudio(const std::vector<SnapTray::TimelineSegment>& kept, bool mixed) const
+    {
+        for (const auto& part : kept) {
+            if (part.isSilent()) continue;
+            if (mixed || (hasAudio && qMin(part.endMs, audioEndMs) > qMax(part.startMs, audioStartMs)))
+                return true;
+        }
+        return false;
+    }
 };
 
 // Offline MP4 trim + crop + H.264 re-encode with AAC passthrough.
