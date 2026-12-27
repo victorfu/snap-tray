@@ -619,7 +619,9 @@ int removeOlderThan(int days, const QDateTime& now)
     {
         const QSignalBlocker batch(events());
         for (const auto& project : list()) {
-            if (project.unreadable || project.dir == openProjectDir || RecordingDraft::exists(project.videoPath())) continue;
+            // A fallback manifest may predate the latest successful edit.
+            if (project.unreadable || project.recoveredFromBackup
+                || project.dir == openProjectDir || RecordingDraft::exists(project.videoPath())) continue;
             if (project.modified.daysTo(now) >= days && removeProject(project, true)) ++removed;
         }
     }

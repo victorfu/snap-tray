@@ -1403,6 +1403,15 @@ void TestRecordingStartup::savesNeverGoIntoTheProjectsFolder()
     QVERIFY(!RecordingManager::isAllowedSaveDestination(QString()));
     QVERIFY(RecordingManager::isAllowedSaveDestination(dir.filePath(QStringLiteral("saved.mp4"))));
     QVERIFY(RecordingManager::isAllowedSaveDestination(root + QStringLiteral("-elsewhere/saved.mp4")));
+    const QString project = root + QStringLiteral("/existing");
+    QVERIFY(QDir().mkpath(project));
+#ifdef Q_OS_UNIX
+    const QString alias = dir.filePath(QStringLiteral("alias"));
+    QVERIFY(QFile::link(project, alias));
+    QVERIFY(!RecordingManager::isAllowedSaveDestination(alias + QStringLiteral("/new.mp4")));
+#endif
+    if (QFileInfo::exists(root.toUpper()))
+        QVERIFY(!RecordingManager::isAllowedSaveDestination(root.toUpper() + QStringLiteral("/new.mp4")));
 }
 
 void TestRecordingStartup::startFakeRecording(RecordingManager& manager,

@@ -5,6 +5,7 @@
 #include "sync/SyncSession.h"
 #include "sync/SyncStore.h"
 
+#include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QNetworkDatagram>
 #include <QSignalSpy>
@@ -762,7 +763,8 @@ void tst_SyncService::strangerSessionsAreCapped()
 
 void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
 {
-    SyncService::setStrangerIdleMsForTesting(300);
+    constexpr int idleMs = 300;
+    SyncService::setStrangerIdleMsForTesting(idleMs);
     m_b->setReceiveMode(10);
     RawSender idle;
     QVERIFY(idle.connect(m_b->tcpPort()));
@@ -775,16 +777,20 @@ void tst_SyncService::idleStrangerIsClosedUnlessWaitingForTheUser()
     const QByteArray png = ImageCodec::encodePng(testImage(Qt::red, QSize(16, 16)));
     asking.send(MessageType::Offer, RawSender::offer(Crypto::randomBytes(16), png, ImageCodec::sha256(png)));
     QTRY_COMPARE_WITH_TIMEOUT(requests.size(), 1, kTimeoutMs);
-    QTest::qWait(450);  // one idle check while waiting for the user
+    QTest::qWait(idleMs + idleMs / 2);  // one idle check while waiting for the user
     QVERIFY(asking.isConnected());
+    // The service restarts its idle timer at acceptance, before the reply
+    // crosses the socket. Include delivery time even on a busy runner.
+    QElapsedTimer sinceAcceptance;
+    sinceAcceptance.start();
     m_b->respondToIncoming(requests.first().first().value<IncomingRequest>().id, true);
     const auto reply = asking.receive();
     QVERIFY(reply.has_value());
     QCOMPARE(reply->type, MessageType::Accept);
-    // The previous timer would expire here. The sender still has time.
-    QTest::qWait(210);
-    QVERIFY(asking.isConnected());
     QVERIFY(asking.waitClosed(3000));
+    // Qt's default coarse timer may fire up to 5% early.
+    constexpr int earlyToleranceMs = idleMs / 20;
+    QCOMPARE_GE(sinceAcceptance.elapsed(), idleMs - earlyToleranceMs);
 }
 
 void tst_SyncService::fourthOfferFromOneHostIsBusy()

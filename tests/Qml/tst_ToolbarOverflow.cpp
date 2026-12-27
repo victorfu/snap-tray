@@ -378,6 +378,9 @@ void TestToolbarOverflow::keyboardSkipsDisabledButtonsAndOpensMore()
     QVERIFY(!press(Qt::Key_Tab)); // Hidden toolbar.
     toolbar.applyOverflowLayout(QRect(0, 0, 300, 400));
     toolbar.show();
+    // X11 delivers the initial move/resize asynchronously. Those events
+    // invalidate pending tooltips, so navigate once the toolbar is laid out.
+    QVERIFY(Test::waitForToolbarFrame(toolbar.m_view));
     QVERIFY(!press(Qt::Key_Return)); // Tab must enter first.
 
     const auto focused = [&] { return toolbar.m_rootItem->property("keyboardButton").toInt(); };
