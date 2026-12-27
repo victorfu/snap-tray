@@ -86,8 +86,8 @@ void tst_WindowPolicyGuard::testRecordingPreviewAudioControlsFollowPlaybackCapab
 
     QVERIFY2(noticeBegin >= 0, "Recording preview must disclose unavailable audio playback");
     QVERIFY2(content.mid(noticeBegin, 300).contains(
-                 QStringLiteral("visible: !videoPlayer.audioPlaybackSupported")),
-             "Silent-preview notice must follow the player audio capability");
+                 QStringLiteral("visible: !videoPlayer.audioPlaybackSupported && !videoPlayer.audioPlaybackPending")),
+             "Silent-preview notice must wait until audio setup has finished");
     QVERIFY2(muteBegin >= 0, "Recording preview mute button must have a stable policy marker");
     QVERIFY2(content.mid(muteBegin, 300).contains(
                  QStringLiteral("visible: videoPlayer.audioPlaybackSupported")),

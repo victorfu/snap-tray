@@ -4589,7 +4589,7 @@ Item {
         GlassSurface {
             id: silentPreviewNotice
             objectName: "previewAudioUnavailableLabel"
-            visible: !videoPlayer.audioPlaybackSupported
+            visible: !videoPlayer.audioPlaybackSupported && !videoPlayer.audioPlaybackPending
             anchors.top: parent.top
             anchors.right: parent.right
             anchors.margins: SemanticTokens.spacing12

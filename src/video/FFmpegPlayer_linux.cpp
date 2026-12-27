@@ -171,8 +171,10 @@ public:
     ~FFmpegPlayer() override { timer.stop(); watcher.waitForFinished(); }
     bool load(const QString& path) override {
         stop(); watcher.waitForFinished(); ++generation; output.close();
-        audioOpening = false;
-        if (std::exchange(audioReady, false)) emit audioPlaybackSupportedChanged();
+        if (audioOpening || audioReady) {
+            audioOpening = audioReady = false;
+            emit audioPlaybackSupportedChanged();
+        }
         decodedPosition = -1;
         nextFramePosition = -1;
         media = SnapTray::FFmpeg::probeFile(path);
@@ -184,10 +186,9 @@ public:
         // inspect the frame size or request an export after successful load().
         const auto first = video->frameAt(0);
         if (first.isNull()) { emit error(video->lastError()); media = {}; return false; }
-        if (media.hasAudio) {
-            if (audio->load(path)) openAudio();
-            else emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
-        }
+        // Audio failure leaves video usable. The preview has a dedicated
+        // silent-playback notice, whereas error() reports a failed video load.
+        if (media.hasAudio && audio->load(path)) openAudio();
         decodedPosition = 0;
         nextFramePosition = video->nextTimestampMs();
         emit frameReady(first); emit durationChanged(duration()); emit mediaLoaded(); return true;
@@ -240,6 +241,7 @@ public:
     bool hasVideo() const override { return media.valid; }
     bool hasAudio() const override { return media.hasAudio; }
     bool supportsAudioPlayback() const override { return audioReady; }
+    bool audioPlaybackPending() const override { return audioOpening; }
     double frameRate() const override { return media.frameRate; }
     int frameIntervalMs() const override { return qMax(1, qRound(1000/qMax(1.0, frameRate()))); }
     void setVolume(float value) override { gain = qBound(0.0f, value, 1.0f); }
@@ -254,9 +256,10 @@ public:
         }
         if (wantsAudio && !audioReady && !audioOpening) {
             openAudio();
-        } else if (!wantsAudio) {
+        } else if (!wantsAudio && (audioOpening || audioReady)) {
             audioReady = audioOpening = false;
             output.close();
+            emit audioPlaybackSupportedChanged();
         }
         seek(current); // Drop samples buffered with the previous source.
         return !wantsAudio || audioOpening || audioReady;
@@ -273,15 +276,12 @@ private:
     struct Decoded { QImage image; QByteArray pcm; QString error; quint64 generation; qint64 position; qint64 audioEnd; qint64 nextFramePosition; };
     void openAudio() {
         audioOpening = true;
+        emit audioPlaybackSupportedChanged();
         output.open([this](bool ready) {
             const auto current = position();
             audioOpening = false;
-            if (!ready) {
-                emit error(QStringLiteral("Audio playback is unavailable. Check the audio server and output device."));
-                return;
-            }
-            audioReady = true;
-            seekTo(current);
+            audioReady = ready;
+            if (ready) seekTo(current);
             emit audioPlaybackSupportedChanged();
         });
     }

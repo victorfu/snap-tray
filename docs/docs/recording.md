@@ -277,6 +277,8 @@ After a recording, **Copy Recording Diagnostics** in the tray menu copies a shor
 
 ## Saving and cancelling
 
+In quick mode, cancelling the save dialog or declining to replace a file keeps the finished recording. Open **Recover Recordings** from the tray menu to save it later or discard it.
+
 While MP4, GIF, or WebP is being exported, the preview shows what it is doing: converting (with a percentage), writing the file, or saving. **Cancel** stops any of them between frames. Your recording, its crop, and its trim stay, so you can change them or pick another format and save again.
 
 The recording is only removed once the file is saved. If you cancel the save dialog, or the file cannot be saved, the preview stays open with everything you had; use **Try Again** or **Export…** to save again. Closing the preview window during an export asks whether to keep exporting or cancel it.

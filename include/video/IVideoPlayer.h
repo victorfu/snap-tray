@@ -37,6 +37,7 @@ public:
     // Playback capability is distinct from hasAudio(), which only reports
     // whether the media contains an audio track.
     virtual bool supportsAudioPlayback() const = 0;
+    virtual bool audioPlaybackPending() const { return false; }
     virtual double frameRate() const = 0;     // FPS (e.g., 29.97, 60.0)
     virtual int frameIntervalMs() const = 0;  // Milliseconds per frame
 

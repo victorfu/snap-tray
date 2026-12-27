@@ -4,9 +4,25 @@
 #include "history/HistoryStore.h"
 
 #include <QImage>
+#include <QScopeGuard>
 #include <QTemporaryDir>
 
 namespace {
+
+constexpr auto kHistoryDir = "SNAPTRAY_HISTORY_DIR";
+// CTest bounds the entire executable to 60 seconds, including all queued writes.
+constexpr int kWaitForAllWrites = -1;
+
+auto drainAndRestoreHistoryOnExit()
+{
+    return qScopeGuard([previous = qgetenv(kHistoryDir)] {
+        // Even after an early return, keep the directory and its
+        // override alive until the writer exits. CTest bounds teardown.
+        SnapTray::HistoryRecorder::instance().waitForIdleForTests(kWaitForAllWrites);
+        if (previous.isNull()) qunsetenv(kHistoryDir);
+        else qputenv(kHistoryDir, previous);
+    });
+}
 
 QImage makeImage(const QSize& size, const QColor& color)
 {
@@ -37,41 +53,62 @@ class tst_HistoryRecorder : public QObject
 private slots:
     void testSubmitCaptureSession();
     void testSerializedRetention();
+    void earlyExitDrainsWriter();
 };
 
 void tst_HistoryRecorder::testSubmitCaptureSession()
 {
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
-    qputenv("SNAPTRAY_HISTORY_DIR", tempDir.path().toLocal8Bit());
+    const auto cleanup = drainAndRestoreHistoryOnExit();
+    QVERIFY(qputenv(kHistoryDir, tempDir.path().toLocal8Bit()));
 
     SnapTray::HistoryRecorder::instance().submitCaptureSession(makeRequest(0));
-    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests(kWaitForAllWrites));
 
     const QList<SnapTray::HistoryEntry> entries = SnapTray::HistoryStore::loadEntries();
     QCOMPARE(entries.size(), 1);
     QVERIFY(entries.first().replayAvailable);
-
-    qunsetenv("SNAPTRAY_HISTORY_DIR");
 }
 
 void tst_HistoryRecorder::testSerializedRetention()
 {
     QTemporaryDir tempDir;
     QVERIFY(tempDir.isValid());
-    qputenv("SNAPTRAY_HISTORY_DIR", tempDir.path().toLocal8Bit());
+    const auto cleanup = drainAndRestoreHistoryOnExit();
+    QVERIFY(qputenv(kHistoryDir, tempDir.path().toLocal8Bit()));
 
-    for (int i = 0; i < 3; ++i) {
+    constexpr int kWrites = 3;
+    for (int i = 0; i < kWrites; ++i) {
         SnapTray::HistoryRecorder::instance().submitCaptureSession(makeRequest(i, 2));
     }
-    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
+    // The single worker writes all three sessions sequentially.
+    QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests(kWaitForAllWrites));
 
     const QList<SnapTray::HistoryEntry> entries = SnapTray::HistoryStore::loadEntries();
     QCOMPARE(entries.size(), 2);
     QCOMPARE(entries.at(0).createdAt, QDateTime(QDate(2026, 1, 1), QTime(12, 0, 2, 0)));
     QCOMPARE(entries.at(1).createdAt, QDateTime(QDate(2026, 1, 1), QTime(12, 0, 1, 0)));
+}
 
-    qunsetenv("SNAPTRAY_HISTORY_DIR");
+void tst_HistoryRecorder::earlyExitDrainsWriter()
+{
+    QTemporaryDir tempDir;
+    QVERIFY(tempDir.isValid());
+    const auto previous = qgetenv(kHistoryDir);
+    auto& recorder = SnapTray::HistoryRecorder::instance();
+    QSignalSpy written(&recorder, &SnapTray::HistoryRecorder::captureSessionWritten);
+    {
+        const auto cleanup = drainAndRestoreHistoryOnExit();
+        QVERIFY(qputenv(kHistoryDir, tempDir.path().toLocal8Bit()));
+        recorder.submitCaptureSession(makeRequest(0));
+        // Leave without the normal wait, as a failed assertion would.
+    }
+    QVERIFY(recorder.waitForIdleForTests(0));
+    QCOMPARE(written.count(), 1);
+    QVERIFY(written.first().at(1).toBool());
+    QCOMPARE(qgetenv(kHistoryDir), previous);
+    QCOMPARE(qEnvironmentVariableIsSet(kHistoryDir), !previous.isNull());
 }
 
 QTEST_MAIN(tst_HistoryRecorder)
