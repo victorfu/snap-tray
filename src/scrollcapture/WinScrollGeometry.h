@@ -23,6 +23,21 @@ inline QRect verifiedDocumentPixels(QRect uia, QRect renderer, QRect workArea)
     return uia.intersected(renderer).intersected(workArea);
 }
 
+// At 150% maximized Edge leaves a four-DIP frame around the renderer.
+// Its right edge may round one pixel outwards. Unlike a work-area-wide
+// document this is still a rounded viewport, even with exact UIA bounds.
+inline constexpr qreal kEdgeBlendedFrameScale = 1.5;
+inline QRect insetEdgePixels150(QRect uia, QRect renderer, QRect workArea)
+{
+    constexpr int kInset = 6;
+    const int right = workArea.right() - renderer.right();
+    if (renderer.isEmpty() || renderer != uia || !workArea.contains(renderer)
+        || renderer.left() - workArea.left() != kInset
+        || workArea.bottom() - renderer.bottom() != kInset
+        || (right != kInset && right != kInset - 1)) return {};
+    return renderer;
+}
+
 // Restored Chrome at 150% paints one row below the renderer origin.
 // UIA rounds the origin and extent independently. The client bottom,
 // not the last UIA row, separates the page from the resize border.
@@ -214,7 +229,6 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
 {
     constexpr int kClassicScrollbar = 15;
     constexpr int kBorderPixels = 1;
-    constexpr qreal kEdgeBlendedFrameScale = 1.5;
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
@@ -265,7 +279,8 @@ inline double scrollQuantum(double scale)
 inline std::optional<double> nextScrollPercent(double fraction, double viewRatio,
                                                double viewportPixels, bool upward,
                                                double bodyPixels, double scale, bool integerDip,
-                                               std::optional<int> remaining = std::nullopt)
+                                               std::optional<int> remaining = std::nullopt,
+                                               int cornerBand = 0)
 {
     constexpr double stepRatio = 0.375;
     constexpr double percent = 100;
@@ -276,7 +291,13 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
     double travel = viewportPixels * (1 - viewRatio) / viewRatio;
     double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
     if (remaining) limit = std::min(limit, double(*remaining));
-    const double quantum = scrollQuantum(scale);
+    // For rounded full documents, advance by whole corner bands when
+    // possible. Fractional-band positions can change rasterization even
+    // on a static page. Never round past the requested overlap or apply
+    // this coarser grid to the last few rows of an article.
+    const double unit = scrollQuantum(scale);
+    const double quantum = !remaining && cornerBand > 0 && cornerBand <= limit
+        && std::fmod(cornerBand, unit) == 0 ? cornerBand : unit;
     const double step = std::floor(limit / quantum) * quantum;
     if (!std::isfinite(travel) || travel <= 0 || step <= 0) return {};
     double target = fraction * travel + (upward ? -step : step);

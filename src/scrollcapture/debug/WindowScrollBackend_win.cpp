@@ -27,7 +27,9 @@ constexpr double kEndpointTolerancePx = 0.5;
 // gives a quarter-body step, a majority overlap with bars up to half of it.
 constexpr double kFirstStepBodyRatio = 2.0 / 3;
 
-QRect documentPixels(HWND root, HWND renderer, QRect uia, bool restoredChrome)
+enum class DocumentFrame { Maximized, RestoredChrome, InsetEdge };
+
+QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame)
 {
     RECT r{};
     MONITORINFO info{};
@@ -39,7 +41,7 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, bool restoredChrome)
     const auto rect = [](RECT bounds) {
         return QRect(bounds.left, bounds.top, bounds.right - bounds.left, bounds.bottom - bounds.top);
     };
-    if (restoredChrome) {
+    if (frame == DocumentFrame::RestoredChrome) {
         RECT client{};
         POINT origin{};
         if (IsZoomed(root) || !GetClientRect(root, &client) || !ClientToScreen(root, &origin)) return {};
@@ -47,6 +49,8 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, bool restoredChrome)
     }
     if (!IsZoomed(root) || !GetMonitorInfo(MonitorFromWindow(root, MONITOR_DEFAULTTONULL), &info))
         return {};
+    if (frame == DocumentFrame::InsetEdge)
+        return insetEdgePixels150(uia, rect(r), rect(info.rcWork));
     return verifiedDocumentPixels(uia, rect(r), rect(info.rcWork));
 }
 
@@ -101,7 +105,7 @@ private:
     QRect m_viewport;
     QRect m_uiaViewport;
     HWND m_renderer = nullptr;
-    bool m_restoredChrome = false;
+    DocumentFrame m_frame = DocumentFrame::Maximized;
     QRect m_document;
     QRect m_visibleDocument;
     QRect m_pixels;
@@ -210,9 +214,13 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     const bool maximized = IsZoomed(hwnd);
     const bool restoredChrome = document && !edge && !maximized && column.isEmpty()
         && m_scale == kRestoredChromeScale;
+    const bool insetEdge = document && edge && maximized && column.isEmpty()
+        && m_scale == kEdgeBlendedFrameScale && physical.left() > origin.x();
+    m_frame = restoredChrome ? DocumentFrame::RestoredChrome
+        : insetEdge ? DocumentFrame::InsetEdge : DocumentFrame::Maximized;
     if (document && (maximized || restoredChrome)) {
         renderer = FindWindowExW(hwnd, nullptr, L"Chrome_RenderWidgetHostHWND", nullptr);
-        const QRect confirmed = documentPixels(hwnd, renderer, physical, restoredChrome);
+        const QRect confirmed = documentPixels(hwnd, renderer, physical, m_frame);
         if (!confirmed.isEmpty()) {
             m_document = physical;
             physical = confirmed;
@@ -228,7 +236,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         return {Attachment::Invalid};
     }
     QRect reading;
-    if (column.isEmpty() && renderer && maximized && !edge) {
+    if (column.isEmpty() && renderer && maximized && (!edge || insetEdge)) {
         const QRect content = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
         reading = bindReadingColumn(*hit.area, content.translated(origin));
     }
@@ -243,24 +251,32 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     // Maximized Edge can still inset and round the document. Require the
     // native document to span the monitor before using rectangular edges.
     const bool pane = browser && snapshot.availableLevels > 1 && snapshot.role == "Group";
-    const bool rounded = document && (!renderer || restoredChrome) && column.isEmpty();
+    const bool rounded = document && (!renderer || restoredChrome || insetEdge) && column.isEmpty();
     if (!column.isEmpty() || pane || renderer || rounded) {
-        auto frame = ChromiumFrame::Rectangular;
-        if (rounded) {
-            const int radius = qCeil(kCornerInset * m_scale);
-            m_corners = {radius, edge ? radius : 0, radius};
-        }
+        m_corners = {};
         // Only the reading column is already bounded by the verified
         // renderer. Raw UIA columns can include a fractional browser border.
         if (!column.isEmpty()) {
             m_pixels = column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
+        } else if (rounded) {
+            const auto frame = edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
+            const QRect visible = chromiumContentPixels(physical, origin, m_scale, frame);
+            // Keep the original UIA column for tracking. Mask only the
+            // part of the native corners still present in the export.
+            m_pixels = reading.isEmpty() ? visible : reading.translated(-origin).intersected(visible);
+            const int radius = qCeil(kCornerInset * m_scale);
+            const int width = visible.left() + radius - m_pixels.left();
+            if (width > 0) {
+                const int top = edge ? qMax(0, visible.top() + radius - m_pixels.top()) : 0;
+                const int bottom = qMax(0, m_pixels.bottom() - visible.bottom() + radius);
+                if (top || bottom) m_corners = {width, top, bottom};
+            }
         } else if (!reading.isEmpty()) {
             m_pixels = reading.translated(-origin);
         } else if (renderer) {
             m_pixels = verifiedContentPixels(physical, m_document.width(), origin, m_scale);
         } else {
-            if (rounded) frame = edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
-            m_pixels = chromiumContentPixels(physical, origin, m_scale, frame);
+            m_pixels = chromiumContentPixels(physical, origin, m_scale);
         }
         if (pane) {
             const QRect list = bindPaneFilter(*hit.area);
@@ -289,7 +305,6 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_viewport = viewport;
     m_uiaViewport = snapshot.bounds;
     m_renderer = renderer;
-    m_restoredChrome = restoredChrome;
     m_visibleDocument = physical;
     m_physical = edges;
     m_initialMain = headedBodyBounds(*hit.area);
@@ -316,7 +331,7 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
     const auto snapshot = m_area->snapshot();
     if (snapshot.processId != m_target.pid || snapshot.bounds != m_uiaViewport
         || (m_renderer && documentPixels(reinterpret_cast<HWND>(m_target.window), m_renderer,
-                                         m_document, m_restoredChrome) != m_visibleDocument)
+                                         m_document, m_frame) != m_visibleDocument)
         || snapshot.diagnostics.value("physicalBounds").toObject() != m_physical
         || !snapshot.diagnostics.value("verticallyScrollable").toBool()
         || snapshot.diagnostics.value("noScroll").toBool() || !active()) {
@@ -370,10 +385,12 @@ bool WinWindowScrollBackend::scroll(bool upward)
     const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
         || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
+    const int band = m_renderer && m_frame == DocumentFrame::InsetEdge && m_corners.top == m_corners.bottom
+        ? m_corners.top : 0;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
         m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
-        m_scale, m_integerDip, readingRoom(*m_area, upward));
+        m_scale, m_integerDip, readingRoom(*m_area, upward), band);
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

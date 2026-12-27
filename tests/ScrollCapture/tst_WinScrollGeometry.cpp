@@ -34,6 +34,19 @@ private slots:
         QVERIFY(verifiedDocumentPixels(render, render, work.adjusted(0,0,0,-1)).isEmpty());
         QVERIFY(verifiedDocumentPixels(render, render.adjusted(4,0,-4,0), work).isEmpty());
     }
+    void insetEdge()
+    {
+        const QRect work(0,0,2560,1368);
+        const QRect render(6,120,2549,1242);
+        QCOMPARE(insetEdgePixels150(render, render, work), render);
+        const QRect even = render.adjusted(0,0,-1,0);
+        QCOMPARE(insetEdgePixels150(even, even, work), even);
+        QVERIFY(verifiedDocumentPixels(render, render, work).isEmpty());
+        QVERIFY(insetEdgePixels150(render.translated(0,1), render, work).isEmpty());
+        QVERIFY(insetEdgePixels150(render, render, work.adjusted(0,0,0,-1)).isEmpty());
+        QVERIFY(insetEdgePixels150(render, render, work.adjusted(1,0,0,0)).isEmpty());
+        QVERIFY(insetEdgePixels150(render, render, work.adjusted(0,0,-1,0)).isEmpty());
+    }
     void restoredChrome()
     {
         const QRect uia(71,167,1659,909);
@@ -239,6 +252,20 @@ void tst_WinScrollGeometry::percentSteps()
     // The last input must stay inside the retained article even when
     // there is still room to scroll the surrounding document.
     QCOMPARE(scrollQuantum(1.5), 3.0);
+    // Maximized Edge at 150%. A 1241-row viewport has two 12-row
+    // corner bands. Keep the terminal request independent of that grid.
+    const auto rounded = [](double offset, bool up, double body, std::optional<int> room = {}) {
+        constexpr double travel = 6262;
+        const auto percent = nextScrollPercent(offset / travel, 1242.0 / (1242 + travel),
+                                               1242, up, body, 1.5, false, room, 12);
+        return percent.value_or(-1) * travel / 100;
+    };
+    QCOMPARE(rounded(0, false, 1217 * 2.0 / 3), 300.0);
+    QCOMPARE(rounded(300, false, 1217), 756.0);
+    QCOMPARE(rounded(756, false, 1217), 1212.0);
+    QCOMPARE(rounded(1212, true, 1217), 756.0);
+    QCOMPARE(rounded(6261, false, 1217), 6262.0);
+    QCOMPARE(rounded(300, false, 1217, 5), 303.0);
     QCOMPARE(*nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 37), 3.0);
     QCOMPARE(*nextScrollPercent(0.5, 0.5, 1200, true, 1000, 1.5, false, 37), 47.0);
     QVERIFY(!nextScrollPercent(0, 0.5, 1200, false, 1000, 1.5, false, 2));

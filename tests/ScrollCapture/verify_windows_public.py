@@ -48,6 +48,7 @@ BOUNDS = (0, 131, 2538, 1368)
 WHEEL_SHIFT = 300
 SCROLL_QUANTUM = 3  # Two whole DIPs per three physical pixels at 150%.
 EDGE_RADIUS = 12
+EDGE_BOUNDS = (7, 121, 2532, 1362)
 SCALE = 1.5
 POSITION_TOLERANCE = 0.5
 
@@ -73,6 +74,14 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     require(0 <= left < right <= DESKTOP[0] and 0 <= top < bottom <= DESKTOP[1], "invalid bounds")
     width, height = right - left, bottom - top
     radius = EDGE_RADIUS if rounded else 0
+    if rounded:
+        x0, y0, x1, y1 = EDGE_BOUNDS
+        require(x0 <= left < right <= x1 and y0 <= top < bottom <= y1, "outside Edge content")
+        require(left == x0 and bottom == y1 and (top == y0 or top >= y0 + radius),
+                "uncalibrated corner intersection")
+    # A reading column can start below the upper corner. Those first
+    # rows must then be fully opaque, including their leftmost pixels.
+    top_radius = radius if top == EDGE_BOUNDS[1] else 0
     body = height - header - footer
     interval = wheel_shift if offset_step is None else offset_step
     require(min(header, footer) >= 0 and 0 < interval < body // 2 - radius, "insufficient overlap")
@@ -101,22 +110,25 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         if positions:
             require(positions[-1]["atBottom"], "missing UIA endpoint")
 
+    def corners(rows):
+        if top_radius:
+            yield (0, 0, radius, top_radius)
+        if radius:
+            yield (0, rows - radius, radius, rows)
+
     def masked(image):
         result = image.convert("RGBA")
-        if radius:
-            for y in (0, image.height - radius):
-                result.paste((0, 0, 0, 0), (0, y, radius, y + radius))
+        for corner in corners(image.height):
+            result.paste((0, 0, 0, 0), corner)
         return result
 
     with Image.open(folder / "segment.png") as png:
         require(png.size == (width, rows[-1]), "wrong export size")
         output = png.convert("RGB")
         alpha = png.convert("RGBA").getchannel("A")
-        if radius:
-            for y in (0, png.height - radius):
-                corner = (0, y, radius, y + radius)
-                require(not png.crop(corner).getbbox(alpha_only=False), "hidden corner data")
-                alpha.paste(255, corner)
+        for corner in corners(png.height):
+            require(not png.crop(corner).getbbox(alpha_only=False), "hidden corner data")
+            alpha.paste(255, corner)
         require(alpha.getextrema() == (255, 255), "unexpected export mask")
 
     def check(frame, pos, name):
@@ -161,7 +173,7 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
             break
         # A unique interior strip identifies a displacement independently
         # of the app. Both complete viewports must match at that displacement.
-        begin, end = header + radius, height - footer - radius
+        begin, end = header + top_radius, height - footer - radius
         strip = previous.crop((0, begin, width, end)).tobytes()
         probe = current.crop((0, begin, width, end - interval)).tobytes()
         index = strip.find(probe)
