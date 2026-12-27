@@ -93,12 +93,20 @@ QString CursorAuthority::registerWidgetSurface(QWidget* widget, const QString& g
 
     const QString resolvedGroup = group.isEmpty() ? defaultGroupForObject(widget) : group;
     const QString surfaceId = surfaceIdForPointer(resolvedGroup, widget);
+    const QString previous = m_widgetSurfaceIds.value(widget);
+    if (!previous.isEmpty() && previous != surfaceId) unregisterSurface(previous);
 
     SurfaceState& state = m_surfaceStates[surfaceId];
     state.surfaceId = surfaceId;
     state.group = resolvedGroup;
     state.mode = mode;
     state.widget = widget;
+    if (!state.widgetDestroyed) {
+        state.widgetDestroyed = connect(widget, &QObject::destroyed, this, [this, widget, surfaceId] {
+            m_widgetSurfaceIds.remove(widget);
+            m_surfaceStates.remove(surfaceId);
+        });
+    }
     m_widgetSurfaceIds[widget] = surfaceId;
     return surfaceId;
 }
@@ -136,7 +144,8 @@ void CursorAuthority::unregisterWidgetSurface(QWidget* widget)
     if (!widget) {
         return;
     }
-    unregisterSurface(surfaceIdForWidget(widget));
+    // The guarded widget may already be null during QObject::destroyed.
+    unregisterSurface(m_widgetSurfaceIds.take(widget));
 }
 
 void CursorAuthority::unregisterWindowSurface(QWindow* window)
@@ -154,6 +163,7 @@ void CursorAuthority::unregisterSurface(const QString& surfaceId)
     }
 
     if (const SurfaceState* state = stateForSurface(surfaceId)) {
+        QObject::disconnect(state->widgetDestroyed);
         if (state->widget) {
             m_widgetSurfaceIds.remove(state->widget.data());
         }

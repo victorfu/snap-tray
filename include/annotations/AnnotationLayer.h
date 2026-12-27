@@ -211,6 +211,8 @@ public:
     static bool isSelectable(const AnnotationItem& item);
     // Ids of every selected annotation still in the scene, in drawing order.
     std::vector<AnnotationId> selectedIds() const;
+    // Scene order, valid until the next structural change.
+    std::vector<int> selectedIndices() const;
     int selectionCount() const { return static_cast<int>(selectedIds().size()); }
     bool isMultiSelection() const { return selectionCount() > 1; }
     bool isSelected(AnnotationId id) const;
@@ -387,6 +389,7 @@ private:
     struct GroupSnapshot {
         AnnotationId id = 0;
         std::unique_ptr<AnnotationItem> item;
+        int index = -1;
     };
     std::vector<GroupSnapshot> m_groupSnapshots;
     void dropGroupGesture();
