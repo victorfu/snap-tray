@@ -14,12 +14,16 @@ used a different first step.
 Chrome on macOS. See the [scope and completion criteria](validation/scroll-capture.md#phase-one-scope).
 Other applications are in [issue #542](https://github.com/victorfu/snap-tray/issues/542). See [outside phase one](#outside-phase-one).
 
-**Windows browser handoff.** Chrome and Edge have independent full-pane
-proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
+**Windows browser handoff.** Review the public trials at
+[100%](validation/scroll-capture.md#windows-public-pages-at-100),
+[125%](validation/scroll-capture.md#windows-public-pages-at-125) and
+[150%](validation/scroll-capture.md#windows-public-pages-at-150).
+Chrome and Edge have independent full-pane proof on the numbered fixture and [verified MDN segments](validation/scroll-capture.md#windows-article-and-list-segments)
 for the article and filter list. Keep Windows and macOS acceptance and
 release decisions separate. Read the
-[100% and 150% matrix](validation/scroll-capture.md#chromium-at-100-and-150)
-before repeating the 125% runs. Prioritize round-corner outer windows,
+[100%](validation/scroll-capture.md#windows-controls-at-100) and
+[125%](validation/scroll-capture.md#windows-controls-at-125)
+controls before changing the frame rules. Prioritize round-corner outer windows,
 responsive layouts and independent whole-document references. The
 [Notepad follow-up](validation/scroll-capture.md#notepad-follow-up) traced
 W12–W14 to Notepad's rendering and UIA range. The
@@ -54,12 +58,14 @@ Check which milestones below are already present before implementing them.
 > 請閱讀本文件、AGENTS.md、GitHub issue #265 和技術驗收文件的 Windows 章節。
 > 核對目前分支及 100%、125%、150% 實測紀錄。第一階段只驗證 Chrome 和 Edge，記事本與其他應用在 #542。
 > 150% 已量測 Chrome 底列與左下圓角、Edge 圓角框。保留部分擷取標示與裁切警告。
-> Chrome 公開網站的 13 個拒絕案例已分類，Go 與 GNU 片段已通過獨立比對。
-> 最大化 Chrome 在 150% 下已驗證另外 8 站的正文片段。Wikipedia 的 Home 比對仍有差異，首次載入的獨立比對通過。
-> Git、Playwright 和 Mozilla 的正文片段已驗證。Git 較長輸出與相同步長的獨立重播一致，和滾輪參考圖仍有一個像素色差。
+> 150% 最大化 Chrome 和 Edge 各跑完 20 站。兩者各有 7 站到文件底部、12 站到正文界線、1 站需手動續接，全部標示部分擷取。
+> 保留 Git 的單一像素差異、GitHub Docs 的跨次載入差異、NumPy 的獨立位置比對，以及 Wikipedia 和 Apple 的失敗與重測紀錄。
 > 保留原點擊位置、正文邊界和部分擷取標示。正文到達可捲動極限時，不得宣稱文件已到底。
-> 接著核對原先交付的 7 站，並用 Edge 跑同一份 20 站清單。保留第一步頁首檢查。
-> 補測原生 100%、125%，重拍 Chrome 100% 固定頁首的結束參考圖。
+> 保留第一步頁首檢查。NumPy 在同一位置重新選取後可以接續，兩段共用的列必須逐像素相同。
+> 100% 的 Chrome 固定頁首已重拍，雙向與獨立參考完全一致。Playwright 在最大化時正文已可見，改用較矮視窗才需要捲動。
+> 100%、125% 的 Chrome 和 Edge 各 20 站都有比對相符的結果。只有 100% 的 Chrome 有 7 站能證明整頁。200% 只跑受控頁，Chrome 整頁、Edge 圓角遮罩後為部分擷取。
+> 125% 的 Chrome 和 Edge 都少了底部一列。Edge 左側與頂端各有三個像素受邊框影響。不可把這些結果升級為整頁。
+> 點擊正文文字，將游標移出內容。保留按鈕提示框的錯圖紀錄，驗證新版本會在送出捲動之前拒絕。
 > 使用原生自動捲動，保留所有安全檢查。
 > 每個已驗證的里程碑可以本機 commit，不要 push。請用繁體中文回報實測、失敗案例、
 > 長圖位置、環境限制和下一步，並更新這兩份文件。
@@ -69,7 +75,7 @@ Check which milestones below are already present before implementing them.
 | Platform | Available now | Next work |
 |---|---|---|
 | macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Phase one: Safari and Chrome. Explain the rendering differences, run Safari in the Debug app, find position evidence, bring the insets within 2 pt and rerun the live controls after #540. |
-| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Post-#540 controls at 150%. Earlier runs at 100% and 125%. | Repeat at 100% and 125%. Check whole-page edges against independent references, then follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). |
+| Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Numbered documents and conversation panes at 100%, 125% and 150%. | Preserve the partial labels, track mixed-DPI and negative-origin safety runs and follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
@@ -180,7 +186,8 @@ with independently measured edges. A checked column is a partial result.
 
 All four controlled inner crops now match. The four stationary header
 up/down pairs produced identical PNGs within each browser and scale.
-Recheck the Chrome 100% post-preview reference discrepancy. On MDN,
+The new [Chrome 100% comparison](validation/scroll-capture.md#windows-controls-at-100)
+matched both desktop endpoints. On MDN,
 test the left pane at the top and after Page Down separately. At the
 top it can extend outside the browser. After Page Down, move the
 pointer to the HUD when prompted. The application retains the original
@@ -223,40 +230,42 @@ Phase one work for Windows, in order.
 
 1. The [150% rerun](validation/scroll-capture.md#windows-live-rerun-after-540)
    exercised the half-pixel position and endpoint checks and the shorter
-   first step. Repeat at native 100% and 125%. Check that the numbered
+   first step. The numbered document and conversation repeats now
+   cover native 100% and 125%. Check that the numbered
    rows have painted before saving the first desktop reference.
 2. Measure whole pages against independent whole-page references within
    2 pt. This covers the restored-window corner bands, the rounded Edge
    content frame and the hidden last row at 150% maximized. Retake the
-   Chrome 100% sticky-header end reference. On rounded Edge documents
+   Chrome 100% sticky-header end reference when changing the capture path.
+   On rounded Edge documents
    at 150%, the [wheel comparison](validation/scroll-capture.md#edge-rounded-documents-at-150)
    confirmed a blended top row and left column. Reserve both before input
    and keep the bottom row. The three previous refusals now yield checked
    segments. The [Chrome reference](validation/scroll-capture.md#chrome-document-edges-at-150)
    uses an extra `&reference` End sample to expose the entire last row
    and left corner. Keep the partial label and exact overlap check.
-   Confirm the boundary decision separately from full coverage. Repeat
-   calibration at 100% and 125% before extending either rule.
-3. The [Chrome refusal rerun](validation/scroll-capture.md#chrome-public-page-refusals-at-150)
-   verified Go and GNU prefixes. Eight more sites have
-   [verified reading-column segments](validation/scroll-capture.md#chrome-reading-columns-at-150).
-   [Git, Playwright and Mozilla](validation/scroll-capture.md#chrome-article-limits-at-150)
-   have verified segments and automatic body limits. Keep Git's
-   one-pixel difference on the longer wheel comparison visible.
-   Preserve the original document offset check on Mozilla when its
-   footer changes size. Keep the
-   first-step header check. Use `SNAPTRAY_SCROLL_TEST_STOP=classify` to
-   distinguish a checked prefix from a post-input refusal. Verify the
-   seven earlier Chrome successes in the [public site list](validation/scroll-capture.md#public-page-smoke-test)
-   against independent references and run all 20 sites in Edge.
+   Confirm the boundary decision separately from full coverage. Follow the
+   separate 100% and 125% calibration above. At 125% three physical
+   pixels exceed the 2 DIP target.
+3. Both browsers have [20-site segment evidence at 150%](validation/scroll-capture.md#windows-public-pages-at-150).
+   Keep the first-step header check, the native offset check on Mozilla
+   and the retained article geometry checks during growth. Preserve
+   failed comparisons alongside matching repeats. Use
+   `SNAPTRAY_SCROLL_TEST_STOP=public` for automatic runs with raw evidence
+   and `classify` for the older prefix and refusal experiment. Repeat at
+   new scales using freshly measured bounds and desktop references.
 4. Test dynamic and responsive layouts, a sidebar at the top of the page
    and a controlled conversation page.
 5. Confirm cold attachment and nested pane identity in the Debug app.
-6. Run one controlled browser page at 200%, on mixed-DPI displays and
-   on a negative-origin display. Record whether the result is correct,
+6. The [200% safety run](validation/scroll-capture.md#windows-interruption-and-200-checks)
+   matched the numbered fixture in both browsers. Repeat on mixed-DPI
+   displays and on a negative-origin display. Record whether the result is correct,
    partial or refused. An incorrect image blocks phase one. Support on
    those displays does not.
-7. Decide the 128-step limit with the owner of [issue #265](https://github.com/victorfu/snap-tray/issues/265).
+7. Retain the 128-step and 64 Mi-pixel limits for this Debug trial.
+   NumPy exceeded both budgets for one capture. Restart at the same
+   position to save a second segment. A different delivery policy is
+   still an owner decision in [issue #265](https://github.com/victorfu/snap-tray/issues/265).
 
 ### 3. Exercise the Debug application
 
