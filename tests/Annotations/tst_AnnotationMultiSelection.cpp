@@ -67,6 +67,7 @@ void TestAnnotationMultiSelection::selection_toggleBuildsSetAndKeepsSingleEditor
     QCOMPARE(spy.count(), 1);
     QVERIFY(layer.isMultiSelection());
     QCOMPARE(layer.selectedIds(), (std::vector<Id>{ids[1], ids[2]}));
+    QCOMPARE(layer.selectedIndices(), (std::vector<int>{1, 2}));
     // No single-object editor engages on a group.
     QCOMPARE(layer.selectedIndex(), -1);
     QVERIFY(layer.selectedItem() == nullptr);

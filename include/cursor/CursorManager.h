@@ -326,6 +326,8 @@ private:
 
     // Per-widget cursor stacks for independent windows
     QHash<QWidget*, QVector<CursorEntry>> m_widgetCursorStacks;
+    QHash<QWidget*, QMetaObject::Connection> m_widgetCleanup;
+    void trackWidget(QWidget* widget);
 
     // Per-widget state management
     struct WidgetCursorState {

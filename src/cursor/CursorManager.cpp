@@ -40,18 +40,20 @@ CursorManager& CursorManager::instance()
 // Per-Widget Cursor Management
 // ============================================================================
 
+void CursorManager::trackWidget(QWidget* widget)
+{
+    if (m_widgetCleanup.contains(widget)) return;
+    m_widgetCleanup.insert(widget, connect(widget, &QObject::destroyed, this,
+        [this, widget] { unregisterWidget(widget); }));
+}
+
 void CursorManager::pushCursorForWidget(QWidget* widget, CursorContext context, const QCursor& cursor)
 {
     if (!widget) {
         return;
     }
 
-    // Connect to widget's destroyed signal if not already connected
-    if (!m_widgetCursorStacks.contains(widget)) {
-        connect(widget, &QObject::destroyed, this, [this, widget]() {
-            m_widgetCursorStacks.remove(widget);
-        });
-    }
+    trackWidget(widget);
 
     // Get or create the cursor stack for this widget
     QVector<CursorEntry>& stack = m_widgetCursorStacks[widget];
@@ -127,13 +129,8 @@ void CursorManager::registerWidget(QWidget* widget, ToolManager* toolManager)
         return;
     }
 
-    // Initialize cursor stack if not already present
-    if (!m_widgetCursorStacks.contains(widget)) {
-        m_widgetCursorStacks[widget] = QVector<CursorEntry>();
-        connect(widget, &QObject::destroyed, this, [this, widget]() {
-            unregisterWidget(widget);
-        });
-    }
+    trackWidget(widget);
+    if (!m_widgetCursorStacks.contains(widget)) m_widgetCursorStacks.insert(widget, QVector<CursorEntry>());
 
     // Initialize state
     m_widgetStates[widget] = WidgetCursorState();
@@ -156,6 +153,7 @@ void CursorManager::unregisterWidget(QWidget* widget)
         return;
     }
 
+    QObject::disconnect(m_widgetCleanup.take(widget));
     m_widgetCursorStacks.remove(widget);
     m_widgetStates.remove(widget);
     CursorAuthority::instance().unregisterWidgetSurface(widget);
