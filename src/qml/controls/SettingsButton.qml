@@ -12,14 +12,21 @@ Rectangle {
 
     property string text: ""
     property bool primary: false
+    property int activationReason: Qt.OtherFocusReason
 
     signal clicked()
+
+    function activate(reason: int) {
+        if (!enabled) return
+        activationReason = reason
+        clicked()
+    }
 
     activeFocusOnTab: root.enabled
 
     Accessible.role: Accessible.Button
     Accessible.name: root.text
-    Accessible.onPressAction: if (root.enabled) root.clicked()
+    Accessible.onPressAction: root.activate(Qt.ShortcutFocusReason)
 
     width: buttonText.implicitWidth + 32
     height: 32
@@ -72,10 +79,10 @@ Rectangle {
         hoverEnabled: true
         onClicked: {
             root.forceActiveFocus()
-            root.clicked()
+            root.activate(Qt.MouseFocusReason)
         }
     }
 
-    Keys.onSpacePressed: if (root.enabled) root.clicked()
-    Keys.onReturnPressed: if (root.enabled) root.clicked()
+    Keys.onSpacePressed: root.activate(Qt.ShortcutFocusReason)
+    Keys.onReturnPressed: root.activate(Qt.ShortcutFocusReason)
 }

@@ -231,9 +231,14 @@ Column {
         padding: root.compact ? 12 : 20
         onOpened: {
             scroll.contentY = 0
-            closeButton.forceActiveFocus(Qt.TabFocusReason)
+            closeButton.forceActiveFocus(customize.activationReason)
         }
-        onClosed: if (customize.visible) customize.forceActiveFocus(Qt.PopupFocusReason)
+        onClosed: {
+            // Popup restores its last focused child before onOpened. Clear it
+            // so each activation applies its own focus reason, even after Esc.
+            closeButton.focus = false
+            if (customize.visible) customize.forceActiveFocus(Qt.PopupFocusReason)
+        }
         background: Rectangle {
             color: SemanticTokens.backgroundPrimary
             radius: ComponentTokens.dialogRadius
@@ -257,6 +262,7 @@ Column {
                     }
                     ToolButton {
                         id: closeButton
+                        objectName: "toolbarEditorClose"
                         Accessible.name: qsTranslate("BeautifyPanel", "Close")
                         Layout.preferredWidth: 28
                         Layout.preferredHeight: 28
@@ -264,7 +270,10 @@ Column {
                         background: Rectangle {
                             color: closeButton.hovered ? ComponentTokens.buttonSecondaryBackgroundHover : "transparent"
                             radius: SemanticTokens.radiusSmall
-                            FocusFrame { showFocus: closeButton.visualFocus }
+                            FocusFrame {
+                                objectName: "toolbarEditorCloseFocus"
+                                showFocus: closeButton.visualFocus
+                            }
                         }
                         contentItem: SvgIcon {
                             source: "qrc:/icons/icons/close.svg"

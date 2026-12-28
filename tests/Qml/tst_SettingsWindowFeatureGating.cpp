@@ -100,8 +100,36 @@ private slots:
         auto* editor = root->findChild<QObject*>("toolbarEditor");
         QVERIFY(editor);
         QVERIFY(!editor->property("visible").toBool());
-        QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
-        QTRY_VERIFY(editor->property("opened").toBool());
+        // Capture can scroll at the minimum window size. Open through the
+        // actual mouse and keyboard handlers, including consecutive reopens.
+        root->setProperty("contentY", qMax(0.0, root->property("contentHeight").toReal() - root->height()));
+        const auto clickPos = button->mapToScene(button->boundingRect().center()).toPoint();
+        QVERIFY(window.contentItem()->boundingRect().contains(clickPos));
+        const auto verifyEditor = [&](bool keyboard) {
+            QTRY_VERIFY(editor->property("opened").toBool());
+            auto* close = window.activeFocusItem();
+            QVERIFY(close);
+            QCOMPARE(close->objectName(), QStringLiteral("toolbarEditorClose"));
+            auto* ring = findItem(close, "toolbarEditorCloseFocus");
+            QVERIFY(ring);
+            QCOMPARE(ring->property("showFocus").toBool(), keyboard);
+            QTRY_COMPARE(ring->isVisible(), keyboard);
+        };
+        const auto dismissEditor = [&] {
+            QTest::keyClick(&window, Qt::Key_Escape);
+            QTRY_VERIFY(!editor->property("visible").toBool());
+            QVERIFY(button->hasActiveFocus());
+        };
+        QTest::mouseClick(&window, Qt::LeftButton, {}, clickPos);
+        verifyEditor(false);
+        dismissEditor();
+        for (auto key : {Qt::Key_Space, Qt::Key_Return}) {
+            QTest::keyClick(&window, key);
+            verifyEditor(true);
+            dismissEditor();
+        }
+        QTest::mouseClick(&window, Qt::LeftButton, {}, clickPos);
+        verifyEditor(false);
         auto* content = editor->property("contentItem").value<QQuickItem*>();
         QVERIFY(content);
         auto* fixed = findItem(content, "toolbarFixed");
@@ -157,13 +185,9 @@ private slots:
         QVERIFY(!registry.getToolsForToolbar(type).contains(ToolId::Eraser));
         QVERIFY(!findItem(root, "toolbarPreviewIconEraser"));
         QVERIFY(!findItem(content, "toolbarPreviewIconEraser"));
-        QTest::keyClick(&window, Qt::Key_Escape);
-        QTRY_VERIFY(!editor->property("visible").toBool());
-        QVERIFY(button->hasActiveFocus());
+        dismissEditor();
         QTest::keyClick(&window, Qt::Key_Space);
-        QTRY_VERIFY(editor->property("opened").toBool());
-        auto* focus = window.activeFocusItem();
-        QVERIFY(focus && focus->property("visualFocus").toBool());
+        verifyEditor(true);
         QVERIFY(!eraser->property("checked").toBool());
         QVERIFY(QMetaObject::invokeMethod(findItem(content, "finishToolbar"), "clicked"));
         QTRY_VERIFY(!editor->property("visible").toBool());
