@@ -1964,7 +1964,8 @@ either is implemented.
 and Chrome backend samples at least two distinct AX elements in the
 selected area. It holds them across one input and renews them only after
 checking the previous displacement. The signed relative displacement must
-match the exact image shift within 0.5 physical pixel. A scrollbar fraction,
+match the exact image shift within 0.5 physical pixel both for each step
+and for total travel since the first accepted frame. A scrollbar fraction,
 when present, must move in the same direction and stay consistent with
 previous travel. Relative motion alone establishes neither endpoint.
 The first usable AX hit stays bound across cursor parking and asynchronous
@@ -1982,8 +1983,11 @@ A shadow, animated overlay or missing AX evidence can still cause a refusal.
 **Offline checks.** Controller tests cover stale and delayed anchors,
 disagreement with an outer fraction, range changes, retained partial
 results, two-sided corner masks in both directions and rejection of a
-late pixel on row 18 before a 125-row step. The desktop verifier tests
-use synthetic strips. No live browser result is inferred from them.
+late pixel on row 18 before a 125-row step. The controller rejects two
+successive half-pixel errors in the same direction when the total error
+reaches one pixel. The desktop verifier also checks the converse on
+synthetic strips, where opposite rounding errors can hide a one-pixel
+step error. No live browser result is inferred from these checks.
 
 **Independent desktop procedure.** Use a fresh disposable window, the same
 screen, zoom, viewport and scroll bar mode, and a separate run from

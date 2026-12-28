@@ -64,6 +64,26 @@ class DesktopComparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "AX travel"):
             self.check()
 
+    def test_step_drift_hidden_by_cumulative_rounding(self):
+        # At 2x, successive cumulative errors of +0.5 and -0.5 px hide
+        # a one-pixel error in the second step.
+        for up in (False, True):
+            self.prepare(up)
+            good = self.log.read_text()
+            for key in ("relativeOffset", "offset"):
+                with self.subTest(up=up, key=key):
+                    lines = good.splitlines()
+                    samples = iter((0, 10.25, 19.75))
+                    for i, line in enumerate(lines):
+                        if "SCROLL_TEST_POSITION" in line:
+                            prefix, payload = line.split("QJsonObject(")
+                            position = json.loads(payload[:-1])
+                            position[key] = next(samples) * (-1 if up else 1) + (30 if key == "offset" else 0)
+                            lines[i] = f"{prefix}QJsonObject({json.dumps(position)})"
+                    self.log.write_text("\n".join(lines))
+                    with self.assertRaisesRegex(ValueError, f"{key} step mismatch"):
+                        self.check(up)
+
     def test_same_size_displaced_or_different_scale(self):
         path = self.ref / "24.png.json"
         geometry = json.loads(path.read_text())

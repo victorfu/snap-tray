@@ -61,18 +61,20 @@ bool samePosition(const ScrollPosition& a, const ScrollPosition& b, qreal scale)
 // supply a fraction without a range, so cross-check later fractions
 // against travel verified since attachment to detect changing heights.
 bool anchorsMatch(const ScrollPosition& start, const ScrollPosition& before,
-                  const ScrollPosition& after, int shift, qreal scale)
+                  const ScrollPosition& after, int shift, int totalShift, qreal scale)
 {
     if (!before.relativeOffset) return !after.relativeOffset;
     if (!after.relativeOffset || before.fraction.has_value() != after.fraction.has_value()) return false;
     const double movement = (*after.relativeOffset - *before.relativeOffset) * scale;
     if (!std::isfinite(movement) || std::abs(movement - shift) > kPositionTolerancePx) return false;
-    if (!start.fraction || !start.relativeOffset || !before.fraction
-        || *before.fraction == *start.fraction) return true;
+    // Rebinding anchors must not give each step a fresh rounding budget.
+    if (!start.relativeOffset) return false;
+    const double actual = *after.relativeOffset - *start.relativeOffset;
+    if (!std::isfinite(actual) || std::abs(actual * scale - totalShift) > kPositionTolerancePx) return false;
+    if (!start.fraction || !before.fraction || *before.fraction == *start.fraction) return true;
     const double range = (*before.relativeOffset - *start.relativeOffset)
         / (*before.fraction - *start.fraction);
     const double predicted = (*after.fraction - *start.fraction) * range;
-    const double actual = *after.relativeOffset - *start.relativeOffset;
     return std::abs(predicted - actual) * scale <= kPositionTolerancePx;
 }
 
@@ -736,7 +738,8 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                 && m_backend->confirmsArticleGrowth(*after);
         };
         if (error.isEmpty() && ((bands.any() && !m_before.offset && !m_before.relativeOffset)
-            || !anchorsMatch(m_start, m_before, *after, direction * shift, m_scale)
+            || !anchorsMatch(m_start, m_before, *after, direction * shift,
+                             direction * (m_rows - m_previous.height() + shift), m_scale)
             || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > kPositionTolerancePx))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))

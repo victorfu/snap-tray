@@ -803,6 +803,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         controller.m_rows = height;
     };
     const auto sendInput = [&] {
+        if (controller.m_rows == height) controller.m_start = backend->current;
         controller.m_before = backend->current;
         controller.m_sent = true;
         controller.m_inputClock.start();
@@ -904,12 +905,31 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     QCOMPARE(controller.image(), doc.copy(0, 0, width, height + step));
     controller.cancel();
 
+    // Two individually acceptable half-pixel discrepancies must not
+    // accumulate into a full pixel of unverified travel.
+    for (bool up : {false, true}) {
+        begin();
+        controller.m_upward = up;
+        controller.m_scale = 2;
+        backend->current.relativeOffset = 0;
+        const double measuredStep = (up ? -1 : 1) * (step + 0.5) / controller.m_scale;
+        sendInput();
+        backend->current.relativeOffset = measuredStep;
+        QVERIFY(show(viewAt(step), rows(height + step)));
+        sendInput();
+        backend->current.relativeOffset = 2 * measuredStep;
+        QVERIFY(show(viewAt(2 * step), [&] { return rejected() || controller.pixels() > height + step; }));
+        QCOMPARE(controller.pixels(), height + step);
+        QVERIFY(rejected());
+        controller.cancel();
+    }
+    controller.m_upward = false;
+
     // A changing document can keep moving in the right direction while
     // its fraction ceases to agree with the measured AX displacement.
     begin();
     backend->current.fraction = 0;
     backend->current.relativeOffset = 0;
-    controller.m_start = backend->current;
     sendInput();
     backend->current.fraction = 0.25;
     backend->current.relativeOffset = step;
