@@ -2790,7 +2790,80 @@ Windows keeps the strict rules and was not run.
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
-The evidence was kept in a temporary directory only.
+The evidence is local under `build/mac265/live-20261228/`.
+
+### Recorded runs checked offline
+
+**2026-12-28, tools from the working tree on `e026ba04`.** The screen was
+locked, so nothing was captured. The 400 run folders of the day's live
+sessions were copied to `build/mac265/live-20261228/runs/`. They come
+from several builds between `1436908b` and the #578 branch, so they are
+regression material and not a same-revision acceptance run.
+
+`mac_matrix.py check` compared every accepted frame with the saved
+segment in each of the 197 folders that hold an image.
+
+| Result | Runs | Meaning |
+|---|---:|---|
+| Exact | 132 | Every accepted frame equals the segment at its rows |
+| Bands | 65 | Frames differ from the segment only in rows at the top or bottom of the frame |
+| Repeated content | 0 | No varied block of 24 rows or more repeats at the step distance |
+| Unreadable | 0 | |
+
+The band heights are constant per page across builds: 83 px at the top
+for Python, 124 px for Playwright, 132 px for Mozilla, 266 px for NumPy,
+298 px for GitHub, 198 px at the top and 162 px at the bottom for Qt,
+145 px at the bottom for Go, and 94 px for the sticky fixture on the
+leading edge in both directions. These are the rows the controller
+treated as fixed bars. The check does not say whether that was right.
+
+The top, middle and bottom 1500 rows of the Qt, Mozilla and GitHub
+exports from the last Chrome batch were inspected by eye. Each shows the
+page header once at the top, body text in the middle and the page footer
+at the end. The rows between those three samples were not inspected.
+
+**Not covered.** No independent reference, so no run is classified as
+complete or article. Frames of refused runs were not analysed. The four
+historical Chrome differences in
+[automatic window evidence](#automatic-window-evidence) could not be
+traced because `build/mac265/auto/` is no longer on the machine.
+
+### macOS public-page matrix
+
+[`mac_matrix.py`](../../../tests/ScrollCapture/mac_matrix.py) runs the
+20 pages in [`public-sites.csv`](../../../tests/ScrollCapture/fixtures/public-sites.csv)
+in Chrome and Safari, three trials each, 120 captures per display
+setting. Every trial starts a new browser session in a 960 × 720 pt
+window at (100, 80) and saves the harness log, accepted frames, segment
+and a `run.json` with revision, browser version, scale and timings.
+Chrome also records `scrollY` and its maximum through the debugging
+port after the capture. Safari is quit before and after each trial.
+
+```bash
+python3 tests/ScrollCapture/mac_matrix.py run build/mac265/matrix-<revision> --quit-safari
+python3 tests/ScrollCapture/mac_matrix.py run build/mac265/matrix-<revision> --site 01 --retry --quit-safari
+python3 tests/ScrollCapture/mac_matrix.py check build/mac265/matrix-<revision>/chrome/00-RFC-1149/1
+python3 tests/ScrollCapture/mac_matrix.py summarize build/mac265/matrix-<revision> --frames --csv runs.csv
+python3 -B tests/ScrollCapture/test_mac_matrix.py
+```
+
+- `run` refuses a locked screen and never overwrites a trial. Running
+  it again continues an interrupted matrix. `--retry` adds a numbered
+  retry beside the first attempt.
+- `check` and `--frames` need Pillow 10 or later.
+- Compare each image with an independent reference, then write one of
+  `complete`, `article`, `partial`, `wrong-image`, `wrong-target` or
+  `wrong-endpoint` to `verdict.txt` in the trial folder.
+- `summarize` counts first attempts only. Usable means a `complete` or
+  `article` verdict. Images without a verdict, refusals and timeouts
+  stay in the denominator. The weighted rate gives each site the same
+  weight. Retries are counted apart.
+
+As of 2026-12-28 the offline parts are tested: log parsing, the frame
+check, the accounting, the dry run, the locked-screen refusal and the
+debugging-port reader against headless Chrome. The window helper
+compiles, but accessibility queries fail behind the lock screen, so
+window placement and the capture loop have not run.
 
 ### Historical Debug entry
 
@@ -2860,7 +2933,8 @@ An unmarked or virtualized web chat is not qualified by that fixture.
 The initial Debian trial was blocked before dispatch. Rechecking
 occlusion and moving the pointer away from hover targets allowed a retry.
 
-Evidence is local under `build/mac265/auto/`. Run the opt-in
+Evidence was local under `build/mac265/auto/`. That directory was no
+longer on the measurement machine on 2026-12-28. Run the opt-in
 `App_MainApplicationTrayMenu scrollCaptureLive` only with a disposable
 window identified by `SNAPTRAY_SCROLL_TEST_PID` over the test coordinates.
 `SNAPTRAY_SCROLL_TEST_UP=1` selects upward input.
@@ -3506,6 +3580,33 @@ Wall times include process startup, configured waits and export, excluding fixtu
 | Crop before Qt conversion, phase 6 | Two pages, three runs per configuration, zero interval, no raw pairs | Baseline 5.63 s / 401.2 MiB median peak RSS. Native crop 5.48 s / 258.3 MiB. Adaptive 3.27 s / 222.2 MiB. All common columns matched. |
 | Adaptive steps, phase 6 | Four pages / three-page ledger | 20 steps in 7.62 s / 14 steps in 5.42 s. Each matched its phase 5 control. |
 
+**Repeated captures in one process, 2026-12-28.** macOS 27.2.1 arm64,
+Qt 6.12.1, Debug, working tree on `e026ba04`. The controller ran on
+synthetic frames from a test backend, three captures per case, with no
+window capture or PNG encoding.
+
+```bash
+QTEST_FUNCTION_TIMEOUT=1200000 SNAPTRAY_SCROLL_TEST_MEMORY=3 \
+  build/bin/App_MainApplicationTrayMenu scrollCaptureRepeatedMemory
+```
+
+| Case | Frame, step and budget | Stopped at | Output px | Allocated at preview | Allocated after cancel | Footprint at preview | Time |
+|---|---|---|---|---:|---:|---:|---:|
+| Steps | 400 × 480, 16 px, 128 steps | Step limit, 128 joins | 400 × 2528 | 17–27 MiB | 13–14 MiB | 78–193 MiB | 26.5–38.9 s |
+| Pixels | 1852 × 1262, 256 px, 512 steps, flat content | Output pixel limit, 136 joins | 1852 × 36078 | 270–280 MiB | 15 MiB | 388–509 MiB | 47.0–47.1 s |
+| Payload | Same frame, content that barely compresses | Retained-frame limit, 71 joins | 1852 × 19438 | 272–283 MiB | 16 MiB | 528–639 MiB | 29.6–29.7 s |
+
+- Every output equals the generated document row for row, and each case
+  ended with "Capture limit reached."
+- Allocated bytes returned to 13–16 MiB after every cancel, so a later
+  capture keeps nothing from an earlier one.
+- The footprint stayed at 382–525 MiB after the large captures. `vmmap`
+  attributes it to empty large allocator regions, 342 MiB after one
+  pixel-limit capture, and it did not grow with further captures.
+- The process peak footprint was 832 MiB over the nine captures.
+- The payload case shows that a page of photographs can stop near
+  36 megapixels, well before the 64 Mi-pixel output limit.
+
 The compressed payload, previous frame and constraint map share a 256 MiB limit. The output has its own 64 × 1024 × 1024 pixel limit. Neither includes all capture, decoding and encoding buffers. The four-page phase 4 retry reached 418,250,752 bytes RSS and took 96.82 s in Debug with raw pairs. The 177.15 s earlier failure included unrelated desktop slowdown. A low settle p95 alone does not guarantee interactive performance.
 
 ## Evidence index
@@ -3537,6 +3638,10 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 | [Article and list segments](#windows-article-and-list-segments) | `col1-*`, `col2-*`, `col3-*`, `cert-*`, desktop wheel frames and app logs |
 | [Physical pane proof](#windows-physical-pane-proof) | `proof-*`, independent desktop wheel references, live logs, accepted frames and exports |
 | [Chromium 100% and 150%](#chromium-at-100-and-150) | `raw-*`, `live-*`, `sidebar-*`, `inset-*`, `matrix.py`, `report.py`, `sidecheck.py`, accepted frames, desktop endpoints, HUD, preview and PNG. Superseded runs in `base-*`, `fix1-*` and `fix2-*`. |
+
+The 2026-12-28 live runs and the scripts that drove them are under
+`build/mac265/live-20261228/`, without a manifest. See
+[recorded runs checked offline](#recorded-runs-checked-offline).
 
 The following paths are **local only** under Git-ignored `build/mac265/`. Each directory has a `measurements.jsonl` manifest. Counts include controls, preflight refusals and intermediate builds, so do not combine them into a success rate. For full historical prose, inspect the pre-consolidation tree with `git ls-tree -r --name-only 437d4b64 -- docs/developer/validation` and `git show 437d4b64:<path>` in Git.
 

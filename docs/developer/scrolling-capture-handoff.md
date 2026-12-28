@@ -78,7 +78,7 @@ Check which milestones below are already present before implementing them.
 
 | Platform | Available now | Next work |
 |---|---|---|
-| macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Validate [retained AX motion and desktop references](validation/scroll-capture.md#retained-ax-motion-and-desktop-references) in Safari and Chrome. Explain the four historical differences, measure all edges against 2 pt and repeat the live controls after #540. |
+| macOS | Debug tray action, optional shortcut, automatic down/up capture, segment preview, copy/save/pin | Validate [retained AX motion and desktop references](validation/scroll-capture.md#retained-ax-motion-and-desktop-references) in Safari and Chrome. Run the [public-page matrix](validation/scroll-capture.md#macos-public-page-matrix) on an unlocked desktop and record a verdict per trial. Explain the four historical differences with fresh evidence, measure all edges against 2 pt and repeat the live controls after #540. |
 | Windows | Debug tray and optional shortcut, UIA-bound automatic down/up segments, shared controls and preview. Numbered documents and conversation panes at 100%, 125% and 150%. | Preserve the partial labels, track mixed-DPI and negative-origin safety runs and follow the [Windows matrix](validation/scroll-capture.md#next-windows-matrix). |
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 

@@ -1,0 +1,21 @@
+id,site,scope,url
+00,RFC 1149,document,https://www.rfc-editor.org/rfc/rfc1149.html
+01,Wikipedia,article,https://en.wikipedia.org/wiki/Scroll_bar
+02,MDN,article,https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY
+03,W3C,document,https://www.w3.org/Provider/Style/URI.html
+04,Python,article,https://docs.python.org/3/tutorial/introduction.html
+05,Rust,article,https://doc.rust-lang.org/book/ch01-01-installation.html
+06,Git,article,https://git-scm.com/docs/git-status
+07,Go,document,https://go.dev/doc/install
+08,SQLite,document,https://www.sqlite.org/whentouse.html
+09,GNU,document,https://www.gnu.org/philosophy/free-sw.html
+10,Linux kernel,article,https://docs.kernel.org/process/howto.html
+11,Qt,article,https://doc.qt.io/qt-6/qpoint.html
+12,Chrome Developers,article,https://developer.chrome.com/docs/extensions/reference/api/debugger
+13,Playwright,article,https://playwright.dev/docs/screenshots
+14,Mozilla,article,https://www.mozilla.org/en-US/about/manifesto/
+15,Apple,document,https://support.apple.com/en-us/102646
+16,GitHub Docs,article,https://docs.github.com/en/get-started/start-your-journey/hello-world
+17,IETF,article,https://www.ietf.org/about/introduction/
+18,Debian,document,https://www.debian.org/intro/about
+19,NumPy,article,https://numpy.org/doc/stable/user/absolute_beginners.html
