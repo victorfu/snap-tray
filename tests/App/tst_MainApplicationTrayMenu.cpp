@@ -11,6 +11,8 @@
 #ifdef Q_OS_MACOS
 #include "WindowScrollBackend_mac.h"
 #include "capture/ScreenSnapshot.h"
+#include <mach/mach.h>
+#include <malloc/malloc.h>
 #include <QJsonDocument>
 #endif
 #include "settings/FileSettingsManager.h"
@@ -254,6 +256,7 @@ private slots:
     void scrollCaptureLive();
 #ifdef Q_OS_MACOS
     void scrollCaptureDesktopReference();
+    void scrollCaptureRepeatedMemory();
 #endif
 #endif
     void delayedCapture_trayPresetStartsCountdownAndRemembersDelay();
@@ -850,31 +853,35 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     }
 }
 
+// An unknown target makes every live grab empty. The test supplies the
+// frames and the reported position instead.
+struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
+    QString permissionError() const override { return {}; }
+    void openPermissions() const override {}
+    SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
+    bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
+    Attachment attach(QWindow*) override { return {}; }
+    std::optional<snaptray::scrollcapture::ScrollPosition> position() const override { return current; }
+    bool scroll(bool, int) override { return true; }
+    bool supportsFixedBands() const override { return true; }
+    bool supportsChangingBands() const override { return changing; }
+    bool hasFullViewport() const override { return full; }
+    bool hasClippedDocument() const override { return clipped; }
+    bool confirmsArticleGrowth(const snaptray::scrollcapture::ScrollPosition&) const override { return growth; }
+    int maxScrollSteps() const override { return steps; }
+    int steps = kDefaultMaxSteps;
+    bool growth = false;
+    bool changing = false;
+    bool full = true;
+    bool clipped = false;
+    snaptray::scrollcapture::ScrollPosition current;
+};
+
 void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
 {
     using namespace snaptray::scrollcapture;
     using SnapTray::WindowScrollCapture;
-    // An unknown target makes every live grab empty. The test supplies the
-    // frames and the reported position instead.
-    struct Backend final : SnapTray::WindowScrollBackend {
-        QString permissionError() const override { return {}; }
-        void openPermissions() const override {}
-        SnapTray::ScrollTarget targetAt(const QRect&, QWindow*) const override { return {}; }
-        bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
-        Attachment attach(QWindow*) override { return {}; }
-        std::optional<ScrollPosition> position() const override { return current; }
-        bool scroll(bool, int) override { return true; }
-        bool supportsFixedBands() const override { return true; }
-        bool supportsChangingBands() const override { return changing; }
-        bool hasFullViewport() const override { return full; }
-        bool hasClippedDocument() const override { return clipped; }
-        bool confirmsArticleGrowth(const ScrollPosition&) const override { return growth; }
-        bool growth = false;
-        bool changing = false;
-        bool full = true;
-        bool clipped = false;
-        ScrollPosition current;
-    };
+    using Backend = FrameFedScrollBackend;
     constexpr int width = 400;
     constexpr int height = 480;
     constexpr int step = 125;
@@ -1589,6 +1596,140 @@ void tst_MainApplicationTrayMenu::scrollCaptureClipboard()
 }
 
 #ifdef Q_OS_MACOS
+// Measurement, not a regression test: run several captures to a limit in
+// one process and report the footprint before, during and after each.
+void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
+{
+    using namespace snaptray::scrollcapture;
+    using SnapTray::WindowScrollCapture;
+    const int repeats = qEnvironmentVariableIntValue("SNAPTRAY_SCROLL_TEST_MEMORY");
+    // Three captures take over five minutes: raise QTEST_FUNCTION_TIMEOUT as well.
+    if (repeats <= 0) QSKIP("Set SNAPTRAY_SCROLL_TEST_MEMORY to the number of captures to measure");
+    constexpr qint64 kMiB = 1024 * 1024;
+    // One leaked result at the pixel limit is 256 MiB.
+    constexpr qint64 kRetainedTolerance = 64 * kMiB;
+    // The allocator keeps freed large blocks mapped, so the footprint stays
+    // high after a release. Allocated bytes show what the process still holds.
+    struct Memory { qint64 allocated; qint64 footprint; qint64 peak; };
+    const auto footprint = [] {
+        task_vm_info_data_t info{};
+        mach_msg_type_number_t count = TASK_VM_INFO_COUNT;
+        const auto status = task_info(mach_task_self(), TASK_VM_INFO, reinterpret_cast<task_info_t>(&info), &count);
+        malloc_statistics_t heap{};
+        malloc_zone_statistics(nullptr, &heap);
+        return status == KERN_SUCCESS ? Memory{qint64(heap.size_in_use), qint64(info.phys_footprint),
+                                               qint64(info.ledger_phys_footprint_peak)}
+                                      : Memory{-1, -1, -1};
+    };
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    enum class Stop { Steps, Pixels, Payload };
+    const auto measure = [&](const char* label, int width, int height, int step, int block, int stepLimit,
+                             Stop stop) {
+        // Every row is distinct, so each join has exactly one valid shift.
+        // Wider blocks of one color compress like text on a flat background.
+        const auto line = [&](int row, QRgb* out) {
+            for (int x = 0; x < width; ++x) out[x] = qRgb(row % 256, row / 256, x / block % 256);
+        };
+        const auto viewAt = [&](int offset) {
+            QImage frame(width, height, QImage::Format_ARGB32);
+            for (int y = 0; y < height; ++y) line(offset + y, reinterpret_cast<QRgb*>(frame.scanLine(y)));
+            return frame;
+        };
+        qint64 firstReleased = 0;
+        for (int capture = 1; capture <= repeats; ++capture) {
+            WindowScrollCapture controller(nullptr);
+            auto owned = std::make_unique<FrameFedScrollBackend>();
+            auto* backend = owned.get();
+            backend->steps = stepLimit;
+            backend->current.relativeOffset = 0;
+            controller.m_backend = std::move(owned);
+            controller.m_screen = screen;
+            controller.m_screenRect = screen->geometry();
+            controller.m_scale = 1;
+            controller.m_view = new QQuickView;
+            controller.m_stream = std::make_shared<ScrollContentStream>();
+            controller.m_attempt = controller.m_session.start(stepLimit, 1, false);
+            controller.setPhase(WindowScrollCapture::Capturing);
+            controller.m_previous = viewAt(0);
+            controller.m_rows = height;
+            controller.m_verified = controller.m_start = backend->current;
+            QElapsedTimer clock;
+            clock.start();
+            int offset = 0;
+            int joins = 0;
+            while (controller.status() == QStringLiteral("capturing")) {
+                // The production path: check both limits, then request a step.
+                controller.dispatch(viewAt(offset));
+                if (!controller.m_sent) break;
+                offset += step;
+                backend->current.relativeOffset = offset;
+                const auto frame = viewAt(offset);
+                QElapsedTimer limit;
+                limit.start();
+                while (controller.pixels() != height + offset && controller.status() == QStringLiteral("capturing")
+                       && limit.elapsed() < 10000) {
+                    if (controller.m_sent && !controller.m_busy) controller.observe(frame);
+                    QTest::qWait(20);
+                }
+                if (controller.pixels() != height + offset) break;
+                ++joins;
+            }
+            QTRY_VERIFY2_WITH_TIMEOUT(controller.status() == QStringLiteral("preview"),
+                                      qPrintable(controller.message()), 120000);
+            const auto captured = footprint();
+            QVERIFY2(controller.notice().endsWith(WindowScrollCapture::tr("Capture limit reached.")),
+                     qPrintable(controller.notice()));
+            QVERIFY(!controller.complete());
+            auto image = controller.image();
+            qInfo() << "SCROLL_TEST_STOP" << label << image.size() << "joins" << joins << controller.notice();
+            QCOMPARE(image.size(), QSize(width, height + joins * step));
+            const int unusedRows = WindowScrollCapture::remainingRows(width, image.height());
+            QVERIFY(qint64(width) * image.height() <= kDefaultMaxScrollContentPixels);
+            QCOMPARE(joins == stepLimit, stop == Stop::Steps);
+            QCOMPARE(unusedRows < step, stop == Stop::Pixels);
+            QVector<QRgb> expected(width);
+            for (int y = 0; y < image.height(); ++y) {
+                line(y, expected.data());
+                QVERIFY2(!memcmp(image.constScanLine(y), expected.constData(), width * sizeof(QRgb)),
+                         qPrintable(QStringLiteral("row %1 differs").arg(y)));
+            }
+            const auto elapsed = clock.elapsed();
+            const auto rows = image.height();
+            // The copy would otherwise be counted as memory the controller kept.
+            image = {};
+            controller.cancel();
+            QVERIFY(!controller.active());
+            QVERIFY(controller.image().isNull());
+            QTest::qWait(200);
+            const auto released = footprint();
+            if (capture == 1) firstReleased = released.allocated;
+            qInfo().noquote() << "SCROLL_TEST_MEMORY" << label << "capture" << capture << "size"
+                              << QStringLiteral("%1x%2").arg(width).arg(rows) << "joins" << joins << "ms" << elapsed
+                              << "allocated_MiB" << captured.allocated / kMiB << "released_to_MiB"
+                              << released.allocated / kMiB << "footprint_MiB" << captured.footprint / kMiB
+                              << "after_release_MiB" << released.footprint / kMiB << "process_peak_MiB"
+                              << released.peak / kMiB;
+            // Later captures must not keep what the first one released.
+            QVERIFY2(released.allocated - firstReleased < kRetainedTolerance,
+                     qPrintable(QStringLiteral("retained %1 MiB more than after the first capture")
+                                    .arg((released.allocated - firstReleased) / kMiB)));
+        }
+    };
+    constexpr int kFlatBlock = 64;
+    // A small frame runs out of steps first.
+    measure("steps", 400, 480, 16, 1, SnapTray::WindowScrollBackend::kDefaultMaxSteps, Stop::Steps);
+    if (QTest::currentTestFailed()) return;
+    // A Retina frame of the 926 x 631 pt viewport used for the public pages,
+    // with the step budget of the macOS browser backend. Flat content
+    // reaches the 64 Mi-pixel output limit.
+    constexpr int kBrowserSteps = 512;
+    measure("pixels", 1852, 1262, 256, kFlatBlock, kBrowserSteps, Stop::Pixels);
+    if (QTest::currentTestFailed()) return;
+    // Content that barely compresses fills the retained-frame budget first.
+    measure("payload", 1852, 1262, 256, 1, kBrowserSteps, Stop::Payload);
+}
+
 // Capture an independently positioned, disposable browser without running
 // the controller, its input, AX geometry or the stitcher.
 void tst_MainApplicationTrayMenu::scrollCaptureDesktopReference()
