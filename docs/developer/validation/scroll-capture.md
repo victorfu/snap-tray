@@ -2309,6 +2309,26 @@ twenty URLs and settings as the first Safari batch. One run each.
   ended with "The view changed after the last verified frame."
 - No independent reference was taken.
 
+**Anchors that disagree, same day.** "The source changed" on the four
+Safari pages was not a change of source. Each page has a fixed side
+column. Anchors bound in both the column and the article stopped
+agreeing after a step, so no relative offset could be read. The macOS
+backend now releases such anchors and the pixel checks carry the
+remaining steps. Only those pages were rerun.
+
+| Page | Safari before | Safari after |
+|---|---|---|
+| Git | The source changed | Delivered, 406 px cut on the left |
+| Linux kernel | The source changed | Delivered, 453 px cut on the left |
+| NumPy | The source changed | Delivered, 494 px left and 56 px right |
+| Chrome | The source changed | 506 px cut, then "Cannot verify the scroll distance" |
+
+- Counting these, Safari delivers 12 of 20. The other sixteen pages were
+  not rerun.
+- The Linux kernel page is delivered in Chrome too, which makes 15.
+- Chrome's ordinary and sticky fixture exports are byte-identical to the
+  earlier ones. `change` is still refused.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
