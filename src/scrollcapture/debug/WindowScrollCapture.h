@@ -80,10 +80,16 @@ public:
 
     static QRect placeControls(const QRect& available, const QRect& region);
     // Stationary rows in capture order (upward frames are flipped).
+    // A bar can shade the rows next to it. Those rows change with the
+    // content beneath and are left out of every comparison.
     struct FixedBands {
         int leading = 0;
         int trailing = 0;
+        int leadingShade = 0;
+        int trailingShade = 0;
         bool any() const { return leading || trailing; }
+        int start() const { return leading + leadingShade; }
+        int end() const { return trailing + trailingShade; }
     };
     static QString append(snaptray::scrollcapture::ScrollContentStream& stream,
                           const QImage& previous, const QImage& frame, int& shift,
@@ -139,6 +145,7 @@ private:
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
     ScrollCorners m_corners;
     QImage m_prefix;
+    QImage m_shade;
     int m_rows = 0;
     FixedBands m_bands;
     bool m_busy = false;

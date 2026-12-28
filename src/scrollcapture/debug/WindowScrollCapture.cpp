@@ -42,6 +42,8 @@ constexpr int kActivateMs = 350;
 constexpr int kMaxSteps = 128;
 constexpr int kMargin = 14;
 constexpr double kPositionTolerancePx = 0.5;
+// Device pixels. Covers the drop shadow or border of a sticky bar.
+constexpr int kMaxShadeRows = 48;
 
 // A provider can settle by a fraction of a pixel after the frame is stable.
 // Allow the same tolerance as an accepted step. The document geometry and
@@ -102,9 +104,25 @@ WindowScrollCapture::FixedBands fixedBands(const QImage& previous, const QImage&
         if (a[i + motion.shift] == b[i]) continue;
         const bool leading = i < first;
         const bool trailing = i + motion.shift > last;
-        if (leading == trailing) return {};
-        if (leading) bands.leading = i + 1;
-        else if (!bands.trailing) bands.trailing = height - i - motion.shift;
+        if (leading && trailing) return {};
+        if (leading) {
+            bands.leading = i + 1;
+        } else if (trailing) {
+            if (!bands.trailing) bands.trailing = height - i - motion.shift;
+        // A shaded row changes with the content under it. A row that
+        // stayed the same is part of a bar whose other rows changed.
+        } else if (first && i < first + kMaxShadeRows && a[i] != b[i]) {
+            bands.leading = first;
+            bands.leadingShade = i + 1 - first;
+        } else if (last < height - 1 && i + motion.shift > last - kMaxShadeRows
+                   && a[i + motion.shift] != b[i + motion.shift]) {
+            if (!bands.trailing) {
+                bands.trailing = height - 1 - last;
+                bands.trailingShade = last + 1 - i - motion.shift;
+            }
+        } else {
+            return {};
+        }
     }
     // Do not infer a fixed bar from plain or repetitive background rows.
     const auto detailed = [&](int start, int rows) {
@@ -113,7 +131,7 @@ WindowScrollCapture::FixedBands fixedBands(const QImage& previous, const QImage&
         for (int i = start; i < start + rows; ++i) detail.insert(a[i]);
         return detail.size() >= options.minDistinctMatches;
     };
-    if (motion.shift >= (height - bands.leading - bands.trailing) / 2
+    if (motion.shift >= (height - bands.start() - bands.end()) / 2
         || !detailed(0, bands.leading) || !detailed(height - bands.trailing, bands.trailing))
         return {};
     return bands;
@@ -128,15 +146,17 @@ QImage rectangularBody(const QImage& frame, ScrollCorners corners)
 // In capture order, include the first leading band and the last trailing
 // band exactly once. Write directly in reading order to avoid allocating
 // additional full-size flipped images on upward captures.
-QImage assembleInReadingOrder(const QImage& body, const QImage& prefix, const QImage& last,
+QImage assembleInReadingOrder(const QImage& body, const QImage& prefix, const QImage& shade, const QImage& last,
                               ScrollCorners corners, WindowScrollCapture::FixedBands bands, bool upward)
 {
     if (!corners.width && !bands.any()) return upward ? body.flipped(Qt::Vertical) : body;
     if (body.format() != QImage::Format_ARGB32 || last.format() != body.format()
         || body.width() != last.width() || prefix.height() != corners.top
         || (corners.top && (prefix.width() != body.width() || prefix.format() != body.format()))
-        || bands.leading + bands.trailing + corners.top + corners.bottom >= last.height()) return {};
-    const int fixed = bands.leading + bands.trailing;
+        || shade.height() != bands.leadingShade
+        || (bands.leadingShade && (shade.width() != body.width() || shade.format() != body.format()))
+        || bands.start() + bands.end() + corners.top + corners.bottom >= last.height()) return {};
+    const int fixed = bands.start() + bands.end();
     QImage image(body.width(), body.height() + fixed + corners.top + corners.bottom, body.format());
     if (image.isNull()) return {};
     image.setColorSpace(body.colorSpace());
@@ -148,8 +168,10 @@ QImage assembleInReadingOrder(const QImage& body, const QImage& prefix, const QI
     };
     appendRows(prefix, 0, corners.top);
     appendRows(last, corners.top, bands.leading);
+    // Rows beside a bar are shown once, as they first or last appeared.
+    appendRows(shade, 0, bands.leadingShade);
     appendRows(body, 0, body.height());
-    appendRows(last, last.height() - corners.bottom - bands.trailing, bands.trailing);
+    appendRows(last, last.height() - corners.bottom - bands.end(), bands.end());
     appendRows(last, last.height() - corners.bottom, corners.bottom);
     return image;
 }
@@ -413,6 +435,7 @@ void WindowScrollCapture::resetFrames()
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
     m_corners = {};
     m_prefix = {};
+    m_shade = {};
     m_notice.clear();
     m_coverage.clear();
     m_start = m_before = {};
@@ -680,7 +703,7 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         if (!stationary(0, bands->leading)
             || !stationary(frame.height() - bands->trailing, bands->trailing))
             return tr("A fixed header or footer changed.");
-        const auto body = frame.rect().adjusted(0, bands->leading, 0, -bands->trailing);
+        const auto body = frame.rect().adjusted(0, bands->start(), 0, -bands->end());
         return append(stream, previous.copy(body), frame.copy(body), shift);
     }
     ShiftEstimatorOptions options;
@@ -738,8 +761,7 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                             - *m_before.contentHeight * *m_before.viewportRatio) * m_scale <= kPositionTolerancePx
                 && m_backend->confirmsArticleGrowth(*after);
         };
-        if (error.isEmpty() && ((bands.any() && !m_before.offset && !m_before.relativeOffset)
-            || !anchorsMatch(m_start, m_before, *after, direction * shift,
+        if (error.isEmpty() && (!anchorsMatch(m_start, m_before, *after, direction * shift,
                              direction * (m_rows - m_previous.height() + shift), m_scale)
             || (m_before.offset && (!after->offset
                 || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > kPositionTolerancePx))
@@ -766,14 +788,16 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_message.clear();
         m_verified = *after;
         m_stream = std::move(stream);
+        if (bands.leadingShade && m_shade.isNull())
+            m_shade = m_previous.copy(0, m_corners.top + bands.leading, m_previous.width(), bands.leadingShade);
         m_bands = bands;
-        m_backend->reserveFixedRows(bands.leading + bands.trailing);
+        m_backend->reserveFixedRows(bands.start() + bands.end());
         m_rows += shift;
         m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
         m_previous = frame;
         emit changed();
     });
-    const bool checkBands = m_backend->supportsFixedBands() && (m_before.offset || m_before.relativeOffset);
+    const bool checkBands = m_backend->supportsFixedBands();
     watcher->setFuture(QtConcurrent::run([verified=m_stream, previous=m_previous, frame, checkBands,
                                          bands=m_bands, rows=m_rows, corners=m_corners] {
         // Judge the step on a copy. The verified joins must survive a
@@ -850,17 +874,17 @@ void WindowScrollCapture::finalize(const QString& reason)
     });
     watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt, last=m_previous,
                                          bands=m_bands, rows=m_rows, upward=m_upward,
-                                         corners=m_corners, prefix=m_prefix] {
+                                         corners=m_corners, prefix=m_prefix, shade=m_shade] {
         const auto result = stream->finish([&] { return attempt.cancelled(); });
         const auto inner = rectangularBody(last, corners);
         const auto endpoint = bands.any()
-            ? inner.copy(inner.rect().adjusted(0, bands.leading, 0, -bands.trailing)) : inner;
-        const int bodyRows = rows - bands.leading - bands.trailing - corners.top - corners.bottom;
+            ? inner.copy(inner.rect().adjusted(0, bands.start(), 0, -bands.end())) : inner;
+        const int bodyRows = rows - bands.start() - bands.end() - corners.top - corners.bottom;
         if (!result.ok() || result.image.size() != QSize(last.width(), bodyRows)
             || endpoint.isNull() || attempt.cancelled()
             || result.image.copy(0, rows - last.height(), endpoint.width(), endpoint.height()) != endpoint)
             return QImage{};
-        return assembleInReadingOrder(result.image, prefix, last, corners, bands, upward);
+        return assembleInReadingOrder(result.image, prefix, shade, last, corners, bands, upward);
     }));
 }
 

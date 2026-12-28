@@ -1070,6 +1070,33 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         QCOMPARE(stream.count(), 0);
     }
 
+    // A bar can shade the rows beside it. They are left out of every
+    // comparison and shown once. No reported position is needed.
+    constexpr int shade = 6;
+    const auto shaded = [&](QImage frame) {
+        QPainter painter(&frame);
+        painter.fillRect(0, header, width, shade, QColor(0, 0, 0, 64));
+        painter.end();
+        return frame;
+    };
+    for (bool up : {false, true}) {
+        begin();
+        controller.m_upward = up;
+        const auto sample = [&](int y) {
+            auto frame = shaded(bars(y, height));
+            return up ? frame.flipped(Qt::Vertical) : frame;
+        };
+        controller.m_previous = sample(up ? step : 0);
+        sendInput();
+        QVERIFY(show(sample(up ? 0 : step), rows(height + step)));
+        QCOMPARE(controller.m_bands.start() + controller.m_bands.end(), header + footer + shade);
+        controller.finish();
+        QTRY_VERIFY(status("preview")());
+        QCOMPARE(controller.image(), shaded(bars(0, height + step)));
+        controller.cancel();
+    }
+    controller.m_upward = false;
+
     // Rounded corner masks belong only at the very ends. The middle
     // must retain the full width even on a short last step.
     constexpr int radius = 10;
