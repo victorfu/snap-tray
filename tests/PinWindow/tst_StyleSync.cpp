@@ -8,6 +8,7 @@
 #include <QFileDialog>
 #include <QCloseEvent>
 #include "settings/PinWindowSettingsManager.h"
+#include "qml/BeautifyPanelBackend.h"
 #include <QGuiApplication>
 #include <QMouseEvent>
 #include <QPainter>
@@ -325,6 +326,31 @@ private slots:
     void testOutsideClickHidesEmojiPickerWithToolbar();
     void testApplicationDeactivateHidesEmojiPickerWithToolbar();
     void testBeautifyPanelMarksToolbarButtonActive();
+    void testHiddenBeautifyKeepsDraft_data()
+    {
+        QTest::addColumn<bool>("toolbar");
+        QTest::newRow("toolbar") << true;
+        QTest::newRow("card") << false;
+    }
+    void testHiddenBeautifyKeepsDraft()
+    {
+        QFETCH(bool, toolbar);
+        auto& settings = PinWindowSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        PinWindow window(createTestPixmap(), QPoint());
+        if (toolbar) window.showToolbar();
+        window.showBeautifyPanel();
+        auto* backend = window.m_beautifyPanel->findChild<SnapTray::BeautifyPanelBackend*>();
+        QVERIFY(backend);
+        const int padding = backend->padding() == 20 ? 30 : 20;
+        backend->setPadding(padding);
+        settings.setHiddenToolbarTools({"Beautify"});
+        QVERIFY(window.m_beautifyPanel->isVisible());
+        QCOMPARE(backend->padding(), padding);
+        window.m_beautifyPanel->hide();
+        window.showToolbar();
+        QVERIFY(!window.m_toolbar->viewModel()->isToolVisible(ToolId::Beautify));
+    }
     void testSelectingBeautifyClearsPreviousToolSelection();
     void testSelectingOtherToolbarToolDismissesBeautifyPanel();
     void testTriggeringToolbarActionDismissesBeautifyPanel();

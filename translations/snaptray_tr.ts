@@ -8331,6 +8331,10 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Görüntüdeki metni seç</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Bilinmeyen Araç</translation>
@@ -9778,6 +9782,17 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Sistem anahtar zincirinde SnapTray cihaz anahtarlarını koruyan anahtar bozuk. Anahtar zincirinizden "SnapTray Device Sync" öğesini silin ve yeniden deneyin. Bu cihazı yeniden eşleştirmeniz gerekecek.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Araç çubuğu</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Her zaman gösterilir</translation>
     </message>
 </context>
 </TS>

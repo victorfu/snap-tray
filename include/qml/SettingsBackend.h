@@ -23,6 +23,8 @@ struct HotkeyConfig;
 class SettingsBackend : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QStringList hiddenPinTools READ hiddenPinTools NOTIFY toolbarVisibilityChanged)
+    Q_PROPERTY(QStringList hiddenCaptureTools READ hiddenCaptureTools NOTIFY toolbarVisibilityChanged)
 
     // ──── General ────
     // Per-setting reset (#227): keys are property names; see kResettableSettings.
@@ -132,6 +134,12 @@ class SettingsBackend : public QObject
     Q_PROPERTY(int ocrBehavior READ ocrBehavior WRITE setOcrBehavior NOTIFY ocrBehaviorChanged)
 
 public:
+    QStringList hiddenPinTools() const;
+    QStringList hiddenCaptureTools() const;
+    Q_INVOKABLE QVariantList toolbarTools(bool pin) const;
+    Q_INVOKABLE void setToolVisible(bool pin, const QString& key, bool visible);
+    Q_INVOKABLE void resetToolbar(bool pin);
+
     explicit SettingsBackend(QObject* parent = nullptr);
     ~SettingsBackend() override;
     static QString hotkeyRegistrationWarningMessage(const HotkeyConfig& config,
@@ -338,6 +346,7 @@ public:
     Q_INVOKABLE QVariantList audioDevices() const;
 
 signals:
+    void toolbarVisibilityChanged();
     void changedSettingsChanged();
     // General
     void alignmentAssistChanged();

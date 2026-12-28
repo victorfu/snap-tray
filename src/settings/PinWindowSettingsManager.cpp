@@ -118,3 +118,17 @@ void PinWindowSettingsManager::saveMaxCacheFiles(int maxFiles)
     auto settings = SnapTray::getSettings();
     settings.setValue(kSettingsKeyMaxCacheFiles, maxFiles);
 }
+
+QStringList PinWindowSettingsManager::hiddenToolbarTools() const
+{
+    return SnapTray::getSettings().value(kHiddenToolbarTools).toStringList();
+}
+
+void PinWindowSettingsManager::setHiddenToolbarTools(const QStringList& tools)
+{
+    if (hiddenToolbarTools() == tools) return;
+    auto settings = SnapTray::getSettings();
+    if (tools.isEmpty()) settings.remove(kHiddenToolbarTools);
+    else settings.setValue(kHiddenToolbarTools, tools);
+    emit toolbarVisibilityChanged();
+}

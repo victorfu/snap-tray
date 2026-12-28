@@ -183,3 +183,15 @@ void ToolbarViewModelBase::setButtons(QVariantList buttons)
     m_buttons = std::move(buttons);
     emit buttonsChanged();
 }
+
+bool ToolbarViewModelBase::isToolVisible(ToolId tool) const
+{
+    return ToolRegistry::instance().isToolVisible(tool, m_hiddenTools);
+}
+
+void ToolbarViewModelBase::setHiddenTools(const QStringList& tools)
+{
+    if (m_hiddenTools == tools) return;
+    m_hiddenTools = tools;
+    emit visibilityChanged();
+}

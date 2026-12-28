@@ -8339,6 +8339,10 @@ Může být používána jinou aplikací.</translation>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Vybrat text v obrázku</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Neznámý nástroj</translation>
@@ -9792,6 +9796,17 @@ Může být používána jinou aplikací.</translation>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Klíč, který v systémové klíčence chrání klíče zařízení SnapTray, je poškozený. Odstraňte z klíčenky položku "SnapTray Device Sync" a zkuste to znovu. Toto zařízení bude potřeba znovu spárovat.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Panel nástrojů</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Vždy zobrazeno</translation>
     </message>
 </context>
 </TS>

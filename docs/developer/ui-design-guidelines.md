@@ -388,6 +388,7 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 
 ### Contract
 
+- **Settings → Capture / Pin Windows → Toolbar** lists platform-supported tools in fixed order. Each page resets independently. Undo, Redo, Save, Copy and capture Pin stay checked and disabled. Filter hidden tools before computing overflow and suggestions. On refresh, cancel hidden drawing tools, forget remembered choices, keep Beautify drafts and clamp even a dragged bar. Quick OCR and Quick Pin bypass visibility changes.
 - `include/tools/ToolbarTraits.h` defines the drawing, assistance and completion groups. A separator and 4 px gap mark a group boundary. The finish group has no tinted band. Normal targets are 28×28 for Region Capture and 28×24 for Pin and Canvas.
 - `computeToolbarOverflow` collapses lower-priority tools first. Keep the active tool, the tool in use and actions marked `kNeverCollapse` on the bar when they fit. If even these cannot fit alongside **More**, the single menu button provides every action.
 - `Tab` and `Shift+Tab` visit the visible options, main toolbar and Region Capture controls once per group, then leave navigation. Arrows move within groups, Home and End jump to the edges, and Up and Down adjust stroke width or an enabled corner radius. Esc leaves navigation before it can cancel the host.
@@ -407,6 +408,7 @@ Applies to the Region Capture toolbar, the Pin Window annotation toolbar, and th
 
 | Check | macOS | Windows | Ubuntu 22.04 X11 |
 | --- | --- | --- | --- |
+| Independent visibility, locked tools, reset near the screen edge, hidden suggestions and remembered tools | `Qml_SettingsWindowFeatureGating`, `Qml_ToolbarOverflow`, `Detection_RecognitionSession`, `RegionSelector_StyleSync`, `PinWindow_Transform` | Pending manual pass | Pending manual pass |
 | Groups, finish band, normal width (light/dark) | Screenshots below | Pending manual pass | Real region capture and Screen Canvas on X11 at 2×; fixtures light and dark |
 | Collapse into More on a narrow screen, menu by keyboard | Screenshots below + `tst_ToolbarOverflow` | Pending manual pass | Fixtures at 1×, 1.5× and 2× + `tst_ToolbarOverflow`; no narrow physical screen |
 | Selection placement at screen edges and on a narrow side monitor | `tst_ToolbarOverflow::selectionPlacementStaysOnScreen` | Pending manual pass | `tst_ToolbarOverflow` passes; no side monitor |

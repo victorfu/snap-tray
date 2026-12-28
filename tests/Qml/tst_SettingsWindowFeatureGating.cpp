@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 
 #include "qml/SettingsBackend.h"
+#include "tools/ToolRegistry.h"
 #include "qml/PinToolbarViewModel.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "qml/SvgIconItem.h"
@@ -70,6 +71,53 @@ private slots:
     void taskPagesHoldTheFormerSettings_data();
     void taskPagesHoldTheFormerSettings();
     void libraryLimitSliderFollowsTheBackend();
+    void toolbarSettings_data()
+    {
+        QTest::addColumn<bool>("pin");
+        QTest::newRow("capture") << false;
+        QTest::newRow("pin") << true;
+    }
+    void toolbarSettings()
+    {
+        QFETCH(bool, pin);
+        SnapTray::SettingsBackend backend;
+        auto reset = qScopeGuard([&] { backend.resetToolbar(pin); });
+        QQmlEngine engine;
+        engine.rootContext()->setContextProperty("settingsBackend", &backend);
+        QQmlComponent component(&engine, QUrl(pin ? "qrc:/SnapTrayQml/settings/PinWindowSettings.qml"
+                                                  : "qrc:/SnapTrayQml/settings/CaptureSettings.qml"));
+        QScopedPointer<QObject> page(component.create());
+        QVERIFY2(page, qPrintable(component.errorString()));
+        auto* root = qobject_cast<QQuickItem*>(page.data());
+        root->setWidth(400);
+        const auto type = pin ? ToolbarType::PinWindow : ToolbarType::RegionSelector;
+        const auto& registry = ToolRegistry::instance();
+        const auto all = registry.getToolsForToolbar(type, true);
+        QSet<QString> keys;
+        for (auto id : all) {
+            const auto key = registry.visibilityKey(id);
+            QVERIFY(!key.isEmpty() && !keys.contains(key));
+            keys.insert(key);
+            auto* box = findItem(root, "toolbarTool" + key);
+            QVERIFY2(box, qPrintable(key));
+            QVERIFY(box->property("checked").toBool());
+            const bool locked = id == ToolId::Pin || id == ToolId::Copy || id == ToolId::Save
+                || id == ToolId::Undo || id == ToolId::Redo;
+            QCOMPARE(box->isEnabled(), !locked);
+            if (locked) backend.setToolVisible(pin, key, false);
+            else QVERIFY(QMetaObject::invokeMethod(box, "click"));
+            QCOMPARE(box->property("checked").toBool(), locked);
+            QCOMPARE(registry.getToolsForToolbar(type).contains(id), locked);
+        }
+        QVERIFY(registry.hiddenTools(type).contains("SendToDevice"));
+        QVERIFY(registry.hiddenTools(pin ? ToolbarType::RegionSelector : ToolbarType::PinWindow).isEmpty());
+        QCOMPARE(registry.getToolsForToolbar(type, true), all);
+        QVERIFY(registry.getToolsForToolbar(ToolbarType::ScreenCanvas).contains(ToolId::Eraser));
+        backend.resetToolbar(pin);
+        QVERIFY(registry.hiddenTools(type).isEmpty());
+        QCOMPARE(registry.getToolsForToolbar(type), all);
+        QVERIFY(findItem(root, "toolbarToolEraser")->property("checked").toBool());
+    }
     void settingsWindowOpensPagesByKey();
     void deviceSyncPageFollowsRegistration();
     void deviceSyncPairingFlow();

@@ -8331,6 +8331,10 @@ It may be in use by another application.</source>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>이미지에서 텍스트 선택</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>알 수 없는 도구</translation>
@@ -9778,6 +9782,17 @@ It may be in use by another application.</source>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>시스템 키체인에서 SnapTray의 기기 키를 보호하는 키가 손상되었습니다. 키체인에서 "SnapTray Device Sync" 항목을 삭제한 뒤 다시 시도하세요. 이 기기를 다시 페어링해야 합니다.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>도구 모음</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>항상 표시</translation>
     </message>
 </context>
 </TS>

@@ -104,6 +104,9 @@ JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot kee
 
 ## Annotation in pin window
 
+Choose tools under **Settings → Pin Windows → Toolbar**. Hiding Crop also hides it in the Image processing menu. Hiding a recognition tool removes its suggestions. If you hide the tool you were using, the pin returns to selection and forgets that tool. Hiding Beautify leaves an open draft intact and keeps the screenshot action card shortcut available.
+
+
 The OCR editor offers the same [copy formats](./region-capture.md#choose-a-copy-format)
 as region capture, including editable code and spreadsheet tables.
 

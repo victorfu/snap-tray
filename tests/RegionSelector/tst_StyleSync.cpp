@@ -213,6 +213,74 @@ private slots:
     void testRecognitionUsesVisiblePixels();
     void testLiveTextSelection();
     void testLiveTextReturnsToPreviousTool();
+    void testHiddenRecognitionShortcut()
+    {
+        auto& settings = RegionCaptureSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        RegionSelector selector;
+        prepareLiveTextSelector(selector, QRect(20, 30, 200, 100));
+        selector.m_qmlToolbar->show();
+        selector.m_recognition->requestText({});
+        auto* vm = selector.m_toolbarViewModel;
+        QSignalSpy menus(vm, &ToolbarViewModelBase::suggestionsRequested);
+        const auto request = [&] {
+            QKeyEvent key(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+            selector.keyPressEvent(&key);
+        };
+        settings.setHiddenToolbarTools({"OCR"});
+        request();
+        QCOMPARE(menus.count(), 0);
+        settings.setHiddenToolbarTools({"QRCode"});
+        request();
+        QCOMPARE(menus.count(), 1);
+        settings.setHiddenToolbarTools({"OCR", "QRCode"});
+        request();
+        QCOMPARE(menus.count(), 1);
+    }
+    void testHideActiveTool_data()
+    {
+        QTest::addColumn<bool>("paused");
+        QTest::addColumn<bool>("live");
+        QTest::newRow("active") << false << false;
+        QTest::newRow("paused") << true << false;
+        QTest::newRow("live-text") << false << true;
+    }
+    void testHideActiveTool()
+    {
+        QFETCH(bool, paused);
+        QFETCH(bool, live);
+        auto& settings = RegionCaptureSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        RegionSelector selector;
+        prepareLiveTextSelector(selector, QRect(20, 30, 200, 100));
+        auto* vm = selector.m_toolbarViewModel;
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+        vm->handleButtonClicked(int(ToolId::Eraser));
+        QCOMPARE(selector.m_inputState.currentTool, ToolId::Eraser);
+        QPointer<LiveTextOverlay> overlay;
+        if (live) {
+            overlay = startLiveText(selector);
+            QVERIFY(overlay);
+        }
+        if (paused) selector.setPausedForSettings(true);
+        settings.setHiddenToolbarTools({"Eraser"});
+        if (paused) {
+            QVERIFY(vm->isToolVisible(ToolId::Eraser));
+            selector.setPausedForSettings(false);
+        }
+        QVERIFY(!vm->isToolVisible(ToolId::Eraser));
+        if (live) {
+            QVERIFY(overlay && overlay->isVisible());
+            QTest::keyClick(overlay, Qt::Key_Escape);
+        }
+        QCOMPARE(selector.m_inputState.currentTool, ToolId::Selection);
+        QCOMPARE(selector.m_toolManager->currentTool(), ToolId::Selection);
+        QVERIFY(!selector.m_inputState.showSubToolbar);
+        QVERIFY(vm->activeTool() != int(ToolId::Eraser));
+        QTest::mouseClick(&selector, Qt::LeftButton, {}, {60, 60});
+        QCOMPARE(selector.m_annotationLayer->itemCount(), 1u);
+    }
     void testLiveTextOutsideClickKeepsSelection();
     void testLiveTextHostKeysCopyAndExit();
     void testLiveTextProtectsAnnotations();

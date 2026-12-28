@@ -22,6 +22,12 @@ constexpr int kSettleMs = 450;
 constexpr int kTimeoutMs = 15000;
 // A cold Vision request took over 32 seconds on an M3 Pro (#522).
 constexpr int kModelWarmupTimeoutMs = 60000;
+
+bool needsTextScan(const ToolbarViewModelBase& toolbar)
+{
+    return toolbar.ocrAvailable()
+        && (toolbar.isToolVisible(ToolId::OCR) || toolbar.isToolVisible(ToolId::LiveText));
+}
 }
 
 bool RecognitionSession::Key::operator==(const Key& other) const
@@ -44,8 +50,8 @@ RecognitionSession::RecognitionSession(QWidget* host, KeyReader key, Snapshot sn
             schedule();
             return;
         }
-        if (m_codeRunner) requestCode({});
-        if (m_textRunner && m_toolbar->ocrAvailable()) requestText({});
+        if (m_codeRunner && m_toolbar->isToolVisible(ToolId::QRCode)) requestCode({});
+        if (m_textRunner && needsTextScan(*m_toolbar)) requestText({});
     });
 }
 
@@ -53,6 +59,17 @@ void RecognitionSession::attach(ToolbarViewModelBase* toolbar, std::function<boo
 {
     m_toolbar = toolbar;
     m_eligible = std::move(eligible);
+    connect(toolbar, &ToolbarViewModelBase::visibilityChanged, this, [this] {
+        // A replacement scan may be waiting behind an older snapshot. Keep
+        // foreground requests even if their toolbar button just disappeared.
+        if (m_text.listeners.isEmpty() && !needsTextScan(*m_toolbar)) m_text.pending = false;
+        if (m_code.listeners.isEmpty() && !m_toolbar->isToolVisible(ToolId::QRCode)) m_code.pending = false;
+        if (m_menu) m_menu->close();
+        m_menu.clear();
+        m_toolbar->setSuggestedTools({});
+        if (m_key && *m_key == m_readKey()) publish();
+        schedule();
+    });
     connect(toolbar, &ToolbarViewModelBase::suggestionsRequested, this, &RecognitionSession::showMenu);
 }
 
@@ -250,17 +267,22 @@ QList<RecognitionSession::Suggestion> RecognitionSession::classify(
 
 QList<RecognitionSession::Suggestion> RecognitionSession::suggestions() const
 {
-    return classify(m_text.result && m_text.result->success ? m_text.result->text : QString(),
-                    m_tsv, m_code.result && m_code.result->success ? m_code.result->text : QString());
+    const bool text = m_toolbar && m_toolbar->isToolVisible(ToolId::OCR);
+    const bool code = m_toolbar && m_toolbar->isToolVisible(ToolId::QRCode);
+    return classify(text && m_text.result && m_text.result->success ? m_text.result->text : QString(),
+                    text ? m_tsv : QString(),
+                    code && m_code.result && m_code.result->success ? m_code.result->text : QString());
 }
 
 void RecognitionSession::publish()
 {
     if (!m_toolbar) return;
     QVariantList tools;
-    if (m_text.result && m_text.result->success && !m_text.result->text.trimmed().isEmpty())
+    if (m_toolbar->isToolVisible(ToolId::OCR) && m_text.result && m_text.result->success
+        && !m_text.result->text.trimmed().isEmpty())
         tools << static_cast<int>(ToolId::OCR);
-    if (m_code.result && m_code.result->success && !m_code.result->text.trimmed().isEmpty())
+    if (m_toolbar->isToolVisible(ToolId::QRCode) && m_code.result && m_code.result->success
+        && !m_code.result->text.trimmed().isEmpty())
         tools << static_cast<int>(ToolId::QRCode);
     m_toolbar->setSuggestedTools(tools);
 }
@@ -295,7 +317,8 @@ void RecognitionSession::showMenu()
             label += QStringLiteral(" · ") + preview.replace('&', "&&");
         }
         auto* action = menu->addAction(label);
-        connect(action, &QAction::triggered, this, [this, epoch, item] {
+        connect(action, &QAction::triggered, this, [this, epoch, item, menu] {
+            if (m_menu != menu) return;
             if (epoch != m_epoch || !m_key || !(*m_key == m_readKey()) || !m_eligible()) return;
             if (item.action == Action::OpenLink) {
                 QDesktopServices::openUrl(QUrl(item.value, QUrl::StrictMode));

@@ -1,5 +1,8 @@
 #include "tools/ToolRegistry.h"
 
+#include "tools/ToolbarTraits.h"
+#include "settings/PinWindowSettingsManager.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "platform/PlatformCapabilities.h"
 
 #include <QCoreApplication>
@@ -22,6 +25,8 @@ ToolRegistry::ToolRegistry() {
 }
 
 void ToolRegistry::registerTools() {
+    registerTool({ToolId::Done, "done", QCoreApplication::translate("PinWindow", "Done (Space/Esc)"),
+                  "", ToolCategory::Action});
     // Selection tool
     registerTool({
         ToolId::Selection,
@@ -403,7 +408,54 @@ const ToolDefinition& ToolRegistry::get(ToolId id) const {
     return m_defaultDefinition;
 }
 
-QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
+QStringList ToolRegistry::hiddenTools(ToolbarType type) const
+{
+    if (type == ToolbarType::RegionSelector)
+        return RegionCaptureSettingsManager::instance().hiddenToolbarTools();
+    if (type == ToolbarType::PinWindow)
+        return PinWindowSettingsManager::instance().hiddenToolbarTools();
+    return {};
+}
+
+QString ToolRegistry::visibilityKey(ToolId id) const
+{
+    // These names are persisted independently of artwork and enum values.
+    static const QMap<ToolId, QString> keys{
+        {ToolId::Shape, QStringLiteral("Shape")},
+        {ToolId::Arrow, QStringLiteral("Arrow")},
+        {ToolId::Pencil, QStringLiteral("Pencil")},
+        {ToolId::Marker, QStringLiteral("Marker")},
+        {ToolId::Text, QStringLiteral("Text")},
+        {ToolId::Mosaic, QStringLiteral("Mosaic")},
+        {ToolId::Eraser, QStringLiteral("Eraser")},
+        {ToolId::StepBadge, QStringLiteral("StepBadge")},
+        {ToolId::EmojiSticker, QStringLiteral("EmojiSticker")},
+        {ToolId::Beautify, QStringLiteral("Beautify")},
+        {ToolId::Crop, QStringLiteral("Crop")},
+        {ToolId::CutOut, QStringLiteral("CutOut")},
+        {ToolId::Measure, QStringLiteral("Measure")},
+        {ToolId::Undo, QStringLiteral("Undo")},
+        {ToolId::Redo, QStringLiteral("Redo")},
+        {ToolId::OCR, QStringLiteral("OCR")},
+        {ToolId::LiveText, QStringLiteral("LiveText")},
+        {ToolId::QRCode, QStringLiteral("QRCode")},
+        {ToolId::DelayedCapture, QStringLiteral("DelayedCapture")},
+        {ToolId::SendToDevice, QStringLiteral("SendToDevice")},
+        {ToolId::Pin, QStringLiteral("Pin")},
+        {ToolId::Save, QStringLiteral("Save")},
+        {ToolId::Copy, QStringLiteral("Copy")},
+        {ToolId::Done, QStringLiteral("Done")},
+    };
+    return keys.value(id == ToolId::Polyline ? ToolId::Arrow : id);
+}
+
+bool ToolRegistry::isToolVisible(ToolId id, const QStringList& hidden) const
+{
+    if (id < ToolId::Selection || id >= ToolId::Count) return false;
+    return id == ToolId::Selection || toolbarToolLocked(id) || !hidden.contains(visibilityKey(id));
+}
+
+QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type, bool includeHidden) const {
     QVector<ToolId> tools;
 
     switch (type) {
@@ -456,7 +508,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
         break;
 
     case ToolbarType::PinWindow:
-        // Pin window annotation toolbar (done/close is a local toolbar action).
+        // Pin window annotation toolbar.
         tools = {
             ToolId::Shape,
             ToolId::Arrow,
@@ -478,14 +530,16 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type) const {
             ToolId::QRCode,
             ToolId::SendToDevice,
             ToolId::Save,
-            ToolId::Copy
+            ToolId::Copy,
+            ToolId::Done
         };
         break;
     }
 
     const bool supportsOCR = SnapTray::currentPlatformCapabilities().supportsOCR;
-    tools.erase(std::remove_if(tools.begin(), tools.end(), [this, supportsOCR](ToolId id) {
-        return requiresOCR(id) && !supportsOCR;
+    const auto hidden = includeHidden ? QStringList{} : hiddenTools(type);
+    tools.erase(std::remove_if(tools.begin(), tools.end(), [this, supportsOCR, &hidden](ToolId id) {
+        return (requiresOCR(id) && !supportsOCR) || !isToolVisible(id, hidden);
     }), tools.end());
 
     return tools;

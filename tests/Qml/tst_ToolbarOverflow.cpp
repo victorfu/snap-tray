@@ -20,6 +20,7 @@
 #include "qml/RegionToolbarViewModel.h"
 #include "qml/CanvasToolbarViewModel.h"
 #include "tools/ToolId.h"
+#include "settings/RegionCaptureSettingsManager.h"
 #include "tools/ToolbarTraits.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
@@ -44,6 +45,7 @@ private slots:
     void groupGapCountsInWidth();
     void finishGroupHasNoTint();
     void captureToolbarOverflows();
+    void resetClampsToolbar();
     void selectionPlacementStaysOnScreen_data();
     void selectionPlacementStaysOnScreen();
     void overflowClosesOnRelayout();
@@ -423,6 +425,28 @@ void TestToolbarOverflow::keyboardSkipsDisabledButtonsAndOpensMore()
     QVERIFY(!toolbar.m_overflow->isVisible());
     toolbar.hide();
     QVERIFY(!toolbar.hasKeyboardFocus());
+}
+
+void TestToolbarOverflow::resetClampsToolbar()
+{
+    RegionToolbarViewModel vm;
+    QmlFloatingToolbar toolbar(&vm);
+    const QRect bounds(10, 40, 500, 400);
+    toolbar.applyOverflowLayout(bounds);
+    auto& settings = RegionCaptureSettingsManager::instance();
+    settings.setHiddenToolbarTools({"QRCode", "Arrow", "Shape", "Pencil", "Text", "Mosaic",
+                                    "Marker", "Eraser", "EmojiSticker", "StepBadge"});
+    vm.refreshButtons();
+    toolbar.setPosition({bounds.right() - toolbar.geometry().width() + 1, bounds.top()});
+    const auto compact = toolbar.geometry();
+    const auto overflow = toolbar.m_rootItem->property("overflowButtons").toList();
+    settings.setHiddenToolbarTools({});
+    vm.refreshButtons();
+    QVERIFY(!ids(overflow).contains(int(ToolId::QRCode)));
+    QVERIFY(toolbar.geometry().width() > compact.width());
+    QVERIFY(bounds.contains(toolbar.geometry()));
+    for (auto id : {ToolId::Pin, ToolId::Save, ToolId::Copy})
+        QVERIFY(ids(toolbar.m_rootItem->property("displayButtons").toList()).contains(int(id)));
 }
 
 void TestToolbarOverflow::captureToolbarOverflows()

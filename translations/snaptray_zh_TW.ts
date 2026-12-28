@@ -10304,4 +10304,15 @@ It may be in use by another application.</source>
         <translation>系統鑰匙圈中保護 SnapTray 裝置金鑰的金鑰已損壞。請從鑰匙圈中刪除 "SnapTray Device Sync" 項目，然後重試。你需要重新配對這台裝置。</translation>
     </message>
 </context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>工具列</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>一律顯示</translation>
+    </message>
+</context>
 </TS>

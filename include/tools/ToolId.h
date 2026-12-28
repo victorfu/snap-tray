@@ -52,6 +52,7 @@ enum class ToolId {
     SendToDevice,       // Send the result to another device over the local network
     LiveText,           // Select recognized text directly on the image
 
+    Done,       // Close the Pin annotation toolbar
     Count
 };
 

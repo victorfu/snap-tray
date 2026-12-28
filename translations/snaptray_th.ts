@@ -7987,6 +7987,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>เลือกข้อความในภาพ</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>เครื่องมือไม่รู้จัก</translation>
@@ -9450,6 +9454,17 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>กุญแจที่ปกป้องกุญแจอุปกรณ์ของ SnapTray ในพวงกุญแจของระบบเสียหาย ลบรายการ "SnapTray Device Sync" ออกจากพวงกุญแจ แล้วลองอีกครั้ง คุณจะต้องจับคู่อุปกรณ์นี้ใหม่</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>แถบเครื่องมือ</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>แสดงเสมอ</translation>
     </message>
 </context>
 </TS>

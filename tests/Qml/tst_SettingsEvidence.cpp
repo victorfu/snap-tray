@@ -167,6 +167,9 @@ void tst_SettingsEvidence::screenshots()
         page(QStringLiteral("saving"), QSize(1000, 680), QStringLiteral("02-settings-saving"), true);
         page(QStringLiteral("pins"), QSize(860, 560), QStringLiteral("03-settings-pins-minimum"));
 
+        page(QStringLiteral("pins"), QSize(860, 560), QStringLiteral("toolbar-pins"), true);
+        page(QStringLiteral("capture"), QSize(860, 560), QStringLiteral("toolbar-capture"), true);
+
         // Search: "watermark", the Opacity result opened, changed from its default.
         const int savedOpacity = backend.watermarkOpacity();
         auto restoreOpacity = qScopeGuard([&backend, savedOpacity] { backend.setWatermarkOpacity(savedOpacity); });

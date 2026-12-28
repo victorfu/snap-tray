@@ -58,6 +58,7 @@
 #include "settings/AnnotationSettingsManager.h"
 #include "settings/FileSettingsManager.h"
 #include "settings/PinWindowSettingsManager.h"
+#include "tools/ToolRegistry.h"
 #include "settings/BeautifySettingsManager.h"
 #include "beautify/BeautifyRenderer.h"
 #include "settings/OCRSettingsManager.h"
@@ -1424,7 +1425,16 @@ void PinWindow::createContextMenu()
 
     imageProcessingMenu->addSeparator();
     QAction* cropAction = imageProcessingMenu->addAction(tr("Crop"));
-    connect(cropAction, &QAction::triggered, this, [this]() {
+    cropAction->setObjectName(QStringLiteral("pinMenuCrop"));
+    const auto updateCrop = [cropAction] {
+        const auto& registry = ToolRegistry::instance();
+        cropAction->setVisible(registry.isToolVisible(ToolId::Crop, registry.hiddenTools(ToolbarType::PinWindow)));
+    };
+    updateCrop();
+    connect(&PinWindowSettingsManager::instance(), &PinWindowSettingsManager::toolbarVisibilityChanged,
+            cropAction, updateCrop);
+    connect(cropAction, &QAction::triggered, this, [this, cropAction]() {
+        if (!cropAction->isVisible()) return;
         if (!m_toolbar) {
             initializeAnnotationComponents();
         }
@@ -4513,6 +4523,12 @@ void PinWindow::initializeAnnotationComponents()
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
+    connect(&PinWindowSettingsManager::instance(), &PinWindowSettingsManager::toolbarVisibilityChanged,
+            vm, [this, vm] {
+        vm->refreshButtons();
+        clearHiddenToolbarTool();
+        updateSubToolbarPosition();
+    });
     recognition()->attach(vm, [this] {
         return isVisible() && m_toolbarVisible && !m_isLiveMode && !isRegionLayoutMode() &&
             (!m_textEditor || !m_textEditor->isEditing());
@@ -4765,12 +4781,26 @@ void PinWindow::toggleToolbar()
     }
 }
 
+void PinWindow::clearHiddenToolbarTool()
+{
+    auto* vm = m_toolbar->viewModel();
+    if (vm->isToolVisible(m_currentToolId) && vm->isToolVisible(m_toolManager->currentTool())) return;
+    m_toolManager->cancelDrawing();
+    if (m_textEditor->isEditing()) m_textEditor->cancelEditing();
+    if (m_emojiPickerPopup) m_emojiPickerPopup->hide();
+    m_currentToolId = ToolId::Selection;
+    m_toolManager->setCurrentTool(ToolId::Selection);
+    exitAnnotationMode(false);
+}
+
 void PinWindow::showToolbar()
 {
     // Lazy initialization of annotation components
     if (!m_toolbar) {
         initializeAnnotationComponents();
     }
+
+    clearHiddenToolbarTool();
 
     // Set associated widgets for click-outside detection
     m_toolbar->setAssociatedWidgets(this, m_subToolbar.get());
@@ -4926,7 +4956,7 @@ void PinWindow::exitAnnotationMode(bool clearActiveTool)
 
 void PinWindow::syncToolbarActiveButtonForVisibleState()
 {
-    if (!m_toolbar) {
+    if (!m_toolbar || m_toolbar->viewModel()->activeTool() == int(ToolId::LiveText)) {
         return;
     }
 

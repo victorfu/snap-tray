@@ -354,6 +354,7 @@ private:
     void enterAnnotationMode();
     void exitAnnotationMode(bool clearActiveTool = true);
     void updateCursorForTool();
+    void clearHiddenToolbarTool();
     void handleToolbarToolSelected(int toolId);
     void handleToolbarUndo();
     void handleToolbarRedo();

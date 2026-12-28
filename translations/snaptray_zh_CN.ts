@@ -10304,4 +10304,15 @@ It may be in use by another application.</source>
         <translation>系统钥匙串中保护 SnapTray 设备密钥的密钥已损坏。请从钥匙串中删除 "SnapTray Device Sync" 项目，然后重试。你需要重新配对此设备。</translation>
     </message>
 </context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>工具栏</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>始终显示</translation>
+    </message>
+</context>
 </TS>

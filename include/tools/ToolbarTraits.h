@@ -12,6 +12,7 @@ constexpr int kNeverCollapse = INT_MAX;
 
 namespace ToolbarTraitsDetail {
 struct Entry {
+    bool locked = false;
     ToolbarGroup group;
     int collapsePriority; // lower collapses first
 };
@@ -23,8 +24,8 @@ constexpr int kDrawBasePriority = 1000;
 constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
 {
     std::array<Entry, static_cast<int>(ToolId::Count)> t{};
-    for (auto& e : t) e = {ToolbarGroup::Draw, kDrawBasePriority};
-    auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {g, p}; };
+    for (auto& e : t) e = {false, ToolbarGroup::Draw, kDrawBasePriority};
+    auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {false, g, p}; };
     // Assist group
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
     set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
@@ -51,6 +52,9 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Copy, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Cancel, ToolbarGroup::Finish, kNeverCollapse);
     set(ToolId::Exit, ToolbarGroup::Finish, kNeverCollapse);
+    set(ToolId::Done, ToolbarGroup::Finish, kNeverCollapse);
+    for (auto id : {ToolId::Undo, ToolId::Redo, ToolId::Pin, ToolId::Save, ToolId::Copy})
+        t[static_cast<int>(id)].locked = true;
     return t;
 }
 inline constexpr auto kTable = makeTable();
@@ -64,4 +68,9 @@ constexpr ToolbarGroup toolbarGroup(ToolId id)
 constexpr int toolbarCollapsePriority(ToolId id)
 {
     return ToolbarTraitsDetail::kTable[static_cast<int>(id)].collapsePriority;
+}
+
+constexpr bool toolbarToolLocked(ToolId id)
+{
+    return ToolbarTraitsDetail::kTable[static_cast<int>(id)].locked;
 }

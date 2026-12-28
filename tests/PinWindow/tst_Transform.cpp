@@ -136,6 +136,58 @@ private slots:
         QCOMPARE(toolbar->activeTool(), int(ToolId::Arrow));
     }
 
+    void testHiddenToolNotRestored()
+    {
+        auto& settings = PinWindowSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); },
+            [](const QPixmap&, const OCRCallback& done) {
+                done({true, "price", {}, {{"price", {0.1, 0.1, 0.4, 0.4}}}});
+            }, {});
+        window.show();
+        window.showToolbar();
+        if (!window.m_contextMenu) window.createContextMenu();
+        auto* crop = window.m_contextMenu->findChild<QAction*>("pinMenuCrop");
+        QVERIFY(crop && crop->isVisible());
+        auto* vm = window.m_toolbar->viewModel();
+        vm->setOCRAvailable(true);
+        vm->handleButtonClicked(int(ToolId::Eraser));
+        window.hideToolbarPreservingToolState();
+        QCOMPARE(window.m_currentToolId, ToolId::Eraser);
+        settings.setHiddenToolbarTools({"Eraser", "Crop"});
+        QVERIFY(!crop->isVisible());
+        window.showToolbar();
+        QVERIFY(!window.m_annotationMode);
+        QCOMPARE(window.m_currentToolId, ToolId::Selection);
+        QCOMPARE(window.m_toolManager->currentTool(), ToolId::Selection);
+        settings.setHiddenToolbarTools({});
+        QVERIFY(crop->isVisible());
+        vm->handleButtonClicked(int(ToolId::Eraser));
+        vm->handleButtonClicked(int(ToolId::LiveText));
+        QPointer<LiveTextOverlay> overlay = window.findChild<LiveTextOverlay*>();
+        QVERIFY(overlay && overlay->isVisible());
+        settings.setHiddenToolbarTools({"Eraser"});
+        QVERIFY(overlay && overlay->isVisible());
+        QTest::keyClick(overlay, Qt::Key_Escape);
+        QCOMPARE(window.m_currentToolId, ToolId::Selection);
+        QCOMPARE(window.m_toolManager->currentTool(), ToolId::Selection);
+        QVERIFY(!window.m_annotationMode);
+        QVERIFY(vm->activeTool() != int(ToolId::Eraser));
+        QSignalSpy menus(vm, &ToolbarViewModelBase::suggestionsRequested);
+        const auto request = [&] {
+            QKeyEvent key(QEvent::KeyPress, Qt::Key_F10, Qt::ShiftModifier);
+            window.keyPressEvent(&key);
+        };
+        settings.setHiddenToolbarTools({"OCR", "QRCode"});
+        request();
+        QCOMPARE(menus.count(), 0);
+        settings.setHiddenToolbarTools({"QRCode"});
+        request();
+        QCOMPARE(menus.count(), 1);
+    }
+
     void testLiveTextContextMenuCopy() {
         REQUIRE_ISOLATED_QT_CLIPBOARD();
         PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);

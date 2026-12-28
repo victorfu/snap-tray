@@ -412,6 +412,8 @@ RegionSelector::RegionSelector(QWidget* parent)
 
     // Initialize QML toolbar ViewModels
     m_toolbarViewModel = new RegionToolbarViewModel(this);
+    connect(&RegionCaptureSettingsManager::instance(), &RegionCaptureSettingsManager::toolbarVisibilityChanged,
+            this, &RegionSelector::refreshToolbarVisibility);
     m_toolOptionsViewModel = new PinToolOptionsViewModel(this);
     m_markerTextSnapSupported = PlatformFeatures::instance().isOCRAvailable() && OCRManager::isAvailable();
     m_toolOptionsViewModel->setMarkerTextSnapEnabled(AnnotationSettingsManager::instance().loadMarkerTextSnap());
@@ -4441,6 +4443,30 @@ void RegionSelector::copyToClipboard()
     }
 }
 
+void RegionSelector::refreshToolbarVisibility()
+{
+    if (m_quickPinMode || m_quickOCRMode || m_isClosing) return;
+    m_toolbarRefreshPending = m_pausedForSettings;
+    if (m_toolbarRefreshPending) return;
+
+    m_toolbarViewModel->refreshButtons();
+    if (!m_toolbarViewModel->isToolVisible(m_inputState.currentTool)
+        || !m_toolbarViewModel->isToolVisible(m_toolManager->currentTool())) {
+        m_toolManager->cancelDrawing();
+        m_inputState.isDrawing = false;
+        if (m_textEditor->isEditing()) m_textEditor->cancelEditing();
+        if (m_emojiPickerPopup) m_emojiPickerPopup->hide();
+        m_inputState.currentTool = ToolId::Selection;
+        m_inputState.showSubToolbar = false;
+        m_toolManager->setCurrentTool(ToolId::Selection);
+        if (m_toolbarViewModel->activeTool() != int(ToolId::LiveText))
+            m_toolbarViewModel->setActiveTool(-1);
+        syncRegionSubToolbar(true);
+        setToolCursor();
+    }
+    update();
+}
+
 void RegionSelector::setPausedForSettings(bool paused)
 {
     if (m_isClosing || m_pausedForSettings == paused) {
@@ -4457,6 +4483,7 @@ void RegionSelector::setPausedForSettings(bool paused)
         }
         hide();
     } else {
+        if (m_toolbarRefreshPending) refreshToolbarVisibility();
         restoreAfterDialogCancelled();
     }
 }

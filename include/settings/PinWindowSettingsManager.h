@@ -1,6 +1,8 @@
 #ifndef PINWINDOWSETTINGSMANAGER_H
 #define PINWINDOWSETTINGSMANAGER_H
 
+#include <QObject>
+#include <QStringList>
 #include <QtGlobal>
 
 /**
@@ -9,9 +11,16 @@
  * This class provides centralized access to Pin Window settings
  * such as default opacity and adjustment step sizes.
  */
-class PinWindowSettingsManager
+class PinWindowSettingsManager : public QObject
 {
+    Q_OBJECT
+signals:
+    void toolbarVisibilityChanged();
+
 public:
+    QStringList hiddenToolbarTools() const;
+    void setHiddenToolbarTools(const QStringList& tools);
+
     static PinWindowSettingsManager& instance();
 
     // Default opacity (0.1 - 1.0)
@@ -56,6 +65,7 @@ public:
     static constexpr int kDefaultMaxCacheFiles = 20;
 
 private:
+    static constexpr auto kHiddenToolbarTools = "pinWindow/hiddenToolbarTools";
     PinWindowSettingsManager() = default;
     PinWindowSettingsManager(const PinWindowSettingsManager&) = delete;
     PinWindowSettingsManager& operator=(const PinWindowSettingsManager&) = delete;

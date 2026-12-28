@@ -15,6 +15,7 @@ void PinToolbarViewModel::buildButtonList()
 {
     QVariantList buttons;
     auto& registry = ToolRegistry::instance();
+    setHiddenTools(registry.hiddenTools(ToolbarType::PinWindow));
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::PinWindow);
 
     for (ToolId toolId : tools) {
@@ -25,7 +26,7 @@ void PinToolbarViewModel::buildButtonList()
         // Group boundaries add their own separator; keep the sub-blocks inside
         // Assist (Beautify/Crop/Measure | Undo/Redo | OCR/QR).
         options.separatorBefore = (toolId == ToolId::Undo || toolId == ToolId::OCR);
-        options.isAction = (toolId == ToolId::Save
+        options.isAction = (toolId == ToolId::Done || toolId == ToolId::Save
                             || toolId == ToolId::Copy
                             || toolId == ToolId::SendToDevice);
         const QString tooltipOverride = (toolId == ToolId::Beautify)
@@ -34,21 +35,12 @@ void PinToolbarViewModel::buildButtonList()
         buttons.append(buildToolButtonEntry(toolId, options, tooltipOverride));
     }
 
-    // "Done" — local toolbar-only action
-    ToolButtonOptions doneOptions;
-    doneOptions.group = ToolbarGroup::Finish;
-    doneOptions.collapsePriority = kNeverCollapse;
-    doneOptions.isAction = true;
-    buttons.append(buildCustomButtonEntry(ButtonDone,
-                                          QStringLiteral("done"),
-                                          QStringLiteral("qrc:/icons/icons/done.svg"),
-                                          QCoreApplication::translate("PinWindow", "Done (Space/Esc)"),
-                                          doneOptions));
     setButtons(std::move(buttons));
 }
 
 void PinToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (buttonId >= 0 && buttonId < int(ToolId::Count) && !isToolVisible(ToolId(buttonId))) return;
     if (handleLiveTextButton(buttonId)) return;
     // Drawing tools → toolSelected
     if (buttonId >= 0 && buttonId < static_cast<int>(ToolId::Count)) {
