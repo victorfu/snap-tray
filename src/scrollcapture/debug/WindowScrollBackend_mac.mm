@@ -21,6 +21,7 @@ using namespace snaptray::scrollcapture;
 namespace {
 constexpr int kMinSide = 96;
 constexpr int kMaxStepPt = 128;
+constexpr int kEdgeStrokePt = 1;
 
 bool scrollTargetActive(qint64 pid);
 
@@ -141,7 +142,7 @@ bool MacWindowScrollBackend::activate(const ScrollTarget& target, QPoint hit, QS
     return m_locator && m_injector && activateScrollTarget(target.pid);
 }
 
-QRect mac::captureBounds(const QRect& viewport, const QRect& window, const QRect& gutter)
+QRect mac::captureBounds(const QRect& viewport, const QRect& window, const QRect& gutter, int edgeMargin)
 {
     if (!window.contains(viewport)) return {};
     QRect crop = viewport;
@@ -151,7 +152,12 @@ QRect mac::captureBounds(const QRect& viewport, const QRect& window, const QRect
         if (track.right() == viewport.right()) crop.setRight(track.left() - 1);
         else if (track.left() == viewport.left()) crop.setLeft(track.right() + 1);
         else return {};
+    } else {
+        crop.adjust(edgeMargin, 0, -edgeMargin, 0);
     }
+    // The row under a toolbar and the window's bottom stroke do not move
+    // with the content either.
+    crop.adjust(0, kEdgeStrokePt, 0, -kEdgeStrokePt);
     return crop.width() >= kMinSide && crop.height() >= kMinSide ? crop : QRect();
 }
 
@@ -177,6 +183,18 @@ std::optional<ScrollCorners> mac::measureCorners(const QImage& window, const QRe
     }
     mask.rightWidth = mask.width;
     return mask;
+}
+
+// An overlay scroll bar has no track to cut off. Its thumb is drawn over
+// the content after each step and is still fading when the frame is
+// compared. Safari also marks the left edge while the pointer is parked
+// there. Neither moves with the content, so leave both edges out of the
+// capture. The thumb can be on either side.
+static int overlayEdgeMargin()
+{
+    if (NSScroller.preferredScrollerStyle != NSScrollerStyleOverlay) return 0;
+    return qCeil([NSScroller scrollerWidthForControlSize:NSControlSizeRegular
+                                           scrollerStyle:NSScrollerStyleOverlay]);
 }
 
 static QRect scrollbarGutter(const ScrollAreaSnapshot& snapshot)
@@ -226,7 +244,8 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
             return {Attachment::Invalid, {}, {}};
         m_area = std::move(hit.area);
         m_viewport = snapshot.bounds;
-        m_crop = mac::captureBounds(m_viewport, m_target.bounds.toAlignedRect(), scrollbarGutter(snapshot));
+        m_crop = mac::captureBounds(m_viewport, m_target.bounds.toAlignedRect(), scrollbarGutter(snapshot),
+                                    overlayEdgeMargin());
         if (m_crop.isEmpty() || !m_screenRect.contains(m_viewport) || !m_crop.contains(m_hit))
             return {Attachment::Invalid, {}, {}};
     }
@@ -278,7 +297,8 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
         qDebug() << "Scroll capture: stale document or AX frame" << area.bounds << m_viewport;
         return std::nullopt;
     }
-    if (mac::captureBounds(area.bounds, m_target.bounds.toAlignedRect(), scrollbarGutter(area)) != m_crop
+    if (mac::captureBounds(area.bounds, m_target.bounds.toAlignedRect(), scrollbarGutter(area),
+                           overlayEdgeMargin()) != m_crop
         || (m_browser && (!area.position.relativeOffset
                           || (area.availableLevels > 1 && !area.position.fraction)))) return std::nullopt;
     auto position = area.position;

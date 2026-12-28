@@ -16,7 +16,7 @@ on 2026-12-26. No measurement was rerun for this change.
 | Platform | Browsers | Main gaps |
 |---|---|---|
 | Windows | Edge, Chrome | The [100%](#windows-public-pages-at-100), [125%](#windows-public-pages-at-125) and [150%](#windows-public-pages-at-150) trials distinguish whole documents from partial results. Edge at 125% exceeds the 2 DIP target. Rounded corners, clipped edges and cross-run rendering differences limit coverage. |
-| macOS | Safari, Chrome | The Debug app evidence below covers Chrome only. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt. Chrome has no position evidence |
+| macOS | Safari, Chrome | Both browsers [export the ordinary fixture](#live-runs-with-edge-margins) in the Debug app. Sticky pages export too. Nested panes are refused or composite. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt at the sides. Chrome does not verify its endpoint |
 
 Phase one is complete when all of the following hold.
 
@@ -1974,8 +1974,11 @@ to avoid chaining wheel events to the outer document. A stale inner AX frame can
 different ancestor. A changed seed before input fails without output.
 
 The AX viewport replaces the historical fixed insets. A reported permanent
-scrollbar track is excluded. Overlay scrollbars must disappear for an
-exact overlap. ScreenCaptureKit supplies a separate shadowless window
+scrollbar track is excluded. With overlay scrollbars the capture leaves
+out the system scroller width on both sides, 17 pt on the test machine.
+One point is always left out at the top and bottom. See the
+[live runs](#live-runs-with-edge-margins) for the reasons.
+ScreenCaptureKit supplies a separate shadowless window
 image to measure translucent corners at the screen scale. Corner masks
 remain at the ends only. Masked segments cannot qualify as complete.
 A shadow, animated overlay or missing AX evidence can still cause a refusal.
@@ -2035,10 +2038,98 @@ conversion, rendering or reflow.
 
 **Still open.** The original local evidence was unavailable and the test
 desktop was locked. The four historical Chrome differences remain
-unexplained. Safari and Chrome need unlocked tray runs on ordinary,
-sticky and nested pages in both directions, independent references,
+unexplained. Safari and Chrome need independent references,
 interruption and first-permission controls, the twenty public sites and
 non-Retina safety coverage. No Beta decision or reliability estimate.
+
+### Live runs with edge margins
+
+**2026-12-28, working tree on `1436908b`. Debug only.** macOS 27.2.1 arm64,
+Retina 2×, automatic overlay scrollbars, Qt 6.12.1, unlocked desktop.
+Safari and a Chrome Stable instance with a fresh profile, each in a
+960 × 720 pt window at (100, 80) showing the ordinary mode of
+[the article fixture](../../../tests/ScrollCapture/fixtures/windows-article.html).
+`App_MainApplicationTrayMenu scrollCaptureLive` drove every capture.
+
+**Before the change.** Both browsers refused the first step with
+"Scrolling stopped. Cannot verify the scroll distance." Chrome did so
+in 4 of 4 runs and Safari in 1 of 1. Chrome had scrolled 128 pt each
+time, read through CDP. Comparing the frame pairs at the true 256 px
+shift located the rows and columns that did not move with the content.
+
+| Stationary pixels | Location at 2× | Cause |
+|---|---|---|
+| Overlay scroller thumb | Columns 1902–1915 of 1920 in Chrome, 1902–1913 in Safari | Drawn after each step. It was still visible when the frame became stable |
+| Safari left strip | Columns 0–13 | Appears when the pointer rests 5 pt inside the left edge, which is where the backend parks it. Absent with the pointer in the middle |
+| Top row | Row 0 in Safari | Row under the toolbar |
+| Bottom rows | Last 2 rows in Safari, last row in Chrome | Window stroke |
+
+The margins above remove these from the capture and from the output.
+The left and right margins exceed the 2 pt bounds criterion by design.
+Before the change the frames carried masked blocks about 24 pt wide in
+both bottom corners. The narrower frames showed none in these runs.
+
+**After the change.** Every run joined 12 steps and exported 1852 × 3836 px,
+the 1920 pt document less one point at each end.
+
+| Browser | Direction | Runs | Coverage label | Output |
+|---|---|---:|---|---|
+| Chrome | Down | 3 | Stopped early, endpoint unverified | Byte-identical PNGs |
+| Chrome | Up | 1 | Stopped early, endpoint unverified | Identical to the downward PNG |
+| Safari | Down | 2 | Reached the bottom · partial capture | Byte-identical PNGs |
+| Safari | Up | 1 | Reached the top · partial capture | Identical to the downward PNG |
+
+Chrome needed `SNAPTRAY_SCROLL_TEST_STOP=stationary`. Its retained AX
+frames did not report the final 7 pt step, so the endpoint stays
+unverified. Chrome also logged one or two "position mismatch" retries
+per run where the AX offset had not yet changed. Each retry passed.
+Chrome ended at `scrollY` 1287 after downward runs and 0 after the
+upward run.
+
+`./scripts/run-tests.sh App ScrollCapture` passed 12 of 12. The full
+suite was not run.
+
+**Sticky and nested modes, same day and setup.** One run per row unless
+noted. Chrome positions were read through CDP before and after.
+
+| Browser | Fixture mode | Direction | Result |
+|---|---|---|---|
+| Chrome | `sticky` | Down | 12 joins, 1852 × 3932 px. Header band once, rows 0–93. Endpoint unverified |
+| Chrome | `sticky` | Up | Identical to the downward PNG |
+| Safari | `sticky` | Down | 13 joins, 1852 × 3932 px. Header band once. Reached the bottom · partial capture |
+| Safari | `sticky` | Up | Identical to the downward PNG |
+| Chrome | `inner` | Down | 15 joins, then "Scrolling stopped. Cannot verify the scroll distance." The pane went 0 → 1500 and the document stayed at 0 |
+| Safari | `inner` | Down | Refused after one step: "Scroll position does not match the capture." No image |
+| Chrome | `outer` | Down | Refused at attachment: "The area is too small, spans screens, or is obstructed." |
+| Safari | `outer` | Down | 16 joins, 1852 × 4780 px. Reached the bottom · partial capture |
+| Chrome | `conversation` | Down | Refused at attachment, same message |
+| Safari | `conversation` | Down | Refused at attachment, same message |
+
+- **Chrome inner pane.** The capture area was the whole web view,
+  `QRect(117,168 926x631)`, not the pane. The header above the pane and
+  the outer rows below it were kept as fixed bands and the pane rows
+  were joined between them. The test stops on the final notice, so no
+  PNG was saved. Decide whether this composite is an acceptable partial
+  result or should be refused like Safari's.
+- **Unchanged refusals.** Chrome `outer`, Chrome `conversation` and the
+  15-join Chrome `inner` run behave the same on `1436908b` without the
+  margins.
+- **Cut content.** The fixture's header text starts at the left edge.
+  The 17 pt margin cuts its first letter. Pages with content flush to
+  an edge lose it.
+- **Cursor window.** In one series every run stopped before selection
+  because `targetAt` returned no target. A Window Server window named
+  `Cursor`, 28 × 40 pt at the top layer, lay inside the test area under
+  the resting pointer. It disappeared when the pointer moved away.
+  Not investigated further.
+- Safari drops the query string of a `file:` URL opened from the
+  command line. Its modes were run from copies of the fixture with the
+  mode fixed in the script. Safari positions were not read independently.
+
+**Not covered.** Interruption controls, independent desktop references
+and the verifier, public sites, permanent scrollbars, right-to-left
+pages, other window sizes and non-Retina displays. The evidence was
+kept in a temporary directory only.
 
 ### Historical Debug entry
 
