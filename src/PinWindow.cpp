@@ -2479,6 +2479,7 @@ void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& sour
 {
     auto* vm = new OCRResultViewModel(this);
     vm->setOCRResult(result, recognition()->analysisFor(result));
+    recognition()->followResult(vm);
     if (!source.isNull()) {
         QPointer<PinWindow> safeThis = this;
         vm->setVerticalRetrySource(source,
@@ -2530,6 +2531,7 @@ void PinWindow::onQRCodeComplete(bool success, const QString& text, const QStrin
     if (success && !text.isEmpty()) {
         auto* vm = new QRCodeResultViewModel(this);
         vm->setResult(text, format, image);
+        recognition()->followResult(vm);
 
         auto* dlg = new SnapTray::QmlDialog(
             QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"),

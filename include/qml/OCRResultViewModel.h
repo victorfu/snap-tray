@@ -47,6 +47,8 @@ public:
     QString text() const;
     void setText(const QString& text);
     QString characterCountText() const;
+    bool invalidateSource();
+    void refreshResult(const OCRResult& result, const QPixmap& source, QFuture<TableDetectionResult> analysis);
     bool isEdited() const;
     bool hasTsv() const;
     bool copyFeedbackActive() const;
@@ -86,6 +88,7 @@ private:
     void resetVerticalState();
     void switchView(bool vertical);
 
+    bool m_sourceChanged = false;
     QString m_text;
     QString m_originalText;
     TextView m_nativeView;   // Parked while the vertical result is shown

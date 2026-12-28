@@ -5,6 +5,8 @@
 #include <QMenu>
 #include "detection/RecognitionSession.h"
 #include "qml/RegionToolbarViewModel.h"
+#include "qml/OCRResultViewModel.h"
+#include "qml/QRCodeResultViewModel.h"
 
 struct Fixture {
     QWidget host;
@@ -25,6 +27,50 @@ class TestRecognitionSession : public QObject
     Q_OBJECT
 private slots:
     void sharedJobs();
+    void openEditorsFollowCurrentPixels()
+    {
+        Fixture f;
+        f.host.show();
+        OCRResultViewModel text;
+        QRCodeResultViewModel code;
+        text.setOCRResult({true, "old"});
+        text.setVerticalRetrySource(QPixmap(8, 8), [](const auto&, const auto&) {});
+        code.setResult("old", "QR");
+        f.session.followResult(&text);
+        f.session.followResult(&code);
+        ++f.key.revision;
+        f.session.invalidate();
+        QVERIFY(text.text().isEmpty() && code.text().isEmpty());
+        QTRY_COMPARE(f.text.size(), 1);
+        QTRY_COMPARE(f.codes.size(), 1);
+        ++f.key.revision;
+        f.session.invalidate();
+        auto oldText = f.text.first();
+        auto oldCode = f.codes.first();
+        oldText({true, "obsolete"});
+        oldCode({true, "obsolete"});
+        QVERIFY(text.text().isEmpty() && code.text().isEmpty());
+        QTRY_COMPARE(f.text.size(), 2);
+        QTRY_COMPARE(f.codes.size(), 2);
+        f.text.last()({true, "new text"});
+        f.codes.last()({true, "new code"});
+        QCOMPARE(text.text(), QString("new text"));
+        QCOMPARE(code.text(), QString("new code"));
+        QVERIFY(text.verticalRetryAvailable());
+        QCOMPARE(f.snapshots, 2);
+
+        text.setText("draft");
+        const auto count = text.characterCountText();
+        ++f.key.revision;
+        f.session.invalidate();
+        QCOMPARE(text.text(), QString("draft"));
+        QVERIFY(text.characterCountText() != count);
+        QTRY_COMPARE(f.codes.size(), 3);
+        code.setText("edited during scan");
+        f.codes.last()({true, "replacement"});
+        QCOMPARE(code.text(), QString("edited during scan"));
+        QCOMPARE(f.text.size(), 2);
+    }
     void toolbarVisibility()
     {
         auto& settings = RegionCaptureSettingsManager::instance();

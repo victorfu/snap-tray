@@ -46,6 +46,7 @@
 #include "settings/OCRSettingsManager.h"
 #include "detection/OCRTypes.h"
 #include "detection/RecognitionSession.h"
+#include "qml/OCRResultViewModel.h"
 #include "detection/LiveTextOverlay.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotation/AnnotationSelectionController.h"
@@ -218,6 +219,25 @@ private slots:
 #endif
     void testCopySamplesLatestPointBeforePaint();
     void testRecognitionUsesVisiblePixels();
+    void openTextEditorFollowsAnnotations()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        prepareLiveTextSelector(selector, QRect(20, 20, 100, 100));
+        selector.m_ocrRunnerOverride = [](const QPixmap& pixels, const auto& done) {
+            const auto center = pixels.toImage().pixelColor(pixels.rect().center());
+            done({true, center == Qt::black ? "covered" : "visible"});
+        };
+        selector.showOCRResultDialog({true, "visible"}, selector.prepareSelectionExport().pixmap);
+        auto* vm = selector.findChild<OCRResultViewModel*>();
+        QVERIFY(vm);
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+        QTRY_COMPARE(vm->text(), QString("covered"));
+        selector.m_annotationLayer->undo();
+        QTRY_COMPARE(vm->text(), QString("visible"));
+        vm->close();
+    }
     void testLiveTextSelection();
     void testLiveTextReturnsToPreviousTool();
     static QColor pixelAt(int x, int y)

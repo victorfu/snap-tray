@@ -3,6 +3,8 @@
 #include "detection/TableDetector.h"
 #include "platform/WindowLevel.h"
 #include "qml/ToolbarViewModelBase.h"
+#include "qml/OCRResultViewModel.h"
+#include "qml/QRCodeResultViewModel.h"
 #include "qml/QmlToast.h"
 
 #include <QApplication>
@@ -22,6 +24,28 @@ constexpr int kSettleMs = 450;
 constexpr int kTimeoutMs = 15000;
 // A cold Vision request took over 32 seconds on an M3 Pro (#522).
 constexpr int kModelWarmupTimeoutMs = 60000;
+
+// Each editor owns its subscription. Refreshes share the session lanes with
+// toolbar suggestions, even when the toolbar itself is hidden.
+template<class Editor, class Refresh>
+void followEditor(RecognitionSession* session, QWidget* host, Editor* editor, Refresh refresh)
+{
+    auto* timer = new QTimer(editor);
+    timer->setSingleShot(true);
+    timer->setInterval(kSettleMs);
+    QObject::connect(session, &RecognitionSession::invalidated, timer, [timer, editor] {
+        timer->stop();
+        if (editor->invalidateSource()) timer->start();
+    });
+    QObject::connect(timer, &QTimer::timeout, session, [=] {
+        if (!host->isVisible() || editor->isEdited()) return;
+        if (QApplication::mouseButtons() != Qt::NoButton) {
+            timer->start();
+            return;
+        }
+        refresh(QPointer<Editor>(editor));
+    });
+}
 
 bool needsTextScan(const ToolbarViewModelBase& toolbar)
 {
@@ -71,6 +95,27 @@ void RecognitionSession::attach(ToolbarViewModelBase* toolbar, std::function<boo
         schedule();
     });
     connect(toolbar, &ToolbarViewModelBase::suggestionsRequested, this, &RecognitionSession::showMenu);
+}
+
+void RecognitionSession::followResult(OCRResultViewModel* editor)
+{
+    followEditor(this, m_host, editor, [this](QPointer<OCRResultViewModel> target) {
+        requestText([this, target](const OCRResult& result, const QPixmap& source) {
+            if (!target || source.isNull()) return;
+            if (result.success || result.error.isEmpty() || result.error == ocrNoTextDetectedError())
+                target->refreshResult(result, source, analysisFor(result));
+        });
+    });
+}
+
+void RecognitionSession::followResult(QRCodeResultViewModel* editor)
+{
+    followEditor(this, m_host, editor, [this](QPointer<QRCodeResultViewModel> target) {
+        requestCode([target](const QRDecodeResult& result, const QPixmap& source) {
+            if (target && !target->isEdited() && result.success)
+                target->setResult(result.text, result.format, source);
+        });
+    });
 }
 
 void RecognitionSession::schedule()

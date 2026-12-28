@@ -30,6 +30,7 @@ QRCodeResultViewModel::~QRCodeResultViewModel()
 
 void QRCodeResultViewModel::setResult(const QString& text, const QString& format, const QPixmap& sourceImage)
 {
+    m_sourceChanged = false;
     m_originalText = text;
     m_text = text;
     m_format = format;
@@ -79,8 +80,18 @@ QString QRCodeResultViewModel::formatDisplayName() const
     return getFormatDisplayName(m_format);
 }
 
+bool QRCodeResultViewModel::invalidateSource()
+{
+    const bool preserve = isEdited() || hasGeneratedImage();
+    if (!preserve) setResult({}, {});
+    m_sourceChanged = true;
+    emit textChanged();
+    return !preserve;
+}
+
 QString QRCodeResultViewModel::characterCountText() const
 {
+    if (m_sourceChanged) return tr("Source image changed");
     QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, m_text);
     qsizetype count = 0;
     while (boundaries.toNextBoundary() > 0) ++count;

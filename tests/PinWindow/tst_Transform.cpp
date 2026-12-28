@@ -12,6 +12,7 @@
 #include "detection/RecognitionSession.h"
 #include "detection/LiveTextOverlay.h"
 #include "qml/PinToolbarViewModel.h"
+#include "qml/QRCodeResultViewModel.h"
 #include "qml/QmlWindowedToolbar.h"
 #include "settings/PinWindowSettingsManager.h"
 #include "PinWindowManager.h"
@@ -56,6 +57,28 @@ private:
     }
 
 private slots:
+    void openCodeEditorFollowsAnnotations()
+    {
+        PinWindow window(createTestPixmap(300, 200), QPoint(), nullptr, false, false);
+        window.show();
+        const auto original = window.exportPixmapForMerge();
+        window.m_recognition = new RecognitionSession(&window, [] { return RecognitionSession::Key{}; },
+            [&] { return window.exportPixmapForMerge(); }, {},
+            [&](const QPixmap& image, const QRDecodeCallback& done) {
+                done({true, image.toImage() == original.toImage() ? "original" : "changed", "QR_CODE"});
+            });
+        window.initializeAnnotationComponents();
+        window.onQRCodeComplete(true, "original", "QR_CODE", {}, original);
+        auto* vm = window.findChild<QRCodeResultViewModel*>();
+        QVERIFY(vm);
+        window.m_annotationLayer->addItem(std::make_unique<ArrowAnnotation>(
+            QPoint(10, 10), QPoint(80, 80), Qt::blue, 3));
+        QTRY_COMPARE(vm->text(), QString("changed"));
+        window.m_annotationLayer->undo();
+        QTRY_COMPARE(vm->text(), QString("original"));
+        vm->close();
+    }
+
     void testLiveTextOnTransformedCrop() {
         QPixmap source(400, 300);
         source.fill(Qt::white);

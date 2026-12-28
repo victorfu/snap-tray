@@ -5638,6 +5638,7 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
 {
     auto* vm = new OCRResultViewModel(this);
     vm->setOCRResult(result, m_recognition->analysisFor(result));
+    if (!m_quickOCRMode) m_recognition->followResult(vm);
     if (!source.isNull()) {
         QPointer<RegionSelector> safeThis = this;
         vm->setVerticalRetrySource(source,
@@ -5710,8 +5711,7 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
         auto* vm = new QRCodeResultViewModel(this);
         vm->setPinActionAvailable(true);
         vm->setResult(text, format, sourceImage);
-        const QPoint selectionGlobalTopLeft =
-            localToGlobal(m_selectionManager->selectionRect().topLeft());
+        m_recognition->followResult(vm);
 
         auto* dialog = createTransientDialog(
             QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"),
@@ -5732,14 +5732,14 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
             });
 
         connect(vm, &QRCodeResultViewModel::pinGeneratedRequested, this,
-            [this, dialog, selectionGlobalTopLeft](const QPixmap& pixmap) {
+            [this, dialog](const QPixmap& pixmap) {
                 // Generated QR codes are synthetic content, so they have no source-region
                 // metadata. Open the pin near the current selection instead of (0, 0).
                 const QRect globalRect;
                 // Not this selection's picture: no history document to continue.
                 m_lastScreenshotOrigin = {};
                 m_historyReplayBeautify.reset();
-                emit regionSelected(pixmap, selectionGlobalTopLeft, globalRect);
+                emit regionSelected(pixmap, localToGlobal(m_selectionManager->selectionRect().topLeft()), globalRect);
                 dialog->close();
                 close();
             });
