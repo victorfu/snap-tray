@@ -2206,6 +2206,30 @@ verified image.
 - The same sites were not run on the revision before the margins, so
   the effect of the margins on these refusals is unknown.
 
+**Pages without AX anchors, same day.** Five of the nine Chrome refusals
+at attachment came from one check: fewer than two AX text frames could
+be bound as anchors. Git and Apple bound them at the start and lost them
+after the first step. A browser page without anchors is now captured
+from pixels alone, as other applications are, and anchors that cannot be
+rebound are released. While anchors are reported they must still agree
+with every step. A page without anchors gets no fixed bands, so a sticky
+header is refused. The controller change is shared with Windows and was
+not run there.
+
+| Chrome outcome, one run each | Before | After |
+|---|---|---|
+| Segment delivered | 5 | 7: adds RFC 1149 and W3C |
+| Refused at attachment | 9 | 2: MDN, Chrome |
+| Refused before input | 1 | 0 |
+| Refused after input, no image | 4 | 10 |
+| Not classified | 1 | 1: Wikipedia |
+
+- MDN is refused because the test point is on a document button. The
+  Chrome site finds no scroll area before the timeout. Cause unknown.
+- Eight of the ten refusals after input read "Cannot verify the scroll
+  distance". Their causes were not examined.
+- Safari was not rerun.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.

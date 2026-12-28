@@ -58,6 +58,7 @@ private:
     ScrollCorners m_corners;
     QFuture<QImage> m_windowImage;
     bool m_browser = false;
+    bool m_anchored = false;
     int m_fixedRows = 0;
     std::unique_ptr<ScrollAreaLocator> m_locator;
     std::unique_ptr<ScrollInjector> m_injector;
@@ -271,9 +272,11 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
     const auto local = m_crop.translated(-window.topLeft());
     if (image.size() != window.size() * scale) return {Attachment::Invalid, {}, {}};
     const auto mask = mac::measureCorners(image, QRect(local.topLeft() * scale, local.size() * scale));
-    if (!mask || !macAreaStillAt(*m_area, m_hit)
-        || (m_browser && !bindMacWebAnchors(*m_area, m_crop, 0)) || !position())
-        return {Attachment::Invalid, {}, {}};
+    if (!mask || !macAreaStillAt(*m_area, m_hit)) return {Attachment::Invalid, {}, {}};
+    // Many pages expose too few text frames to measure travel through AX.
+    // Capture those from pixels alone, as for other applications.
+    m_anchored = m_browser && bindMacWebAnchors(*m_area, m_crop, 0);
+    if (!position()) return {Attachment::Invalid, {}, {}};
     m_corners = *mask;
     m_windowImage = {};
     return {Attachment::Attached, m_viewport, m_crop};
@@ -299,8 +302,8 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
     }
     if (mac::captureBounds(area.bounds, m_target.bounds.toAlignedRect(), scrollbarGutter(area),
                            overlayEdgeMargin()) != m_crop
-        || (m_browser && (!area.position.relativeOffset
-                          || (area.availableLevels > 1 && !area.position.fraction)))) return std::nullopt;
+        || (m_anchored && !area.position.relativeOffset)
+        || (m_browser && area.availableLevels > 1 && !area.position.fraction)) return std::nullopt;
     auto position = area.position;
     if (m_browser && position.fraction) {
         const auto raw = area.diagnostics.value("scrollBarValue");
@@ -316,7 +319,13 @@ bool MacWindowScrollBackend::scroll(bool upward)
 {
     const auto before = position();
     if (!m_injector || !before) return false;
-    if (m_browser && !bindMacWebAnchors(*m_area, m_crop, *before->relativeOffset)) return false;
+    if (m_anchored && !bindMacWebAnchors(*m_area, m_crop, *before->relativeOffset)) {
+        // No fresh anchors at this position. The remaining steps rely on
+        // the pixel checks.
+        qDebug() << "Scroll capture: web anchors released at" << *before->relativeOffset;
+        releaseMacWebAnchors(*m_area);
+        m_anchored = false;
+    }
     ScrollRequest request;
     request.method = ScrollMethod::WheelPixelsContinuous;
     if (!m_screen) return false;
