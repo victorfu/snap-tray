@@ -58,7 +58,7 @@ private:
     ScrollCorners m_corners;
     QFuture<QImage> m_windowImage;
     bool m_browser = false;
-    bool m_anchored = false;
+    mutable bool m_anchored = false;
     int m_fixedRows = 0;
     std::unique_ptr<ScrollAreaLocator> m_locator;
     std::unique_ptr<ScrollInjector> m_injector;
@@ -302,8 +302,14 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
     }
     if (mac::captureBounds(area.bounds, m_target.bounds.toAlignedRect(), scrollbarGutter(area),
                            overlayEdgeMargin()) != m_crop
-        || (m_anchored && !area.position.relativeOffset)
         || (m_browser && area.availableLevels > 1 && !area.position.fraction)) return std::nullopt;
+    if (m_anchored && !area.position.relativeOffset) {
+        // The anchors no longer agree, as when one sits in a fixed side
+        // column. The pixel checks carry the remaining steps.
+        qDebug() << "Scroll capture: web anchors disagree, released";
+        releaseMacWebAnchors(*m_area);
+        m_anchored = false;
+    }
     auto position = area.position;
     if (m_browser && position.fraction) {
         const auto raw = area.diagnostics.value("scrollBarValue");
