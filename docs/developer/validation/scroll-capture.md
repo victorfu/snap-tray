@@ -2289,6 +2289,26 @@ controller, not run on Windows.
   fixtures export the same sizes as before.
 - No independent reference was taken. Safari was not rerun.
 
+**Safari with the three changes, same day, `main` at `7edb0912`.** Same
+twenty URLs and settings as the first Safari batch. One run each.
+
+| Safari outcome | Before | After |
+|---|---|---|
+| Segment delivered | 3 | 9: RFC 1149, W3C, Rust, Go, SQLite, Playwright, Mozilla, GitHub, IETF |
+| Refused at attachment | 3 | 0 |
+| Refused after input, no image | 9 | 8: MDN, Git, GNU, Linux kernel, Qt, Chrome, Debian, NumPy |
+| Not classified | 5 | 3: Wikipedia, Python, Apple |
+
+- Git, Linux kernel, Chrome and NumPy read "the source changed". That
+  comes from reading the position, not from pixels. Chrome has one such
+  page.
+- MDN, GNU, Qt and Debian read "Cannot verify the scroll distance". MDN
+  (343 px left) and Qt (138 px right) were cropped first. GNU and Debian
+  are delivered in Chrome.
+- Wikipedia and Apple kept one join and stopped. Python kept two and
+  ended with "The view changed after the last verified frame."
+- No independent reference was taken.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
