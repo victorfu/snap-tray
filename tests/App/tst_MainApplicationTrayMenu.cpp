@@ -1146,7 +1146,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     auto* feedback = preview->rootObject()->findChild<QQuickItem*>("deliveryStatus");
     QVERIFY(warning && feedback);
     // All four actions must fit at the minimum preview size.
+    QVERIFY(QTest::qWaitForWindowExposed(preview));
     preview->resize(preview->minimumSize());
+    QTRY_COMPARE(preview->rootObject()->width(), qreal(preview->minimumWidth()));
     auto* viewport = preview->rootObject()->findChild<QQuickItem*>("previewViewport");
     auto* closeButton = preview->rootObject()->findChild<QQuickItem*>("close");
     auto* pinButton = preview->rootObject()->findChild<QQuickItem*>("pin");
@@ -1192,6 +1194,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     pinButton->setProperty("text", QStringLiteral("Bildschirmausschnitt anheften"));
     saveButton->setProperty("text", QStringLiteral("Bildschirmausschnitt speichern"));
     copyButton->setProperty("text", QStringLiteral("Bildschirmausschnitt kopieren"));
+    // Qt Quick can defer layout while the test window is obscured.
+    // Render the translated controls before checking their scene bounds.
+    const auto translated = preview->grabWindow();
+    QVERIFY(!translated.isNull());
+    const auto designDir = qEnvironmentVariable("SNAPTRAY_SCROLL_DESIGN_DIR");
+    if (!designDir.isEmpty())
+        QVERIFY(translated.save(QDir(designDir).filePath("long-actions.png")));
     QTRY_VERIFY(saveButton->y() >= closeButton->y() + closeButton->height());
     const QRectF available(QPointF(), QSizeF(preview->size()));
     for (auto* button : {closeButton, pinButton, saveButton, copyButton}) {
