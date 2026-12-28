@@ -16,7 +16,7 @@ on 2026-12-26. No measurement was rerun for this change.
 | Platform | Browsers | Main gaps |
 |---|---|---|
 | Windows | Edge, Chrome | The [100%](#windows-public-pages-at-100), [125%](#windows-public-pages-at-125) and [150%](#windows-public-pages-at-150) trials distinguish whole documents from partial results. Edge at 125% exceeds the 2 DIP target. Rounded corners, clipped edges and cross-run rendering differences limit coverage. |
-| macOS | Safari, Chrome | Both browsers [export the ordinary fixture](#live-runs-with-edge-margins) in the Debug app. Sticky and nested pages are untested there. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt at the sides. Chrome does not verify its endpoint |
+| macOS | Safari, Chrome | Both browsers [export the ordinary fixture](#live-runs-with-edge-margins) in the Debug app. Sticky pages export too. Nested panes are refused or composite. Pixel differences against the references are unexplained. The capture is inset beyond 2 pt at the sides. Chrome does not verify its endpoint |
 
 Phase one is complete when all of the following hold.
 
@@ -2038,8 +2038,7 @@ conversion, rendering or reflow.
 
 **Still open.** The original local evidence was unavailable and the test
 desktop was locked. The four historical Chrome differences remain
-unexplained. Safari and Chrome need unlocked tray runs on
-sticky and nested pages in both directions, independent references,
+unexplained. Safari and Chrome need independent references,
 interruption and first-permission controls, the twenty public sites and
 non-Retina safety coverage. No Beta decision or reliability estimate.
 
@@ -2090,10 +2089,47 @@ upward run.
 `./scripts/run-tests.sh App ScrollCapture` passed 12 of 12. The full
 suite was not run.
 
-**Not covered.** Sticky and nested pages, interruption controls,
-independent desktop references and the verifier, public sites,
-permanent scrollbars, right-to-left pages, other window sizes and
-non-Retina displays. The evidence was kept in a temporary directory only.
+**Sticky and nested modes, same day and setup.** One run per row unless
+noted. Chrome positions were read through CDP before and after.
+
+| Browser | Fixture mode | Direction | Result |
+|---|---|---|---|
+| Chrome | `sticky` | Down | 12 joins, 1852 × 3932 px. Header band once, rows 0–93. Endpoint unverified |
+| Chrome | `sticky` | Up | Identical to the downward PNG |
+| Safari | `sticky` | Down | 13 joins, 1852 × 3932 px. Header band once. Reached the bottom · partial capture |
+| Safari | `sticky` | Up | Identical to the downward PNG |
+| Chrome | `inner` | Down | 15 joins, then "Scrolling stopped. Cannot verify the scroll distance." The pane went 0 → 1500 and the document stayed at 0 |
+| Safari | `inner` | Down | Refused after one step: "Scroll position does not match the capture." No image |
+| Chrome | `outer` | Down | Refused at attachment: "The area is too small, spans screens, or is obstructed." |
+| Safari | `outer` | Down | 16 joins, 1852 × 4780 px. Reached the bottom · partial capture |
+| Chrome | `conversation` | Down | Refused at attachment, same message |
+| Safari | `conversation` | Down | Refused at attachment, same message |
+
+- **Chrome inner pane.** The capture area was the whole web view,
+  `QRect(117,168 926x631)`, not the pane. The header above the pane and
+  the outer rows below it were kept as fixed bands and the pane rows
+  were joined between them. The test stops on the final notice, so no
+  PNG was saved. Decide whether this composite is an acceptable partial
+  result or should be refused like Safari's.
+- **Unchanged refusals.** Chrome `outer`, Chrome `conversation` and the
+  15-join Chrome `inner` run behave the same on `1436908b` without the
+  margins.
+- **Cut content.** The fixture's header text starts at the left edge.
+  The 17 pt margin cuts its first letter. Pages with content flush to
+  an edge lose it.
+- **Cursor window.** In one series every run stopped before selection
+  because `targetAt` returned no target. A Window Server window named
+  `Cursor`, 28 × 40 pt at the top layer, lay inside the test area under
+  the resting pointer. It disappeared when the pointer moved away.
+  Not investigated further.
+- Safari drops the query string of a `file:` URL opened from the
+  command line. Its modes were run from copies of the fixture with the
+  mode fixed in the script. Safari positions were not read independently.
+
+**Not covered.** Interruption controls, independent desktop references
+and the verifier, public sites, permanent scrollbars, right-to-left
+pages, other window sizes and non-Retina displays. The evidence was
+kept in a temporary directory only.
 
 ### Historical Debug entry
 
