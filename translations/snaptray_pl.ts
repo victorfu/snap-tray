@@ -7054,6 +7054,14 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Zakończ edycję przed usunięciem tła.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Przed usunięciem tła poczekaj na zakończenie rozpoznawania.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Najpierw wyłącz usuwanie tła.</translation>
     </message>

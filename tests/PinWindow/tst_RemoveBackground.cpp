@@ -265,6 +265,9 @@ private slots:
         QVERIFY(!window.m_toolbar);
         window.showToolbar();
         QVERIFY(!window.m_toolbar->viewModel()->beautifyEnabled());
+        QVERIFY(!window.m_cutoutBeautifyDraft);
+        window.showBeautifyPanel();
+        QVERIFY(!window.m_beautifyPanel || !window.m_beautifyPanel->isVisible());
         window.hideToolbar();
         window.hide();
         gate.semaphore->release();

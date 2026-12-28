@@ -7050,6 +7050,14 @@ Ideal para clipes curtos e partilha na web.
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Conclua a edição antes de remover o fundo.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Aguarde o fim do reconhecimento antes de remover o fundo.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Desative primeiro a remoção do fundo.</translation>
     </message>

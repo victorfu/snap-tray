@@ -227,12 +227,13 @@ private slots:
         return QColor(ramp(x), ramp(y), ramp(x + y));
     }
 
-    static void preparePatternSelector(RegionSelector& selector, const QRect& area)
+    static void preparePatternSelector(RegionSelector& selector, const QRect& area, qreal testDpr = 0)
     {
         auto* screen = QGuiApplication::primaryScreen();
         QVERIFY(screen);
-        const qreal scale = screen->devicePixelRatio();
-        QImage image(screen->size() * scale, QImage::Format_RGB32);
+        const qreal scale = testDpr > 0 ? testDpr : screen->devicePixelRatio();
+        const QSize canvas = testDpr > 0 ? QSize(400, 300) : screen->size();
+        QImage image(canvas * scale, QImage::Format_RGB32);
         image.setDevicePixelRatio(scale);
         image.fill(Qt::black);
         // Encode native coordinates independently of the production crop helper.
@@ -242,8 +243,13 @@ private slots:
             auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
             for (int x = 0; x < right; ++x) row[x] = pixelAt(x, y).rgb();
         }
-        selector.initializeForScreen(screen, QPixmap::fromImage(image));
-        selector.show();
+        if (testDpr > 0) {
+            selector.resize(canvas);
+            selector.applyCaptureContext({QPixmap::fromImage(image), scale, screen});
+        } else {
+            selector.initializeForScreen(screen, QPixmap::fromImage(image));
+            selector.show();
+        }
         selector.m_selectionManager->setFromDetectedWindow(area);
     }
 
@@ -371,6 +377,40 @@ private slots:
         }
     }
 
+    void cutoutRefusalFeedback_data()
+    {
+        QTest::addColumn<QString>("activity");
+        for (auto activity : {"text", "drawing", "ocr", "qr"})
+            QTest::newRow(activity) << QString::fromLatin1(activity);
+    }
+
+    void cutoutRefusalFeedback()
+    {
+        QFETCH(QString, activity);
+        RegionSelectorTestAccess::TraceProbe trace;
+        RegionSelector selector;
+        prepareLiveTextSelector(selector, kSelectionRect);
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+        if (activity == "text") {
+            selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
+            QVERIFY(selector.m_textEditor->isEditing());
+        } else if (activity == "drawing") {
+            selector.m_inputState.isDrawing = true;
+        } else if (activity == "ocr") {
+            selector.m_ocrInProgress = true;
+        } else {
+            selector.m_qrCodeInProgress = true;
+        }
+        selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::RemoveBackground));
+        QVERIFY(!selector.cutoutFrozen());
+        QCOMPARE(trace.selectionErrors.size(), 1);
+        const bool recognizing = activity == "ocr" || activity == "qr";
+        QCOMPARE(trace.selectionErrors.first(), recognizing
+            ? RegionSelector::tr("Wait for recognition to finish before removing the background.")
+            : RegionSelector::tr("Finish editing before removing the background."));
+        if (activity == "text") QVERIFY(selector.m_textEditor->isEditing());
+    }
+
     void staleCutout_data()
     {
         QTest::addColumn<bool>("changeSource");
@@ -381,6 +421,7 @@ private slots:
     void staleCutout()
     {
         QFETCH(bool, changeSource);
+        RegionSelectorTestAccess::TraceProbe trace;
         RegionSelector selector;
         const QRect area(100, 100, 240, 160);
         prepareLiveTextSelector(selector, area);
@@ -393,6 +434,7 @@ private slots:
         selector.toggleCutout();
         QVERIFY(selector.cutoutBusy());
         // Bypass the normal replacement/geometry guards to exercise delivery.
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
         if (changeSource) {
             selector.m_backgroundPixmap = selector.m_backgroundPixmap.copy();
         } else {
@@ -404,6 +446,9 @@ private slots:
         gate->release();
         QTRY_VERIFY(!selector.cutoutFrozen());
         QVERIFY(selector.m_cutout.foreground.isNull());
+        QCOMPARE(trace.selectionErrors.size(), 1);
+        QCOMPARE(trace.selectionErrors.first(), QCoreApplication::translate(
+            "PinWindow", "The image changed, so its background was not removed"));
         QVERIFY(!selector.m_selectionManager->geometryLocked());
     }
 
@@ -674,18 +719,21 @@ private slots:
     {
         QTest::addColumn<bool>("annotated");
         QTest::addColumn<int>("radius");
-        QTest::newRow("plain") << false << 0;
-        QTest::newRow("annotated") << true << 0;
-        QTest::newRow("rounded") << false << 12;
+        QTest::addColumn<qreal>("dpr");
+        QTest::newRow("plain") << false << 0 << 1.0;
+        QTest::newRow("annotated") << true << 0 << 2.0;
+        QTest::newRow("rounded") << false << 12 << 1.5;
     }
 
     void cutoutPixels()
     {
         QFETCH(bool, annotated);
         QFETCH(int, radius);
+        QFETCH(qreal, dpr);
         RegionSelector selector;
         const QRect area(100, 100, 240, 160);
-        preparePatternSelector(selector, area);
+        preparePatternSelector(selector, area, dpr);
+        QCOMPARE(selector.m_devicePixelRatio, dpr);
         selector.m_cornerRadius = radius;
         if (annotated) selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
             QRect(250, 140, 40, 40), ShapeType::Rectangle, Qt::red, 1, true));
@@ -706,6 +754,7 @@ private slots:
         const auto prepared = selector.prepareSelectionExport();
         QVERIFY(prepared.isValid());
         const auto image = prepared.pixmap.toImage();
+        QCOMPARE(image.size(), area.size() * dpr);
         QImage preview(selector.m_backgroundPixmap.size(), QImage::Format_ARGB32_Premultiplied);
         preview.setDevicePixelRatio(selector.m_devicePixelRatio);
         QPainter painter(&preview);

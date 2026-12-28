@@ -7046,6 +7046,14 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>편집을 마친 후 배경을 제거하세요.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>인식이 끝난 후 배경을 제거하세요.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>먼저 배경 제거를 끄세요.</translation>
     </message>

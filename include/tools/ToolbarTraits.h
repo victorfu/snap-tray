@@ -83,3 +83,14 @@ constexpr bool toolbarExportAction(ToolId id)
 {
     return ToolbarTraitsDetail::kTable[static_cast<int>(id)].exportAction;
 }
+
+// Pin's Done button is accented but does not export an image.
+constexpr bool toolbarAction(ToolId id)
+{
+    return toolbarExportAction(id) || id == ToolId::Done;
+}
+
+constexpr bool toolbarAssistSeparator(ToolId id, bool pin)
+{
+    return id == ToolId::OCR || (pin && id == ToolId::Undo);
+}

@@ -7046,6 +7046,14 @@ GIF録画では音声はサポートされていません。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>編集を完了してから背景を削除してください。</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>認識が完了してから背景を削除してください。</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>先に「背景を削除」をオフにしてください。</translation>
     </message>

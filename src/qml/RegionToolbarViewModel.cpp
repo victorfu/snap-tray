@@ -55,13 +55,8 @@ void RegionToolbarViewModel::buildButtonList()
         }
 
         auto options = defaultToolButtonOptions(toolId);
-        // Group boundaries (ToolbarTraits) supply the separators; OCR keeps the
-        // sub-block break inside Assist (Undo/Redo | OCR/QR).
-        options.separatorBefore = (toolId == ToolId::OCR);
-        options.isAction = (toolId == ToolId::Pin
-                            || toolId == ToolId::Save
-                            || toolId == ToolId::Copy
-                            || toolId == ToolId::SendToDevice);
+        options.separatorBefore = toolbarAssistSeparator(toolId, false);
+        options.isAction = toolbarAction(toolId);
         options.isCancel = (toolId == ToolId::Cancel);
         auto button = buildToolButtonEntry(toolId, options);
         if (toolId == ToolId::RemoveBackground) button[QStringLiteral("isCutout")] = true;

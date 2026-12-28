@@ -6749,6 +6749,14 @@ English is always included and cannot be removed.</source>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>แก้ไขให้เสร็จก่อนลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>รอให้การจดจำเสร็จสิ้นก่อนลบพื้นหลัง</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>ปิดการลบพื้นหลังก่อน</translation>
     </message>

@@ -7098,6 +7098,14 @@ GIF 錄製不支援音訊。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>請先完成編輯，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>請等待辨識完成，再移除背景。</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>請先關閉「移除背景」。</translation>
     </message>

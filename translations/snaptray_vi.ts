@@ -7046,6 +7046,14 @@ Ghi GIF không hỗ trợ âm thanh.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Hoàn tất chỉnh sửa trước khi xóa nền.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Chờ quá trình nhận dạng hoàn tất trước khi xóa nền.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Hãy tắt tính năng xóa nền trước.</translation>
     </message>

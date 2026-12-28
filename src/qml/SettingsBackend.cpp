@@ -345,7 +345,8 @@ QVariantList SettingsBackend::toolbarTools(bool pin) const
             : imageTool ? QStringLiteral("image") : QStringLiteral("actions");
         rows.append(QVariantMap{{"key", registry.visibilityKey(id)}, {"label", registry.getTooltip(id)},
                                 {"icon", registry.iconSource(id)}, {"group", int(group)},
-                                {"isExportAction", toolbarExportAction(id)},
+                                {"isAction", toolbarAction(id)},
+                                {"separatorBefore", toolbarAssistSeparator(id, pin)},
                                 {"requiresOCR", registry.requiresOCR(id)},
                                 {"category", category}, {"locked", toolbarToolLocked(id)}});
     }

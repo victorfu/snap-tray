@@ -7054,6 +7054,14 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Před odstraněním pozadí dokončete úpravy.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Před odstraněním pozadí počkejte na dokončení rozpoznávání.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Nejprve vypněte odstranění pozadí.</translation>
     </message>

@@ -7050,6 +7050,14 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Voltooi de bewerking voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Wacht tot de herkenning is voltooid voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Schakel eerst achtergrondverwijdering uit.</translation>
     </message>

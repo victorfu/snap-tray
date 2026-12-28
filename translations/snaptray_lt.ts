@@ -7054,6 +7054,14 @@ GIF įrašuose garsas nepalaikomas.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Prieš šalindami foną baikite redaguoti.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Prieš šalindami foną palaukite, kol bus baigtas atpažinimas.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Pirmiausia išjunkite fono šalinimą.</translation>
     </message>

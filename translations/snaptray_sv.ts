@@ -7050,6 +7050,14 @@ Ljud stöds inte för GIF-inspelningar.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Avsluta redigeringen innan du tar bort bakgrunden.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Vänta tills igenkänningen är klar innan du tar bort bakgrunden.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Stäng först av bakgrundsborttagning.</translation>
     </message>

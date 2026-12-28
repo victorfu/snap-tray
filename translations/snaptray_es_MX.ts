@@ -7050,6 +7050,14 @@ El audio no es compatible con grabaciones GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Termina de editar antes de eliminar el fondo.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Espera a que termine el reconocimiento antes de eliminar el fondo.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Primero desactiva la eliminación del fondo.</translation>
     </message>

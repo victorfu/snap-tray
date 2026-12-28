@@ -179,7 +179,7 @@ Values use the underlying image's pixels at any zoom. Images from a high-DPI dis
 - Beautify is unavailable during removal. If its panel is open, it hides once processing starts. Press `Esc` once to cancel and restore the draft. A failed or discarded result also restores it with the current image. If the pin is hidden, the draft reopens when you show the pin again. Only a successful change discards the draft. Starting removal leaves your saved Beautify settings intact.
 - A spinner shows while it runs; `Esc` cancels it and leaves the pin as it was. If the image changes in the meantime (a crop, an undo, Live Update), the result is discarded.
 - The canvas keeps its size, so nothing moves. Annotations stay editable on top of the image. A mosaic over the removed background has no original pixels left to sample, so nothing it hid comes back.
-- The result replaces the image as one undo step on the annotation toolbar, which opens so that you can undo it. On a merged pin, Save and Copy keep the full resolution, but Adjust Region Layout is unavailable until you undo the removal, because the regions still hold the old background.
+- The result replaces the image in one undo step. The annotation toolbar opens only if the pin is visible. For a hidden pin, show the pin and press `Space` to open the toolbar and undo the change. On a merged pin, Save and Copy keep the full resolution, but Adjust Region Layout is unavailable until you undo the removal, because the regions still hold the old background.
 - When no subject is found, or the whole image is the subject, a message says so and nothing changes.
 - Save, copy and PNG export keep the transparency; JPEG export fills it with the export background as usual.
 

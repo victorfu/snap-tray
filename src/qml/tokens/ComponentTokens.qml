@@ -72,6 +72,8 @@ QtObject {
     readonly property color toolbarBackground: DesignSystem.toolbarBackground
     readonly property color toolbarSeparator: DesignSystem.toolbarSeparator
     readonly property color toolbarIcon: DesignSystem.toolbarIcon
+    readonly property color toolbarActionIcon: SemanticTokens.isDarkMode
+        ? DesignSystem.accentLight : DesignSystem.accentDefault
     readonly property color toolbarIconActive: DesignSystem.toolbarIconActive
     readonly property color toolbarPopupBackground: DesignSystem.toolbarPopupBackground
     readonly property color toolbarPopupBackgroundTop: DesignSystem.toolbarPopupBackgroundTop

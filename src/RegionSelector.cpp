@@ -2155,10 +2155,16 @@ void RegionSelector::toggleCutout()
         setCutoutState(CutoutState::Off);
         return;
     }
-    if (!isSelectionComplete() || m_historyReplayActive || m_quickPinMode || m_quickOCRMode
-        || m_inputState.isDrawing || m_toolManager->isDrawing() || m_textEditor->isEditing()
-        || m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()
-        || m_ocrInProgress || m_qrCodeInProgress) return;
+    if (!isSelectionComplete() || m_historyReplayActive || m_quickPinMode || m_quickOCRMode) return;
+    if (m_inputState.isDrawing || m_toolManager->isDrawing() || m_textEditor->isEditing()
+        || m_annotationLayer->isHistoryLocked() || m_annotationLayer->isAnyGestureActive()) {
+        showSelectionError(tr("Finish editing before removing the background."));
+        return;
+    }
+    if (m_ocrInProgress || m_qrCodeInProgress) {
+        showSelectionError(tr("Wait for recognition to finish before removing the background."));
+        return;
+    }
     if (m_annotationLayer->hasMosaic()) {
         showSelectionError(tr("Remove mosaic annotations before removing the background."));
         return;
@@ -2192,15 +2198,20 @@ void RegionSelector::toggleCutout()
                     qWarning() << "RegionSelector: foreground segmentation or masking failed for" << pixels.size();
                 return fail(result.status);
             }
+            const auto discardStale = [this] {
+                setCutoutState(CutoutState::Off);
+                showSelectionError(QCoreApplication::translate(
+                    "PinWindow", "The image changed, so its background was not removed"));
+            };
             if (m_backgroundPixmap.cacheKey() != sourceKey) {
                 qWarning() << "RegionSelector: cutout source changed" << sourceKey << "to" << m_backgroundPixmap.cacheKey();
-                return fail(Cutout::Status::Failed);
+                return discardStale();
             }
             const auto currentPixels = CoordinateHelper::selectionPixels(
                 m_selectionManager->selectionRect(), m_devicePixelRatio, m_backgroundPixmap.size());
             if (currentPixels != pixels) {
                 qWarning() << "RegionSelector: cutout crop changed" << pixels << "to" << currentPixels;
-                return fail(Cutout::Status::Failed);
+                return discardStale();
             }
             // The runner already applied the validated mask on its worker.
             auto foreground = QPixmap::fromImage(result.image, Qt::NoOpaqueDetection);

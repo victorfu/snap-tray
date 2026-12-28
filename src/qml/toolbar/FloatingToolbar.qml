@@ -30,7 +30,7 @@ Item {
         : ComponentTokens.toolbarIcon
     property color iconActionColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
-        : (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault)
+        : ComponentTokens.toolbarActionIcon
     property color iconCancelColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
         : (SemanticTokens.isDarkMode ? DesignSystem.red400 : DesignSystem.red500)

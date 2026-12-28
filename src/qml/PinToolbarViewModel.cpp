@@ -30,12 +30,8 @@ void PinToolbarViewModel::buildButtonList()
             continue;
         }
         auto options = defaultToolButtonOptions(toolId);
-        // Group boundaries add their own separator; keep the sub-blocks inside
-        // Assist (Beautify/Crop/Measure | Undo/Redo | OCR/QR).
-        options.separatorBefore = (toolId == ToolId::Undo || toolId == ToolId::OCR);
-        options.isAction = (toolId == ToolId::Done || toolId == ToolId::Save
-                            || toolId == ToolId::Copy
-                            || toolId == ToolId::SendToDevice);
+        options.separatorBefore = toolbarAssistSeparator(toolId, true);
+        options.isAction = toolbarAction(toolId);
         const QString tooltipOverride = (toolId == ToolId::Beautify)
             ? QCoreApplication::translate("PinWindow", "Beautify")
             : QString();

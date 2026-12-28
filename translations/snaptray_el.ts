@@ -7050,6 +7050,14 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Ολοκληρώστε την επεξεργασία πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Περιμένετε να ολοκληρωθεί η αναγνώριση πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Απενεργοποιήστε πρώτα την αφαίρεση φόντου.</translation>
     </message>

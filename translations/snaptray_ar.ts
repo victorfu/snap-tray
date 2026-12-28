@@ -7066,6 +7066,14 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>أنهِ التحرير قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>انتظر حتى ينتهي التعرّف قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>أوقف إزالة الخلفية أولاً.</translation>
     </message>

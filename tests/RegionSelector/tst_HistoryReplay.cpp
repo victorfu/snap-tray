@@ -876,8 +876,6 @@ void tst_RegionSelectorHistoryReplay::testDamagedEntryLeavesCurrentEditUntouched
     }
 }
 
-// A damaged entry does not cut off the entries behind it, nor the way back to
-// the live capture from an older entry.
 void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
 {
     QTemporaryDir history;
@@ -920,6 +918,8 @@ void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
     QVERIFY(trace.selectionErrors.isEmpty());
 }
 
+// A damaged entry does not cut off the entries behind it, nor the way back to
+// the live capture from an older entry.
 void tst_RegionSelectorHistoryReplay::testNavigationStepsOverDamagedEntries()
 {
     QTemporaryDir history;

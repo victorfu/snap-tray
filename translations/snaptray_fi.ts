@@ -7050,6 +7050,14 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Viimeistele muokkaus ennen taustan poistamista.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Odota tunnistuksen valmistumista ennen taustan poistamista.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Poista ensin taustan poisto käytöstä.</translation>
     </message>

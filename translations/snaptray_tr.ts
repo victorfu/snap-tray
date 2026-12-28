@@ -7046,6 +7046,14 @@ GIF kayıtlarında ses desteklenmez.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Arka planı kaldırmadan önce düzenlemeyi bitirin.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Arka planı kaldırmadan önce tanımanın bitmesini bekleyin.</translation>
+    </message>
+    <message>
         <source>Turn off Remove Background first.</source>
         <translation>Önce arka plan kaldırmayı kapatın.</translation>
     </message>

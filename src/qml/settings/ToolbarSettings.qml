@@ -60,7 +60,9 @@ Column {
                     width: bar.step
                     height: bar.height
                     Rectangle {
-                        visible: slot.index > 0 && root.shown[slot.index - 1]?.group !== slot.modelData.group
+                        objectName: "toolbarPreviewSeparator" + slot.modelData.key
+                        visible: slot.index > 0 && (slot.modelData.separatorBefore
+                            || root.shown[slot.index - 1]?.group !== slot.modelData.group)
                         anchors.verticalCenter: parent.verticalCenter
                         width: 1
                         height: 18
@@ -71,7 +73,7 @@ Column {
                         objectName: "toolbarPreviewIcon" + slot.modelData.key
                         iconSize: Math.min(19, slot.width - 4)
                         source: slot.modelData.icon
-                        color: slot.modelData.isExportAction ? ComponentTokens.focusRingColor : ComponentTokens.toolbarIcon
+                        color: slot.modelData.isAction ? ComponentTokens.toolbarActionIcon : ComponentTokens.toolbarIcon
                     }
                     HoverHandler { id: hover }
                     ToolTip.visible: hover.hovered
@@ -229,7 +231,7 @@ Column {
         padding: root.compact ? 12 : 20
         onOpened: {
             scroll.contentY = 0
-            closeButton.forceActiveFocus(Qt.PopupFocusReason)
+            closeButton.forceActiveFocus(Qt.TabFocusReason)
         }
         onClosed: if (customize.visible) customize.forceActiveFocus(Qt.PopupFocusReason)
         background: Rectangle {

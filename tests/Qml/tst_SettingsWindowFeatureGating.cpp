@@ -155,11 +155,15 @@ private slots:
         eraser->forceActiveFocus(Qt::TabFocusReason);
         QTest::keyClick(&window, Qt::Key_Space);
         QVERIFY(!registry.getToolsForToolbar(type).contains(ToolId::Eraser));
+        QVERIFY(!findItem(root, "toolbarPreviewIconEraser"));
+        QVERIFY(!findItem(content, "toolbarPreviewIconEraser"));
         QTest::keyClick(&window, Qt::Key_Escape);
         QTRY_VERIFY(!editor->property("visible").toBool());
         QVERIFY(button->hasActiveFocus());
-        QVERIFY(QMetaObject::invokeMethod(button, "clicked"));
+        QTest::keyClick(&window, Qt::Key_Space);
         QTRY_VERIFY(editor->property("opened").toBool());
+        auto* focus = window.activeFocusItem();
+        QVERIFY(focus && focus->property("visualFocus").toBool());
         QVERIFY(!eraser->property("checked").toBool());
         QVERIFY(QMetaObject::invokeMethod(findItem(content, "finishToolbar"), "clicked"));
         QTRY_VERIFY(!editor->property("visible").toBool());
@@ -216,7 +220,24 @@ private slots:
         auto* undo = findItem(root, "toolbarPreviewIconUndo");
         QVERIFY(send && copy && undo);
         QCOMPARE(send->property("color"), copy->property("color"));
+        for (int index = 0; index < all.size(); ++index) {
+            const auto id = all.at(index);
+            const auto key = registry.visibilityKey(id);
+            auto* icon = findItem(root, "toolbarPreviewIcon" + key);
+            auto* separator = findItem(root, "toolbarPreviewSeparator" + key);
+            QVERIFY2(icon && separator, qPrintable(key));
+            QCOMPARE(icon->parentItem()->property("index").toInt(), index);
+            QCOMPARE(icon->property("source").toUrl(), QUrl(registry.iconSource(id)));
+            const bool showSeparator = id == ToolId::Undo || id == ToolId::OCR
+                || id == ToolId::SendToDevice || (pin && id == ToolId::Beautify);
+            QCOMPARE(separator->isVisible(), showSeparator);
+        }
         QVERIFY(send->property("color") != undo->property("color"));
+        if (pin) {
+            auto* done = findItem(root, "toolbarPreviewIconDone");
+            QVERIFY(done);
+            QCOMPARE(done->property("color"), copy->property("color"));
+        }
     }
     void toolbarEditorClosesWhenPageChanges()
     {
