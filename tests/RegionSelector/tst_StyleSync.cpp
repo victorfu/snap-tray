@@ -655,6 +655,35 @@ private slots:
         QVERIFY(!hasButton());
     }
 
+    void repeatedCaptureActionsAreIgnored()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        bool copied = false;
+        selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
+        bool prompted = false;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
+        auto& settings = FileSettingsManager::instance();
+        const bool autoSave = settings.loadAutoSaveScreenshots();
+        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
+        settings.saveAutoSaveScreenshots(false);
+        for (const auto& sequence : {QKeySequence(QKeySequence::Save), QKeySequence(QKeySequence::Copy),
+                                     QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter),
+                                     QKeySequence(Qt::Key_Escape)}) {
+            const auto key = sequence[0];
+            QKeyEvent repeat(QEvent::KeyPress, key.key(), key.keyboardModifiers(), {}, true);
+            QApplication::sendEvent(&selector, &repeat);
+            QVERIFY(!prompted && !copied && pinned.isEmpty() && cancelled.isEmpty());
+            QVERIFY(selector.isVisible() && !selector.m_exportInProgress);
+        }
+        QTest::keyClick(&selector, Qt::Key_Escape);
+        QCOMPARE(cancelled.size(), 1);
+    }
+
     void outputWaitsForStrokeRelease()
     {
         RegionSelector selector;

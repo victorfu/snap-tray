@@ -107,6 +107,14 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 
 namespace {
 
+bool repeatedCaptureAction(const QKeyEvent* key)
+{
+    return key->isAutoRepeat()
+        && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter
+            || key->key() == Qt::Key_Escape || key->matches(QKeySequence::Copy)
+            || key->matches(QKeySequence::Save));
+}
+
 // Quick OCR shows its entry hint only when no gesture starts within the delay.
 constexpr int kQuickOCRHintDelayMs = 350;
 constexpr int kQuickOCRHintDurationMs = 1600;
@@ -4998,6 +5006,10 @@ void RegionSelector::keyReleaseEvent(QKeyEvent* event)
 
 void RegionSelector::keyPressEvent(QKeyEvent* event)
 {
+    if (repeatedCaptureAction(event)) {
+        event->accept();
+        return;
+    }
     if (cutoutBusy()) {
         if (event->key() == Qt::Key_Escape) cancelCutout();
         else if (event->key() == Qt::Key_Comma || event->key() == Qt::Key_Period
@@ -5375,8 +5387,16 @@ void RegionSelector::ensureCrossCursor()
 
 bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 {
-    if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape
-        && !m_pausedForSettings && cancelCutout()) return true;
+    if (event->type() == QEvent::KeyPress) {
+        auto* key = static_cast<QKeyEvent*>(event);
+        const bool escape = key->key() == Qt::Key_Escape;
+        // Escape also reaches this application filter through the native window.
+        // Leave keys owned by dialogs and inline editors with those controls.
+        if ((obj == this || escape) && repeatedCaptureAction(key)) {
+            return !m_isClosing && !hasBlockingTransientUiOpen() && !m_textEditor->isEditing();
+        }
+        if (escape && !m_pausedForSettings && cancelCutout()) return true;
+    }
     if (m_isClosing || m_awaitingFrame) {
         return QWidget::eventFilter(obj, event);
     }
