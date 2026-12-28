@@ -5,6 +5,7 @@
 
 #include "hotkey/HotkeyManager.h"
 #include "PlatformFeatures.h"
+#include "scrollcapture/ScrollCaptureEntry.h"
 #include "settings/Settings.h"
 
 #include <QCoreApplication>
@@ -210,6 +211,16 @@ void HotkeyManager::initializeConfigs()
         config.action = meta.action;
         config.category = meta.category;
         config.displayName = translateHotkeyText(meta.displayName);
+#if defined(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE) || ((defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG))
+        if (meta.action == HotkeyAction::ScrollCapture) {
+            const auto entry = scrollCaptureEntry(PlatformFeatures::instance().capabilities());
+            if (entry == ScrollCaptureEntry::Hidden) continue;
+            if (entry == ScrollCaptureEntry::Developer)
+                config.displayName = tr("Scrolling Capture (Debug)");
+            else if (entry == ScrollCaptureEntry::Beta)
+                config.displayName = tr("Scrolling Capture (Beta)");
+        }
+#endif
         config.description = translateHotkeyText(meta.description);
         config.settingsKey = QString::fromUtf8(meta.settingsKey);
         config.defaultKeySequence = QString::fromUtf8(meta.defaultKeySequence);

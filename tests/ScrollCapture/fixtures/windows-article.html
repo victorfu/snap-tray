@@ -23,7 +23,27 @@
   let pane;
   let article = document.body;
   const conversation = mode === "conversation";
-  if (mode === "button") {
+  const pixelLimit = mode === "inner" && params.has("pixels");
+  if (mode === "landmark" || mode === "landmark-drift") {
+    // Keep the page height and article width constant. Moving the article
+    // independently must invalidate its reading boundary before another input.
+    const rail = document.createElement("nav");
+    rail.style.cssText = "position:fixed;left:0;top:0;width:180px;height:100vh";
+    rail.textContent = "Navigation";
+    const main = document.createElement("main");
+    main.style.cssText = "width:900px;margin-left:200px";
+    article = document.createElement("article");
+    main.append(article);
+    const footer = document.createElement("footer");
+    footer.style.height = "400px";
+    footer.textContent = "Outside the selected article";
+    document.body.append(rail, main, footer);
+    if (mode === "landmark-drift") {
+      addEventListener("scroll", () => {
+        article.style.transform = "translateY(-4px)";
+      }, { once: true });
+    }
+  } else if (mode === "button") {
     const button = document.createElement("button");
     button.textContent = "Save";
     document.body.append(button);
@@ -63,6 +83,13 @@
     pane = document.createElement("section");
     pane.style.cssText = "height:420px;overflow:auto;" + (mode !== "outer"
       ? "width:760px;margin-left:140px" : "width:350px;margin-left:670px");
+    // Maximized 1920 × 1140 at 125% reaches 64 Mi-pixels before 128
+    // inputs. Leave the start of the outer article visible below the pane.
+    if (pixelLimit) {
+      pane.style.width = "1440px";
+      pane.style.height = "740px";
+      pane.style.marginLeft = "40px";
+    }
     if (conversation) {
       pane.setAttribute("role", "log");
       pane.setAttribute("aria-label", "Messages");
@@ -79,7 +106,8 @@
   }
   // 1920 CSS pixels at normal width. Distinct row colors make the reference
   // offsets observable without asking the browser for its scroll position.
-  const count = params.has("long") ? 300 : conversation ? 80 : 60;
+  // At 125%, 650 rows in the inner pane require more than 128 inputs.
+  const count = pixelLimit ? 1000 : params.has("limit") ? 650 : params.has("long") ? 300 : conversation ? 80 : 60;
   function appendRow(n) {
     const id = String(n).padStart(3, '0');
     const row = document.createElement('div');

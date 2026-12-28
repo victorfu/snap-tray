@@ -96,6 +96,7 @@ public:
      */
     SaveRequest createSaveRequest(const QRect &selectionRect, QWidget *parentWidget = nullptr,
                                   bool forceAutoSave = false) const;
+    SaveRequest createManualSaveRequest(const QRect& selectionRect, QWidget* parentWidget = nullptr) const;
 
     /**
      * @brief Save a prepared export asynchronously
@@ -119,6 +120,7 @@ signals:
     void saveFailed(const QString &filePath, const QString &error);
 
 private:
+    SaveRequest resolveSaveRequest(const QRect& selectionRect, QWidget* parentWidget, bool autoSave) const;
     friend class tst_RegionExportManager;
 
     using SaveFileDialog = std::function<QString(

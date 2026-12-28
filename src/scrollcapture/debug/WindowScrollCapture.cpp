@@ -13,6 +13,7 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QColorSpace>
+#include <QEvent>
 #include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QPainter>
@@ -66,6 +67,16 @@ bool samePosition(const ScrollPosition& a, const ScrollPosition& b, qreal scale)
 bool anchorsMatch(const ScrollPosition& start, const ScrollPosition& before,
                   const ScrollPosition& after, int shift, int totalShift, qreal scale)
 {
+    // UIA offsets must agree both with this join and with the full travel.
+    // Two half-pixel rounding errors cannot justify a missing row.
+    if (start.offset || before.offset || after.offset) {
+        if (!start.offset || !before.offset || !after.offset) return false;
+        const double movement = (*after.offset - *before.offset) * scale;
+        const double travel = (*after.offset - *start.offset) * scale;
+        if (!std::isfinite(movement) || std::abs(movement - shift) > kPositionTolerancePx
+            || !std::isfinite(travel) || std::abs(travel - totalShift) > kPositionTolerancePx)
+            return false;
+    }
     if (!before.relativeOffset || !after.relativeOffset) return !after.relativeOffset;
     if (before.fraction.has_value() != after.fraction.has_value()) return false;
     const double movement = (*after.relativeOffset - *before.relativeOffset) * scale;
@@ -356,6 +367,18 @@ void WindowScrollCapture::closeView()
     view->deleteLater();
 }
 
+bool WindowScrollCapture::eventFilter(QObject* watched, QEvent* event)
+{
+    // Match the disabled Close button while saving or copying. Otherwise a
+    // native close can hide the only copy of a segment before a failed save.
+    if (watched == m_view && event->type() == QEvent::Close && (m_delivering || !m_delivered)) {
+        event->ignore();
+        requestClose();
+        return true;
+    }
+    return QObject::eventFilter(watched, event);
+}
+
 bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const QRect& bounds)
 {
     closeView();
@@ -369,6 +392,7 @@ bool WindowScrollCapture::showView(QQuickView* view, const QString& file, const 
         return false;
     }
     view->setGeometry(bounds);
+    if (m_phase == Preview) view->installEventFilter(this);
     connect(view, &QWindow::visibleChanged, this, [this, view](bool visible) {
         if (!visible && m_view == view && !m_delivering) cancel();
     });
@@ -464,6 +488,14 @@ void WindowScrollCapture::attach()
     }
     const auto attachment = m_backend->attach(m_view);
     if (attachment.status == WindowScrollBackend::Attachment::Pending) return;
+    if (attachment.status == WindowScrollBackend::Attachment::BrowserControl) {
+        fail(tr("Select page text away from buttons and popups."));
+        return;
+    }
+    if (attachment.status == WindowScrollBackend::Attachment::UnsupportedApp) {
+        fail(tr("Select a page in Chrome or Edge."));
+        return;
+    }
     if (attachment.status != WindowScrollBackend::Attachment::Attached
         || attachment.crop.isEmpty() || !attachment.viewport.contains(attachment.crop)
         || !m_screenRect.contains(attachment.viewport)) {
@@ -499,16 +531,34 @@ void WindowScrollCapture::resetFrames()
     m_unsettled.invalidate();
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
+    m_uncovered = {};
+    m_pinnedRows = 0;
     m_corners = {};
     m_prefix = {};
     m_shade = {};
     m_columnStart = m_columnCount = 0;
     m_notice.clear();
+    m_clippingWarning.clear();
     m_coverage.clear();
+    m_complete = false;
+    m_delivered = m_saveFailed = false;
     m_start = m_before = {};
     m_verified.reset();
     m_rows = 0;
     m_bands = {};
+}
+
+void WindowScrollCapture::requestClose()
+{
+    if (m_delivering) return;
+    if (m_phase == Preview && !m_delivered && m_view) {
+        if (m_view->visibility() == QWindow::Minimized) m_view->showNormal();
+        m_view->raise();
+        m_view->requestActivate();
+        emit confirmDiscard();
+        return;
+    }
+    cancel();
 }
 
 void WindowScrollCapture::cancel()
@@ -541,6 +591,12 @@ void WindowScrollCapture::fail(const QString& reason)
     else discard(reason);
 }
 
+int WindowScrollCapture::remainingRows(int width, int rows)
+{
+    if (width <= 0 || rows < 0) return 0;
+    return qMax(0, int(kDefaultMaxScrollContentPixels / width) - rows);
+}
+
 void WindowScrollCapture::dispatch(const QImage& frame)
 {
     if (m_finishRequested) {
@@ -564,12 +620,13 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         finish();
         return;
     }
-    if (!m_session.remaining()) {
+    const int available = remainingRows(frame.width(), m_rows);
+    if (!m_session.remaining() || available < m_backend->minimumScrollRows()) {
         fail(tr("Capture limit reached."));
         return;
     }
     m_inputClock.start();
-    if (!m_backend->scroll(m_upward)) {
+    if (!m_backend->scroll(m_upward, available)) {
         fail(tr("Cannot scroll this area. Check system permissions."));
         return;
     }
@@ -595,13 +652,13 @@ bool WindowScrollCapture::matchesLastFrame(const QImage& frame) const
     return current && samePosition(*m_verified, *current, m_scale);
 }
 
-QString WindowScrollCapture::rangeDescription() const
+bool WindowScrollCapture::verifiesFullRange() const
 {
     const auto& top = m_upward ? *m_verified : m_start;
     const auto& bottom = m_upward ? m_start : *m_verified;
     // Scope is the selected scroll range. An endpoint alone cannot prove
     // coverage, nor can a clipped or horizontally cropped article.
-    if (m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
+    return !m_columnCount && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
         && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
         && top.fraction && bottom.fraction && top.offset && bottom.offset
         && std::abs(*top.offset) * m_scale <= kPositionTolerancePx
@@ -609,10 +666,7 @@ QString WindowScrollCapture::rangeDescription() const
         && (1 - *bottom.fraction) * *bottom.offset * m_scale <= kPositionTolerancePx
         && top.contentHeight && top.contentHeight == bottom.contentHeight
         && std::abs(*top.contentHeight * m_scale - m_rows) <= kPositionTolerancePx
-        && std::abs(*bottom.offset * m_scale - (m_rows - m_previous.height())) <= kPositionTolerancePx)
-        return tr("Full scroll range verified");
-    return m_upward ? tr("Reached the top · partial capture")
-                    : tr("Reached the bottom · partial capture");
+        && std::abs(*bottom.offset * m_scale - (m_rows - m_previous.height())) <= kPositionTolerancePx;
 }
 
 QImage WindowScrollCapture::grab() const
@@ -794,25 +848,88 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
             return tr("Repeated content prevents verifying the scroll distance.");
     }
     const auto error = stream.add({previous, frame, shift});
+    if (error == QStringLiteral("pixel_budget_exceeded") || error == QStringLiteral("capture_budget_exceeded"))
+        return tr("Capture limit reached.");
     return error.isEmpty() ? QString() : tr("Cannot stitch images reliably (%1)").arg(error);
+}
+
+QImage WindowScrollCapture::uncoverHeader(const QImage& previous, const QImage& frame,
+                                         const QImage& rawPrevious, int& pinnedRows)
+{
+    // A section toolbar can scroll with the document until it reaches
+    // the viewport edge. Measure motion independently below that edge.
+    constexpr int kMaxHeaderDivisor = 8;
+    const int height = frame.height();
+    const int limit = height / kMaxHeaderDivisor;
+    if (!limit || previous.size() != frame.size() || rawPrevious.size() != frame.size()
+        || previous.format() != QImage::Format_ARGB32 || frame.format() != previous.format())
+        return {};
+    const auto a = computeRowHashes(previous);
+    const auto b = computeRowHashes(frame);
+    ShiftEstimatorOptions options;
+    options.minMatchRatio = 1.0;
+    const auto motion = estimateVerticalShift(a.mid(limit), b.mid(limit), options);
+    if (motion.status != ShiftEstimate::Status::Found || motion.shift <= 0
+        || motion.shift >= height / 2) return {};
+    int rows = pinnedRows;
+    if (rows) {
+        if (frame.copy(0, 0, frame.width(), rows) != rawPrevious.copy(0, 0, frame.width(), rows))
+            return {};
+    } else {
+        int first = 0;
+        while (first < limit && a[first + motion.shift] == b[first]) ++first;
+        if (first == limit) return {};
+        rows = limit;
+        while (a[rows - 1 + motion.shift] == b[rows - 1]) --rows;
+        // The entire changed strip must have appeared once in the
+        // preceding viewport, moving less than the text below it.
+        QSet<quint64> detail;
+        for (int i = first; i < rows; ++i) detail.insert(b[i]);
+        if (detail.size() < options.minDistinctMatches) return {};
+        int source = -1;
+        for (int y = 1; y < motion.shift; ++y) {
+            if (!std::equal(b.cbegin() + first, b.cbegin() + rows, a.cbegin() + first + y)) continue;
+            if (source >= 0) return {};
+            source = y;
+        }
+        if (source < 0 || frame.copy(0, first, frame.width(), rows - first)
+                != previous.copy(0, first + source, frame.width(), rows - first)) return {};
+    }
+    // Only restore pixels already captured. The caller still requires
+    // an exact join and matching native movement before committing.
+    QImage result = frame.copy();
+    if (result.isNull()) return {};
+    for (int i = 0; i < rows; ++i)
+        std::memcpy(result.scanLine(i), previous.constScanLine(i + motion.shift),
+                    frame.width() * sizeof(QRgb));
+    pinnedRows = rows;
+    return result;
 }
 
 void WindowScrollCapture::acceptFrame(QImage frame)
 {
-    const auto step = m_session.beginStep(m_attempt);
+    const auto step = m_rejected.isNull() ? m_session.beginStep(m_attempt)
+                                          : m_session.beginRecheck(m_attempt);
     if (!step) {
         fail(tr("Capture limit reached."));
         return;
     }
     m_busy = true;
     emit changed();
-    struct Outcome { QString error; int shift; FixedBands bands; std::shared_ptr<Stream> stream; };
+    struct Outcome {
+        QString error;
+        int shift;
+        FixedBands bands;
+        std::shared_ptr<Stream> stream;
+        QImage uncovered;
+        int pinnedRows;
+    };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
         if (!m_session.completeStep(*step)) return;
         m_busy = false;
-        auto [error, shift, bands, stream] = watcher->result();
+        auto [error, shift, bands, stream, uncovered, pinnedRows] = watcher->result();
         const auto after = m_backend->position();
         if (!after) {
             fail(tr("Scrolling stopped because the source changed."));
@@ -831,16 +948,16 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         };
         if (error.isEmpty() && (!anchorsMatch(m_start, m_before, *after, direction * shift,
                              direction * (m_rows - m_previous.height() + shift), m_scale)
-            || (m_before.offset && (!after->offset
-                || std::abs((*after->offset - *m_before.offset) * m_scale - direction * shift) > kPositionTolerancePx))
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))
             || (!sameRange && !confirmedGrowth()))) {
             qDebug() << "Scroll capture position mismatch" << direction * shift
                      << toJson(m_before) << toJson(*after);
             error = tr("Scroll position does not match the capture.");
         }
-        // A passing overlay gets its second look first.
-        if (!error.isEmpty() && !m_rejected.isNull() && !m_columnCount && m_rows == m_previous.height()) {
+        // An absolute UIA position binds us to the original native crop.
+        // Never hide a mismatch by narrowing it after input.
+        if (!error.isEmpty() && !m_rejected.isNull() && !m_start.offset
+            && !m_columnCount && m_rows == m_previous.height()) {
             if (const auto columns = movingColumns(m_previous, frame)) {
                 // Judge the first step again without the fixed columns.
                 // Nothing has been joined yet.
@@ -879,11 +996,17 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_backend->reserveFixedRows(bands.start() + bands.end());
         m_rows += shift;
         m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
+        m_uncovered = std::move(uncovered);
+        m_pinnedRows = pinnedRows;
         m_previous = frame;
         emit changed();
     });
     const bool checkBands = m_backend->supportsFixedBands();
-    watcher->setFuture(QtConcurrent::run([verified=m_stream, previous=m_previous, frame, checkBands,
+    const bool allowPin = checkBands && !m_upward && !m_corners.width && !m_bands.any()
+        && m_start.offset && m_before.offset && m_before.fraction && m_backend->hasFullViewport();
+    watcher->setFuture(QtConcurrent::run([verified=m_stream, raw=m_previous, frame, checkBands,
+                                         previous=m_uncovered.isNull() ? m_previous : m_uncovered,
+                                         allowPin, pinned=m_pinnedRows,
                                          bands=m_bands, rows=m_rows, corners=m_corners] {
         // Judge the step on a copy. The verified joins must survive a
         // rejected pixel or position check unchanged.
@@ -891,9 +1014,20 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         int shift = 0;
         auto fixed = bands;
         auto error = append(*stream, previous, frame, shift, checkBands ? &fixed : nullptr, corners);
-        if (error.isEmpty() && qint64(rows + shift) * frame.width() > kDefaultMaxScrollContentPixels)
-            error = tr("Cannot stitch images reliably (%1)").arg("pixel_budget_exceeded");
-        return Outcome{error, shift, fixed, std::move(stream)};
+        QImage uncovered;
+        int pinnedRows = 0;
+        if (!error.isEmpty() && allowPin) {
+            pinnedRows = pinned;
+            uncovered = uncoverHeader(previous, frame, raw, pinnedRows);
+            if (!uncovered.isNull()) {
+                stream = std::make_shared<Stream>(*verified);
+                fixed = {};
+                error = append(*stream, previous, uncovered, shift);
+            }
+        }
+        if (error.isEmpty() && shift > remainingRows(frame.width(), rows))
+            error = tr("Capture limit reached.");
+        return Outcome{error, shift, fixed, std::move(stream), std::move(uncovered), pinnedRows};
     }));
 }
 
@@ -924,7 +1058,9 @@ void WindowScrollCapture::finalize(const QString& reason)
             [this, watcher, attempt=m_attempt, reason, early, moved, unusable]() mutable {
         watcher->deleteLater();
         if (attempt.cancelled()) return;
-        auto image = watcher->result();
+        // Release the future's reference before changing the device scale.
+        // Detaching a shared 64 Mi-pixel ARGB image would copy 256 MiB.
+        auto image = watcher->future().takeResult();
         // A removed display ends the capture but not the verified rows.
         if (!m_screen) m_screen = QGuiApplication::primaryScreen();
         if (image.isNull() || image.size() != QSize(m_previous.width(), m_rows) || !m_screen) {
@@ -942,22 +1078,31 @@ void WindowScrollCapture::finalize(const QString& reason)
             m_notice = m_upward ? tr("The view changed after the last verified frame. Check the top edge.")
                                 : tr("The view changed after the last verified frame. Check the bottom edge.");
         }
-        m_coverage = early || moved || m_finishRequested ? tr("Stopped early") : rangeDescription();
-        const bool clipped = m_backend->hasClippedDocument();
+        const bool stopped = early || moved || m_finishRequested;
+        m_complete = !stopped && verifiesFullRange();
+        if (stopped) m_coverage = tr("Stopped early");
+        else if (m_complete) m_coverage = tr("Full scroll range verified");
+        else m_coverage = m_upward ? tr("Reached the top · partial capture")
+                                   : tr("Reached the bottom · partial capture");
+        if (m_backend->hasClippedDocument()) m_clippingWarning = tr("Bottom edge clipped.");
         m_backend.reset();
         m_result.setDevicePixelRatio(m_scale);
         m_stream.reset();
-        m_previous = {};
-        setPhase(Preview, clipped ? tr("Bottom edge clipped.") : QString{});
+        // Preview paints directly from m_result. In particular, a failed
+        // step must not keep the rejected full-size frame alive until close.
+        m_previous = m_uncovered = m_candidate = m_rejected = m_prefix = m_shade = m_thumb = {};
+        setPhase(Preview);
         auto* view = QmlOverlayManager::instance().createUtilityWindow();
-        view->setTitle(tr("Scrolling capture segment · SnapTray"));
+        view->setTitle(m_complete ? tr("Scrolling capture · SnapTray")
+                                  : tr("Scrolling capture segment · SnapTray"));
         view->setMinimumSize({620, 420});
         const auto available = m_screen->availableGeometry();
         QRect bounds(QPoint(), QSize(950, 760).boundedTo(available.size()));
         bounds.moveCenter(available.center());
         showView(view, "Preview", bounds);
     });
-    watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt, last=m_previous,
+    watcher->setFuture(QtConcurrent::run([stream=m_stream, attempt=m_attempt,
+                                         last=m_uncovered.isNull() ? m_previous : m_uncovered,
                                          bands=m_bands, rows=m_rows, upward=m_upward,
                                          corners=m_corners, prefix=m_prefix, shade=m_shade] {
         const auto result = stream->finish([&] { return attempt.cancelled(); });
@@ -988,12 +1133,24 @@ void WindowScrollCapture::copy()
     emit changed();
     const auto request = PlatformFeatures::reserveClipboardRequest();
     PlatformFeatures::instance().copyImageToClipboardForGuiAsync(m_result, this, [this](auto result) {
+        if (result == PlatformFeatures::ClipboardCopyResult::Success) m_delivered = true;
         deliverResult(result == PlatformFeatures::ClipboardCopyResult::Success
-            ? tr("Segment copied") : PlatformFeatures::clipboardErrorMessage(result));
+            ? (m_complete ? tr("Capture copied") : tr("Segment copied"))
+            : PlatformFeatures::clipboardErrorMessage(result));
     }, request);
 }
 
 void WindowScrollCapture::save()
+{
+    saveImage(false);
+}
+
+void WindowScrollCapture::saveAs()
+{
+    saveImage(true);
+}
+
+void WindowScrollCapture::saveImage(bool chooseDestination)
 {
     if (m_phase != Preview || m_delivering) return;
     m_delivering = true;
@@ -1001,20 +1158,29 @@ void WindowScrollCapture::save()
     auto* exporter = new RegionExportManager(this);
     exporter->setSourceScreen(m_screen);
     exporter->setDevicePixelRatio(m_scale);
-    const auto request = exporter->createSaveRequest(QRect(QPoint(), m_result.deviceIndependentSize().toSize()));
+    // The native save dialog can run a nested event loop during shutdown.
+    const QPointer<WindowScrollCapture> owner(this);
+    const QRect bounds(QPoint(), m_result.deviceIndependentSize().toSize());
+    const auto request = chooseDestination ? exporter->createManualSaveRequest(bounds)
+                                           : exporter->createSaveRequest(bounds);
+    if (!owner) return;
     if (!request.isValid()) {
         exporter->deleteLater();
-        deliverResult(request.cancelled ? QString() : request.error);
+        if (!request.cancelled) m_saveFailed = true;
+        deliverResult(request.cancelled ? m_message : request.error);
         return;
     }
     connect(exporter, &RegionExportManager::saveCompleted, this,
             [this, exporter](const QPixmap&, const QImage&, const QString& path) {
         exporter->deleteLater();
+        m_saveFailed = false;
+        m_delivered = true;
         deliverResult(tr("Saved to %1").arg(path));
     });
     connect(exporter, &RegionExportManager::saveFailed, this,
             [this, exporter](const QString&, const QString& detail) {
         exporter->deleteLater();
+        m_saveFailed = true;
         deliverResult(detail);
     });
     exporter->savePreparedExportAsync({QPixmap::fromImage(m_result), m_result}, request);

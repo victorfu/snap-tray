@@ -1,4 +1,5 @@
 #include "scrollcapture/WinScrollGeometry.h"
+#include "scrollcapture/WinScrollTarget.h"
 
 #include <QtTest>
 
@@ -14,7 +15,59 @@ private slots:
     void roundedDocument_data();
     void roundedDocument();
     void percentSteps();
+    void articleBottom125_data()
+    {
+        QTest::addColumn<QRect>("pixels");
+        QTest::addColumn<QRect>("article");
+        QTest::addColumn<int>("inset");
+        QTest::newRow("chrome") << QRect(250,109,1125,1031) << QRect(250,109,1125,2400) << 1;
+        QTest::newRow("edge") << QRect(255,103,1125,1031) << QRect(255,100,1125,2400) << 4;
+        QTest::newRow("already-aligned") << QRect(255,103,1125,1027) << QRect(255,100,1125,2400) << 0;
+    }
+    void articleBottom125()
+    {
+        QFETCH(QRect, pixels);
+        QFETCH(QRect, article);
+        QFETCH(int, inset);
+        const auto align = [&](QRect body, QPoint hit, double travel) {
+            return alignedArticlePixels125(pixels, body, hit, travel);
+        };
+        const auto aligned = align(article, pixels.center(), 1370);
+        QVERIFY(aligned);
+        QCOMPARE(*aligned, pixels.adjusted(0, 0, 0, -inset));
+        const int room = article.bottom() - aligned->bottom();
+        QCOMPARE(room, 1370);
+        QVERIFY(coversReadingColumn(*aligned, article.translated(0, -room), std::nullopt));
+        QVERIFY(!coversReadingColumn(*aligned, article.translated(0, -room - 1), std::nullopt));
+        QVERIFY(!align(article, pixels.center(), 1369));
+        QVERIFY(!align(article.adjusted(0, 0, 1, 0), pixels.center(), 1370));
+        QVERIFY(!align(pixels.adjusted(0, 0, 0, 4), pixels.center(), 1370));
+        if (inset) QVERIFY(!align(article, pixels.bottomRight(), 1370));
+    }
+    void boundedFinalStep()
+    {
+        // 1000 physical pixels of travel, in 5-pixel increments at 125%.
+        for (bool up : {false, true}) {
+            const auto request = [up](int budget, std::optional<int> article = {}) {
+                return nextScrollPercent(0.5, 0.5, 1000, up, 900, 1.25, false, article, 10, budget);
+            };
+            QVERIFY(!request(4));
+            QCOMPARE(request(5).value(), up ? 49.5 : 50.5);
+            QCOMPARE(request(18).value(), up ? 49.0 : 51.0);
+            QCOMPARE(request(18, 7).value(), up ? 49.5 : 50.5);
+            QCOMPARE(request(7, 18).value(), up ? 49.5 : 50.5);
+        }
+    }
     void notepadSteps();
+    void browserOverlayHit()
+    {
+        QVERIFY(hasBrowserOverlayHit({"Image", "Button", "Group", "Document"}));
+        QVERIFY(hasBrowserOverlayHit({"Text", "ToolTip", "Document"}));
+        QVERIFY(hasBrowserOverlayHit({"Text", "Menu", "Group", "Document"}));
+        QVERIFY(hasBrowserOverlayHit({"ScrollBar", "Group", "Document"}));
+        QVERIFY(!hasBrowserOverlayHit({"Text", "Group", "Document"}));
+        QVERIFY(!hasBrowserOverlayHit({"Text", "Hyperlink", "Document"}));
+    }
     void documentPixels()
     {
         const QRect work(0,0,1920,1128);
@@ -86,6 +139,33 @@ private slots:
         QVERIFY(restoredChromePixels150(uia, renderer, client.adjusted(1,0,0,0)).isEmpty());
         QVERIFY(restoredChromePixels150(uia, renderer.adjusted(0,0,-1,0), client).isEmpty());
         QVERIFY(restoredChromePixels150(uia, renderer, client.adjusted(0,0,0,1)).isEmpty());
+    }
+    void restoredChromeCapture()
+    {
+        // Replay the client clip and the rounded-frame crop in sequence.
+        const QRect uia(71,167,1659,909);
+        const QRect renderer(71,166,1659,910);
+        const QRect client(71,36,1658,1039);
+        for (const auto origin : {QPoint(), QPoint(-2560,-120)}) {
+            const QRect visible = restoredChromePixels150(uia.translated(origin),
+                renderer.translated(origin), client.translated(origin));
+            QCOMPARE(roundedDocumentContentPixels(visible, origin, 1.5, false, uia.width()),
+                     QRect(71,167,1636,908));
+        }
+        // With no confirmed native bounds, keep the conservative border.
+        QCOMPARE(roundedDocumentContentPixels(uia, {}, 1.5, false, std::nullopt),
+                 QRect(71,167,1636,908));
+        const QRect edge(5,100,2550,1275);
+        QCOMPARE(roundedDocumentContentPixels(edge, {}, 1.25, true, edge.width()),
+                 QRect(8,103,2528,1271));
+        QCOMPARE(roundedDocumentContentPixels(edge, {}, 1.25, true, std::nullopt),
+                 QRect(8,103,2528,1271));
+        // Restored Edge at 125% blends the first three rows and columns.
+        // Keep the crop relative to the selected display.
+        const QPoint origin(-1920, 0);
+        const QRect restored(64,130,1373,762);
+        QCOMPARE(roundedDocumentContentPixels(restored.translated(origin), origin, 1.25, true, std::nullopt),
+                 QRect(67,133,1351,758));
     }
     void articleBounds()
     {
@@ -213,6 +293,23 @@ private slots:
         QVERIFY(!tracksGrowingArticle(main, grown.translated(1, 0), 405.0, 12.0));
         QVERIFY(!tracksGrowingArticle(main, moved.adjusted(0, 0, 0, -12), 405.0, -12.0));
     }
+    void retainedArticleMotion()
+    {
+        const QRect article(385, -600, 980, 4500);
+        const QRect crop(385, 200, 980, 900);
+        for (const int delta : {-325, 325}) {
+            const QRect moved = article.translated(0, -delta);
+            QVERIFY(tracksReadingArticle(article, moved, {}, {}, delta, 0, 1.25));
+            // All of these still cover the selected pixels, but no longer
+            // prove the selected article's motion or remaining room.
+            for (const QRect wrong : {article, moved.translated(0, 1),
+                                     moved.adjusted(0, 0, 0, 1), moved.adjusted(0, 0, 0, -1)}) {
+                QVERIFY(coversReadingColumn(crop, wrong, std::nullopt));
+                QVERIFY(!tracksReadingArticle(article, wrong, {}, {}, delta, 0, 1.25));
+            }
+            QVERIFY(!tracksReadingArticle(article, moved, {}, {}, delta, -1, 1.25));
+        }
+    }
     void roundedGrowth()
     {
         const QRect article(685, 330, 1171, 14044);
@@ -220,6 +317,9 @@ private slots:
         const auto moved = article.translated(0, -9620).adjusted(0, 0, 0, 100);
         const auto parent = main.translated(0, -9620).adjusted(0, 0, 0, 100);
         const double reported = (11926.4 - 11845.6) * 1.25;
+        QVERIFY(tracksReadingArticle(article, moved, {}, {}, 9620, 100, 1.25));
+        QVERIFY(tracksReadingArticle(article, moved, main, parent, 9620, reported, 1.25));
+        QVERIFY(!tracksReadingArticle(article, moved, {}, {}, 9620, reported, 1.25));
         QVERIFY(confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1.25));
         QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, reported, 1));
         QVERIFY(!confirmsRoundedGrowth(article, moved, main, parent, 9620, 102, 1.25));
@@ -258,7 +358,7 @@ void tst_WinScrollGeometry::roundedDocument_data()
     QTest::newRow("edge-restored-100") << QRect(52, 104, 1096, 608) << qreal(1)
         << ChromiumFrame::RoundedEdge << QRect(52, 104, 1081, 607);
     QTest::newRow("edge-restored-125") << QRect(94, 140, 1323, 877) << qreal(1.25)
-        << ChromiumFrame::RoundedEdge << QRect(94, 140, 1304, 876);
+        << ChromiumFrame::RoundedEdge << QRect(97, 143, 1301, 873);
     QTest::newRow("edge-inset-100") << QRect(4, 80, 2552, 1308) << qreal(1)
         << ChromiumFrame::InsetEdge << QRect(4, 80, 2537, 1308);
     QTest::newRow("edge-inset-125") << QRect(5, 100, 2550, 1275) << qreal(1.25)
