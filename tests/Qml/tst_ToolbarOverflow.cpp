@@ -854,13 +854,13 @@ void TestToolbarOverflow::menuActionsAndLifetime()
     const auto buttons = toolbar.m_overflow->m_rootItem->property("buttons").toList();
     const int beautifyIndex = ids(buttons).indexOf(int(ToolId::Beautify));
     QVERIFY(beautifyIndex >= 0);
-    toolbar.viewModel()->setBeautifyEnabled(false);
+    toolbar.viewModel()->setOutputEnabled(false);
     toolbar.m_overflow->m_rootItem->setProperty("selectedIndex", beautifyIndex);
     QSignalSpy actions(toolbar.m_overflow->m_rootItem, SIGNAL(actionTriggered(int)));
     QVERIFY(QMetaObject::invokeMethod(toolbar.m_overflow->m_rootItem, "activateSelected"));
     QVERIFY(actions.isEmpty());
     QVERIFY(toolbar.m_overflow->isVisible());
-    toolbar.viewModel()->setBeautifyEnabled(true);
+    toolbar.viewModel()->setOutputEnabled(true);
     int undoIndex = -1;
     for (int i = 0; i < buttons.size(); ++i)
         if (buttons[i].toMap().value("id").toInt() == int(ToolId::Undo)) undoIndex = i;

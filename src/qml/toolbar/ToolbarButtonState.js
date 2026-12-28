@@ -11,7 +11,7 @@ function isActive(button, viewModel) {
 
 function isDisabled(button, viewModel) {
     if (!viewModel) return true
-    if (button.isBeautify) return !viewModel.beautifyEnabled
+    if (button.requiresPinOutput) return !viewModel.outputEnabled
     if (button.isCutout) return !viewModel.cutoutActive && !viewModel.cutoutAllowed
     if (viewModel.cutoutBusy || (button.isMosaic && viewModel.cutoutActive)) return true
     if (button.isUndo) return !viewModel.canUndo

@@ -1476,6 +1476,7 @@ void PinWindow::createContextMenu()
         QCoreApplication::translate("ToolRegistry", "Send Image to Device"));
     m_sendToDeviceMenu->menuAction()->setObjectName(QStringLiteral("pinMenuSendToDevice"));
     m_sendToDeviceMenu->menuAction()->setVisible(false);
+    m_outputActions = {copyAction, saveAction, exportAction, m_sendToDeviceMenu->menuAction()};
 
     // Watermark submenu
     QMenu* watermarkMenu = m_contextMenu->addMenu(tr("Watermark"));
@@ -1651,6 +1652,7 @@ void PinWindow::createContextMenu()
 
 QImage PinWindow::imageForSending() const
 {
+    if (m_backgroundRemovalInProgress) return {};
     const QPixmap pixmap = getExportPixmapWithAnnotations();
     if (pixmap.isNull()) {
         return {};
@@ -1679,7 +1681,7 @@ void PinWindow::refreshSendToDeviceMenu()
     }
     QPointer<PinWindow> safeThis(this);
     sync.populateSendMenu(m_sendToDeviceMenu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
-        if (safeThis) {
+        if (safeThis && !safeThis->m_backgroundRemovalInProgress) {
             SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
         }
     });
@@ -1687,6 +1689,7 @@ void PinWindow::refreshSendToDeviceMenu()
 
 void PinWindow::showSendToDeviceMenu()
 {
+    if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
     auto* menu = new QMenu(this);
@@ -1694,7 +1697,7 @@ void PinWindow::showSendToDeviceMenu()
     QPointer<PinWindow> safeThis(this);
     SnapTray::DeviceSyncController::instance().populateSendMenu(
         menu, [safeThis](const SnapTray::DeviceSyncController::SendTarget& target) {
-            if (safeThis) {
+            if (safeThis && !safeThis->m_backgroundRemovalInProgress) {
                 SnapTray::DeviceSyncController::instance().send(target, safeThis->imageForSending());
             }
         });
@@ -1818,6 +1821,7 @@ int PinWindow::eligibleMergePinCount() const
     int count = 0;
     for (PinWindow* window : windows) {
         if (window && window->isVisible() && !window->isLiveMode()) {
+            if (window->m_backgroundRemovalInProgress) return 0;
             ++count;
         }
     }
@@ -1837,6 +1841,7 @@ void PinWindow::mergePinsFromContextMenu()
         if (!window || !window->isVisible() || window->isLiveMode()) {
             continue;
         }
+        if (window->m_backgroundRemovalInProgress) return;
         mergeCandidates.append(window);
     }
 
@@ -1973,6 +1978,7 @@ void PinWindow::startFileExport(SnapTray::PinExportRequest request, const QPixma
 
 void PinWindow::saveToFile()
 {
+    if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
     if (m_choosingSavePath) {
@@ -2060,6 +2066,7 @@ void PinWindow::saveToFile()
 
 void PinWindow::exportImage()
 {
+    if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
@@ -2116,6 +2123,7 @@ SnapTray::ImageExportDialogController* PinWindow::imageExportController()
 
 void PinWindow::copyToClipboard()
 {
+    if (m_backgroundRemovalInProgress) return;
     finishPendingPolyline();
     finishPendingTextEdit();
     QPixmap pixmapToCopy = getExportPixmapWithAnnotations();
@@ -2164,7 +2172,7 @@ QString PinWindow::backgroundRemovalBlocker() const
 
 void PinWindow::removeBackground()
 {
-    if (m_backgroundRemovalInProgress) {
+    if (m_backgroundRemovalInProgress || m_choosingSavePath || m_confirmingClose) {
         return;
     }
     if (const QString blocker = backgroundRemovalBlocker(); !blocker.isEmpty()) {
@@ -2204,7 +2212,9 @@ void PinWindow::removeBackground()
 void PinWindow::setBackgroundRemovalInProgress(bool busy)
 {
     m_backgroundRemovalInProgress = busy;
-    if (m_toolbar) m_toolbar->viewModel()->setBeautifyEnabled(!busy);
+    if (busy) closeStaleImageExport();
+    for (auto* action : m_outputActions) action->setEnabled(!busy);
+    if (m_toolbar) m_toolbar->viewModel()->setOutputEnabled(!busy);
     updateLoadingSpinnerState();
     update();
 }
@@ -3880,6 +3890,7 @@ void PinWindow::refreshContextMenuState()
 {
     refreshMoveToScreenMenu();
     refreshSendToDeviceMenu();
+    for (auto* action : m_outputActions) action->setEnabled(!m_backgroundRemovalInProgress);
 
     if (m_arrangeMenu) {
         const bool hasSelection = m_annotationMode && m_annotationLayer && m_styleEditor
@@ -4519,7 +4530,7 @@ void PinWindow::initializeAnnotationComponents()
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
-    vm->setBeautifyEnabled(!m_backgroundRemovalInProgress);
+    vm->setOutputEnabled(!m_backgroundRemovalInProgress);
     connect(&PinWindowSettingsManager::instance(), &PinWindowSettingsManager::toolbarVisibilityChanged,
             vm, [this, vm] {
         vm->refreshButtons();
@@ -8046,6 +8057,7 @@ SnapTray::CaptureSessionWriteRequest PinWindow::beautifiedHistoryRequest(
 
 void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 {
+    if (m_backgroundRemovalInProgress) return;
     if (rejectIfExportInProgress()) {
         return;
     }
@@ -8114,6 +8126,7 @@ void PinWindow::onBeautifyCopy(const BeautifySettings& settings)
 
 void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
+    if (m_backgroundRemovalInProgress) return;
     if (rejectIfExportInProgress()) return;
     rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
@@ -8137,6 +8150,7 @@ void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 
 void PinWindow::onBeautifySave(BeautifySettings settings)
 {
+    if (m_backgroundRemovalInProgress) return;
     if (m_choosingSavePath) {
         return;
     }

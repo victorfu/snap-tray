@@ -5,17 +5,25 @@
 
 #include <QCoreApplication>
 
+namespace {
+bool requiresPinOutput(ToolId id)
+{
+    return id == ToolId::Beautify || id == ToolId::Save || id == ToolId::Copy
+        || id == ToolId::SendToDevice;
+}
+}
+
 PinToolbarViewModel::PinToolbarViewModel(QObject* parent)
     : ToolbarViewModelBase(parent)
 {
     buildButtonList();
 }
 
-void PinToolbarViewModel::setBeautifyEnabled(bool enabled)
+void PinToolbarViewModel::setOutputEnabled(bool enabled)
 {
-    if (m_beautifyEnabled == enabled) return;
-    m_beautifyEnabled = enabled;
-    emit beautifyEnabledChanged();
+    if (m_outputEnabled == enabled) return;
+    m_outputEnabled = enabled;
+    emit outputEnabledChanged();
 }
 
 void PinToolbarViewModel::buildButtonList()
@@ -36,7 +44,7 @@ void PinToolbarViewModel::buildButtonList()
             ? QCoreApplication::translate("PinWindow", "Beautify")
             : QString();
         auto button = buildToolButtonEntry(toolId, options, tooltipOverride);
-        if (toolId == ToolId::Beautify) button[QStringLiteral("isBeautify")] = true;
+        if (requiresPinOutput(toolId)) button[QStringLiteral("requiresPinOutput")] = true;
         buttons.append(button);
     }
 
@@ -45,7 +53,7 @@ void PinToolbarViewModel::buildButtonList()
 
 void PinToolbarViewModel::handleButtonClicked(int buttonId)
 {
-    if (buttonId == int(ToolId::Beautify) && !m_beautifyEnabled) return;
+    if (!m_outputEnabled && requiresPinOutput(ToolId(buttonId))) return;
     if (buttonId >= 0 && buttonId < int(ToolId::Count) && !isToolVisible(ToolId(buttonId))) return;
     if (handleLiveTextButton(buttonId)) return;
     // Drawing tools → toolSelected
