@@ -43,6 +43,8 @@ public:
         SavedFileExistsRole,
         SourceRowRole,
         ResultOnlyRole,
+        GridSummaryRole,
+        DurationTextRole,
     };
 
     LibraryModel(HistoryModel* history, RecordingLibraryViewModel* recordings, QObject* parent = nullptr);

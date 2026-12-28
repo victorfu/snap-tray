@@ -2,6 +2,7 @@
 // (#227), for docs/developer/ui-design-guidelines.md. Runs only when its
 // variables are set:
 //   SNAPTRAY_SETTINGS_DESIGN_DIR    screenshots
+//   SNAPTRAY_SETTINGS_SAVING_PINS_ONLY   omit Capture and toolbar customization screenshots
 //   SNAPTRAY_SETTINGS_MATRIX        all supported pages at minimum and enlarged sizes
 //   SNAPTRAY_SETTINGS_TRANSLATION   a .qm to load (language added to the names)
 #include <QtTest>
@@ -170,35 +171,49 @@ void tst_SettingsEvidence::screenshots()
             }
             return;
         }
-        page(QStringLiteral("capture"), QSize(1000, 680), QStringLiteral("01-settings-capture"));
-        page(QStringLiteral("saving"), QSize(1000, 680), QStringLiteral("02-settings-saving"), true);
+        const bool savingAndPinsOnly = qEnvironmentVariableIsSet("SNAPTRAY_SETTINGS_SAVING_PINS_ONLY");
+        if (!savingAndPinsOnly)
+            page(QStringLiteral("capture"), QSize(1000, 680), QStringLiteral("01-settings-capture"));
+        QTemporaryDir sampleDir;
+        QVERIFY(sampleDir.isValid());
+        const auto logo = sampleDir.filePath("SnapTray.png");
+        QVERIFY(QImage(":/icons/icons/snaptray.png").scaledToWidth(160, Qt::SmoothTransformation).save(logo));
+        backend.setWatermarkImagePath(logo);
+        backend.setWatermarkEnabled(true);
+        backend.setWatermarkOpacity(70);
+        page(QStringLiteral("saving"), QSize(1000, 740), QStringLiteral("02-settings-saving"));
+        backend.setPinDefaultOpacity(80);
         page(QStringLiteral("pins"), QSize(860, 560), QStringLiteral("03-settings-pins-minimum"));
 
-        auto* pinPage = root->findChild<QObject*>("settingsPageLoader_pins");
-        QVERIFY(pinPage);
-        auto* editor = pinPage->findChild<QObject*>("toolbarEditor");
-        QVERIFY(editor);
-        for (const auto* key : {"Eraser", "StepBadge", "EmojiSticker", "CutOut", "Measure", "LiveText",
-                                "QRCode", "SendToDevice", "Done"})
-            backend.setToolVisible(true, QString::fromLatin1(key), false);
-        save(&view, "toolbar-pins");
-        QVERIFY(QMetaObject::invokeMethod(editor, "open"));
-        QTRY_VERIFY(editor->property("opened").toBool());
-        save(&view, "customizer-minimum");
-        view.resize(1000, 760);
-        save(&view, "customizer");
-        QVERIFY(QMetaObject::invokeMethod(editor, "close"));
-        QTRY_VERIFY(!editor->property("visible").toBool());
-        backend.resetToolbar(true);
-        page(QStringLiteral("capture"), QSize(860, 560), QStringLiteral("toolbar-capture"), true);
-        auto* capturePage = root->findChild<QObject*>("settingsPageLoader_capture");
-        QVERIFY(capturePage);
-        auto* captureEditor = capturePage->findChild<QObject*>("toolbarEditor");
-        QVERIFY(captureEditor && QMetaObject::invokeMethod(captureEditor, "open"));
-        QTRY_VERIFY(captureEditor->property("opened").toBool());
-        save(&view, "customizer-capture");
-        QVERIFY(QMetaObject::invokeMethod(captureEditor, "close"));
-        QTRY_VERIFY(!captureEditor->property("visible").toBool());
+        if (!savingAndPinsOnly) {
+            auto* pinPage = root->findChild<QObject*>("settingsPageLoader_pins");
+            QVERIFY(pinPage);
+            auto* editor = pinPage->findChild<QObject*>("toolbarEditor");
+            QVERIFY(editor);
+            for (const auto* key : {"Eraser", "StepBadge", "EmojiSticker", "CutOut", "Measure", "LiveText",
+                                    "QRCode", "SendToDevice", "Done"})
+                backend.setToolVisible(true, QString::fromLatin1(key), false);
+            if (auto* flick = pinPage->property("item").value<QObject*>())
+                flick->setProperty("contentY", flick->property("contentHeight").toReal() - view.height());
+            save(&view, "toolbar-pins");
+            QVERIFY(QMetaObject::invokeMethod(editor, "open"));
+            QTRY_VERIFY(editor->property("opened").toBool());
+            save(&view, "customizer-minimum");
+            view.resize(1000, 760);
+            save(&view, "customizer");
+            QVERIFY(QMetaObject::invokeMethod(editor, "close"));
+            QTRY_VERIFY(!editor->property("visible").toBool());
+            backend.resetToolbar(true);
+            page(QStringLiteral("capture"), QSize(860, 560), QStringLiteral("toolbar-capture"), true);
+            auto* capturePage = root->findChild<QObject*>("settingsPageLoader_capture");
+            QVERIFY(capturePage);
+            auto* captureEditor = capturePage->findChild<QObject*>("toolbarEditor");
+            QVERIFY(captureEditor && QMetaObject::invokeMethod(captureEditor, "open"));
+            QTRY_VERIFY(captureEditor->property("opened").toBool());
+            save(&view, "customizer-capture");
+            QVERIFY(QMetaObject::invokeMethod(captureEditor, "close"));
+            QTRY_VERIFY(!captureEditor->property("visible").toBool());
+        }
 
         // Search: "watermark", the Opacity result opened, changed from its default.
         const int savedOpacity = backend.watermarkOpacity();

@@ -177,6 +177,10 @@ void tst_LibraryModel::recordingRoles()
     QCOMPARE(model.data(saved, LibraryModel::TitleRole).toString(), QStringLiteral("saved-new.mp4"));
     QVERIFY(model.data(saved, LibraryModel::ThumbnailUrlRole).toString().startsWith(QStringLiteral("file:")));
     QVERIFY(model.data(saved, LibraryModel::MetaTextRole).toString().contains(QStringLiteral("1:05")));
+    QCOMPARE(model.data(saved, LibraryModel::DurationTextRole).toString(), QStringLiteral("1:05"));
+    const auto summary = model.data(saved, LibraryModel::GridSummaryRole).toString();
+    QCOMPARE(summary.count(QStringLiteral(" · ")), 1);
+    QVERIFY(!summary.contains(QStringLiteral("1:05")));
     // The saved file does not exist on disk.
     QCOMPARE(model.data(saved, LibraryModel::DetailTextRole).toString(),
              QStringLiteral("Saved file was moved or deleted"));
@@ -193,6 +197,8 @@ void tst_LibraryModel::recordingRoles()
     QCOMPARE(model.data(unsaved, LibraryModel::DetailTextRole).toString(), QStringLiteral("Not saved yet"));
 
     const QModelIndex shot = model.index(model.indexOfKey(m_newShot));
+    QVERIFY(model.data(shot, LibraryModel::DurationTextRole).toString().isEmpty());
+    QCOMPARE(model.data(shot, LibraryModel::GridSummaryRole).toString().count(QStringLiteral(" · ")), 1);
     QCOMPARE(model.data(shot, LibraryModel::KindLabelRole).toString(), QStringLiteral("Screenshot"));
     QCOMPARE(model.data(shot, LibraryModel::BusyRole).toBool(), false);
 }

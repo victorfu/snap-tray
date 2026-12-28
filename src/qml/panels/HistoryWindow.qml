@@ -656,7 +656,9 @@ Item {
         property string titleText: ""
         property string kindText: ""
         property string metaText: ""
-        property var detailLines: []
+        property string gridSummary: ""
+        property string detailText: ""
+        property string durationText: ""
         property bool selected: false
 
         signal selectedEntry(string entryKey)
@@ -668,7 +670,12 @@ Item {
         // button; press selects it like a click.
         Accessible.role: Accessible.RadioButton
         Accessible.name: titleText + ", " + kindText
-        Accessible.description: metaText
+        // Screenshot details already include time, resolution and size.
+        readonly property string fullDetails: durationText.length > 0
+            ? metaText + "\n" + detailText : detailText
+        Accessible.description: fullDetails
+        ToolTip.visible: gridMouse.containsMouse && fullDetails.length > 0
+        ToolTip.text: fullDetails
         Accessible.checkable: true
         Accessible.checked: selected
         Accessible.onPressAction: gridCard.selectedEntry(gridCard.entryKey)
@@ -699,7 +706,7 @@ Item {
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 10
-            height: 156
+            height: cardDetails.y - y - SemanticTokens.spacing12
             radius: SemanticTokens.radiusSmall
             color: ComponentTokens.editorCanvas
             clip: true
@@ -726,6 +733,25 @@ Item {
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
             }
+
+            Rectangle {
+                visible: gridCard.durationText.length > 0
+                anchors.left: parent.left
+                anchors.bottom: parent.bottom
+                anchors.margins: SemanticTokens.spacing8
+                color: Qt.rgba(0, 0, 0, 0.75)
+                radius: SemanticTokens.radiusSmall
+                width: durationLabel.width + SemanticTokens.spacing12
+                height: durationLabel.height + SemanticTokens.spacing4
+                Text {
+                    id: durationLabel
+                    anchors.centerIn: parent
+                    text: gridCard.durationText
+                    font.family: SemanticTokens.fontFamily
+                    font.pixelSize: SemanticTokens.fontSizeCaption
+                    color: "white"
+                }
+            }
         }
 
         Column {
@@ -746,31 +772,13 @@ Item {
                 elide: Text.ElideRight
             }
 
-            KindChip {
-                text: gridCard.kindText
-            }
-
             Text {
-                text: gridCard.metaText
+                width: parent.width
+                text: gridCard.gridSummary
                 color: SemanticTokens.textSecondary
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
                 elide: Text.ElideRight
-            }
-
-            Repeater {
-                model: gridCard.detailLines
-
-                delegate: Text {
-                    required property var modelData
-
-                    width: cardDetails.width
-                    text: modelData
-                    color: SemanticTokens.textTertiary
-                    font.pixelSize: SemanticTokens.fontSizeCaption
-                    font.family: SemanticTokens.fontFamily
-                    elide: Text.ElideRight
-                }
             }
         }
 
@@ -1064,7 +1072,8 @@ Item {
             keyNavigationEnabled: false
             onWidthChanged: Qt.callLater(root.revealSelection)
             cellWidth: width > 0 ? Math.max(240, Math.floor(width / Math.max(1, Math.floor(width / 280)))) : 280
-            cellHeight: 316
+            readonly property int cardCaptionAndMargins: 88
+            cellHeight: Math.round(cellWidth * 9 / 16) + cardCaptionAndMargins
             boundsBehavior: Flickable.StopAtBounds
             Accessible.role: Accessible.List
             Accessible.name: root.currentTitle
@@ -1074,7 +1083,9 @@ Item {
                 required property string key
                 required property string title
                 required property string kindLabel
+                required property string gridSummary
                 required property string metaText
+                required property string durationText
                 required property string detailText
                 required property url thumbnailUrl
 
@@ -1089,7 +1100,9 @@ Item {
                     titleText: parent.title
                     kindText: parent.kindLabel
                     metaText: parent.metaText
-                    detailLines: parent.detailText ? parent.detailText.split("\n") : []
+                    gridSummary: parent.gridSummary
+                    durationText: parent.durationText
+                    detailText: parent.detailText
                     selected: root.selectedKey === parent.key
 
                     onSelectedEntry: function(entryKey) {
@@ -1328,76 +1341,10 @@ Item {
                 }
             }
 
-            // The top bar, as in the recording editor: actions for the selection.
-            Rectangle {
-                id: commandBar
-                objectName: "libraryCommandBar"
-                y: sectionBar.height
-                width: parent.width
-                height: Math.max(52, actionsFlow.implicitHeight + SemanticTokens.spacing8 * 2 + 1)
-                color: ComponentTokens.editorSurface
-
-                Flow {
-                    id: actionsFlow
-                    x: SemanticTokens.spacing12
-                    y: SemanticTokens.spacing8
-                    width: parent.width - SemanticTokens.spacing12 * 2
-                    spacing: SemanticTokens.spacing4
-
-                    Repeater {
-                        model: root.screenshotActions
-
-                        delegate: HistoryActionButton {
-                            required property var modelData
-                            objectName: "libraryAction_" + modelData.id
-                            visible: root.selectedKind !== root.kindRecording
-                            textLabel: modelData.text
-                            iconSource: modelData.icon
-                            danger: modelData.danger === true
-                            enabledButton: (root.selectedIndex, root.selectedKind, root.actionEnabled(modelData.id))
-                            onClicked: root.triggerAction(modelData.id)
-                        }
-                    }
-
-                    Text {
-                        visible: root.resultOnly
-                        width: actionsFlow.width
-                        text: qsTr("Screenshots with the background removed cannot be edited.")
-                        color: SemanticTokens.textSecondary
-                        font.family: SemanticTokens.fontFamily
-                        font.pixelSize: SemanticTokens.fontSizeCaption
-                        wrapMode: Text.WordWrap
-                    }
-
-                    Repeater {
-                        model: root.recordingActions
-
-                        delegate: HistoryActionButton {
-                            required property var modelData
-                            objectName: "libraryAction_" + modelData.id
-                            visible: root.selectedKind === root.kindRecording
-                            textLabel: modelData.text
-                            iconSource: modelData.icon
-                            danger: modelData.danger === true
-                            enabledButton: (root.selectedIndex, root.selectedBusy, root.selectedSavedExists,
-                                            root.actionEnabled(modelData.id))
-                            onClicked: root.triggerAction(modelData.id)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: 1
-                    color: ComponentTokens.editorBorder
-                }
-            }
-
             Item {
                 id: contentBody
                 anchors.fill: parent
-                anchors.topMargin: commandBar.y + commandBar.height + SemanticTokens.spacing16
+                anchors.topMargin: sectionBar.height + SemanticTokens.spacing16
                 anchors.leftMargin: root.narrow ? SemanticTokens.spacing12 : SemanticTokens.spacing16
                 anchors.rightMargin: root.narrow ? SemanticTokens.spacing12 : SemanticTokens.spacing16
 
@@ -1648,24 +1595,72 @@ Item {
                         }
                     }
 
-                    // Projects keep the unmasked recording; say so where they are.
                     Rectangle {
+                        objectName: "libraryCommandBar"
+                        width: parent.width
+                        height: commands.implicitHeight
+                        color: ComponentTokens.editorSurface
+
+                        Flow {
+                            id: commands
+                            width: parent.width
+                            spacing: SemanticTokens.spacing4
+                            readonly property var actions: root.selectedKind === root.kindRecording
+                                ? root.recordingActions : root.screenshotActions
+                            readonly property int primaryCount: root.selectedKind === root.kindRecording ? 2 : 3
+
+                            Repeater {
+                                model: commands.actions.slice(0, commands.primaryCount)
+                                delegate: HistoryActionButton {
+                                    required property var modelData
+                                    objectName: "libraryAction_" + modelData.id
+                                    textLabel: modelData.text
+                                    iconSource: modelData.icon
+                                    enabledButton: root.actionEnabled(modelData.id)
+                                    onClicked: root.triggerAction(modelData.id)
+                                }
+                            }
+                            HistoryActionButton {
+                                id: more
+                                objectName: "libraryMore"
+                                textLabel: "…  " + qsTranslate("FloatingToolbar", "More")
+                                enabledButton: root.selectedIndex >= 0
+                                onClicked: {
+                                    contextMenu.model = root.menuModel(commands.actions.slice(commands.primaryCount))
+                                    contextMenu.anchorPoint = more.mapToItem(root, 0, height)
+                                    contextMenu.open()
+                                }
+                            }
+                            HistoryActionButton {
+                                objectName: "libraryDetails"
+                                textLabel: qsTranslate("DeviceSyncCard", "Preview")
+                                enabledButton: root.selectedIndex >= 0
+                                onClicked: quickPreview.open()
+                            }
+                            Text {
+                                visible: root.resultOnly
+                                width: commands.width
+                                text: qsTr("Screenshots with the background removed cannot be edited.")
+                                color: SemanticTokens.textSecondary
+                                font.family: SemanticTokens.fontFamily
+                                font.pixelSize: SemanticTokens.fontSizeCaption
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    // Projects keep the unmasked recording; say so where they are.
+                    Item {
                         id: projectNote
                         objectName: "libraryProjectNote"
                         visible: root.showProjectNote && !root.confirming
                         width: parent.width
-                        height: visible ? projectNoteText.implicitHeight + 20 : 0
-                        radius: SemanticTokens.radiusMedium
-                        color: ComponentTokens.editorCanvas
-                        border.width: 1
-                        border.color: ComponentTokens.editorBorder
+                        height: visible ? projectNoteText.implicitHeight : 0
 
                         Text {
                             id: projectNoteText
                             objectName: "libraryProjectNoteText"
-                            x: 10
-                            y: 10
-                            width: parent.width - 20
+                            width: parent.width
                             wrapMode: Text.WordWrap
                             text: {
                                 var parts = [qsTr("Projects keep the full recording, including anything you blurred or cropped out.")]
@@ -1847,7 +1842,8 @@ Item {
                 objectName: "libraryPreviewImage"
                 anchors.top: closePreview.bottom
                 anchors.topMargin: SemanticTokens.spacing8
-                anchors.bottom: parent.bottom
+                anchors.bottom: previewDetails.top
+                anchors.bottomMargin: SemanticTokens.spacing8
                 width: parent.width
                 source: quickPreview.selectedRole("thumbnailUrl")
                 sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio),
@@ -1857,6 +1853,18 @@ Item {
                 cache: false
                 Accessible.role: Accessible.Graphic
                 Accessible.name: previewTitle.text
+            }
+            Text {
+                id: previewDetails
+                objectName: "libraryPreviewDetails"
+                anchors.bottom: parent.bottom
+                width: parent.width
+                text: quickPreview.selectedRole("detailText")
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: SemanticTokens.textSecondary
+                font.family: SemanticTokens.fontFamily
+                font.pixelSize: SemanticTokens.fontSizeBody
             }
             Text {
                 anchors.centerIn: previewImage
@@ -1871,6 +1879,7 @@ Item {
         id: contextMenu
         objectName: "libraryContextMenu"
         menuName: root.currentTitle
+        onOpened: contentItem.forceActiveFocus(Qt.PopupFocusReason)
         onClosed: if (!root.confirming && !quickPreview.visible) root.forceActiveFocus()
         property point anchorPoint
         readonly property int edgeGap: 8

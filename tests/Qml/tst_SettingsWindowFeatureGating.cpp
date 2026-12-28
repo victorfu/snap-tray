@@ -1,6 +1,7 @@
 #include <QtTest/QtTest>
 
 #include "qml/SettingsBackend.h"
+#include "WatermarkRenderer.h"
 #include "tools/ToolRegistry.h"
 #include "qml/PinToolbarViewModel.h"
 #include "qml/RegionToolbarViewModel.h"
@@ -70,7 +71,7 @@ private slots:
     void sidebarGroupsPagesByTask();
     void taskPagesHoldTheFormerSettings_data();
     void taskPagesHoldTheFormerSettings();
-    void libraryLimitSliderFollowsTheBackend();
+    void libraryLimitStepperFollowsTheBackend();
     void toolbarSettings_data()
     {
         QTest::addColumn<bool>("pin");
@@ -297,6 +298,8 @@ private slots:
     void searchFindsSettingsSectionsAndHotkeys();
     void searchFindsInputDeviceBeforeRecordingLoads();
     void searchResultRevealsTheRow();
+    void savingPreviewAndCollapsedSearch();
+    void pinSampleAndStepLimits();
     void searchRespectsCompositionAndFocus();
     void accessibleSearchKeepsSelectionInSync();
     void longLabelWordWidensTheLabelColumn();
@@ -440,6 +443,12 @@ void tst_SettingsWindowFeatureGating::taskPagesHoldTheFormerSettings()
     QVERIFY2(root != nullptr, qPrintable(component.errorString()));
     auto* title = root->findChild<QObject*>(QStringLiteral("settingsPageTitle"));
     QVERIFY2(title && !title->property("text").toString().isEmpty(), "every task page starts with a title");
+    if (page == "SavingSettings") {
+        auto* toggle = root->findChild<QObject*>("savingLocations");
+        QVERIFY(toggle);
+        QVERIFY(!toggle->property("expanded").toBool());
+        QVERIFY(QMetaObject::invokeMethod(toggle, "clicked"));
+    }
     for (const QString& name : controls) {
         auto* control = root->findChild<QQuickItem*>(name);
         QVERIFY2(control != nullptr, qPrintable(name));
@@ -447,7 +456,7 @@ void tst_SettingsWindowFeatureGating::taskPagesHoldTheFormerSettings()
     }
 }
 
-void tst_SettingsWindowFeatureGating::libraryLimitSliderFollowsTheBackend()
+void tst_SettingsWindowFeatureGating::libraryLimitStepperFollowsTheBackend()
 {
     // "Max history entries" moved from Advanced to Saving > Library as
     // "Screenshots kept in Library": the same PinWindowSettingsManager value.
@@ -463,11 +472,11 @@ void tst_SettingsWindowFeatureGating::libraryLimitSliderFollowsTheBackend()
     QVERIFY(row);
     QCOMPARE(row->property("label").toString(), QStringLiteral("Screenshots kept in Library"));
     QCOMPARE(row->property("value").toInt(), saved);
-    auto* slider = row->findChild<QObject*>(QStringLiteral("settingsSliderInput"));
-    QVERIFY(slider);
+    auto* stepper = row->findChild<QObject*>(QStringLiteral("settingsStepperInput"));
+    QVERIFY(stepper);
     const int moved = saved == 42 ? 43 : 42;
-    slider->setProperty("value", moved);
-    QVERIFY(QMetaObject::invokeMethod(slider, "moved", Qt::DirectConnection));
+    stepper->setProperty("value", moved);
+    QVERIFY(QMetaObject::invokeMethod(stepper, "valueModified", Qt::DirectConnection));
     QCOMPARE(backend.pinMaxCacheFiles(), moved);
 }
 
@@ -1073,6 +1082,151 @@ void tst_SettingsWindowFeatureGating::searchRespectsCompositionAndFocus()
     }
 }
 
+void tst_SettingsWindowFeatureGating::savingPreviewAndCollapsedSearch()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath("mark.png");
+    QImage mark(128, 64, QImage::Format_ARGB32);
+    mark.fill(Qt::red);
+    QVERIFY(mark.save(path));
+    SnapTray::SettingsBackend backend;
+    const auto oldPath = backend.watermarkImagePath();
+    const int oldScale = backend.watermarkScale();
+    const int oldMargin = backend.watermarkMargin();
+    const int oldPosition = backend.watermarkPosition();
+    const auto restore = qScopeGuard([&] {
+        backend.setWatermarkImagePath(oldPath);
+        backend.setWatermarkScale(oldScale);
+        backend.setWatermarkMargin(oldMargin);
+        backend.setWatermarkPosition(oldPosition);
+    });
+    backend.setWatermarkImagePath(path);
+    backend.setWatermarkScale(50);
+    QQuickView view;
+    view.rootContext()->setContextProperty("settingsBackend", &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.resize(1000, 680);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* root = view.rootObject();
+    const auto reveal = [root](const QString& target) {
+        return QMetaObject::invokeMethod(root, "revealSetting", Q_ARG(QVariant, QStringLiteral("saving")),
+                                         Q_ARG(QVariant, target));
+    };
+    QVERIFY(reveal("filenameTemplate"));
+    QTRY_VERIFY(root->findChild<QObject*>("savingLocations"));
+    QTRY_VERIFY(root->findChild<QObject*>("savingLocations")->property("expanded").toBool());
+    auto* disclosure = root->findChild<QQuickItem*>("watermarkDisclosure");
+    QVERIFY(disclosure);
+    disclosure->setProperty("expanded", false);
+    QVERIFY(reveal("watermarkMargin"));
+    QTRY_VERIFY(disclosure->property("expanded").toBool());
+    auto* margin = root->findChild<QQuickItem*>("watermarkMarginSlider");
+    QVERIFY(margin);
+    QTRY_COMPARE(view.activeFocusItem(), margin->findChild<QQuickItem*>("settingsSliderInput"));
+    auto* sample = root->findChild<QQuickItem*>("watermarkSample");
+    QVERIFY(sample);
+    QTRY_VERIFY(sample->isVisible() && sample->width() > 0);
+    auto* canvas = sample->parentItem();
+    const qreal ratio = canvas->width() / 1280;
+    QCOMPARE(sample->width(), 64 * ratio);
+    QCOMPARE(sample->height(), 32 * ratio);
+    QPixmap capture(1280, 720);
+    capture.fill(Qt::transparent);
+    for (int position = 0; position < 4; ++position) {
+        backend.setWatermarkPosition(position);
+        for (int inset : {0, 12, 100}) {
+            backend.setWatermarkMargin(inset);
+            const qreal x = position % 2 ? canvas->width() - sample->width() - sample->x() : sample->x();
+            const qreal y = position >= 2 ? canvas->height() - sample->height() - sample->y() : sample->y();
+            QVERIFY(qAbs(x - inset * ratio) < 0.01);
+            QVERIFY(qAbs(y - inset * ratio) < 0.01);
+
+            auto settings = WatermarkSettingsManager::instance().load();
+            settings.enabled = true;
+            const auto output = WatermarkRenderer::applyToPixmap(capture, settings).toImage();
+            const QPoint origin(qRound(sample->x() / ratio), qRound(sample->y() / ratio));
+            QCOMPARE(output.pixelColor(origin).red(), 255);
+            QVERIFY(qAbs(output.pixelColor(origin).alphaF() - sample->opacity()) < 0.005);
+            if (origin.x() > 0) QCOMPARE(output.pixelColor(origin - QPoint(1, 0)).alpha(), 0);
+            if (origin.y() > 0) QCOMPARE(output.pixelColor(origin - QPoint(0, 1)).alpha(), 0);
+        }
+    }
+    backend.resetSetting("watermarkMargin");
+    QCOMPARE(backend.watermarkMargin(), 12);
+}
+
+void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
+{
+    SnapTray::SettingsBackend backend;
+    const int opacity = backend.pinDefaultOpacity();
+    const int step = backend.pinOpacityStep();
+    const bool hover = backend.pinShowHoverControls();
+    const auto restore = qScopeGuard([&] {
+        backend.setPinDefaultOpacity(opacity);
+        backend.setPinOpacityStep(step);
+        backend.setPinShowHoverControls(hover);
+    });
+    QQuickView view;
+    view.rootContext()->setContextProperty("settingsBackend", &backend);
+    view.setResizeMode(QQuickView::SizeRootObjectToView);
+    view.setSource(QUrl("qrc:/SnapTrayQml/settings/PinWindowSettings.qml"));
+    QCOMPARE(view.status(), QQuickView::Ready);
+    view.resize(640, 560);
+    view.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&view));
+    auto* sample = view.rootObject()->findChild<QQuickItem*>("pinSample");
+    auto* row = view.rootObject()->findChild<QQuickItem*>("pinOpacityStepSlider");
+    QVERIFY(sample && row);
+    backend.setPinDefaultOpacity(80);
+    QCOMPARE(sample->opacity(), 0.8);
+    auto* toolbar = view.rootObject()->findChild<QQuickItem*>("pinSampleToolbar");
+    QVERIFY(toolbar);
+    backend.setPinShowHoverControls(true);
+    // Windows can deliver a native pointer update after the first exposure.
+    // Retry the entry at the current layout position, not just the visibility check.
+    const QPoint outside(1, 1);
+    const auto enterSample = [&] {
+        QTest::mouseMove(&view, outside);
+        QTest::mouseMove(&view, sample->mapToScene(sample->boundingRect().center()).toPoint());
+        return toolbar->isVisible();
+    };
+    QVERIFY(QTest::qWaitFor(enterSample));
+    auto* zoom = toolbar->findChild<QQuickItem*>("pinHoverZoom");
+    auto* opacityButton = toolbar->findChild<QQuickItem*>("pinHoverOpacity");
+    auto* more = toolbar->findChild<QQuickItem*>("pinHoverMore");
+    QVERIFY(zoom && opacityButton && more);
+    QVERIFY(zoom->isVisible() && opacityButton->isVisible() && more->isVisible());
+    QVERIFY(!toolbar->isEnabled());
+    QVERIFY(zoom->property("label").toString().contains("100%"));
+    QVERIFY(opacityButton->property("label").toString().contains("80%"));
+    backend.setPinDefaultOpacity(65);
+    QTRY_VERIFY(opacityButton->property("label").toString().contains("65%"));
+    const qreal originalWidth = toolbar->width();
+    QVERIFY(zoom->setProperty("label", QStringLiteral("Vergrößerung 100%")));
+    QTRY_VERIFY(toolbar->width() > originalWidth);
+    QTRY_VERIFY(sample->boundingRect().contains(toolbar->mapRectToItem(sample, toolbar->boundingRect())));
+    QTest::mouseMove(&view, outside);
+    QTRY_VERIFY(!toolbar->isVisible());
+    QVERIFY(QTest::qWaitFor(enterSample));
+    backend.setPinShowHoverControls(false);
+    QTRY_VERIFY(!toolbar->isVisible());
+    auto* stepper = row->findChild<QQuickItem*>("settingsStepperInput");
+    QVERIFY(stepper);
+    stepper->forceActiveFocus();
+    backend.setPinOpacityStep(19);
+    QTest::keyClick(&view, Qt::Key_Up);
+    QTest::keyClick(&view, Qt::Key_Up);
+    QCOMPARE(backend.pinOpacityStep(), 20);
+    backend.setPinOpacityStep(2);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QTest::keyClick(&view, Qt::Key_Left);
+    QCOMPARE(backend.pinOpacityStep(), 1);
+}
+
 void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
 {
     SnapTray::SettingsBackend backend;
@@ -1099,7 +1253,7 @@ void tst_SettingsWindowFeatureGating::searchResultRevealsTheRow()
     auto* row = flick->findChild<QQuickItem*>(QStringLiteral("libraryMaxScreenshotsSlider"));
     QVERIFY(row);
     QTRY_VERIFY(row->property("searchHighlight").toBool());
-    QTRY_COMPARE(view.activeFocusItem(), row->findChild<QQuickItem*>("settingsSliderInput"));
+    QTRY_COMPARE(view.activeFocusItem(), row->findChild<QQuickItem*>("settingsStepperInput"));
     QTRY_VERIFY_WITH_TIMEOUT(!row->property("searchHighlight").toBool(), 4000);
     // The row is inside the visible part of the page.
     const qreal y = row->mapToItem(qobject_cast<QQuickItem*>(flick), QPointF(0, 0)).y();

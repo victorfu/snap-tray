@@ -10,6 +10,64 @@ import SnapTrayQml
 Flickable {
     id: root
     clip: true
+
+    // Let the next reveal tick measure the newly opened rows.
+    function expandForSearch(target) {
+        if (!locations.expanded && ["screenshotPath", "screenshotPathPicker", "recordingPath",
+                                    "filenameTemplate"].includes(target)) {
+            locations.expanded = true
+            return true
+        }
+        if (!watermark.expanded && target.startsWith("watermark")) {
+            watermark.expanded = true
+            return true
+        }
+        return false
+    }
+
+    component Disclosure: AbstractButton {
+        id: disclosure
+        property bool expanded: false
+        property bool section: false
+        required property string title
+        width: parent.width - 2 * ComponentTokens.settingsContentPadding
+        height: Math.max(ComponentTokens.inputHeight, implicitContentHeight + SemanticTokens.spacing8)
+        activeFocusOnTab: true
+        Accessible.name: title
+        Accessible.expandable: true
+        Accessible.expanded: expanded
+        leftPadding: section ? 0 : SemanticTokens.spacing12
+        rightPadding: ComponentTokens.inputHeight
+        onClicked: expanded = !expanded
+        Keys.onReturnPressed: click()
+        Keys.onEnterPressed: click()
+        contentItem: Text {
+            text: disclosure.section ? disclosure.title.toUpperCase() : disclosure.title
+            color: disclosure.section ? ComponentTokens.settingsSectionText : SemanticTokens.textPrimary
+            font.family: SemanticTokens.fontFamily
+            font.pixelSize: disclosure.section ? SemanticTokens.fontSizeCaption : SemanticTokens.fontSizeBody
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.Wrap
+        }
+        background: Rectangle {
+            radius: SemanticTokens.radiusMedium
+            color: disclosure.hovered ? ComponentTokens.buttonGhostBackgroundHover
+                : disclosure.section ? "transparent" : ComponentTokens.buttonSecondaryBackground
+            border.color: disclosure.section ? "transparent" : ComponentTokens.buttonSecondaryBorder
+            FocusFrame { showFocus: disclosure.visualFocus }
+        }
+        SvgIcon {
+            anchors.right: parent.right
+            anchors.rightMargin: SemanticTokens.spacing12
+            anchors.verticalCenter: parent.verticalCenter
+            source: "qrc:/icons/icons/chevron-right.svg"
+            rotation: disclosure.expanded ? 90 : 0
+            iconSize: ComponentTokens.iconSizeMenu
+            color: SemanticTokens.iconColor
+        }
+    }
+
     contentHeight: content.height
     boundsBehavior: Flickable.StopAtBounds
     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
@@ -25,82 +83,92 @@ Flickable {
             description: qsTr("Where screenshots and recordings are saved, how they are named, and the watermark added to them.")
         }
 
-        SettingsSection { title: qsTr("Save Locations") }
-
-        SettingsPathPicker {
-            resetKey: "screenshotPath"
-            objectName: "screenshotPathPicker"
-            label: qsTr("Screenshots")
-            path: settingsBackend.screenshotPath
-            onBrowseClicked: settingsBackend.browseScreenshotPath()
+        Disclosure {
+            id: locations
+            objectName: "savingLocations"
+            title: qsTr("Save Locations") + " · " + qsTr("Filename Format")
         }
 
-        SettingsPathPicker {
-            resetKey: "recordingPath"
-            label: qsTr("Recordings")
-            visible: settingsBackend.recordingSupported
-            path: settingsBackend.recordingPath
-            onBrowseClicked: settingsBackend.browseRecordingPath()
-        }
+        Column {
+            visible: locations.expanded
+            width: parent.width - 2 * parent.padding
+            spacing: SemanticTokens.spacing4
+            SettingsPathPicker {
+                resetKey: "screenshotPath"
+                objectName: "screenshotPathPicker"
+                label: qsTr("Screenshots")
+                path: settingsBackend.screenshotPath
+                onBrowseClicked: settingsBackend.browseScreenshotPath()
+            }
 
-        SettingsSection { title: qsTr("Filename Format") }
+            SettingsPathPicker {
+                resetKey: "recordingPath"
+                label: qsTr("Recordings")
+                visible: settingsBackend.recordingSupported
+                path: settingsBackend.recordingPath
+                onBrowseClicked: settingsBackend.browseRecordingPath()
+            }
 
-        SettingsRow {
-            resetKey: "filenameTemplate"
-            label: qsTr("Template")
+            SettingsSection { title: qsTr("Filename Format") }
 
-            Rectangle {
-                width: parent ? parent.width : 200
-                height: 30
-                radius: ComponentTokens.inputRadius
-                color: ComponentTokens.inputBackground
-                border.width: 1
-                border.color: templateInput.activeFocus
-                    ? ComponentTokens.inputBorderFocus
-                    : ComponentTokens.inputBorder
-                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+            SettingsRow {
+                resetKey: "filenameTemplate"
+                label: qsTr("Template")
 
-                TextInput {
-                    id: templateInput
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Template")
-                    anchors.fill: parent
-                    anchors.leftMargin: 8
-                    anchors.rightMargin: 8
-                    verticalAlignment: TextInput.AlignVCenter
-                    text: settingsBackend.filenameTemplate
-                    color: SemanticTokens.textPrimary
-                    selectionColor: ComponentTokens.inputSelectionBackground
-                    selectedTextColor: ComponentTokens.inputSelectionText
-                    font.pixelSize: SemanticTokens.fontSizeBody
-                    font.family: SemanticTokens.fontFamily
-                    font.letterSpacing: SemanticTokens.letterSpacingDefault
-                    clip: true
-                    selectByMouse: true
-                    onTextChanged: settingsBackend.filenameTemplate = text
+                Rectangle {
+                    width: parent ? parent.width : 200
+                    height: 30
+                    radius: ComponentTokens.inputRadius
+                    color: ComponentTokens.inputBackground
+                    border.width: 1
+                    border.color: templateInput.activeFocus
+                        ? ComponentTokens.inputBorderFocus
+                        : ComponentTokens.inputBorder
+                    anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+                    TextInput {
+                        id: templateInput
+                        activeFocusOnTab: true
+                        Accessible.role: Accessible.EditableText
+                        Accessible.name: qsTr("Template")
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        verticalAlignment: TextInput.AlignVCenter
+                        text: settingsBackend.filenameTemplate
+                        color: SemanticTokens.textPrimary
+                        selectionColor: ComponentTokens.inputSelectionBackground
+                        selectedTextColor: ComponentTokens.inputSelectionText
+                        font.pixelSize: SemanticTokens.fontSizeBody
+                        font.family: SemanticTokens.fontFamily
+                        font.letterSpacing: SemanticTokens.letterSpacingDefault
+                        clip: true
+                        selectByMouse: true
+                        onTextChanged: settingsBackend.filenameTemplate = text
+                    }
                 }
             }
-        }
 
-        Text {
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            text: qsTr("Tokens: {prefix} {type} {w} {h} {monitor} {windowTitle} {appName} {regionIndex} {ext} {#}\nDate tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}")
-            color: SemanticTokens.textSecondary
-            font.pixelSize: SemanticTokens.fontSizeCaption
-            font.family: SemanticTokens.fontFamily
-            font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.Wrap
-        }
+            Text {
+                width: parent.width
+                text: qsTr("Tokens: {prefix} {type} {w} {h} {monitor} {windowTitle} {appName} {regionIndex} {ext} {#}\nDate tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}")
+                color: SemanticTokens.textSecondary
+                font.pixelSize: SemanticTokens.fontSizeCaption
+                font.family: SemanticTokens.fontFamily
+                font.letterSpacing: SemanticTokens.letterSpacingDefault
+                wrapMode: Text.Wrap
+            }
 
-        Text {
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            text: qsTr("Preview: ") + settingsBackend.filenamePreview
-            color: SemanticTokens.textSecondary
-            font.pixelSize: SemanticTokens.fontSizeCaption
-            font.family: SemanticTokens.fontFamily
-            font.letterSpacing: SemanticTokens.letterSpacingDefault
-            wrapMode: Text.Wrap
+            Text {
+                width: parent.width
+                text: qsTr("Preview: ") + settingsBackend.filenamePreview
+                color: SemanticTokens.textSecondary
+                font.pixelSize: SemanticTokens.fontSizeCaption
+                font.family: SemanticTokens.fontFamily
+                font.letterSpacing: SemanticTokens.letterSpacingDefault
+                wrapMode: Text.Wrap
+            }
+
         }
 
         SettingsSection { title: qsTr("Save Behavior") }
@@ -113,6 +181,14 @@ Flickable {
         }
 
         SettingsToggle {
+            resetKey: "autoSaveRecordings"
+            label: qsTr("Auto-save recordings")
+            visible: settingsBackend.recordingSupported
+            checked: settingsBackend.autoSaveRecordings
+            onToggled: function(checked) { settingsBackend.autoSaveRecordings = checked }
+        }
+
+        SettingsToggle {
             resetKey: "useLastScreenshotSaveLocation"
             objectName: "rememberLastFolderToggle"
             label: qsTr("Remember last folder")
@@ -121,43 +197,44 @@ Flickable {
             onToggled: function(checked) { settingsBackend.useLastScreenshotSaveLocation = checked }
         }
 
-        SettingsToggle {
-            resetKey: "autoSaveRecordings"
-            label: qsTr("Auto-save recordings")
-            visible: settingsBackend.recordingSupported
-            checked: settingsBackend.autoSaveRecordings
-            onToggled: function(checked) { settingsBackend.autoSaveRecordings = checked }
+        Disclosure {
+            id: watermark
+            objectName: "watermarkDisclosure"
+            title: qsTr("Watermark")
+            section: true
+            expanded: true
         }
 
-        SettingsSection { title: qsTr("Watermark") }
+        GridLayout {
+            id: watermarkLayout
+            readonly property int maxPreviewWidth: 400
+            readonly property int sideBySideWidth: 620
+            visible: watermark.expanded
+            width: parent.width - 2 * parent.padding
+            columns: width >= sideBySideWidth ? 2 : 1
+            columnSpacing: SemanticTokens.spacing16
+            rowSpacing: SemanticTokens.spacing8
 
-        SettingsToggle {
-            resetKey: "watermarkEnabled"
-            objectName: "watermarkImagesToggle"
-            label: qsTr("Apply to images")
-            checked: settingsBackend.watermarkEnabled
-            onToggled: function(checked) { settingsBackend.watermarkEnabled = checked }
-        }
-
-        SettingsToggle {
-            resetKey: "watermarkApplyToRecording"
-            label: qsTr("Apply to recordings")
-            visible: settingsBackend.recordingSupported
-            checked: settingsBackend.watermarkApplyToRecording
-            onToggled: function(checked) { settingsBackend.watermarkApplyToRecording = checked }
-        }
-
-        Spacer {}
-
-        // Main content: controls + preview side by side
-        RowLayout {
-            width: parent.width - 2 * ComponentTokens.settingsContentPadding
-            spacing: SemanticTokens.spacing16
-
-            // Left side: controls
             Column {
                 Layout.fillWidth: true
+                Layout.preferredWidth: watermarkLayout.width * 0.55
                 spacing: SemanticTokens.spacing4
+
+                SettingsToggle {
+                    resetKey: "watermarkEnabled"
+                    objectName: "watermarkImagesToggle"
+                    label: qsTr("Apply to images")
+                    checked: settingsBackend.watermarkEnabled
+                    onToggled: function(checked) { settingsBackend.watermarkEnabled = checked }
+                }
+
+                SettingsToggle {
+                    resetKey: "watermarkApplyToRecording"
+                    label: qsTr("Apply to recordings")
+                    visible: settingsBackend.recordingSupported
+                    checked: settingsBackend.watermarkApplyToRecording
+                    onToggled: function(checked) { settingsBackend.watermarkApplyToRecording = checked }
+                }
 
                 SettingsPathPicker {
                     objectName: "watermarkImage"
@@ -188,6 +265,7 @@ Flickable {
 
                 SettingsSlider {
                     resetKey: "watermarkMargin"
+                    objectName: "watermarkMarginSlider"
                     label: qsTr("Margin")
                     value: settingsBackend.watermarkMargin
                     from: 0
@@ -210,44 +288,57 @@ Flickable {
                 }
             }
 
-            // Right side: preview
             Column {
-                id: previewColumn
-                Layout.preferredWidth: ComponentTokens.watermarkPreviewColumnWidth
-                spacing: SemanticTokens.spacing4
+                Layout.fillWidth: true
+                Layout.preferredWidth: watermarkLayout.width * 0.45
+                Layout.maximumWidth: watermarkLayout.maxPreviewWidth
+                Layout.alignment: Qt.AlignCenter
+                spacing: SemanticTokens.spacing8
 
-                Rectangle {
-                    width: ComponentTokens.watermarkPreviewSize
-                    height: ComponentTokens.watermarkPreviewSize
-                    radius: SemanticTokens.radiusSmall
-                    color: SemanticTokens.backgroundElevated
-                    border.width: 1
-                    border.color: SemanticTokens.borderDefault
+                Image {
+                    id: sample
+                    width: parent.width
+                    height: width * 9 / 16
+                    source: "PreviewLake.jpg"
+                    sourceSize.width: 800
+                    clip: true
 
+                    // A fixed logical capture size keeps margin and image size
+                    // in the same coordinate system as WatermarkRenderer.
+                    readonly property int captureWidth: 1280
+                    readonly property real ratio: width / captureWidth
                     Image {
-                        anchors.fill: parent
-                        anchors.margins: 4
+                        id: mark
+                        objectName: "watermarkSample"
                         source: settingsBackend.watermarkPreviewUrl
+                        visible: status === Image.Ready
+                        readonly property real inset: settingsBackend.watermarkMargin * sample.ratio
+                        readonly property bool atRight: settingsBackend.watermarkPosition % 2 === 1
+                        readonly property bool atBottom: settingsBackend.watermarkPosition >= 2
+                        width: Math.round(implicitWidth * settingsBackend.watermarkScale / 100) * sample.ratio
+                        height: Math.round(implicitHeight * settingsBackend.watermarkScale / 100) * sample.ratio
+                        x: atRight ? sample.width - width - inset : inset
+                        y: atBottom ? sample.height - height - inset : inset
+                        opacity: settingsBackend.watermarkOpacity / 100
                         fillMode: Image.PreserveAspectFit
-                        visible: source != ""
+                        mipmap: true
                     }
+                }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: qsTr("No image")
-                        color: SemanticTokens.textSecondary
-                        font.pixelSize: SemanticTokens.fontSizeCaption
-                        font.family: SemanticTokens.fontFamily
-                        font.letterSpacing: SemanticTokens.letterSpacingDefault
-                        visible: settingsBackend.watermarkPreviewUrl === ""
-                    }
+                Text {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: mark.visible ? qsTranslate("DeviceSyncCard", "Preview") : qsTr("No image")
+                    color: SemanticTokens.textSecondary
+                    font.pixelSize: SemanticTokens.fontSizeCaption
+                    font.family: SemanticTokens.fontFamily
                 }
             }
         }
 
         SettingsSection { title: qsTr("Library") }
 
-        SettingsSlider {
+        SettingsStepper {
             resetKey: "pinMaxCacheFiles"
             objectName: "libraryMaxScreenshotsSlider"
             label: qsTr("Screenshots kept in Library")

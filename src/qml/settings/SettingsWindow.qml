@@ -84,6 +84,8 @@ Item {
             return
         const request = pendingReveal
         const target = request.target
+        if (flick.expandForSearch && flick.expandForSearch(target))
+            return
         pendingReveal = null
         // Audio discovery may finish well after the user has moved elsewhere.
         const mayFocus = !request.origin || request.origin === root.Window.window?.activeFocusItem

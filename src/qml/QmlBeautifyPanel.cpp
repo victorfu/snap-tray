@@ -277,16 +277,25 @@ bool QmlBeautifyPanel::eventFilter(QObject* watched, QEvent* event)
 
     if (event->type() == QEvent::KeyPress && m_view->isVisible()) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
-        // While a style name is being typed, Esc cancels the name instead.
-        if (keyEvent->key() == Qt::Key_Escape
-            && !(m_rootItem && m_rootItem->property("namingStyle").toBool())) {
-            hide();
-            emit closeRequested();
-            return true;
+        if (keyEvent->key() == Qt::Key_Escape) {
+            if (keyEvent->isAutoRepeat())
+                return true;
+            // A resize can return native focus to the panel while the menu is open.
+            if (m_rootItem && m_rootItem->property("exportMenuVisible").toBool()) {
+                QMetaObject::invokeMethod(m_rootItem, "dismissExportMenu");
+                return true;
+            }
+            if (!(m_rootItem && m_rootItem->property("namingStyle").toBool())) {
+                hide();
+                emit closeRequested();
+                return true;
+            }
         }
     }
 
     if (event->type() == QEvent::Hide || event->type() == QEvent::Close) {
+        if (m_rootItem && m_rootItem->property("exportMenuVisible").toBool())
+            QMetaObject::invokeMethod(m_rootItem, "dismissExportMenu");
         m_backend->setPreviewActive(false);
         CursorSurfaceSupport::clearWindowSurface(m_cursorSurfaceId, m_cursorOwnerId);
     } else if (CursorSurfaceSupport::isPointerRefreshEvent(event->type())) {
