@@ -2039,7 +2039,8 @@ conversion, rendering or reflow.
 **Still open.** The original local evidence was unavailable and the test
 desktop was locked. The four historical Chrome differences remain
 unexplained. Safari and Chrome need references for sticky and nested
-pages, interruption and first-permission controls, the twenty public sites and
+pages, cover and focus controls that work on macOS, first-permission
+controls, references and full-length runs for the public sites and
 non-Retina safety coverage. No Beta decision or reliability estimate.
 
 ### Live runs with edge margins
@@ -2149,8 +2150,64 @@ with `--scale 2`.
   2580 px. That image was replaced. It also equals the export at 2580 px.
 - A match verifies the segment only. Neither endpoint is established.
 
-**Not covered.** Interruption controls, sticky and nested references,
-the ten-step motion sample, public sites, permanent scrollbars,
+**Interruption controls, same day, `main` at `540941ca`.** Same window
+and fixture. One run per cell.
+
+| Control | Chrome | Safari |
+|---|---|---|
+| `STOP=finish` after the first join | 1852 × 1774 px, Stopped early | 1852 × 1608 px, Stopped early |
+| `STOP=cancel` | No image, no preview | No image, no preview |
+| `STOP=reject`, `change` mode | Refused after input, no image | Refused after input, no image |
+| `STOP=reject`, `drift` mode | Refused after input, no image | Refused after input, no image |
+| Another application opened 6 s into the `long` fixture | Stopped after 3 frames: "Scrolling stopped because the source changed." | Stopped after 8 frames: "The window is obstructed, moved, or unreadable." |
+
+- Both refusals read "Scrolling stopped. Cannot verify the scroll distance."
+- The application switch used `open -a` on a terminal that covers the
+  screen. It tests loss of focus and cover together. The verified joins
+  stayed in the preview. The default test mode then fails on the notice,
+  so no PNG was saved.
+- `STOP=cover` and `STOP=focus` gave no result on macOS. The capture
+  ran to the end of the page in both. The harness's blocker window never
+  became active, and nothing shows that it was on screen while another
+  application was in front. This is a limit of the test on macOS.
+- `STOP=reject` with `grow` mode did not refuse in Chrome. The page
+  added ten rows on the first scroll and the capture went on to a
+  preview after 13 joins, ending at `scrollY` 1607. Whether a refusal
+  is expected here on macOS is not established.
+
+**Public pages, same day.** The [twenty URLs](#twenty-site-cdp-trial) in
+order, 960 × 720 pt window at (100, 80), not maximized, test point
+(605, 440), `SNAPTRAY_SCROLL_TEST_STOP=classify`. Chrome used one fresh
+profile for all sites. Safari was restarted for each site. One run each.
+No independent reference was taken, so a delivered segment is not a
+verified image.
+
+| Outcome | Chrome | Safari |
+|---|---|---|
+| Segment delivered | 5: Rust, SQLite, GNU, IETF, Debian | 3: W3C, SQLite, IETF |
+| Refused after input, no image | 4: Python, Linux kernel, Qt, NumPy | 9: MDN, Python, Git, GNU, Qt, Chrome, Playwright, Debian, NumPy |
+| Refused at attachment | 9: RFC 1149, MDN, Git, Go, Chrome, Playwright, Mozilla, Apple, GitHub | 3: RFC 1149, Mozilla, GitHub |
+| Refused before input | 1: W3C, "Cannot scroll this area." | 0 |
+| Not classified | 1: Wikipedia | 5: Wikipedia, Rust, Go, Linux kernel, Apple |
+
+- Delivered segments were 1852 × 1774 px in Chrome and 1852 × 1608 px in
+  Safari, all labelled Stopped early.
+- Refusals at attachment read "The area is too small, spans screens, or
+  is obstructed.", except Chrome's own site: "No scrollable area found."
+- Refusals after input read "Cannot verify the scroll distance", or
+  "the source changed" for the Linux kernel page in Chrome and for Git,
+  Chrome and NumPy in Safari.
+- Not classified: one join was accepted and the capture was then neither
+  finishable nor failed within the harness's 6.5 s (Wikipedia in Chrome;
+  Rust, Go and Apple in Safari). Safari's Wikipedia run kept one join
+  and stopped with "the source changed". Safari's Linux kernel run
+  stopped in the harness before selection because the window under the
+  test area was not Safari's.
+- The same sites were not run on the revision before the margins, so
+  the effect of the margins on these refusals is unknown.
+
+**Not covered.** Sticky and nested references,
+the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
 The evidence was kept in a temporary directory only.
 
