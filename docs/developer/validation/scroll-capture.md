@@ -2329,6 +2329,24 @@ remaining steps. Only those pages were rerun.
 - Chrome's ordinary and sticky fixture exports are byte-identical to the
   earlier ones. `change` is still refused.
 
+**Safari, all twenty pages again, same day, `main` at `322c78de`.**
+One run each.
+
+| Safari outcome | First batch | After the first three changes | Now |
+|---|---|---|---|
+| Segment delivered | 3 | 9 | 12: adds Git, Linux kernel, NumPy |
+| Refused at attachment | 3 | 0 | 0 |
+| Refused after input, no image | 9 | 8 | 5: MDN, GNU, Qt, Chrome, Debian |
+| Not classified | 5 | 3 | 3: Wikipedia, Python, Apple |
+
+- All five refusals read "Cannot verify the scroll distance". "The
+  source changed" no longer appears.
+- Wikipedia kept one join. Python and Apple kept two and ended with
+  "The view changed after the last verified frame."
+- GNU and Debian are delivered in Chrome and refused here. Cause not
+  examined.
+- No independent reference was taken.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
