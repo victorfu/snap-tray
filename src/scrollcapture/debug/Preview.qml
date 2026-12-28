@@ -187,7 +187,12 @@ Rectangle {
                     }
                 }
                 DialogButton { Layout.fillWidth: true; text: qsTr("Top"); onClicked: viewport.contentY = 0 }
-                DialogButton { Layout.fillWidth: true; text: qsTr("Bottom"); onClicked: root.jumpToBottom() }
+                DialogButton {
+                    objectName: "jumpToBottom"
+                    Layout.fillWidth: true
+                    text: qsTr("Bottom")
+                    onClicked: root.jumpToBottom()
+                }
             }
         }
         Text {
@@ -231,13 +236,18 @@ Rectangle {
             Layout.minimumWidth: 0
             readonly property bool stacked: closeButton.implicitWidth + pinButton.implicitWidth
                 + saveButton.implicitWidth + copyButton.implicitWidth + 4 * columnSpacing > width
-            columns: stacked ? 2 : 5
+            readonly property real widestAction: Math.ceil(Math.max(closeButton.implicitWidth,
+                pinButton.implicitWidth, saveButton.implicitWidth, copyButton.implicitWidth))
+            // Leave room for the overview and both navigation buttons at minimum height.
+            readonly property int actionHeight: columns === 1 ? 28 : 40
+            columns: !stacked ? 5 : (2 * widestAction + columnSpacing <= width ? 2 : 1)
             uniformCellWidths: stacked
             enabled: !root.controller.delivering
             DialogButton {
                 id: closeButton
                 objectName: "close"
                 Layout.fillWidth: actions.stacked
+                Layout.preferredHeight: actions.actionHeight
                 text: qsTr("Close")
                 onClicked: root.controller.requestClose()
             }
@@ -246,6 +256,7 @@ Rectangle {
                 id: pinButton
                 objectName: "pin"
                 Layout.fillWidth: actions.stacked
+                Layout.preferredHeight: actions.actionHeight
                 text: root.controller.complete ? qsTr("Pin") : qsTr("Pin segment")
                 onClicked: root.controller.pin()
             }
@@ -253,6 +264,7 @@ Rectangle {
                 id: saveButton
                 objectName: "save"
                 Layout.fillWidth: actions.stacked
+                Layout.preferredHeight: actions.actionHeight
                 text: root.controller.saveFailed ? qsTr("Save as…")
                     : root.controller.complete ? qsTr("Save") : qsTr("Save segment")
                 onClicked: {
@@ -264,6 +276,7 @@ Rectangle {
                 id: copyButton
                 objectName: "copy"
                 Layout.fillWidth: actions.stacked
+                Layout.preferredHeight: actions.actionHeight
                 style: "primary"
                 text: root.controller.complete ? qsTr("Copy") : qsTr("Copy segment")
                 onClicked: root.controller.copy()

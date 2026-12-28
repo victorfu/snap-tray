@@ -949,6 +949,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     bottom.atBottom = true;
     bottom.offset = doc.height() - height;
     top.contentHeight = bottom.contentHeight = doc.height();
+    top.viewportRatio = bottom.viewportRatio = double(height) / doc.height();
     controller.m_rows = doc.height();
     for (bool up : {false, true}) {
         controller.m_upward = up;
@@ -969,6 +970,32 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         ++controller.m_rows;
         controller.m_start.fraction = 0.1;
         QVERIFY(!controller.verifiesFullRange());
+        controller.m_start = up ? bottom : top;
+        controller.m_start.viewportRatio.reset();
+        QVERIFY(!controller.verifiesFullRange());
+        controller.m_start = up ? bottom : top;
+        controller.m_start.atTop = controller.m_start.atBottom = true;
+        QVERIFY(!controller.verifiesFullRange());
+
+        // At 125%, the total and the scroll distance each round to the
+        // expected row count, but their difference is 0.8 px too tall.
+        constexpr double scale = 1.25;
+        constexpr double rounding = 0.4;
+        controller.m_scale = scale;
+        auto first = top;
+        auto last = bottom;
+        first.contentHeight = last.contentHeight = (doc.height() + rounding) / scale;
+        last.offset = (doc.height() - height - rounding) / scale;
+        first.viewportRatio = last.viewportRatio = (height + 2 * rounding) / (doc.height() + rounding);
+        controller.m_start = up ? last : first;
+        controller.m_verified = up ? first : last;
+        QVERIFY(!controller.verifiesFullRange());
+        first.viewportRatio = last.viewportRatio = double(height) / (doc.height() + rounding);
+        last.offset = (doc.height() - height + rounding) / scale;
+        controller.m_start = up ? last : first;
+        controller.m_verified = up ? first : last;
+        QVERIFY(controller.verifiesFullRange());
+        controller.m_scale = 1;
     }
     controller.m_upward = false;
     controller.cancel();
@@ -1198,6 +1225,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         ToolbarStyleConfig::saveStyle(style);
         DesignSystem::instance().refreshTheme();
         QTRY_COMPARE(warning->property("color").value<QColor>(), DesignSystem::instance().textWarning());
+        const auto& theme = DesignSystem::instance();
+        const auto fill = closeButton->property("color").value<QColor>();
+        QVERIFY(fill == theme.buttonSecondaryBackground() || fill == theme.buttonSecondaryBackgroundHover());
+        auto* label = closeButton->findChild<QQuickItem*>("dialogButtonLabel");
+        QVERIFY(label);
+        QCOMPARE(label->property("color").value<QColor>(), theme.buttonSecondaryText());
         QCOMPARE(controller.image(), segment);
         const auto directory = qEnvironmentVariable("SNAPTRAY_SCROLL_DESIGN_DIR");
         if (!directory.isEmpty()) {
@@ -1222,6 +1255,16 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         QVERIFY(available.contains(button->mapRectToScene(button->boundingRect())));
         QVERIFY(button->width() >= button->implicitWidth());
     }
+    // Exercise the one-column fallback independently of the installed fonts.
+    auto* jump = preview->rootObject()->findChild<QQuickItem*>("jumpToBottom");
+    QVERIFY(jump);
+    copyButton->setImplicitWidth(preview->width() / 2);
+    QVERIFY(!preview->grabWindow().isNull());
+    QTRY_VERIFY(pinButton->y() >= closeButton->y() + closeButton->height());
+    QVERIFY(jump->mapRectToScene(jump->boundingRect()).bottom()
+            <= closeButton->mapRectToScene(closeButton->boundingRect()).top());
+    QVERIFY(available.contains(copyButton->mapRectToScene(copyButton->boundingRect())));
+    QVERIFY(copyButton->width() >= copyButton->implicitWidth());
     // Paging also works when Tab has placed focus on a command. It must
     // neither activate that command nor steal its keyboard focus.
     saveButton->forceActiveFocus();

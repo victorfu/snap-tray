@@ -1,6 +1,11 @@
 #include "scrollcapture/ScrollContentAssembler.h"
 #include <QtTest>
 #include <QColorSpace>
+#include <algorithm>
+#ifdef Q_OS_WIN
+#include <qt_windows.h>
+#include <psapi.h>
+#endif
 
 using namespace snaptray::scrollcapture;
 
@@ -57,6 +62,7 @@ private slots:
     void rejectsRepeatingContentWithoutUniqueEvidence();
     void rejectsMinorityContent();
     void respectsPixelBudget();
+    void repeatedLongPage();
     void geometryVariants_data();
     void geometryVariants();
     void rejectsOffByOneShift();
@@ -339,6 +345,64 @@ void tst_ScrollContentAssembler::respectsPixelBudget()
         const auto rejected = assembleScrollContent(pairs, budget);
         QCOMPARE(rejected.error, QStringLiteral("pixel_budget_exceeded"));
         QVERIFY(rejected.image.isNull());
+    }
+}
+
+void tst_ScrollContentAssembler::repeatedLongPage()
+{
+    if (!qEnvironmentVariableIsSet("SNAPTRAY_SCROLL_STRESS"))
+        QSKIP("Opt in to repeated 256 MiB exports with SNAPTRAY_SCROLL_STRESS");
+
+    constexpr int width = 1024;
+    constexpr int height = 1024;
+    constexpr int steps = 128;
+    constexpr int cycles = 3;
+    constexpr int shift = (kDefaultMaxScrollContentPixels / width - height) / steps;
+    static_assert(qint64(width) * (height + steps * shift) == kDefaultMaxScrollContentPixels);
+    const auto sample = [](int cycle, const char* phase) {
+#ifdef Q_OS_WIN
+        PROCESS_MEMORY_COUNTERS_EX usage{};
+        QVERIFY(K32GetProcessMemoryInfo(GetCurrentProcess(),
+            reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&usage), sizeof(usage)));
+        qInfo() << "SCROLL_MEMORY" << cycle << phase << usage.WorkingSetSize
+                << usage.PeakWorkingSetSize << usage.PrivateUsage;
+#else
+        Q_UNUSED(cycle);
+        Q_UNUSED(phase);
+#endif
+    };
+    const auto color = [](int y) { return qRgb(y & 255, (y >> 8) & 255, 127); };
+    const auto frame = [&](int offset) {
+        QImage image(width, height, QImage::Format_ARGB32);
+        for (int y = 0; y < height; ++y)
+            std::fill_n(reinterpret_cast<QRgb*>(image.scanLine(y)), width, color(offset + y));
+        return image;
+    };
+    for (int cycle = 1; cycle <= cycles; ++cycle) {
+        sample(cycle, "before");
+        {
+            ScrollContentStream stream;
+            auto previous = frame(0);
+            for (int step = 1; step <= steps; ++step) {
+                auto next = frame(step * shift);
+                QCOMPARE(stream.add({previous, next, shift}), QString());
+                previous = next;
+            }
+            QCOMPARE(stream.count(), steps);
+            QVERIFY(stream.retainedBytes() <= kDefaultMaxScrollContentPixels * sizeof(QRgb));
+            sample(cycle, "retained");
+            const auto result = stream.finish();
+            QVERIFY2(result.ok(), qPrintable(result.error));
+            QCOMPARE(result.image.size(), QSize(width, height + steps * shift));
+            sample(cycle, "export");
+            for (int y = 0; y < result.image.height(); ++y) {
+                const auto* row = reinterpret_cast<const QRgb*>(result.image.constScanLine(y));
+                QVERIFY(std::all_of(row, row + width, [&](QRgb pixel) { return pixel == color(y); }));
+            }
+            QCOMPARE(stream.add({previous, frame(steps * shift + 1), 1}), QString());
+            QCOMPARE(stream.finish().error, QStringLiteral("pixel_budget_exceeded"));
+        }
+        sample(cycle, "released");
     }
 }
 

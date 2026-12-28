@@ -1,4 +1,5 @@
 """Offline checks for UIA evidence in automatic Windows public-page trials."""
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 from PIL import Image
 
 from verify_windows_public import verify_automatic, verify_full_range
+from windows_acceptance import review, schedule, TECHNICAL
 
 
 class FullDocument(unittest.TestCase):
@@ -15,6 +17,8 @@ class FullDocument(unittest.TestCase):
                         fraction=offset / 20, atTop=offset == 0, atBottom=offset == 20)
                    for offset in (0, 10, 20)]
         verify_full_range(samples, rows, 150)
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            verify_full_range(samples[:-1], rows, 150)
         for case, index, change, error in (
             ("missing row", 0, dict(contentHeight=61), "wrong document"),
             ("cropped viewport", 0, dict(viewportRatio=0.7), "viewport height"),
@@ -59,8 +63,7 @@ class AutomaticArticle(unittest.TestCase):
         verify_automatic(self.folder, self.ref, (0, 20, 64, 80), body_bottom=111,
                          wheel_shift=15, scale=150, window_height=80)
 
-    def test_partial_capture_requires_every_position(self):
-        good = """SCROLL_TEST_NATIVE QRect(0,20 64x60)
+    GOOD = """SCROLL_TEST_NATIVE QRect(0,20 64x60)
 SCROLL_TEST_ROWS 60
 SCROLL_TEST_POSITION QJsonObject({"offset":0,"fraction":0})
 SCROLL_TEST_SETTLE 120 300
@@ -73,6 +76,52 @@ SCROLL_TEST_COVERAGE "Stopped early"
 SCROLL_TEST_RESULT QSize(64, 90) 1.5
 0 failed, 0 skipped
 """
+
+    def test_complete_document_requires_both_wheel_endpoints(self):
+        log = self.GOOD.replace("Stopped early", "Full scroll range verified")
+        for offset, old in ((0, "0"), (10, "0.25"), (20, "0.5")):
+            sample = dict(offset=offset, fraction=offset / 20, contentHeight=60,
+                          viewportRatio=2 / 3, atTop=offset == 0, atBottom=offset == 20)
+            marker = f'SCROLL_TEST_POSITION QJsonObject({{"offset":{offset},"fraction":{old}'
+            line = next(line for line in log.splitlines() if line.startswith(marker))
+            log = log.replace(line, f"SCROLL_TEST_POSITION QJsonObject({json.dumps(sample)})")
+        (self.folder / "log").write_text(log)
+        end = (self.ref / "wheel1.png").read_bytes()
+        (self.ref / "wheel2.png").write_bytes(end)
+        (self.ref / "end.png").write_bytes(end)
+        options = dict(work_area=(2560, 80), full=True, wheel_shift=15)
+        verify_automatic(self.folder, self.ref, (0, 20, 64, 80), **options)
+        (self.ref / "end.png").write_bytes((self.ref / "wheel0.png").read_bytes())
+        with self.assertRaisesRegex(ValueError, "unconfirmed document endpoint"):
+            verify_automatic(self.folder, self.ref, (0, 20, 64, 80), **options)
+
+    def test_article_score_requires_independent_extent(self):
+        row = next(r for r in schedule("candidate") if r["scope"] == "article" and r["scale_percent"] == "150")
+        run = dict(revision=row["revision"], attempt_id=self.folder.name, scale="150",
+                   browser_name=row["browser"], url=row["url"], sha256="a" * 64,
+                   status="needs_review", exit_code=0)
+        data = dict(revision=row["revision"], attempt_id=self.folder.name, first_id=row["attempt_id"],
+                    errors=[], technical=dict.fromkeys(TECHNICAL, True), result="article",
+                    independent_extent=True, verification=dict(bounds=[0, 20, 64, 80],
+                    wheel_shift=15, work_area=[2560, 80], body_bottom=110))
+        (self.folder / "log").write_text(self.GOOD)
+        (self.folder / "run.json").write_text(json.dumps(run))
+        self.ref.rename(self.folder / "reference")
+        path = self.folder / "review.json"
+        path.write_text(json.dumps(data))
+        self.assertEqual(review(self.folder, row, set()), ("article", "passed", set()))
+        for gate in TECHNICAL:
+            for value, expected in ((False, ("failed", "failed")), (None, ("unverified", "unknown"))):
+                with self.subTest(gate=gate, value=value):
+                    path.write_text(json.dumps(data | {"technical": data["technical"] | {gate: value}}))
+                    self.assertEqual(review(self.folder, row, set())[:2], expected)
+        data["verification"]["body_bottom"] += 1
+        path.write_text(json.dumps(data))
+        with self.assertRaisesRegex(ValueError, "missing or extra article rows"):
+            review(self.folder, row, set())
+
+    def test_partial_capture_requires_every_position(self):
+        good = self.GOOD
         self.check(good)
         prefix = dict(early_finish=True, work_area=(2560, 80), wheel_shift=15, scale=150)
         verify_automatic(self.folder, self.ref, (0, 20, 64, 80), **prefix)
@@ -99,6 +148,11 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
         positions = [line for line in good.splitlines() if "SCROLL_TEST_POSITION" in line]
         for case, log, error in (
             ("wrong column", good.replace("QRect(0,", "QRect(1,"), "native crop"),
+            ("wrong scale", good.replace(") 1.5", ") 1.25"), "geometry or scale"),
+            ("premature endpoint", good.replace('"fraction":0.25', '"fraction":0.25,"atBottom":true'),
+             "inconsistent UIA endpoint"),
+            ("mixed attempts", good + good, "incomplete application run"),
+            ("failed suite", good.replace("0 failed", "10 failed"), "incomplete application run"),
             ("missing edge", good.replace("64x60", "63x60"), "native crop"),
             ("none", "\n".join(line for line in good.splitlines() if line not in positions), "missing UIA samples"),
             ("one missing", good.replace(positions[1], ""), "missing UIA samples"),
@@ -108,6 +162,21 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
         ):
             with self.subTest(case=case), self.assertRaisesRegex(ValueError, error):
                 self.check(log)
+
+        for edge in ("bottom", "Edge top"):
+            with self.subTest(edge=edge), self.assertRaisesRegex(ValueError, "unobstructed"):
+                (self.folder / "log").write_text(good + f"SCROLL_TEST_CLIPPED {edge}\n")
+                verify_automatic(self.folder, self.ref, (0, 20, 64, 80), full=True,
+                                 work_area=(2560, 80), wheel_shift=15)
+        seam = self.folder / "accepted-75.png"
+        original = seam.read_bytes()
+        with Image.open(seam) as image:
+            changed = image.copy()
+        changed.putpixel((0, 45), (0, 0, 0))
+        changed.save(seam)
+        with self.assertRaisesRegex(ValueError, "accepted-75 at 15 differs"):
+            self.check(good)
+        seam.write_bytes(original)
 
         # Change only the last pixel of the independent final line. The
         # segment and all accepted application frames still match each other.

@@ -46,32 +46,40 @@ Rectangle {
 
     // Switch both feedback colors in the same frame. Only animate regular interactions.
     color: enabled && feedbackActive ? SemanticTokens.statusSuccess : baseColor
-    property color baseColor: {
-        if (!root.enabled) return ComponentTokens.buttonDisabledBackground
-
-        if (root.style === "primary") {
-            if (mouseArea.pressed) return ComponentTokens.buttonPrimaryBackgroundPressed
-            if (mouseArea.containsMouse) return ComponentTokens.buttonPrimaryBackgroundHover
-            return ComponentTokens.buttonPrimaryBackground
-        }
-        if (root.style === "ghost") {
-            if (mouseArea.pressed) return ComponentTokens.buttonGhostBackgroundPressed
-            if (mouseArea.containsMouse) return ComponentTokens.buttonGhostBackgroundHover
-            return ComponentTokens.buttonGhostBackground
-        }
-        // secondary
-        if (mouseArea.pressed) return ComponentTokens.buttonSecondaryBackgroundPressed
-        if (mouseArea.containsMouse) return ComponentTokens.buttonSecondaryBackgroundHover
-        return ComponentTokens.buttonSecondaryBackground
-    }
+    property color baseColor: !enabled ? ComponentTokens.buttonDisabledBackground
+        : style === "primary" ? ComponentTokens.buttonPrimaryBackground
+        : style === "ghost" ? ComponentTokens.buttonGhostBackground
+        : ComponentTokens.buttonSecondaryBackground
 
     border.width: root.style === "primary" || root.style === "ghost" ? 0 : 1
     border.color: !root.enabled ? ComponentTokens.buttonDisabledBorder
         : feedbackActive ? SemanticTokens.statusSuccess
         : ComponentTokens.buttonSecondaryBorder
 
-    Behavior on baseColor {
-        ColorAnimation { duration: SemanticTokens.durationFast }
+    // Animate pointer transitions only. A palette change must update the
+    // background and label together even when the window is obscured.
+    states: [
+        State {
+            name: "pressed"
+            when: root.enabled && mouseArea.pressed
+            PropertyChanges {
+                root.baseColor: root.style === "primary" ? ComponentTokens.buttonPrimaryBackgroundPressed
+                    : root.style === "ghost" ? ComponentTokens.buttonGhostBackgroundPressed
+                    : ComponentTokens.buttonSecondaryBackgroundPressed
+            }
+        },
+        State {
+            name: "hovered"
+            when: root.enabled && mouseArea.containsMouse
+            PropertyChanges {
+                root.baseColor: root.style === "primary" ? ComponentTokens.buttonPrimaryBackgroundHover
+                    : root.style === "ghost" ? ComponentTokens.buttonGhostBackgroundHover
+                    : ComponentTokens.buttonSecondaryBackgroundHover
+            }
+        }
+    ]
+    transitions: Transition {
+        ColorAnimation { properties: "baseColor"; duration: SemanticTokens.durationFast }
     }
 
     Text {
