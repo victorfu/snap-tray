@@ -57,14 +57,15 @@ bool samePosition(const ScrollPosition& a, const ScrollPosition& b, qreal scale)
         && std::abs(*a.offset - *b.offset) * scale <= kPositionTolerancePx;
 }
 
-// A relative AX measurement must corroborate every step. Safari can
+// While a relative AX measurement is reported it must corroborate the
+// step. A backend may stop reporting one, never start. Safari can
 // supply a fraction without a range, so cross-check later fractions
 // against travel verified since attachment to detect changing heights.
 bool anchorsMatch(const ScrollPosition& start, const ScrollPosition& before,
                   const ScrollPosition& after, int shift, int totalShift, qreal scale)
 {
-    if (!before.relativeOffset) return !after.relativeOffset;
-    if (!after.relativeOffset || before.fraction.has_value() != after.fraction.has_value()) return false;
+    if (!before.relativeOffset || !after.relativeOffset) return !after.relativeOffset;
+    if (before.fraction.has_value() != after.fraction.has_value()) return false;
     const double movement = (*after.relativeOffset - *before.relativeOffset) * scale;
     if (!std::isfinite(movement) || std::abs(movement - shift) > kPositionTolerancePx) return false;
     // Rebinding anchors must not give each step a fresh rounding budget.

@@ -878,18 +878,16 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         controller.cancel();
     }
 
-    // An AX anchor cannot prove an endpoint. A missing, stale or
-    // contradictory outer position must veto even a perfect image join.
-    enum class Failure { MissingAnchor, StaleAnchor, OuterFraction, HeightChange };
-    for (const auto failure : {Failure::MissingAnchor, Failure::StaleAnchor,
-                               Failure::OuterFraction, Failure::HeightChange}) {
+    // An AX anchor cannot prove an endpoint. A stale or contradictory
+    // outer position must veto even a perfect image join.
+    enum class Failure { StaleAnchor, OuterFraction, HeightChange };
+    for (const auto failure : {Failure::StaleAnchor, Failure::OuterFraction, Failure::HeightChange}) {
         begin();
         backend->current.relativeOffset = 0;
         backend->current.fraction = 0;
         sendInput();
         backend->current.relativeOffset = step;
         backend->current.fraction = 0.25;
-        if (failure == Failure::MissingAnchor) backend->current.relativeOffset.reset();
         if (failure == Failure::StaleAnchor) backend->current.relativeOffset = step - 1;
         if (failure == Failure::OuterFraction) backend->current.fraction = 0;
         if (failure == Failure::HeightChange) backend->current.contentHeight = doc.height() + 1;
@@ -898,6 +896,18 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         QVERIFY(controller.image().isNull());
         controller.cancel();
     }
+    // A backend may stop reporting the relative position. The pixel checks
+    // then carry the join, and the result stays partial.
+    begin();
+    backend->current.relativeOffset = 0;
+    sendInput();
+    backend->current.relativeOffset.reset();
+    QVERIFY(show(viewAt(step), rows(height + step)));
+    controller.finish();
+    QTRY_VERIFY(status("preview")());
+    QVERIFY(controller.coverage() != complete);
+    QCOMPARE(controller.image(), doc.copy(0, 0, width, height + step));
+    controller.cancel();
     begin();
     backend->current.relativeOffset = 0;
     sendInput();

@@ -505,6 +505,7 @@ public:
         return true;
     }
 
+    void releaseAnchors() { m_webAnchors.reset(); }
     bool hasWebAnchors() const { return m_webAnchors.has_value(); }
     AXUIElementRef element() const { return m_element.get(); }
     pid_t processId() const { return m_processId; }
@@ -1019,6 +1020,11 @@ bool bindMacWebAnchors(ScrollArea& area, const QRect& viewport, double origin)
 {
     auto* mac = dynamic_cast<MacScrollArea*>(&area);
     return mac && mac->bindAnchors(viewport, origin);
+}
+
+void releaseMacWebAnchors(ScrollArea& area)
+{
+    if (auto* mac = dynamic_cast<MacScrollArea*>(&area)) mac->releaseAnchors();
 }
 
 std::unique_ptr<ScrollAreaLocator> ScrollAreaLocator::create()

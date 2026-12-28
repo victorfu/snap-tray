@@ -13,6 +13,9 @@ bool macAreaStillAt(const ScrollArea& area, const QPoint& point);
 // Retain fresh anchors only at a verified position, before sending input.
 bool bindMacWebAnchors(ScrollArea& area, const QRect& viewport, double origin);
 
+// Stop reporting a relative offset for this area.
+void releaseMacWebAnchors(ScrollArea& area);
+
 inline std::optional<double> macAnchorShift(const QRectF& before, const QRectF& after)
 {
     if (before.isEmpty() || before.size() != after.size() || before.x() != after.x())
