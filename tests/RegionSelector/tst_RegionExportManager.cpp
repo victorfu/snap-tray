@@ -72,6 +72,42 @@ private slots:
     void init();
     void cleanup();
     void testPrepareExport_NormalizesHighDpiCrop();
+    void invalidCutout_data()
+    {
+        QTest::addColumn<QString>("reason");
+        for (auto reason : {"source key", "crop", "mask size", "mask format", "foreground size"})
+            QTest::newRow(reason) << QString::fromLatin1(reason);
+    }
+
+    void invalidCutout()
+    {
+        QFETCH(QString, reason);
+        const auto source = makeHighDpiPixmap();
+        RegionExportManager exporter;
+        exporter.setBackgroundPixmap(source);
+        exporter.setDevicePixelRatio(2);
+        const QRect area(1, 1, 2, 2);
+        const QRect pixels(2, 2, 4, 4);
+        QImage mask(pixels.size(), QImage::Format_Grayscale8);
+        mask.fill(255);
+        RegionExportManager::Cutout cutout{source.cacheKey(), pixels, mask, source.copy(pixels)};
+        QVERIFY(exporter.prepareExport(area, 0, &cutout).isValid());
+        if (reason == "source key") {
+            QPixmap replacement(source.size());
+            replacement.fill(Qt::green);
+            exporter.setBackgroundPixmap(replacement);
+        } else if (reason == "crop") cutout.pixels.translate(1, 0);
+        else if (reason == "mask size") cutout.mask = mask.copy(0, 0, 3, 4);
+        else if (reason == "mask format") cutout.mask = mask.convertToFormat(QImage::Format_RGB32);
+        else if (reason == "foreground size") cutout.foreground = source;
+
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(
+            QStringLiteral("^RegionExportManager: cutout %1 mismatch").arg(reason)));
+        const auto rejected = exporter.prepareExport(area, 0, &cutout);
+        QVERIFY(rejected.image.isNull() && rejected.pixmap.isNull());
+        QVERIFY(exporter.prepareExport(area).isValid());
+    }
+
     void fractionalSelectionUsesActualPixels()
     {
         QPixmap source(200, 200);

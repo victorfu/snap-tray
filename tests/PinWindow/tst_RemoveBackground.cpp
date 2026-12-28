@@ -188,6 +188,12 @@ private slots:
         }
         QVERIFY(window.m_backgroundRemovalInProgress);
         QVERIFY(!panel->isVisible());
+        QVERIFY(!window.m_toolbar->viewModel()->beautifyEnabled());
+        QSignalSpy beautify(window.m_toolbar->viewModel(), &PinToolbarViewModel::beautifyClicked);
+        window.m_toolbar->viewModel()->handleButtonClicked(int(ToolId::Beautify));
+        QVERIFY(beautify.isEmpty());
+        window.showBeautifyPanel();
+        QVERIFY(!panel->isVisible());
         if (outcome == "changed") window.m_originalPixmap = patternPixmap(120, 60);
         if (outcome == "blocked") window.m_isLiveMode = true;
         if (outcome == "cancel" || outcome == "menu") {
@@ -196,6 +202,7 @@ private slots:
         }
         gate.semaphore->release();
         QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
+        QVERIFY(window.m_toolbar->viewModel()->beautifyEnabled());
         window.m_isLiveMode = false;
         QCOMPARE(window.beautifyPanelSettings().padding, saved);
         if (outcome == "success") {
@@ -210,6 +217,63 @@ private slots:
             QTRY_COMPARE(backend->sourcePixmap().toImage(), window.beautifySourcePixmap().toImage());
         }
     }
+    void hiddenPinDefersDraft_data()
+    {
+        QTest::addColumn<bool>("cancel");
+        QTest::newRow("cancel") << true;
+        QTest::newRow("failure") << false;
+    }
+    void hiddenPinDefersDraft()
+    {
+        QFETCH(bool, cancel);
+        PinWindow window(patternPixmap(240, 120), QPoint(), nullptr, false);
+        window.show();
+        window.showBeautifyPanel();
+        auto* panel = window.m_beautifyPanel.get();
+        auto draft = panel->settings();
+        draft.padding = 37;
+        panel->setSettings(draft);
+        Gate gate;
+        auto release = qScopeGuard([&] { gate.semaphore->release(); });
+        window.m_foregroundMaskProvider = [provider = gate.provider()](const QImage& image) {
+            provider(image);
+            return MaskResult{{}, Status::NoSubject};
+        };
+        window.removeBackground();
+        QTRY_COMPARE(gate.calls->load(), 1);
+        window.hide();
+        if (cancel) QVERIFY(window.cancelBackgroundRemoval());
+        gate.semaphore->release();
+        QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
+        QVERIFY(!panel->isVisible());
+        QVERIFY(window.m_cutoutBeautifyDraft.has_value());
+        window.show();
+        QTRY_VERIFY(panel->isVisible());
+        QCOMPARE(panel->settings().padding, draft.padding);
+        QVERIFY(!window.m_cutoutBeautifyDraft);
+    }
+
+    void lazyToolbarFollowsRunningCutout()
+    {
+        PinWindow window(patternPixmap(240, 120), QPoint(), nullptr, false, false);
+        window.show();
+        Gate gate;
+        auto release = qScopeGuard([&] { gate.semaphore->release(); });
+        window.m_foregroundMaskProvider = gate.provider();
+        window.removeBackground();
+        QVERIFY(window.m_backgroundRemovalInProgress);
+        QVERIFY(!window.m_toolbar);
+        window.showToolbar();
+        QVERIFY(!window.m_toolbar->viewModel()->beautifyEnabled());
+        window.hideToolbar();
+        window.hide();
+        gate.semaphore->release();
+        QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
+        QVERIFY(window.m_toolbar->viewModel()->beautifyEnabled());
+        QVERIFY(!window.m_toolbar->isVisible());
+        QCOMPARE(window.m_cropUndoStack.size(), 1);
+    }
+
     void closingWhileRunningIsSafe();
     void refusedDuringLiveUpdate();
     void exportKeepsTransparency();
@@ -235,6 +299,7 @@ void TestPinWindowRemoveBackground::appliesAsOneUndoStep()
     regions[0].index = 1;
 
     PinWindow window(source, QPoint(0, 0), nullptr, false);
+    window.show();
     window.m_storedRegions = regions;
     window.m_hasMultiRegionData = true;
     window.m_foregroundMaskProvider = halfMask;

@@ -624,6 +624,7 @@ private:
         };
 
         QVector<PaintEventRecord> paintEvents;
+        QStringList selectionErrors;
         QVector<CaptureContextRecord> captureContextEvents;
         QVector<QPoint> windowDetectionRequests;
         QVector<FloatingUiSnapshot> floatingUiSnapshots;

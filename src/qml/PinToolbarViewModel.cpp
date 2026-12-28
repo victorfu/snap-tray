@@ -11,6 +11,13 @@ PinToolbarViewModel::PinToolbarViewModel(QObject* parent)
     buildButtonList();
 }
 
+void PinToolbarViewModel::setBeautifyEnabled(bool enabled)
+{
+    if (m_beautifyEnabled == enabled) return;
+    m_beautifyEnabled = enabled;
+    emit beautifyEnabledChanged();
+}
+
 void PinToolbarViewModel::buildButtonList()
 {
     QVariantList buttons;
@@ -32,7 +39,9 @@ void PinToolbarViewModel::buildButtonList()
         const QString tooltipOverride = (toolId == ToolId::Beautify)
             ? QCoreApplication::translate("PinWindow", "Beautify")
             : QString();
-        buttons.append(buildToolButtonEntry(toolId, options, tooltipOverride));
+        auto button = buildToolButtonEntry(toolId, options, tooltipOverride);
+        if (toolId == ToolId::Beautify) button[QStringLiteral("isBeautify")] = true;
+        buttons.append(button);
     }
 
     setButtons(std::move(buttons));
@@ -40,6 +49,7 @@ void PinToolbarViewModel::buildButtonList()
 
 void PinToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (buttonId == int(ToolId::Beautify) && !m_beautifyEnabled) return;
     if (buttonId >= 0 && buttonId < int(ToolId::Count) && !isToolVisible(ToolId(buttonId))) return;
     if (handleLiveTextButton(buttonId)) return;
     // Drawing tools → toolSelected

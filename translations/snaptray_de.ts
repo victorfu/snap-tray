@@ -7055,7 +7055,7 @@ Audio wird bei GIF-Aufnahmen nicht unterstützt.</translation>
     </message>
     <message>
         <source>Remove mosaic annotations before removing the background.</source>
-        <translation>Entfernen Sie zuerst alle Mosaikmarkierungen.</translation>
+        <translation>Entfernen Sie die Mosaikmarkierungen, bevor Sie den Hintergrund entfernen.</translation>
     </message>
     <message>
         <source>Cannot apply the mask. Turn off Remove Background and try again.</source>

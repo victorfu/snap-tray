@@ -2198,14 +2198,20 @@ void PinWindow::removeBackground()
         m_cutoutBeautifyDraft = m_beautifyPanel->settings();
         dismissBeautifyPanelIfVisible();
     }
-    m_backgroundRemovalInProgress = true;
+    setBackgroundRemovalInProgress(true);
+}
+
+void PinWindow::setBackgroundRemovalInProgress(bool busy)
+{
+    m_backgroundRemovalInProgress = busy;
+    if (m_toolbar) m_toolbar->viewModel()->setBeautifyEnabled(!busy);
     updateLoadingSpinnerState();
     update();
 }
 
 void PinWindow::restoreCutoutDraft()
 {
-    if (!m_cutoutBeautifyDraft) return;
+    if (!m_cutoutBeautifyDraft || m_backgroundRemovalInProgress || !isVisible()) return;
     const auto draft = std::exchange(m_cutoutBeautifyDraft, std::nullopt);
     presentBeautifyPanel(*draft);
 }
@@ -2218,19 +2224,15 @@ bool PinWindow::cancelBackgroundRemoval()
     if (m_cutoutRunner) {
         m_cutoutRunner->cancel();
     }
-    m_backgroundRemovalInProgress = false;
+    setBackgroundRemovalInProgress(false);
     restoreCutoutDraft();
-    updateLoadingSpinnerState();
-    update();
     return true;
 }
 
 void PinWindow::onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Result& result,
                                             qint64 sourceCacheKey)
 {
-    m_backgroundRemovalInProgress = false;
-    updateLoadingSpinnerState();
-    update();
+    setBackgroundRemovalInProgress(false);
 
     const auto restore = qScopeGuard([this] { restoreCutoutDraft(); });
     if (result.status == SnapTray::ForegroundCutout::Status::Cancelled) {
@@ -2318,8 +2320,10 @@ bool PinWindow::applyForegroundCutout(const QImage& image)
 
     m_cachedRotation = -1;
     updateSize();
-    showToolbar();
-    updateToolbarPosition();
+    if (isVisible()) {
+        showToolbar();
+        updateToolbarPosition();
+    }
     syncCropHandlerImageSize();
     updateUndoRedoState();
     return true;
@@ -3110,6 +3114,10 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+    // A failed or cancelled job may finish during Hide All Pins. Wait for
+    // the pin to finish mapping before restoring its independent panel.
+    if (event->type() == QEvent::Show && m_cutoutBeautifyDraft && !m_backgroundRemovalInProgress)
+        QTimer::singleShot(0, this, &PinWindow::restoreCutoutDraft);
     if (event->type() == QEvent::KeyPress &&
         static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && cancelBackgroundRemoval()) {
         event->accept();
@@ -4511,6 +4519,7 @@ void PinWindow::initializeAnnotationComponents()
 
     // Connect toolbar ViewModel signals
     auto* vm = m_toolbar->viewModel();
+    vm->setBeautifyEnabled(!m_backgroundRemovalInProgress);
     connect(&PinWindowSettingsManager::instance(), &PinWindowSettingsManager::toolbarVisibilityChanged,
             vm, [this, vm] {
         vm->refreshButtons();
@@ -7901,6 +7910,11 @@ bool PinWindow::isRegionLayoutMode() const
 
 void PinWindow::showBeautifyPanel()
 {
+    if (m_backgroundRemovalInProgress) return;
+    if (m_cutoutBeautifyDraft) {
+        restoreCutoutDraft();
+        return;
+    }
     finishPendingPolyline();
     finishPendingTextEdit();
     clearSelectedToolForBeautify();

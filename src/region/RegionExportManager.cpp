@@ -105,11 +105,37 @@ QPixmap RegionExportManager::compose(const QRect& selectionRect, int cornerRadiu
     if (clampedPhysicalRect.isEmpty()) {
         return QPixmap();
     }
-    if (cutout && (cutout->sourceKey != m_backgroundPixmap.cacheKey()
-        || cutout->pixels != clampedPhysicalRect || cutout->mask.size() != clampedPhysicalRect.size()
-        || cutout->mask.format() != QImage::Format_Grayscale8
-        || cutout->foreground.size() != clampedPhysicalRect.size()
-        || (m_annotationLayer && m_annotationLayer->hasMosaic()))) return {};
+    if (cutout) {
+        if (cutout->sourceKey != m_backgroundPixmap.cacheKey()) {
+            qWarning() << "RegionExportManager: cutout source key mismatch" << cutout->sourceKey
+                       << "expected" << m_backgroundPixmap.cacheKey();
+            return {};
+        }
+        if (cutout->pixels != clampedPhysicalRect) {
+            qWarning() << "RegionExportManager: cutout crop mismatch" << cutout->pixels
+                       << "expected" << clampedPhysicalRect;
+            return {};
+        }
+        if (cutout->mask.size() != clampedPhysicalRect.size()) {
+            qWarning() << "RegionExportManager: cutout mask size mismatch" << cutout->mask.size()
+                       << "expected" << clampedPhysicalRect.size();
+            return {};
+        }
+        if (cutout->mask.format() != QImage::Format_Grayscale8) {
+            qWarning() << "RegionExportManager: cutout mask format mismatch" << cutout->mask.format()
+                       << "expected" << QImage::Format_Grayscale8;
+            return {};
+        }
+        if (cutout->foreground.size() != clampedPhysicalRect.size()) {
+            qWarning() << "RegionExportManager: cutout foreground size mismatch" << cutout->foreground.size()
+                       << "expected" << clampedPhysicalRect.size();
+            return {};
+        }
+        if (m_annotationLayer && m_annotationLayer->hasMosaic()) {
+            qWarning() << "RegionExportManager: cannot export a cutout with mosaic annotations";
+            return {};
+        }
+    }
     QPixmap selectedRegion = cutout ? cutout->foreground : m_backgroundPixmap.copy(clampedPhysicalRect);
     if (selectedRegion.isNull()) return {};
 

@@ -125,6 +125,9 @@ private slots:
         const auto entries = SnapTray::HistoryStore::loadEntries();
         QCOMPARE(entries.size(), 1);
         QVERIFY(entries.first().resultOnly && !entries.first().isFromNewerVersion());
+        request.beautify = sampleBeautify();
+        QVERIFY(!SnapTray::HistoryStore::writeCaptureSession(request));
+        QCOMPARE(SnapTray::HistoryStore::loadEntries().size(), 1);
     }
     void testIgnoresNonCaptureManifest();
     void testRetentionTrimsOldestEntries();

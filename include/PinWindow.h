@@ -792,6 +792,7 @@ private:
     SnapTray::ForegroundCutout::MaskProvider m_foregroundMaskProvider;
     bool m_backgroundRemovalInProgress = false;
     std::optional<BeautifySettings> m_cutoutBeautifyDraft;
+    void setBackgroundRemovalInProgress(bool busy);
     void restoreCutoutDraft();
     void presentBeautifyPanel(const BeautifySettings& settings);
     std::unique_ptr<SnapTray::QmlBeautifyPanel> m_beautifyPanel;

@@ -1755,6 +1755,7 @@ void RegionSelector::navigateHistoryReplay(int direction)
 
 void RegionSelector::showSelectionError(const QString& message)
 {
+    if (m_traceProbe) m_traceProbe->selectionErrors.append(message);
     if (m_selectionToast) {
         m_selectionToast->showNearRect(
             SnapTray::QmlToast::Level::Error, message, m_selectionManager->selectionRect());
@@ -2179,23 +2180,34 @@ void RegionSelector::toggleCutout()
     const auto sourceKey = m_backgroundPixmap.cacheKey();
     const QImage source = m_backgroundPixmap.copy(pixels).toImage();
     const bool started = m_cutoutRunner->start(source,
-        [this, generation, sourceKey, pixels, source](const Cutout::Result& result) {
+        [this, generation, sourceKey, pixels](const Cutout::Result& result) {
             if (generation != m_cutoutGeneration || !cutoutBusy() || m_isClosing) return;
             const auto fail = [this](Cutout::Status status) {
                 setCutoutState(CutoutState::Off);
                 if (const auto* text = Cutout::statusText(status))
                     showSelectionError(QCoreApplication::translate("PinWindow", text));
             };
-            if (result.status != Cutout::Status::Success) return fail(result.status);
-            if (m_backgroundPixmap.cacheKey() != sourceKey || pixels != CoordinateHelper::selectionPixels(
-                    m_selectionManager->selectionRect(), m_devicePixelRatio, m_backgroundPixmap.size()))
+            if (result.status != Cutout::Status::Success) {
+                if (result.status == Cutout::Status::Failed)
+                    qWarning() << "RegionSelector: foreground segmentation or masking failed for" << pixels.size();
+                return fail(result.status);
+            }
+            if (m_backgroundPixmap.cacheKey() != sourceKey) {
+                qWarning() << "RegionSelector: cutout source changed" << sourceKey << "to" << m_backgroundPixmap.cacheKey();
                 return fail(Cutout::Status::Failed);
-            // Use the validated coverage directly, never alpha recovered
-            // from the Pin output. Cache the native base once for both paths.
-            auto masked = Cutout::applyMask(source, result.mask);
-            if (masked.status != Cutout::Status::Success) return fail(masked.status);
-            auto foreground = QPixmap::fromImage(std::move(masked.image), Qt::NoOpaqueDetection);
-            if (foreground.isNull()) return fail(Cutout::Status::Failed);
+            }
+            const auto currentPixels = CoordinateHelper::selectionPixels(
+                m_selectionManager->selectionRect(), m_devicePixelRatio, m_backgroundPixmap.size());
+            if (currentPixels != pixels) {
+                qWarning() << "RegionSelector: cutout crop changed" << pixels << "to" << currentPixels;
+                return fail(Cutout::Status::Failed);
+            }
+            // The runner already applied the validated mask on its worker.
+            auto foreground = QPixmap::fromImage(result.image, Qt::NoOpaqueDetection);
+            if (foreground.isNull()) {
+                qWarning() << "RegionSelector: cannot create cutout pixmap" << result.image.size() << result.image.format();
+                return fail(Cutout::Status::Failed);
+            }
             foreground.setDevicePixelRatio(m_devicePixelRatio);
             m_cutout = {sourceKey, pixels, result.mask, foreground};
             setCutoutState(CutoutState::Ready);
@@ -2336,7 +2348,7 @@ void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelec
 
 void RegionSelector::handleCursorScreenSwitch()
 {
-    if (m_isClosing || !isVisible() || !isScreenValid() || m_historyReplayActive) {
+    if (m_isClosing || !isVisible() || !isScreenValid() || m_historyReplayActive || cutoutFrozen()) {
         return;
     }
     if (hasBlockingTransientUiOpen()) {
@@ -4666,6 +4678,11 @@ void RegionSelector::saveToFile()
         m_exportManager->setWindowMetadata(m_selectionWindowTitle, m_selectionOwnerApp);
     }
 
+    // Validate while the selector is visible. Preparation reports its own
+    // selection error; saveFailed is reserved for path and write failures.
+    auto prepared = prepareSelectionExport();
+    if (!prepared.isValid()) return;
+
     const QRect selectionRect = m_selectionManager->selectionRect();
     const bool autoSave = m_postCaptureActionsEnabled && RegionCaptureSettingsManager::instance().postCaptureSave();
     const bool usesDialog = !autoSave && !FileSettingsManager::instance().loadAutoSaveScreenshots();
@@ -4692,16 +4709,6 @@ void RegionSelector::saveToFile()
 
     if (!saveRequest.error.isEmpty()) {
         emit saveFailed(saveRequest.filePath, saveRequest.error);
-        restoreAfterDialogCancelled();
-        return;
-    }
-
-    RegionExportManager::PreparedExport prepared =
-        prepareSelectionExport();
-    if (!prepared.isValid()) {
-        emit saveFailed(
-            saveRequest.filePath,
-            tr("Failed to save screenshot: unable to process selection"));
         restoreAfterDialogCancelled();
         return;
     }
