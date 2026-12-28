@@ -2228,7 +2228,10 @@ void RegionSelector::toggleCutout()
 
 RegionExportManager::PreparedExport RegionSelector::prepareSelectionExport()
 {
-    if (cutoutBusy()) return {};
+    // Callers have already committed text and click-built arrow polylines.
+    // A drag still belongs to the tool until mouse release commits its pixels.
+    if (cutoutBusy() || m_toolManager->isDrawing() || m_annotationLayer->isHistoryLocked()
+        || m_annotationLayer->isAnyGestureActive()) return {};
     const auto* cutout = cutoutFrozen() ? &m_cutout : nullptr;
     auto prepared = m_exportManager->prepareExport(m_selectionManager->selectionRect(),
                                                   effectiveCornerRadius(), cutout);

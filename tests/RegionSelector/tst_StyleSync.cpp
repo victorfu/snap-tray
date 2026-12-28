@@ -655,6 +655,42 @@ private slots:
         QVERIFY(!hasButton());
     }
 
+    void outputWaitsForStrokeRelease()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        const auto before = selector.prepareSelectionExport().image;
+        QVERIFY(!before.isNull());
+        auto* tools = selector.m_toolManager;
+        selector.m_inputState.currentTool = ToolId::Pencil;
+        tools->setCurrentTool(ToolId::Pencil);
+        tools->setColor(Qt::red);
+        tools->handleMousePress(QPoint(120, 120));
+        tools->handleMouseMove(QPoint(200, 200));
+        QVERIFY(tools->isDrawing());
+
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        bool copied = false;
+        selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
+        bool prompted = false;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
+        auto& settings = FileSettingsManager::instance();
+        const bool autoSave = settings.loadAutoSaveScreenshots();
+        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
+        settings.saveAutoSaveScreenshots(false);
+        QTest::keySequence(&selector, QKeySequence::Save);
+        QTest::keySequence(&selector, QKeySequence::Copy);
+        QTest::keyClick(&selector, Qt::Key_Return);
+        QVERIFY(!prompted && !copied && pinned.isEmpty());
+        QVERIFY(!selector.m_exportInProgress && !selector.m_isClosing);
+        QVERIFY(tools->isDrawing());
+        tools->handleMouseRelease(QPoint(200, 200));
+        const auto after = selector.prepareSelectionExport().image;
+        QVERIFY(!after.isNull() && after != before);
+    }
+
     void cutoutOutput_data()
     {
         QTest::addColumn<QString>("route");
