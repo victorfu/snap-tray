@@ -1518,8 +1518,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     } else {
         // A short document can reach its endpoint on the first join.
         // It may already be finalizing when the event loop returns.
+        // A page that stops after one join is already in the preview.
         QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish() || scroll->status() == "failed"
-                                  || (publicPage && joins > 0),
+                                  || scroll->status() == "preview" || (publicPage && joins > 0),
                                   qPrintable(scroll->message()), 6500);
     }
     if (stop == "reject" || (classify && scroll->status() == "failed")) {
