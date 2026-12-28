@@ -32,7 +32,8 @@ GlassSurface {
                 Layout.fillWidth: true
                 font.pixelSize: 16
                 font.weight: Font.DemiBold
-                color: hud.failed ? SemanticTokens.statusError : SemanticTokens.textPrimary
+                color: hud.failed ? SemanticTokens.textError : SemanticTokens.textPrimary
+                elide: Text.ElideRight
                 text: hud.failed ? qsTr("Capture stopped")
                     : hud.phase === "attaching" ? qsTr("Finding scrollable area")
                     : hud.phase === "arming" ? qsTr("Getting ready…")
@@ -44,6 +45,7 @@ GlassSurface {
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
                 maximumLineCount: hud.compact ? 1 : 3
+                textFormat: Text.PlainText
                 elide: Text.ElideRight
                 font.pixelSize: 13
                 color: SemanticTokens.textSecondary

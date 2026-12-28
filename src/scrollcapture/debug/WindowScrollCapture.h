@@ -41,9 +41,12 @@ class WindowScrollCapture final : public QObject
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(QString message READ message NOTIFY changed)
     Q_PROPERTY(QString coverage READ coverage NOTIFY changed)
+    Q_PROPERTY(bool complete READ complete NOTIFY changed)
     Q_PROPERTY(QString notice READ notice NOTIFY changed)
+    Q_PROPERTY(QString clippingWarning READ clippingWarning NOTIFY changed)
     Q_PROPERTY(bool canFinish READ canFinish NOTIFY changed)
     Q_PROPERTY(bool delivering READ delivering NOTIFY changed)
+    Q_PROPERTY(bool saveFailed READ saveFailed NOTIFY changed)
     Q_PROPERTY(QSize dimensions READ dimensions NOTIFY changed)
     Q_PROPERTY(bool upward READ upward NOTIFY changed)
     Q_PROPERTY(int pixels READ pixels NOTIFY changed)
@@ -59,9 +62,12 @@ public:
     QString message() const { return m_message; }
     // Why and at which edge a previewed segment deserves a closer look.
     QString coverage() const { return m_coverage; }
+    bool complete() const { return m_complete; }
     QString notice() const { return m_notice; }
+    QString clippingWarning() const { return m_clippingWarning; }
     bool canFinish() const;
     bool delivering() const { return m_delivering; }
+    bool saveFailed() const { return m_saveFailed; }
     QSize dimensions() const { return m_result.size(); }
     bool upward() const { return m_upward; }
     int pixels() const { return m_rows; }
@@ -73,9 +79,11 @@ public:
     Q_INVOKABLE void openPermissions();
     Q_INVOKABLE void finish();
     Q_INVOKABLE void cancel();
+    Q_INVOKABLE void requestClose();
     Q_INVOKABLE void retry();
     Q_INVOKABLE void copy();
     Q_INVOKABLE void save();
+    Q_INVOKABLE void saveAs();
     Q_INVOKABLE void pin();
 
     static QRect placeControls(const QRect& available, const QRect& region);
@@ -100,6 +108,7 @@ public:
                           FixedBands* bands = nullptr,
                           ScrollCorners corners = {});
 signals:
+    void confirmDiscard();
     void activeChanged();
     void changed();
 private:
@@ -108,6 +117,7 @@ private:
     using Session = snaptray::scrollcapture::ScrollCaptureSession;
     using Stream = snaptray::scrollcapture::ScrollContentStream;
     void setPhase(Phase phase, const QString& message = {});
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void closeView();
     bool showView(QQuickView* view, const QString& file, const QRect& bounds);
     void fail(const QString& reason);
@@ -115,15 +125,19 @@ private:
     void resetFrames();
     QImage grab() const;
     bool matchesLastFrame(const QImage& frame) const;
-    QString rangeDescription() const;
+    bool verifiesFullRange() const;
     void poll();
     void observe(QImage frame);
     void attach();
     void dispatch(const QImage& frame);
+    static int remainingRows(int width, int rows);
     void finalize(const QString& reason = {});
     void stopAtBoundary();
     void acceptFrame(QImage frame);
+    static QImage uncoverHeader(const QImage& previous, const QImage& frame,
+                                const QImage& rawPrevious, int& pinnedRows);
     void deliverResult(const QString& text);
+    void saveImage(bool chooseDestination);
 
     PinWindowManager* m_pins;
     QPointer<QQuickView> m_view;
@@ -147,6 +161,10 @@ private:
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
+    // Keep the actual screen for pre-input checks, even when a newly
+    // pinned header covers rows already present in the verified stream.
+    QImage m_uncovered;
+    int m_pinnedRows = 0;
     ScrollCorners m_corners;
     QImage m_prefix;
     // The leading band and its shaded rows, from the first frame.
@@ -160,9 +178,13 @@ private:
     FixedBands m_bands;
     bool m_busy = false;
     bool m_delivering = false;
+    bool m_delivered = false;
+    bool m_saveFailed = false;
     QString m_message;
     QString m_notice;
+    QString m_clippingWarning;
     QString m_coverage;
+    bool m_complete = false;
     Phase m_phase = Idle;
     Session m_session;
     Session::Attempt m_attempt;

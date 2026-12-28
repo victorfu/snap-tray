@@ -1318,8 +1318,16 @@ File size: %3</source>
         <translation>取消長截圖</translation>
     </message>
     <message>
+        <source>Scrolling Capture</source>
+        <translation>長截圖</translation>
+    </message>
+    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>長截圖（Debug）</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>長截圖（Beta）</translation>
     </message>
     <message>
         <location filename="../src/MainApplication.cpp" line="1345" />
@@ -7727,8 +7735,16 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>選取區域以複製或編輯其中的文字</translation>
     </message>
     <message>
+        <source>Scrolling Capture</source>
+        <translation>長截圖</translation>
+    </message>
+    <message>
         <source>Scrolling Capture (Debug)</source>
         <translation>長截圖（Debug）</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>長截圖（Beta）</translation>
     </message>
     <message>
         <source>Bring the recording control bar back into view</source>
@@ -9278,6 +9294,38 @@ It may be in use by another application.</source>
 <context>
     <name>Preview</name>
     <message>
+        <source>Scrolling capture</source>
+        <translation>長截圖</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>釘選</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>儲存</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>複製</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>要捨棄這張尚未儲存的截圖嗎？</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>捨棄</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>繼續檢視</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>另存為…</translation>
+    </message>
+    <message>
         <source>Scrolling capture segment</source>
         <translation>長截圖片段</translation>
     </message>
@@ -9343,6 +9391,22 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>請避開按鈕和彈出視窗，選取網頁正文。</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>請在 Chrome 或 Edge 中選取網頁。</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>長截圖 · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>已複製長截圖</translation>
+    </message>
     <message>
         <source>Stopped early</source>
         <translation>已提前停止</translation>

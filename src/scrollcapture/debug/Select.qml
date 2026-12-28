@@ -66,18 +66,25 @@ Item {
         y: picker.permission ? (parent.height - height) / 2 : 44
         color: SemanticTokens.backgroundPrimary
         radius: SemanticTokens.radiusMedium
-        width: instructions.implicitWidth + 36
+        width: Math.min(parent.width - 32, Math.max(hint.implicitWidth, permissions.implicitWidth) + 36)
         height: instructions.implicitHeight + 22
         ColumnLayout {
             id: instructions
+            width: parent.width - 36
             anchors.centerIn: parent
             Text {
+                id: hint
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                textFormat: Text.PlainText
                 font.pixelSize: 15
                 color: SemanticTokens.textPrimary
                 text: (picker.controller.message || qsTr("Scrolling capture · Click a page or chat to scroll down from here"))
                     + "   Esc " + qsTr("Cancel")
             }
             RowLayout {
+                id: permissions
                 visible: picker.permission
                 Layout.alignment: Qt.AlignRight
                 DialogButton { text: qsTr("Cancel"); onClicked: picker.controller.cancel() }

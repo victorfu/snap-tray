@@ -48,6 +48,7 @@ ScrollCaptureSession::Attempt ScrollCaptureSession::newAttempt()
 {
     m_current.status = std::make_shared<std::atomic<State>>(State::Capturing);
     m_pending = 0;
+    m_canRecheck = false;
     return m_current;
 }
 
@@ -69,7 +70,18 @@ std::optional<ScrollCaptureSession::Step> ScrollCaptureSession::beginStep(const 
     if (!current(attempt) || state() != State::Capturing || m_pending || !m_remaining)
         return std::nullopt;
     // Remaining counts down uniquely across both attempts.
+    m_canRecheck = false;
     m_pending = m_remaining--;
+    return Step{attempt, m_pending};
+}
+
+std::optional<ScrollCaptureSession::Step> ScrollCaptureSession::beginRecheck(const Attempt& attempt)
+{
+    if (!current(attempt) || state() != State::Capturing || m_pending || !m_canRecheck)
+        return std::nullopt;
+    // Negative tickets distinguish the retry from its original completion.
+    m_canRecheck = false;
+    m_pending = -(m_remaining + 1);
     return Step{attempt, m_pending};
 }
 
@@ -77,6 +89,7 @@ bool ScrollCaptureSession::completeStep(const Step& step)
 {
     if (!current(step.attempt) || state() != State::Capturing || !m_pending
         || step.sequence != m_pending) return false;
+    m_canRecheck = m_pending > 0;
     m_pending = 0;
     m_reference = {};
     return true;

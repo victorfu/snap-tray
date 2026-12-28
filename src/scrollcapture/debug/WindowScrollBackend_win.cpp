@@ -4,6 +4,7 @@
 #include "../WinScrollTarget.h"
 
 #include <QGuiApplication>
+#include <QCursor>
 #include <QDesktopServices>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -63,6 +64,8 @@ QRect documentPixels(HWND root, HWND renderer, QRect uia, DocumentFrame frame, q
 class WinWindowScrollBackend final : public WindowScrollBackend
 {
 public:
+    ~WinWindowScrollBackend() override;
+    void parkPointer();
     QString permissionError() const override
     {
         if (m_blocked)
@@ -78,7 +81,8 @@ public:
     Attachment attach(QWindow* overlay) override;
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
-    bool scroll(bool upward) override;
+    int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
+    bool scroll(bool upward, int maxRows) override;
     bool confirmsArticleGrowth(const ScrollPosition& after) const override;
     bool atSegmentLimit(bool upward) const override
     {
@@ -99,6 +103,7 @@ public:
 
 private:
     bool active() const;
+    bool articleMatchesPosition(const ScrollPosition& position) const;
     std::optional<ScrollPosition> checkedPosition(bool forInput) const;
     std::optional<QRect> m_initialMain;
     std::optional<ArticleBounds> m_initialArticle;
@@ -106,6 +111,7 @@ private:
     double m_initialOffset = 0;
     ScrollTarget m_target;
     QPoint m_hit;
+    std::optional<QPoint> m_parked;
     QPointer<QScreen> m_screen;
     QRect m_screenRect;
     qreal m_scale = 1;
@@ -195,6 +201,27 @@ bool WinWindowScrollBackend::active() const
         && m_target.matches(targetAt(QRect(m_hit, QSize(1, 1))));
 }
 
+void WinWindowScrollBackend::parkPointer()
+{
+    // Chromium can retain the hovered file row when the pointer jumps
+    // straight to another app. Keep it in the same browser, above the
+    // document. UIA still follows the original selection point.
+    constexpr int kToolbarInset = 10;
+    const QPoint point(m_viewport.left() + m_viewport.width() / 4, m_viewport.top() - kToolbarInset);
+    if (!m_screenRect.contains(point) || !active()
+        || !m_target.matches(targetAt(QRect(point, QSize(1, 1))))
+        || QGuiApplication::mouseButtons() != Qt::NoButton || QCursor::pos() != m_hit) return;
+    QCursor::setPos(point);
+    if (QCursor::pos() == point) m_parked = point;
+}
+
+WinWindowScrollBackend::~WinWindowScrollBackend()
+{
+    if (m_parked && active() && QGuiApplication::mouseButtons() == Qt::NoButton
+        && QCursor::pos() == *m_parked)
+        QCursor::setPos(m_hit);
+}
+
 WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
 {
     if (!active()) return {Attachment::Invalid};
@@ -203,27 +230,33 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     auto hit = m_locator->locateAt(m_hit, {});
     if (hit.status == LocateStatus::NoScrollArea && hit.processId == m_target.pid) return {};
     if (!hit.area || hit.processId != m_target.pid) return {Attachment::Invalid};
+    const auto snapshot = hit.area->snapshot();
+    const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
+    const bool browser = edge || snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0;
+#if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
+    if (!browser) return {Attachment::UnsupportedApp};
+#endif
+    // A transient control can disappear during discovery but leave a
+    // tooltip in the first outgoing rows, beyond the next overlap.
+    const auto path = snapshot.diagnostics.value("rolePath").toArray();
+    if (browser && hasBrowserOverlayHit(path)) {
+        if (path.contains(QStringLiteral("Button")))
+            qDebug() << "Scroll capture rejected a document button";
+        else
+            qDebug() << "Scroll capture rejected a browser overlay";
+        return {Attachment::BrowserControl};
+    }
     // A cold Chromium tree may initially offer just the outer document.
     // Repeat discovery at the original point before committing to any pane.
     if (m_discovery.elapsed() < kDiscoveryMs || m_queries == 1) return {};
-    const auto snapshot = hit.area->snapshot();
     auto viewport = snapshot.bounds;
     const auto hwnd = reinterpret_cast<HWND>(m_target.window);
     const auto edges = snapshot.diagnostics.value("physicalBounds").toObject();
-    const bool edge = snapshot.appName.compare("msedge", Qt::CaseInsensitive) == 0;
-    const bool browser = edge || snapshot.appName.compare("chrome", Qt::CaseInsensitive) == 0;
     const QPoint origin = m_screenRect.topLeft();
     QRect physical(QPoint(edges["left"].toInt(), edges["top"].toInt()),
                    QPoint(edges["right"].toInt() - 1, edges["bottom"].toInt() - 1));
     HWND renderer = nullptr;
     const bool document = browser && snapshot.role == "Document";
-    // A button can paint a tooltip inside the document. If it lies in
-    // the first outgoing rows, no later overlap can disprove it. Check
-    // only the original selection, never the rows moving under the hit.
-    if (document && snapshot.diagnostics.value("rolePath").toArray().contains(QStringLiteral("Button"))) {
-        qDebug() << "Scroll capture rejected a document button";
-        return {Attachment::Invalid};
-    }
     const QRect column = document ? bindArticleColumn(*hit.area) : QRect{};
     const bool maximized = IsZoomed(hwnd);
     const bool restoredChrome = document && !edge && !maximized && column.isEmpty()
@@ -282,9 +315,8 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
             m_pixels = column.intersected(physical).translated(-origin).adjusted(0, 0, 0, -qCeil(m_scale));
         } else if (rounded) {
             // Corner masks are required independently of the outer crop.
-            const auto frame = insetEdge && renderer ? ChromiumFrame::InsetEdge
-                : edge ? ChromiumFrame::RoundedEdge : ChromiumFrame::RoundedChrome;
-            const QRect visible = chromiumContentPixels(physical, origin, m_scale, frame);
+            const QRect visible = roundedDocumentContentPixels(physical, origin, m_scale, edge,
+                renderer ? std::optional<int>(m_document.width()) : std::nullopt);
             // Keep the original UIA column for tracking. Mask only the
             // part of the native corners still present in the export.
             m_pixels = reading.isEmpty() ? visible : reading.translated(-origin).intersected(visible);
@@ -318,6 +350,11 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
         const int side = qCeil((inset ? kBorderInset : kCornerInset) * m_scale);
         m_pixels = nativeContentPixels(physical, origin, gutter, side, qCeil(kBorderInset * m_scale));
     }
+    if (!reading.isEmpty() && m_scale == kScale125 && !m_corners.width
+        && *snapshot.position.offset == 0 && snapshot.position.contentHeight) {
+        const double travel = *snapshot.position.contentHeight * (1 - *snapshot.position.viewportRatio) * m_scale;
+        m_pixels = alignReadingArticle125(*hit.area, m_pixels.translated(origin), travel).translated(-origin);
+    }
     if (m_pixels.isEmpty()) return {Attachment::Invalid};
     const auto crop = logicalScrollBounds(m_pixels.translated(origin), origin, m_scale);
     if (!viewport.contains(crop) || !crop.contains(m_hit) || crop.width() < kMinSide || crop.height() < kMinSide)
@@ -336,6 +373,7 @@ WindowScrollBackend::Attachment WinWindowScrollBackend::attach(QWindow* overlay)
     m_initialHeight = snapshot.position.contentHeight;
     m_initialOffset = *snapshot.position.offset;
     m_area = std::move(hit.area);
+    if (document && !m_hasFilter) parkPointer();
     qDebug() << "Scroll capture UIA queries" << m_queries << m_physical << crop
              << snapshot.role << snapshot.availableLevels << snapshot.position.fraction.value_or(-1)
              << snapshot.position.viewportRatio.value_or(-1);
@@ -368,6 +406,12 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
     auto position = snapshot.position;
     if (!position.fraction || !position.offset || !position.contentHeight
         || !position.viewportRatio) return std::nullopt;
+    // Recheck the original article before input as well as after every
+    // step. A stale bottom would let readingRoom scroll into the footer.
+    if (m_initialArticle && !articleMatchesPosition(position)) {
+        qDebug() << "Scroll capture lost article geometry";
+        return std::nullopt;
+    }
     const double travel = *position.contentHeight * (1 - *position.viewportRatio) * m_scale;
     position.atTop = *position.fraction * travel <= kEndpointTolerancePx;
     position.atBottom = (1 - *position.fraction) * travel <= kEndpointTolerancePx;
@@ -397,18 +441,23 @@ std::optional<ScrollPosition> WinWindowScrollBackend::checkedPosition(bool forIn
 
 bool WinWindowScrollBackend::confirmsArticleGrowth(const ScrollPosition& after) const
 {
+    return m_initialHeight && after.contentHeight && *after.contentHeight > *m_initialHeight
+        && articleMatchesPosition(after);
+}
+
+bool WinWindowScrollBackend::articleMatchesPosition(const ScrollPosition& after) const
+{
     if (!m_area || !m_initialArticle || !m_initialHeight || !after.offset || !after.contentHeight)
         return false;
     const auto article = readingArticleBounds(*m_area);
     if (!article) return false;
     const double delta = (*after.offset - m_initialOffset) * m_scale;
     const double growth = (*after.contentHeight - *m_initialHeight) * m_scale;
-    return tracksGrowingArticle(m_initialArticle->article, article->article, delta, growth)
-        || confirmsRoundedGrowth(m_initialArticle->article, article->article,
-                                 m_initialArticle->main, article->main, delta, growth, m_scale);
+    return tracksReadingArticle(m_initialArticle->article, article->article,
+                                m_initialArticle->main, article->main, delta, growth, m_scale);
 }
 
-bool WinWindowScrollBackend::scroll(bool upward)
+bool WinWindowScrollBackend::scroll(bool upward, int maxRows)
 {
     const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
@@ -418,7 +467,7 @@ bool WinWindowScrollBackend::scroll(bool upward)
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
         m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
-        m_scale, m_integerDip, readingRoom(*m_area, upward), band);
+        m_scale, m_integerDip, readingRoom(*m_area, upward), band, maxRows);
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

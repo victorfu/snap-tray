@@ -332,7 +332,13 @@ void tst_HotkeyManager::testGetConfig_CategoryAssignment()
 void tst_HotkeyManager::testGetAllConfigs_ReturnsAllHotkeys()
 {
     auto configs = manager().getAllConfigs();
-    QCOMPARE(configs.size(), static_cast<int>(SnapTray::kDefaultHotkeyCount));
+    auto expected = static_cast<int>(SnapTray::kDefaultHotkeyCount);
+#if defined(SNAPTRAY_WINDOWS_SCROLL_CANDIDATE) && !defined(QT_DEBUG) && !defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
+    // Compiling the controller alone must not register a saved Debug shortcut.
+    --expected;
+    QCOMPARE(manager().getConfig(SnapTray::HotkeyAction::ScrollCapture).action, SnapTray::HotkeyAction::None);
+#endif
+    QCOMPARE(configs.size(), expected);
 }
 
 void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
@@ -340,7 +346,7 @@ void tst_HotkeyManager::testGetConfigsByCategory_FilterCorrectly()
     using namespace SnapTray;
 
     auto captureConfigs = manager().getConfigsByCategory(HotkeyCategory::Capture);
-#if (defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)
+#if ((defined(Q_OS_MACOS) || defined(Q_OS_WIN)) && defined(QT_DEBUG)) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
     QCOMPARE(captureConfigs.size(), 5);
     QCOMPARE(captureConfigs.at(3).action, HotkeyAction::ScrollCapture);
     QVERIFY(captureConfigs.at(3).isOptional());

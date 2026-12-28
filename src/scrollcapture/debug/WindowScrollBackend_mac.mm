@@ -40,10 +40,16 @@ public:
     // During animation AX can update individual rows at different times.
     // Check the whole retained selection again at acceptance and dispatch.
     bool canSample() const override { return m_area && scrollTargetActive(m_target.pid); }
-    bool scroll(bool upward) override;
+    int minimumScrollRows() const override { return m_screen ? qCeil(m_screen->devicePixelRatio()) : 1; }
+    bool scroll(bool upward, int maxRows) override;
     ScrollCorners corners() const override { return m_corners; }
     bool supportsFixedBands() const override { return m_browser; }
     bool supportsChangingBands() const override { return m_browser; }
+    int maxScrollSteps() const override
+    {
+        constexpr int kBrowserMaxSteps = 512;
+        return m_browser ? kBrowserMaxSteps : kDefaultMaxSteps;
+    }
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     // Web AX frames and scrollbar thumbs do not independently prove the
     // document height. Keep the default partial coverage even at an edge.
@@ -335,7 +341,7 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
     return position;
 }
 
-bool MacWindowScrollBackend::scroll(bool upward)
+bool MacWindowScrollBackend::scroll(bool upward, int maxRows)
 {
     const auto before = position();
     if (!m_injector || !before) return false;
@@ -352,7 +358,9 @@ bool MacWindowScrollBackend::scroll(bool upward)
     const int reserved = m_fixedRows + m_corners.top + m_corners.bottom;
     const int movingHeight = m_crop.height() - qCeil(reserved / m_screen->devicePixelRatio());
     if (movingHeight <= 0) return false;
-    request.amount = (upward ? -1 : 1) * mac::stepSize(movingHeight);
+    const int budgetPt = qFloor(maxRows / m_screen->devicePixelRatio());
+    if (budgetPt <= 0) return false;
+    request.amount = (upward ? -1 : 1) * qMin(mac::stepSize(movingHeight), budgetPt);
     request.targetPoint = m_hit;
     if (!m_injector->scroll(*m_area, request).ok) return false;
     // Safari takes the wheel location as the pointer and restyles what

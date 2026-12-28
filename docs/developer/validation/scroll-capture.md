@@ -1,10 +1,10 @@
 # Scrolling capture acceptance
 
-**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps only. Keep `supportsScrollCapture=false` and Release disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
+**Decision: allow automatic window segments in the [macOS](#macos-debug-application) and [Windows](#windows) Debug apps and an isolated [Windows test candidate](#windows-internal-candidate-at-125). Keep `supportsScrollCapture=false` and the normal Release entry disabled.** Browser capture is the priority. Safari can export selected stable pages. Chrome Stable CDP produced 12 candidates in a 20-site trial. Only RFC 1149 matched both viewport references exactly. The [visible viewport trial](#visible-viewport-review) independently reproduced three selected public pages without debugger permission. Unassisted Chrome remains segment-only. Neither platform meets release criteria.
 
 **Phase one covers browsers only: Edge and Chrome on Windows, Safari and Chrome on macOS.** It is complete when those four combinations meet the [phase one criteria](#phase-one-scope). Other applications are tracked in [issue #542](https://github.com/victorfu/snap-tray/issues/542) and listed under [outside phase one](#outside-phase-one). Their existing evidence stays in this record.
 
-Last evidence review **2026-12-27** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
+Last evidence review **2026-12-28** · [Cross-machine handoff](../scrolling-capture-handoff.md) · [Windows evidence](#windows) · [Issue #265](https://github.com/victorfu/snap-tray/issues/265) · [Probe commands and schema](../../../tools/scroll-probe/README.md) · [Controlled matrix](#controlled-matrix) · [Evidence index](#evidence-index) · [Updating this document](#updating-this-document)
 
 This is the single acceptance record for the native scrolling screenshot experiment. Revision `437d4b64` records results through schema 18. The [visible-block trial](#chrome-visible-blocks) used schema 19 and the [controlled Chrome observer](#controlled-chrome-observer) used schema 20 in the working tree based on that revision. Revision `05ca4732` contains schema 20. The [Native Messaging trial](#chrome-native-messaging) uses schema 21 from the working tree on that base. The [CDP trial](#chrome-cdp-root-document) uses a separate experimental transport on `18c5da48`. The macOS Debug product has a separate experimental entry. Release has none. Earlier recording-based Longshot plans are separate.
 
@@ -35,9 +35,9 @@ Phase one is complete when all of the following hold.
   filled in. Opening Release and the capability is a separate decision
   after that.
 
-The step limit was decided on 2026-12-28. A long page now stops at the
-64 Mi-pixel image limit, and the preview reports "Capture limit
-reached." The step count is a backstop of 512. See
+The macOS browser trial uses a 512-step backstop as of 2026-12-28.
+Windows retains its 128-step limit. Both enforce the 64 Mi-pixel image
+limit and report "Capture limit reached." See
 [bars that change](#live-runs-with-edge-margins).
 
 Edge on macOS is outside phase one.
@@ -92,6 +92,339 @@ fixture only. The production capability remains off. Windows coverage and unknow
 weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#windows-implementation-sequence)
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
+
+### Windows internal candidate at 125%
+
+2026-12-28, working tree on `7edb0912`, Windows 11 build 26300, MSVC
+Release configuration with the internal beta option, Qt 6.12.0,
+1920 × 1200 at 120 DPI and 1920 × 1140 work area. Each run used a new
+maximized Guest window at default zoom with classic scrollbars in Chrome
+159.0.8154.113 or Edge 159.0.4402.78, except the restored inner panes.
+The first installed application had SHA-256
+`F8F6D466601CCDFC7998E4A9A267E964295967576C537F12CA68514D1E502E6A`.
+
+| Browser | Case | Native crop x,y,w,h | PNG px | Joins | Strict / confirmed p95 ms | Result |
+|---|---|---|---|---:|---|---|
+| Chrome | Ordinary | 0,109,1901,1031 | 1901 × 2399 | 4 | 169 / 340 | Partial |
+| Edge | Ordinary | 8,103,1888,1031 | 1888 × 2396 | 5 | 186 / 356 | Partial |
+| Chrome | Sticky down | 0,109,1901,1031 | 1901 × 2459 | 5 | 176 / 368 | Partial |
+| Chrome | Sticky up | 0,109,1901,1031 | 1901 × 2459 | 5 | 185 / 387 | Partial |
+| Edge | Sticky down | 8,103,1888,1031 | 1888 × 2456 | 5 | 153 / 334 | Partial |
+| Edge | Sticky up | 8,103,1888,1031 | 1888 × 2456 | 5 | 156 / 338 | Partial |
+| Chrome | Inner | 234,204,931,525 | 931 × 2400 | 10 | 181 / 366 | Full pane |
+| Edge | Inner | 239,195,931,525 | 931 × 2400 | 10 | 190 / 367 | Full pane |
+
+All eight exports and accepted frames matched independent wheel references.
+Both documents lose a bottom pixel, with three additional blended top
+pixels excluded in Edge. The short inner panes moved 130 px, eight
+times 195 px and finally 185 px. Their UIA endpoints and absolute
+positions agreed. Neither supplies ten equal steps.
+
+The live harness also finished two maximized outer panes early, cancelled
+two restored inner panes with no output and rejected both maximized
+button hits. Two earlier restored button attempts missed the button
+at the fixed test coordinate. They reached arming and failed the test.
+A restored Chrome outer pane finished early. Restored Edge rejected
+the first pair without output. At 185 px displacement the mismatch
+outside the corners was confined to three rows and columns along
+the top and left.
+
+| Browser | Public page | Native crop x,y,w,h | PNG px | Steps px | Strict / confirmed p95 ms |
+|---|---|---|---|---|---|
+| Chrome | [Wikipedia](https://en.wikipedia.org/wiki/Scroll_bar) | 330,221,1215,919 | 1215 × 1484 | 225,340 | 148 / 345 |
+| Edge | Wikipedia | 335,212,1215,922 | 1215 × 1497 | 230,345 | 165 / 349 |
+| Chrome | [Python](https://docs.python.org/3/tutorial/introduction.html) | 458,233,1024,907 | 1024 × 1472 | 225,340 | 151 / 334 |
+| Edge | Python | 463,224,1024,910 | 1024 × 1475 | 225,340 | 151 / 335 |
+| Chrome | [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Window/scrollY) | 470,345,1000,793 | 1000 × 1283 | 195,295 | 224 / 421 |
+| Edge | MDN | 470,336,1000,797 | 1000 × 1287 | 195,295 | 156 / 340 |
+| Chrome | [W3C](https://www.w3.org/Provider/Style/URI.html) | 0,109,1901,1031 | 1901 × 1671 | 255,385 | 98 / 287 |
+| Edge | W3C | 8,103,1888,1031 | 1888 × 1651 | 250,370 | 180 / 364 |
+
+All eight first attempts matched the three-step independent desktop
+series within the recorded crop. Each used **Finish now**. These
+checks establish agreement of the exported prefix with the reference.
+They do not measure whole-site coverage, prove that the crop includes
+all relevant columns or authorize a public beta.
+
+Use the [internal build procedure](../scrolling-capture-handoff.md#platform-status-at-handoff)
+and the [controller settings](#windows-controller-checks-at-125) with raw
+frames, 25% then 37.5% requests and 80 ms polling with 150 ms confirmation.
+Use `?mode=article` or `?mode=sticky` with a six-step downward 240-unit
+reference and a separate padded End view. For the 60-row `?mode=inner`
+use nine upward 240-unit samples after export. For public pages park at
+`title` and set `SNAPTRAY_SCROLL_TEST_STOP=finish`. In a fresh Guest
+record start and three 240-unit downward wheel samples, parking over the
+title bar. Supply the crop as left, top, exclusive right and bottom.
+Append `--rounded` only for the Edge W3C case. Omit `--chrome maximized`
+for Edge and append `--up` for upward fixture runs.
+
+```bat
+build\longshot-beta\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
+python tests/ScrollCapture/verify_windows_document.py "%REF%" "%RUN%" sticky --scale 125 --chrome maximized
+python tests/ScrollCapture/verify_windows_inner.py "%INNER%"
+python tests/ScrollCapture/verify_windows_public.py "%RUN%" --automatic --early-finish --scale 125 --work-area 1920 1140 --column %LEFT% %TOP% %RIGHT% %BOTTOM% --wheel-shift 250 --reference "%REF%"
+```
+
+In the installed application, a temporary F24 shortcut and Traditional
+Chinese preferences exercised three consecutive Chrome captures without
+restarting. Ordinary, sticky and inner PNGs matched the tested exports
+pixel for pixel. An initial attempt to finish early targeted the toolbar's
+old position. Reacquiring it after attachment allowed early finish, cancel
+and button refusal. Only the early finish wrote a file. F3 and Shift+F2
+were already in use on this machine.
+
+#### Windows x64 internal installer 1.0.76.0
+
+The follow-up build uses the same environment and scale. Identify this
+candidate by SHA-256 because the earlier trial used the same version.
+
+| Artifact | SHA-256 |
+|---|---|
+| Unsigned per-user installer | `D356E6F55726466F0577753378C2DD8DC21A3863FC68492D5A956AA5ACD40C45` |
+| Installed SnapTray-Longshot-Beta.exe | `307ADED6E948FB39009B537E18F0AE7F7A8FFF8FFD26929ACD1F92AAC1181B0C` |
+| App_MainApplicationTrayMenu.exe | `FD46951E1F34C1A2E77B8175DB1AE9585816824103FF7BF494D3FFD3F9411AAC` |
+
+Run `scripts\build-longshot-beta.bat` and then
+`packaging\windows\package-longshot-beta.bat` with Inno Setup 6.
+For an isolated test, pass `/VERYSILENT /NORESTART /TESTINSTALL=1` and
+`/DIR=` with an unused absolute destination to the installer. This skips
+Start menu and uninstaller registration. Launch the installed binary
+directly. Its hash matched the built executable.
+
+The installed app ran six consecutive Chrome cases via F24 with Traditional
+Chinese UI. Ordinary, sticky, inner and early finish each saved one PNG.
+Cancel and clicking a button produced no output. The separate standard
+Release build kept the tray entry and hotkey hidden. The candidate's
+tray test hit CTest's 60 s timeout. A direct run passed 48 cases with
+19 skips in 59.57 s. Clipboard and live cases ran separately.
+
+The first three installed PNGs matched the corresponding controller
+exports in every RGBA pixel. Early finish saved 1901 × 2826 px and
+matched all 1671 rows shared with the shorter controller run.
+Both browsers rejected the button and cancelled without output.
+
+| Browser and case | Native crop x,y,w,h | PNG px | Added rows per join | Strict / confirmed p95 ms |
+|---|---|---|---|---|
+| Chrome inner | 234,204,931,525 | 931 × 2400 | 130,8 × 195,185 | 91 / 278 |
+| Chrome ordinary | 0,109,1901,1031 | 1901 × 2399 | 255,385,385,343 | 126 / 291 |
+| Chrome MDN | 470,345,1000,793 | 1000 × 1283 | 195,295 | 173 / 356 |
+| Chrome outer | 0,109,1901,1031 | 1901 × 1671 | 255,385 | 133 / 332 |
+| Chrome Python | 458,233,1024,907 | 1024 × 1472 | 225,340 | 160 / 357 |
+| Chrome sticky | 0,109,1901,1031 | 1901 × 2459 | 255,360,360,360,93 | 124 / 309 |
+| Chrome sticky up | 0,109,1901,1031 | 1901 × 2459 | 255,360,360,360,93 | 124 / 338 |
+| Chrome W3C | 0,109,1901,1031 | 1901 × 1671 | 255,385 | 90 / 273 |
+| Chrome Wikipedia | 330,221,1215,919 | 1215 × 1484 | 225,340 | 176 / 358 |
+| Chrome Wikipedia settled | 330,221,1215,919 | 1215 × 1484 | 225,340 | 163 / 326 |
+| Edge inner | 239,195,931,525 | 931 × 2400 | 130,8 × 195,185 | 143 / 329 |
+| Edge ordinary | 8,103,1888,1031 | 1888 × 2396 | 250,370,370,370,5 | 138 / 375 |
+| Edge MDN | 470,336,1000,797 | 1000 × 1287 | 195,295 | 143 / 343 |
+| Edge outer | 8,103,1888,1031 | 1888 × 1651 | 250,370 | 85 / 268 |
+| Edge Python | 463,224,1024,910 | 1024 × 1475 | 225,340 | 154 / 357 |
+| Edge sticky | 8,103,1888,1031 | 1888 × 2456 | 250,360,360,360,95 | 108 / 293 |
+| Edge sticky up | 8,103,1888,1031 | 1888 × 2456 | 250,360,360,360,95 | 97 / 300 |
+| Edge W3C | 8,103,1888,1031 | 1888 × 1651 | 250,370 | 102 / 273 |
+| Edge Wikipedia | 335,212,1215,922 | 1215 × 1497 | 230,345 | 174 / 357 |
+| Edge restored outer | 67,133,1351,758 | 1351 × 1213 | 180,275 | 103 / 289 |
+
+All eight ordinary, sticky (both directions) and inner cases passed the
+independent comparisons above. Only the inner panes verified the full
+range. Document losses were unchanged. Outer panes stopped early.
+Restored Edge advanced by 180 and 275 px after excluding three top
+and left pixels and one bottom pixel. Its desktop start differed from
+the export near the inner scrollbar at (1256,84)–(1268,120) in crop
+coordinates in addition to the rounded corners. Keep this case partial.
+
+Seven of eight public prefixes passed on first attempt. In Chrome the
+Wikipedia desktop start differed from the PNG at (1125,80)–(1146,101).
+The PNG's initial viewport matched the independent start. A fresh Guest
+retry stopped on source change after the initial frame without output.
+Waiting seven seconds instead of two before sampling in another fresh
+Guest passed against the same independent reference. Count this as a
+retry. The public sample covers only two joins per export.
+
+### Windows article bottom and pixel budget at 125%
+
+2026-12-28, working tree on `7edb0912`, Qt 6.12.0 MSVC Debug.
+`App_MainApplicationTrayMenu.exe` SHA-256
+`DE7BFB82569C4F5A0DAE43A2EA479471D7CA4C670C6ED9E0FEB17469E17170DC`.
+Windows 11 build 26300, 1920 × 1200 at 120 DPI, 1920 × 1140 work area,
+Chrome 159.0.8154.113 and Edge 159.0.4402.78. Each maximized
+[fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+started in a fresh Guest at default zoom with classic scrollbars.
+
+| Browser | Case | Native crop x,y,w,h | PNG px | Joins | Strict / confirmed p95 ms | Result |
+|---|---|---|---|---:|---|---|
+| Chrome | Article | 250,109,1125,1030 | 1125 × 2400 | 4 | 123 / 324 | Partial |
+| Edge | Article | 255,103,1125,1027 | 1125 × 2397 | 4 | 144 / 323 | Partial |
+| Chrome | Article shifts after input | 250,109,1125,1030 | None | 0 | — | Refused |
+| Edge | Article shifts after input | 255,103,1125,1027 | None | 0 | — | Refused |
+| Chrome | Inner down, 1000 rows | 50,174,1781,925 | 1781 × 37680 | 107 | 224 / 420 | Partial |
+
+At the document start, aligning the crop bottom before capture let both
+browsers reach the final article row in 255, 385, 385 and 345 px steps.
+The [earlier independent wheel series](#windows-article-and-input-limits-at-125)
+matched all accepted frames and both exports. Requiring an exact bottom
+rejected both earlier exports as expected. Chrome recovered four rows
+and Edge recovered one. Edge still excludes three blended pixels at
+the top. Both results retain the document clipping warning. Neither
+proves complete coverage of a public page. Both four-CSS-pixel shifts
+stopped before the first join with no export.
+
+The Chrome inner pane contained 1000 numbered rows (40000 px).
+After 230 px and 105 steps of 345 px, the last input shortened to
+300 px. This left 784 pixels of capacity, less than one full row,
+and 2320 px of uncaptured height. The preview identified the limit
+and last verified edge. All 108 UIA samples matched measured travel.
+The accepted frames and saved PNG matched the independent reverse
+wheel series. The ten-step SD was 0 px.
+
+The test took 101.01 s including evidence collection, PNG save,
+readback and pin. The observed test-process peak working set was
+805 MiB (Windows PeakWorkingSetSize sampled every 400 ms). Taking
+ownership of the assembled image avoids a full copy when setting
+device scale. The harness released its PNG readback before pinning.
+This single Debug run cannot quantify the memory improvement or
+establish production memory requirements across repeated captures.
+
+Follow the [preceding trial procedure](#windows-article-and-input-limits-at-125)
+for the article and drift runs, including the same 25% then 37.5% step
+requests, 80 ms sampling, 150 ms confirmation and raw frames. For
+`?mode=inner&pixels` set `SNAPTRAY_SCROLL_TEST_STOP=pixels`. Save
+`end.png` and 51 upward 720-unit wheel samples in the inner pane
+as `ref0.png` through `ref50.png`. Set the run and reference directories
+separately and use Qt bin first on PATH and Pillow 13.
+
+```bat
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
+python tests/ScrollCapture/verify_windows_public.py "%CHROME%" --reference "%CHROME_REF%" --automatic --exact-bottom --work-area 1920 1140 --scale 125 --wheel-shift 250 --column 250 109 1375 1139 --body-bottom 2509
+python tests/ScrollCapture/verify_windows_public.py "%EDGE%" --reference "%EDGE_REF%" --automatic --exact-bottom --work-area 1920 1140 --scale 125 --wheel-shift 250 --column 255 103 1380 1130 --body-bottom 2500
+python tests/ScrollCapture/verify_windows_inner.py --pixels "%INNER%"
+```
+
+Separately, `scripts\run-tests.bat App ScrollCapture` passed 14/14.
+Release remains disabled.
+
+### Windows article and input limits at 125%
+
+2026-12-28, working tree on `7edb0912`, Windows 11 build 26300,
+1920 × 1200 at 120 DPI, work area 1920 × 1140, Qt 6.12.0 MSVC Debug.
+The SHA-256 of `App_MainApplicationTrayMenu.exe` was
+`433AB332025D365F2A0D8779359A9E961563369B59A94BF8A5C5C3D1B78CF00D`.
+Each trial started in a fresh Guest at default zoom with classic scrollbars
+in Chrome 159.0.8154.113 or Edge 159.0.4402.78. These are controlled
+[fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+runs through the tray action. Release remains disabled.
+
+| Browser | Case | Native crop x,y,w,h | PNG px | Joins | Strict / confirmed p95 ms | Result |
+|---|---|---|---|---:|---|---|
+| Chrome | Maximized article | 250,109,1125,1031 | 1125 × 2396 | 4 | 142 / 342 | Partial |
+| Edge | Maximized article | 255,103,1125,1031 | 1125 × 2396 | 4 | 103 / 306 | Partial |
+| Chrome | Article shifts after input | 250,109,1125,1031 | None | 0 | — | Refused |
+| Edge | Article shifts after input | 255,103,1125,1031 | None | 0 | — | Refused |
+| Chrome | Inner down, 650 rows | 234,204,931,525 | 931 × 25420 | 128 | 207 / 399 | Partial |
+
+Both stable articles matched independent wheel references over the exported
+area, including each accepted frame. Steps were 255, 385, 385 and 340 px.
+Chrome omitted four bottom pixels. Edge excluded three blended top pixels
+and missed one bottom pixel. Both previews warned about bottom clipping.
+Moving the article up four CSS pixels while keeping the document height
+fixed triggered a geometry rejection in both browsers before the first join.
+
+Chrome stopped at the input limit with 580 px remaining out of 26000.
+The first step was 130 px followed by 127 steps of 195 px (ten-step SD
+0 px). All 129 UIA positions agreed with measured travel. The accepted
+frames and PNG matched the upward wheel reference. The preview identified
+the last verified edge and the limit. The test took 81.64 s including
+evidence, save and pin. The observed test-process peak working set was
+488 MiB (PeakWorkingSet64 sampled every 600 ms). This single run does
+not establish production memory use.
+
+Use the [controller setup](#windows-controller-checks-at-125) with the
+same log, PID, parking and evidence settings, starting at the top. Set
+`SNAPTRAY_SCROLL_TEST_STOP` to `article-limit` for `?mode=landmark`,
+`reject` for `?mode=landmark-drift` and `public` for `?mode=inner&limit`.
+Retain all accepted frames. Request 25% then 37.5% of the viewport,
+sampling every 80 ms with 150 ms stability confirmation. For each stable
+article save a separate Guest reference at the top and after each of six
+downward 240-unit wheel inputs. For the inner pane record the final view
+and 68 upward 360-unit inputs. Set the three run directories below
+and use the `.measure` suffix for article references.
+
+```bat
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
+python tests/ScrollCapture/verify_windows_public.py "%CHROME%" --reference "%CHROME%.measure" --automatic --work-area 1920 1140 --scale 125 --wheel-shift 250 --column 250 109 1375 1140 --body-bottom 2509
+python tests/ScrollCapture/verify_windows_public.py "%EDGE%" --reference "%EDGE%.measure" --automatic --work-area 1920 1140 --scale 125 --wheel-shift 250 --column 255 103 1380 1134 --body-bottom 2500
+python tests/ScrollCapture/verify_windows_inner.py --limit "%INNER%"
+```
+
+Separately, `scripts\run-tests.bat App ScrollCapture` passed 14/14 after
+integrating #572. The [later pixel budget run](#windows-article-bottom-and-pixel-budget-at-125)
+adds a live 64 Mi-pixel trial. Repeated captures, other scales and public
+sites still need candidate validation.
+
+### Windows controller checks at 125%
+
+2026-12-28, working tree based on `dfa92c1b`, Windows 11 build 26300,
+Qt 6.12.0 MSVC Debug, 1920 × 1200, 120 DPI, work area 1920 × 1140.
+The `App_MainApplicationTrayMenu.exe` SHA-256 was
+`053EF219CCEAA14EB5BF44D0FE77D0B91CF272398043566AF1F16D004FAF724D`.
+Each trial used a new Guest window, default zoom and classic scrollbars
+in Chrome 159.0.8154.113 or Edge 159.0.4402.78. The
+[numbered fixture](../../../tests/ScrollCapture/fixtures/windows-article.html)
+was driven through the Debug tray action by the live Qt test. These
+controlled trials do not estimate public-site first-attempt success.
+
+| Browser | Case | Native crop x,y,w,h | PNG px | Joins | Strict / confirmed p95 ms | Result |
+|---|---|---|---|---:|---|---|
+| Chrome | Sticky down | 0,109,1901,1031 | 1901 × 2459 | 5 | 157 / 342 | Partial |
+| Chrome | Sticky up | 0,109,1901,1031 | 1901 × 2459 | 5 | 143 / 338 | Partial |
+| Edge | Sticky down | 8,103,1888,1031 | 1888 × 2456 | 5 | 165 / 340 | Partial |
+| Edge | Sticky up | 8,103,1888,1031 | 1888 × 2456 | 5 | 159 / 345 | Partial |
+| Chrome | Inner down, 300 rows | 234,204,931,525 | 931 × 12000 | 60 | 213 / 398 | Full |
+| Edge | Inner down, 300 rows | 239,195,931,525 | 931 × 12000 | 60 | 208 / 397 | Full |
+
+For each maximized sticky page, both directions matched the independent
+desktop wheel series, including every accepted frame. The two PNGs per
+browser were byte-identical. A second reference with `&reference` and End
+confirmed a hidden bottom row in both browsers. The preview still showed
+the clipping warning after saving. Edge also excluded three blended pixels
+at the top and left (2.4 DIP). Keep the partial label and the boundary
+exception. Five joins cannot establish ten equal steps.
+
+Each browser refused a button hit before input with no preview. Cancelling
+a restored inner pane after one verified join discarded the result in both
+browsers. For the long inner pane, use the restored physical window
+(50,30,1400,875), 80 ms polling, 150 ms stability, a quarter step then
+37.5% of the moving area. Each export and all 61 frames matched the
+independent wheel reference. The first step moved 130 px, the next 58
+moved 195 px each and the last moved 35 px. The ten-step sample SD was
+0 px. All 61 UIA positions per browser agreed with the absolute travel.
+The Qt tests took 40.16 s in Chrome and 42.75 s in Edge, including
+evidence collection, saving and pinning. Observed test-process peak
+working sets were 394 and 396 MiB respectively (Windows PeakWorkingSet64
+sampled every 600 ms during the run). These are single Debug runs.
+The later [input limit trial](#windows-article-and-input-limits-at-125)
+adds one Chrome run at 128 steps.
+
+Reproduce with the [live Windows procedure](#windows-live-rerun-after-540)
+and a separate evidence directory per run. Set `QT_LOGGING_TO_CONSOLE=1`, `SNAPTRAY_SCROLL_TEST_PID`,
+`SNAPTRAY_SCROLL_TEST_EVIDENCE` and `SNAPTRAY_SCROLL_TEST_PARK=1`.
+For `?mode=sticky` start at the top, or press End and set
+`SNAPTRAY_SCROLL_TEST_UP=1`. Use `SNAPTRAY_SCROLL_TEST_STOP=button`
+on `?mode=button` or `cancel` on `?mode=inner`. For `?mode=inner&long`
+set `SNAPTRAY_SCROLL_TEST_FULL=1`. Save all accepted frames and the Qt log.
+Capture desktop references with six downward 240-unit wheel inputs in
+a separate Guest for sticky, or 47 upward 240-unit inputs from the bottom
+after the inner export. With Qt bin first on PATH and Pillow 13 available,
+use the following commands from the repository root. Set `REF`, `RUN` and
+`INNER` to the appropriate directories. Omit `--chrome maximized` for Edge
+and append `--up` for upward sticky runs.
+
+```bat
+build\bin\App_MainApplicationTrayMenu.exe scrollCaptureLive > "%SNAPTRAY_SCROLL_TEST_EVIDENCE%\log" 2>&1
+python tests/ScrollCapture/verify_windows_document.py "%REF%" "%RUN%" sticky --scale 125 --chrome maximized
+python tests/ScrollCapture/verify_windows_inner.py --long "%INNER%"
+```
 
 ### Windows controls at 100%
 
@@ -3185,6 +3518,10 @@ desktop captures private. See [Windows](#windows) for pre-integration controls.
 
 | Windows application batch | Local evidence under `build/w265/` unless noted |
 |---|---|
+| [Windows internal candidate at 125%](#windows-internal-candidate-at-125) | `build/beta-live/` for controlled and public runs, `.measure` wheel samples, installed-app trials and theme checks. Installer and binaries under `build/longshot-beta/` |
+| [Windows article bottom and pixel budget at 125%](#windows-article-bottom-and-pixel-budget-at-125) | `build/longshot-r3/<browser>-max-landmark*` with the earlier independent article references, plus `chrome-max-pixels/` with wheel samples, frames, UIA log and memory samples |
+| [Windows article and input limits at 125%](#windows-article-and-input-limits-at-125) | `build/longshot-r2/<browser>-max-landmark*` including separate wheel references and drift refusals, plus `chrome-limit/` with frames, UIA log and working set samples |
+| [Windows controller checks at 125%](#windows-controller-checks-at-125) | `build/longshot-win-567/<browser>-*` for sticky, up, button, cancel and long trials, with separate sticky wheel and extended references |
 | [Windows public pages](#windows-public-pages-at-150) | `build/matrix-265/site*` for application logs, accepted frames, saved PNGs, UIA landmarks and independent desktop wheel series |
 | Windows [100%](#windows-controls-at-100) and [125%](#windows-controls-at-125) | `build/matrix-265/96-*`, `120-*`, `site*.<browser>.96.*` and `site*.<browser>.120.*` for the controls, paired public runs and alternate references |
 | [Windows safety checks](#windows-interruption-and-200-checks) | `build/matrix-265/guards96.log`, `guards120.log` and `192-*` for interruption controls and 200% desktop samples |

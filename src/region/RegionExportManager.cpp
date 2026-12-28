@@ -175,6 +175,19 @@ RegionExportManager::SaveRequest RegionExportManager::createSaveRequest(
     const QRect& selectionRect,
     QWidget* parentWidget, bool forceAutoSave) const
 {
+    return resolveSaveRequest(selectionRect, parentWidget,
+                              forceAutoSave || FileSettingsManager::instance().loadAutoSaveScreenshots());
+}
+
+RegionExportManager::SaveRequest RegionExportManager::createManualSaveRequest(
+    const QRect& selectionRect, QWidget* parentWidget) const
+{
+    return resolveSaveRequest(selectionRect, parentWidget, false);
+}
+
+RegionExportManager::SaveRequest RegionExportManager::resolveSaveRequest(
+    const QRect& selectionRect, QWidget* parentWidget, bool autoSave) const
+{
     SaveRequest request;
 
     // Get file settings
@@ -195,7 +208,7 @@ RegionExportManager::SaveRequest RegionExportManager::createSaveRequest(
     const QString templateValue = fileSettings.loadFilenameTemplate();
 
     // Check auto-save setting
-    if (forceAutoSave || fileSettings.loadAutoSaveScreenshots()) {
+    if (autoSave) {
         request.uniqueSave = ImageSaveUtils::UniqueSaveSpec{screenshotPath, templateValue, context};
         request.filePath = FilenameTemplateEngine::buildUniqueFilePath(
             screenshotPath, templateValue, context, 100, &request.renderWarning);

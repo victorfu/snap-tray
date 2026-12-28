@@ -19,7 +19,11 @@
 namespace {
 
 constexpr auto kRunKey = "HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+#if defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA) && !defined(QT_DEBUG)
+constexpr auto kAppName = "SnapTray-Longshot-Beta";
+#else
 constexpr auto kAppName = "SnapTray";
+#endif
 constexpr auto kStartupTaskId = L"SnapTrayStartup";
 
 namespace WindowsApplicationModel = winrt::Windows::ApplicationModel;
