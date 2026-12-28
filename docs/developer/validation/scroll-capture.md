@@ -2109,14 +2109,14 @@ noted. Chrome positions were read through CDP before and after.
   `QRect(117,168 926x631)`, not the pane. The header above the pane and
   the outer rows below it were kept as fixed bands and the pane rows
   were joined between them. The test stops on the final notice, so no
-  PNG was saved. Decide whether this composite is an acceptable partial
-  result or should be refused like Safari's.
+  PNG was saved. Decided on 2026-12-28: this composite is an acceptable
+  partial result. It need not be refused like Safari's.
 - **Unchanged refusals.** Chrome `outer`, Chrome `conversation` and the
   15-join Chrome `inner` run behave the same on `1436908b` without the
   margins.
 - **Cut content.** The fixture's header text starts at the left edge.
   The 17 pt margin cuts its first letter. Pages with content flush to
-  an edge lose it.
+  an edge lose it. Decided on 2026-12-28: this cost is accepted.
 - **Cursor window.** In one series every run stopped before selection
   because `targetAt` returned no target. A Window Server window named
   `Cursor`, 28 × 40 pt at the top layer, lay inside the test area under
