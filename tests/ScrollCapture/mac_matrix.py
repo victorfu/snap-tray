@@ -8,6 +8,9 @@
 permission and a Debug build. Every trial starts a new browser session:
 Chrome gets a fresh profile, Safari is quit and reopened, so pass
 --quit-safari to accept that. A trial never overwrites an earlier one.
+A trial whose harness ran always counts, even if reading the page
+position or closing the browser fails afterwards. One that failed before
+the harness started is set aside and runs again on the next "run".
 Repeat a trial with --retry; retries are reported apart from first
 attempts and never replace them.
 
@@ -305,8 +308,11 @@ def run_trial(browser, site, folder, tool, meta):
     """Capture one page in a new browser session and save its evidence."""
     folder.mkdir(parents=True)  # An existing trial is evidence. Never replace it.
     x, y, width, height = WINDOW
-    profile = chrome = None
-    page = {}
+    profile = chrome = record = None
+
+    def save():
+        (folder / "run.json").write_text(json.dumps(record, indent=1))
+
     try:
         if browser == "chrome":
             profile = tempfile.mkdtemp(prefix="snaptray-matrix-")
@@ -348,22 +354,41 @@ def run_trial(browser, site, folder, tool, meta):
                                       stdout=log, stderr=subprocess.STDOUT, timeout=HARNESS_TIMEOUT_S).returncode
             except subprocess.TimeoutExpired:
                 code = "timeout"
-        seconds = round(time.monotonic() - started, 1)
+        # From here the trial is a product result. Nothing below may drop it.
+        record = {**meta, "browser": browser, "id": site["id"], "site": site["site"], "scope": site["scope"],
+                  "url": site["url"], "exit": code, "seconds": round(time.monotonic() - started, 1)}
+        save()
         if chrome:
-            # An independent reading of where the page stopped.
-            page = json.loads(evaluate(DEBUG_PORT, "JSON.stringify({page_y:Math.round(scrollY),page_max:"
-                                                   "Math.round(document.documentElement.scrollHeight-innerHeight)})"))
+            try:
+                # An independent reading of where the page stopped.
+                record.update(json.loads(evaluate(
+                    DEBUG_PORT, "JSON.stringify({page_y:Math.round(scrollY),page_max:"
+                                "Math.round(document.documentElement.scrollHeight-innerHeight)})")))
+            except (OSError, StopIteration, ValueError, KeyError, TypeError, struct.error) as error:
+                record["page_error"] = str(error) or type(error).__name__
     finally:
-        if chrome:
-            chrome.terminate()
-            chrome.wait(timeout=10)
-            shutil.rmtree(profile, ignore_errors=True)
-        elif browser == "safari":
-            quit_safari()
-    record = {**meta, "browser": browser, "id": site["id"], "site": site["site"], "scope": site["scope"],
-              "url": site["url"], "exit": code, "seconds": seconds, **page}
-    (folder / "run.json").write_text(json.dumps(record, indent=1))
+        try:
+            if chrome:
+                chrome.terminate()
+                chrome.wait(timeout=10)
+                shutil.rmtree(profile, ignore_errors=True)
+            elif browser == "safari":
+                quit_safari()
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            if record is None:
+                raise
+            record["cleanup_error"] = str(error) or type(error).__name__
+        if record is not None:
+            save()
     return record
+
+
+def set_aside(folder, label):
+    """Keep a folder that holds no result under another name, so the trial can run."""
+    number = 1
+    while folder.with_name(f"{folder.name}.{label}{number}").exists():
+        number += 1
+    folder.rename(folder.with_name(f"{folder.name}.{label}{number}"))
 
 
 def plan(sites, browsers, trials, out, retry=False):
@@ -390,7 +415,7 @@ def run(arguments):
     require(sites, "no matching site")
     jobs = plan(sites, arguments.browser, arguments.trials, arguments.out, arguments.retry)
     if not arguments.retry:
-        jobs = [job for job in jobs if not job[2].exists()]  # Resume an interrupted matrix.
+        jobs = [job for job in jobs if not (job[2] / "run.json").exists()]  # Resume an interrupted matrix.
     if arguments.dry_run:
         for browser, site, folder, _, attempt in jobs:
             print(attempt, browser, site["site"], folder)
@@ -404,20 +429,24 @@ def run(arguments):
     tool = arguments.out / "mac_window"
     subprocess.run(["swiftc", "-O", str(Path(__file__).with_name("mac_window.swift")), "-o", str(tool)], check=True)
     scale = int(subprocess.run([str(tool), "scale"], capture_output=True, text=True, check=True).stdout)
-    versions = {"chrome": version(CHROME), "safari": version(SAFARI)}
+    versions = {browser: version({"chrome": CHROME, "safari": SAFARI}[browser]) for browser in arguments.browser}
     base = {"revision": revision(), "scale": scale,
             "macos": subprocess.run(["sw_vers", "-productVersion"], capture_output=True, text=True).stdout.strip()}
     for browser, site, folder, trial, attempt in jobs:
         meta = {**base, "browser_version": versions[browser], "trial": trial, "attempt": attempt,
                 "date": time.strftime("%Y-%m-%d %H:%M:%S")}
+        if folder.exists():
+            set_aside(folder, "interrupted")  # A run that was killed before it recorded a result.
         try:
             record = run_trial(browser, site, folder, str(tool), meta)
             state = parse_log((folder / "log").read_text(errors="replace"))
             print(attempt, browser, site["site"], trial, state["outcome"], state["height"] or "",
                   state["notice"][:80], f"{record['seconds']}s", flush=True)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
-            # A setup failure is not a product result. Leave no run.json so it stays out of the totals.
+            # The harness never ran, so this is not a product result. Keep the
+            # note out of the totals and leave the trial free to run again.
             (folder / "setup-error.txt").write_text(str(error))
+            set_aside(folder, "setup")
             print(attempt, browser, site["site"], trial, "setup error:", error, flush=True)
 
 

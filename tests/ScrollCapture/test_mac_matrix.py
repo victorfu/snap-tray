@@ -148,6 +148,54 @@ class Runs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unknown verdict"):
             summarize(self.out)
 
+    def test_trial_survives_failures_after_the_harness(self):
+        calls = {"evaluate": 0}
+
+        class Chrome:
+            pid = 4242
+
+            def terminate(self):
+                pass
+
+            def wait(self, timeout):
+                raise mac_matrix.subprocess.TimeoutExpired("chrome", timeout)
+
+        def run(command, **options):
+            if "scrollCaptureLive" in command:
+                raise mac_matrix.subprocess.TimeoutExpired(command, options["timeout"])
+            return mac_matrix.subprocess.CompletedProcess(command, 0)
+
+        def evaluate(port, expression):
+            calls["evaluate"] += 1
+            if calls["evaluate"] > 1:
+                raise ConnectionRefusedError("debugger gone")
+            return "complete"
+
+        patches = {"evaluate": evaluate, "SETTLE_S": 0}
+        for name, value in patches.items():
+            self.addCleanup(setattr, mac_matrix, name, getattr(mac_matrix, name))
+            setattr(mac_matrix, name, value)
+        for name, value in {"run": run, "Popen": lambda *a, **k: Chrome()}.items():
+            self.addCleanup(setattr, mac_matrix.subprocess, name, getattr(mac_matrix.subprocess, name))
+            setattr(mac_matrix.subprocess, name, value)
+        self.addCleanup(setattr, mac_matrix.time, "sleep", mac_matrix.time.sleep)
+        mac_matrix.time.sleep = lambda seconds: None
+        browser, site, folder, trial, attempt = plan(SITES[:1], ["chrome"], 1, self.out)[0]
+        record = mac_matrix.run_trial(browser, site, folder, "tool", {"trial": trial, "attempt": attempt})
+        self.assertEqual((record["exit"], record["page_error"]), ("timeout", "debugger gone"))
+        self.assertIn("cleanup_error", record)
+        chrome = summarize(self.out)["chrome"]
+        self.assertEqual((chrome["first attempts"], chrome["no image"]), (1, 1))
+        # A failure before the harness is no result. It is kept aside and the trial stays open.
+        early = self.out / "chrome" / "01-Wikipedia" / "1"
+        early.mkdir(parents=True)
+        (early / "setup-error.txt").write_text("page did not finish loading")
+        mac_matrix.set_aside(early, "setup")
+        early.mkdir()
+        mac_matrix.set_aside(early, "setup")
+        self.assertEqual(sorted(path.name for path in early.parent.iterdir()), ["1.setup1", "1.setup2"])
+        self.assertEqual(summarize(self.out)["chrome"]["first attempts"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
