@@ -16,6 +16,8 @@ from PIL import Image, ImageChops
 
 from verify_windows_inner import p95, require
 
+POSITION_TOLERANCE_PX = 0.5
+
 
 def rgba(path):
     with Image.open(path) as image:
@@ -98,7 +100,7 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
     for i, (row, position) in enumerate(zip(rows, positions)):
         offset = row - height
         require("AXRetainedFrames" in position["sources"]
-                and abs(position["relativeOffset"] * scale - (-offset if up else offset)) <= 0.5,
+                and abs(position["relativeOffset"] * scale - (-offset if up else offset)) <= POSITION_TOLERANCE_PX,
                 f"AX travel mismatch at {row}")
         require(("fraction" in position) == ("fraction" in positions[0]), "AX fraction coverage changed")
         if "fraction" in position:
@@ -110,13 +112,21 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
             if i > 1:
                 first = positions[0]["fraction"]
                 predicted = steps[0] * (fraction - first) / (positions[1]["fraction"] - first)
-                require(abs(predicted - offset) <= 0.5, f"AX range changed at {row}")
+                require(abs(predicted - offset) <= POSITION_TOLERANCE_PX, f"AX range changed at {row}")
         for key in ("contentHeight", "viewportRatio"):
             require(position.get(key) == positions[0].get(key), f"AX {key} changed")
         if "offset" in positions[0] or "offset" in position:
             require("offset" in positions[0] and "offset" in position, "AX offset coverage changed")
             travel_px = (position["offset"] - positions[0]["offset"]) * scale
-            require(abs(travel_px - (-offset if up else offset)) <= 0.5, f"AX offset mismatch at {row}")
+            require(abs(travel_px - (-offset if up else offset)) <= POSITION_TOLERANCE_PX,
+                    f"AX offset mismatch at {row}")
+        if i:
+            step = steps[i - 1] * (-1 if up else 1)
+            for key in ("relativeOffset", "offset"):
+                if key in position:
+                    measured = (position[key] - positions[i - 1][key]) * scale
+                    require(abs(measured - step) <= POSITION_TOLERANCE_PX,
+                            f"AX {key} step mismatch at {row}: measured {measured} px, expected {step} px")
         expected = viewport(travel - offset if up else offset)
         for box in masks:
             expected.paste((0, 0, 0, 0), box)
