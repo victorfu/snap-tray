@@ -1206,6 +1206,7 @@ set_source_files_properties(src/qml/settings/HotkeySettings.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/settings/DeviceSyncSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/DeviceSyncSettings.qml)
 set_source_files_properties(src/qml/settings/CaptureSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/CaptureSettings.qml)
 set_source_files_properties(src/qml/settings/PinWindowSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/PinWindowSettings.qml)
+set_source_files_properties(src/qml/settings/ToolbarSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/ToolbarSettings.qml)
 set_source_files_properties(src/qml/settings/OCRSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/OCRSettings.qml)
 set_source_files_properties(src/qml/settings/RecordingSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/RecordingSettings.qml)
 set_source_files_properties(src/qml/settings/SavingSettings.qml PROPERTIES QT_RESOURCE_ALIAS settings/SavingSettings.qml)
@@ -1314,6 +1315,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/settings/DeviceSyncSettings.qml
         src/qml/settings/CaptureSettings.qml
         src/qml/settings/PinWindowSettings.qml
+        src/qml/settings/ToolbarSettings.qml
         src/qml/settings/OCRSettings.qml
         src/qml/settings/RecordingSettings.qml
         src/qml/settings/SavingSettings.qml

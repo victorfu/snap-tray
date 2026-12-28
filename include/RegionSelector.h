@@ -451,6 +451,8 @@ private:
     // Selection state flags
     bool m_isClosing;
     bool m_saveDialogOpen;
+    void refreshToolbarVisibility();
+    bool m_toolbarRefreshPending = false;
     bool m_pausedForSettings = false;
     bool m_dropdownOpen;
     int m_openBlockingDialogCount = 0;

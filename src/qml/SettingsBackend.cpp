@@ -18,6 +18,8 @@
 #include "settings/WindowsPrintScreenSettingsManager.h"
 #include "OCRManager.h"
 #include "ToolbarStyle.h"
+#include "tools/ToolRegistry.h"
+#include "tools/ToolbarTraits.h"
 #include "qml/QmlToast.h"
 #include "qml/ThemeManager.h"
 #include "update/UpdateCoordinator.h"
@@ -310,11 +312,58 @@ SettingsBackend::SettingsBackend(QObject* parent)
 
     connect(&UpdateCoordinator::instance(), &UpdateCoordinator::lastCheckTimeChanged,
             this, &SettingsBackend::lastCheckedTextChanged);
+    connect(&PinWindowSettingsManager::instance(), &PinWindowSettingsManager::toolbarVisibilityChanged,
+            this, &SettingsBackend::toolbarVisibilityChanged);
+    connect(&RegionCaptureSettingsManager::instance(), &RegionCaptureSettingsManager::toolbarVisibilityChanged,
+            this, &SettingsBackend::toolbarVisibilityChanged);
     loadAllSettings();
     watchResettableSettings();
 }
 
 SettingsBackend::~SettingsBackend() = default;
+
+QStringList SettingsBackend::hiddenPinTools() const
+{
+    return PinWindowSettingsManager::instance().hiddenToolbarTools();
+}
+
+QStringList SettingsBackend::hiddenCaptureTools() const
+{
+    return RegionCaptureSettingsManager::instance().hiddenToolbarTools();
+}
+
+QVariantList SettingsBackend::toolbarTools(bool pin) const
+{
+    const auto type = pin ? ToolbarType::PinWindow : ToolbarType::RegionSelector;
+    const auto& registry = ToolRegistry::instance();
+    QVariantList rows;
+    for (auto id : registry.getToolsForToolbar(type, true)) {
+        rows.append(QVariantMap{{"key", registry.visibilityKey(id)}, {"label", registry.getTooltip(id)},
+                                {"locked", toolbarToolLocked(id)}});
+    }
+    return rows;
+}
+
+void SettingsBackend::setToolVisible(bool pin, const QString& key, bool visible)
+{
+    const auto type = pin ? ToolbarType::PinWindow : ToolbarType::RegionSelector;
+    const auto& registry = ToolRegistry::instance();
+    for (auto id : registry.getToolsForToolbar(type, true)) {
+        if (toolbarToolLocked(id) || registry.visibilityKey(id) != key) continue;
+        auto hidden = registry.hiddenTools(type);
+        hidden.removeAll(key);
+        if (!visible) hidden.append(key);
+        if (pin) PinWindowSettingsManager::instance().setHiddenToolbarTools(hidden);
+        else RegionCaptureSettingsManager::instance().setHiddenToolbarTools(hidden);
+        return;
+    }
+}
+
+void SettingsBackend::resetToolbar(bool pin)
+{
+    if (pin) PinWindowSettingsManager::instance().setHiddenToolbarTools({});
+    else RegionCaptureSettingsManager::instance().setHiddenToolbarTools({});
+}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Per-setting reset (#227)

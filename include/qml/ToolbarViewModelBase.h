@@ -43,6 +43,7 @@ public:
     explicit ToolbarViewModelBase(QObject* parent = nullptr);
 
     QVariantList buttons() const;
+    bool isToolVisible(ToolId tool) const;
     QVariantList suggestedTools() const { return m_suggestedTools; }
     void setSuggestedTools(const QVariantList& tools)
     {
@@ -70,6 +71,7 @@ public:
     void setOCRAvailable(bool value);
 
 signals:
+    void visibilityChanged();
     void liveTextRequested();
     void liveTextDismissed();
     void liveTextCopyRequested();
@@ -83,6 +85,7 @@ signals:
     void ocrAvailableChanged();
 
 protected:
+    void setHiddenTools(const QStringList& tools);
     bool handleLiveTextButton(int buttonId);
     ToolButtonOptions defaultToolButtonOptions(ToolId toolId) const;
     QVariantMap buildToolButtonEntry(ToolId toolId,
@@ -96,6 +99,7 @@ protected:
     void setButtons(QVariantList buttons);
 
 private:
+    QStringList m_hiddenTools;
     QVariantList m_buttons;
     QVariantList m_suggestedTools;
     int m_activeTool = -1;

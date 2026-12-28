@@ -95,5 +95,11 @@ Flickable {
             checked: settingsBackend.shortcutHintsEnabled
             onToggled: function(checked) { settingsBackend.shortcutHintsEnabled = checked }
         }
+
+        ToolbarSettings {
+            backend: settingsBackend
+            viewport: root
+            pin: false
+        }
     }
 }

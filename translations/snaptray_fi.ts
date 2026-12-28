@@ -8335,6 +8335,10 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Valitse tekstiä kuvasta</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Tuntematon työkalu</translation>
@@ -9785,6 +9789,17 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Avain, joka suojaa SnapTrayn laiteavaimia järjestelmän avainnipussa, on vioittunut. Poista kohde "SnapTray Device Sync" avainnipusta ja yritä uudelleen. Tämä laite on yhdistettävä uudelleen.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Työkalurivi</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Näytetään aina</translation>
     </message>
 </context>
 </TS>

@@ -8331,6 +8331,10 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Chọn văn bản trong ảnh</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Công cụ không xác định</translation>
@@ -9778,6 +9782,17 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Khóa bảo vệ các khóa thiết bị của SnapTray trong chuỗi khóa hệ thống đã bị hỏng. Hãy xóa mục "SnapTray Device Sync" khỏi chuỗi khóa rồi thử lại. Bạn sẽ cần ghép nối lại thiết bị này.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Thanh công cụ</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Luôn hiển thị</translation>
     </message>
 </context>
 </TS>

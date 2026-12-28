@@ -21,6 +21,7 @@ public:
 
     RegionToolbarViewModel(QObject* parent, bool ocrAvailable);
 
+    void refreshButtons() { buildButtonList(); }
     bool canDelayCapture() const { return m_canDelayCapture; }
     void setCanDelayCapture(bool enabled);
 

@@ -28,6 +28,7 @@ void RegionToolbarViewModel::buildButtonList()
 {
     QVariantList buttons;
     auto& registry = ToolRegistry::instance();
+    setHiddenTools(registry.hiddenTools(ToolbarType::RegionSelector));
     const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector);
 
     for (ToolId toolId : tools) {
@@ -58,6 +59,7 @@ void RegionToolbarViewModel::buildButtonList()
 
 void RegionToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (buttonId >= 0 && buttonId < int(ToolId::Count) && !isToolVisible(ToolId(buttonId))) return;
     if (handleLiveTextButton(buttonId)) return;
     // Drawing/annotation tools → toolSelected
     if (buttonId >= 0 && buttonId < static_cast<int>(ToolId::Count)) {

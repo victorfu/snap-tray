@@ -68,6 +68,12 @@ Current version, auto-check interval, last-checked status, and manual check now.
 
 App name, version, copyright, author, and website link.
 
+## Customize the toolbars
+
+Open **Capture → Toolbar** or **Pin Windows → Toolbar** and uncheck the tools you want to hide. Changes apply to open windows too. Each list has its own **Reset to default** button. Hidden tools also disappear from **More**. The order stays fixed, and Screen Canvas keeps its own toolbar.
+
+**Always shown** marks Undo, Redo, Save and Copy on both toolbars, plus Pin in Region Capture. Send Image to Device appears on the toolbar only when device sync is enabled. Only tools supported on your platform appear in the list.
+
 ## Find and reset settings
 
 - **Search settings** at the top of the sidebar (`Ctrl+F`, or `Cmd+F` on macOS) finds settings by name, by section (for example "watermark"), by page, and finds hotkeys by action name. Use `Up` and `Down` to choose a result, then `Enter` to reveal it. SnapTray highlights the row and focuses its available control. Press `Space` to change a focused switch. Use Find again to edit the query or `Esc` to clear it.

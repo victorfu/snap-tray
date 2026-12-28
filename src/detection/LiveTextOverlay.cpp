@@ -30,6 +30,11 @@ LiveTextOverlay::LiveTextOverlay(QWidget* host, ToolbarViewModelBase* toolbar, Q
     setAccessibleName(tr("Select Text in Image"));
     setToolTip(tr("Drag to select text. Press %1 to copy or Esc to exit.")
                    .arg(QKeySequence(QKeySequence::Copy).toString(QKeySequence::NativeText)));
+    connect(toolbar, &ToolbarViewModelBase::visibilityChanged, this, [this] {
+        if (m_previousTool >= 0 && !m_toolbar->isToolVisible(ToolId(m_previousTool)))
+            m_previousTool = -1;
+        if (!m_toolbar->isToolVisible(ToolId::LiveText)) dismiss();
+    });
     connect(toolbar, &ToolbarViewModelBase::liveTextDismissed, this, &LiveTextOverlay::dismiss);
     connect(toolbar, &ToolbarViewModelBase::liveTextCopyRequested, this, &LiveTextOverlay::copy);
     connect(toolbar, &ToolbarViewModelBase::activeToolChanged, this, [this] {
@@ -76,7 +81,8 @@ void LiveTextOverlay::dismiss()
     hide();
     CursorManager::instance().popCursorForWidget(this, CursorContext::Tool);
     if (m_toolbar && m_toolbar->activeTool() == kLiveText)
-        m_toolbar->setActiveTool(m_previousTool);
+        m_toolbar->setActiveTool(m_previousTool >= 0 && m_toolbar->isToolVisible(ToolId(m_previousTool))
+                                     ? m_previousTool : -1);
     if (restoreFocus && parentWidget()->isVisible()) parentWidget()->setFocus();
     deleteLater();
 }

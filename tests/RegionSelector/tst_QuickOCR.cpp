@@ -23,6 +23,8 @@
 #include "region/RegionInputHandler.h"
 #include "region/SelectionStateManager.h"
 #include "settings/OCRSettingsManager.h"
+#include "settings/RegionCaptureSettingsManager.h"
+#include "qml/RegionToolbarViewModel.h"
 
 Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 
@@ -164,6 +166,11 @@ void tst_RegionSelectorQuickOCR::testReleaseRunsOCROnce()
 
     // The release itself starts recognition, exactly once.
     QCOMPARE(requests, 1);
+    auto& settings = RegionCaptureSettingsManager::instance();
+    QSignalSpy rebuilds(quick.m_toolbarViewModel, &ToolbarViewModelBase::buttonsChanged);
+    settings.setHiddenToolbarTools({"OCR", "LiveText"});
+    settings.setHiddenToolbarTools({});
+    QCOMPARE(rebuilds.size(), 0);
     quick.performOCR();
     QCOMPARE(requests, 1);
     QVERIFY(!RegionSelectorTestAccess::toolbarVisible(quick));

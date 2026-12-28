@@ -40,7 +40,10 @@ public:
     /**
      * @brief Get tool IDs for a specific toolbar context.
      */
-    QVector<ToolId> getToolsForToolbar(ToolbarType type) const;
+    QVector<ToolId> getToolsForToolbar(ToolbarType type, bool includeHidden = false) const;
+    QStringList hiddenTools(ToolbarType type) const;
+    bool isToolVisible(ToolId id, const QStringList& hidden) const;
+    QString visibilityKey(ToolId id) const;
 
     /**
      * @brief Check if a tool is a drawing tool (creates annotations).

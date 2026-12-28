@@ -8339,6 +8339,10 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Pasirinkti tekstą paveikslėlyje</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Nežinomas įrankis</translation>
@@ -9792,6 +9796,17 @@ Jį gali naudoti kita programa.</translation>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Raktas, saugantis „SnapTray“ įrenginio raktus sistemos raktinėje, sugadintas. Ištrinkite elementą "SnapTray Device Sync" iš raktinės ir bandykite dar kartą. Šį įrenginį reikės susieti iš naujo.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Įrankių juosta</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Visada rodoma</translation>
     </message>
 </context>
 </TS>

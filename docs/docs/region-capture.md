@@ -72,6 +72,9 @@ Right-click cancels the current selection. During a live single-selection handle
 
 ## Suggested actions
 
+Use **Settings → Capture → Toolbar** to choose which tools appear. Hiding Recognize Text or QR Code Scan also removes its suggestions from the menu and `Shift+F10`. Hiding both Recognize Text and Select Text in Image stops background text scans. Hiding QR Code Scan stops background barcode scans. Quick OCR, Quick Pin and Marker’s Snap to text remain available.
+
+
 After you finish a selection, leave the toolbar visible for a moment. SnapTray
 checks the selected image locally for barcodes and, on Windows and macOS,
 text. The toolbar stays usable while recognition runs.

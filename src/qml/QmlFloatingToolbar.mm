@@ -470,7 +470,12 @@ void QmlFloatingToolbar::setupConnections()
         };
         connect(vm, &ToolbarViewModelBase::activeToolChanged, this, relayout);
         connect(vm, &ToolbarViewModelBase::overflowKeepToolChanged, this, relayout);
-        connect(vm, &ToolbarViewModelBase::buttonsChanged, this, relayout);
+        connect(vm, &ToolbarViewModelBase::buttonsChanged, this, [this, relayout] {
+            hideTooltip();
+            relayout();
+            if (m_view && !m_overflowBounds.isEmpty())
+                m_view->setPosition(clampTopLeftToRect(m_view->position(), m_view->size(), m_overflowBounds));
+        });
         connect(vm, &ToolbarViewModelBase::ocrAvailableChanged, this, relayout);
     }
 }

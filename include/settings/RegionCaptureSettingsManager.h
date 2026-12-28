@@ -1,15 +1,24 @@
 #ifndef REGIONCAPTURESETTINGSMANAGER_H
 #define REGIONCAPTURESETTINGSMANAGER_H
 
+#include <QObject>
+#include <QStringList>
 #include <QRect>
 #include <QString>
 
 #include <array>
 #include <optional>
 
-class RegionCaptureSettingsManager
+class RegionCaptureSettingsManager : public QObject
 {
+    Q_OBJECT
+signals:
+    void toolbarVisibilityChanged();
+
 public:
+    QStringList hiddenToolbarTools() const;
+    void setHiddenToolbarTools(const QStringList& tools);
+
     enum class CursorCompanionStyle {
         None = 0,
         Magnifier = 1,
@@ -71,6 +80,7 @@ public:
     static constexpr int kMaxDelayedCaptureSeconds = 60;
 
 private:
+    static constexpr auto kHiddenToolbarTools = "regionCapture/hiddenToolbarTools";
     RegionCaptureSettingsManager() = default;
     ~RegionCaptureSettingsManager() = default;
     RegionCaptureSettingsManager(const RegionCaptureSettingsManager&) = delete;

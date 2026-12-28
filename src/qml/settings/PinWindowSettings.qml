@@ -75,5 +75,11 @@ Flickable {
             suffix: "%"
             onMoved: function(value) { settingsBackend.pinZoomStep = value }
         }
+
+        ToolbarSettings {
+            backend: settingsBackend
+            viewport: root
+            pin: true
+        }
     }
 }

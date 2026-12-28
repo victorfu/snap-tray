@@ -1,4 +1,5 @@
 #include <QtTest>
+#include "settings/RegionCaptureSettingsManager.h"
 #include <QWidget>
 #include <QClipboard>
 #include <QMenu>
@@ -24,6 +25,72 @@ class TestRecognitionSession : public QObject
     Q_OBJECT
 private slots:
     void sharedJobs();
+    void toolbarVisibility()
+    {
+        auto& settings = RegionCaptureSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        Fixture f;
+        auto hide = [&](QStringList keys) {
+            settings.setHiddenToolbarTools(keys);
+            f.toolbar.refreshButtons();
+        };
+        hide({"OCR", "QRCode", "LiveText"});
+        QVERIFY(QMetaObject::invokeMethod(&f.session.m_settle, "timeout"));
+        QVERIFY(f.text.isEmpty());
+        QVERIFY(f.codes.isEmpty());
+        hide({"OCR", "QRCode"});
+        QVERIFY(QMetaObject::invokeMethod(&f.session.m_settle, "timeout"));
+        QCOMPARE(f.text.size(), 1);
+        QVERIFY(f.codes.isEmpty());
+        f.text.first()({true, "text"});
+        QVERIFY(f.toolbar.suggestedTools().isEmpty());
+        hide({"OCR"});
+        QVERIFY(QMetaObject::invokeMethod(&f.session.m_settle, "timeout"));
+        QCOMPARE(f.codes.size(), 1);
+        f.codes.first()({true, "code"});
+        f.session.m_tsv = "a\tb";
+        QCOMPARE(f.toolbar.suggestedTools(), QVariantList{int(ToolId::QRCode)});
+        QCOMPARE(f.session.suggestions().size(), 1);
+        QCOMPARE(f.session.suggestions().first().value, QString("code"));
+        emit f.toolbar.suggestionsRequested();
+        QVERIFY(f.session.m_menu);
+        QCOMPARE(f.session.m_menu->actions().size(), 1);
+        hide({"QRCode"});
+        QVERIFY(!f.session.m_menu);
+        QCOMPARE(f.toolbar.suggestedTools(), QVariantList{int(ToolId::OCR)});
+        QCOMPARE(f.session.suggestions().size(), 2);
+        hide({"QRCode", "OCR"});
+        QVERIFY(f.toolbar.suggestedTools().isEmpty());
+        QVERIFY(f.session.suggestions().isEmpty());
+        hide({});
+        QCOMPARE(f.toolbar.suggestedTools().size(), 2);
+        QCOMPARE(f.session.suggestions().size(), 3);
+        QCOMPARE(f.snapshots, 1);
+    }
+    void queuedScansRespectVisibility()
+    {
+        auto& settings = RegionCaptureSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        Fixture f;
+        f.session.requestText({});
+        f.session.requestCode({});
+        auto oldText = f.text.first();
+        auto oldCode = f.codes.first();
+        ++f.key.revision;
+        f.session.invalidate();
+        int delivered = 0;
+        f.session.requestText([&](const auto&, const auto&) { ++delivered; });
+        f.session.requestCode({});
+        settings.setHiddenToolbarTools({"OCR", "LiveText", "QRCode"});
+        f.toolbar.refreshButtons();
+        oldCode({true, "old"});
+        oldText({true, "old"});
+        QCOMPARE(f.codes.size(), 1);
+        QCOMPARE(f.text.size(), 2);
+        f.text.last()({true, "new"});
+        QCOMPARE(delivered, 1);
+        QVERIFY(f.toolbar.suggestedTools().isEmpty());
+    }
     void sharedAnalysis();
     void staleResults();
     void actions();

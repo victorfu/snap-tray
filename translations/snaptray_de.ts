@@ -8335,6 +8335,10 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 <context>
     <name>ToolRegistry</name>
     <message>
+        <source>Select Text in Image</source>
+        <translation>Text im Bild auswählen</translation>
+    </message>
+    <message>
         <location filename="../src/tools/ToolRegistry.cpp" line="29" />
         <source>Unknown Tool</source>
         <translation>Unbekanntes Werkzeug</translation>
@@ -9785,6 +9789,17 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
     <message>
         <source>The key that protects SnapTray's device keys in the system keychain is damaged. Delete the "SnapTray Device Sync" item from your keychain, then try again. You will need to pair this device again.</source>
         <translation>Der Schlüssel, der die Geräteschlüssel von SnapTray im Systemschlüsselbund schützt, ist beschädigt. Löschen Sie den Eintrag "SnapTray Device Sync" aus Ihrem Schlüsselbund und versuchen Sie es erneut. Sie müssen dieses Gerät erneut koppeln.</translation>
+    </message>
+</context>
+<context>
+    <name>ToolbarSettings</name>
+    <message>
+        <source>Toolbar</source>
+        <translation>Werkzeugleiste</translation>
+    </message>
+    <message>
+        <source>Always shown</source>
+        <translation>Immer sichtbar</translation>
     </message>
 </context>
 </TS>

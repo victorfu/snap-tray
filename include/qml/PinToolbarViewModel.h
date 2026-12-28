@@ -16,8 +16,7 @@ class PinToolbarViewModel : public ToolbarViewModelBase
 public:
     explicit PinToolbarViewModel(QObject* parent = nullptr);
 
-    // Local-only button ID for "Done" (not a ToolId)
-    static constexpr int ButtonDone = 10001;
+    static constexpr int ButtonDone = static_cast<int>(ToolId::Done);
 
 signals:
     // Action signals (QML → C++)
