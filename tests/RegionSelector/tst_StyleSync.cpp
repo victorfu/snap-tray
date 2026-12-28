@@ -329,6 +329,25 @@ private slots:
         QVERIFY(!selector.m_selectionManager->hasSelection());
     }
 
+    void failedScreenGrabPreservesEditingState()
+    {
+        RegionSelector selector;
+        const QRect area(100, 100, 240, 160);
+        prepareLiveTextSelector(selector, area);
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(110, 110, 40, 40), ShapeType::Rectangle, Qt::red, 3, true));
+        const auto key = selector.m_backgroundPixmap.cacheKey();
+        const auto token = selector.m_initialRevealToken;
+        const auto revision = selector.m_annotationLayer->revision();
+        selector.applyScreenSwitch(QGuiApplication::primaryScreen(), QPixmap(), true);
+        QCOMPARE(selector.m_initialRevealToken, token);
+        QCOMPARE(selector.m_backgroundPixmap.cacheKey(), key);
+        QVERIFY(!selector.m_hasPreservedSelection);
+        QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+        QCOMPARE(selector.m_annotationLayer->revision(), revision);
+        QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));
+    }
+
     void frozenCutoutAcrossScreens()
     {
         const auto screens = QGuiApplication::screens();

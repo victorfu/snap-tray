@@ -332,7 +332,8 @@ private:
     // Initialization helpers
     void setupScreenGeometry(QScreen* screen);
     void handleCursorScreenSwitch();
-    void preserveCompletedSelectionSnapshot();
+    void applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground, bool preserveCompletedSelection);
+    bool preserveCompletedSelectionSnapshot();
     void clearPreservedSelection();
     void finishPreservedSelection();
     void refreshWindowDetectorForCurrentScreen();

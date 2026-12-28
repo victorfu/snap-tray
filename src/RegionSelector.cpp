@@ -2275,30 +2275,28 @@ void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelec
         return;
     }
 
-    resetInitialRevealState();
-    m_initialRevealState = InitialRevealState::Revealed;
-    hideSelectionPreviewOverlays();
-
     QScreen* targetScreen = screen ? screen : QGuiApplication::primaryScreen();
-    if (!targetScreen) {
-        return;
-    }
-    if (m_currentScreen == targetScreen) {
-        return;
-    }
+    if (!targetScreen || m_currentScreen == targetScreen) return;
 
-    if (preserveCompletedSelection &&
-        m_selectionManager->isComplete()) {
-        preserveCompletedSelectionSnapshot();
-    }
-
-    // Grab the target screen before moving this top-level overlay window.
     SnapTray::QmlToast::keepScreenToastOutOfCapture();
-    QPixmap newBackground = targetScreen->grabWindow(0);
+    applyScreenSwitch(targetScreen, targetScreen->grabWindow(0), preserveCompletedSelection);
+}
+
+void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground,
+                                       bool preserveCompletedSelection)
+{
+    // Keep the current preview, recognition and editable selection intact
+    // until both the new capture and the requested fallback are available.
     if (newBackground.isNull()) {
         qWarning() << "RegionSelector: Failed to capture target screen";
         return;
     }
+    if (preserveCompletedSelection && m_selectionManager->isComplete()
+        && !preserveCompletedSelectionSnapshot()) {
+        return;
+    }
+    resetInitialRevealState();
+    hideSelectionPreviewOverlays();
 
     // --- Phase 1: Pre-compute expensive caches BEFORE moving the window ---
     const QRect targetGeometry = targetScreen->geometry();
@@ -2393,26 +2391,26 @@ void RegionSelector::handleCursorScreenSwitch()
     switchToScreen(cursorScreen, preserveSingleSelection);
 }
 
-void RegionSelector::preserveCompletedSelectionSnapshot()
+bool RegionSelector::preserveCompletedSelectionSnapshot()
 {
-    if (cutoutFrozen()) return;
+    if (cutoutFrozen()) return false;
     if (!m_selectionManager->isComplete()) {
-        return;
+        return false;
     }
 
     const QRect selectionRect = m_selectionManager->selectionRect();
     if (!selectionRect.isValid() || selectionRect.isEmpty()) {
-        return;
+        return false;
     }
 
     const QPixmap selectedRegion = m_exportManager->getSelectedRegion(
         selectionRect, effectiveCornerRadius());
     if (selectedRegion.isNull()) {
-        return;
+        return false;
     }
     auto historySnapshot = makeHistoryCaptureSnapshot();
     if (!historySnapshot) {
-        return;
+        return false;
     }
 
     m_preservedGlobalSelectionRect = QRect(
@@ -2422,6 +2420,7 @@ void RegionSelector::preserveCompletedSelectionSnapshot()
     m_preservedHistorySnapshot = std::move(historySnapshot);
     m_hasPreservedSelection = m_preservedGlobalSelectionRect.isValid() &&
                               !m_preservedGlobalSelectionRect.isEmpty();
+    return m_hasPreservedSelection;
 }
 
 void RegionSelector::clearPreservedSelection()
