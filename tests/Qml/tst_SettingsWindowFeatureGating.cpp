@@ -1186,8 +1186,15 @@ void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
     auto* toolbar = view.rootObject()->findChild<QQuickItem*>("pinSampleToolbar");
     QVERIFY(toolbar);
     backend.setPinShowHoverControls(true);
-    QTest::mouseMove(&view, sample->mapToScene(sample->boundingRect().center()).toPoint());
-    QTRY_VERIFY(toolbar->isVisible());
+    // Windows can deliver a native pointer update after the first exposure.
+    // Retry the entry at the current layout position, not just the visibility check.
+    const QPoint outside(1, 1);
+    const auto enterSample = [&] {
+        QTest::mouseMove(&view, outside);
+        QTest::mouseMove(&view, sample->mapToScene(sample->boundingRect().center()).toPoint());
+        return toolbar->isVisible();
+    };
+    QVERIFY(QTest::qWaitFor(enterSample));
     auto* zoom = toolbar->findChild<QQuickItem*>("pinHoverZoom");
     auto* opacityButton = toolbar->findChild<QQuickItem*>("pinHoverOpacity");
     auto* more = toolbar->findChild<QQuickItem*>("pinHoverMore");
@@ -1202,6 +1209,9 @@ void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
     QVERIFY(zoom->setProperty("label", QStringLiteral("Vergrößerung 100%")));
     QTRY_VERIFY(toolbar->width() > originalWidth);
     QTRY_VERIFY(sample->boundingRect().contains(toolbar->mapRectToItem(sample, toolbar->boundingRect())));
+    QTest::mouseMove(&view, outside);
+    QTRY_VERIFY(!toolbar->isVisible());
+    QVERIFY(QTest::qWaitFor(enterSample));
     backend.setPinShowHoverControls(false);
     QTRY_VERIFY(!toolbar->isVisible());
     auto* stepper = row->findChild<QQuickItem*>("settingsStepperInput");
