@@ -119,6 +119,7 @@ private:
     LibraryModel* library() const { return m_window->libraryModel(); }
     void select(const QString& key);
     void click(const char* name);
+    void checkMore(const QStringList& expected, bool chooseDelete = false);
 
     std::unique_ptr<QTemporaryDir> m_dir;
     std::unique_ptr<QmlHistoryWindow> m_window;
@@ -196,6 +197,31 @@ void tst_LibraryWindow::click(const char* name)
     QVERIFY2(button->isVisible(), name);
     QVERIFY2(button->property("enabledButton").toBool(), name);
     QMetaObject::invokeMethod(button, "clicked");
+}
+
+void tst_LibraryWindow::checkMore(const QStringList& expected, bool chooseDelete)
+{
+    // Keep the pointer off the menu while checking keyboard selection.
+    QTest::mouseMove(m_window->view(), QPoint(4, 4));
+    click("libraryMore");
+    auto* menu = root()->findChild<QObject*>("libraryContextMenu");
+    QVERIFY(menu);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    const auto actions = menu->property("model").value<QJSValue>().toVariant().toList();
+    QStringList ids;
+    for (const auto& action : actions) {
+        const auto id = action.toMap().value("id").toString();
+        if (!id.isEmpty()) ids.append(id);
+    }
+    QCOMPARE(ids, expected);
+    if (chooseDelete) {
+        QTest::keyClick(m_window->view(), Qt::Key_End);
+        QCOMPARE(menu->property("selectedIndex").toInt(), actions.size() - 1);
+        QTest::keyClick(m_window->view(), Qt::Key_Return);
+    } else {
+        QTest::keyClick(m_window->view(), Qt::Key_Escape);
+    }
+    QTRY_VERIFY(!menu->property("visible").toBool());
 }
 
 // #248: items were list items, which Qt exposes on macOS as static text
@@ -445,22 +471,23 @@ void tst_LibraryWindow::screenshotActions()
     select(library()->keyAt(shotRow));
     QCOMPARE(library()->kindAt(root()->property("selectedIndex").toInt()), int(LibraryModel::Screenshot));
     QCOMPARE(item("librarySelectionLabel")->property("text").toString(), QStringLiteral("Screenshot selected"));
-    for (const char* name : {"libraryAction_edit", "libraryAction_pin", "libraryAction_copy", "libraryAction_save",
-                             "libraryAction_export", "libraryAction_delete"})
+    for (const char* name : {"libraryAction_edit", "libraryAction_pin", "libraryAction_copy"})
         QVERIFY2(item(name)->isVisible(), name);
-    for (const char* name : {"libraryAction_open", "libraryAction_showSaved", "libraryAction_showFolder",
-                             "libraryAction_deleteProject"})
-        QVERIFY2(!item(name)->isVisible(), name);
+    checkMore({"save", "export", "delete"});
+    click("libraryDetails");
+    auto* details = root()->findChild<QQuickItem*>("libraryPreviewDetails");
+    QVERIFY(details);
+    QTRY_COMPARE(details->property("text").toString(),
+                 library()->data(library()->index(shotRow), LibraryModel::DetailTextRole).toString());
 }
 
 void tst_LibraryWindow::recordingActions()
 {
     select(m_project);
     QCOMPARE(item("librarySelectionLabel")->property("text").toString(), QStringLiteral("Editable project selected"));
-    for (const char* name : {"libraryAction_open", "libraryAction_showSaved", "libraryAction_showFolder",
-                             "libraryAction_deleteProject"})
+    for (const char* name : {"libraryAction_open", "libraryAction_showSaved"})
         QVERIFY2(item(name)->isVisible(), name);
-    QVERIFY(!item("libraryAction_edit")->isVisible());
+    checkMore({"showFolder", "deleteProject"});
     // Never saved: nothing to show.
     QVERIFY(!item("libraryAction_showSaved")->property("enabledButton").toBool());
     select(m_savedProject);
@@ -476,7 +503,7 @@ void tst_LibraryWindow::deleteScreenshotAsksFirst()
 {
     library()->setSource(LibraryModel::Screenshots);
     select(library()->keyAt(0));
-    click("libraryAction_delete");
+    checkMore({"save", "export", "delete"}, true);
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     QVERIFY(item("libraryConfirmText")->property("text").toString().contains(QStringLiteral("Files you saved from it stay")));
     for (const char* name : {"libraryConfirmDelete", "libraryConfirmCancel"}) {
@@ -492,7 +519,7 @@ void tst_LibraryWindow::deleteScreenshotAsksFirst()
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
     QVERIFY(QFileInfo::exists(m_shotDir));
 
-    click("libraryAction_delete");
+    checkMore({"save", "export", "delete"}, true);
     click("libraryConfirmDelete");
     QTRY_VERIFY(!QFileInfo::exists(m_shotDir));
     QCOMPARE(library()->screenshotCount(), 0);
@@ -502,14 +529,14 @@ void tst_LibraryWindow::deleteScreenshotAsksFirst()
 void tst_LibraryWindow::deleteProjectAsksFirst()
 {
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QVERIFY(item("libraryConfirmText")->property("text").toString().contains(QStringLiteral("full recording")));
     QVERIFY(QFileInfo::exists(m_project));
     // A change of selection cancels.
     select(m_savedProject);
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     click("libraryConfirmDelete");
     QVERIFY(!QFileInfo::exists(m_project));
     QVERIFY(QFileInfo::exists(m_savedProject));
@@ -556,7 +583,7 @@ void tst_LibraryWindow::deleteDefaultsToCancel()
 void tst_LibraryWindow::escapeCancelsConfirmation()
 {
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     QTest::keyClick(m_window->view(), Qt::Key_Escape);
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
@@ -598,8 +625,7 @@ void tst_LibraryWindow::busyProjectCannotOpenOrDelete()
     m_window->setOpenProjectDir(m_project);
     select(m_project);
     QVERIFY(!item("libraryAction_open")->property("enabledButton").toBool());
-    QVERIFY(!item("libraryAction_deleteProject")->property("enabledButton").toBool());
-    QVERIFY(item("libraryAction_showFolder")->property("enabledButton").toBool());
+    checkMore({"showFolder"});
     m_window->setOpenProjectDir(QString());
     select(m_project);
     QVERIFY(item("libraryAction_open")->property("enabledButton").toBool());
@@ -650,7 +676,7 @@ void tst_LibraryWindow::narrowLayoutReachesSmartFolders()
 void tst_LibraryWindow::reopeningClearsPendingDelete()
 {
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     m_window->view()->close();
     QTRY_VERIFY(!m_window->isVisible());
@@ -665,7 +691,7 @@ void tst_LibraryWindow::reopeningClearsPendingDelete()
 void tst_LibraryWindow::openingInPreviewCancelsPendingDelete()
 {
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QVERIFY(item("libraryConfirmStrip")->isVisible());
     m_window->setOpenProjectDir(m_project);
     QTRY_VERIFY(!item("libraryConfirmStrip")->isVisible());
@@ -681,7 +707,7 @@ void tst_LibraryWindow::cancelledDeleteReturnsFocus()
     QVERIFY(rootItem);
 
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
     select(m_savedProject);
     QVERIFY(!item("libraryConfirmStrip")->isVisible());
@@ -694,7 +720,7 @@ void tst_LibraryWindow::cancelledDeleteReturnsFocus()
 
     // Changing sections does the same.
     select(m_project);
-    click("libraryAction_deleteProject");
+    checkMore({"showFolder", "deleteProject"}, true);
     QTRY_VERIFY(item("libraryConfirmCancel")->hasActiveFocus());
     QMetaObject::invokeMethod(item("librarySection_screenshots"), "clicked");
     QVERIFY(!item("libraryConfirmStrip")->isVisible());

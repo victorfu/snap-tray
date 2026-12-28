@@ -94,7 +94,7 @@ A Library entry keeps its own copy of the background used for that screenshot. S
 
 ### Export a smaller copy
 
-**Export As...** in the context menu, **Export...** in Beautify and **Export...** in the Library open the same dialog. It writes a derived file and leaves the pin, its annotations and the Library item at full resolution.
+In Beautify, click the arrow beside **Save** and choose **Export...**. The main **Save** button still saves directly. You can also open the same dialog from **More → Export...** for a screenshot in the Library or **Export As...** in the pin’s context menu. It writes a derived file and leaves the pin, its annotations and the Library item at full resolution.
 
 - **Size**: Original size, Scale by percent, or Limit long edge. The aspect ratio is kept and the image is never enlarged. Sizes are pixels of the image, so a 1280-point-wide capture from a 2x display counts as 2560 px.
 - **Format**: PNG (lossless) or JPEG (lossy). **JPEG quality** appears only for JPEG; PNG has no quality setting to mislead you.

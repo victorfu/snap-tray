@@ -1168,6 +1168,7 @@ set_source_files_properties(src/qml/toolbar/FloatingToolbar.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/toolbar/ToolbarOverflowMenu.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolbarOverflowMenu.qml)
 set_source_files_properties(src/qml/pin/PinHoverBar.qml PROPERTIES QT_RESOURCE_ALIAS pin/PinHoverBar.qml)
 set_source_files_properties(src/qml/pin/PinValuePanel.qml PROPERTIES QT_RESOURCE_ALIAS pin/PinValuePanel.qml)
+set_source_files_properties(src/qml/settings/PreviewLake.jpg PROPERTIES QT_RESOURCE_ALIAS settings/PreviewLake.jpg)
 set_source_files_properties(src/qml/toolbar/ToolbarButtonState.js PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolbarButtonState.js)
 set_source_files_properties(src/qml/toolbar/ToolOptionsStrip.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ToolOptionsStrip.qml)
 set_source_files_properties(src/qml/toolbar/ColorPaletteSection.qml PROPERTIES QT_RESOURCE_ALIAS toolbar/ColorPaletteSection.qml)
@@ -1188,6 +1189,7 @@ set_source_files_properties(src/qml/controls/SettingsRow.qml PROPERTIES QT_RESOU
 set_source_files_properties(src/qml/controls/SettingsPageHeader.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPageHeader.qml)
 set_source_files_properties(src/qml/controls/SettingsToggle.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsToggle.qml)
 set_source_files_properties(src/qml/controls/SettingsSlider.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsSlider.qml)
+set_source_files_properties(src/qml/controls/SettingsStepper.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsStepper.qml)
 set_source_files_properties(src/qml/controls/SettingsCombo.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsCombo.qml)
 set_source_files_properties(src/qml/controls/SettingsPathPicker.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsPathPicker.qml)
 set_source_files_properties(src/qml/controls/SettingsButton.qml PROPERTIES QT_RESOURCE_ALIAS controls/SettingsButton.qml)
@@ -1298,6 +1300,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/controls/SettingsPageHeader.qml
         src/qml/controls/SettingsToggle.qml
         src/qml/controls/SettingsSlider.qml
+        src/qml/controls/SettingsStepper.qml
         src/qml/controls/SettingsCombo.qml
         src/qml/controls/SettingsPathPicker.qml
         src/qml/controls/SettingsButton.qml
@@ -1362,6 +1365,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/panels/ShortcutHintsPanel.qml
         src/qml/panels/RegionControlPanel.qml
     RESOURCES
+        src/qml/settings/PreviewLake.jpg
         src/qml/toolbar/ToolbarButtonState.js
     SOURCES
         src/ui/DesignSystem.cpp

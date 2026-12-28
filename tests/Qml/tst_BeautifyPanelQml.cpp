@@ -388,6 +388,31 @@ void tst_BeautifyPanelQml::testCustomizeAlignmentAndImageExportState()
     QVERIFY(!exportButton->isEnabled());
     backend->setBackgroundType(int(BeautifyBackgroundType::Transparent));
     QVERIFY(exportButton->isEnabled());
+
+    auto* save = findItem(root, "beautifySaveButton");
+    QVERIFY(save);
+    QSignalSpy saves(backend, &SnapTray::BeautifyPanelBackend::saveRequested);
+    QSignalSpy exports(backend, &SnapTray::BeautifyPanelBackend::exportRequested);
+    save->forceActiveFocus();
+    QTest::keyClick(view, Qt::Key_Return);
+    QCOMPARE(saves.count(), 1);
+    auto* menu = root->findChild<QObject*>("beautifyExportMenu");
+    QVERIFY(menu);
+    exportButton->forceActiveFocus();
+    QTest::keyClick(view, Qt::Key_Space);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    // Simulate a native resize returning keyboard focus to the panel.
+    save->forceActiveFocus();
+    QTest::keyClick(view, Qt::Key_Escape);
+    QTRY_VERIFY(!menu->property("visible").toBool());
+    QVERIFY(view->isVisible());
+    QCOMPARE(exports.count(), 0);
+    QTRY_VERIFY(exportButton->hasActiveFocus());
+    QTest::keyClick(view, Qt::Key_Down);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QTest::keyClick(view, Qt::Key_Return);
+    QTRY_COMPARE(exports.count(), 1);
+    QCOMPARE(saves.count(), 1);
 }
 
 // SettingsButton answers accessible presses itself. A second handler on the

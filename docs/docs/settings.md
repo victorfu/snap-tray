@@ -39,7 +39,7 @@ SnapTray checks for expired files at startup and before a file copy. It removes 
 
 ### Pin Windows
 
-Default opacity, **Show controls on hover**, and how much each opacity or zoom step changes.
+Adjust the default opacity and hover over the sample to preview **Show controls on hover**. Use − and + to set each opacity or zoom step from 1% to 20%.
 
 ### Recording
 
@@ -47,9 +47,9 @@ Frame rate, default output format, preview-first export behavior, audio source/d
 
 ### Saving
 
-- Screenshot and recording folders, and the filename format template.
+- Expand **Save Locations · Filename Format** to choose folders and edit the filename template.
 - Auto-save and **Remember last folder**: with it on, Region, Pin, Beautify, and Library Save As dialogs reopen in the folder of the last successful manual image save. Auto-save continues to use the Screenshots folder.
-- **Watermark**: the image, whether it applies to screenshots and recordings, opacity, scale, margin, and position, with a preview.
+- Expand **Watermark** to choose an image and preview its scale, opacity, margin and position on a sample. The two switches control whether screenshots and recordings use it.
 - **Library**: how many screenshots the Library keeps. When there are more, the oldest are removed from the Library; files you saved stay where they are.
 
 ### Text Recognition

@@ -562,13 +562,13 @@ Applies to the Library window (#226): the former History window, now holding scr
 - One window, opened by the tray's **Library** (hotkey "Library") and, on its **Recordings** section, by **Recording Library...**. The storage models stay separate: `HistoryStore` for screenshots, `RecordingProjects` for projects. `LibraryModel` maps both into one list, and every row keeps its source row so actions reach the right backend.
 - The sidebar has **All Captures**, **Screenshots** and **Recordings**, each with a count. **Smart Folders** filter screenshots. "All Captures" merges both kinds in the window's sort order: newest or oldest by capture or recording time, or largest first.
 - No row has its own buttons. One command bar and one context menu act on the selection, with actions for its kind:
-  - Screenshot: Edit, Pin, Copy, Save As..., Delete...
-  - Project: Open in Editor, Show Saved File (only when that file exists), Show Project Folder, Delete Project...
+  - Screenshots show Edit, Pin and Copy. More offers Save As..., Export... and Delete...
+  - Projects show Open in Editor and Show Saved File (enabled when the file exists). More offers Show Project Folder and Delete Project...
 
   The caption says what is selected. `Return` opens, `Delete` asks. The confirmation initially focuses Cancel.
 - Arrow keys follow the visible grid or list. Home, End and page keys move through results. Shift+F10 or Menu opens the selected item's actions. Esc first dismisses the active popup, then a pending confirmation, then the window.
 - Space previews the local thumbnail. Keep selection by key across view changes. Close the preview when filtering removes the key. Invalidate both preview sizes while a changed recording thumbnail is unavailable.
-- Each card or row names its kind ("Screenshot", "Editable project"). A project's detail line says whether it was saved and under which name, or that the saved file was moved, or that it is open in the recording preview. A project open in the preview cannot be opened again or deleted.
+- Grid cards show a title and a single summary line. Projects show a duration badge. Keep the kind in the accessible name and full details in Preview and the tooltip. A project's detail line says whether it was saved and under which name, or that the saved file was moved, or that it is open in the recording preview. A project open in the preview cannot be opened again or deleted.
 - Delete always asks, in a strip above the results that names what goes and what stays. Esc, Cancel or a new selection cancels it, and Esc closes the window only when nothing is pending.
 - Where projects are shown, a note says that projects keep the full recording, how many days unchanged projects are kept, and whether keeping is off.
 - Below 820 px the sidebar becomes a row of section buttons and the smart folders move into a menu next to the sort (Screenshots only); below 720 px the header stacks. The minimum window width is 640 px.
@@ -578,10 +578,10 @@ Applies to the Library window (#226): the former History window, now holding scr
 The Library is a work window, so it uses the same solid surfaces as the recording editor and Settings rather than the floating glass of toolbars and pins:
 
 - The window is `editorSurface` edge to edge, with no inset frame. The sidebar is a full-height `settingsSidebarBg` column split from the content by a 1 px `editorBorder` line, as in Settings; narrow windows show the sections as a bar in the same color.
-- Actions sit in a flat top bar like the editor's: `editorSurface` with a bottom `editorBorder` line, borderless buttons that show `editorControlHover` on hover and a 2 px accent ring on focus.
+- Actions sit below the page header on `editorSurface`. Use borderless buttons that show `editorControlHover` on hover and a 2 px accent ring on focus.
 - The page title uses the Settings page title level (`fontSizeH3`, semibold), with the "Library · what is selected" caption above it.
 - Cards and rows use `radiusMedium`, an `editorSurface` fill and a 1 px `editorBorder` edge; thumbnails sit on `editorCanvas`. Selection is an `editorSelection` tint plus a 2 px accent edge, so it does not rest on hue alone; hover is `editorControlHover`.
-- Controls (sort, smart folder menu, Grid/List switch) and the project note are recessed `editorControl`/`editorCanvas` fields with `editorBorder` edges. The delete strip keeps its red tint (`thumbnailCardErrorBackground`, `editorDestructiveText` edge).
+- Controls (sort, smart folder menu, Grid/List switch) are recessed `editorControl`/`editorCanvas` fields with `editorBorder` edges. Use secondary text on the page surface for the project note. The delete strip keeps its red tint (`thumbnailCardErrorBackground`, `editorDestructiveText` edge).
 
 ### Acceptance matrix
 
@@ -634,10 +634,12 @@ Applies to the Settings window and the Beautify panel (#227). Design: `docs/supe
 - **Page header:** every page except About starts with `SettingsPageHeader`, a title and one sentence. The header can hold a page-wide action, such as Hotkeys' **Restore All Defaults**.
 - **Search:** a "Search settings" field tops the sidebar (`Ctrl+F`/`Cmd+F`). It finds pages by name, settings by label, section or page (translated and English), and hotkeys by action name. Opening a setting reveals its row and focuses the available editor, skipping the reset action. A changed query cancels pending navigation. Input method composition takes precedence over result selection. `Esc` clears the search.
 - **Defaults and reset:**
-  - Settings save at once.
+  - Settings save at once. In Saving, expand the matching group before measuring or focusing a search result. Preview the watermark on a 1280 × 720 logical sample and keep Margin between Opacity and Position.
+  - Pin Windows shows a sample for opacity and hover controls. Use steppers for zoom and opacity increments and the Library retention count. Separate groups with spacing in both themes.
   - A row with a `resetKey` shows a reset button in its left gutter while its value differs from the manager default; `SettingsBackend.resetSetting` writes the default through the property. Hotkeys keep their per-shortcut Reset and Restore All Defaults.
 - `SettingsRow` adapts the label column to the row width and reserves space for the control. It widens the label for long words when space permits, then wraps remaining overflow.
 - **Beautify, results first:**
+  - Keep Copy and a split Save button in the footer. The arrow opens Export... and Escape dismisses the menu before the panel.
   - The panel shows the preview, then **Style**, **Background** and a collapsed **Customize**.
   - The four styles are Compact, Standard (the defaults), Spacious and Flat. A style sets padding, corners and shadow, and leaves the background and ratio alone. The card matching the current values is chosen; otherwise the caption reads **Custom**.
   - The background swatches are the eight named gradients, the same as the recording Canvas.

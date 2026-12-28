@@ -20,6 +20,12 @@ Item {
     property bool customizeExpanded: false
     // Naming a style to save (#227); Esc then cancels naming instead of closing.
     property bool namingStyle: false
+    readonly property bool exportMenuVisible: exportMenu.visible
+    function dismissExportMenu() {
+        exportMenu.close()
+        if (exportArrow.enabled)
+            exportArrow.forceActiveFocus(Qt.PopupFocusReason)
+    }
 
     // The saved style being renamed, or -1 while naming a new one. The index
     // follows the style by name when the list changes under it.
@@ -222,6 +228,11 @@ Item {
                         : "transparent"
 
                 Accessible.role: Accessible.Button
+                activeFocusOnTab: true
+                Keys.onReturnPressed: if (root.backend) root.backend.requestClose()
+                Keys.onEnterPressed: if (root.backend) root.backend.requestClose()
+                Keys.onSpacePressed: if (root.backend) root.backend.requestClose()
+                FocusFrame { showFocus: closeButton.activeFocus }
                 Accessible.name: qsTr("Close")
                 Accessible.onPressAction: if (root.backend) root.backend.requestClose()
 
@@ -320,7 +331,9 @@ Item {
                 visible: root.backend ? root.backend.currentCustomStyle < 0 && !root.namingStyle : false
                 readonly property bool full: root.backend ? root.backend.customStylesFull : false
                 text: qsTr("Save style…")
-                color: full ? SemanticTokens.textTertiary : SemanticTokens.accentDefault
+                color: full ? SemanticTokens.textTertiary
+                    : SemanticTokens.highContrast ? SemanticTokens.textPrimary
+                    : SemanticTokens.isDarkMode ? DesignSystem.accentLight : SemanticTokens.accentPressed
                 font.pixelSize: SemanticTokens.fontSizeCaption
                 font.weight: Font.Medium
                 font.family: SemanticTokens.fontFamily
@@ -513,9 +526,11 @@ Item {
 
         Flow {
             width: parent.width
-            spacing: 8
+            id: swatchRow
+            spacing: SemanticTokens.spacing8
 
             Repeater {
+                id: presets
                 model: root.backend ? root.backend.presetModel : []
 
                 delegate: Rectangle {
@@ -525,8 +540,18 @@ Item {
                     readonly property bool chosen: root.backend ? root.backend.currentPreset === index : false
 
                     objectName: "beautifyBackground" + index
-                    width: root.swatchSize
-                    height: root.swatchSize
+                    width: Math.max(root.swatchSize, Math.floor((swatchRow.width + swatchRow.spacing)
+                          / Math.max(1, presets.count)) - swatchRow.spacing)
+                    height: width
+                    Text {
+                        anchors.centerIn: parent
+                        visible: swatch.chosen
+                        text: "✓"
+                        color: ComponentTokens.buttonPrimaryText
+                        style: Text.Outline
+                        styleColor: Qt.rgba(0, 0, 0, 0.35)
+                        font.pixelSize: SemanticTokens.fontSizeH3
+                    }
                     radius: SemanticTokens.radiusSmall
                     border.width: chosen || presetMouse.containsMouse ? 2 : 1
                     border.color: chosen
@@ -833,38 +858,88 @@ Item {
             }
         }
 
+        component OutputButton: SettingsButton {
+            id: output
+            required property string caption
+            required property url icon
+            Accessible.name: caption
+            Row {
+                anchors.centerIn: parent
+                spacing: SemanticTokens.spacing8
+                SvgIcon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: label.implicitWidth + width + parent.spacing < output.width
+                    iconSize: ComponentTokens.iconSizeMenu
+                    source: output.icon
+                    color: label.color
+                }
+                Text {
+                    id: label
+                    text: output.caption
+                    color: !output.enabled ? ComponentTokens.buttonDisabledText
+                        : output.primary ? ComponentTokens.buttonPrimaryText : ComponentTokens.buttonSecondaryText
+                    font.family: SemanticTokens.fontFamily
+                    font.pixelSize: SemanticTokens.fontSizeBody
+                    font.weight: Font.Medium
+                }
+            }
+        }
+
         Row {
             width: parent.width
-            spacing: 8
-
-            SettingsButton {
-                width: Math.floor((parent.width - 24) / 4)
+            spacing: SemanticTokens.spacing8
+            OutputButton {
+                width: Math.floor((parent.width - parent.spacing) / 2)
                 enabled: root.backend && root.backend.imageReady
-                text: qsTr("Copy")
-                onClicked: if (root.backend) root.backend.requestCopy()
+                caption: qsTr("Copy")
+                icon: "qrc:/icons/icons/copy.svg"
+                onClicked: root.backend.requestCopy()
             }
 
-            SettingsButton {
-                width: Math.floor((parent.width - 24) / 4)
+            Row {
+                width: Math.floor((parent.width - parent.spacing) / 2)
                 enabled: root.backend && root.backend.imageReady
-                text: qsTr("Save")
-                primary: true
-                onClicked: if (root.backend) root.backend.requestSave()
-            }
+                onEnabledChanged: if (!enabled) exportMenu.close()
 
-            // Size, format and JPEG quality for a smaller copy (#357).
-            SettingsButton {
-                objectName: "beautifyExportButton"
-                width: Math.floor((parent.width - 24) / 4)
-                enabled: root.backend && root.backend.imageReady
-                text: qsTr("Export...")
-                onClicked: if (root.backend) root.backend.requestExport()
-            }
+                OutputButton {
+                    objectName: "beautifySaveButton"
+                    width: parent.width - exportArrow.width
+                    caption: qsTr("Save")
+                    icon: "qrc:/icons/icons/save.svg"
+                    primary: true
+                    topRightRadius: 0
+                    bottomRightRadius: 0
+                    onClicked: root.backend.requestSave()
+                }
 
-            SettingsButton {
-                width: Math.floor((parent.width - 24) / 4)
-                text: qsTr("Close")
-                onClicked: if (root.backend) root.backend.requestClose()
+                SettingsButton {
+                    id: exportArrow
+                    objectName: "beautifyExportButton"
+                    width: height
+                    primary: true
+                    topLeftRadius: 0
+                    bottomLeftRadius: 0
+                    Accessible.name: qsTr("Export...")
+                    Accessible.expanded: exportMenu.visible
+                    onClicked: exportMenu.open()
+                    Keys.onDownPressed: exportMenu.open()
+                    SvgIcon {
+                        anchors.centerIn: parent
+                        source: "qrc:/icons/icons/chevron-down.svg"
+                        iconSize: ComponentTokens.iconSizeMenu
+                        color: parent.enabled ? ComponentTokens.buttonPrimaryText : ComponentTokens.buttonDisabledText
+                    }
+                    ContextActionMenu {
+                        id: exportMenu
+                        objectName: "beautifyExportMenu"
+                        x: exportArrow.width - width
+                        y: -height - SemanticTokens.spacing4
+                        menuName: qsTr("Save")
+                        model: [{ id: "export", text: qsTr("Export..."), icon: "qrc:/icons/icons/save.svg" }]
+                        onActionTriggered: if (exportArrow.enabled) root.backend.requestExport()
+                        onOpened: contentItem.forceActiveFocus(Qt.PopupFocusReason)
+                    }
+                }
             }
         }
     }

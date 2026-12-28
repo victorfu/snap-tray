@@ -32,7 +32,7 @@ macOS 另外提供 Screen Recording / Accessibility 權限狀態與一鍵開啟�
 
 ### Pin Windows
 
-預設不透明度、**Show controls on hover**，以及每次調整不透明度或縮放的步進。
+調整預設不透明度，並將滑鼠移到範例圖上預覽懸停控制項。用 − 和 + 設定每次調整不透明度或縮放的幅度，範圍為 1% 至 20%。
 
 ### Recording
 
@@ -40,9 +40,9 @@ macOS 另外提供 Screen Recording / Accessibility 權限狀態與一鍵開啟�
 
 ### Saving
 
-- 截圖/錄影輸出資料夾與檔名格式模板。
+- 展開 **Save Locations · Filename Format** 選擇截圖與錄影的輸出資料夾並編輯檔名格式。
 - 自動儲存與「記住上次使用的資料夾」：開啟後，Region、Pin、Beautify，以及素材庫的「另存新檔」對話框會從上次成功手動儲存圖片的資料夾開啟；自動儲存螢幕截圖仍使用「螢幕截圖」資料夾。
-- **Watermark**：浮水印圖片、是否套用到截圖/錄影、不透明度、縮放、邊距與位置預覽。
+- 展開 **Watermark** 選擇浮水印圖片，在範例圖上預覽縮放、不透明度、邊距與位置。兩個開關分別控制是否套用至截圖及錄影。
 - **Library**：素材庫保留多少張截圖。超過時，最舊的會從素材庫移除；你儲存的檔案不受影響。
 
 ### Text Recognition

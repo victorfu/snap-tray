@@ -47,7 +47,8 @@ LibraryModel::LibraryModel(HistoryModel* history, RecordingLibraryViewModel* rec
                     m_rows.move(row, destination);
                     endMoveRows();
                 }
-                emit dataChanged(index(destination), index(destination), {ThumbnailUrlRole, MetaTextRole});
+                emit dataChanged(index(destination), index(destination),
+                                 {ThumbnailUrlRole, MetaTextRole, GridSummaryRole, DurationTextRole});
                 // Quick preview reads roles by index outside a view delegate.
                 ++m_revision;
                 emit revisionChanged();
@@ -146,6 +147,11 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
         switch (role) {
         case TitleRole: return m_history->data(source, HistoryModel::DisplayTitleRole);
         case ThumbnailUrlRole: return m_history->data(source, HistoryModel::ThumbnailUrlRole);
+        case DurationTextRole: return QStringLiteral("");
+        case GridSummaryRole:
+            return QStringLiteral("%1 · %2")
+                .arg(m_history->data(source, HistoryModel::RelativeDateTextRole).toString(),
+                     m_history->data(source, HistoryModel::FileSizeTextRole).toString());
         case MetaTextRole:
             return QStringLiteral("%1 · %2 · %3")
                 .arg(m_history->data(source, HistoryModel::RelativeDateTextRole).toString(),
@@ -167,6 +173,10 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
     case TitleRole: return project.unreadable ? tr("Unreadable project") : project.title();
     case ThumbnailUrlRole:
         return project.thumbnailUrl();
+    case DurationTextRole: return RecordingRecoveryViewModel::durationText(project.durationMs);
+    case GridSummaryRole:
+        return QStringLiteral("%1 · %2").arg(HistoryModel::relativeDateFor(project.created),
+                                             QLocale().formattedDataSize(row.bytes));
     case MetaTextRole:
         return QStringLiteral("%1 · %2 · %3")
             .arg(HistoryModel::relativeDateFor(project.created),
@@ -201,6 +211,8 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {SavedFileExistsRole, "savedFileExists"},
         {SourceRowRole, "sourceRow"},
         {ResultOnlyRole, "resultOnly"},
+        {GridSummaryRole, "gridSummary"},
+        {DurationTextRole, "durationText"},
     };
 }
 
