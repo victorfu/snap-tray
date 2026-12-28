@@ -613,12 +613,17 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
     QCOMPARE(SnapTray::mac::stepSize(577), 128);
     QCOMPARE(SnapTray::mac::stepSize(400), 100);
     const QRect chrome(150, 60, 960, 720);
-    QCOMPARE(SnapTray::mac::captureBounds({150, 203, 960, 577}, chrome), QRect(150, 203, 960, 577));
-    QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 248, 750, 457));
+    QCOMPARE(SnapTray::mac::captureBounds({150, 203, 960, 577}, chrome), QRect(150, 204, 960, 575));
+    QCOMPARE(SnapTray::mac::captureBounds({320, 248, 750, 457}, chrome), QRect(320, 249, 750, 455));
     const QRect viewport(150, 203, 960, 577);
     QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {1095, 203, 15, 577}),
-             QRect(150, 203, 945, 577));
+             QRect(150, 204, 945, 575));
     QVERIFY(SnapTray::mac::captureBounds(viewport, chrome, {980, 203, 15, 577}).isEmpty());
+    // Overlay scroll bars report no track. Both edges are left out instead.
+    QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {}, 17), QRect(167, 204, 926, 575));
+    QCOMPARE(SnapTray::mac::captureBounds(viewport, chrome, {1095, 203, 15, 577}, 17),
+             QRect(150, 204, 945, 575));
+    QVERIFY(SnapTray::mac::captureBounds({350, 270, 120, 200}, chrome, {}, 17).isEmpty());
     QImage surface(chrome.size() * 2, QImage::Format_RGBA8888_Premultiplied);
     surface.fill(Qt::white);
     const QRect crop(0, 286, 1920, 1154);
