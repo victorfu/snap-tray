@@ -9810,6 +9810,42 @@ Den kan användas av ett annat program.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>%1 verktyg visas</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Anpassa…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Anpassa verktygsfältet</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klicka på ett verktyg för att visa eller dölja det.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Rita</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Bildverktyg</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Igenkänning och åtgärder</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetext</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Skicka till enhet</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Verktygsfält</translation>
     </message>

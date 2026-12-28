@@ -15,6 +15,7 @@ struct Entry {
     bool locked = false;
     ToolbarGroup group;
     int collapsePriority; // lower collapses first
+    bool exportAction = false;
 };
 
 // Base priority for drawing tools without an explicit rank. The view model
@@ -56,6 +57,8 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Done, ToolbarGroup::Finish, kNeverCollapse);
     for (auto id : {ToolId::Undo, ToolId::Redo, ToolId::Pin, ToolId::Save, ToolId::Copy})
         t[static_cast<int>(id)].locked = true;
+    for (auto id : {ToolId::SendToDevice, ToolId::Pin, ToolId::Save, ToolId::Copy})
+        t[static_cast<int>(id)].exportAction = true;
     return t;
 }
 inline constexpr auto kTable = makeTable();
@@ -74,4 +77,9 @@ constexpr int toolbarCollapsePriority(ToolId id)
 constexpr bool toolbarToolLocked(ToolId id)
 {
     return ToolbarTraitsDetail::kTable[static_cast<int>(id)].locked;
+}
+
+constexpr bool toolbarExportAction(ToolId id)
+{
+    return ToolbarTraitsDetail::kTable[static_cast<int>(id)].exportAction;
 }

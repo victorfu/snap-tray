@@ -9810,6 +9810,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Εμφανιζόμενα εργαλεία: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Προσαρμογή…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Προσαρμογή γραμμής εργαλείων</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Κάντε κλικ σε ένα εργαλείο για εμφάνιση ή απόκρυψη.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Σχεδίαση</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Εργαλεία εικόνας</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Αναγνώριση και ενέργειες</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Ζωντανό κείμενο</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Αποστολή σε συσκευή</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Γραμμή εργαλείων</translation>
     </message>

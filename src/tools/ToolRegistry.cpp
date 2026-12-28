@@ -574,6 +574,12 @@ bool ToolRegistry::requiresOCR(ToolId id) const {
     return get(id).requiresOCR;
 }
 
+QString ToolRegistry::iconSource(ToolId id) const
+{
+    return QStringLiteral("qrc:/icons/icons/%1.%2").arg(getIconKey(id),
+        id == ToolId::SendToDevice ? QStringLiteral("png") : QStringLiteral("svg"));
+}
+
 QString ToolRegistry::getIconKey(ToolId id) const {
     return get(id).iconKey;
 }

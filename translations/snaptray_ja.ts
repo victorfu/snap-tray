@@ -9803,6 +9803,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>%1 個のツールを表示中</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>カスタマイズ…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>ツールバーをカスタマイズ</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>ツールをクリックして表示と非表示を切り替えます。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>描画</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>画像ツール</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>認識とアクション</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>テキスト認識表示</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>デバイスに送信</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>ツールバー</translation>
     </message>

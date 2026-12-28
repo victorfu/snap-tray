@@ -9803,6 +9803,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>도구 %1개 표시 중</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>사용자화…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>도구 막대 사용자화</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>도구를 클릭하여 표시하거나 숨기세요.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>그리기</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>이미지 도구</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>인식 및 동작</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>라이브 텍스트</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>기기로 보내기</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>도구 모음</translation>
     </message>

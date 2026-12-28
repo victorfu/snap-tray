@@ -9838,6 +9838,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>الأدوات الظاهرة: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>تخصيص…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>تخصيص شريط الأدوات</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>انقر على أداة لإظهارها أو إخفائها.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>الرسم</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>أدوات الصور</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>التعرّف والإجراءات</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>النص الحي</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>إرسال إلى جهاز</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>شريط الأدوات</translation>
     </message>

@@ -9475,6 +9475,42 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>แสดงเครื่องมือ %1 รายการ</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>ปรับแต่ง…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>ปรับแต่งแถบเครื่องมือ</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>คลิกเครื่องมือเพื่อแสดงหรือซ่อน</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>การวาด</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>เครื่องมือรูปภาพ</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>การจดจำและการทำงาน</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>ข้อความในภาพ</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>ส่งไปยังอุปกรณ์</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>แถบเครื่องมือ</translation>
     </message>

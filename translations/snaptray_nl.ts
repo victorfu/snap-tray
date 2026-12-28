@@ -9810,6 +9810,42 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>%1 hulpmiddelen zichtbaar</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Aanpassen…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Werkbalk aanpassen</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klik op een hulpmiddel om het te tonen of te verbergen.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Tekenen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Afbeeldingsgereedschap</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Herkenning en acties</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetekst</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Naar apparaat sturen</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Werkbalk</translation>
     </message>

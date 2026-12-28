@@ -338,8 +338,16 @@ QVariantList SettingsBackend::toolbarTools(bool pin) const
     const auto& registry = ToolRegistry::instance();
     QVariantList rows;
     for (auto id : registry.getToolsForToolbar(type, true)) {
+        const bool imageTool = id == ToolId::Beautify || id == ToolId::Crop || id == ToolId::CutOut
+            || id == ToolId::RemoveBackground || id == ToolId::Measure;
+        const auto group = toolbarGroup(id);
+        const QString category = group == ToolbarGroup::Draw ? QStringLiteral("drawing")
+            : imageTool ? QStringLiteral("image") : QStringLiteral("actions");
         rows.append(QVariantMap{{"key", registry.visibilityKey(id)}, {"label", registry.getTooltip(id)},
-                                {"locked", toolbarToolLocked(id)}});
+                                {"icon", registry.iconSource(id)}, {"group", int(group)},
+                                {"isExportAction", toolbarExportAction(id)},
+                                {"requiresOCR", registry.requiresOCR(id)},
+                                {"category", category}, {"locked", toolbarToolLocked(id)}});
     }
     return rows;
 }

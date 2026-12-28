@@ -10319,6 +10319,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>已顯示 %1 個工具</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>自訂…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>自訂工具列</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>按一下工具即可顯示或隱藏。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>繪圖</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>影像工具</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>辨識與操作</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>原況文字</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>傳送至裝置</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>工具列</translation>
     </message>

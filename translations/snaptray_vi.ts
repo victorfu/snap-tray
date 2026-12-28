@@ -9803,6 +9803,42 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Đang hiển thị %1 công cụ</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Tùy chỉnh…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Tùy chỉnh thanh công cụ</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Nhấp vào một công cụ để hiện hoặc ẩn công cụ đó.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Vẽ</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Công cụ hình ảnh</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Nhận dạng và thao tác</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Văn bản trực tiếp</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Gửi đến thiết bị</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Thanh công cụ</translation>
     </message>

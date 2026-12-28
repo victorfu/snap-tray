@@ -1,25 +1,9 @@
 #include "qml/ToolbarViewModelBase.h"
 
-#include <algorithm>
-#include <array>
+#include <utility>
 
 #include "tools/ToolRegistry.h"
 #include "tools/ToolTraits.h"
-
-namespace {
-
-bool isExportActionTool(ToolId toolId)
-{
-    static constexpr std::array<ToolId, 4> kExportActionTools = {
-        ToolId::SendToDevice,
-        ToolId::Pin,
-        ToolId::Save,
-        ToolId::Copy,
-    };
-    return std::find(kExportActionTools.begin(), kExportActionTools.end(), toolId) != kExportActionTools.end();
-}
-
-}  // namespace
 
 ToolbarViewModelBase::ToolbarViewModelBase(QObject* parent)
     : QObject(parent)
@@ -116,7 +100,7 @@ ToolbarViewModelBase::ToolButtonOptions ToolbarViewModelBase::defaultToolButtonO
     options.isOCR = ToolTraits::requiresOCR(toolId);
     options.isUndo = (toolId == ToolId::Undo);
     options.isRedo = (toolId == ToolId::Redo);
-    options.isExportAction = isExportActionTool(toolId);
+    options.isExportAction = toolbarExportAction(toolId);
     return options;
 }
 
@@ -131,8 +115,7 @@ QVariantMap ToolbarViewModelBase::buildToolButtonEntry(ToolId toolId,
     if (!resolved.collapsePriority) resolved.collapsePriority = toolbarCollapsePriority(toolId);
     return buildCustomButtonEntry(static_cast<int>(toolId),
                                   def.iconKey,
-                                  QStringLiteral("qrc:/icons/icons/%1.%2").arg(def.iconKey,
-                                      toolId == ToolId::SendToDevice ? QStringLiteral("png") : QStringLiteral("svg")),
+                                  registry.iconSource(toolId),
                                   tooltipOverride.isNull()
                                       ? registry.getTooltipWithShortcut(toolId)
                                       : tooltipOverride,

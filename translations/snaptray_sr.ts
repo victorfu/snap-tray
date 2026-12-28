@@ -9817,6 +9817,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Приказано алатки: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Прилагоди…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Прилагоди траку са алаткама</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Кликните на алатку да бисте је приказали или сакрили.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Цртање</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Алатке за слике</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Препознавање и радње</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Текст уживо</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Пошаљи на уређај</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Трака са алаткама</translation>
     </message>

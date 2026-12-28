@@ -9817,6 +9817,42 @@ Jį gali naudoti kita programa.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Rodoma įrankių: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Tinkinti…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Tinkinti įrankių juostą</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Spustelėkite įrankį, kad jį parodytumėte arba paslėptumėte.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Piešimas</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Vaizdo įrankiai</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Atpažinimas ir veiksmai</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Tiesioginis tekstas</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Siųsti į įrenginį</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Įrankių juosta</translation>
     </message>

@@ -9810,6 +9810,42 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>%1 Werkzeuge sichtbar</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Anpassen…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Werkzeugleiste anpassen</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klicken Sie auf ein Werkzeug, um es ein- oder auszublenden.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Zeichnen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Bildwerkzeuge</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Erkennung und Aktionen</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetext</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>An Gerät senden</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Werkzeugleiste</translation>
     </message>

@@ -9817,6 +9817,42 @@ Może być używany przez inną aplikację.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Widoczne narzędzia: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Dostosuj…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Dostosuj pasek narzędzi</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Kliknij narzędzie, aby je pokazać lub ukryć.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Rysowanie</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Narzędzia obrazu</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Rozpoznawanie i działania</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Tekst na żywo</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Wyślij do urządzenia</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Pasek narzędzi</translation>
     </message>

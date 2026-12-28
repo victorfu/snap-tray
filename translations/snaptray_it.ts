@@ -9810,6 +9810,42 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>%1 strumenti visibili</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Personalizza…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Personalizza barra degli strumenti</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Fai clic su uno strumento per mostrarlo o nasconderlo.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Disegno</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Strumenti immagine</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Riconoscimento e azioni</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Testo attivo</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Invia a dispositivo</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Barra degli strumenti</translation>
     </message>

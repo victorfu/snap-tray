@@ -9817,6 +9817,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Показано инструментов: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Настроить…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Настройка панели инструментов</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Нажмите на инструмент, чтобы показать или скрыть его.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Рисование</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Работа с изображением</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Распознавание и действия</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Онлайн-текст</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Отправить на устройство</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Панель инструментов</translation>
     </message>

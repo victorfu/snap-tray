@@ -9810,6 +9810,42 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>Näkyviä työkaluja: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Mukauta…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Mukauta työkaluriviä</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Näytä tai piilota työkalu napsauttamalla sitä.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Piirtäminen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Kuvatyökalut</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Tunnistus ja toiminnot</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Live-teksti</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Lähetä laitteeseen</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>Työkalurivi</translation>
     </message>

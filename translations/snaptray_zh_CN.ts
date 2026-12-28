@@ -10323,6 +10323,42 @@ It may be in use by another application.</source>
 <context>
     <name>ToolbarSettings</name>
     <message>
+        <source>%1 tools shown</source>
+        <translation>已显示 %1 个工具</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>自定义…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>自定义工具栏</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>点击工具即可显示或隐藏。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>绘图</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>图像工具</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>识别与操作</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>实况文本</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>发送到设备</translation>
+    </message>
+    <message>
         <source>Toolbar</source>
         <translation>工具栏</translation>
     </message>
