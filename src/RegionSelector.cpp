@@ -13,7 +13,6 @@
 #include "region/RegionInputHandler.h"
 #include "region/RegionToolbarHandler.h"
 #include "region/RegionSettingsHelper.h"
-#include "platform/ForegroundSegmentation.h"
 #include "region/RegionExportManager.h"
 #include "region/MagnifierOverlay.h"
 #include "region/SmartFocus.h"
@@ -2187,7 +2186,6 @@ void RegionSelector::toggleCutout()
     if (m_inputState.currentTool == ToolId::Mosaic) handleToolbarClick(ToolId::Selection);
     if (m_emojiPickerPopup) m_emojiPickerPopup->hide();
     if (!m_cutoutRunner) {
-        if (!m_cutoutProvider) m_cutoutProvider = &SnapTray::generateForegroundMask;
         m_cutoutRunner = std::make_unique<SnapTray::ForegroundCutoutRunner>(m_cutoutProvider);
     }
     const auto generation = ++m_cutoutGeneration;

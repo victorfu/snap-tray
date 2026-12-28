@@ -33,7 +33,6 @@
 #include "pinwindow/PinMergeHelper.h"
 #include "pinwindow/PinExportJob.h"
 #include "pinwindow/ForegroundCutoutRunner.h"
-#include "platform/ForegroundSegmentation.h"
 #include "history/AnnotationSerializer.h"
 #include "history/HistoryRecorder.h"
 #include "history/HistoryStore.h"
@@ -2186,9 +2185,6 @@ void PinWindow::removeBackground()
     }
 
     if (!m_cutoutRunner) {
-        if (!m_foregroundMaskProvider) {
-            m_foregroundMaskProvider = &SnapTray::generateForegroundMask;
-        }
         m_cutoutRunner = std::make_unique<SnapTray::ForegroundCutoutRunner>(m_foregroundMaskProvider);
     }
 

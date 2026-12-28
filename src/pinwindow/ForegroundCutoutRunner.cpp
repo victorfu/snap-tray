@@ -1,5 +1,7 @@
 #include "pinwindow/ForegroundCutoutRunner.h"
 
+#include "platform/ForegroundSegmentationWorker.h"
+#include "platform/PlatformCapabilities.h"
 #include <QThreadPool>
 #include <QtConcurrent/QtConcurrentRun>
 
@@ -27,6 +29,11 @@ QThreadPool* cutoutPool()
 
 } // namespace
 
+struct ForegroundCutoutRunner::Job {
+    QImage source;
+    std::atomic_bool cancelled{false};
+};
+
 ForegroundCutoutRunner::ForegroundCutoutRunner(ForegroundCutout::MaskProvider provider,
                                                QObject* parent)
     : QObject(parent)
@@ -50,30 +57,36 @@ bool ForegroundCutoutRunner::start(const QImage& source, Completion onFinished)
         return false;
     }
 
-    auto cancelled = std::make_shared<std::atomic_bool>(false);
+    m_job = std::make_shared<Job>();
+    m_job->source = source;
     auto* watcher = new QFutureWatcher<ForegroundCutout::Result>(this);
     m_watcher = watcher;
-    m_cancelled = cancelled;
     m_completion = std::move(onFinished);
     connect(watcher, &QFutureWatcher<ForegroundCutout::Result>::finished, this,
         [this, watcher]() { deliver(watcher); });
     watcher->setFuture(QtConcurrent::run(cutoutPool(),
-        [source, provider = m_provider, cancelled]() {
-            if (cancelled->load()) {
+        [queued = std::weak_ptr<Job>(m_job), provider = m_provider]() {
+            const auto job = queued.lock();
+            if (!job || job->cancelled.load()) {
                 ForegroundCutout::Result skipped;
                 skipped.status = ForegroundCutout::Status::Cancelled;
                 return skipped;
             }
-            return ForegroundCutout::run(source, provider);
+            if (provider) return ForegroundCutout::run(job->source, provider);
+            return ForegroundCutout::run(job->source, [&job](const QImage& image) {
+                if (!currentPlatformCapabilities().supportsForegroundCutout)
+                    return ForegroundCutout::MaskResult{{}, ForegroundCutout::Status::Unsupported};
+                return SegmentationWorker::request(image, job->cancelled);
+            });
         }));
     return true;
 }
 
 void ForegroundCutoutRunner::cancel()
 {
-    if (m_cancelled) {
-        m_cancelled->store(true);
-        m_cancelled.reset();
+    if (m_job) {
+        m_job->cancelled.store(true);
+        m_job.reset();
     }
     if (QFutureWatcher<ForegroundCutout::Result>* watcher = m_watcher) {
         watcher->disconnect(this);
@@ -90,7 +103,7 @@ void ForegroundCutoutRunner::deliver(QFutureWatcher<ForegroundCutout::Result>* w
     }
     const ForegroundCutout::Result result = watcher->result();
     m_watcher.clear();
-    m_cancelled.reset();
+    m_job.reset();
     watcher->deleteLater();
     // Cleared before calling, so the completion may start the next job.
     const Completion completion = std::exchange(m_completion, Completion());

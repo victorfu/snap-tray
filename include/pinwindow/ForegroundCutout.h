@@ -18,7 +18,8 @@ enum class Status {
     TooLarge,       // over kMaxPixels; refused before any work is done
     NoSubject,      // the segmenter found nothing in the foreground
     NothingRemoved, // the whole image is foreground: no pixel would change
-    Cancelled,      // dropped before it ran
+    Cancelled,
+    TimedOut,
     Failed,
 };
 

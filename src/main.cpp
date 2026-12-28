@@ -1,4 +1,8 @@
 #include "PlatformFeatures.h"
+#ifdef Q_OS_MACOS
+#include "platform/ForegroundSegmentation.h"
+#include "platform/ForegroundSegmentationWorker.h"
+#endif
 #include <QLocalSocket>
 #include "MainApplication.h"
 #include "SnapTrayApplication.h"
@@ -63,6 +67,12 @@ int main(int argc, char* argv[])
     SnapTray::applyLinuxDesktopEnvironment();
 #endif
 
+#ifdef Q_OS_MACOS
+    if (argc == 4 && qstrcmp(argv[1], SnapTray::SegmentationWorker::kArgument) == 0) {
+        QCoreApplication app(argc, argv);
+        return SnapTray::SegmentationWorker::execute(app.arguments(), SnapTray::generateForegroundMask);
+    }
+#endif
     SnapTray::applyQtQuickGraphicsBackendPolicy(
         SnapTray::currentQtQuickGraphicsBackendPolicy());
 
