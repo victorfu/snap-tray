@@ -64,9 +64,11 @@ def review(folder, row, binaries):
     checks = data["technical"]
     require(checks.keys() == TECHNICAL and all(v is None or type(v) is bool for v in checks.values()),
             "invalid technical checks")
-    coverage = "failed" if False in checks.values() else "unknown" if None in checks.values() else "passed"
+    coverage = "unknown" if None in checks.values() else "failed" if False in checks.values() else "passed"
     if result in {"complete", "article"}:
-        if errors:
+        if coverage == "unknown":
+            return "unverified", coverage, errors
+        if errors or coverage == "failed":
             return "failed", "failed", errors
         require(run["status"] == "needs_review" and run["exit_code"] == 0, "unsuccessful run")
         require(result == ("complete" if row["scope"] == "document" else "article"),
@@ -77,8 +79,7 @@ def review(folder, row, binaries):
                 "unexpected verification options")
         require((options.get("body_bottom") is not None) == (result == "article"),
                 "wrong endpoint type")
-        require(data["independent_extent"] is True and checks["position"] is True,
-                "unconfirmed start, end or width")
+        require(data["independent_extent"] is True, "unconfirmed start, end or width")
         reference = folder / "reference"
         require(not (folder / "start.png").samefile(reference / "start.png"),
                 "reused first frame as independent evidence")
@@ -106,6 +107,8 @@ def report(root):
             try:
                 result, state, faults = review(folder, row, binaries)
                 errors.update(faults)
+                if state == "unknown":
+                    problems[str(folder.relative_to(root))] = "incomplete technical checks"
             except (ValueError, OSError, KeyError, IndexError, TypeError, AttributeError, OverflowError) as exc:
                 problems[str(folder.relative_to(root))] = str(exc)
                 result, state = "unverified", "unknown"

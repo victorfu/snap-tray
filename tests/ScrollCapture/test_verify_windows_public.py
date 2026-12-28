@@ -110,6 +110,11 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
         path = self.folder / "review.json"
         path.write_text(json.dumps(data))
         self.assertEqual(review(self.folder, row, set()), ("article", "passed", set()))
+        for gate in TECHNICAL:
+            for value, expected in ((False, ("failed", "failed")), (None, ("unverified", "unknown"))):
+                with self.subTest(gate=gate, value=value):
+                    path.write_text(json.dumps(data | {"technical": data["technical"] | {gate: value}}))
+                    self.assertEqual(review(self.folder, row, set())[:2], expected)
         data["verification"]["body_bottom"] += 1
         path.write_text(json.dumps(data))
         with self.assertRaisesRegex(ValueError, "missing or extra article rows"):

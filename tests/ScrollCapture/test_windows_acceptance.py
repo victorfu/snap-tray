@@ -89,6 +89,11 @@ class Acceptance(unittest.TestCase):
         self.assertEqual(summary["coverage"], 0.9)
         self.assertEqual(summary["groups"]["Edge-150"], {"executed": 60, "usable": 24})
         self.assertFalse(run(360, ["crash"])["beta_eligible"])
+        review.side_effect = [("complete", "passed", ())] * 359 + [("partial", "unknown", ())]
+        incomplete = report(self.root)
+        self.assertEqual(incomplete["usable"], 359)
+        self.assertFalse(incomplete["beta_eligible"])
+        self.assertIn(self.rows[-1]["attempt_id"], incomplete["unverified"])
 
 
 if __name__ == "__main__":

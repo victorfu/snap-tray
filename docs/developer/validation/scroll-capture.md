@@ -143,6 +143,8 @@ an example of a partial first attempt with unknown technical coverage.
 
 For retries set `attempt_id` to the child folder name, such as `retry-1`.
 Record each [technical gate](#acceptance-rules) as true, false or null.
+Only results passing all four gates count as usable. A null gate marks
+the review incomplete and blocks eligibility, including on retries.
 Use `partial`, `refused`, `failed`, `timeout`, `manual` or `cancelled` for
 unsuccessful attempts. List any `wrong_image`, `wrong_target`,
 `wrong_endpoint`, `false_complete` or `crash` in `errors`, including retries.
