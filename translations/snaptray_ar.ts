@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>لا يمكن تحرير لقطات الشاشة بعد إزالة الخلفية.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>إغلاق</translation>
@@ -7061,6 +7065,18 @@ Audio is not supported for GIF recordings.</source>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>أوقف إزالة الخلفية أولاً.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>احذف تعليقات الفسيفساء قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>تعذر تطبيق القناع. أوقف إزالة الخلفية وحاول مجددًا.</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />

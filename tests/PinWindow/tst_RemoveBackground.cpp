@@ -9,6 +9,13 @@
 #include <memory>
 
 #include "PinWindow.h"
+#include "qml/QmlBeautifyPanel.h"
+#include "qml/BeautifyPanelBackend.h"
+#include "qml/PinToolbarViewModel.h"
+#include "qml/QmlWindowedToolbar.h"
+#include <QQuickView>
+#include <QQuickItem>
+#include <QScopeGuard>
 #include "PlatformFeatures.h"
 #include "annotations/AnnotationLayer.h"
 #include "annotations/MosaicRectAnnotation.h"
@@ -104,6 +111,105 @@ private slots:
     void strokeBeingDrawnHoldsTheResult();
     void mergedPinFlattensAndKeepsExportSize();
     void escapeCancelsWithoutClosing();
+    void keyboardCancel_data()
+    {
+        QTest::addColumn<int>("key");
+        QTest::newRow("enter") << int(Qt::Key_Return);
+        QTest::newRow("space") << int(Qt::Key_Space);
+    }
+    void keyboardCancel()
+    {
+        if (!PlatformFeatures::instance().capabilities().supportsForegroundCutout) QSKIP("No cutout button");
+        QFETCH(int, key);
+        const auto image = patternPixmap(320, 160);
+        PinWindow window(image, QPoint(), nullptr, false);
+        Gate gate;
+        auto unblock = qScopeGuard([&] { gate.semaphore->release(); });
+        window.m_foregroundMaskProvider = gate.provider();
+        window.show();
+        window.showToolbar();
+        auto* root = qobject_cast<QQuickView*>(window.m_toolbar->window())->rootObject();
+        pressKey(window, Qt::Key_Tab);
+        for (int i = 0; i < int(ToolId::Count) && root->property("keyboardButton").toInt() != int(ToolId::RemoveBackground); ++i)
+            pressKey(window, Qt::Key_Right);
+        QCOMPARE(root->property("keyboardButton").toInt(), int(ToolId::RemoveBackground));
+        pressKey(window, key);
+        QTRY_COMPARE(gate.calls->load(), 1);
+        pressKey(window, Qt::Key_Escape);
+        QVERIFY(!window.m_backgroundRemovalInProgress && window.isVisible());
+        gate.semaphore->release();
+        // A second job on the same serial worker proves the first has returned.
+        PinWindow barrier(image, QPoint(), nullptr, false);
+        barrier.m_foregroundMaskProvider = halfMask;
+        barrier.removeBackground();
+        QTRY_VERIFY(!barrier.m_backgroundRemovalInProgress);
+        QCOMPARE(window.m_originalPixmap.toImage(), image.toImage());
+        QVERIFY(window.m_cropUndoStack.isEmpty());
+    }
+
+    void beautifyDraft_data()
+    {
+        QTest::addColumn<QString>("outcome");
+        for (auto name : {"cancel", "failed", "changed", "blocked", "success", "menu"})
+            QTest::newRow(name) << QString::fromLatin1(name);
+    }
+    void beautifyDraft()
+    {
+        QFETCH(QString, outcome);
+        if (outcome == "menu" && !PlatformFeatures::instance().capabilities().supportsForegroundCutout)
+            QSKIP("No menu entry");
+        PinWindow window(patternPixmap(240, 120), QPoint(), nullptr, false);
+        window.show();
+        window.showToolbar();
+        window.showBeautifyPanel();
+        auto* panel = window.m_beautifyPanel.get();
+        auto* backend = panel->findChild<SnapTray::BeautifyPanelBackend*>();
+        QVERIFY(backend);
+        const int saved = window.beautifyPanelSettings().padding;
+        auto draft = panel->settings();
+        draft.padding = saved == 20 ? 30 : 20;
+        panel->setSettings(draft);
+        Gate gate;
+        auto unblock = qScopeGuard([&] { gate.semaphore->release(); });
+        window.m_foregroundMaskProvider = [provider = gate.provider(), outcome](const QImage& image) {
+            const auto result = provider(image);
+            return outcome == "failed" ? MaskResult{{}, Status::NoSubject} : result;
+        };
+        window.m_isLiveMode = true;
+        window.removeBackground();
+        window.m_isLiveMode = false;
+        QVERIFY(panel->isVisible());
+        QCOMPARE(panel->settings().padding, draft.padding);
+        if (outcome == "menu") {
+            if (!window.m_contextMenu) window.createContextMenu();
+            window.m_contextMenu->findChild<QAction*>("pinMenuRemoveBackground")->trigger();
+        } else {
+            window.m_toolbar->viewModel()->handleButtonClicked(int(ToolId::RemoveBackground));
+        }
+        QVERIFY(window.m_backgroundRemovalInProgress);
+        QVERIFY(!panel->isVisible());
+        if (outcome == "changed") window.m_originalPixmap = patternPixmap(120, 60);
+        if (outcome == "blocked") window.m_isLiveMode = true;
+        if (outcome == "cancel" || outcome == "menu") {
+            QVERIFY(window.cancelBackgroundRemoval());
+            QVERIFY(panel->isVisible());
+        }
+        gate.semaphore->release();
+        QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
+        window.m_isLiveMode = false;
+        QCOMPARE(window.beautifyPanelSettings().padding, saved);
+        if (outcome == "success") {
+            QVERIFY(!panel->isVisible());
+            window.showBeautifyPanel();
+            QCOMPARE(panel->settings().padding, saved);
+            QCOMPARE(window.beautifySourcePixmap().toImage().pixelColor(200, 10).alpha(), 0);
+            QTRY_COMPARE(backend->sourcePixmap().toImage(), window.beautifySourcePixmap().toImage());
+        } else {
+            QVERIFY(panel->isVisible());
+            QCOMPARE(panel->settings().padding, draft.padding);
+            QTRY_COMPARE(backend->sourcePixmap().toImage(), window.beautifySourcePixmap().toImage());
+        }
+    }
     void closingWhileRunningIsSafe();
     void refusedDuringLiveUpdate();
     void exportKeepsTransparency();

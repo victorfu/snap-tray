@@ -791,6 +791,9 @@ private:
     std::unique_ptr<SnapTray::ForegroundCutoutRunner> m_cutoutRunner;
     SnapTray::ForegroundCutout::MaskProvider m_foregroundMaskProvider;
     bool m_backgroundRemovalInProgress = false;
+    std::optional<BeautifySettings> m_cutoutBeautifyDraft;
+    void restoreCutoutDraft();
+    void presentBeautifyPanel(const BeautifySettings& settings);
     std::unique_ptr<SnapTray::QmlBeautifyPanel> m_beautifyPanel;
     // This pin's own Beautify settings once it has any; the panel opens with
     // them rather than with the global last-used ones.

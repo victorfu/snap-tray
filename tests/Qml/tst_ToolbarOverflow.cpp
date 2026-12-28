@@ -45,6 +45,7 @@ private slots:
     void groupGapCountsInWidth();
     void finishGroupHasNoTint();
     void captureToolbarOverflows();
+    void cutoutStaysReachable();
     void resetClampsToolbar();
     void selectionPlacementStaysOnScreen_data();
     void selectionPlacementStaysOnScreen();
@@ -447,6 +448,25 @@ void TestToolbarOverflow::resetClampsToolbar()
     QVERIFY(bounds.contains(toolbar.geometry()));
     for (auto id : {ToolId::Pin, ToolId::Save, ToolId::Copy})
         QVERIFY(ids(toolbar.m_rootItem->property("displayButtons").toList()).contains(int(id)));
+}
+
+void TestToolbarOverflow::cutoutStaysReachable()
+{
+    if (!currentPlatformCapabilities().supportsForegroundCutout) QSKIP("No cutout button");
+    RegionToolbarViewModel vm;
+    QmlFloatingToolbar toolbar(&vm);
+    toolbar.applyOverflowLayout(QRect(0, 0, 360, 400));
+    const auto visible = [&] { return ids(toolbar.m_rootItem->property("displayButtons").toList()); };
+    const int id = int(ToolId::RemoveBackground);
+    QVERIFY(!visible().contains(id));
+    vm.setActiveTool(int(ToolId::Pencil));
+    vm.setCutoutState(true, true, true);
+    QVERIFY(visible().contains(id));
+    vm.setCutoutState(true, false, true);
+    QVERIFY(visible().contains(id));
+    QVERIFY(visible().contains(int(ToolId::Pencil)));
+    vm.setCutoutState(false, false, true);
+    QVERIFY(!visible().contains(id));
 }
 
 void TestToolbarOverflow::captureToolbarOverflows()

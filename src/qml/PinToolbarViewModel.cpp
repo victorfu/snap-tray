@@ -56,6 +56,7 @@ void PinToolbarViewModel::handleButtonClicked(int buttonId)
     case static_cast<int>(ToolId::Undo):    emit undoClicked(); break;
     case static_cast<int>(ToolId::Redo):    emit redoClicked(); break;
     case static_cast<int>(ToolId::OCR):     emit ocrClicked(); break;
+    case int(ToolId::RemoveBackground): emit removeBackgroundClicked(); break;
     case static_cast<int>(ToolId::QRCode):  emit qrCodeClicked(); break;
     case static_cast<int>(ToolId::SendToDevice): emit sendToDeviceClicked(); break;
     case static_cast<int>(ToolId::Beautify): emit beautifyClicked(); break;

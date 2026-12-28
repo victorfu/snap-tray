@@ -108,6 +108,24 @@ class tst_HistoryStore : public QObject
 
 private slots:
     void testWriteAndLoadCapture();
+    void resultOnlyHasNoDocument()
+    {
+        SnapTray::CaptureSessionWriteRequest request;
+        request.resultOnly = true;
+        request.resultImage = makeImage({100, 50}, Qt::transparent);
+        request.resultImage.setPixelColor(10, 20, Qt::red);
+        request.selectionRect = request.resultImage.rect();
+        const auto entry = SnapTray::HistoryStore::writeCaptureSession(request);
+        QVERIFY(entry && entry->resultOnly && !entry->replayAvailable);
+        QVERIFY(entry->canvasPath.isEmpty() && entry->annotationsPath.isEmpty());
+        QCOMPARE(QDir(entry->entryDirectory).entryList(QDir::Files).size(), 2);
+        const QImage loaded(entry->resultPath);
+        QCOMPARE(loaded.pixelColor(0, 0).alpha(), 0);
+        QCOMPARE(loaded.pixelColor(10, 20), QColor(Qt::red));
+        const auto entries = SnapTray::HistoryStore::loadEntries();
+        QCOMPARE(entries.size(), 1);
+        QVERIFY(entries.first().resultOnly && !entries.first().isFromNewerVersion());
+    }
     void testIgnoresNonCaptureManifest();
     void testRetentionTrimsOldestEntries();
 

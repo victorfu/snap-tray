@@ -1,6 +1,7 @@
 #include "PinWindow.h"
 #include <QColorSpace>
 #include <QScopeGuard>
+#include <utility>
 #include "pinwindow/PinHoverBar.h"
 #include "sync/DeviceSyncController.h"
 #include "qml/PinHoverBarViewModel.h"
@@ -2144,39 +2145,6 @@ void PinWindow::copyToClipboard()
         });
 }
 
-namespace {
-
-using CutoutStatus = SnapTray::ForegroundCutout::Status;
-
-struct CutoutStatusMessage {
-    CutoutStatus status;
-    const char* text;
-};
-
-// Every outcome other than Success and Cancelled leaves the pin unchanged.
-constexpr CutoutStatusMessage kCutoutStatusMessages[] = {
-    {CutoutStatus::Unsupported,
-     QT_TRANSLATE_NOOP("PinWindow", "Remove Background is not supported on this system")},
-    {CutoutStatus::TooLarge,
-     QT_TRANSLATE_NOOP("PinWindow", "The image is too large to remove its background")},
-    {CutoutStatus::NoSubject, QT_TRANSLATE_NOOP("PinWindow", "No subject found to keep")},
-    {CutoutStatus::NothingRemoved,
-     QT_TRANSLATE_NOOP("PinWindow", "No background found to remove")},
-    {CutoutStatus::Failed, QT_TRANSLATE_NOOP("PinWindow", "Unable to remove the background")},
-};
-
-const char* cutoutStatusText(CutoutStatus status)
-{
-    for (const CutoutStatusMessage& message : kCutoutStatusMessages) {
-        if (message.status == status) {
-            return message.text;
-        }
-    }
-    return nullptr;
-}
-
-} // namespace
-
 QString PinWindow::backgroundRemovalBlocker() const
 {
     if (m_isLiveMode) {
@@ -2203,7 +2171,7 @@ void PinWindow::removeBackground()
         m_toast->showToast(SnapTray::QmlToast::Level::Error, blocker);
         return;
     }
-    if (const char* refusal = cutoutStatusText(
+    if (const char* refusal = SnapTray::ForegroundCutout::statusText(
             SnapTray::ForegroundCutout::validateSize(m_originalPixmap.size()))) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr(refusal));
         return;
@@ -2226,9 +2194,20 @@ void PinWindow::removeBackground()
     if (!started) {
         return;
     }
+    if (m_beautifyPanel && m_beautifyPanel->isVisible()) {
+        m_cutoutBeautifyDraft = m_beautifyPanel->settings();
+        dismissBeautifyPanelIfVisible();
+    }
     m_backgroundRemovalInProgress = true;
     updateLoadingSpinnerState();
     update();
+}
+
+void PinWindow::restoreCutoutDraft()
+{
+    if (!m_cutoutBeautifyDraft) return;
+    const auto draft = std::exchange(m_cutoutBeautifyDraft, std::nullopt);
+    presentBeautifyPanel(*draft);
 }
 
 bool PinWindow::cancelBackgroundRemoval()
@@ -2240,6 +2219,7 @@ bool PinWindow::cancelBackgroundRemoval()
         m_cutoutRunner->cancel();
     }
     m_backgroundRemovalInProgress = false;
+    restoreCutoutDraft();
     updateLoadingSpinnerState();
     update();
     return true;
@@ -2252,7 +2232,8 @@ void PinWindow::onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Re
     updateLoadingSpinnerState();
     update();
 
-    if (result.status == CutoutStatus::Cancelled) {
+    const auto restore = qScopeGuard([this] { restoreCutoutDraft(); });
+    if (result.status == SnapTray::ForegroundCutout::Status::Cancelled) {
         return;
     }
     if (m_originalPixmap.cacheKey() != sourceCacheKey) {
@@ -2260,7 +2241,7 @@ void PinWindow::onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Re
                            tr("The image changed, so its background was not removed"));
         return;
     }
-    if (const char* failure = cutoutStatusText(result.status)) {
+    if (const char* failure = SnapTray::ForegroundCutout::statusText(result.status)) {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr(failure));
         return;
     }
@@ -2268,7 +2249,9 @@ void PinWindow::onBackgroundRemovalFinished(const SnapTray::ForegroundCutout::Re
         m_toast->showToast(SnapTray::QmlToast::Level::Error, blocker);
         return;
     }
-    if (!applyForegroundCutout(result.image)) {
+    if (applyForegroundCutout(result.image)) {
+        m_cutoutBeautifyDraft.reset();
+    } else {
         m_toast->showToast(SnapTray::QmlToast::Level::Error, tr("Unable to remove the background"));
     }
 }
@@ -3127,6 +3110,11 @@ QString PinWindow::liveToolTipAt(const QPoint& pos) const
 
 bool PinWindow::event(QEvent* event)
 {
+    if (event->type() == QEvent::KeyPress &&
+        static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape && cancelBackgroundRemoval()) {
+        event->accept();
+        return true;
+    }
     if (m_toolbar && m_toolbarVisible) {
         if (event->type() == QEvent::MouseButtonPress || event->type() == QEvent::WindowDeactivate)
             m_toolbar->clearKeyboardFocus();
@@ -4533,6 +4521,7 @@ void PinWindow::initializeAnnotationComponents()
         return isVisible() && m_toolbarVisible && !m_isLiveMode && !isRegionLayoutMode() &&
             (!m_textEditor || !m_textEditor->isEditing());
     });
+    connect(vm, &PinToolbarViewModel::removeBackgroundClicked, this, &PinWindow::removeBackground);
     connect(vm, &PinToolbarViewModel::toolSelected,
         this, &PinWindow::handleToolbarToolSelected);
     connect(vm, &PinToolbarViewModel::undoClicked,
@@ -7938,9 +7927,14 @@ void PinWindow::showBeautifyPanel()
                 });
     }
 
+    presentBeautifyPanel(beautifyPanelSettings());
+}
+
+void PinWindow::presentBeautifyPanel(const BeautifySettings& settings)
+{
     // Clear any stale preview first so the panel can appear before export work completes.
     m_beautifyPanel->setSourcePixmap(QPixmap());
-    m_beautifyPanel->setSettings(beautifyPanelSettings());
+    m_beautifyPanel->setSettings(settings);
     m_beautifyPanel->showNear(frameGeometry());
     if (m_toolbar) {
         m_toolbar->setAssociatedTransientWindow(m_beautifyPanel->window());

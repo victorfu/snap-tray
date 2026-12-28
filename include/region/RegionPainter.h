@@ -61,6 +61,11 @@ public:
 
     // Configuration setters (call before paint)
     void setHighlightedWindowRect(const QRect& rect);
+    void setCutoutPreview(const QPixmap& foreground, QPointF origin)
+    {
+        m_cutoutForeground = foreground;
+        m_cutoutOrigin = origin;
+    }
     void setCornerRadius(int radius);
     void setShowSubToolbar(bool show);
     void setCurrentTool(int tool);
@@ -116,6 +121,9 @@ private:
 
     // State
     QRect m_highlightedWindowRect;
+    QPixmap m_checkerboard;
+    QPixmap m_cutoutForeground;
+    QPointF m_cutoutOrigin;
     int m_cornerRadius = 0;
     bool m_showSubToolbar = true;
     int m_currentTool = 0;

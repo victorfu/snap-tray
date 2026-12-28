@@ -2,6 +2,7 @@
 #include <QtTest/QtTest>
 
 #include "history/HistoryStore.h"
+#include "PinWindowManager.h"
 #include "qml/LibraryModel.h"
 #include "qml/QmlHistoryWindow.h"
 #include "recording/RecordingProject.h"
@@ -27,12 +28,13 @@ namespace {
 // for the 1028x749 work area of the Windows CI runner.
 constexpr QSize kWideTestSize(960, 700);
 
-QString writeScreenshot(const QDateTime& createdAt)
+QString writeScreenshot(const QDateTime& createdAt, bool resultOnly = false)
 {
     QImage image(QSize(64, 40), QImage::Format_ARGB32_Premultiplied);
     image.fill(QColor(40, 90, 160));
     SnapTray::CaptureSessionWriteRequest request;
     request.canvasImage = image;
+    request.resultOnly = resultOnly;
     request.resultImage = image;
     request.selectionRect = QRect(QPoint(0, 0), image.size());
     request.annotationsJson = QByteArrayLiteral("{\"items\":[]}");
@@ -72,6 +74,27 @@ private slots:
     void emptyActions();
     void showSectionOpensRecordings();
     void screenshotActions();
+    void resultOnlyOpensAsPin()
+    {
+        m_window.reset();
+        QVERIFY(!writeScreenshot(QDateTime::currentDateTime(), true).isEmpty());
+        PinWindowManager pins;
+        auto cleanupWindow = qScopeGuard([this] { m_window.reset(); });
+        int edits = 0;
+        m_window = std::make_unique<QmlHistoryWindow>(&pins, [&](const QString&) { ++edits; return false; });
+        m_window->showSection(LibraryModel::Screenshots);
+        m_window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(m_window->view()));
+        QTRY_COMPARE(library()->rowCount(), 2);
+        select(library()->keyAt(0));
+        QVERIFY(root()->property("resultOnly").toBool());
+        QVERIFY(!item("libraryAction_edit")->isEnabled());
+        QVERIFY(item("libraryAction_pin")->isEnabled());
+        QTest::keyClick(m_window->view(), Qt::Key_Return);
+        QTRY_COMPARE(pins.windowCount(), 1);
+        QCOMPARE(edits, 0);
+        pins.closeAllWindows();
+    }
     void recordingActions();
     void deleteScreenshotAsksFirst();
     void deleteProjectAsksFirst();

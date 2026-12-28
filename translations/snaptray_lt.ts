@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Ekrano kopijų su pašalintu fonu redaguoti negalima.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Uždaryti</translation>
@@ -7049,6 +7053,18 @@ GIF įrašuose garsas nepalaikomas.</translation>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Pirmiausia išjunkite fono šalinimą.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Prieš šalindami foną ištrinkite mozaikos žymas.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Nepavyko pritaikyti kaukės. Išjunkite fono šalinimą ir bandykite dar kartą.</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />

@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Les captures sans arrière-plan ne sont pas modifiables.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Fermer</translation>
@@ -7045,6 +7049,18 @@ L'audio n'est pas pris en charge pour les enregistrements GIF.</translation>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Désactivez d’abord la suppression de l’arrière-plan.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Effacez les mosaïques avant de supprimer l’arrière-plan.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Impossible d’appliquer le masque. Désactivez la suppression de l’arrière-plan et réessayez.</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />

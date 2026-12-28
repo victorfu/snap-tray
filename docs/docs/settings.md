@@ -74,6 +74,8 @@ Open **Capture → Toolbar** or **Pin Windows → Toolbar** and uncheck the tool
 
 **Always shown** marks Undo, Redo, Save and Copy on both toolbars, plus Pin in Region Capture. Send Image to Device appears on the toolbar only when device sync is enabled. Only tools supported on your platform appear in the list.
 
+On macOS 14 or later, **Remove Background** is available on both toolbars. Hiding it leaves the Pin Window context menu action available. If removal is active in Region Capture, the button stays visible until you turn removal off.
+
 ## Find and reset settings
 
 - **Search settings** at the top of the sidebar (`Ctrl+F`, or `Cmd+F` on macOS) finds settings by name, by section (for example "watermark"), by page, and finds hotkeys by action name. Use `Up` and `Down` to choose a result, then `Enter` to reveal it. SnapTray highlights the row and focuses its available control. Press `Space` to change a focused switch. Use Find again to edit the query or `Esc` to clear it.

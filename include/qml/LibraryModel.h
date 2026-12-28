@@ -42,6 +42,7 @@ public:
         BusyRole,
         SavedFileExistsRole,
         SourceRowRole,
+        ResultOnlyRole,
     };
 
     LibraryModel(HistoryModel* history, RecordingLibraryViewModel* recordings, QObject* parent = nullptr);

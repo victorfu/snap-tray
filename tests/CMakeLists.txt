@@ -1025,6 +1025,7 @@ add_test(NAME PinWindow_ForegroundCutout COMMAND PinWindow_ForegroundCutout)
 set_tests_properties(PinWindow_ForegroundCutout PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(PinWindow_RemoveBackground PinWindow/tst_RemoveBackground.cpp)
+target_sources(PinWindow_RemoveBackground PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 target_link_libraries(PinWindow_RemoveBackground PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME PinWindow_RemoveBackground COMMAND PinWindow_RemoveBackground)
 set_tests_properties(PinWindow_RemoveBackground PROPERTIES TIMEOUT 60 LABELS "unit;integration")

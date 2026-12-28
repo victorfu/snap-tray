@@ -65,6 +65,65 @@ private slots:
     void profileRegionStartup();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
+    void cutoutLocksDelayAndLibrary()
+    {
+        CaptureManager manager(nullptr);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const QRect region(16, 20, 140, 90);
+        manager.startPresetRegionCapture(screen, region.translated(screen->geometry().topLeft()), solidSnapshot(screen));
+        QPointer<RegionSelector> selector = manager.m_regionSelector;
+        QVERIFY(selector);
+        auto* vm = selector->findChild<RegionToolbarViewModel*>();
+        auto* helper = selector->findChild<RegionSettingsHelper*>();
+        QTRY_VERIFY(vm && helper && vm->canDelayCapture());
+        auto gate = std::make_shared<QSemaphore>();
+        auto release = qScopeGuard([&] { gate->release(); closeSelector(manager); });
+        RegionSelectorTestAccess::setCutoutProvider(*selector, [gate](const QImage& source) {
+            gate->acquire();
+            QImage mask(source.size(), QImage::Format_Grayscale8);
+            mask.fill(255);
+            mask.scanLine(0)[0] = 0;
+            return SnapTray::ForegroundCutout::MaskResult{mask, SnapTray::ForegroundCutout::Status::Success};
+        });
+        QTemporaryDir history;
+        QVERIFY(history.isValid());
+        const auto oldPath = qgetenv("SNAPTRAY_HISTORY_DIR");
+        qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
+        auto restore = qScopeGuard([&] {
+            if (oldPath.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+            else qputenv("SNAPTRAY_HISTORY_DIR", oldPath);
+        });
+        auto request = RegionSelectorTestAccess::currentHistoryRequest(*selector);
+        QVERIFY(request);
+        request->resultImage = request->canvasImage.copy(0, 0, 10, 10);
+        auto entry = SnapTray::HistoryStore::writeCaptureSession(*request);
+        QVERIFY(entry);
+        const auto key = selector->backgroundPixmap().cacheKey();
+        QSignalSpy delay(selector, &RegionSelector::delayedCaptureRequested);
+        vm->handleButtonClicked(int(ToolId::RemoveBackground));
+        QVERIFY(vm->cutoutBusy());
+        for (bool ready : {false, true}) {
+            if (ready) {
+                gate->release();
+                QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(*selector));
+            }
+            QVERIFY(!vm->canDelayCapture());
+            vm->handleButtonClicked(int(ToolId::DelayedCapture));
+            emit helper->captureDelaySelected(3);
+            QCoreApplication::sendPostedEvents(selector, QEvent::MetaCall);
+            QVERIFY(!manager.startHistoryReplay(entry->id));
+            QCOMPARE(selector->backgroundPixmap().cacheKey(), key);
+            QCOMPARE(RegionSelectorTestAccess::selectionRect(*selector), region);
+            QVERIFY(vm->cutoutActive());
+            QVERIFY(!manager.isDelayedCapturePending());
+            QVERIFY(delay.isEmpty());
+        }
+        vm->handleButtonClicked(int(ToolId::RemoveBackground));
+        QVERIFY(vm->canDelayCapture());
+        QVERIFY(manager.startHistoryReplay(entry->id));
+        QVERIFY(!vm->cutoutAllowed());
+    }
 
     void countdown_ticksHidesIndicatorThenOpensRegionSelector();
     void cancel_stopsCountdownWithoutGrabbing();

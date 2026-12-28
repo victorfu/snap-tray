@@ -25,6 +25,8 @@ ToolRegistry::ToolRegistry() {
 }
 
 void ToolRegistry::registerTools() {
+    registerTool({ToolId::RemoveBackground, "scissors", QCoreApplication::translate("PinWindow", "Remove Background"),
+                  "", ToolCategory::Action});
     registerTool({ToolId::Done, "done", QCoreApplication::translate("PinWindow", "Done (Space/Esc)"),
                   "", ToolCategory::Action});
     // Selection tool
@@ -444,6 +446,7 @@ QString ToolRegistry::visibilityKey(ToolId id) const
         {ToolId::Pin, QStringLiteral("Pin")},
         {ToolId::Save, QStringLiteral("Save")},
         {ToolId::Copy, QStringLiteral("Copy")},
+        {ToolId::RemoveBackground, QStringLiteral("RemoveBackground")},
         {ToolId::Done, QStringLiteral("Done")},
     };
     return keys.value(id == ToolId::Polyline ? ToolId::Arrow : id);
@@ -477,6 +480,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type, bool includeH
             ToolId::OCR,
             ToolId::LiveText,
             ToolId::QRCode,
+            ToolId::RemoveBackground,
             ToolId::DelayedCapture,
             ToolId::SendToDevice,
             ToolId::Pin,
@@ -522,6 +526,7 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type, bool includeH
             ToolId::Beautify,
             ToolId::Crop,
             ToolId::CutOut,
+            ToolId::RemoveBackground,
             ToolId::Measure,
             ToolId::Undo,
             ToolId::Redo,
@@ -536,10 +541,12 @@ QVector<ToolId> ToolRegistry::getToolsForToolbar(ToolbarType type, bool includeH
         break;
     }
 
-    const bool supportsOCR = SnapTray::currentPlatformCapabilities().supportsOCR;
+    const auto capabilities = SnapTray::currentPlatformCapabilities();
     const auto hidden = includeHidden ? QStringList{} : hiddenTools(type);
-    tools.erase(std::remove_if(tools.begin(), tools.end(), [this, supportsOCR, &hidden](ToolId id) {
-        return (requiresOCR(id) && !supportsOCR) || !isToolVisible(id, hidden);
+    tools.erase(std::remove_if(tools.begin(), tools.end(), [this, &capabilities, &hidden](ToolId id) {
+        return (requiresOCR(id) && !capabilities.supportsOCR)
+            || (id == ToolId::RemoveBackground && !capabilities.supportsForegroundCutout)
+            || !isToolVisible(id, hidden);
     }), tools.end());
 
     return tools;

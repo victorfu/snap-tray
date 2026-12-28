@@ -91,6 +91,11 @@ void RegionExportManager::setSourceScreen(QScreen* screen)
 
 QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int cornerRadius)
 {
+    return compose(selectionRect, cornerRadius, nullptr);
+}
+
+QPixmap RegionExportManager::compose(const QRect& selectionRect, int cornerRadius, const Cutout* cutout)
+{
     if (m_backgroundPixmap.isNull() || selectionRect.isEmpty()) {
         return QPixmap();
     }
@@ -100,7 +105,13 @@ QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int c
     if (clampedPhysicalRect.isEmpty()) {
         return QPixmap();
     }
-    QPixmap selectedRegion = m_backgroundPixmap.copy(clampedPhysicalRect);
+    if (cutout && (cutout->sourceKey != m_backgroundPixmap.cacheKey()
+        || cutout->pixels != clampedPhysicalRect || cutout->mask.size() != clampedPhysicalRect.size()
+        || cutout->mask.format() != QImage::Format_Grayscale8
+        || cutout->foreground.size() != clampedPhysicalRect.size()
+        || (m_annotationLayer && m_annotationLayer->hasMosaic()))) return {};
+    QPixmap selectedRegion = cutout ? cutout->foreground : m_backgroundPixmap.copy(clampedPhysicalRect);
+    if (selectedRegion.isNull()) return {};
 
     // Set DPR BEFORE painting so Qt handles scaling automatically
     // This ensures annotation sizes (radius, pen width, font) stay in logical units
@@ -131,10 +142,10 @@ QPixmap RegionExportManager::getSelectedRegion(const QRect &selectionRect, int c
 
 RegionExportManager::PreparedExport RegionExportManager::prepareExport(
     const QRect& selectionRect,
-    int cornerRadius)
+    int cornerRadius, const Cutout* cutout)
 {
     PreparedExport prepared;
-    prepared.pixmap = getSelectedRegion(selectionRect, cornerRadius);
+    prepared.pixmap = compose(selectionRect, cornerRadius, cutout);
     if (prepared.pixmap.isNull()) {
         return prepared;
     }

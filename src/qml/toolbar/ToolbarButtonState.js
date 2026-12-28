@@ -5,8 +5,14 @@ function hasSuggestions(buttonId, viewModel) {
         && viewModel.suggestedTools.indexOf(buttonId) >= 0
 }
 
+function isActive(button, viewModel) {
+    return button.isCutout ? viewModel.cutoutActive : button.id === viewModel.activeTool
+}
+
 function isDisabled(button, viewModel) {
     if (!viewModel) return true
+    if (button.isCutout) return !viewModel.cutoutActive && !viewModel.cutoutAllowed
+    if (viewModel.cutoutBusy || (button.isMosaic && viewModel.cutoutActive)) return true
     if (button.isUndo) return !viewModel.canUndo
     if (button.isRedo) return !viewModel.canRedo
     if (button.isDelayedCapture) return !viewModel.canDelayCapture

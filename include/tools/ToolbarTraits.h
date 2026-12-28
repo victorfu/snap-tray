@@ -27,6 +27,7 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     for (auto& e : t) e = {false, ToolbarGroup::Draw, kDrawBasePriority};
     auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {false, g, p}; };
     // Assist group
+    set(ToolId::RemoveBackground, ToolbarGroup::Assist, 5);
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
     set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);

@@ -556,6 +556,9 @@ void tst_BeautifyPanelBackend::testHistoryBackgroundOutlivesItsEntry()
     QCOMPARE(backend.settings().backgroundImageData, asset);
     // Switching away and back keeps the snapshot.
     backend.setBackgroundType(int(BeautifyBackgroundType::Solid));
+    const auto suspended = backend.draftSettings();
+    QCOMPARE(suspended.backgroundImageData, asset);
+    backend.setSettings(suspended);
     backend.setBackgroundType(int(BeautifyBackgroundType::Image));
     QTRY_VERIFY(backend.imageReady());
     QCOMPARE(backend.settings().backgroundImageData, asset);

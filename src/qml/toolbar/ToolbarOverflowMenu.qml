@@ -69,7 +69,7 @@ Item {
             readonly property bool separated: index > 0 && modelData.separatorBefore === true
             readonly property bool disabled: ButtonState.isDisabled(modelData, root.viewModel)
             readonly property bool hasSuggestions: ButtonState.hasSuggestions(modelData.id, root.viewModel)
-            readonly property bool active: root.viewModel && root.viewModel.activeTool === modelData.id
+            readonly property bool active: root.viewModel && ButtonState.isActive(modelData, root.viewModel)
             objectName: "overflowButton_" + modelData.id
             // Screen readers (#238): each row is a named menu item; the active
             // drawing tool reads as checked, a disabled row as unavailable.
@@ -78,8 +78,8 @@ Item {
             Accessible.focused: root.selectedIndex === row.index
             Accessible.name: modelData.tooltip
             Accessible.description: hasSuggestions ? root.suggestionHint : ""
-            Accessible.checkable: modelData.isDrawing === true
-            Accessible.checked: modelData.isDrawing === true && active
+            Accessible.checkable: modelData.isDrawing === true || modelData.isCutout === true
+            Accessible.checked: Accessible.checkable && active
             Accessible.onPressAction: if (!disabled) root.actionTriggered(modelData.id)
             width: list.width
             height: root.rowHeight + (separated ? root.separatorHeight : 0)

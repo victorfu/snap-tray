@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Schermafbeeldingen waarvan de achtergrond is verwijderd, kunnen niet worden bewerkt.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Sluiten</translation>
@@ -7045,6 +7049,18 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Schakel eerst achtergrondverwijdering uit.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Wis de mozaïekmarkeringen voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Kan het masker niet toepassen. Schakel achtergrondverwijdering uit en probeer het opnieuw.</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />

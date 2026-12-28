@@ -48,6 +48,8 @@ Item {
         ? (library.revision, library.kindAt(selectedIndex)) : -1
     readonly property int selectedSourceRow: library && selectedIndex >= 0
         ? (library.revision, library.sourceRowAt(selectedIndex)) : -1
+    readonly property bool resultOnly: selectedKind === kindScreenshot
+        && (library.revision, libraryRole(selectedIndex, "resultOnly") === true)
     readonly property bool selectedBusy: selectedKind === kindRecording
         && (library.revision, libraryRole(selectedIndex, "busy") === true)
     readonly property bool selectedSavedExists: selectedKind === kindRecording
@@ -247,6 +249,8 @@ Item {
     function actionEnabled(actionId) {
         if (selectedIndex < 0)
             return false
+        if (actionId === "edit" && resultOnly)
+            return false
         if (actionId === "open" || actionId === "deleteProject")
             return !selectedBusy
         if (actionId === "showSaved")
@@ -284,7 +288,7 @@ Item {
     }
 
     function openSelected() {
-        triggerAction(selectedKind === kindRecording ? "open" : "edit")
+        triggerAction(selectedKind === kindRecording ? "open" : resultOnly ? "pin" : "edit")
     }
 
     function askDelete() {
@@ -1353,6 +1357,16 @@ Item {
                             enabledButton: (root.selectedIndex, root.selectedKind, root.actionEnabled(modelData.id))
                             onClicked: root.triggerAction(modelData.id)
                         }
+                    }
+
+                    Text {
+                        visible: root.resultOnly
+                        width: actionsFlow.width
+                        text: qsTr("Screenshots with the background removed cannot be edited.")
+                        color: SemanticTokens.textSecondary
+                        font.family: SemanticTokens.fontFamily
+                        font.pixelSize: SemanticTokens.fontSizeCaption
+                        wrapMode: Text.WordWrap
                     }
 
                     Repeater {

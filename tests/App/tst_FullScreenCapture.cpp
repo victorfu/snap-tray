@@ -150,6 +150,31 @@ private slots:
     void cleanupTestCase();
 
     void regionCardReopensItsCapture();
+    void resultOnlyCardDoesNotEnableEdit()
+    {
+        RegionCaptureSettingsManager::instance().setPostCaptureCard(true);
+        CaptureManager manager(nullptr);
+        ScreenshotOrigin origin;
+        origin.id = SnapTray::HistoryStore::newEntryId(QDateTime::currentDateTime());
+        QPixmap picture(80, 40);
+        picture.fill(Qt::transparent);
+        manager.afterScreenshot(picture, origin, screenNamed("Primary100"),
+                                CaptureManager::PrimaryAction::Pin, manager.m_postCaptureGeneration);
+        auto* card = manager.m_postCaptureCard.data();
+        QVERIFY(card && !card->m_edit->isEnabled());
+        SnapTray::CaptureSessionWriteRequest request;
+        request.id = origin.id;
+        request.resultOnly = true;
+        request.resultImage = picture.toImage();
+        request.selectionRect = picture.rect();
+        auto& recorder = SnapTray::HistoryRecorder::instance();
+        recorder.submitCaptureSession(request);
+        QVERIFY(recorder.waitForIdleForTests());
+        QCoreApplication::sendPostedEvents(card, QEvent::MetaCall);
+        const auto entry = SnapTray::HistoryStore::loadEntry(origin.id);
+        QVERIFY(entry && entry->resultOnly);
+        QVERIFY(!card->m_edit->isEnabled());
+    }
     void cardActionsUseOriginalRegionMetadata();
     void cardRetainsImageAndRetiresCallbacks();
     void automaticSaveWithoutCardKeepsOriginalPixels_data();

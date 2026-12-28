@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Δεν είναι δυνατή η επεξεργασία στιγμιότυπων μετά την αφαίρεση φόντου.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Κλείσιμο</translation>
@@ -7045,6 +7049,18 @@ Audio is not supported for GIF recordings.</source>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Απενεργοποιήστε πρώτα την αφαίρεση φόντου.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Διαγράψτε τα μωσαϊκά πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Δεν είναι δυνατή η εφαρμογή της μάσκας. Απενεργοποιήστε την αφαίρεση φόντου και δοκιμάστε ξανά.</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />

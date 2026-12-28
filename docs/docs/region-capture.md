@@ -70,6 +70,16 @@ On Windows, press `F6` before starting a selection to cycle through **UI element
 
 Right-click cancels the current selection. During a live single-selection handle drag, `Esc` cancels only the resize and restores the pre-drag rectangle, even without Alt/Option or S held. In Quick Pin, releasing the mouse after this cancellation does not create a pin. Outside this gesture, including history replay, Esc retains the normal capture cancellation behavior.
 
+## Remove the background on macOS 14 or later
+
+After selecting a fresh capture, choose **Remove Background** on the toolbar or in **More**. Processing runs locally. Press `Esc` once while the spinner is visible to cancel. A checkerboard shows transparent areas when processing finishes. Choose the same button again to restore the original background. The next capture starts with removal off.
+
+- While processing, drawing, undo, redo and output are unavailable. Once the subject appears you can annotate, round the corners, pin, copy, save or send the result.
+- Turn removal off before moving or resizing the selection, changing displays, browsing history or using Delayed Capture. Right-click to clear the selection and discard the mask.
+- Mosaic and removal cannot be combined here. To use both, pin the original capture and remove its background in Pin Window. OCR, QR Code Scan, Select Text in Image and Marker’s Snap to text still read the original capture as before. Background removal is a visual effect and should not be used to redact sensitive information.
+- PNG preserves transparency. JPEG and BMP fill transparent areas with the export background.
+- **Library saves only the finished picture.** You can pin it with Return or a double-click, but you cannot reopen its annotations for editing. Removal is unavailable when editing a history item.
+
 ## Suggested actions
 
 Use **Settings → Capture → Toolbar** to choose which tools appear. Hiding Recognize Text or QR Code Scan also removes its suggestions from the menu and `Shift+F10`. Hiding both Recognize Text and Select Text in Image stops background text scans. Hiding QR Code Scan stops background barcode scans. Quick OCR, Quick Pin and Marker’s Snap to text remain available.

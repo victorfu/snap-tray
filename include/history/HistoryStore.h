@@ -59,6 +59,7 @@ struct HistoryEntry
     // exact settings used, so reopening the entry continues from them instead
     // of from the global defaults or a saved style that may have changed.
     std::optional<BeautifySettings> beautify;
+    bool resultOnly = false;
 };
 
 struct CaptureSessionWriteRequest
@@ -87,6 +88,7 @@ struct CaptureSessionWriteRequest
     // editable. When that entry is gone or not replayable, the fields above
     // are used instead; they must always describe a complete document.
     QString documentSourceEntryId;
+    bool resultOnly = false;
 };
 
 class HistoryStore

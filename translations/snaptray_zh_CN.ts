@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>已移除背景的截图无法重新编辑。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>关闭</translation>
@@ -7093,6 +7097,18 @@ GIF 录制不支持音频。</translation>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>请先关闭“移除背景”。</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>请先移除马赛克标注，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>无法应用蒙版。请关闭“移除背景”后重试。</translation>
+    </message>
     <message>
         <source>Select text to copy · Esc to cancel</source>
         <translation>框选文字即可复制 · Esc 取消</translation>

@@ -29,6 +29,7 @@ public:
 
     void setSourcePixmap(const QPixmap& pixmap);
     void setSettings(const BeautifySettings& settings);
+    BeautifySettings settings() const;
     void showNear(const QRect& anchorRect);
     void hide();
     void close();

@@ -49,6 +49,11 @@ void QmlBeautifyPanel::setSourcePixmap(const QPixmap& pixmap)
     m_backend->setSourcePixmap(pixmap);
 }
 
+BeautifySettings QmlBeautifyPanel::settings() const
+{
+    return m_backend ? m_backend->draftSettings() : BeautifySettings{};
+}
+
 void QmlBeautifyPanel::setSettings(const BeautifySettings& settings)
 {
     ensureView();

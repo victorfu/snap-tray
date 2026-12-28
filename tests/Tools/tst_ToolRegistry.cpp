@@ -3,6 +3,8 @@
 #include "tools/ToolId.h"
 #include "tools/ToolDefinition.h"
 #include "tools/ToolTraits.h"
+#include "platform/PlatformCapabilities.h"
+#include "tools/ToolbarTraits.h"
 
 /**
  * @brief Tests for ToolRegistry singleton class
@@ -229,7 +231,12 @@ void TestToolRegistry::testGetToolsForToolbar_RegionSelector()
     QVERIFY(tools.contains(ToolId::Copy));
 
     const int pinIndex = tools.indexOf(ToolId::Pin);
-    QCOMPARE(tools.indexOf(ToolId::DelayedCapture), tools.indexOf(ToolId::QRCode) + 1);
+    const bool cutout = SnapTray::currentPlatformCapabilities().supportsForegroundCutout;
+    QCOMPARE(tools.contains(ToolId::RemoveBackground), cutout);
+    if (cutout) QCOMPARE(tools.indexOf(ToolId::RemoveBackground), tools.indexOf(ToolId::QRCode) + 1);
+    QCOMPARE(tools.indexOf(ToolId::DelayedCapture), tools.indexOf(ToolId::QRCode) + 1 + int(cutout));
+    QCOMPARE(toolbarCollapsePriority(ToolId::RemoveBackground), 5);
+    QCOMPARE(toolbarGroup(ToolId::RemoveBackground), ToolbarGroup::Assist);
     QCOMPARE(tools.indexOf(ToolId::SendToDevice), tools.indexOf(ToolId::DelayedCapture) + 1);
     QCOMPARE(pinIndex, tools.indexOf(ToolId::SendToDevice) + 1);
     QCOMPARE(tools.at(pinIndex + 1), ToolId::Save);
@@ -269,6 +276,9 @@ void TestToolRegistry::testGetToolsForToolbar_ScreenCanvas()
 void TestToolRegistry::testGetToolsForToolbar_PinWindow()
 {
     QVector<ToolId> tools = registry().getToolsForToolbar(ToolbarType::PinWindow);
+    const bool cutout = SnapTray::currentPlatformCapabilities().supportsForegroundCutout;
+    QCOMPARE(tools.contains(ToolId::RemoveBackground), cutout);
+    if (cutout) QCOMPARE(tools.indexOf(ToolId::RemoveBackground), tools.indexOf(ToolId::CutOut) + 1);
 
     QVERIFY(tools.contains(ToolId::Shape));
     QVERIFY(tools.contains(ToolId::Arrow));

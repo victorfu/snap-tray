@@ -796,6 +796,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>ไม่สามารถแก้ไขภาพหน้าจอที่ลบพื้นหลังแล้ว</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>ปิด</translation>
@@ -6744,6 +6748,18 @@ English is always included and cannot be removed.</source>
 </context>
 <context>
     <name>RegionSelector</name>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>ปิดการลบพื้นหลังก่อน</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>ลบเครื่องหมายโมเสกก่อนลบพื้นหลัง</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>ใช้มาสก์ไม่ได้ โปรดปิดการลบพื้นหลังแล้วลองอีกครั้ง</translation>
+    </message>
     <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
