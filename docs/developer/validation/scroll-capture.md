@@ -2259,6 +2259,36 @@ were not run on Windows.
   bottom of the Python export were inspected by eye only.
 - Safari was not rerun.
 
+**Side columns, same day.** When the first step fails twice, the
+controller estimates travel in 16 vertical strips, keeps the longest run
+that agrees, and cuts off each edge up to its last pixel that did not
+travel with that run. Later frames are cropped to the same columns. Blank
+margins are kept. The export is then narrower than the capture rectangle,
+and a header above the cut column is cut with it. In the shared
+controller, not run on Windows.
+
+| Chrome outcome, one run each | With pixel bands | With side columns |
+|---|---|---|
+| Segment delivered | 12 | 14: adds Git, NumPy |
+| Refused at attachment | 2 | 2: MDN, Chrome |
+| Refused after input, no image | 5 | 3: Linux kernel, Qt, Apple |
+| Not classified | 1 | 1: Wikipedia |
+
+- The side columns of Git and NumPy were not stationary. Every column
+  changed between the two frames, so a search for unchanged columns
+  found nothing. The strips did.
+- Git: 406 px cut on the left. To the end with `STOP=stationary`:
+  80 joins, 1446 × 21455 px, `scrollY` 10097 of 10096. The top was
+  inspected by eye. The site header is cut at the left edge.
+- NumPy: 494 px cut on the left and 56 px on the right. A run to the end
+  stopped after 3 joins with "the source changed" and kept those rows.
+- Qt and Apple are cropped and still refused.
+- The `drift` fixture mode is no longer refused. Its drifting column is
+  cut off (140 px left, 334 px right) and the article is captured in 12
+  joins. `change` is still refused. The ordinary, sticky and sidebar
+  fixtures export the same sizes as before.
+- No independent reference was taken. Safari was not rerun.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.

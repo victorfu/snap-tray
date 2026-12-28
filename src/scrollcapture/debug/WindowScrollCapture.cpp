@@ -137,6 +137,72 @@ WindowScrollCapture::FixedBands fixedBands(const QImage& previous, const QImage&
     return bands;
 }
 
+// A side column that stays put, or travels differently, fails the
+// comparison on every row. Estimate the travel of vertical strips, keep
+// the longest run that agrees, and cut off each edge up to its last pixel
+// that did not travel with that run. Blank margins travel trivially and
+// are kept, so wider content further down is not cut.
+std::optional<std::pair<int, int>> movingColumns(const QImage& previous, const QImage& frame)
+{
+    constexpr int kStrips = 16;
+    constexpr int kMinRun = 4;
+    constexpr int kMinBodyDivisor = 4;
+    constexpr int kMinWidthDivisor = 3;
+    const int width = frame.width();
+    const int height = frame.height();
+    const int strip = width / kStrips;
+    if (previous.size() != frame.size() || previous.format() != QImage::Format_ARGB32
+        || frame.format() != previous.format() || strip < 1) return std::nullopt;
+    ShiftEstimatorOptions options;
+    options.minMatchRatio = 0;
+    int shift = 0;
+    int start = 0;
+    int count = 0;
+    int runShift = 0;
+    int runStart = 0;
+    for (int i = 0; i < kStrips; ++i) {
+        const QRect area(i * strip, 0, strip, height);
+        const auto motion = estimateVerticalShift(computeRowHashes(previous.copy(area)),
+                                                  computeRowHashes(frame.copy(area)), options);
+        const int found = motion.status == ShiftEstimate::Status::Found && motion.shift > 0
+            && motion.shift < height / 2 ? motion.shift : 0;
+        if (found != runShift) {
+            runShift = found;
+            runStart = i;
+        }
+        if (found && i - runStart + 1 > count) {
+            shift = found;
+            start = runStart;
+            count = i - runStart + 1;
+        }
+    }
+    if (count < kMinRun) return std::nullopt;
+    // A narrow fixed item can hide inside an agreeing strip at either end.
+    const int first = (start + 1) * strip;
+    const int last = (start + count - 1) * strip - 1;
+    const auto line = [](const QImage& image, int y) {
+        return reinterpret_cast<const QRgb*>(image.constScanLine(y));
+    };
+    int left = 0;
+    int right = width;
+    int body = 0;
+    for (int y = 0; y + shift < height; ++y) {
+        const auto* a = line(previous, y + shift);
+        const auto* b = line(frame, y);
+        if (std::memcmp(a + first, b + first, (last - first + 1) * sizeof(QRgb))) continue;
+        ++body;
+        for (int x = first - 1; x >= left; --x) {
+            if (a[x] != b[x]) left = x + 1;
+        }
+        for (int x = last + 1; x < right; ++x) {
+            if (a[x] != b[x]) right = x;
+        }
+    }
+    if ((left == 0 && right == width) || body < height / kMinBodyDivisor
+        || right - left < width / kMinWidthDivisor) return std::nullopt;
+    return std::pair{left, right - left};
+}
+
 QImage rectangularBody(const QImage& frame, ScrollCorners corners)
 {
     if (!corners.width) return frame;
@@ -436,6 +502,7 @@ void WindowScrollCapture::resetFrames()
     m_corners = {};
     m_prefix = {};
     m_shade = {};
+    m_columnStart = m_columnCount = 0;
     m_notice.clear();
     m_coverage.clear();
     m_start = m_before = {};
@@ -587,6 +654,7 @@ QImage WindowScrollCapture::grab() const
         mask(0, m_corners.width);
         mask(image.width() - m_corners.rightWidth, m_corners.rightWidth);
     }
+    if (m_columnCount) image = image.copy(m_columnStart, 0, m_columnCount, image.height());
     return image;
 }
 
@@ -770,6 +838,23 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             qDebug() << "Scroll capture position mismatch" << direction * shift
                      << toJson(m_before) << toJson(*after);
             error = tr("Scroll position does not match the capture.");
+        }
+        // A passing overlay gets its second look first.
+        if (!error.isEmpty() && !m_rejected.isNull() && !m_columnCount && m_rows == m_previous.height()) {
+            if (const auto columns = movingColumns(m_previous, frame)) {
+                // Judge the first step again without the fixed columns.
+                // Nothing has been joined yet.
+                qDebug() << "Scroll capture: fixed side columns" << columns->first
+                         << frame.width() - columns->first - columns->second;
+                m_columnStart = columns->first;
+                m_columnCount = columns->second;
+                m_previous = m_previous.copy(m_columnStart, 0, m_columnCount, m_previous.height());
+                if (!m_prefix.isNull()) m_prefix = m_prefix.copy(m_columnStart, 0, m_columnCount, m_prefix.height());
+                m_thumb = extendThumbnail({}, m_previous, m_rows, m_rows);
+                m_candidate = m_rejected = {};
+                m_unsettled.start();
+                return;
+            }
         }
         if (!error.isEmpty()) {
             // A second rejection ends the capture. Until then every check

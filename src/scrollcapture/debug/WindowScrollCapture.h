@@ -146,6 +146,9 @@ private:
     ScrollCorners m_corners;
     QImage m_prefix;
     QImage m_shade;
+    // Columns kept from each frame once fixed side columns are found.
+    int m_columnStart = 0;
+    int m_columnCount = 0;
     int m_rows = 0;
     FixedBands m_bands;
     bool m_busy = false;
