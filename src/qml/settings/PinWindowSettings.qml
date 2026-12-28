@@ -44,6 +44,7 @@ Flickable {
             }
 
             Image {
+                id: sample
                 objectName: "pinSample"
                 anchors.centerIn: parent
                 height: parent.height - SemanticTokens.spacing16 * 2
@@ -59,31 +60,25 @@ Flickable {
                     color: "white"
                     source: "qrc:/icons/icons/pin.svg"
                 }
+            }
 
-                Rectangle {
-                    objectName: "pinSampleToolbar"
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: SemanticTokens.spacing8
-                    visible: settingsBackend.pinShowHoverControls && sampleHover.hovered
-                    radius: SemanticTokens.radiusMedium
-                    color: ComponentTokens.panelGlassBackground
-                    width: icons.width + SemanticTokens.spacing16
-                    height: ComponentTokens.inputHeight
-                    Row {
-                        id: icons
-                        anchors.centerIn: parent
-                        spacing: SemanticTokens.spacing12
-                        Repeater {
-                            model: ["copy", "pin", "close"]
-                            delegate: SvgIcon {
-                                required property string modelData
-                                source: "qrc:/icons/icons/" + modelData + ".svg"
-                                iconSize: ComponentTokens.iconSizeMenu
-                                color: SemanticTokens.iconColor
-                            }
-                        }
-                    }
+            // Like the separate hover window, keep the controls at full opacity.
+            PinHoverBar {
+                objectName: "pinSampleToolbar"
+                anchors.horizontalCenter: sample.horizontalCenter
+                anchors.bottom: sample.bottom
+                anchors.bottomMargin: SemanticTokens.spacing8
+                visible: settingsBackend.pinShowHoverControls && sampleHover.hovered
+                enabled: false
+                width: compactWidth
+                transformOrigin: Item.Bottom
+                scale: Math.min(1, (sample.width - SemanticTokens.spacing16) / width)
+                viewModel: QtObject {
+                    readonly property bool compact: true
+                    readonly property int zoomPercent: 100
+                    readonly property int opacityPercent: settingsBackend.pinDefaultOpacity
+                    readonly property int status: 0
+                    readonly property int panel: 0
                 }
             }
         }

@@ -256,6 +256,15 @@ void tst_LibraryWindow::itemsAndSectionsReadTheirSelection()
     QVERIFY(gridView->state().checked);
     QVERIFY(!listView->state().checked);
 
+    auto* project = item(QByteArray("libraryCard_" + m_project.toUtf8()).constData());
+    QVERIFY(project);
+    auto* accessible = QAccessible::queryAccessibleInterface(project);
+    QVERIFY(accessible);
+    const QString description = accessible->text(QAccessible::Description);
+    QVERIFY(description.contains(QStringLiteral("1:05")));
+    QVERIFY(description.contains(project->property("detailText").toString()));
+    QVERIFY(!project->property("gridSummary").toString().contains(QStringLiteral("1:05")));
+
     select(library()->keyAt(0));
     int checked = 0;
     QAccessibleInterface* unselected = nullptr;

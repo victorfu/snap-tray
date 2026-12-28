@@ -656,6 +656,7 @@ Item {
         property string titleText: ""
         property string kindText: ""
         property string metaText: ""
+        property string gridSummary: ""
         property string detailText: ""
         property string durationText: ""
         property bool selected: false
@@ -669,9 +670,12 @@ Item {
         // button; press selects it like a click.
         Accessible.role: Accessible.RadioButton
         Accessible.name: titleText + ", " + kindText
-        Accessible.description: metaText + "\n" + detailText
-        ToolTip.visible: gridMouse.containsMouse && detailText.length > 0
-        ToolTip.text: detailText
+        // Screenshot details already include time, resolution and size.
+        readonly property string fullDetails: durationText.length > 0
+            ? metaText + "\n" + detailText : detailText
+        Accessible.description: fullDetails
+        ToolTip.visible: gridMouse.containsMouse && fullDetails.length > 0
+        ToolTip.text: fullDetails
         Accessible.checkable: true
         Accessible.checked: selected
         Accessible.onPressAction: gridCard.selectedEntry(gridCard.entryKey)
@@ -770,7 +774,7 @@ Item {
 
             Text {
                 width: parent.width
-                text: gridCard.metaText
+                text: gridCard.gridSummary
                 color: SemanticTokens.textSecondary
                 font.pixelSize: SemanticTokens.fontSizeBody
                 font.family: SemanticTokens.fontFamily
@@ -1080,6 +1084,7 @@ Item {
                 required property string title
                 required property string kindLabel
                 required property string gridSummary
+                required property string metaText
                 required property string durationText
                 required property string detailText
                 required property url thumbnailUrl
@@ -1094,7 +1099,8 @@ Item {
                     thumbnailUrl: parent.thumbnailUrl
                     titleText: parent.title
                     kindText: parent.kindLabel
-                    metaText: parent.gridSummary
+                    metaText: parent.metaText
+                    gridSummary: parent.gridSummary
                     durationText: parent.durationText
                     detailText: parent.detailText
                     selected: root.selectedKey === parent.key
