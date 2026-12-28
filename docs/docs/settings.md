@@ -70,9 +70,11 @@ App name, version, copyright, author, and website link.
 
 ## Customize the toolbars
 
-Open **Capture → Toolbar** or **Pin Windows → Toolbar** and uncheck the tools you want to hide. Changes apply to open windows too. Each list has its own **Reset to default** button. Hidden tools also disappear from **More**. The order stays fixed, and Screen Canvas keeps its own toolbar.
+Open **Capture → Toolbar** or **Pin Windows → Toolbar** to preview the tools that are shown. Choose **Customize…** and click a tile to show or hide its tool. The preview and open windows update immediately. Choose **Done** or press `Esc` to close the panel. Each toolbar has its own **Reset to default** button. Hidden tools also disappear from **More**. The order stays fixed, and Screen Canvas keeps its own toolbar.
 
-**Always shown** marks Undo, Redo, Save and Copy on both toolbars, plus Pin in Region Capture. Send Image to Device appears on the toolbar only when device sync is enabled. Only tools supported on your platform appear in the list.
+**Always shown** marks Undo, Redo, Save and Copy on both toolbars, plus Pin in Region Capture. Send Image to Device appears on the toolbar only when device sync is enabled. Only tools supported on your platform appear in the panel.
+
+On macOS 14 or later, **Remove Background** is available on both toolbars. Hiding it leaves the Pin Window context menu action available. If removal is active in Region Capture, the button stays visible until you turn removal off.
 
 ## Find and reset settings
 

@@ -56,8 +56,7 @@ Item {
 
     // Icon color overrides (default to toolbar tokens)
     property color iconNormalColor: ComponentTokens.toolbarIcon
-    property color iconActionColor: SemanticTokens.isDarkMode
-        ? DesignSystem.accentLight : DesignSystem.accentDefault
+    property color iconActionColor: ComponentTokens.toolbarActionIcon
     property color iconCancelColor: SemanticTokens.isDarkMode
         ? DesignSystem.red400 : DesignSystem.red500
     property color iconActiveColor: ComponentTokens.toolbarIconActive

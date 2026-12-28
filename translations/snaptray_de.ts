@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Screenshots mit entferntem Hintergrund lassen sich nicht bearbeiten.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Schließen</translation>
@@ -7046,6 +7050,26 @@ Audio wird bei GIF-Aufnahmen nicht unterstützt.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Beenden Sie die Bearbeitung, bevor Sie den Hintergrund entfernen.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Warten Sie, bis die Erkennung abgeschlossen ist, bevor Sie den Hintergrund entfernen.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Deaktivieren Sie zuerst „Hintergrund entfernen“.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Entfernen Sie die Mosaikmarkierungen, bevor Sie den Hintergrund entfernen.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Die Maske kann nicht angewendet werden. Deaktivieren Sie „Hintergrund entfernen“ und versuchen Sie es erneut.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 Werkzeuge sichtbar</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Anpassen…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Werkzeugleiste anpassen</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klicken Sie auf ein Werkzeug, um es ein- oder auszublenden.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Zeichnen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Bildwerkzeuge</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Erkennung und Aktionen</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetext</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>An Gerät senden</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Werkzeugleiste</translation>

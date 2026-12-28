@@ -12,18 +12,24 @@
 class PinToolbarViewModel : public ToolbarViewModelBase
 {
     Q_OBJECT
+    Q_PROPERTY(bool beautifyEnabled READ beautifyEnabled NOTIFY beautifyEnabledChanged)
 
 public:
     explicit PinToolbarViewModel(QObject* parent = nullptr);
 
+    bool beautifyEnabled() const { return m_beautifyEnabled; }
+    void setBeautifyEnabled(bool enabled);
+
     static constexpr int ButtonDone = static_cast<int>(ToolId::Done);
 
 signals:
+    void beautifyEnabledChanged();
     // Action signals (QML → C++)
     void toolSelected(int toolId);
     void undoClicked();
     void redoClicked();
     void ocrClicked();
+    void removeBackgroundClicked();
     void qrCodeClicked();
     void sendToDeviceClicked();
     void beautifyClicked();
@@ -45,5 +51,6 @@ public slots:
     void refreshButtons() { buildButtonList(); }
 
 private:
+    bool m_beautifyEnabled = true;
     void buildButtonList();
 };

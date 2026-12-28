@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>لا يمكن تحرير لقطات الشاشة بعد إزالة الخلفية.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>إغلاق</translation>
@@ -7062,6 +7066,26 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>أنهِ التحرير قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>انتظر حتى ينتهي التعرّف قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>أوقف إزالة الخلفية أولاً.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>احذف تعليقات الفسيفساء قبل إزالة الخلفية.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>تعذر تطبيق القناع. أوقف إزالة الخلفية وحاول مجددًا.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9821,6 +9845,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>الأدوات الظاهرة: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>تخصيص…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>تخصيص شريط الأدوات</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>انقر على أداة لإظهارها أو إخفائها.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>الرسم</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>أدوات الصور</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>التعرّف والإجراءات</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>النص الحي</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>إرسال إلى جهاز</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>شريط الأدوات</translation>

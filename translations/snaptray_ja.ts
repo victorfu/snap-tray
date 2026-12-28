@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>背景を削除したスクリーンショットは再編集できません。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>閉じる</translation>
@@ -7042,6 +7046,26 @@ GIF録画では音声はサポートされていません。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>編集を完了してから背景を削除してください。</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>認識が完了してから背景を削除してください。</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>先に「背景を削除」をオフにしてください。</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>背景を削除する前にモザイク注釈を削除してください。</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>マスクを適用できません。「背景を削除」をオフにしてから再試行してください。</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9786,6 +9810,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 個のツールを表示中</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>カスタマイズ…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>ツールバーをカスタマイズ</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>ツールをクリックして表示と非表示を切り替えます。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>描画</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>画像ツール</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>認識とアクション</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>テキスト認識表示</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>デバイスに送信</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>ツールバー</translation>

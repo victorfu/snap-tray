@@ -312,7 +312,8 @@ void HistoryStore::setWriteFaultForTests(std::function<bool(const QString& step)
 
 std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessionWriteRequest& request)
 {
-    if (request.canvasImage.isNull() || request.resultImage.isNull() || !request.selectionRect.isValid()) {
+    if ((!request.resultOnly && request.canvasImage.isNull()) || request.resultImage.isNull()
+        || !request.selectionRect.isValid() || (request.resultOnly && request.beautify)) {
         return std::nullopt;
     }
 
@@ -351,7 +352,7 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
     QString ownerApp = request.ownerApp;
 
     bool documentWritten = false;
-    if (!request.documentSourceEntryId.isEmpty()) {
+    if (!request.resultOnly && !request.documentSourceEntryId.isEmpty()) {
         const auto source = loadEntry(request.documentSourceEntryId);
         if (source && source->replayAvailable &&
             copyFile(source->canvasPath, stagingDir, kCanvasFileName) &&
@@ -370,7 +371,7 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
             QFile::remove(stagingDir.filePath(fileNameString(kAnnotationsFileName)));
         }
     }
-    if (!documentWritten &&
+    if (!request.resultOnly && !documentWritten &&
         (!saveImage(request.canvasImage, stagingDir, kCanvasFileName) ||
          !writeBytes(stagingDir, kAnnotationsFileName, request.annotationsJson))) {
         return abandon();
@@ -383,14 +384,18 @@ std::optional<HistoryEntry> HistoryStore::writeCaptureSession(const CaptureSessi
                                         request.createdAt,
                                         fileNameString(kResultFileName),
                                         fileNameString(kResultFileName),
-                                        true);
+                                        !request.resultOnly);
     const bool needsNewSchema = request.beautify
         && (request.beautify->backgroundType == BeautifyBackgroundType::Image
             || request.beautify->backgroundType == BeautifyBackgroundType::Transparent
             || request.beautify->alignment != BeautifyAlignment::Center);
     manifest.insert(QStringLiteral("schemaVersion"), needsNewSchema ? kSchemaVersion : kDocumentSchemaVersion);
-    manifest.insert(QStringLiteral("canvasPath"), fileNameString(kCanvasFileName));
-    manifest.insert(QStringLiteral("annotationsPath"), fileNameString(kAnnotationsFileName));
+    if (request.resultOnly) {
+        manifest.insert(QStringLiteral("resultOnly"), true);
+    } else {
+        manifest.insert(QStringLiteral("canvasPath"), fileNameString(kCanvasFileName));
+        manifest.insert(QStringLiteral("annotationsPath"), fileNameString(kAnnotationsFileName));
+    }
     manifest.insert(QStringLiteral("selectionRect"), serializeRect(selectionRect));
     manifest.insert(QStringLiteral("captureRegions"), serializeCaptureRegions(captureRegions));
     manifest.insert(QStringLiteral("devicePixelRatio"), devicePixelRatio);
@@ -491,6 +496,14 @@ std::optional<HistoryEntry> HistoryStore::loadEntryFromDirectory(const QString& 
     }
     if (entry.isFromNewerVersion()) {
         entry.replayAvailable = false;
+        return entry;
+    }
+
+    if (manifest.value(QStringLiteral("resultOnly")).toBool()) {
+        entry.resultOnly = true;
+        entry.replayAvailable = false;
+        entry.canvasPath.clear();
+        entry.annotationsPath.clear();
         return entry;
     }
 

@@ -25,6 +25,13 @@
 #include "RegionSelectorTestAccess.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/ShapeAnnotation.h"
+#include "annotations/MosaicRectAnnotation.h"
+#include "history/HistoryRecorder.h"
+#include "settings/FileSettingsManager.h"
+#include "PlatformFeatures.h"
+#include <QSemaphore>
+#include <QQuickView>
+#include <atomic>
 #include "annotations/EmojiStickerAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
 #include "cursor/CursorAuthority.h"
@@ -213,6 +220,581 @@ private slots:
     void testRecognitionUsesVisiblePixels();
     void testLiveTextSelection();
     void testLiveTextReturnsToPreviousTool();
+    static QColor pixelAt(int x, int y)
+    {
+        // Continuous ramps keep JPEG samples away from sharp wraparound edges.
+        const auto ramp = [](int v) { return qAbs(v % 510 - 255); };
+        return QColor(ramp(x), ramp(y), ramp(x + y));
+    }
+
+    static void preparePatternSelector(RegionSelector& selector, const QRect& area, qreal testDpr = 0)
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal scale = testDpr > 0 ? testDpr : screen->devicePixelRatio();
+        const QSize canvas = testDpr > 0 ? QSize(400, 300) : screen->size();
+        QImage image(canvas * scale, QImage::Format_RGB32);
+        image.setDevicePixelRatio(scale);
+        image.fill(Qt::black);
+        // Encode native coordinates independently of the production crop helper.
+        const int right = qMin(image.width(), qCeil((area.right() + 1) * scale));
+        const int bottom = qMin(image.height(), qCeil((area.bottom() + 1) * scale));
+        for (int y = 0; y < bottom; ++y) {
+            auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+            for (int x = 0; x < right; ++x) row[x] = pixelAt(x, y).rgb();
+        }
+        if (testDpr > 0) {
+            selector.resize(canvas);
+            selector.applyCaptureContext({QPixmap::fromImage(image), scale, screen});
+        } else {
+            selector.initializeForScreen(screen, QPixmap::fromImage(image));
+            selector.show();
+        }
+        selector.m_selectionManager->setFromDetectedWindow(area);
+    }
+
+    static SnapTray::ForegroundCutout::MaskResult leftHalf(const QImage& source)
+    {
+        QImage mask(source.size(), QImage::Format_Grayscale8);
+        mask.fill(0);
+        for (int y = 0; y < mask.height(); ++y)
+            std::fill_n(mask.scanLine(y), mask.width() / 2, 255);
+        return {mask, SnapTray::ForegroundCutout::Status::Success};
+    }
+
+    void cutoutBlocksEditsAndRejectsLateResults()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        const QRect area(100, 100, 240, 160);
+        prepareLiveTextSelector(selector, area);
+        auto* vm = selector.m_toolbarViewModel;
+        auto gate = std::make_shared<QSemaphore>();
+        auto calls = std::make_shared<std::atomic_int>(0);
+        auto release = qScopeGuard([&] { gate->release(3); });
+        selector.m_cutoutProvider = [gate, calls](const QImage& source) {
+            const auto index = ++*calls;
+            gate->acquire();
+            auto result = leftHalf(source);
+            if (index == 1) result.mask.invertPixels();
+            return result;
+        };
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        QSignalSpy copied(&selector, &RegionSelector::copyRequested);
+        auto* layer = selector.m_annotationLayer;
+        layer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(140, 140, 20, 20), ShapeType::Rectangle, Qt::red, 1, true));
+        const auto click = [vm](ToolId id) { vm->handleButtonClicked(int(id)); };
+        click(ToolId::RemoveBackground);
+        QTRY_COMPARE(calls->load(), 1);
+        for (auto id : {ToolId::Undo, ToolId::Redo, ToolId::Pin, ToolId::Save, ToolId::Copy, ToolId::Pencil})
+            click(id);
+        QTest::keyClick(&selector, Qt::Key_Return);
+        QVERIFY(!selector.m_exportInProgress && !selector.m_isClosing);
+        QVERIFY(pinned.isEmpty() && copied.isEmpty());
+        QCOMPARE(layer->itemCount(), 1u);
+        QVERIFY(selector.cutoutBusy());
+        QTest::keyClick(&selector, Qt::Key_Escape);
+        QVERIFY(!selector.cutoutFrozen() && selector.isVisible());
+        click(ToolId::RemoveBackground);
+        click(ToolId::RemoveBackground);
+        QVERIFY(!selector.cutoutFrozen());
+        click(ToolId::RemoveBackground);
+        QVERIFY(selector.cutoutBusy());
+        for (bool ready : {false, true}) {
+            if (ready) {
+                gate->release(3);
+                QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+            }
+            auto* selection = selector.m_selectionManager;
+            selection->setSelectionRect(area.translated(20, 0));
+            selection->startMove(area.center());
+            selection->updateMove(area.center() + QPoint(4, 8));
+            selection->startResize(area.topLeft(), SelectionStateManager::ResizeHandle::TopLeft);
+            selection->updateResize(area.topLeft() - QPoint(4, 4));
+            selection->resizeToPosition({10, 10}, SelectionStateManager::ResizeHandle::TopLeft);
+            QTest::keyClick(&selector, Qt::Key_Right);
+            QTest::keyClick(&selector, Qt::Key_Left, Qt::ShiftModifier);
+            QVERIFY(selection->isComplete());
+            QCOMPARE(selection->selectionRect(), area);
+            QVERIFY(!selector.canNavigateHistoryReplay());
+            QCOMPARE(layer->itemCount(), 1u);
+        }
+        const auto image = selector.prepareSelectionExport().image;
+        QVERIFY(!image.isNull());
+        QCOMPARE(image.pixelColor(1, 1).alpha(), 255);
+        QCOMPARE(image.pixelColor(image.width()-2, 1).alpha(), 0);
+        QTest::mouseClick(&selector, Qt::RightButton, {}, area.center());
+        QVERIFY(!selector.cutoutFrozen());
+        QVERIFY(!selector.m_selectionManager->hasSelection());
+    }
+
+    void frozenCutoutAcrossScreens()
+    {
+        const auto screens = QGuiApplication::screens();
+        if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+            QSKIP("Requires two virtual screens");
+        auto* first = screens.first();
+        auto* other = screens.at(1);
+        QCursor::setPos(first->geometry().center());
+        RegionSelectorTestAccess::TraceProbe trace;
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setUpdatesEnabled(false);
+        const QRect area(100, 100, 240, 160);
+        prepareLiveTextSelector(selector, area);
+        selector.m_screenSwitchTimer->stop();
+        selector.m_selectionToast = nullptr; // Only count requests on the virtual desktop.
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+        auto gate = std::make_shared<QSemaphore>();
+        auto release = qScopeGuard([&] { gate->release(); });
+        selector.m_cutoutProvider = [gate](const QImage& source) {
+            gate->acquire();
+            return leftHalf(source);
+        };
+        const auto sourceKey = selector.m_backgroundPixmap.cacheKey();
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QCursor::setPos(other->geometry().center());
+        QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), other);
+        for (bool ready : {false, true}) {
+            if (ready) {
+                gate->release();
+                QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+            }
+            trace.selectionErrors.clear();
+            selector.handleCursorScreenSwitch();
+            selector.handleCursorScreenSwitch();
+            QVERIFY(trace.selectionErrors.isEmpty());
+            selector.switchToScreen(other, true);
+            QCOMPARE(trace.selectionErrors.size(), 1);
+            QCOMPARE(selector.m_backgroundPixmap.cacheKey(), sourceKey);
+            QCOMPARE(selector.m_currentScreen.data(), first);
+            QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+            QVERIFY(!selector.m_hasPreservedSelection);
+            QCOMPARE(selector.cutoutBusy(), !ready);
+            QCOMPARE(RegionSelectorTestAccess::cutoutReady(selector), ready);
+        }
+    }
+
+    void cutoutRefusalFeedback_data()
+    {
+        QTest::addColumn<QString>("activity");
+        for (auto activity : {"text", "drawing", "ocr", "qr"})
+            QTest::newRow(activity) << QString::fromLatin1(activity);
+    }
+
+    void cutoutRefusalFeedback()
+    {
+        QFETCH(QString, activity);
+        RegionSelectorTestAccess::TraceProbe trace;
+        RegionSelector selector;
+        prepareLiveTextSelector(selector, kSelectionRect);
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+        if (activity == "text") {
+            selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
+            QVERIFY(selector.m_textEditor->isEditing());
+        } else if (activity == "drawing") {
+            selector.m_inputState.isDrawing = true;
+        } else if (activity == "ocr") {
+            selector.m_ocrInProgress = true;
+        } else {
+            selector.m_qrCodeInProgress = true;
+        }
+        selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::RemoveBackground));
+        QVERIFY(!selector.cutoutFrozen());
+        QCOMPARE(trace.selectionErrors.size(), 1);
+        const bool recognizing = activity == "ocr" || activity == "qr";
+        QCOMPARE(trace.selectionErrors.first(), recognizing
+            ? RegionSelector::tr("Wait for recognition to finish before removing the background.")
+            : RegionSelector::tr("Finish editing before removing the background."));
+        if (activity == "text") QVERIFY(selector.m_textEditor->isEditing());
+    }
+
+    void staleCutout_data()
+    {
+        QTest::addColumn<bool>("changeSource");
+        QTest::newRow("source") << true;
+        QTest::newRow("crop") << false;
+    }
+
+    void staleCutout()
+    {
+        QFETCH(bool, changeSource);
+        RegionSelectorTestAccess::TraceProbe trace;
+        RegionSelector selector;
+        const QRect area(100, 100, 240, 160);
+        prepareLiveTextSelector(selector, area);
+        auto gate = std::make_shared<QSemaphore>();
+        auto release = qScopeGuard([&] { gate->release(); });
+        selector.m_cutoutProvider = [gate](const QImage& source) {
+            gate->acquire();
+            return leftHalf(source);
+        };
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        // Bypass the normal replacement/geometry guards to exercise delivery.
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+        if (changeSource) {
+            selector.m_backgroundPixmap = selector.m_backgroundPixmap.copy();
+        } else {
+            selector.m_selectionManager->setGeometryLocked(false);
+            selector.m_selectionManager->setSelectionRect(area.translated(1, 0));
+        }
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(changeSource
+            ? "^RegionSelector: cutout source changed" : "^RegionSelector: cutout crop changed"));
+        gate->release();
+        QTRY_VERIFY(!selector.cutoutFrozen());
+        QVERIFY(selector.m_cutout.foreground.isNull());
+        QCOMPARE(trace.selectionErrors.size(), 1);
+        QCOMPARE(trace.selectionErrors.first(), QCoreApplication::translate(
+            "PinWindow", "The image changed, so its background was not removed"));
+        QVERIFY(!selector.m_selectionManager->geometryLocked());
+    }
+
+    void closeWhileCutoutRuns()
+    {
+        auto gate = std::make_shared<QSemaphore>();
+        auto started = std::make_shared<std::atomic_bool>(false);
+        auto release = qScopeGuard([&] { gate->release(); });
+        {
+            RegionSelector selector;
+            selector.setAttribute(Qt::WA_DeleteOnClose, false);
+            prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+            selector.m_cutoutProvider = [gate, started](const QImage& source) {
+                *started = true;
+                gate->acquire();
+                return leftHalf(source);
+            };
+            selector.toggleCutout();
+            QVERIFY(selector.cutoutBusy());
+            QTRY_VERIFY(started->load());
+            QVERIFY(selector.close());
+            QVERIFY(!selector.cutoutFrozen());
+            QVERIFY(!selector.m_cutoutRunner->isBusy());
+        }
+        gate->release();
+        // The shared worker is serial. A second completion replaces a timing guess.
+        bool delivered = false;
+        SnapTray::ForegroundCutoutRunner barrier(leftHalf);
+        QImage source(8, 8, QImage::Format_RGB32);
+        source.fill(Qt::blue);
+        QVERIFY(barrier.start(source, [&](const auto&) { delivered = true; }));
+        QTRY_VERIFY(delivered);
+    }
+
+    void invalidCutoutSaveFailsBeforeDialog()
+    {
+        auto& file = FileSettingsManager::instance();
+        const bool autoSave = file.loadAutoSaveScreenshots();
+        auto restore = qScopeGuard([&] { file.saveAutoSaveScreenshots(autoSave); });
+        file.saveAutoSaveScreenshots(false);
+        RegionSelectorTestAccess::TraceProbe trace;
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+        selector.m_cutoutProvider = leftHalf;
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+        selector.m_cutout.sourceKey++;
+        int dialogs = 0;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) {
+            ++dialogs;
+            return QStringLiteral("unused.png");
+        };
+        QSignalSpy failed(&selector, &RegionSelector::saveFailed);
+        selector.saveToFile();
+        QCOMPARE(dialogs, 0);
+        QVERIFY(failed.isEmpty());
+        QCOMPARE(trace.selectionErrors.size(), 1);
+        QVERIFY(selector.isVisible() && !selector.m_exportInProgress && !selector.m_saveDialogOpen);
+        QVERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+    }
+
+    void cutoutMosaicAndMaskGuards()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        selector.m_cutoutProvider = leftHalf;
+        auto* layer = selector.m_annotationLayer;
+        const auto mosaic = [&] {
+            layer->addItem(std::make_unique<MosaicRectAnnotation>(QRect(120, 120, 30, 30),
+                                                                  selector.m_sharedSourcePixmap));
+        };
+        mosaic();
+        selector.toggleCutout();
+        QVERIFY(!selector.cutoutFrozen());
+        layer->undo();
+        selector.handleToolbarClick(ToolId::Mosaic);
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+        QCOMPARE(selector.m_inputState.currentTool, ToolId::Selection);
+        QVERIFY(!layer->canRedo());
+        layer->redo();
+        QVERIFY(layer->isEmpty());
+        selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Mosaic));
+        QCOMPARE(selector.m_inputState.currentTool, ToolId::Selection);
+        mosaic();
+        QVERIFY(!selector.prepareSelectionExport().isValid());
+        layer->undo();
+        QVERIFY(selector.prepareSelectionExport().isValid());
+        selector.m_cutout.pixels.translate(1, 0);
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Pin));
+        QTest::keyClick(&selector, Qt::Key_Return);
+        QVERIFY(pinned.isEmpty());
+        QVERIFY(!selector.m_isClosing && selector.isVisible());
+        selector.toggleCutout();
+        QVERIFY(layer->canRedo());
+        layer->redo();
+        QVERIFY(layer->hasMosaic());
+        layer->setSelectedIndex(0);
+        QVERIFY(layer->removeSelectedItem());
+        QVERIFY(layer->canUndo());
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+        QVERIFY(!layer->canUndo());
+        layer->undo();
+        QVERIFY(!layer->hasMosaic());
+        QVERIFY(selector.prepareSelectionExport().isValid());
+    }
+
+    void cutoutFailure_data()
+    {
+        QTest::addColumn<int>("value");
+        QTest::newRow("no-subject") << 0;
+        QTest::newRow("all-subject") << 255;
+        QTest::newRow("missing") << -1;
+        QTest::newRow("bad-size") << -2;
+    }
+    void cutoutFailure()
+    {
+        QFETCH(int, value);
+        RegionSelector selector;
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        const auto original = selector.prepareSelectionExport().image;
+        selector.m_cutoutProvider = [value](const QImage& source) {
+            using namespace SnapTray::ForegroundCutout;
+            if (value == -1) return MaskResult{{}, Status::Failed};
+            QImage mask(value < 0 ? QSize(1, 1) : source.size(), QImage::Format_Grayscale8);
+            mask.fill(qMax(value, 0));
+            return MaskResult{mask, Status::Success};
+        };
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(!selector.cutoutFrozen());
+        QVERIFY(!selector.m_selectionManager->geometryLocked());
+        QVERIFY(selector.m_cutout.mask.isNull());
+        QCOMPARE(selector.prepareSelectionExport().image, original);
+    }
+
+    void cutoutKeyboard_data()
+    {
+        QTest::addColumn<int>("key");
+        QTest::newRow("enter") << int(Qt::Key_Return);
+        QTest::newRow("space") << int(Qt::Key_Space);
+    }
+    void cutoutKeyboard()
+    {
+        if (!PlatformFeatures::instance().capabilities().supportsForegroundCutout) QSKIP("No cutout button");
+        QFETCH(int, key);
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        auto gate = std::make_shared<QSemaphore>();
+        auto release = qScopeGuard([&] { gate->release(); });
+        selector.m_cutoutProvider = [gate](const QImage& source) {
+            gate->acquire();
+            return leftHalf(source);
+        };
+        selector.m_qmlToolbar->show();
+        auto* root = qobject_cast<QQuickView*>(selector.m_qmlToolbar->window())->rootObject();
+        for (int i = 0; i < 3 && !selector.m_qmlToolbar->hasKeyboardFocus(); ++i)
+            QTest::keyClick(&selector, Qt::Key_Tab);
+        for (int i = 0; i < int(ToolId::Count) && root->property("keyboardButton").toInt() != int(ToolId::RemoveBackground); ++i)
+            QTest::keyClick(&selector, Qt::Key_Right);
+        QCOMPARE(root->property("keyboardButton").toInt(), int(ToolId::RemoveBackground));
+        QTest::keyClick(&selector, Qt::Key(key));
+        QVERIFY(selector.cutoutBusy());
+        auto& settings = RegionCaptureSettingsManager::instance();
+        auto reset = qScopeGuard([&] { settings.setHiddenToolbarTools({}); });
+        const auto hasButton = [&] {
+            for (const auto& button : selector.m_toolbarViewModel->buttons())
+                if (button.toMap().value("id").toInt() == int(ToolId::RemoveBackground)) return true;
+            return false;
+        };
+        settings.setHiddenToolbarTools({"RemoveBackground"});
+        QVERIFY(hasButton());
+        QTest::keyClick(&selector, Qt::Key_Escape);
+        QVERIFY(selector.isVisible() && !selector.cutoutFrozen());
+        QVERIFY(!hasButton());
+    }
+
+    void cutoutOutput_data()
+    {
+        QTest::addColumn<QString>("route");
+        for (auto name : {"pin", "enter", "copy", "send", "png", "jpg"})
+            QTest::newRow(name) << QString::fromLatin1(name);
+    }
+    void cutoutOutput()
+    {
+        QFETCH(QString, route);
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        const auto previous = qgetenv("SNAPTRAY_HISTORY_DIR");
+        qputenv("SNAPTRAY_HISTORY_DIR", dir.filePath("history").toUtf8());
+        auto& file = FileSettingsManager::instance();
+        const bool autoSave = file.loadAutoSaveScreenshots();
+        file.saveAutoSaveScreenshots(false);
+        auto restore = qScopeGuard([&] {
+            file.saveAutoSaveScreenshots(autoSave);
+            if (previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+            else qputenv("SNAPTRAY_HISTORY_DIR", previous);
+        });
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        const QRect area(100, 100, 240, 160);
+        preparePatternSelector(selector, area);
+        selector.m_cutoutProvider = leftHalf;
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(250, 140, 40, 40), ShapeType::Rectangle, Qt::red, 1, true));
+        QImage output;
+        QSignalSpy written(&SnapTray::HistoryRecorder::instance(), &SnapTray::HistoryRecorder::captureSessionWritten);
+        if (route == "pin" || route == "enter") {
+            QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+            if (route == "pin") selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Pin));
+            else QTest::keyClick(&selector, Qt::Key_Return);
+            QCOMPARE(pinned.size(), 1);
+            output = qvariant_cast<QPixmap>(pinned.first().first()).toImage();
+        } else if (route == "copy") {
+            selector.m_guiClipboardWriter = [&](const QImage& image, auto done) { output = image; done(true); };
+            selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Copy));
+        } else if (route == "send") {
+            selector.m_sendImage = [&](const auto&, const QImage& image) { output = image; };
+            selector.sendSelectionToDevice({});
+        } else {
+            const QString path = dir.filePath("shot." + route);
+            selector.m_exportManager->m_saveFileDialog = [path](auto...) { return path; };
+            QSignalSpy saved(&selector, &RegionSelector::saveCompleted);
+            selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Save));
+            QTRY_COMPARE(saved.size(), 1);
+            output = QImage(path);
+        }
+        QVERIFY(!output.isNull());
+        const auto scale = selector.m_devicePixelRatio;
+        const QPoint sample = QPoint(40, 60) * scale;
+        const auto expected = pixelAt(qFloor(area.x() * scale) + sample.x(),
+                                      qFloor(area.y() * scale) + sample.y());
+        const auto actual = output.pixelColor(sample);
+        if (route == "jpg") {
+            // JPEG is lossy, including at fully opaque pixels.
+            constexpr int tolerance = 10;
+            QVERIFY(qAbs(expected.red() - actual.red()) <= tolerance);
+            QVERIFY(qAbs(expected.green() - actual.green()) <= tolerance);
+            QVERIFY(qAbs(expected.blue() - actual.blue()) <= tolerance);
+        } else {
+            QCOMPARE(actual, expected);
+        }
+        const auto red = output.pixelColor(QPoint(170, 60) * scale);
+        QVERIFY(red.red() > 220 && red.green() < 40);
+        QCOMPARE(output.pixelColor(QPoint(210, 80) * scale).alpha(), route == "jpg" ? 255 : 0);
+        QTRY_VERIFY(!written.isEmpty());
+        const auto entries = SnapTray::HistoryStore::loadEntries();
+        QCOMPARE(entries.size(), 1);
+        QVERIFY(entries.first().resultOnly && !entries.first().replayAvailable);
+        QCOMPARE(QImage(entries.first().resultPath).pixelColor(QPoint(210, 80) * scale).alpha(), 0);
+    }
+
+    void cutoutPixels_data()
+    {
+        QTest::addColumn<bool>("annotated");
+        QTest::addColumn<int>("radius");
+        QTest::addColumn<qreal>("dpr");
+        QTest::newRow("plain") << false << 0 << 1.0;
+        QTest::newRow("annotated") << true << 0 << 2.0;
+        QTest::newRow("rounded") << false << 12 << 1.5;
+    }
+
+    void cutoutPixels()
+    {
+        QFETCH(bool, annotated);
+        QFETCH(int, radius);
+        QFETCH(qreal, dpr);
+        RegionSelector selector;
+        const QRect area(100, 100, 240, 160);
+        preparePatternSelector(selector, area, dpr);
+        QCOMPARE(selector.m_devicePixelRatio, dpr);
+        selector.m_cornerRadius = radius;
+        if (annotated) selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(250, 140, 40, 40), ShapeType::Rectangle, Qt::red, 1, true));
+        QList<QImage> samples;
+        selector.m_ocrRunnerOverride = [&](const QPixmap& pixels, const auto& done) {
+            samples.append(pixels.toImage());
+            done({true, "word"});
+        };
+        selector.m_recognition->requestText({});
+        selector.m_cutoutProvider = leftHalf;
+        selector.toggleCutout();
+        QVERIFY(selector.cutoutBusy());
+        QTRY_VERIFY(RegionSelectorTestAccess::cutoutReady(selector));
+        selector.m_recognition->invalidate();
+        selector.m_recognition->requestText({});
+        QCOMPARE(samples.size(), 2);
+        QCOMPARE(samples.first(), samples.last());
+        const auto prepared = selector.prepareSelectionExport();
+        QVERIFY(prepared.isValid());
+        const auto image = prepared.pixmap.toImage();
+        QCOMPARE(image.size(), area.size() * dpr);
+        QImage preview(selector.m_backgroundPixmap.size(), QImage::Format_ARGB32_Premultiplied);
+        preview.setDevicePixelRatio(selector.m_devicePixelRatio);
+        QPainter painter(&preview);
+        selector.paintSelectorScene(painter, QRegion(area));
+        painter.end();
+        const auto previewAt = [&](QPoint pos) {
+            return preview.pixelColor((area.topLeft() + pos) * selector.m_devicePixelRatio);
+        };
+        const auto scale = selector.m_devicePixelRatio;
+        for (const QPoint pos : {QPoint(40, 60), QPoint(72, 36)}) {
+            const auto sample = pos * scale;
+            const auto expected = pixelAt(qFloor(area.x() * scale) + sample.x(),
+                                          qFloor(area.y() * scale) + sample.y());
+            QCOMPARE(image.pixelColor(sample), expected);
+            QCOMPARE(previewAt(pos), expected);
+        }
+        QVERIFY(previewAt({210, 80}) != previewAt({218, 80}));
+        if (annotated) QCOMPARE(previewAt({170, 60}), QColor(Qt::red));
+        if (qEnvironmentVariableIsSet("SNAPTRAY_CUTOUT_EVIDENCE") && annotated) {
+            const auto dir = QDir(qEnvironmentVariable("SNAPTRAY_CUTOUT_EVIDENCE"));
+            QVERIFY(preview.copy(selector.m_cutout.pixels).save(dir.filePath("preview.png")));
+            QVERIFY(image.save(dir.filePath("output.png")));
+        }
+        QCOMPARE(image.pixelColor(0, 0).alpha(), radius ? 0 : 255);
+        QCOMPARE(image.pixelColor(image.width()-20, 20).alpha(), 0);
+        if (annotated) {
+            const auto point = QPoint(170, 60) * prepared.pixmap.devicePixelRatio();
+            QCOMPARE(image.pixelColor(point), QColor(Qt::red));
+            selector.m_annotationLayer->undo();
+            QCOMPARE(selector.prepareSelectionExport().image.pixelColor(point).alpha(), 0);
+            selector.m_annotationLayer->redo();
+            QCOMPARE(selector.prepareSelectionExport().image.pixelColor(point), QColor(Qt::red));
+        }
+        auto request = RegionSelectorTestAccess::currentHistoryRequest(selector);
+        QVERIFY(request && request->resultOnly && request->canvasImage.isNull() && request->annotationsJson.isEmpty());
+        selector.toggleCutout();
+        request = RegionSelectorTestAccess::currentHistoryRequest(selector);
+        QVERIFY(request && !request->resultOnly && !request->canvasImage.isNull());
+    }
+
     void testHiddenRecognitionShortcut()
     {
         auto& settings = RegionCaptureSettingsManager::instance();

@@ -38,7 +38,10 @@ struct MaskResult {
 struct Result {
     QImage image;
     Status status = Status::Failed;
+    QImage mask;
 };
+
+const char* statusText(Status status);
 
 // Must be safe to call off the GUI thread.
 using MaskProvider = std::function<MaskResult(const QImage& image)>;

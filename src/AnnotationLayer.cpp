@@ -5,6 +5,7 @@
 #include "annotations/PencilStroke.h"
 #include "annotations/MarkerStroke.h"
 #include "annotations/MosaicStroke.h"
+#include "annotations/MosaicRectAnnotation.h"
 #include "annotations/StepBadgeAnnotation.h"
 #include "annotations/EmojiStickerAnnotation.h"
 #include "annotations/ShapeAnnotation.h"
@@ -189,10 +190,28 @@ void AnnotationLayer::replaceItems(std::vector<std::unique_ptr<AnnotationItem>> 
     emit changed();
 }
 
+static bool isMosaicItem(const AnnotationItem* item)
+{
+    return dynamic_cast<const MosaicStroke*>(item) || dynamic_cast<const MosaicRectAnnotation*>(item);
+}
+
+bool AnnotationLayer::hasMosaic() const
+{
+    return std::any_of(m_items.begin(), m_items.end(),
+        [](const SceneItem& item) { return isMosaicItem(item.get()); });
+}
+
+bool AnnotationLayer::blocksRestore(const HistoryCommand& command) const
+{
+    // Only a command that owns the removed items can bring them back.
+    return m_blockMosaicRestore && std::any_of(command.items.begin(), command.items.end(),
+        [](const RemovedItem& record) { return isMosaicItem(record.item.get()); });
+}
+
 void AnnotationLayer::undo()
 {
     endModifyCoalescing();
-    if (m_eraseTransactionActive || isAnyGestureActive() || m_undoStack.empty()) return;
+    if (!canUndo()) return;
     const bool keepSelection = keepsSelectionAcross(m_undoStack.back());
 
     const std::size_t beforeBytes = m_undoStack.back().retainedBytes;
@@ -235,7 +254,7 @@ bool AnnotationLayer::keepsSelectionAcross(const HistoryCommand& command) const
 void AnnotationLayer::redo()
 {
     endModifyCoalescing();
-    if (m_eraseTransactionActive || isAnyGestureActive() || m_redoStack.empty()) return;
+    if (!canRedo()) return;
     const bool keepSelection = keepsSelectionAcross(m_redoStack.back());
 
     const std::size_t beforeBytes = m_redoStack.back().retainedBytes;
@@ -841,12 +860,14 @@ void AnnotationLayer::draw(QPainter &painter) const
 
 bool AnnotationLayer::canUndo() const
 {
-    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_undoStack.empty();
+    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_undoStack.empty()
+        && !blocksRestore(m_undoStack.back());
 }
 
 bool AnnotationLayer::canRedo() const
 {
-    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_redoStack.empty();
+    return !m_eraseTransactionActive && !isAnyGestureActive() && !m_redoStack.empty()
+        && !blocksRestore(m_redoStack.back());
 }
 
 bool AnnotationLayer::isEmpty() const

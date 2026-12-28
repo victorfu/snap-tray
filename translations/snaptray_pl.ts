@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Nie można edytować zrzutów ekranu z usuniętym tłem.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Zamknij</translation>
@@ -7050,6 +7054,26 @@ Dźwięk nie jest obsługiwany w nagraniach GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Zakończ edycję przed usunięciem tła.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Przed usunięciem tła poczekaj na zakończenie rozpoznawania.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Najpierw wyłącz usuwanie tła.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Przed usunięciem tła usuń adnotacje mozaikowe.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Nie można zastosować maski. Wyłącz usuwanie tła i spróbuj ponownie.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9800,6 +9824,42 @@ Może być używany przez inną aplikację.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>Widoczne narzędzia: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Dostosuj…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Dostosuj pasek narzędzi</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Kliknij narzędzie, aby je pokazać lub ukryć.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Rysowanie</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Narzędzia obrazu</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Rozpoznawanie i działania</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Tekst na żywo</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Wyślij do urządzenia</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Pasek narzędzi</translation>

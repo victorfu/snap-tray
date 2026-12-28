@@ -64,6 +64,8 @@ public:
     // Replaces the visible snapshot without N cache rebuilds/signals. All
     // items remain visible; only the newest kMaxHistoryCommands are undoable.
     void replaceItems(std::vector<std::unique_ptr<AnnotationItem>> items);
+    bool hasMosaic() const;
+    void setMosaicRestoreBlocked(bool blocked) { m_blockMosaicRestore = blocked; }
     void undo();
     void redo();
     void clear();
@@ -343,6 +345,8 @@ private:
     AnnotationId allocateAnnotationId();
     HistoryStateToken allocateHistoryState();
     void pushAppliedCommand(HistoryCommand command);
+    bool m_blockMosaicRestore = false;
+    bool blocksRestore(const HistoryCommand& command) const;
     bool undoCommand(HistoryCommand& command);
     bool swapModifiedParts(HistoryCommand& command);
     bool moveSceneItem(AnnotationId id, std::size_t toIndex);

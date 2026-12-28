@@ -104,6 +104,7 @@ void TestForegroundCutout::applyMask_PartialCoverageScalesPremultipliedPixel()
     source.setPixel(0, 0, qRgba(200, 100, 50, 255));
     QImage mask = maskImage(source.size(), 128);
     const Result result = Cutout::applyMask(source, mask);
+    QCOMPARE(result.mask, mask);
     QCOMPARE(result.status, Status::Success);
     QCOMPARE(result.image.format(), QImage::Format_ARGB32_Premultiplied);
     const QRgb premultiplied = result.image.pixel(0, 0);
@@ -125,6 +126,7 @@ void TestForegroundCutout::applyMask_MultipliesExistingAlpha()
     QImage mask = maskImage(source.size(), 255);
     mask.scanLine(0)[3] = 0;
     const Result result = Cutout::applyMask(source, mask);
+    QCOMPARE(result.mask, mask);
     QCOMPARE(result.status, Status::Success);
     const QImage plain = result.image.convertToFormat(QImage::Format_ARGB32);
     QCOMPARE(qAlpha(plain.pixel(0, 0)), 0);
@@ -226,6 +228,7 @@ void TestForegroundCutout::runner_DeliversOnGuiThreadOneAtATime()
     gate->release();
     QTRY_VERIFY(delivered);
     QCOMPARE(received.status, Status::Success);
+    QCOMPARE(received.mask, halfMask(source.size()));
     QCOMPARE(deliveredOn, QThread::currentThread());
     QVERIFY(!runner.isBusy());
     QCOMPARE(calls->load(), 1);

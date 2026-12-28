@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>已移除背景的截圖無法重新編輯。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>關閉</translation>
@@ -7094,6 +7098,26 @@ GIF 錄製不支援音訊。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>請先完成編輯，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>請等待辨識完成，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>請先關閉「移除背景」。</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>請先移除馬賽克標註，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>無法套用遮罩。請關閉「移除背景」後重試。</translation>
+    </message>
+    <message>
         <source>Select text to copy · Esc to cancel</source>
         <translation>框選文字即可複製 · Esc 取消</translation>
     </message>
@@ -10306,6 +10330,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>已顯示 %1 個工具</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>自訂…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>自訂工具列</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>點選工具即可顯示或隱藏。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>繪圖</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>影像工具</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>辨識與操作</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>原況文字</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>傳送至裝置</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>工具列</translation>

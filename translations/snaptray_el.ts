@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Δεν είναι δυνατή η επεξεργασία στιγμιότυπων μετά την αφαίρεση φόντου.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Κλείσιμο</translation>
@@ -7046,6 +7050,26 @@ Audio is not supported for GIF recordings.</source>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Ολοκληρώστε την επεξεργασία πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Περιμένετε να ολοκληρωθεί η αναγνώριση πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Απενεργοποιήστε πρώτα την αφαίρεση φόντου.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Διαγράψτε τα μωσαϊκά πριν αφαιρέσετε το φόντο.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Δεν είναι δυνατή η εφαρμογή της μάσκας. Απενεργοποιήστε την αφαίρεση φόντου και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>Εμφανιζόμενα εργαλεία: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Προσαρμογή…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Προσαρμογή γραμμής εργαλείων</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Κάντε κλικ σε ένα εργαλείο για εμφάνιση ή απόκρυψη.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Σχεδίαση</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Εργαλεία εικόνας</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Αναγνώριση και ενέργειες</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Ζωντανό κείμενο</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Αποστολή σε συσκευή</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Γραμμή εργαλείων</translation>

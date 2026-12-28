@@ -86,10 +86,54 @@ private slots:
         engine.rootContext()->setContextProperty("settingsBackend", &backend);
         QQmlComponent component(&engine, QUrl(pin ? "qrc:/SnapTrayQml/settings/PinWindowSettings.qml"
                                                   : "qrc:/SnapTrayQml/settings/CaptureSettings.qml"));
+        QQuickWindow window;
+        window.resize(860, 560);
         QScopedPointer<QObject> page(component.create());
         QVERIFY2(page, qPrintable(component.errorString()));
         auto* root = qobject_cast<QQuickItem*>(page.data());
-        root->setWidth(400);
+        root->setParentItem(window.contentItem());
+        root->setSize(window.size());
+        window.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&window));
+        auto* button = findItem(root, "customizeToolbar");
+        QVERIFY(button);
+        auto* editor = root->findChild<QObject*>("toolbarEditor");
+        QVERIFY(editor);
+        QVERIFY(!editor->property("visible").toBool());
+        // Capture can scroll at the minimum window size. Open through the
+        // actual mouse and keyboard handlers, including consecutive reopens.
+        root->setProperty("contentY", qMax(0.0, root->property("contentHeight").toReal() - root->height()));
+        const auto clickPos = button->mapToScene(button->boundingRect().center()).toPoint();
+        QVERIFY(window.contentItem()->boundingRect().contains(clickPos));
+        const auto verifyEditor = [&](bool keyboard) {
+            QTRY_VERIFY(editor->property("opened").toBool());
+            auto* close = window.activeFocusItem();
+            QVERIFY(close);
+            QCOMPARE(close->objectName(), QStringLiteral("toolbarEditorClose"));
+            auto* ring = findItem(close, "toolbarEditorCloseFocus");
+            QVERIFY(ring);
+            QCOMPARE(ring->property("showFocus").toBool(), keyboard);
+            QTRY_COMPARE(ring->isVisible(), keyboard);
+        };
+        const auto dismissEditor = [&] {
+            QTest::keyClick(&window, Qt::Key_Escape);
+            QTRY_VERIFY(!editor->property("visible").toBool());
+            QVERIFY(button->hasActiveFocus());
+        };
+        QTest::mouseClick(&window, Qt::LeftButton, {}, clickPos);
+        verifyEditor(false);
+        dismissEditor();
+        for (auto key : {Qt::Key_Space, Qt::Key_Return}) {
+            QTest::keyClick(&window, key);
+            verifyEditor(true);
+            dismissEditor();
+        }
+        QTest::mouseClick(&window, Qt::LeftButton, {}, clickPos);
+        verifyEditor(false);
+        auto* content = editor->property("contentItem").value<QQuickItem*>();
+        QVERIFY(content);
+        auto* fixed = findItem(content, "toolbarFixed");
+        QVERIFY(fixed);
         const auto type = pin ? ToolbarType::PinWindow : ToolbarType::RegionSelector;
         const auto& registry = ToolRegistry::instance();
         const auto all = registry.getToolsForToolbar(type, true);
@@ -98,27 +142,149 @@ private slots:
             const auto key = registry.visibilityKey(id);
             QVERIFY(!key.isEmpty() && !keys.contains(key));
             keys.insert(key);
-            auto* box = findItem(root, "toolbarTool" + key);
-            QVERIFY2(box, qPrintable(key));
-            QVERIFY(box->property("checked").toBool());
+            auto* box = findItem(content, "toolbarTool" + key);
             const bool locked = id == ToolId::Pin || id == ToolId::Copy || id == ToolId::Save
                 || id == ToolId::Undo || id == ToolId::Redo;
-            QCOMPARE(box->isEnabled(), !locked);
-            if (locked) backend.setToolVisible(pin, key, false);
-            else QVERIFY(QMetaObject::invokeMethod(box, "click"));
-            QCOMPARE(box->property("checked").toBool(), locked);
+            if (locked) {
+                QVERIFY(!box);
+                QVERIFY(fixed->property("text").toString().contains(key));
+                backend.setToolVisible(pin, key, false);
+            } else {
+                QVERIFY2(box, qPrintable(key));
+                QVERIFY(box->property("checked").toBool());
+                QVERIFY(QMetaObject::invokeMethod(box, "click"));
+                QVERIFY(!box->property("checked").toBool());
+            }
             QCOMPARE(registry.getToolsForToolbar(type).contains(id), locked);
         }
         QVERIFY(registry.hiddenTools(type).contains("SendToDevice"));
         QVERIFY(registry.hiddenTools(pin ? ToolbarType::RegionSelector : ToolbarType::PinWindow).isEmpty());
         QCOMPARE(registry.getToolsForToolbar(type, true), all);
         QVERIFY(registry.getToolsForToolbar(ToolbarType::ScreenCanvas).contains(ToolId::Eraser));
-        backend.resetToolbar(pin);
+        auto* summary = findItem(root, "toolbarCount");
+        QVERIFY(summary);
+        QCOMPARE(summary->property("text").toString(), pin ? "4 tools shown" : "5 tools shown");
+        QVERIFY(QMetaObject::invokeMethod(findItem(content, "resetToolbar"), "clicked"));
         QVERIFY(registry.hiddenTools(type).isEmpty());
         QCOMPARE(registry.getToolsForToolbar(type), all);
-        QVERIFY(findItem(root, "toolbarToolEraser")->property("checked").toBool());
+        auto* eraser = findItem(content, "toolbarToolEraser");
+        QVERIFY(eraser->property("checked").toBool());
+        const auto tileCenter = eraser->mapToScene(eraser->boundingRect().center()).toPoint();
+        QSignalSpy toggles(eraser, SIGNAL(toggled()));
+        QTest::mousePress(&window, Qt::LeftButton, {}, tileCenter);
+        QTest::mouseRelease(&window, Qt::LeftButton, {}, tileCenter + QPoint(eraser->width(), 0));
+        QVERIFY(toggles.isEmpty());
+        QTest::mouseClick(&window, Qt::LeftButton, {}, tileCenter);
+        QCOMPARE(toggles.size(), 1);
+        QVERIFY(!registry.getToolsForToolbar(type).contains(ToolId::Eraser));
+        QTest::mouseClick(&window, Qt::LeftButton, {}, tileCenter);
+        QCOMPARE(toggles.size(), 2);
+        QVERIFY(registry.getToolsForToolbar(type).contains(ToolId::Eraser));
+        eraser->forceActiveFocus(Qt::TabFocusReason);
+        QTest::keyClick(&window, Qt::Key_Space);
+        QVERIFY(!registry.getToolsForToolbar(type).contains(ToolId::Eraser));
+        QVERIFY(!findItem(root, "toolbarPreviewIconEraser"));
+        QVERIFY(!findItem(content, "toolbarPreviewIconEraser"));
+        dismissEditor();
+        QTest::keyClick(&window, Qt::Key_Space);
+        verifyEditor(true);
+        QVERIFY(!eraser->property("checked").toBool());
+        QVERIFY(QMetaObject::invokeMethod(findItem(content, "finishToolbar"), "clicked"));
+        QTRY_VERIFY(!editor->property("visible").toBool());
     }
     void settingsWindowOpensPagesByKey();
+    void toolbarPreviewTracksRuntimeAvailability_data() { toolbarSettings_data(); }
+    void toolbarPreviewTracksRuntimeAvailability()
+    {
+        QFETCH(bool, pin);
+        QQmlEngine engine;
+        SnapTray::SettingsBackend backend;
+        engine.rootContext()->setContextProperty("settingsBackend", &backend);
+        QQmlComponent component(&engine);
+        component.setData(R"(
+            import QtQuick
+            import SnapTrayQml
+            Flickable {
+                id: page
+                width: 640
+                height: 560
+                property bool pinPage: true
+                property bool hasOcr: false
+                property bool syncOn: false
+                ToolbarSettings {
+                    viewport: page
+                    pin: page.pinPage
+                    backend: QtObject {
+                        readonly property bool ocrSupported: page.hasOcr
+                        readonly property var deviceSync: ({ enabled: page.syncOn })
+                        readonly property var hiddenPinTools: []
+                        readonly property var hiddenCaptureTools: []
+                        function toolbarTools(pin) { return settingsBackend.toolbarTools(pin) }
+                    }
+                }
+            }
+        )", QUrl("qrc:/SnapTrayQml/settings/PreviewTest.qml"));
+        QScopedPointer<QObject> page(component.create());
+        QVERIFY2(page, qPrintable(component.errorString()));
+        page->setProperty("pinPage", pin);
+        auto* root = qobject_cast<QQuickItem*>(page.data());
+        auto* summary = findItem(root, "toolbarCount");
+        QVERIFY(summary);
+        const auto& registry = ToolRegistry::instance();
+        const auto all = registry.getToolsForToolbar(pin ? ToolbarType::PinWindow : ToolbarType::RegionSelector, true);
+        const auto count = [&] { return summary->property("text").toString().section(' ', 0, 0).toInt(); };
+        const int textTools = int(all.contains(ToolId::OCR)) + int(all.contains(ToolId::LiveText));
+        QCOMPARE(count(), all.size() - textTools - 1);
+        page->setProperty("hasOcr", true);
+        QCOMPARE(count(), all.size() - 1);
+        page->setProperty("syncOn", true);
+        QCOMPARE(count(), all.size());
+        auto* send = findItem(root, "toolbarPreviewIconSendToDevice");
+        auto* copy = findItem(root, "toolbarPreviewIconCopy");
+        auto* undo = findItem(root, "toolbarPreviewIconUndo");
+        QVERIFY(send && copy && undo);
+        QCOMPARE(send->property("color"), copy->property("color"));
+        for (int index = 0; index < all.size(); ++index) {
+            const auto id = all.at(index);
+            const auto key = registry.visibilityKey(id);
+            auto* icon = findItem(root, "toolbarPreviewIcon" + key);
+            auto* separator = findItem(root, "toolbarPreviewSeparator" + key);
+            QVERIFY2(icon && separator, qPrintable(key));
+            QCOMPARE(icon->parentItem()->property("index").toInt(), index);
+            QCOMPARE(icon->property("source").toUrl(), QUrl(registry.iconSource(id)));
+            const bool showSeparator = id == ToolId::Undo || id == ToolId::OCR
+                || id == ToolId::SendToDevice || (pin && id == ToolId::Beautify);
+            QCOMPARE(separator->isVisible(), showSeparator);
+        }
+        QVERIFY(send->property("color") != undo->property("color"));
+        if (pin) {
+            auto* done = findItem(root, "toolbarPreviewIconDone");
+            QVERIFY(done);
+            QCOMPARE(done->property("color"), copy->property("color"));
+        }
+    }
+    void toolbarEditorClosesWhenPageChanges()
+    {
+        SnapTray::SettingsBackend backend;
+        QQuickView view;
+        view.rootContext()->setContextProperty("settingsBackend", &backend);
+        view.setResizeMode(QQuickView::SizeRootObjectToView);
+        view.setSource(QUrl("qrc:/SnapTrayQml/settings/SettingsWindow.qml"));
+        QCOMPARE(view.status(), QQuickView::Ready);
+        view.resize(860, 560);
+        view.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&view));
+        auto* root = view.rootObject();
+        QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_ARG(QVariant, "pins")));
+        auto* editor = root->findChild<QObject*>("toolbarEditor");
+        QVERIFY(editor && QMetaObject::invokeMethod(editor, "open"));
+        QTRY_VERIFY(editor->property("opened").toBool());
+        // QmlSettingsWindow::showPage can navigate while the popup is open.
+        QVERIFY(QMetaObject::invokeMethod(root, "selectPage", Q_ARG(QVariant, "saving")));
+        auto* saving = root->findChild<QQuickItem*>("settingsPageLoader_saving");
+        QTRY_VERIFY(saving && saving->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(!editor->property("visible").toBool(), 500);
+    }
     void deviceSyncPageFollowsRegistration();
     void deviceSyncPairingFlow();
     void deviceSyncToolbarIcon();

@@ -72,6 +72,11 @@ void HistoryBackend::edit(int index)
     }
 
     const HistoryEntry entry = m_model->entryAt(index);
+    if (entry.resultOnly) {
+        showError(historyText("Edit Failed"),
+                  historyText("Screenshots with the background removed cannot be edited."));
+        return;
+    }
     if (!entry.replayAvailable) {
         showError(historyText("Edit Failed"),
                   entry.isFromNewerVersion()

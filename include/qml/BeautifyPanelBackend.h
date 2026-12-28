@@ -55,6 +55,7 @@ public:
     const QPixmap& sourcePixmap() const { return m_sourcePixmap; }
 
     BeautifySettings settings() const { return m_settings; }
+    BeautifySettings draftSettings() const;
     void setSettings(const BeautifySettings& settings);
 
     int backgroundType() const;

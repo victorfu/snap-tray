@@ -53,6 +53,7 @@ enum class ToolId {
     LiveText,           // Select recognized text directly on the image
 
     Done,       // Close the Pin annotation toolbar
+    RemoveBackground,
     Count
 };
 

@@ -32,6 +32,15 @@ class RegionExportManager : public QObject
     Q_OBJECT
 
 public:
+    // Immutable cutout of one exact native crop. Preview and export share
+    // the masked base; annotation and corner composition happen afterwards.
+    struct Cutout {
+        qint64 sourceKey = 0;
+        QRect pixels;
+        QImage mask;
+        QPixmap foreground;
+    };
+
     struct PreparedExport {
         QPixmap pixmap;
         QImage image;
@@ -86,7 +95,8 @@ public:
     /**
      * @brief Prepare a normalized export payload for clipboard/save operations
      */
-    PreparedExport prepareExport(const QRect &selectionRect, int cornerRadius = 0);
+    PreparedExport prepareExport(const QRect &selectionRect, int cornerRadius = 0,
+                                 const Cutout* cutout = nullptr);
 
     /**
      * @brief Resolve the output target for a save request
@@ -120,8 +130,10 @@ signals:
     void saveFailed(const QString &filePath, const QString &error);
 
 private:
+    QPixmap compose(const QRect& selectionRect, int cornerRadius, const Cutout* cutout);
     SaveRequest resolveSaveRequest(const QRect& selectionRect, QWidget* parentWidget, bool autoSave) const;
     friend class tst_RegionExportManager;
+    friend class TestRegionSelectorStyleSync;
 
     using SaveFileDialog = std::function<QString(
         QWidget*, const QString&, const QString&, const QString&)>;

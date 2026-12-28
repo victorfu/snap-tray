@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Schermafbeeldingen waarvan de achtergrond is verwijderd, kunnen niet worden bewerkt.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Sluiten</translation>
@@ -7046,6 +7050,26 @@ Audio wordt niet ondersteund voor GIF-opnamen.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Voltooi de bewerking voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Wacht tot de herkenning is voltooid voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Schakel eerst achtergrondverwijdering uit.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Wis de mozaïekmarkeringen voordat u de achtergrond verwijdert.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Kan het masker niet toepassen. Schakel achtergrondverwijdering uit en probeer het opnieuw.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 hulpmiddelen zichtbaar</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Aanpassen…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Werkbalk aanpassen</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klik op een hulpmiddel om het te tonen of te verbergen.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Tekenen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Afbeeldingsgereedschap</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Herkenning en acties</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetekst</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Naar apparaat sturen</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Werkbalk</translation>

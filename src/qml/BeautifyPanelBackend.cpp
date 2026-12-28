@@ -141,6 +141,15 @@ BeautifySettings BeautifyPanelBackend::settingsFor(const FrameStyle& style) cons
     return s;
 }
 
+BeautifySettings BeautifyPanelBackend::draftSettings() const
+{
+    auto draft = m_settings;
+    // The original can outlive its Library entry. While decoding or showing
+    // a different background type it is held separately from the preview.
+    if (!m_historyBackground.isEmpty()) draft.backgroundImageData = m_historyBackground;
+    return draft;
+}
+
 void BeautifyPanelBackend::setSettings(const BeautifySettings& settings)
 {
     m_settings = settings;

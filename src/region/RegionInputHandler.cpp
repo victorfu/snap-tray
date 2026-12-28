@@ -711,6 +711,7 @@ bool RegionInputHandler::handleSelectionToolPress(const QPoint& pos)
     if (moveHit) {
         m_lastSelectionRect = m_selectionManager->selectionRect();
         m_selectionManager->startMove(pos);
+        if (!m_selectionManager->isMoving()) return true;
         beginSelectionDrag();
         emit updateRequested();
         return true;

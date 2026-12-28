@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Ekrano kopijų su pašalintu fonu redaguoti negalima.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Uždaryti</translation>
@@ -7050,6 +7054,26 @@ GIF įrašuose garsas nepalaikomas.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Prieš šalindami foną baikite redaguoti.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Prieš šalindami foną palaukite, kol bus baigtas atpažinimas.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Pirmiausia išjunkite fono šalinimą.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Prieš šalindami foną ištrinkite mozaikos žymas.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Nepavyko pritaikyti kaukės. Išjunkite fono šalinimą ir bandykite dar kartą.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9800,6 +9824,42 @@ Jį gali naudoti kita programa.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>Rodoma įrankių: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Tinkinti…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Tinkinti įrankių juostą</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Spustelėkite įrankį, kad jį parodytumėte arba paslėptumėte.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Piešimas</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Vaizdo įrankiai</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Atpažinimas ir veiksmai</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Tiesioginis tekstas</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Siųsti į įrenginį</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Įrankių juosta</translation>

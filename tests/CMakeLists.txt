@@ -1025,6 +1025,7 @@ add_test(NAME PinWindow_ForegroundCutout COMMAND PinWindow_ForegroundCutout)
 set_tests_properties(PinWindow_ForegroundCutout PROPERTIES TIMEOUT 60 LABELS "unit")
 
 add_executable(PinWindow_RemoveBackground PinWindow/tst_RemoveBackground.cpp)
+target_sources(PinWindow_RemoveBackground PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 target_link_libraries(PinWindow_RemoveBackground PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME PinWindow_RemoveBackground COMMAND PinWindow_RemoveBackground)
 set_tests_properties(PinWindow_RemoveBackground PROPERTIES TIMEOUT 60 LABELS "unit;integration")
@@ -1240,6 +1241,12 @@ target_link_libraries(RegionSelector_StyleSync PRIVATE snaptray_ui snaptray_qmlp
 target_sources(RegionSelector_StyleSync PRIVATE ${CMAKE_SOURCE_DIR}/resources/resources.qrc)
 add_test(NAME RegionSelector_StyleSync COMMAND RegionSelector_StyleSync)
 set_tests_properties(RegionSelector_StyleSync PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+add_test(NAME RegionSelector_FrozenCutoutScreens
+    COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
+        frozenCutoutAcrossScreens
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(RegionSelector_FrozenCutoutScreens PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
     add_test(NAME RegionSelector_VirtualScreenSwitch
         COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json

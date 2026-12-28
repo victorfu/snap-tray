@@ -24,6 +24,8 @@
 #include "tools/ToolId.h"
 #include "InlineTextEditor.h"
 #include "WindowDetector.h"
+#include "pinwindow/ForegroundCutoutRunner.h"
+#include "region/RegionExportManager.h"
 #include "region/CapturePerfRecorder.h"
 #include "LoadingSpinnerRenderer.h"
 #include "TransformationGizmo.h"
@@ -76,7 +78,6 @@ class RegionPainter;
 class RegionInputHandler;
 class RegionToolbarHandler;
 class RegionSettingsHelper;
-class RegionExportManager;
 class MagnifierOverlay;
 class SelectionPreviewOverlay;
 class SelectionDimmingOverlay;
@@ -302,7 +303,7 @@ private:
     // touches nothing here, and committing a loaded document cannot fail.
     void commitHistoryReplayEntry(const SnapTray::HistoryEntry& entry,
                                   SnapTray::HistoryReplayDocument& document);
-    void showHistoryReplayToast(const QString& message);
+    void showSelectionError(const QString& message);
     void setHistoryReplayIndex(int index);
     bool applyHistoryReplayEntry(const SnapTray::HistoryEntry& entry);
     void clearHistoryReplaySelectionState();
@@ -467,6 +468,20 @@ private:
     // OCR state
     OCRManager *m_ocrManager;
     RecognitionSession* m_recognition = nullptr;
+    enum class CutoutState { Off, Computing, Ready };
+    CutoutState m_cutoutState = CutoutState::Off;
+    RegionExportManager::Cutout m_cutout;
+    quint64 m_cutoutGeneration = 0;
+    std::unique_ptr<SnapTray::ForegroundCutoutRunner> m_cutoutRunner;
+    SnapTray::ForegroundCutout::MaskProvider m_cutoutProvider;
+    bool cutoutFrozen() const { return m_cutoutState != CutoutState::Off; }
+    bool cutoutBusy() const { return m_cutoutState == CutoutState::Computing; }
+    void toggleCutout();
+    void setCutoutState(CutoutState state);
+    bool cancelCutout();
+    bool rejectFrozenChange();
+    void syncCutoutTools();
+    RegionExportManager::PreparedExport prepareSelectionExport();
     bool m_ocrInProgress;
     using OCRCompletion = std::function<void(const OCRResult&)>;
     // Test seam: when set, replaces OCRManager::recognizeText and no
@@ -609,12 +624,14 @@ private:
         };
 
         QVector<PaintEventRecord> paintEvents;
+        QStringList selectionErrors;
         QVector<CaptureContextRecord> captureContextEvents;
         QVector<QPoint> windowDetectionRequests;
         QVector<FloatingUiSnapshot> floatingUiSnapshots;
     };
 
     struct HistoryCaptureSnapshot {
+        bool resultOnly = false;
         ScreenshotOrigin origin;
         QPixmap backgroundPixmap;
         QRect selectionRect;
@@ -695,6 +712,8 @@ private:
     std::function<std::unique_ptr<snaptray::colorwidgets::ColorPickerDialogCompat>()>
         m_colorPickerDialogFactory;
     std::function<void()> m_restoreAfterDialogCancelledHook;
+    std::function<void(const SnapTray::DeviceSyncController::SendTarget&, const QImage&)> m_sendImage =
+        [](const auto& target, const QImage& image) { SnapTray::DeviceSyncController::instance().send(target, image); };
     std::function<void(const QImage&, std::function<void(bool)>)> m_guiClipboardWriter;
     RegionSelectorTraceProbe* m_traceProbe = nullptr;
 };

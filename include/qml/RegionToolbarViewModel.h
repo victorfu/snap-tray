@@ -12,6 +12,9 @@
 class RegionToolbarViewModel : public ToolbarViewModelBase
 {
     Q_OBJECT
+    Q_PROPERTY(bool cutoutActive READ cutoutActive NOTIFY cutoutChanged)
+    Q_PROPERTY(bool cutoutBusy READ cutoutBusy NOTIFY cutoutChanged)
+    Q_PROPERTY(bool cutoutAllowed READ cutoutAllowed NOTIFY cutoutChanged)
     Q_PROPERTY(bool captureToolbar READ captureToolbar CONSTANT)
     Q_PROPERTY(bool canDelayCapture READ canDelayCapture NOTIFY canDelayCaptureChanged)
 
@@ -21,11 +24,16 @@ public:
 
     RegionToolbarViewModel(QObject* parent, bool ocrAvailable);
 
+    bool cutoutActive() const { return m_cutoutActive; }
+    bool cutoutBusy() const { return m_cutoutBusy; }
+    bool cutoutAllowed() const { return m_cutoutAllowed; }
+    void setCutoutState(bool active, bool busy, bool allowed);
     void refreshButtons() { buildButtonList(); }
     bool canDelayCapture() const { return m_canDelayCapture; }
     void setCanDelayCapture(bool enabled);
 
 signals:
+    void cutoutChanged();
     void canDelayCaptureChanged();
     void delayedCaptureClicked();
     void sendToDeviceClicked();
@@ -35,6 +43,7 @@ signals:
     void redoClicked();
     void cancelClicked();
     void ocrClicked();
+    void removeBackgroundClicked();
     void qrCodeClicked();
     void pinClicked();
     void saveClicked();
@@ -44,6 +53,9 @@ public slots:
     void handleButtonClicked(int buttonId);
 
 private:
+    bool m_cutoutActive = false;
+    bool m_cutoutBusy = false;
+    bool m_cutoutAllowed = true;
     bool m_canDelayCapture = true;
     void buildButtonList();
 };

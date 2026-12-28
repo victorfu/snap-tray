@@ -74,6 +74,7 @@ public:
      * @brief Get the icon key for a tool.
      */
     QString getIconKey(ToolId id) const;
+    QString iconSource(ToolId id) const;
 
     /**
      * @brief Get the tooltip for a tool.

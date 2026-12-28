@@ -26,6 +26,16 @@ class RegionSelectorTestAccess
 {
 public:
     using TraceProbe = RegionSelector::RegionSelectorTraceProbe;
+    static void setCutoutProvider(RegionSelector& selector, SnapTray::ForegroundCutout::MaskProvider provider)
+    {
+        selector.m_cutoutProvider = std::move(provider);
+    }
+
+    static bool cutoutReady(const RegionSelector& selector)
+    {
+        return selector.m_cutoutState == RegionSelector::CutoutState::Ready;
+    }
+
 
     static void attachTraceProbe(
         RegionSelector& selector,

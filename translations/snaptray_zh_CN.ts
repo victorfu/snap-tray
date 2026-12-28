@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>已移除背景的截图无法重新编辑。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>关闭</translation>
@@ -7094,6 +7098,26 @@ GIF 录制不支持音频。</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>请先完成编辑，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>请等待识别完成，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>请先关闭“移除背景”。</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>请先移除马赛克标注，再移除背景。</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>无法应用蒙版。请关闭“移除背景”后重试。</translation>
+    </message>
+    <message>
         <source>Select text to copy · Esc to cancel</source>
         <translation>框选文字即可复制 · Esc 取消</translation>
     </message>
@@ -10306,6 +10330,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>已显示 %1 个工具</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>自定义…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>自定义工具栏</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>点击工具即可显示或隐藏。</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>绘图</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>图像工具</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>识别与操作</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>实况文本</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>发送到设备</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>工具栏</translation>

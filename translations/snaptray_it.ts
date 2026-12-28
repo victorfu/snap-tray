@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Gli screenshot con lo sfondo rimosso non sono modificabili.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Chiudi</translation>
@@ -7046,6 +7050,26 @@ L'audio non è supportato per le registrazioni GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Termina le modifiche prima di rimuovere lo sfondo.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Attendi la fine del riconoscimento prima di rimuovere lo sfondo.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Disattiva prima la rimozione dello sfondo.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Elimina i mosaici prima di rimuovere lo sfondo.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Impossibile applicare la maschera. Disattiva la rimozione dello sfondo e riprova.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 strumenti visibili</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Personalizza…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Personalizza barra degli strumenti</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Fai clic su uno strumento per mostrarlo o nasconderlo.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Disegno</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Strumenti immagine</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Riconoscimento e azioni</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Testo attivo</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Invia a dispositivo</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Barra degli strumenti</translation>

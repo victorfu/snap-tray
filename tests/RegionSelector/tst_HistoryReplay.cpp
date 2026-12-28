@@ -169,6 +169,7 @@ private slots:
     void testLiveEditsSurviveHistoryNavigation();
     void testDamagedEntryLeavesCurrentEditUntouched_data();
     void testDamagedEntryLeavesCurrentEditUntouched();
+    void testNavigationIgnoresResultOnlyEntries();
     void testNavigationStepsOverDamagedEntries();
     void testFailedReplayKeepsFlattenedLegacyEdit();
     void testEntryWithoutSelectionIsNotReplayed();
@@ -873,6 +874,48 @@ void tst_RegionSelectorHistoryReplay::testDamagedEntryLeavesCurrentEditUntouched
         QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), goodSelection);
         QCOMPARE(layer->itemCount(), size_t(1));
     }
+}
+
+void tst_RegionSelectorHistoryReplay::testNavigationIgnoresResultOnlyEntries()
+{
+    QTemporaryDir history;
+    QVERIFY(history.isValid());
+    const auto previous = qgetenv("SNAPTRAY_HISTORY_DIR");
+    qputenv("SNAPTRAY_HISTORY_DIR", history.path().toUtf8());
+    auto restore = qScopeGuard([&] {
+        if (previous.isNull()) qunsetenv("SNAPTRAY_HISTORY_DIR");
+        else qputenv("SNAPTRAY_HISTORY_DIR", previous);
+    });
+    SnapTray::CaptureSessionWriteRequest request;
+    request.resultOnly = true;
+    request.resultImage = QImage(80, 60, QImage::Format_ARGB32);
+    request.resultImage.fill(Qt::transparent);
+    request.selectionRect = request.resultImage.rect();
+    auto entry = SnapTray::HistoryStore::writeCaptureSession(request);
+    QVERIFY(entry && entry->resultOnly);
+
+    RegionSelectorTestAccess::TraceProbe trace;
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    RegionSelectorTestAccess::attachTraceProbe(selector, &trace);
+    QPixmap live(400, 300);
+    live.fill(Qt::white);
+    selector.initializeForScreen(QGuiApplication::primaryScreen(), live);
+    const QRect area(20, 20, 200, 150);
+    RegionSelectorTestAccess::setSelectionRect(selector, area);
+    QTest::keyClick(&selector, Qt::Key_Comma);
+    QCOMPARE(RegionSelectorTestAccess::historyReplayIndex(selector), -1);
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), area);
+    QVERIFY(trace.selectionErrors.isEmpty());
+
+    const QRect older(5, 5, 80, 60);
+    QVERIFY(writeRedactedEntry(Qt::blue, older, request.createdAt.addSecs(-1), "Older"));
+    QTest::keyClick(&selector, Qt::Key_Comma);
+    QCOMPARE(RegionSelectorTestAccess::historyReplayIndex(selector), 0);
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), older);
+    QTest::keyClick(&selector, Qt::Key_Period);
+    QCOMPARE(RegionSelectorTestAccess::selectionRect(selector), area);
+    QVERIFY(trace.selectionErrors.isEmpty());
 }
 
 // A damaged entry does not cut off the entries behind it, nor the way back to

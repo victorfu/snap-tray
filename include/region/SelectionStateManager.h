@@ -73,6 +73,8 @@ public:
     void startSelection(const QPoint& pos);
     void updateSelection(const QPoint& pos);
     void finishSelection();
+    void setGeometryLocked(bool locked) { m_geometryLocked = locked; }
+    bool geometryLocked() const { return m_geometryLocked; }
     void clearSelection();
 
     // Resize operations
@@ -108,11 +110,14 @@ public:
     QRect originalRect() const { return m_originalRect; }
 
 signals:
+    void geometryChangeBlocked();
     void snapGuidesChanged();
     void stateChanged(State newState);
     void selectionChanged(const QRect& rect);
 
 private:
+    bool m_geometryLocked = false;
+    bool rejectGeometryChange();
     void setState(State state);
     void clampToBounds();
     QRect resizedRect(const QRect& originalRect, ResizeHandle handle, const QPoint& delta) const;

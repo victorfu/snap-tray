@@ -56,7 +56,7 @@ QVariant HistoryModel::data(const QModelIndex& index, int role) const
     case ReplayAvailableRole:
         return entry.replayAvailable;
     case CanEditRole:
-        return true;
+        return !entry.resultOnly;
     case PreviewPathRole:
         return entry.previewPath;
     case ThumbnailUrlRole:

@@ -1141,8 +1141,9 @@ void CaptureManager::afterScreenshot(const QPixmap& pixmap, ScreenshotOrigin ori
         // selector closes. Enable Edit only once this exact document is ready.
         connect(&SnapTray::HistoryRecorder::instance(), &SnapTray::HistoryRecorder::captureSessionWritten,
                 card, [card, id = origin.id](const QString& writtenId, bool success) {
-                    if (writtenId == id && card)
-                        card->setReplayAvailable(success);
+                    if (writtenId != id || !card) return;
+                    const auto written = success ? SnapTray::HistoryStore::loadEntry(id) : std::nullopt;
+                    card->setReplayAvailable(written && written->replayAvailable);
                 }, Qt::QueuedConnection);
         const auto entry = SnapTray::HistoryStore::loadEntry(origin.id);
         card->setReplayAvailable(entry && entry->replayAvailable);

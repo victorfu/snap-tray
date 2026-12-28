@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Snímky obrazovky s odstraněným pozadím nelze upravit.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Zavřít</translation>
@@ -7050,6 +7054,26 @@ Zvuk není podporován pro nahrávky ve formátu GIF.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Před odstraněním pozadí dokončete úpravy.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Před odstraněním pozadí počkejte na dokončení rozpoznávání.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Nejprve vypněte odstranění pozadí.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Před odstraněním pozadí smažte mozaikové poznámky.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Masku nelze použít. Vypněte odstranění pozadí a zkuste to znovu.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9800,6 +9824,42 @@ Může být používána jinou aplikací.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>Zobrazené nástroje: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Přizpůsobit…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Přizpůsobit panel nástrojů</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Kliknutím na nástroj ho zobrazíte nebo skryjete.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Kreslení</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Nástroje pro obrázky</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Rozpoznávání a akce</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Živý text</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Odeslat do zařízení</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Panel nástrojů</translation>

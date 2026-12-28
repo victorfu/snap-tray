@@ -96,8 +96,16 @@ void SelectionStateManager::setState(State state)
     }
 }
 
+bool SelectionStateManager::rejectGeometryChange()
+{
+    if (!m_geometryLocked) return false;
+    emit geometryChangeBlocked();
+    return true;
+}
+
 void SelectionStateManager::setSelectionRect(const QRect& rect)
 {
+    if (rejectGeometryChange()) return;
     if (m_selectionRect != rect) {
         m_selectionRect = rect;
         m_handleCacheValid = false;  // Invalidate handle cache when selection changes
@@ -120,6 +128,7 @@ void SelectionStateManager::setBounds(const QRect& bounds)
 
 void SelectionStateManager::startSelection(const QPoint& pos)
 {
+    if (rejectGeometryChange()) return;
     m_startPoint = clampPointToBounds(pos);
     m_selectionRect = QRect(m_startPoint, m_startPoint);
     setState(State::Selecting);
@@ -127,6 +136,7 @@ void SelectionStateManager::startSelection(const QPoint& pos)
 
 void SelectionStateManager::updateSelection(const QPoint& pos)
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Selecting) return;
 
     m_selectionRect = selectionRectForDrag(m_startPoint, pos);
@@ -136,6 +146,7 @@ void SelectionStateManager::updateSelection(const QPoint& pos)
 
 void SelectionStateManager::finishSelection()
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Selecting) return;
 
     m_selectionRect = m_selectionRect.normalized();
@@ -212,6 +223,7 @@ SelectionStateManager::ResizeHandle SelectionStateManager::hitTestHandle(
 
 void SelectionStateManager::startResize(const QPoint& pos, ResizeHandle handle)
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Complete) return;
 
     m_activeHandle = handle;
@@ -229,6 +241,7 @@ void SelectionStateManager::clearSnapGuides()
 
 void SelectionStateManager::updateResize(const QPoint& pos, const ResizeTransform& transform)
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::ResizingHandle) return;
     const QRect raw = resizedRect(m_originalRect, m_activeHandle, pos - m_startPoint);
     QRect finalRect = raw;
@@ -411,6 +424,7 @@ QRect SelectionStateManager::resizedRect(
 
 void SelectionStateManager::resizeToPosition(const QPoint& pos, ResizeHandle handle)
 {
+    if (rejectGeometryChange()) return;
     if (!isComplete() || m_selectionRect.isEmpty() || handle == ResizeHandle::None) {
         return;
     }
@@ -432,6 +446,7 @@ void SelectionStateManager::resizeToPosition(const QPoint& pos, ResizeHandle han
 
 void SelectionStateManager::finishResize()
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::ResizingHandle) return;
 
     m_selectionRect = m_selectionRect.normalized();
@@ -443,6 +458,7 @@ bool SelectionStateManager::resizeFromBottomRight(
     const QPoint& edgeDelta,
     int minimumSize)
 {
+    if (rejectGeometryChange()) return false;
     if (!isComplete() || m_selectionRect.isEmpty() || edgeDelta.isNull()) {
         return false;
     }
@@ -517,6 +533,7 @@ bool SelectionStateManager::hitTestMove(const QPoint& pos) const
 
 void SelectionStateManager::startMove(const QPoint& pos)
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Complete) return;
 
     m_startPoint = pos;
@@ -526,6 +543,7 @@ void SelectionStateManager::startMove(const QPoint& pos)
 
 void SelectionStateManager::updateMove(const QPoint& pos)
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Moving) return;
 
     QPoint delta = pos - m_startPoint;
@@ -540,6 +558,7 @@ void SelectionStateManager::updateMove(const QPoint& pos)
 
 void SelectionStateManager::finishMove()
 {
+    if (rejectGeometryChange()) return;
     if (m_state != State::Moving) return;
 
     m_selectionRect = m_selectionRect.normalized();
@@ -552,6 +571,7 @@ void SelectionStateManager::finishMove()
 
 void SelectionStateManager::setFromDetectedWindow(const QRect& windowRect)
 {
+    if (rejectGeometryChange()) return;
     m_selectionRect = windowRect;
     clampToBounds();
     setState(State::Complete);
@@ -564,6 +584,7 @@ void SelectionStateManager::setFromDetectedWindow(const QRect& windowRect)
 
 void SelectionStateManager::cancelResizeOrMove()
 {
+    if (rejectGeometryChange()) return;
     if (m_state == State::ResizingHandle || m_state == State::Moving) {
         m_selectionRect = m_originalRect;
         m_activeHandle = ResizeHandle::None;

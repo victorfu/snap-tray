@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Kuvakaappauksia, joista tausta on poistettu, ei voi muokata.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Sulje</translation>
@@ -7046,6 +7050,26 @@ GIF-tallennuksissa ääntä ei tueta.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Viimeistele muokkaus ennen taustan poistamista.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Odota tunnistuksen valmistumista ennen taustan poistamista.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Poista ensin taustan poisto käytöstä.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Poista mosaiikkimerkinnät ennen taustan poistamista.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Maskia ei voi käyttää. Poista taustan poisto käytöstä ja yritä uudelleen.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>Näkyviä työkaluja: %1</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Mukauta…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Mukauta työkaluriviä</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Näytä tai piilota työkalu napsauttamalla sitä.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Piirtäminen</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Kuvatyökalut</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Tunnistus ja toiminnot</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Live-teksti</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Lähetä laitteeseen</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Työkalurivi</translation>

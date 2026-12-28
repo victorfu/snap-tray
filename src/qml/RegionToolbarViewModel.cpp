@@ -24,14 +24,29 @@ void RegionToolbarViewModel::setCanDelayCapture(bool enabled)
     emit canDelayCaptureChanged();
 }
 
+void RegionToolbarViewModel::setCutoutState(bool active, bool busy, bool allowed)
+{
+    if (active == m_cutoutActive && busy == m_cutoutBusy && allowed == m_cutoutAllowed) return;
+    const bool changed = active != m_cutoutActive;
+    m_cutoutActive = active;
+    m_cutoutBusy = busy;
+    m_cutoutAllowed = allowed;
+    if (changed) {
+        setOverflowKeepTool(active ? int(ToolId::RemoveBackground) : -1);
+        if (!isToolVisible(ToolId::RemoveBackground)) buildButtonList();
+    }
+    emit cutoutChanged();
+}
+
 void RegionToolbarViewModel::buildButtonList()
 {
     QVariantList buttons;
     auto& registry = ToolRegistry::instance();
     setHiddenTools(registry.hiddenTools(ToolbarType::RegionSelector));
-    const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector);
+    const QVector<ToolId> tools = registry.getToolsForToolbar(ToolbarType::RegionSelector, m_cutoutActive);
 
     for (ToolId toolId : tools) {
+        if (toolId != ToolId::RemoveBackground && !isToolVisible(toolId)) continue;
         if (ToolTraits::requiresOCR(toolId) && !ocrAvailable()) {
             continue;
         }
@@ -40,15 +55,12 @@ void RegionToolbarViewModel::buildButtonList()
         }
 
         auto options = defaultToolButtonOptions(toolId);
-        // Group boundaries (ToolbarTraits) supply the separators; OCR keeps the
-        // sub-block break inside Assist (Undo/Redo | OCR/QR).
-        options.separatorBefore = (toolId == ToolId::OCR);
-        options.isAction = (toolId == ToolId::Pin
-                            || toolId == ToolId::Save
-                            || toolId == ToolId::Copy
-                            || toolId == ToolId::SendToDevice);
+        options.separatorBefore = toolbarAssistSeparator(toolId, false);
+        options.isAction = toolbarAction(toolId);
         options.isCancel = (toolId == ToolId::Cancel);
         auto button = buildToolButtonEntry(toolId, options);
+        if (toolId == ToolId::RemoveBackground) button[QStringLiteral("isCutout")] = true;
+        if (toolId == ToolId::Mosaic) button[QStringLiteral("isMosaic")] = true;
         if (toolId == ToolId::DelayedCapture)
             button[QStringLiteral("isDelayedCapture")] = true;
         buttons.append(button);
@@ -59,6 +71,12 @@ void RegionToolbarViewModel::buildButtonList()
 
 void RegionToolbarViewModel::handleButtonClicked(int buttonId)
 {
+    if (buttonId == int(ToolId::RemoveBackground)) {
+        if (!m_cutoutActive && (!m_cutoutAllowed || !isToolVisible(ToolId::RemoveBackground))) return;
+        if (!handleLiveTextButton(buttonId)) emit removeBackgroundClicked();
+        return;
+    }
+    if (m_cutoutBusy || (m_cutoutActive && buttonId == int(ToolId::Mosaic))) return;
     if (buttonId >= 0 && buttonId < int(ToolId::Count) && !isToolVisible(ToolId(buttonId))) return;
     if (handleLiveTextButton(buttonId)) return;
     // Drawing/annotation tools → toolSelected

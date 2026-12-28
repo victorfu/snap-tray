@@ -59,6 +59,9 @@ struct HistoryEntry
     // exact settings used, so reopening the entry continues from them instead
     // of from the global defaults or a saved style that may have changed.
     std::optional<BeautifySettings> beautify;
+    // Intentionally flattened capture, not a damaged document. No canvas or
+    // annotation files are stored and replayAvailable is false on load.
+    bool resultOnly = false;
 };
 
 struct CaptureSessionWriteRequest
@@ -85,8 +88,11 @@ struct CaptureSessionWriteRequest
     // An existing entry whose document (canvas, annotations, selection and
     // capture context) the new entry takes over, so the annotations stay
     // editable. When that entry is gone or not replayable, the fields above
-    // are used instead; they must always describe a complete document.
+    // must describe a complete fallback document unless resultOnly is set.
     QString documentSourceEntryId;
+    // Write only the finished image and manifest. Ignores documentSourceEntryId,
+    // canvasImage and annotationsJson. Cannot be combined with beautify.
+    bool resultOnly = false;
 };
 
 class HistoryStore

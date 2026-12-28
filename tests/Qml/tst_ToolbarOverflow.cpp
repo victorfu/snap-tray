@@ -45,6 +45,7 @@ private slots:
     void groupGapCountsInWidth();
     void finishGroupHasNoTint();
     void captureToolbarOverflows();
+    void cutoutStaysReachable();
     void resetClampsToolbar();
     void selectionPlacementStaysOnScreen_data();
     void selectionPlacementStaysOnScreen();
@@ -449,6 +450,25 @@ void TestToolbarOverflow::resetClampsToolbar()
         QVERIFY(ids(toolbar.m_rootItem->property("displayButtons").toList()).contains(int(id)));
 }
 
+void TestToolbarOverflow::cutoutStaysReachable()
+{
+    if (!currentPlatformCapabilities().supportsForegroundCutout) QSKIP("No cutout button");
+    RegionToolbarViewModel vm;
+    QmlFloatingToolbar toolbar(&vm);
+    toolbar.applyOverflowLayout(QRect(0, 0, 360, 400));
+    const auto visible = [&] { return ids(toolbar.m_rootItem->property("displayButtons").toList()); };
+    const int id = int(ToolId::RemoveBackground);
+    QVERIFY(!visible().contains(id));
+    vm.setActiveTool(int(ToolId::Pencil));
+    vm.setCutoutState(true, true, true);
+    QVERIFY(visible().contains(id));
+    vm.setCutoutState(true, false, true);
+    QVERIFY(visible().contains(id));
+    QVERIFY(visible().contains(int(ToolId::Pencil)));
+    vm.setCutoutState(false, false, true);
+    QVERIFY(!visible().contains(id));
+}
+
 void TestToolbarOverflow::captureToolbarOverflows()
 {
     RegionToolbarViewModel vm;
@@ -832,6 +852,15 @@ void TestToolbarOverflow::menuActionsAndLifetime()
     QApplication::sendEvent(toolbar.m_view, &leave);
     QVERIFY(toolbar.m_overflow->m_view->isVisible());
     const auto buttons = toolbar.m_overflow->m_rootItem->property("buttons").toList();
+    const int beautifyIndex = ids(buttons).indexOf(int(ToolId::Beautify));
+    QVERIFY(beautifyIndex >= 0);
+    toolbar.viewModel()->setBeautifyEnabled(false);
+    toolbar.m_overflow->m_rootItem->setProperty("selectedIndex", beautifyIndex);
+    QSignalSpy actions(toolbar.m_overflow->m_rootItem, SIGNAL(actionTriggered(int)));
+    QVERIFY(QMetaObject::invokeMethod(toolbar.m_overflow->m_rootItem, "activateSelected"));
+    QVERIFY(actions.isEmpty());
+    QVERIFY(toolbar.m_overflow->isVisible());
+    toolbar.viewModel()->setBeautifyEnabled(true);
     int undoIndex = -1;
     for (int i = 0; i < buttons.size(); ++i)
         if (buttons[i].toMap().value("id").toInt() == int(ToolId::Undo)) undoIndex = i;

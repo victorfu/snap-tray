@@ -1,6 +1,34 @@
+#include <QCoreApplication>
 #include "pinwindow/ForegroundCutout.h"
 
 namespace SnapTray::ForegroundCutout {
+
+struct StatusMessage {
+    Status status;
+    const char* text;
+};
+
+// Every outcome other than Success and Cancelled leaves the image unchanged.
+constexpr StatusMessage kStatusMessages[] = {
+    {Status::Unsupported,
+     QT_TRANSLATE_NOOP("PinWindow", "Remove Background is not supported on this system")},
+    {Status::TooLarge,
+     QT_TRANSLATE_NOOP("PinWindow", "The image is too large to remove its background")},
+    {Status::NoSubject, QT_TRANSLATE_NOOP("PinWindow", "No subject found to keep")},
+    {Status::NothingRemoved,
+     QT_TRANSLATE_NOOP("PinWindow", "No background found to remove")},
+    {Status::Failed, QT_TRANSLATE_NOOP("PinWindow", "Unable to remove the background")},
+};
+
+const char* statusText(Status status)
+{
+    for (const StatusMessage& message : kStatusMessages) {
+        if (message.status == status) {
+            return message.text;
+        }
+    }
+    return nullptr;
+}
 
 namespace {
 
@@ -85,6 +113,7 @@ Result applyMask(const QImage& source, const QImage& mask)
         result.status = Status::NothingRemoved;
     } else {
         result.image = std::move(coverage.image);
+        result.mask = mask;
         result.status = Status::Success;
     }
     return result;

@@ -152,6 +152,7 @@ QVariant LibraryModel::data(const QModelIndex& index, int role) const
                      m_history->data(source, HistoryModel::FileSizeTextRole).toString(),
                      m_history->data(source, HistoryModel::ResolutionTextRole).toString());
         case DetailTextRole: return m_history->data(source, HistoryModel::TooltipTextRole);
+        case ResultOnlyRole: return !m_history->data(source, HistoryModel::CanEditRole).toBool();
         case BusyRole: return false;
         case SavedFileExistsRole: return false;
         default: return {};
@@ -199,6 +200,7 @@ QHash<int, QByteArray> LibraryModel::roleNames() const
         {BusyRole, "busy"},
         {SavedFileExistsRole, "savedFileExists"},
         {SourceRowRole, "sourceRow"},
+        {ResultOnlyRole, "resultOnly"},
     };
 }
 

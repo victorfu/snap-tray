@@ -15,6 +15,7 @@ struct Entry {
     bool locked = false;
     ToolbarGroup group;
     int collapsePriority; // lower collapses first
+    bool exportAction = false;
 };
 
 // Base priority for drawing tools without an explicit rank. The view model
@@ -27,6 +28,7 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     for (auto& e : t) e = {false, ToolbarGroup::Draw, kDrawBasePriority};
     auto set = [&t](ToolId id, ToolbarGroup g, int p) { t[static_cast<int>(id)] = {false, g, p}; };
     // Assist group
+    set(ToolId::RemoveBackground, ToolbarGroup::Assist, 5);
     set(ToolId::QRCode, ToolbarGroup::Assist, 10);
     set(ToolId::DelayedCapture, ToolbarGroup::Assist, 15);
     set(ToolId::OCR, ToolbarGroup::Assist, 20);
@@ -55,6 +57,8 @@ constexpr std::array<Entry, static_cast<int>(ToolId::Count)> makeTable()
     set(ToolId::Done, ToolbarGroup::Finish, kNeverCollapse);
     for (auto id : {ToolId::Undo, ToolId::Redo, ToolId::Pin, ToolId::Save, ToolId::Copy})
         t[static_cast<int>(id)].locked = true;
+    for (auto id : {ToolId::SendToDevice, ToolId::Pin, ToolId::Save, ToolId::Copy})
+        t[static_cast<int>(id)].exportAction = true;
     return t;
 }
 inline constexpr auto kTable = makeTable();
@@ -73,4 +77,20 @@ constexpr int toolbarCollapsePriority(ToolId id)
 constexpr bool toolbarToolLocked(ToolId id)
 {
     return ToolbarTraitsDetail::kTable[static_cast<int>(id)].locked;
+}
+
+constexpr bool toolbarExportAction(ToolId id)
+{
+    return ToolbarTraitsDetail::kTable[static_cast<int>(id)].exportAction;
+}
+
+// Pin's Done button is accented but does not export an image.
+constexpr bool toolbarAction(ToolId id)
+{
+    return toolbarExportAction(id) || id == ToolId::Done;
+}
+
+constexpr bool toolbarAssistSeparator(ToolId id, bool pin)
+{
+    return id == ToolId::OCR || (pin && id == ToolId::Undo);
 }

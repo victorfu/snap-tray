@@ -30,7 +30,7 @@ Item {
         : ComponentTokens.toolbarIcon
     property color iconActionColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
-        : (SemanticTokens.isDarkMode ? DesignSystem.accentLight : DesignSystem.accentDefault)
+        : ComponentTokens.toolbarActionIcon
     property color iconCancelColor: root.useCaptureOverlayIconPalette
         ? SemanticTokens.captureOverlaySelectionBorder
         : (SemanticTokens.isDarkMode ? DesignSystem.red400 : DesignSystem.red500)
@@ -239,9 +239,8 @@ Item {
                             underlineSelection: root.capture
                             buttonRadius: root.capture ? 6 : 4
                             isCancel: delegateLoader.buttonData.isCancel || false
-                            isActive: root.hasViewModel
-                                      && root.viewModel.activeTool === delegateLoader.buttonId
-                            accessibleCheckable: delegateLoader.buttonData.isDrawing || false
+                            isActive: root.hasViewModel && ButtonState.isActive(delegateLoader.buttonData, root.viewModel)
+                            accessibleCheckable: delegateLoader.buttonData.isDrawing || delegateLoader.buttonData.isCutout || false
                             keyboardFocused: root.keyboardButton === delegateLoader.buttonId
                             isDisabled: ButtonState.isDisabled(delegateLoader.buttonData, root.viewModel)
                             iconNormalColor: root.iconNormalColor
@@ -333,7 +332,7 @@ Item {
                 onUnhovered: root.buttonUnhovered()
                 keyboardFocused: root.keyboardButton === root.moreKeyboardButton
                 isActive: root.hasViewModel && root.overflowButtons.some(function(button) {
-                    return button.id === root.viewModel.activeTool
+                    return ButtonState.isActive(button, root.viewModel)
                 })
                 onClicked: {
                     var anchor = mapToItem(root, 0, 0)

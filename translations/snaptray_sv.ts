@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Skärmbilder med borttagen bakgrund kan inte redigeras.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Stäng</translation>
@@ -7046,6 +7050,26 @@ Ljud stöds inte för GIF-inspelningar.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Avsluta redigeringen innan du tar bort bakgrunden.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Vänta tills igenkänningen är klar innan du tar bort bakgrunden.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Stäng först av bakgrundsborttagning.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Ta bort mosaikmarkeringarna innan du tar bort bakgrunden.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Det går inte att använda masken. Stäng av bakgrundsborttagning och försök igen.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9793,6 +9817,42 @@ Den kan användas av ett annat program.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 verktyg visas</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Anpassa…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Anpassa verktygsfältet</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Klicka på ett verktyg för att visa eller dölja det.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Rita</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Bildverktyg</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Igenkänning och åtgärder</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Livetext</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Skicka till enhet</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Verktygsfält</translation>

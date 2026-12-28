@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>Arka planı kaldırılmış ekran görüntüleri düzenlenemez.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>Kapat</translation>
@@ -7042,6 +7046,26 @@ GIF kayıtlarında ses desteklenmez.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>Arka planı kaldırmadan önce düzenlemeyi bitirin.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>Arka planı kaldırmadan önce tanımanın bitmesini bekleyin.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>Önce arka plan kaldırmayı kapatın.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>Arka planı kaldırmadan önce mozaik işaretlerini silin.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>Maske uygulanamıyor. Arka plan kaldırmayı kapatıp tekrar deneyin.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9786,6 +9810,42 @@ Başka bir uygulama tarafından kullanılıyor olabilir.</translation>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>%1 araç gösteriliyor</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>Özelleştir…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>Araç çubuğunu özelleştir</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>Bir aracı göstermek veya gizlemek için tıklayın.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>Çizim</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>Görüntü araçları</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>Tanıma ve işlemler</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>Canlı Metin</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>Cihaza gönder</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>Araç çubuğu</translation>

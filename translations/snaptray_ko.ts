@@ -848,6 +848,10 @@
 <context>
     <name>HistoryWindow</name>
     <message>
+        <source>Screenshots with the background removed cannot be edited.</source>
+        <translation>배경을 제거한 스크린샷은 편집할 수 없습니다.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/panels/HistoryWindow.qml" />
         <source>Close</source>
         <translation>닫기</translation>
@@ -7042,6 +7046,26 @@ GIF 녹화에서는 오디오가 지원되지 않습니다.</translation>
 <context>
     <name>RegionSelector</name>
     <message>
+        <source>Finish editing before removing the background.</source>
+        <translation>편집을 마친 후 배경을 제거하세요.</translation>
+    </message>
+    <message>
+        <source>Wait for recognition to finish before removing the background.</source>
+        <translation>인식이 끝난 후 배경을 제거하세요.</translation>
+    </message>
+    <message>
+        <source>Turn off Remove Background first.</source>
+        <translation>먼저 배경 제거를 끄세요.</translation>
+    </message>
+    <message>
+        <source>Remove mosaic annotations before removing the background.</source>
+        <translation>배경을 제거하기 전에 모자이크 주석을 삭제하세요.</translation>
+    </message>
+    <message>
+        <source>Cannot apply the mask. Turn off Remove Background and try again.</source>
+        <translation>마스크를 적용할 수 없습니다. 배경 제거를 끄고 다시 시도하세요.</translation>
+    </message>
+    <message>
         <location filename="../src/RegionSelector.cpp" line="4148" />
         <location filename="../src/RegionSelector.cpp" line="4892" />
         <location filename="../src/RegionSelector.cpp" line="4980" />
@@ -9786,6 +9810,42 @@ It may be in use by another application.</source>
 </context>
 <context>
     <name>ToolbarSettings</name>
+    <message>
+        <source>%1 tools shown</source>
+        <translation>도구 %1개 표시 중</translation>
+    </message>
+    <message>
+        <source>Customize…</source>
+        <translation>사용자화…</translation>
+    </message>
+    <message>
+        <source>Customize Toolbar</source>
+        <translation>도구 막대 사용자화</translation>
+    </message>
+    <message>
+        <source>Click a tool to show or hide it.</source>
+        <translation>도구를 클릭하여 표시하거나 숨기세요.</translation>
+    </message>
+    <message>
+        <source>Drawing</source>
+        <translation>그리기</translation>
+    </message>
+    <message>
+        <source>Image tools</source>
+        <translation>이미지 도구</translation>
+    </message>
+    <message>
+        <source>Recognition &amp; actions</source>
+        <translation>인식 및 동작</translation>
+    </message>
+    <message>
+        <source>Live Text</source>
+        <translation>라이브 텍스트</translation>
+    </message>
+    <message>
+        <source>Send to Device</source>
+        <translation>기기로 보내기</translation>
+    </message>
     <message>
         <source>Toolbar</source>
         <translation>도구 모음</translation>

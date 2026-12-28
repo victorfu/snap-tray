@@ -190,6 +190,23 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
 
     // Draw selection if active or complete
     if (m_selectionManager->hasActiveSelection() && selectionRect.isValid()) {
+        if (!m_cutoutForeground.isNull()) {
+            if (m_checkerboard.isNull()) {
+                constexpr int kCell = 8;
+                m_checkerboard = QPixmap(kCell * 2, kCell * 2);
+                m_checkerboard.fill(Qt::white);
+                QPainter pattern(&m_checkerboard);
+                const QColor alternate(210, 210, 210);
+                pattern.fillRect(0, 0, kCell, kCell, alternate);
+                pattern.fillRect(kCell, kCell, kCell, kCell, alternate);
+                pattern.end();
+            }
+            painter.save();
+            painter.setClipRect(selectionRect, Qt::IntersectClip);
+            painter.drawTiledPixmap(selectionRect, m_checkerboard);
+            painter.drawPixmap(m_cutoutOrigin, m_cutoutForeground);
+            painter.restore();
+        }
         if (!captureChromeActive && !selectionPreviewOwnedByOverlay) {
             drawSelectionChrome(painter, selectionRect);
             drawDimensionInfo(painter);
