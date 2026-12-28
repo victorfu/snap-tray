@@ -796,6 +796,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureGuards()
         auto changed = third;
         changed.setPixel(0, up ? 479 : 0, qRgb(12, 23, 34));
         QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed).isEmpty());
+        // A relaxed caller lets a proven bar change. The body may not.
+        auto relabelled = body;
+        auto relaxed = fixed;
+        relaxed.relaxed = true;
+        QCOMPARE(WindowScrollCapture::append(relabelled, second, changed, shift, &relaxed), QString());
+        QCOMPARE(relabelled.count(), 2);
         changed = third;
         changed.setPixel(399, 200, qRgb(12, 23, 34));
         QVERIFY(!WindowScrollCapture::append(body, second, changed, shift, &fixed).isEmpty());
@@ -859,10 +865,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         std::optional<ScrollPosition> position() const override { return current; }
         bool scroll(bool, int) override { return true; }
         bool supportsFixedBands() const override { return true; }
+        bool supportsChangingBands() const override { return changing; }
         bool hasFullViewport() const override { return full; }
         bool hasClippedDocument() const override { return clipped; }
         bool confirmsArticleGrowth(const ScrollPosition&) const override { return growth; }
         bool growth = false;
+        bool changing = false;
         bool full = true;
         bool clipped = false;
         ScrollPosition current;
@@ -1322,6 +1330,115 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         QCOMPARE(controller.image(), shaded(bars(0, height + step)));
         controller.cancel();
     }
+    // After the first join a bar may change or slide away. The result
+    // shows the leading bar as it first appeared and the trailing bar as
+    // it last appeared. The body is still compared in full.
+    const QRect label(20, 4, 9, 5);
+    for (bool up : {false, true}) {
+        for (bool gone : {false, true}) {
+            begin();
+            backend->changing = true;
+            controller.m_upward = up;
+            const auto sample = [&](int y, bool late = false) {
+                auto frame = bars(y, height);
+                if (late) {
+                    QPainter painter(&frame);
+                    if (!gone)
+                        painter.fillRect(label.translated(0, up ? height - footer : 0), Qt::red);
+                    else if (up)
+                        painter.drawImage(0, height - footer, doc, 0, y + height - header - footer, width, footer);
+                    else
+                        painter.drawImage(0, 0, doc, 0, y - header, width, header);
+                    painter.fillRect(label.translated(0, up ? 0 : height - footer), Qt::blue);
+                }
+                return up ? frame.flipped(Qt::Vertical) : frame;
+            };
+            controller.m_previous = sample(up ? 2 * step : 0);
+            sendInput();
+            QVERIFY(show(sample(step), rows(height + step)));
+            sendInput();
+            QVERIFY2(show(sample(up ? 0 : 2 * step, true), rows(height + 2 * step)),
+                     qPrintable(controller.message() + controller.notice()));
+            QVERIFY(!rejected());
+            controller.finish();
+            QTRY_VERIFY(status("preview")());
+            auto expected = bars(0, height + 2 * step);
+            QPainter painter(&expected);
+            painter.fillRect(label.translated(0, up ? 0 : expected.height() - footer), Qt::blue);
+            painter.end();
+            QCOMPARE(controller.image(), expected);
+            controller.cancel();
+        }
+    }
+    controller.m_upward = false;
+
+    // A progress strip that changes and a floating button are neither
+    // stationary rows nor travelling ones. A relaxed backend keeps the
+    // strip from the first frame and the button from the last. A strict
+    // backend refuses the step.
+    constexpr int strip = 6;
+    const QRect button(width - 40, height - 60, 30, 30);
+    const auto floating = [&](int y, int rows) {
+        auto frame = doc.copy(0, y, width, rows);
+        QPainter painter(&frame);
+        painter.fillRect(0, 0, width, strip, Qt::white);
+        painter.fillRect(0, 0, 40 + y, strip, Qt::red);
+        painter.fillRect(button.translated(0, rows - height), Qt::blue);
+        painter.end();
+        return frame;
+    };
+    for (bool changing : {false, true}) {
+        begin();
+        backend->changing = changing;
+        controller.m_previous = floating(0, height);
+        sendInput();
+        if (!changing) {
+            QVERIFY(show(floating(step, height), rejected));
+            QVERIFY(show(floating(step, height), status("failed")));
+            controller.cancel();
+            continue;
+        }
+        QVERIFY(show(floating(step, height), rows(height + step)));
+        QCOMPARE(controller.m_bands.leading, strip);
+        QCOMPARE(controller.m_bands.trailing, height - button.top());
+        sendInput();
+        QVERIFY(show(floating(2 * step, height), rows(height + 2 * step)));
+        controller.finish();
+        QTRY_VERIFY(status("preview")());
+        auto expected = floating(0, height + 2 * step);
+        QCOMPARE(controller.image(), expected);
+        controller.cancel();
+    }
+
+    // A bar that arrives after the first join narrows the body. Rows
+    // verified before it stay, and the bar itself is left out.
+    for (bool up : {false, true}) {
+        begin();
+        backend->changing = true;
+        controller.m_upward = up;
+        const auto sample = [&](int y, bool bar) {
+            auto frame = viewAt(y);
+            if (bar) {
+                QPainter painter(&frame);
+                painter.drawImage(0, up ? height - header : 0, doc, 0, 900, width, header);
+            }
+            return up ? frame.flipped(Qt::Vertical) : frame;
+        };
+        const auto at = [&](int index) { return (up ? 3 - index : index) * step; };
+        controller.m_previous = sample(at(0), false);
+        sendInput();
+        QVERIFY(show(sample(at(1), false), rows(height + step)));
+        sendInput();
+        QVERIFY(show(sample(at(2), true), rows(height + 2 * step)));
+        QVERIFY(!rejected());
+        QCOMPARE(controller.m_bands.leading, header);
+        sendInput();
+        QVERIFY(show(sample(at(3), true), rows(height + 3 * step)));
+        controller.finish();
+        QTRY_VERIFY(status("preview")());
+        QCOMPARE(controller.image(), doc.copy(0, 0, width, height + 3 * step));
+        controller.cancel();
+    }
     controller.m_upward = false;
 
     // A side column that does not travel with the article is cut off
@@ -1383,6 +1500,31 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         painter.end();
         return frame;
     };
+    // Restarting below a late header must still check visible pixels
+    // in the old viewport's bottom corner rows, outside the mask.
+    begin();
+    backend->changing = true;
+    controller.m_corners = {radius, 0, radius};
+    controller.m_previous = masked(viewAt(0), false, true, false);
+    sendInput();
+    QVERIFY(show(masked(viewAt(step), false, true, false), rows(height + step)));
+    auto late = masked(viewAt(2 * step), false, true, false);
+    {
+        QPainter painter(&late);
+        painter.drawImage(0, 0, doc, 0, 900, width, header);
+    }
+    auto torn = late;
+    torn.setPixel(radius, height - step - 1, qRgb(11, 37, 90));
+    sendInput();
+    QVERIFY(show(torn, rejected));
+    QVERIFY(controller.m_kept.isNull());
+    QVERIFY(show(late, rows(height + 2 * step)));
+    QCOMPARE(controller.m_bands.leading, header);
+    controller.finish();
+    QTRY_VERIFY(status("preview")());
+    QCOMPARE(controller.image(), masked(doc.copy(0, 0, width, height + 2 * step), false, true, false));
+    controller.cancel();
+
     // Chrome has only a bottom mask. Reversing it must not invent a
     // second corner or drop the first rows from the other end.
     const auto checkCorners = [&](bool up, bool maskTop, bool right = false) {
@@ -1657,8 +1799,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     } else {
         // A short document can reach its endpoint on the first join.
         // It may already be finalizing when the event loop returns.
+        // A page that stops after one join is already in the preview.
         QTRY_VERIFY2_WITH_TIMEOUT(scroll->canFinish() || scroll->status() == "failed"
-                                  || (publicPage && joins > 0),
+                                  || scroll->status() == "preview" || (publicPage && joins > 0),
                                   qPrintable(scroll->message()), 6500);
     }
     if (stop == "reject" || (classify && scroll->status() == "failed")) {
@@ -1745,7 +1888,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     // budget with raw PNG evidence enabled on every join.
     constexpr int publicTimeoutMs = 240000;
     QTRY_VERIFY_WITH_TIMEOUT(find("Preview") || scroll->status() == "failed",
-                             publicPage ? publicTimeoutMs : 45000);
+                             publicPage || stop == "stationary" ? publicTimeoutMs : 45000);
     QVERIFY2(find("Preview"), qPrintable(scroll->message()));
     auto* preview = find("Preview");
     QVERIFY(QTest::qWaitForWindowExposed(preview));
@@ -1753,10 +1896,16 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     const auto image = scroll->image();
     if (park == "automatic") QCOMPARE(QCursor::pos(), hit);
     // An uninterrupted run ends at a frame that is still on screen.
-    if (stop == "stationary") {
+    if (stop == "stationary" && scroll->notice().isEmpty()) {
+        // A source that reports its endpoint stops there without a notice.
+        QCOMPARE(scroll->coverage(), upward ? SnapTray::WindowScrollCapture::tr("Reached the top · partial capture")
+                                            : SnapTray::WindowScrollCapture::tr("Reached the bottom · partial capture"));
+    } else if (stop == "stationary") {
+        // The run ends where the page stops moving or at the size limit.
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
         QVERIFY2(scroll->notice().endsWith(SnapTray::WindowScrollCapture::tr(
-                     "No further movement detected. The endpoint is unverified.")),
+                     "No further movement detected. The endpoint is unverified."))
+                 || scroll->notice().endsWith(SnapTray::WindowScrollCapture::tr("Capture limit reached.")),
                  qPrintable(scroll->notice()));
         qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();
     } else if (pixelLimit || (publicPage && !scroll->notice().isEmpty())) {
@@ -1772,9 +1921,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
                 - qint64(image.width()) * image.height();
             QVERIFY(unused >= 0 && unused < qint64(gridRowsAt125) * image.width());
             qInfo() << "SCROLL_TEST_UNUSED_PIXELS" << unused;
-        } else {
+        }
+#ifdef Q_OS_WIN
+        else {
             QCOMPARE(scroll->m_session.remaining(), 0);
         }
+#endif
     } else {
         QVERIFY2(scroll->notice().isEmpty(), qPrintable(scroll->notice()));
     }

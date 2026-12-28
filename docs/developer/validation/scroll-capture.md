@@ -35,10 +35,10 @@ Phase one is complete when all of the following hold.
   filled in. Opening Release and the capability is a separate decision
   after that.
 
-Decide the 128-step limit in this phase, since long pages are the main
-use. Each step is 37.5% of the moving body and the preview reports an
-early stop when the steps run out. Accept the limit, raise it or stop on
-the memory budget instead.
+The macOS browser trial uses a 512-step backstop as of 2026-12-28.
+Windows retains its 128-step limit. Both enforce the 64 Mi-pixel image
+limit and report "Capture limit reached." See
+[bars that change](#live-runs-with-edge-margins).
 
 Edge on macOS is outside phase one.
 
@@ -2719,6 +2719,73 @@ One run each, after the Safari hover change.
   Wikipedia fail in both. Apple is delivered in Safari only.
 - These are classifications after one or two steps. Only Python, Go and
   Git were run to the end, in Chrome. No independent reference was taken.
+
+**Runs to the end, same day, `main` at `b0e556f0`.** Every page that
+delivered a segment was run once with `STOP=stationary` until it stopped.
+
+| Outcome | Chrome, 15 pages | Safari, 16 pages |
+|---|---|---|
+| Reached the end of the page | 12 | 13 |
+| Stopped early, verified rows kept | 3 | 3 |
+
+- Chrome: the final `scrollY` equalled the page maximum on the 12 pages.
+  The longest were GNU at 88 joins and 1852 × 23576 px, Git at 79 joins
+  and Linux kernel at 76. A run took 8 to 56 s.
+- Safari: the app labelled the 13 pages "Reached the bottom · partial
+  capture". No independent position was read. The harness expected
+  "Stopped early" and saved no PNG for them.
+- Mozilla in Chrome and GitHub in both browsers stopped after 2 joins
+  with "A fixed header or footer changed." Mozilla's header slides away
+  on the way down. GitHub's header shows the current section name.
+- NumPy stopped at the 128-step limit in both browsers, in Chrome at
+  `scrollY` 15628 of 41660.
+- Playwright stopped after 7 joins in Safari with "The source window or
+  its contents changed." The cause was not found.
+
+**Bars that change, same day, working tree on `9426d891`.** A backend can
+now report `supportsChangingBands`. Only the macOS browser backend does.
+Windows keeps the strict rules and was not run.
+
+- A band only has to be stationary on the first join. Later it may
+  change or leave. The export shows the leading band as it first
+  appeared and the trailing band as it last appeared.
+- When the strict split fails on the first join, the longest run of rows
+  that travelled together becomes the body if it covers half the frame.
+  The rows above and below become bands. This takes in a progress strip
+  or a floating button.
+- A bar that arrives after the first join narrows the body. Rows
+  verified before it are kept and the bar is left out.
+- The body is still compared pixel for pixel on every join.
+- The step limit is 512. The 64 Mi-pixel image limit now ends a long
+  page with "Capture limit reached."
+
+| Chrome, one run each to the end | Before | After |
+|---|---|---|
+| Reached the end of the page | 12 | 15: adds Qt, Mozilla, GitHub |
+| Stopped early, verified rows kept | 3 | 3: Wikipedia, Apple, NumPy |
+| No image | 5 | 2: MDN, Chrome |
+
+- Qt took 86 joins to 1852 × 20404 px, Mozilla 57 joins to
+  1852 × 15664 px and GitHub 60 joins to 1852 × 15596 px. Each ended at
+  the page maximum `scrollY`.
+- NumPy took 202 joins and 51366 rows before the image limit, at
+  `scrollY` 25176 of 41660.
+- Wikipedia and Apple stopped after 1 join with "Scrolling stopped.
+  Cannot verify the scroll distance." Wikipedia gains a sticky header
+  and a sticky side panel after the first step. Apple has a region that
+  changes mid-page.
+- MDN fails at attachment with the test point on a button. The Chrome
+  site exposes no scroll area at the test point.
+- IETF, Debian and NumPy were last run before the late-bar and loose
+  split were added. IETF reached the end in 37 joins and Debian in 30.
+  Their rerun was blocked by a locked screen.
+- The ordinary and sticky fixtures still export the same PNG bytes,
+  1852 × 3836 px and 1852 × 3932 px. The `change` mode is now delivered
+  at 1852 × 3932 px with the header as first shown. It was refused
+  before.
+- Safari was not rerun with these changes.
+- No independent reference was taken. Only the top and bottom of the
+  `change` export were inspected by eye.
 
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,

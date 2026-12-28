@@ -64,6 +64,8 @@ public:
     // The remaining output budget is in physical rows. Never round up
     // to a movement larger than the space left in the image.
     virtual int minimumScrollRows() const { return 1; }
+    static constexpr int kDefaultMaxSteps = 128;
+    virtual int maxScrollSteps() const { return kDefaultMaxSteps; }
     virtual bool scroll(bool upward, int maxRows) = 0;
     // A selected article may end before the document's scroll range.
     virtual bool atSegmentLimit(bool) const { return false; }
@@ -77,6 +79,10 @@ public:
     virtual bool hasFullViewport() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedBands() const { return false; }
+    // Web pages change their bars while scrolling. Accept a band that
+    // changes, floats or arrives late. Its rows are copied once from the
+    // first or the last frame. The body is still compared exactly.
+    virtual bool supportsChangingBands() const { return false; }
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }
