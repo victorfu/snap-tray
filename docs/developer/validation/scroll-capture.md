@@ -2230,6 +2230,35 @@ not run there.
   distance". Their causes were not examined.
 - Safari was not rerun.
 
+**Fixed bands from pixels, same day.** Fixed bands no longer need a
+reported position. Up to 48 px beside a band may be shaded by it: those
+rows are left out of every comparison and appear once in the export. A
+row there that did not change between the two frames is still treated as
+a changed bar and refused. Both changes are in the shared controller and
+were not run on Windows.
+
+| Chrome outcome, one run each | Without anchors | With pixel bands |
+|---|---|---|
+| Segment delivered | 7 | 12: adds Python, Go, Playwright, Mozilla, GitHub |
+| Refused at attachment | 2 | 2: MDN, Chrome |
+| Refused after input, no image | 10 | 5: Git, Linux kernel, Qt, Apple, NumPy |
+| Not classified | 1 | 1: Wikipedia |
+
+- Before the change Python, Playwright and Mozilla differed only in the
+  5, 6 and 21 rows under a sticky header. Go and GitHub matched fully
+  outside their bands.
+- Git and NumPy have a fixed side column. Qt has a floating button and
+  Apple a region that changes mid-page. These stay refused.
+- Runs to the end with `STOP=stationary`: Python 67 joins,
+  1852 × 17905 px, `scrollY` 8322 of 8321. Go 9 joins, 1852 × 3181 px.
+  Mozilla and GitHub stopped after 3 joins with "A fixed header or
+  footer changed." and kept the verified rows.
+- The ordinary and sticky fixtures still export 1852 × 3836 px and
+  1852 × 3932 px in 12 joins. The `change` mode is still refused.
+- No independent reference was taken for the public pages. The top and
+  bottom of the Python export were inspected by eye only.
+- Safari was not rerun.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
