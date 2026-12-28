@@ -2207,6 +2207,12 @@ void PinWindow::removeBackground()
         dismissBeautifyPanelIfVisible();
     }
     setBackgroundRemovalInProgress(true);
+    // The floating toolbar does not activate its owner. Escape must go
+    // to the pin that started this request, even on its first interaction.
+    if (isVisible()) {
+        if (!isActiveWindow()) activateWindow();
+        setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void PinWindow::setBackgroundRemovalInProgress(bool busy)

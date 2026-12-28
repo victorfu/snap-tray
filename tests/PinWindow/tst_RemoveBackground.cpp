@@ -112,6 +112,27 @@ private slots:
     void staleResultIsDropped();
     void strokeBeingDrawnHoldsTheResult();
     void mergedPinFlattensAndKeepsExportSize();
+    void escapeTargetsPinStartingCutout()
+    {
+        const auto source = patternPixmap(240, 120);
+        PinWindow target(source, QPoint(), nullptr, false, false);
+        PinWindow other(source, QPoint(320, 0), nullptr, false, false);
+        target.show();
+        other.show();
+        other.activateWindow();
+        other.setFocus();
+        QTRY_COMPARE(QApplication::focusWidget(), &other);
+
+        Gate gate;
+        auto release = qScopeGuard([&] { gate.semaphore->release(); });
+        target.m_foregroundMaskProvider = gate.provider();
+        target.removeBackground();
+        QTRY_COMPARE(QApplication::focusWidget(), &target);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        QVERIFY(!target.m_backgroundRemovalInProgress);
+        QVERIFY(target.isVisible());
+        QVERIFY(other.isVisible());
+    }
     void escapeCancelsWithoutClosing();
     void keyboardCancel_data()
     {
