@@ -37,7 +37,7 @@ Flickable {
             Text {
                 x: SemanticTokens.spacing12
                 y: x
-                text: qsTranslate("DeviceSyncCard", "Preview")
+                text: qsTranslate("SnapTray::DeviceSyncController", "Preview")
                 font.family: SemanticTokens.fontFamily
                 font.pixelSize: SemanticTokens.fontSizeCaption
                 color: SemanticTokens.textSecondary

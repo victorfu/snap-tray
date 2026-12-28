@@ -9417,6 +9417,20 @@ It may be in use by another application.</source>
     </message>
 </context>
 <context>
+    <name>SnapTray::QmlFloatingToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>Δεξί κλικ για ενέργειες</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::QmlWindowedToolbar</name>
+    <message>
+        <source>Right-click for actions</source>
+        <translation>Δεξί κλικ για ενέργειες</translation>
+    </message>
+</context>
+<context>
     <name>SnapTray::DeviceSyncController</name>
     <message>
         <location filename="../src/sync/DeviceSyncController.cpp" />

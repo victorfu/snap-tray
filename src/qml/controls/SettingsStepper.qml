@@ -22,7 +22,9 @@ SettingsRow {
         to: row.to
         value: row.value
         activeFocusOnTab: true
-        Accessible.name: row.label
+        // The value with its unit, as SettingsSlider does (#248): the bare
+        // number would be read as "5" instead of "5%".
+        Accessible.name: row.label + ", " + stepper.displayText
         onValueModified: row.moved(value)
         textFromValue: (v, locale) => v.toLocaleString(locale, 'f', 0) + row.suffix
         Keys.onLeftPressed: row.moved(Math.max(from, value - 1))

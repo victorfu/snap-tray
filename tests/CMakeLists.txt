@@ -1697,6 +1697,7 @@ add_executable(Settings_QmlTranslations Settings/tst_QmlTranslations.cpp)
 target_link_libraries(Settings_QmlTranslations PRIVATE Qt6::Core Qt6::Test)
 target_compile_definitions(Settings_QmlTranslations PRIVATE
     SNAPTRAY_TEST_TRANSLATION_DIR="${CMAKE_BINARY_DIR}"
+    SNAPTRAY_QML_SOURCE_DIR="${CMAKE_SOURCE_DIR}/src/qml"
 )
 add_dependencies(Settings_QmlTranslations SnapTray_lrelease)
 add_test(NAME Settings_QmlTranslations COMMAND Settings_QmlTranslations)

@@ -1633,7 +1633,7 @@ Item {
                             }
                             HistoryActionButton {
                                 objectName: "libraryDetails"
-                                textLabel: qsTranslate("DeviceSyncCard", "Preview")
+                                textLabel: qsTranslate("SnapTray::DeviceSyncController", "Preview")
                                 enabledButton: root.selectedIndex >= 0
                                 onClicked: quickPreview.open()
                             }
