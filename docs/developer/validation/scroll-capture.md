@@ -2369,6 +2369,24 @@ position after each wheel event. All twenty pages were rerun, once each.
   earlier ones. `change` is still refused.
 - No independent reference was taken.
 
+**Chrome, all twenty pages again, same day, `main` at `b0e556f0`.**
+One run each, after the Safari hover change.
+
+| Chrome outcome | First batch | Now |
+|---|---|---|
+| Segment delivered | 5 | 15 |
+| Refused at attachment | 9 | 2: MDN, Chrome |
+| Refused before input | 1 | 0 |
+| Refused after input, no image | 4 | 2: Qt, Apple |
+| Not classified | 1 | 1: Wikipedia |
+
+- Delivered: RFC 1149, W3C, Python, Rust, Git, Go, SQLite, GNU, Linux
+  kernel, Playwright, Mozilla, GitHub, IETF, Debian, NumPy.
+- Safari delivers 16 and Chrome 15. MDN, Qt, the Chrome site and
+  Wikipedia fail in both. Apple is delivered in Safari only.
+- These are classifications after one or two steps. Only Python, Go and
+  Git were run to the end, in Chrome. No independent reference was taken.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
