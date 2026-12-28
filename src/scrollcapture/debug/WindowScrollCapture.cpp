@@ -247,6 +247,23 @@ QImage rectangularBody(const QImage& frame, ScrollCorners corners)
     return frame.copy(0, corners.top, frame.width(), frame.height() - corners.top - corners.bottom);
 }
 
+// Check every visible overlapping pixel outside the corner masks,
+// including a last displacement shorter than the reserved band. A relaxed
+// band is copied from one frame and needs no comparison.
+bool cornerRowsMatch(const QImage& previous, const QImage& frame, int shift, ScrollCorners corners,
+                     WindowScrollCapture::FixedBands bands)
+{
+    const auto matches = [&](int y, int count, bool fixed) {
+        if (!count || (fixed && bands.relaxed)) return true;
+        const QRect band(corners.width, y, frame.width() - corners.width - corners.rightWidth, count);
+        const auto before = previous.copy(band.translated(0, fixed ? 0 : shift));
+        return !before.isNull() && before == frame.copy(band);
+    };
+    const int end = frame.height() - corners.bottom;
+    return matches(0, corners.top, bands.leading)
+        && matches(bands.trailing ? end : end - shift, corners.bottom, bands.trailing);
+}
+
 // In capture order, include the leading band as it first appeared and the
 // trailing band as it last appeared, each exactly once. Write directly in
 // reading order to avoid allocating additional full-size flipped images on
@@ -789,19 +806,7 @@ QString WindowScrollCapture::append(ScrollContentStream& stream, const QImage& p
         auto error = append(candidate, rectangularBody(previous, corners), rectangularBody(frame, corners),
                             shift, bands);
         if (!error.isEmpty()) return error;
-        // Check every visible overlapping pixel outside the corner masks,
-        // including a last displacement shorter than the reserved band.
-        const auto matches = [&](int y, int count, bool fixed) {
-            if (!count || (fixed && relaxed)) return true;
-            const QRect band(corners.width, y, frame.width() - corners.width - corners.rightWidth, count);
-            const auto before = previous.copy(band.translated(0, fixed ? 0 : shift));
-            return !before.isNull() && before == frame.copy(band);
-        };
-        const bool fixedStart = bands && bands->leading;
-        const int end = frame.height() - corners.bottom;
-        const bool fixedEnd = bands && bands->trailing;
-        if (!matches(0, corners.top, fixedStart)
-            || !matches(fixedEnd ? end : end - shift, corners.bottom, fixedEnd))
+        if (!cornerRowsMatch(previous, frame, shift, corners, bands ? *bands : FixedBands{}))
             return tr("Overlap mismatch. Check for fixed headers or moving content.");
         stream = std::move(candidate);
         return {};
@@ -971,7 +976,8 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             auto next = std::make_shared<Stream>();
             if (done.ok() && done.image.width() == after.width() && closed > 0 && closed <= done.image.height()
                 && done.contentRect.height() == after.height() - bands.start() - bands.end()
-                && append(*next, before.copy(body), after.copy(body), shift).isEmpty()) {
+                && append(*next, before.copy(body), after.copy(body), shift).isEmpty()
+                && cornerRowsMatch(previous, frame, shift, corners, found)) {
                 QImage joined(after.width(), kept.height() + closed, QImage::Format_ARGB32);
                 if (!joined.isNull()) {
                     joined.setColorSpace(done.image.colorSpace());
