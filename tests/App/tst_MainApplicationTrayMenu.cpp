@@ -1097,6 +1097,40 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
     }
     controller.m_upward = false;
 
+    // A side column that does not travel with the article is cut off
+    // at the first step. The blank margin beside it is kept.
+    constexpr int side = 24;
+    constexpr int margin = 8;
+    const auto beside = [&](int y, int rows) {
+        QImage frame(width + side + margin, rows, QImage::Format_ARGB32);
+        frame.fill(Qt::white);
+        QPainter painter(&frame);
+        for (int stripe = 0; stripe < rows; stripe += 10) painter.fillRect(0, stripe, side, 5, Qt::black);
+        painter.drawImage(side + margin, 0, doc, 0, y, width, rows);
+        painter.end();
+        return frame;
+    };
+    for (bool up : {false, true}) {
+        begin();
+        controller.m_upward = up;
+        const auto sample = [&](int y) {
+            auto frame = beside(y, height);
+            return up ? frame.flipped(Qt::Vertical) : frame;
+        };
+        controller.m_previous = sample(up ? step : 0);
+        controller.m_thumb = {};
+        sendInput();
+        QVERIFY(show(sample(up ? 0 : step), rejected));
+        QVERIFY(show(sample(up ? 0 : step), [&] { return controller.m_columnCount == width + margin; }));
+        QCOMPARE(controller.m_columnStart, side);
+        QVERIFY(show(sample(up ? 0 : step).copy(side, 0, width + margin, height), rows(height + step)));
+        controller.finish();
+        QTRY_VERIFY(status("preview")());
+        QCOMPARE(controller.image(), beside(0, height + step).copy(side, 0, width + margin, height + step));
+        controller.cancel();
+    }
+    controller.m_upward = false;
+
     // Rounded corner masks belong only at the very ends. The middle
     // must retain the full width even on a short last step.
     constexpr int radius = 10;
@@ -1484,7 +1518,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
             QVERIFY(preview->grabWindow().save(QDir(logDir).filePath("clipped.png")));
     }
     const auto scale = image.devicePixelRatio();
-    QCOMPARE(image.width(), nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width());
+    const int fullWidth = nativeCrop.isEmpty() ? qRound(attached.width() * scale) : nativeCrop.width();
+    if (scroll->m_columnCount) qInfo() << "SCROLL_TEST_COLUMNS" << scroll->m_columnStart << scroll->m_columnCount;
+    QCOMPARE(image.width(), scroll->m_columnCount ? scroll->m_columnCount : fullWidth);
     QCOMPARE(image.height(), last);
     if (finishEarly) QVERIFY(image.height() < attached.height() * scale * 2);
     QVERIFY(image.height() > qRound(attached.height() * scale));
