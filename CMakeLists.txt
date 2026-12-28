@@ -159,6 +159,9 @@ set(ZXING_UNIT_TESTS OFF CACHE BOOL "" FORCE)
 set(ZXING_BLACKBOX_TESTS OFF CACHE BOOL "" FORCE)
 set(ZXING_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(ZXING_BUILD_PYTHON_MODULE OFF CACHE BOOL "" FORCE)
+# v2.2.1 names this option BUILD_EXAMPLES and defaults it to ON. Its
+# OpenCV example then breaks the build wherever OpenCV 5 is installed.
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 
 FetchContent_MakeAvailable(ZXing)
 
