@@ -735,8 +735,17 @@ private slots:
             selector.m_guiClipboardWriter = [&](const QImage& image, auto done) { output = image; done(true); };
             selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Copy));
         } else if (route == "send") {
-            selector.m_sendImage = [&](const auto&, const QImage& image) { output = image; };
+            QImage rejected;
+            selector.m_sendImage = [&](const auto&, const QImage& image) { rejected = image; return false; };
             selector.sendSelectionToDevice({});
+            QVERIFY(!rejected.isNull());
+            QVERIFY(selector.isVisible() && !selector.m_isClosing);
+            QVERIFY(selector.lastRecordedHistoryEntryId().isEmpty());
+            QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+            selector.m_sendImage = [&](const auto&, const QImage& image) { output = image; return true; };
+            selector.sendSelectionToDevice({});
+            QCOMPARE(output, rejected);
+            QVERIFY(!selector.isVisible());
         } else {
             const QString path = dir.filePath("shot." + route);
             selector.m_exportManager->m_saveFileDialog = [path](auto...) { return path; };

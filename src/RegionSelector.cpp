@@ -4673,8 +4673,8 @@ void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController:
     finalizePolylineForToolbarInteraction();
     const auto prepared = prepareSelectionExport();
     if (!prepared.isValid()) return;
+    if (!m_sendImage(target, prepared.image)) return;
     recordCaptureSession(prepared.image);
-    m_sendImage(target, prepared.image);
     close();
 }
 

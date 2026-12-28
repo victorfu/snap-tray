@@ -581,37 +581,38 @@ void DeviceSyncController::explainNotRunning()
     }
 }
 
-void DeviceSyncController::send(const SendTarget& target, const QImage& image)
+bool DeviceSyncController::send(const SendTarget& target, const QImage& image)
 {
     if (!isRunning()) {
-        // Stopped after the menu was built: the caller is about to close as
-        // if the picture went out, so say that it did not.
         explainNotRunning();
-        return;
+        return false;
     }
     if (image.isNull()) {
         showToast(false, tr("The picture could not be prepared for sending."));
-        return;
+        return false;
     }
     switch (target.kind) {
     case SendTarget::Kind::AllOwnDevices:
         if (m_service->sendToOwnDevices(image) == 0) {
             showToast(false, tr("No devices online"));
+            return false;
         }
-        break;
+        return true;
     case SendTarget::Kind::OwnDevice:
         if (m_service->sendToOwnDevices(image, QByteArray::fromHex(target.id.toLatin1())) == 0) {
             showToast(false, tr("%1 is offline").arg(target.name));
+            return false;
         }
-        break;
+        return true;
     case SendTarget::Kind::Nearby:
         if (!m_service->sendToNearby(target.id, image)) {
             showToast(false, tr("%1 is no longer receiving").arg(target.name));
-        } else {
-            showToast(true, tr("Waiting for %1 to accept…").arg(target.name));
+            return false;
         }
-        break;
+        showToast(true, tr("Waiting for %1 to accept…").arg(target.name));
+        return true;
     }
+    return false;
 }
 
 void DeviceSyncController::sendClipboardToOwnDevices()
