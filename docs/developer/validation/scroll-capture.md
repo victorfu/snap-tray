@@ -2038,8 +2038,8 @@ conversion, rendering or reflow.
 
 **Still open.** The original local evidence was unavailable and the test
 desktop was locked. The four historical Chrome differences remain
-unexplained. Safari and Chrome need independent references,
-interruption and first-permission controls, the twenty public sites and
+unexplained. Safari and Chrome need references for sticky and nested
+pages, interruption and first-permission controls, the twenty public sites and
 non-Retina safety coverage. No Beta decision or reliability estimate.
 
 ### Live runs with edge margins
@@ -2126,10 +2126,33 @@ noted. Chrome positions were read through CDP before and after.
   command line. Its modes were run from copies of the fixture with the
   mode fixed in the script. Safari positions were not read independently.
 
-**Not covered.** Interruption controls, independent desktop references
-and the verifier, public sites, permanent scrollbars, right-to-left
-pages, other window sizes and non-Retina displays. The evidence was
-kept in a temporary directory only.
+**Independent desktop references, same day, `main` with the margins.**
+Ordinary mode. Each export and its references came from separate
+browser sessions, following the procedure above. Pillow 13.0.0 ran
+[the verifier](../../../tests/ScrollCapture/verify_mac_segment.py)
+with `--scale 2`.
+
+| Browser | Export | Capture rectangle (pt) | Reference offsets (px) | Verifier |
+|---|---|---|---|---|
+| Chrome | 1852 × 3836 px, 12 joins | 117,168 926 × 631 | 0, 512, 1024, 1536, 2048, 2560, 2574 | Exact segment, ICC matched |
+| Safari | 1852 × 3836 px, 12 joins | 117,251 926 × 548 | 0, 512, 1024, 1536, 2048, 2560, 2740 | Exact segment, ICC matched |
+
+- Strict settle p95 was 133 ms in Chrome and 83 ms in Safari.
+  Confirmation p95 was 304 ms and 248 ms.
+- The verifier reports the ten-step SD as insufficient. The 60-row
+  fixture gives 12 joins, and the last one is shorter.
+- Chrome offsets were set through CDP and read back before each
+  reference. Chrome used `SNAPTRAY_SCROLL_TEST_STOP=stationary`.
+- Safari offsets were set, not measured: the first six by a `scrollTo`
+  on load in a copy of the fixture, the last with the End key.
+  A first attempt at the last offset by `scrollTo` on load stopped at
+  2580 px. That image was replaced. It also equals the export at 2580 px.
+- A match verifies the segment only. Neither endpoint is established.
+
+**Not covered.** Interruption controls, sticky and nested references,
+the ten-step motion sample, public sites, permanent scrollbars,
+right-to-left pages, other window sizes and non-Retina displays.
+The evidence was kept in a temporary directory only.
 
 ### Historical Debug entry
 
