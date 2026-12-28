@@ -7477,6 +7477,11 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Super 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>用於預覽中的快捷鍵提示：與 Control、Option 或 Command 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>用於預覽中的快捷鍵提示：與 Ctrl、Alt 或 Win 一起按下的鍵，以及 Enter、Esc 等按鍵。</translation>

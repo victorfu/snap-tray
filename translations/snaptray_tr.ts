@@ -7397,6 +7397,11 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
         <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Super ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Önizlemedeki kısayol ipuçları için: Control, Option veya Command ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Önizlemedeki kısayol ipuçları için: Ctrl, Alt veya Win ile basılan tuşlar ve Enter ya da Esc gibi tuşlar.</translation>

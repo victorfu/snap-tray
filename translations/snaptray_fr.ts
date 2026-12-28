@@ -7401,6 +7401,11 @@ Jetons de date : {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation
         <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Super, et touches comme Entrée ou Échap.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Control, Option ou Command, et touches comme Entrée ou Échap.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Pour les indications de raccourcis dans l'aperçu : touches avec Ctrl, Alt ou Win, et touches comme Entrée ou Échap.</translation>

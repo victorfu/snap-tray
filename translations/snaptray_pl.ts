@@ -7405,6 +7405,11 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
         <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Super oraz klawisze takie jak Enter czy Esc.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Control, Option lub Command oraz klawisze takie jak Enter czy Esc.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Do podpowiedzi skrótów w podglądzie: klawisze z Ctrl, Alt lub Win oraz klawisze takie jak Enter czy Esc.</translation>

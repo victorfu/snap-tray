@@ -40,6 +40,7 @@ private slots:
     void testRecoveryDiscardTranslatedForAllLocales();
     void testDeviceSyncTranslatedForAllLocales();
     void testHotkeyCategoryNamesTranslatedForAllLocales();
+    void testMacKeyRecordingHintTranslatedForAllLocales();
 
 private:
     QTranslator m_translator;
@@ -834,6 +835,27 @@ void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
                      qPrintable(QStringLiteral("%1 is missing the hotkey category: %2")
                                     .arg(qmFile, QString::fromUtf8(source))));
         }
+    }
+}
+
+// The macOS wording of the recording setup's key hint.
+void tst_QmlTranslations::testMacKeyRecordingHintTranslatedForAllLocales()
+{
+    const char* source = "For shortcut hints in the preview: keys held with Control, Option or "
+                         "Command, and keys like Enter or Esc.";
+    const QDir translationsDir(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const QStringList qmFiles = translationsDir.entryList(
+        {QStringLiteral("snaptray_*.qm")}, QDir::Files, QDir::Name);
+    QCOMPARE(qmFiles.size(), 24);
+
+    for (const QString& qmFile : qmFiles) {
+        QTranslator translator;
+        QVERIFY2(translator.load(translationsDir.filePath(qmFile)), qPrintable(qmFile));
+        const QString translated = translator.translate("ScreenPickerDialog", source);
+        QVERIFY2(!translated.isEmpty(), qPrintable(qmFile));
+        QVERIFY2(translated != QString::fromUtf8(source), qPrintable(qmFile));
+        for (const char* key : {"Control", "Option", "Command"})
+            QVERIFY2(translated.contains(QLatin1String(key)), qPrintable(qmFile + ": " + translated));
     }
 }
 

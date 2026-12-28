@@ -7405,6 +7405,11 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
         <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Super a klávesy jako Enter nebo Esc.</translation>
     </message>
     <message>
+        <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" />
+        <source>For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.</source>
+        <translation>Pro nápovědy zkratek v náhledu: klávesy s Control, Option nebo Command a klávesy jako Enter nebo Esc.</translation>
+    </message>
+    <message>
         <location filename="../src/qml/dialogs/ScreenPickerDialog.qml" line="285" />
         <source>For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.</source>
         <translation>Pro nápovědy zkratek v náhledu: klávesy s Ctrl, Alt nebo Win a klávesy jako Enter nebo Esc.</translation>

@@ -127,6 +127,7 @@ private slots:
     void recoveryDialogScrollsManyRecordings();
     void libraryListsOpensAndDeletesProjects();
     void recordingModeIsTheSameSettingEverywhere();
+    void keyToggleNamesThePlatformModifiers();
     void setupFitsAShortScreen();
     void quickSaveActionsDoWhatTheySay();
     void areaSelectorChoosesAnAreaOfOneScreen();
@@ -766,6 +767,45 @@ void TestRecordingSetup::recordingModeIsTheSameSettingEverywhere()
     // Out-of-range values read as "do nothing".
     settings.setQuickSaveAction(7);
     QCOMPARE(settings.quickSaveAction(), int(RecordingSettingsManager::QuickSaveNothing));
+}
+
+// The setup names the modifier keys as this platform's keyboard labels them.
+void TestRecordingSetup::keyToggleNamesThePlatformModifiers()
+{
+    auto& settings = RecordingSettingsManager::instance();
+    auto restore = qScopeGuard([&settings] { settings.setShowPreview(true); });
+    QScreen* primaryScreen = QGuiApplication::primaryScreen();
+    if (!primaryScreen) QSKIP("No screen available");
+    SnapTray::ScreenSource source;
+    source.id = QStringLiteral("screen-a");
+    source.name = QStringLiteral("Display A");
+    source.screen = primaryScreen;
+    auto* viewModel = new SnapTray::ScreenPickerViewModel({source});
+    viewModel->setAudioEngineFactory(factory());
+    if (!viewModel->keyRecordingSupported() || !viewModel->editMode()) {
+        delete viewModel;
+        QSKIP("The key toggle shows another description here");
+    }
+    SnapTray::QmlDialog dialog(QUrl(QStringLiteral("qrc:/SnapTrayQml/dialogs/ScreenPickerDialog.qml")),
+                               viewModel, QStringLiteral("viewModel"));
+    viewModel->setParent(&dialog);
+    dialog.showCenteredOnScreen(primaryScreen);
+    QQuickItem* toggle = nullptr;
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (auto* view = qobject_cast<QQuickView*>(window); view && view->isVisible() && view->rootObject())
+            toggle = view->rootObject()->findChild<QQuickItem*>(QStringLiteral("setupRecordKeysToggle"));
+        if (toggle) break;
+    }
+    QVERIFY(toggle);
+    const QString description = toggle->property("description").toString();
+#if defined(Q_OS_MACOS)
+    const QString expected = QStringLiteral("Control, Option or Command");
+#elif defined(Q_OS_WIN)
+    const QString expected = QStringLiteral("Ctrl, Alt or Win");
+#else
+    const QString expected = QStringLiteral("Ctrl, Alt or Super");
+#endif
+    QVERIFY2(description.contains(expected), qPrintable(description));
 }
 
 // PR #204 review: with every option shown the setup was taller than a short

@@ -350,6 +350,9 @@ DialogBase {
                                 : (Qt.platform.os === "windows"
                                     // The logo key by its Windows name, as the hints show it (#210).
                                     ? qsTr("For shortcut hints in the preview: keys held with Ctrl, Alt or Win, and keys like Enter or Esc.")
+                                    : Qt.platform.os === "osx"
+                                    // The same three modifiers, as a Mac keyboard labels them.
+                                    ? qsTr("For shortcut hints in the preview: keys held with Control, Option or Command, and keys like Enter or Esc.")
                                     : qsTr("For shortcut hints in the preview: keys held with Ctrl, Alt or Super, and keys like Enter or Esc."))
                                   + " " + qsTranslate("RecordingPrivacy", "Editable projects keep the original recording and any recorded keys.")
                                   + " " + qsTranslate("RecordingPrivacy", "Without an editable project, saving deletes the temporary recording and its key data.")
