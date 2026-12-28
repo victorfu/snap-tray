@@ -152,7 +152,7 @@ public:
 
     // Check if selection is complete (for external queries)
     bool isSelectionComplete() const;
-    bool isSaveDialogOpen() const { return m_saveDialogOpen; }
+    bool hasPendingExport() const { return m_saveDialogOpen || m_exportInProgress; }
     bool isPausedForSettings() const { return m_pausedForSettings; }
     void setPausedForSettings(bool paused);
 
