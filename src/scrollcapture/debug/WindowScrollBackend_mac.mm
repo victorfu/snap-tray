@@ -43,6 +43,7 @@ public:
     bool scroll(bool upward) override;
     ScrollCorners corners() const override { return m_corners; }
     bool supportsFixedBands() const override { return m_browser; }
+    bool supportsChangingBands() const override { return m_browser; }
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     // Web AX frames and scrollbar thumbs do not independently prove the
     // document height. Keep the default partial coverage even at an edge.

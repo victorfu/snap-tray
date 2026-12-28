@@ -74,6 +74,10 @@ public:
     virtual bool hasFullViewport() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedBands() const { return false; }
+    // Web pages change their bars while scrolling. Accept a band that
+    // changes, floats or arrives late. Its rows are copied once from the
+    // first or the last frame. The body is still compared exactly.
+    virtual bool supportsChangingBands() const { return false; }
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }

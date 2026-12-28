@@ -87,6 +87,10 @@ public:
         int trailing = 0;
         int leadingShade = 0;
         int trailingShade = 0;
+        // Set by the caller. A band may then change after the first join,
+        // an edge that fails the strict test may still become a band, and
+        // a bar that arrives later narrows the body.
+        bool relaxed = false;
         bool any() const { return leading || trailing; }
         int start() const { return leading + leadingShade; }
         int end() const { return trailing + trailingShade; }
@@ -145,7 +149,10 @@ private:
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
     ScrollCorners m_corners;
     QImage m_prefix;
-    QImage m_shade;
+    // The leading band and its shaded rows, from the first frame.
+    QImage m_head;
+    // Body rows closed before a later bar narrowed the body.
+    QImage m_kept;
     // Columns kept from each frame once fixed side columns are found.
     int m_columnStart = 0;
     int m_columnCount = 0;
