@@ -22,6 +22,7 @@ namespace {
 constexpr int kMinSide = 96;
 constexpr int kMaxStepPt = 128;
 constexpr int kEdgeStrokePt = 1;
+constexpr int kPointerInsetPt = 5;
 
 bool scrollTargetActive(qint64 pid);
 
@@ -191,6 +192,15 @@ std::optional<ScrollCorners> mac::measureCorners(const QImage& window, const QRe
 // compared. Safari also marks the left edge while the pointer is parked
 // there. Neither moves with the content, so leave both edges out of the
 // capture. The thumb can be on either side.
+static void postPointerMove(QPoint point)
+{
+    if (CGEventRef moved = CGEventCreateMouseEvent(nullptr, kCGEventMouseMoved,
+                                                   CGPointMake(point.x(), point.y()), kCGMouseButtonLeft)) {
+        CGEventPost(kCGHIDEventTap, moved);
+        CFRelease(moved);
+    }
+}
+
 static int overlayEdgeMargin()
 {
     if (NSScroller.preferredScrollerStyle != NSScrollerStyleOverlay) return 0;
@@ -254,9 +264,12 @@ WindowScrollBackend::Attachment MacWindowScrollBackend::attach(QWindow* overlay)
     // Keep Chrome link previews away from the measured content. Do not
     // take the pointer back if the user moved it during attachment.
     if (!m_parked && (QCursor::pos() - m_hit).manhattanLength() <= 2) {
-        const QPoint margin(m_viewport.left() + 5, m_hit.y());
+        const QPoint margin(m_viewport.left() + kPointerInsetPt, m_hit.y());
         if (m_viewport.contains(margin) && m_target.matches(targetAt(QRect(margin, QSize(1, 1)), overlay))) {
             QCursor::setPos(margin);
+            // Warping sends no event. Safari would keep hovering at the
+            // click and restyle whatever scrolls under it.
+            postPointerMove(margin);
             m_parked = margin;
             return {};
         }
@@ -340,7 +353,11 @@ bool MacWindowScrollBackend::scroll(bool upward)
     if (movingHeight <= 0) return false;
     request.amount = (upward ? -1 : 1) * mac::stepSize(movingHeight);
     request.targetPoint = m_hit;
-    return m_injector->scroll(*m_area, request).ok;
+    if (!m_injector->scroll(*m_area, request).ok) return false;
+    // Safari takes the wheel location as the pointer and restyles what
+    // scrolls under it. Tell it where the pointer really is.
+    if (m_parked && QCursor::pos() == *m_parked) postPointerMove(*m_parked);
+    return true;
 }
 
 } // namespace SnapTray

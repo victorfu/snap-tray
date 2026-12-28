@@ -2347,6 +2347,28 @@ One run each.
   examined.
 - No independent reference was taken.
 
+**Safari hover after a wheel event, same day.** GNU and Debian differed
+from Chrome in one block of 64 and 44 rows at the clicked position: a
+menu item and a link row drawn in their hover style. Safari takes the
+location of the wheel event as the pointer and restyles whatever scrolls
+under it. The macOS backend now posts a pointer move at the parked
+position after each wheel event. All twenty pages were rerun, once each.
+
+| Safari outcome | Before | After |
+|---|---|---|
+| Segment delivered | 12 | 16: adds Python, GNU, Apple, Debian |
+| Refused after input, no image | 5 | 3: MDN, Qt, Chrome |
+| Not classified | 3 | 1: Wikipedia |
+
+- Sending the wheel event at the left edge instead did not work. That
+  point does not reach the scroll area in Safari.
+- The move is posted only while the pointer is still where the backend
+  parked it. A pointer moved by the user during the capture is not
+  covered.
+- Chrome's ordinary and sticky fixture exports are byte-identical to the
+  earlier ones. `change` is still refused.
+- No independent reference was taken.
+
 **Not covered.** Sticky and nested references,
 the ten-step motion sample, public site references, permanent scrollbars,
 right-to-left pages, other window sizes and non-Retina displays.
