@@ -47,6 +47,8 @@ public:
     int remaining() const { return m_remaining; }
 
     std::optional<Step> beginStep(const Attempt& attempt);
+    // Re-evaluate one settled frame after the same input, even at the limit.
+    std::optional<Step> beginRecheck(const Attempt& attempt);
     bool completeStep(const Step& step);
     bool beginFinalization(const Attempt& attempt);
     bool finish(const Attempt& attempt, bool success);
@@ -66,6 +68,7 @@ private:
     Attempt m_current;
     int m_remaining = 0;
     int m_pending = 0;
+    bool m_canRecheck = false;
     bool m_canRestart = false;
     int m_strictPairs = 1;
     int m_identical = 0;

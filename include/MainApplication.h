@@ -59,7 +59,7 @@ public slots:
 private slots:
     void onRegionCapture();
     void onFullScreenCapture();
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef SNAPTRAY_HAS_SCROLL_CONTROLLER
     void onScrollCapture();
 #endif
     void onDelayedCaptureHotkey();
@@ -141,7 +141,7 @@ private:
     RecordingManager *m_recordingManager;
     QAction *m_regionCaptureAction;
     QAction *m_fullScreenCaptureAction = nullptr;
-#ifdef SNAPTRAY_DEBUG_SCROLL_CAPTURE
+#ifdef SNAPTRAY_HAS_SCROLL_CONTROLLER
     QAction* m_scrollCaptureAction = nullptr;
     SnapTray::WindowScrollCapture* m_scrollCapture = nullptr;
 #endif

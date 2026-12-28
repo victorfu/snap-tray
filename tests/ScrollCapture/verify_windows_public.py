@@ -7,8 +7,10 @@ Use --body-bottom for the independently measured article limit, including
 any viewport reserve and confirmed height changes, and --rounded for a
 rounded Edge document. The application run contains start.png, end.png,
 log, accepted frames and the saved segment.png. Each accepted frame needs
-a SCROLL_TEST_POSITION UIA sample, including the initial frame. No wheel
-inputs in that Guest. A step limit is a separate partial result.
+a SCROLL_TEST_POSITION UIA sample, including the initial frame. The native
+crop must match --column. For --full, check stable UIA geometry and absolute
+travel against the output at every frame. No wheel inputs in that Guest.
+A step limit is a separate partial result.
 For a separate fixed-step native reference, save offset0.png onward
 and pos0.txt onward with the independent readback ("offset N of M" in
 physical pixels). Report this comparison separately from the wheel run.
@@ -63,15 +65,44 @@ def difference(a, b):
     return ImageChops.difference(a, b)
 
 
+def verify_full_range(positions, rows, scale):
+    """Check the reported full range independently of the app's coverage label."""
+    height, total = rows[0], rows[-1]
+    travel = total - height
+    content = positions[0].get("contentHeight")
+    ratio = positions[0].get("viewportRatio")
+    require(content and ratio and abs(content * scale / 100 - total) <= POSITION_TOLERANCE
+            and abs(content * ratio * scale / 100 - height) <= POSITION_TOLERANCE,
+            "wrong document or viewport height")
+    for sample, row in zip(positions, rows):
+        require(sample.get("contentHeight") == content and sample.get("viewportRatio") == ratio,
+                "changed UIA scroll range")
+        require(sample.get("atTop") is (row == height) and sample.get("atBottom") is (row == total),
+                "inconsistent UIA endpoint")
+        require(abs(sample["offset"] * scale / 100 - (row - height)) <= POSITION_TOLERANCE
+                and abs(sample["fraction"] * travel - (row - height)) <= POSITION_TOLERANCE,
+                "wrong absolute UIA position")
+
+
 def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=None, rounded=False,
                      step_limit=None, wheel_shift=WHEEL_SHIFT, offset_step=None, scale=150,
-                     full=False, window_height=None):
+                     full=False, window_height=None, work_area=None, exact_bottom=False,
+                     early_finish=False):
     """Measure travel from desktop pairs, then check every frame against the PNG."""
     require(samples.resolve() != folder.resolve(), "need an independent reference")
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
     require("0 failed, 0 skipped" in log and "SCROLL_TEST_RESULT" in log, "incomplete application run")
     left, top, right, bottom = bounds
-    work_area = (2560, 1440 - 48 * scale // 100)
+    if work_area is None:
+        work_area = (2560, 1440 - 48 * scale // 100)
+    else:
+        require((body_bottom is not None or early_finish) and window_height is None
+                and len(work_area) == 2 and min(work_area) > 0,
+                "custom work area requires an article or an early finish")
+        work_area = tuple(work_area)
+        if rounded:
+            require(early_finish and scale == 125 and work_area == (1920, 1140),
+                    "uncalibrated rounded work area")
     if window_height is not None:
         require(body_bottom is not None and not rounded and 0 < window_height < work_area[1],
                 "a shorter window requires an interior article")
@@ -80,15 +111,22 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     require(0 <= left < right <= work_area[0] and 0 <= top < bottom <= work_area[1], "invalid bounds")
     require(not full or (not rounded and body_bottom is None and step_limit is None),
             "full coverage requires an unobstructed document")
+    require(not exact_bottom or (body_bottom is not None and step_limit is None),
+            "exact bottom requires an article endpoint")
+    require(not early_finish or (body_bottom is None and step_limit is None and not full),
+            "early finish cannot assert an endpoint or budget stop")
 
     def sample(folder, name):
         return desktop(folder, name, bounds, work_area)
 
     width, height = right - left, bottom - top
+    native = re.findall(r"SCROLL_TEST_NATIVE QRect\((-?\d+),(-?\d+) (\d+)x(\d+)\)", log)
+    require(len(native) == 1 and tuple(map(int, native[0])) == (left, top, width, height),
+            "native crop differs from independent bounds")
     radius = 8 * scale // 100 if rounded else 0
     top_radius = 0
     if rounded:
-        x0, y0, x1, y1 = EDGE_BOUNDS[scale]
+        x0, y0, x1, y1 = (8, 103, 1896, 1134) if work_area == (1920, 1140) else EDGE_BOUNDS[scale]
         require(x0 <= left < right <= x1 and y0 <= top < bottom <= y1, "outside Edge content")
         require(left == x0 and bottom == y1 and (top == y0 or top >= y0 + radius),
                 "uncalibrated corner intersection")
@@ -113,8 +151,11 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
                 "unexpected early stop")
     elif "SCROLL_TEST_NOTICE" in log:
         raise ValueError("interrupted capture")
+    elif early_finish:
+        require('SCROLL_TEST_COVERAGE "Stopped early"' in log, "expected early finish")
     elif body_bottom is not None:
         remaining = body_bottom - bottom - travel
+        require(not exact_bottom or remaining == 0, "missing or extra article rows")
         main_end = (remaining == 0 and positions[-1]["atBottom"]
                     and "UIA.Main.BoundingRectangle" in positions[-1]["sources"]
                     and "Reached the bottom" in log and "partial capture" in log)
@@ -122,8 +163,8 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
                 "incorrect body endpoint")
     else:
         if full:
-            require("Full scroll range verified" in log and positions[0]["atTop"],
-                    "missing full coverage or initial endpoint")
+            require("Full scroll range verified" in log, "missing full coverage")
+            verify_full_range(positions, rows, scale)
         else:
             require("Reached the bottom" in log and "partial capture" in log, "unexpected document label")
         require(positions[-1]["atBottom"], "missing UIA endpoint")
@@ -177,7 +218,7 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     previous = sample(samples, "start")
     check(masked(previous), 0, "independent start")
     pos = 0
-    partial = body_bottom is not None or step_limit is not None
+    partial = body_bottom is not None or step_limit is not None or early_finish
     prefix = "offset" if offset_step is not None else "wheel"
     require(partial or prefix == "wheel", "document endpoints require a wheel and End series")
     files = sorted(samples.glob(f"{prefix}*.png"), key=lambda p: int(p.stem[len(prefix):]))
@@ -406,13 +447,19 @@ if __name__ == "__main__":
     series.add_argument("--column-series", type=Path, help="separate Guest wheel series from first load")
     series.add_argument("--uia-replay", type=Path, help="separate same-step desktop replay for diagnosis")
     parser.add_argument("--body-bottom", type=int, help="initial exclusive body bottom for article-limit")
+    parser.add_argument("--exact-bottom", action="store_true",
+                        help="require the automatic capture to include the final article row exactly")
     parser.add_argument("--automatic", action="store_true", help="uninterrupted application run")
+    parser.add_argument("--early-finish", action="store_true",
+                        help="check a Finish now segment without claiming an endpoint")
     parser.add_argument("--header", type=int, default=0, help="known fixed header height in physical px")
     parser.add_argument("--rounded", action="store_true", help="rounded Edge document")
     parser.add_argument("--scale", type=int, choices=sorted(EDGE_BOUNDS), default=150,
                         help="Windows display percentage at default zoom")
     parser.add_argument("--full", action="store_true", help="require verified full scroll range")
     parser.add_argument("--window-height", type=int, help="height of a shorter article window in physical px")
+    parser.add_argument("--work-area", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
+                        help="measured maximized desktop size for an interior article, in physical px")
     parser.add_argument("--step-limit", type=int, help="expected controller step limit")
     driver = parser.add_mutually_exclusive_group()
     driver.add_argument("--wheel-shift", type=int, default=WHEEL_SHIFT, help="expected wheel step in px")
@@ -423,8 +470,8 @@ if __name__ == "__main__":
     if args.automatic and (not args.reference or not args.column or args.column_series or args.uia_replay):
         parser.error("--automatic requires --reference and --column without a second series")
     automatic_options = args.header or args.rounded or args.step_limit is not None or args.wheel_shift != WHEEL_SHIFT
-    if (automatic_options or args.offset_step is not None or args.full or args.scale != 150
-            or args.window_height is not None) and not args.automatic:
+    if (automatic_options or args.offset_step is not None or args.full or args.exact_bottom or args.early_finish or args.scale != 150
+            or args.window_height is not None or args.work_area is not None) and not args.automatic:
         parser.error("fixed header, corner, step limit and wheel options require --automatic")
     if args.step_limit is not None and args.body_bottom is not None:
         parser.error("choose either an article endpoint or a step limit")
@@ -432,6 +479,7 @@ if __name__ == "__main__":
         if args.automatic:
             verify_automatic(folder, args.reference, args.column, args.header, args.footer,
                              args.body_bottom, args.rounded, args.step_limit, args.wheel_shift,
-                             args.offset_step, args.scale, args.full, args.window_height)
+                             args.offset_step, args.scale, args.full, args.window_height, args.work_area,
+                             args.exact_bottom, args.early_finish)
         else:
             verify(folder, args.footer, args.reference, args.column, args.column_series, args.body_bottom, args.uia_replay)

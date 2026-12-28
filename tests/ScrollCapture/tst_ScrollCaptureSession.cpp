@@ -11,12 +11,37 @@ class tst_ScrollCaptureSession : public QObject
     Q_OBJECT
 private slots:
     void cancelAndReopen();
+    void recheckUsesNoAdditionalInput();
     void restartRequiresStableTopAndSharesLimit();
     void rejectsTimeoutOrChangedTarget();
     void cannotRestartWithoutBudget();
     void cancelAndCommitAreExclusive();
     void destructionInvalidatesWorker();
 };
+
+void tst_ScrollCaptureSession::recheckUsesNoAdditionalInput()
+{
+    Session session;
+    constexpr int limit = 128;
+    const auto attempt = session.start(limit, 1, false);
+    QVERIFY(!session.beginRecheck(attempt));
+    for (int n = 1; n <= limit; ++n) {
+        const auto step = session.beginStep(attempt);
+        QVERIFY(step);
+        QVERIFY(!session.beginRecheck(attempt));
+        QVERIFY(session.completeStep(*step));
+        const auto retry = session.beginRecheck(attempt);
+        QVERIFY(retry);
+        QVERIFY(!session.completeStep(*step));
+        QVERIFY(!session.beginStep(attempt));
+        QVERIFY(!session.beginFinalization(attempt));
+        QVERIFY(session.completeStep(*retry));
+        QVERIFY(!session.beginRecheck(attempt));
+        QCOMPARE(session.remaining(), limit - n);
+    }
+    QVERIFY(!session.beginStep(attempt));
+    QVERIFY(session.beginFinalization(attempt));
+}
 
 void tst_ScrollCaptureSession::cancelAndReopen()
 {

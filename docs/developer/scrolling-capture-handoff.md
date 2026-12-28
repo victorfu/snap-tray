@@ -14,7 +14,11 @@ used a different first step.
 Chrome on macOS. See the [scope and completion criteria](validation/scroll-capture.md#phase-one-scope).
 Other applications are in [issue #542](https://github.com/victorfu/snap-tray/issues/542). See [outside phase one](#outside-phase-one).
 
-**Windows browser handoff.** Review the public trials at
+**Windows browser handoff.** Track native verification in
+[#567](https://github.com/victorfu/snap-tray/issues/567) alongside
+[product integration](https://github.com/victorfu/snap-tray/issues/569).
+[macOS acceptance](https://github.com/victorfu/snap-tray/issues/568) is independent.
+Review the public trials at
 [100%](validation/scroll-capture.md#windows-public-pages-at-100),
 [125%](validation/scroll-capture.md#windows-public-pages-at-125) and
 [150%](validation/scroll-capture.md#windows-public-pages-at-150).
@@ -79,7 +83,22 @@ Check which milestones below are already present before implementing them.
 | Linux X11 beta | Shared image code and an unsupported scroll backend | Later evaluate native target identification and input delivery on X11. Keep unsupported detection explicit. No Wayland claim. |
 
 No platform has release approval. Keep `PlatformCapabilities::supportsScrollCapture`
-false. The experimental entry is gated separately. The historical HTML
+false. Debug builds on Windows and macOS expose the developer command.
+The Windows CMake option `SNAPTRAY_WINDOWS_SCROLL_CANDIDATE` defaults to
+`OFF`. In a separate non-Debug candidate build, setting it to `ON` links
+the desktop controller and its QML. With the capability off, check that
+the tray item and hotkey settings row are absent and a previously saved
+shortcut remains unregistered. The default Release omits the controller.
+For a local [Windows Longshot beta](longshot-beta.md), run
+`scripts\build-longshot-beta.bat` from the repository root, then
+`packaging\windows\package-longshot-beta.bat` with Inno Setup 6 installed.
+The isolated `build/longshot-beta` cache explicitly enables
+`SNAPTRAY_WINDOWS_LONGSHOT_BETA`. This exposes the Beta action on
+supported Windows desktops with window detection and capture exclusion.
+The installer under `build/longshot-beta/installer` uses a separate
+per-user identity. It has no update feed or production distribution
+approval. Do not enable this option in normal packaging caches.
+The historical HTML
 prototype and offline viewer still demonstrate manual rectangles. Neither
 defines the live product workflow.
 
@@ -119,7 +138,7 @@ All paths below are relative to the repository root.
 | Windows primitives | [ScrollCapturePlatform_win.cpp](../../src/scrollcapture/ScrollCapturePlatform_win.cpp), [ScrollAreaLocator](../../include/scrollcapture/ScrollAreaLocator.h), [ScrollInjector](../../include/scrollcapture/ScrollInjector.h) |
 | Motion and assembly | [RowHashShiftEstimator](../../src/scrollcapture/RowHashShiftEstimator.cpp), [ScrollContentAssembler](../../src/scrollcapture/ScrollContentAssembler.cpp) |
 | Shared UI | [Select.qml](../../src/scrollcapture/debug/Select.qml), [Controls.qml](../../src/scrollcapture/debug/Controls.qml), [Preview.qml](../../src/scrollcapture/debug/Preview.qml) |
-| Entry and build gates | [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyTypes.h](../../include/hotkey/HotkeyTypes.h), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
+| Entry and build gates | [ScrollCaptureEntry.h](../../include/scrollcapture/ScrollCaptureEntry.h), [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyManager.cpp](../../src/hotkey/HotkeyManager.cpp), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
 | Test entry points | [Tray and lifecycle](../../tests/App/tst_MainApplicationTrayMenu.cpp), [hotkey categories](../../tests/Hotkey/tst_HotkeyManager.cpp), [scroll tests](../../tests/ScrollCapture), [probe guide](../../tools/scroll-probe/README.md) |
 
 ## Windows implementation sequence
@@ -249,8 +268,17 @@ Phase one work for Windows, in order.
    pixels exceed the 2 DIP target.
 3. Both browsers have [20-site segment evidence at 150%](validation/scroll-capture.md#windows-public-pages-at-150).
    Keep the first-step header check, the native offset check on Mozilla
-   and the retained article geometry checks during growth. Preserve
-   failed comparisons alongside matching repeats. Use
+   and the retained article geometry checks before input and at each
+   acceptance, including when document height stays constant. Use
+   `?mode=landmark` and `?mode=landmark-drift` on the
+   [numbered fixture](../../tests/ScrollCapture/fixtures/windows-article.html)
+   to compare a stable article against an independent four-CSS-pixel
+   shift. At 125% the initial crop of a retained article can move
+   inward by up to four rows to land on its final row. Check this with
+   `--exact-bottom` and an independently measured `--body-bottom`.
+   This requires the document start, a clear rectangular column and
+   enough travel. Edge still loses three top pixels in the maximized
+   fixture. Preserve failed comparisons alongside matching repeats. Use
    `SNAPTRAY_SCROLL_TEST_STOP=public` for automatic runs with raw evidence
    and `classify` for the older prefix and refusal experiment. Repeat at
    new scales using freshly measured bounds and desktop references.
@@ -263,6 +291,14 @@ Phase one work for Windows, in order.
    partial or refused. An incorrect image blocks phase one. Support on
    those displays does not.
 7. Retain the 128-step and 64 Mi-pixel limits for this Debug trial.
+   Rechecking a rejected frame after the same input consumes no extra
+   step. The controller divides the remaining pixel budget into whole
+   physical rows before requesting input. Confirm that a shortened
+   request stays on the platform's scroll grid. A document endpoint
+   with full evidence takes precedence over a budget stop.
+   Use `?mode=inner&limit` for the step limit and `?mode=inner&pixels`
+   for the pixel limit. Follow the [125% Windows procedure](validation/scroll-capture.md#windows-article-bottom-and-pixel-budget-at-125)
+   and compare all accepted frames with upward wheel references.
    NumPy exceeded both budgets for one capture. Restart at the same
    position to save a second segment. A different delivery policy is
    still an owner decision in [issue #265](https://github.com/victorfu/snap-tray/issues/265).
@@ -273,8 +309,15 @@ Launch `build\bin\SnapTray-Debug.exe` normally. Right-click the tray icon,
 choose **Scrolling Capture (Debug)** and click the article. Try Shift-click
 from the bottom. Leave space for the HUD outside the viewport. Select an
 address bar to exercise refusal, then retry on the article. The optional
-shortcut starts unassigned. Check both Debug gates, hotkey metadata and
+shortcut starts unassigned. Check the shared entry policy, hotkey metadata and
 category counts when changing the build. Keep AppKit and ARC on Apple.
+
+At the minimum preview size, check that all four delivery controls fit
+with long translations. With Save focused, use Page Down and Page Up to
+move by 90% of the viewport without activating Save. Press Enter once
+and try closing the window during the write. A failed save must leave
+the original preview available for another attempt, with any existing
+clipping warning still visible.
 
 The live test uses a disposable window covering logical (180,240,850,400),
 on the primary display by default. Set `SNAPTRAY_SCROLL_TEST_SCREEN` to
@@ -291,12 +334,13 @@ on Chrome and Edge at 150% after #540. Repeat on macOS.
 ### 4. Verify before handing off
 
 ```bat
-scripts\build.bat
-scripts\run-tests.bat
-scripts\build-release.bat
+scripts\run-tests.bat --affected --dry-run
+scripts\run-tests.bat ScrollCapture App Hotkey Platform RegionSelector
 ```
 
-When running CTest directly from the Debug build, first set `QT_PATH` to the matching Qt tree
+Follow the [local verification guide](build-from-source.md#local-verification)
+for additional modules and build checks. When running CTest directly from
+the Debug build, first set `QT_PATH` to the matching Qt tree
 and prepend `%QT_PATH%\bin` to `PATH`. The scripts use local environments.
 
 ```bat

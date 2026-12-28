@@ -278,6 +278,11 @@ void tst_RegionExportManager::testCreateSaveRequest_AutoSaveUsesScreenshotDirect
 
     QVERIFY(!dialogCalled);
     QCOMPARE(QFileInfo(request.filePath).absolutePath(), screenshotDirectory.path());
+    const auto retry = manager.createManualSaveRequest(QRect(0, 0, 320, 180));
+    QVERIFY(dialogCalled);
+    QVERIFY(retry.cancelled);
+    QVERIFY(!retry.autoSave);
+    QVERIFY(manager.createSaveRequest(QRect(0, 0, 320, 180)).autoSave);
     QVERIFY(request.autoSave);
     QVERIFY(!request.rememberDirectoryOnSuccess);
     QVERIFY(!request.cancelled);

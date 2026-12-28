@@ -86,6 +86,7 @@ constexpr ControlTypeName kControlTypeNames[] = {
     {UIA_HyperlinkControlTypeId, "Hyperlink"},
     {UIA_ImageControlTypeId, "Image"},
     {UIA_ButtonControlTypeId, "Button"},
+    {UIA_ToolTipControlTypeId, "ToolTip"},
 };
 
 QString controlTypeName(CONTROLTYPEID id)
@@ -440,6 +441,18 @@ public:
         const auto body = elementBounds(m_column->main.Get());
         if (body.isEmpty()) return -1;
         return upward ? m_column->pixels.top() - body.top() : body.bottom() - m_column->pixels.bottom();
+    }
+
+    QRect alignArticle125(QRect pixels, double travel)
+    {
+        if (!m_column || !m_column->article || !m_column->pixels.contains(pixels)) return pixels;
+        const auto aligned = alignedArticlePixels125(pixels, elementBounds(m_column->main.Get()),
+                                                      logicalToPhysical(m_logicalHitPoint), travel);
+        if (!aligned) return pixels;
+        // The retained geometry and input limit must agree with the
+        // actual capture bottom, including the excluded Edge border.
+        m_column->pixels.setBottom(aligned->bottom());
+        return *aligned;
     }
 
     static QString roleOf(IUIAutomationElement* node)
@@ -1080,6 +1093,12 @@ QRect bindReadingColumn(ScrollArea& area, QRect viewport)
 {
     auto* native = dynamic_cast<WinScrollArea*>(&area);
     return native ? native->bindReading(viewport) : QRect{};
+}
+
+QRect alignReadingArticle125(ScrollArea& area, QRect pixels, double travel)
+{
+    auto* native = dynamic_cast<WinScrollArea*>(&area);
+    return native ? native->alignArticle125(pixels, travel) : pixels;
 }
 
 std::optional<int> readingRoom(const ScrollArea& area, bool upward)

@@ -793,7 +793,7 @@ target_link_libraries(App_MainApplicationTrayMenu PRIVATE
     Qt6::Test
 )
 if(APPLE OR WIN32)
-    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<$<CONFIG:Debug>:snaptray_scroll_debug>)
+    target_link_libraries(App_MainApplicationTrayMenu PRIVATE $<${scroll_controller}:snaptray_scroll_controller>)
 endif()
 if(APPLE)
     target_sources(App_MainApplicationTrayMenu PRIVATE App/FinderClipboard_mac.mm)

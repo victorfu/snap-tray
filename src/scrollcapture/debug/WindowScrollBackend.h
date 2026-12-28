@@ -38,7 +38,7 @@ class WindowScrollBackend
 {
 public:
     struct Attachment {
-        enum Status { Pending, Invalid, Attached } status = Pending;
+        enum Status { Pending, Invalid, BrowserControl, UnsupportedApp, Attached } status = Pending;
         QRect viewport;
         QRect crop;
     };
@@ -61,7 +61,10 @@ public:
     // Polling can skip the descendant search. Revalidate the retained
     // element before input, on acceptance and on both final checks.
     virtual bool canSample() const { return position().has_value(); }
-    virtual bool scroll(bool upward) = 0;
+    // The remaining output budget is in physical rows. Never round up
+    // to a movement larger than the space left in the image.
+    virtual int minimumScrollRows() const { return 1; }
+    virtual bool scroll(bool upward, int maxRows) = 0;
     // A selected article may end before the document's scroll range.
     virtual bool atSegmentLimit(bool) const { return false; }
     // A retained article can independently corroborate document growth

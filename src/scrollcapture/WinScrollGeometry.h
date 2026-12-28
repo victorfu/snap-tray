@@ -264,6 +264,17 @@ inline bool confirmsRoundedGrowth(QRect article, QRect current, QRect main, QRec
         && tracksGrowingArticle(main, currentMain, deltaPx, added);
 }
 
+// Containing the crop is not enough. A tall article can shift under the
+// viewport or reflow while the document's scroll range stays unchanged.
+inline bool tracksReadingArticle(QRect article, QRect current, QRect main, QRect currentMain,
+                                 double deltaPx, double growthPx, qreal scale)
+{
+    if (growthPx == 0) return tracksDocument(article, current, deltaPx);
+    if (!(growthPx > 0)) return false;
+    return tracksGrowingArticle(article, current, deltaPx, growthPx)
+        || confirmsRoundedGrowth(article, current, main, currentMain, deltaPx, growthPx, scale);
+}
+
 enum class ChromiumFrame { Rectangular, RoundedChrome, RoundedEdge, InsetEdge };
 
 // Chromium's standard classic scrollbar occupies 15 CSS px (23 device
@@ -276,9 +287,11 @@ inline QRect chromiumContentPixels(QRect physical, QPoint origin, qreal scale,
     if (!std::isfinite(scale) || scale <= 0 || physical.isEmpty()) return {};
     physical.translate(-origin);
     physical.adjust(0, 0, -qRound(kClassicScrollbar * scale), 0);
-    if (frame == ChromiumFrame::InsetEdge && scale == kScale125) {
+    if ((frame == ChromiumFrame::InsetEdge || frame == ChromiumFrame::RoundedEdge)
+        && scale == kScale125) {
         // At 125% the third column and row are only intermittently
-        // blended. A single sample in the middle can miss the shadow.
+        // blended on both maximized and restored Edge windows. A single
+        // sample in the middle can miss the shadow.
         constexpr int kShadowPixels = 3;
         physical.adjust(kShadowPixels, kShadowPixels, 0, -kBorderPixels);
     } else if ((frame == ChromiumFrame::RoundedEdge || frame == ChromiumFrame::InsetEdge)
@@ -302,6 +315,19 @@ inline QRect verifiedContentPixels(QRect visible, int rendererWidth, QPoint orig
     return chromiumContentPixels(document, origin, scale).intersected(visible.translated(-origin));
 }
 
+// Rounded corners still need masking, but restoredChromePixels150 has
+// already removed the native border. Do not trim the visible bottom a
+// second time or charge the scrollbar against the clipped client width.
+inline QRect roundedDocumentContentPixels(QRect visible, QPoint origin, qreal scale,
+                                          bool edge, std::optional<int> rendererWidth)
+{
+    if (!edge && rendererWidth)
+        return verifiedContentPixels(visible, *rendererWidth, origin, scale);
+    const auto frame = !edge ? ChromiumFrame::RoundedChrome
+        : rendererWidth ? ChromiumFrame::InsetEdge : ChromiumFrame::RoundedEdge;
+    return chromiumContentPixels(visible, origin, scale, frame);
+}
+
 // Convert a native non-browser crop once. Dividing a 2560 pixel screen
 // by its rounded 1707 logical columns gives the wrong device pixel ratio.
 inline QRect nativeContentPixels(QRect physical, QPoint origin, int gutter, int side, int border)
@@ -323,6 +349,23 @@ inline double scrollQuantum(double scale)
     return 1;
 }
 
+// A whole-DIP step at 125% ends on a five-pixel grid. Before the
+// first grab, move the crop bottom inward so the last step can reach
+// the article boundary exactly. Keep the original crop if the document
+// ends too soon to expose those rows or if the hit would be lost.
+inline std::optional<QRect> alignedArticlePixels125(QRect pixels, QRect article, QPoint hit, double travel)
+{
+    const int unit = qRound(scrollQuantum(kScale125));
+    if (pixels.isEmpty() || !article.contains(pixels) || pixels.width() != article.width())
+        return std::nullopt;
+    const int room = article.bottom() - pixels.bottom();
+    if (room < unit) return std::nullopt;
+    const int inset = (unit - room % unit) % unit;
+    const QRect aligned = pixels.adjusted(0, 0, 0, -inset);
+    if (!aligned.contains(hit) || !(travel >= double(room) + inset)) return std::nullopt;
+    return aligned;
+}
+
 // The ratio uses the provider viewport, while the overlap limit applies
 // to the (possibly smaller) captured body. Keep a majority overlap and
 // leave room for fixed headers. Avoid fractional device-pixel requests.
@@ -330,7 +373,7 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
                                                double viewportPixels, bool upward,
                                                double bodyPixels, double scale, bool integerDip,
                                                std::optional<int> remaining = std::nullopt,
-                                               int cornerBand = 0)
+                                               int cornerBand = 0, std::optional<int> maxRows = std::nullopt)
 {
     constexpr double stepRatio = 0.375;
     constexpr double percent = 100;
@@ -341,6 +384,7 @@ inline std::optional<double> nextScrollPercent(double fraction, double viewRatio
     double travel = viewportPixels * (1 - viewRatio) / viewRatio;
     double limit = std::min(viewportPixels, bodyPixels) * stepRatio;
     if (remaining) limit = std::min(limit, double(*remaining));
+    if (maxRows) limit = std::min(limit, double(*maxRows));
     // For rounded full documents, advance by whole corner bands when
     // possible. Fractional-band positions can change rasterization even
     // on a static page. Never round past the requested overlap or apply
