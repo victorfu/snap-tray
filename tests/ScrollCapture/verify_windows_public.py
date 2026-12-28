@@ -67,6 +67,8 @@ def difference(a, b):
 
 def verify_full_range(positions, rows, scale):
     """Check the reported full range independently of the app's coverage label."""
+    require(len(positions) == len(rows) >= 2 and all(a < b for a, b in zip(rows, rows[1:])),
+            "incomplete or unordered full range")
     height, total = rows[0], rows[-1]
     travel = total - height
     content = positions[0].get("contentHeight")
@@ -91,17 +93,17 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     """Measure travel from desktop pairs, then check every frame against the PNG."""
     require(samples.resolve() != folder.resolve(), "need an independent reference")
     log = (folder / "log").read_text(encoding="ascii", errors="replace")
-    require("0 failed, 0 skipped" in log and "SCROLL_TEST_RESULT" in log, "incomplete application run")
+    require(re.search(r"\b0 failed, 0 skipped\b", log) and log.count("SCROLL_TEST_RESULT") == 1
+            and log.count("SCROLL_TEST_COVERAGE") == 1, "incomplete application run")
     left, top, right, bottom = bounds
     if work_area is None:
         work_area = (2560, 1440 - 48 * scale // 100)
     else:
-        require((body_bottom is not None or early_finish) and window_height is None
-                and len(work_area) == 2 and min(work_area) > 0,
-                "custom work area requires an article or an early finish")
+        require(window_height is None and len(work_area) == 2 and min(work_area) > 0,
+                "invalid work area")
         work_area = tuple(work_area)
         if rounded:
-            require(early_finish and scale == 125 and work_area == (1920, 1140),
+            require(scale == 125 and work_area == (1920, 1140),
                     "uncalibrated rounded work area")
     if window_height is not None:
         require(body_bottom is not None and not rounded and 0 < window_height < work_area[1],
@@ -109,7 +111,8 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         work_area = (work_area[0], window_height)
     quantum = {100: 1, 125: 5, 150: SCROLL_QUANTUM}[scale]
     require(0 <= left < right <= work_area[0] and 0 <= top < bottom <= work_area[1], "invalid bounds")
-    require(not full or (not rounded and body_bottom is None and step_limit is None),
+    require(not full or (not rounded and body_bottom is None and step_limit is None
+                         and "SCROLL_TEST_CLIPPED" not in log),
             "full coverage requires an unobstructed document")
     require(not exact_bottom or (body_bottom is not None and step_limit is None),
             "exact bottom requires an article endpoint")
@@ -140,8 +143,14 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     require(steps and rows[0] == height and all(0 < s < body // 2 for s in steps), "invalid steps")
     require(len(list(folder.glob("accepted-*.png"))) == len(rows), "unexpected frame count")
     travel = rows[-1] - height
+    result = re.search(r"SCROLL_TEST_RESULT QSize\((\d+), (\d+)\) ([\d.]+)", log)
+    require(result and (int(result[1]), int(result[2]), float(result[3])) == (width, rows[-1], scale / 100),
+            "unexpected export geometry or scale")
     positions = [json.loads(value) for value in re.findall(r"SCROLL_TEST_POSITION QJsonObject\((.*)\)", log)]
-    require(len(positions) == len(rows), "missing UIA samples")
+    require(len(positions) == len(rows) == log.count("SCROLL_TEST_POSITION"), "missing UIA samples")
+    require(all(0 <= p["fraction"] <= 1 and not (i and p.get("atTop"))
+                and not (i < len(steps) and p.get("atBottom"))
+                for i, p in enumerate(positions)), "inconsistent UIA endpoint")
     for before, after, shift in zip(positions, positions[1:], steps):
         measured = (after["offset"] - before["offset"]) * scale / 100
         require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
@@ -459,7 +468,7 @@ if __name__ == "__main__":
     parser.add_argument("--full", action="store_true", help="require verified full scroll range")
     parser.add_argument("--window-height", type=int, help="height of a shorter article window in physical px")
     parser.add_argument("--work-area", type=int, nargs=2, metavar=("WIDTH", "HEIGHT"),
-                        help="measured maximized desktop size for an interior article, in physical px")
+                        help="measured maximized desktop size in physical px")
     parser.add_argument("--step-limit", type=int, help="expected controller step limit")
     driver = parser.add_mutually_exclusive_group()
     driver.add_argument("--wheel-shift", type=int, default=WHEEL_SHIFT, help="expected wheel step in px")

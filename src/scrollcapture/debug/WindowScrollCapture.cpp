@@ -713,17 +713,23 @@ bool WindowScrollCapture::verifiesFullRange() const
 {
     const auto& top = m_upward ? *m_verified : m_start;
     const auto& bottom = m_upward ? m_start : *m_verified;
+    const int travel = m_rows - m_previous.height();
     // Scope is the selected scroll range. An endpoint alone cannot prove
     // coverage, nor can a clipped or horizontally cropped article.
     return !m_columnCount && m_backend->hasFullViewport() && !m_backend->hasClippedDocument()
-        && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
+        && travel > 0 && top.atTop.value_or(false) && bottom.atBottom.value_or(false)
+        && !top.atBottom.value_or(false) && !bottom.atTop.value_or(false)
         && top.fraction && bottom.fraction && top.offset && bottom.offset
         && std::abs(*top.offset) * m_scale <= kPositionTolerancePx
-        && *top.fraction * *bottom.offset * m_scale <= kPositionTolerancePx
-        && (1 - *bottom.fraction) * *bottom.offset * m_scale <= kPositionTolerancePx
+        && *top.fraction >= 0 && *top.fraction * travel <= kPositionTolerancePx
+        && *bottom.fraction <= 1 && (1 - *bottom.fraction) * travel <= kPositionTolerancePx
         && top.contentHeight && top.contentHeight == bottom.contentHeight
         && std::abs(*top.contentHeight * m_scale - m_rows) <= kPositionTolerancePx
-        && std::abs(*bottom.offset * m_scale - (m_rows - m_previous.height())) <= kPositionTolerancePx;
+        && std::abs(*bottom.offset * m_scale - travel) <= kPositionTolerancePx
+        // Opposite rounding errors in total height and travel can hide a missing row.
+        && top.viewportRatio && top.viewportRatio == bottom.viewportRatio
+        && std::abs(*top.viewportRatio * *top.contentHeight * m_scale - m_previous.height())
+            <= kPositionTolerancePx;
 }
 
 QImage WindowScrollCapture::grab() const

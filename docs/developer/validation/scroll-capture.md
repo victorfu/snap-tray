@@ -93,6 +93,95 @@ weights remain unquantified. Keep the [handoff](../scrolling-capture-handoff.md#
 and macOS evidence separate. [Phase one](#phase-one-scope) needs Chrome
 and Edge only.
 
+### Windows first attempts and resource checks
+
+Run from the repository root with Python 3 and Pillow 10 or newer.
+The [schedule and report](../../../tests/ScrollCapture/windows_acceptance.py)
+use the [20 planned URLs](../../../tests/ScrollCapture/windows_sites.csv).
+Keep one folder per candidate. Omit `--init` to report an existing
+schedule. Never replace a first attempt with a replay.
+
+```powershell
+$root = "build/acceptance-$(git rev-parse --short HEAD)"
+python tests/ScrollCapture/windows_acceptance.py $root --init (git rev-parse --short HEAD)
+python -m unittest discover -s tests/ScrollCapture -p 'test_*windows*.py'
+```
+
+For each scheduled row, open a fresh disposable Guest session at the
+specified URL, default zoom, maximized on a clear primary display at
+the scheduled scale. Set `QT_PATH` to the candidate's Qt installation.
+Pass the browser process ID and the matching test binary to the
+[live runner](../../../tests/ScrollCapture/run_windows_attempt.ps1).
+Focus the browser during the countdown. The runner checks the foreground
+window and DPI. Verify the URL and first frame separately. Use only
+on an unlocked test desktop free of private data.
+
+```powershell
+$runner = 'tests/ScrollCapture/run_windows_attempt.ps1'
+& $runner -Root $root -AttemptId 125-Chrome-00-1 -BrowserId $browserId -TestBinary build/longshot-beta/bin/App_MainApplicationTrayMenu.exe
+python tests/ScrollCapture/windows_acceptance.py $root
+```
+
+Use `-Retry 1`, then `-Retry 2` and so on in fresh sessions. The runner
+reserves separate directories, records process memory every 200 ms and
+keeps the Qt log, frames, run metadata and failures. A preflight failure
+before launching Qt does not consume a trial. Once launched, missing
+evidence counts as unverified and blocks eligibility.
+
+Collect an independent wheel series in each run's `reference/` folder
+using the [public verifier](../../../tests/ScrollCapture/verify_windows_public.py)
+conventions. Add a reviewed `review.json` next to `run.json`. This is
+an example of a partial first attempt with unknown technical coverage.
+
+```json
+{
+  "revision": "e026ba04", "first_id": "125-Chrome-00-1",
+  "attempt_id": "125-Chrome-00-1", "result": "partial", "errors": [],
+  "technical": {"bounds": null, "position": null, "displacement": null, "settle": null}
+}
+```
+
+For retries set `attempt_id` to the child folder name, such as `retry-1`.
+Record each [technical gate](#acceptance-rules) as true, false or null.
+Use `partial`, `refused`, `failed`, `timeout`, `manual` or `cancelled` for
+unsuccessful attempts. List any `wrong_image`, `wrong_target`,
+`wrong_endpoint`, `false_complete` or `crash` in `errors`, including retries.
+For `complete` or `article`, confirm both endpoints and the full planned width
+independently before setting `independent_extent` to true. Add a
+`verification` object containing `bounds` (left, top, exclusive right and
+bottom), `work_area` (width and height), `wheel_shift` and any fixed
+`header` or `footer` heights in physical pixels. An article also requires
+`body_bottom`, the initial exclusive bottom in desktop coordinates.
+The report rechecks the raw images and UIA evidence for every success.
+
+The 360 slots have equal weight. Each site contributes 18 slots.
+The first-attempt denominator includes only executed slots. Coverage
+and unknown weight use all slots. Record the candidate `revision` and
+reviewed booleans for `cancel`, `interrupt`, `core_pages`, `displays`,
+`delivery` and `resources` in `controls.json` at the schedule root.
+Eligibility requires all attempts, at least 90% usable first attempts,
+all controls, one test binary, no unresolved evidence and zero safety
+errors. Platform approval remains a separate decision.
+
+For the offline assembler stress test, build the ScrollCapture module,
+then run the following in a fresh PowerShell session.
+
+```powershell
+$env:PATH = "$env:QT_PATH\bin;$env:PATH"
+$env:SNAPTRAY_SCROLL_STRESS = '1'
+build/bin/ScrollCapture_ScrollContentAssembler.exe repeatedLongPage -o build/scroll-stress.txt,txt
+```
+
+The test checks all pixels in three 128-step exports of 1024 × 65536
+pixels and rejects one extra row per cycle. Windows `SCROLL_MEMORY`
+records cycle, phase, working set, lifetime peak working set and private
+bytes. The Debug run on the e026ba04 working tree peaked at 326725632
+bytes and returned to 21532672, 21540864 and 21540864 working-set bytes.
+For installed App evidence run `& $runner -Root $root -MonitorId $appId -Seconds 600`
+while repeatedly capturing and closing long-page previews in that same
+process. Record the baseline, preview and post-close times alongside
+the memory CSV. The offline run cannot establish App memory use.
+
 ### Windows internal candidate at 125%
 
 2026-12-28, working tree on `7edb0912`, Windows 11 build 26300, MSVC
