@@ -202,6 +202,15 @@ fi
 
 
 class NinjaSelectionTests(unittest.TestCase):
+    @staticmethod
+    def fake_ninja(path, version, code=0):
+        if sys.platform == "win32":
+            path = path.with_suffix(".cmd")
+            path.write_text(f"@echo {version}\n@exit /b {code}\n")
+        else:
+            executable(path, f"echo {version}\nexit {code}\n")
+        return path
+
     def test_path_and_utf8_cache(self):
         cmake = shutil.which("cmake")
         ninja = shutil.which("ninja") or shutil.which("ninja-build")
@@ -213,8 +222,12 @@ class NinjaSelectionTests(unittest.TestCase):
             tools.mkdir()
             prefix.mkdir()
             suffix = ".exe" if sys.platform == "win32" else ""
-            shutil.copy2(ninja, prefix / ("ninja" + suffix))
-            env = dict(os.environ, PATH=str(tools), CMAKE_PROGRAM_PATH=str(prefix))
+            # A Chocolatey shim resolves its binary relative to its installation.
+            # Keep the working Ninja in place and put a broken one in the prefix.
+            ninja = Path(ninja).absolute()
+            shadow = prefix / ("ninja" + suffix)
+            shadow.touch(mode=0o755)
+            env = dict(os.environ, PATH=str(ninja.parent), CMAKE_PROGRAM_PATH=str(prefix))
 
             def check_selection(expected):
                 result = subprocess.run(
@@ -223,20 +236,21 @@ class NinjaSelectionTests(unittest.TestCase):
                     env=env, capture_output=True, encoding="utf-8", timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(Path(result.stdout.strip()), expected)
+                return result.stderr
 
-            for name in ("ninja", "ninja-build"):
-                candidate = tools / (name + suffix)
-                shutil.copy2(ninja, candidate)
-                check_selection(candidate)
-                candidate.unlink()
-
-            cached = root / "工具" / ("ninja" + suffix)
-            cached.parent.mkdir()
-            shutil.copy2(ninja, cached)
+            check_selection(ninja)
+            env["PATH"] = str(tools)
+            (root / "工具").mkdir()
+            cached = self.fake_ninja(root / "工具/ninja", "1.13.2")
             (root / "build.ninja").touch()
             (root / "CMakeCache.txt").write_text(
                 f"CMAKE_MAKE_PROGRAM:FILEPATH={cached.as_posix()}\n", encoding="utf-8")
             check_selection(cached)
+
+            # Only the alternate name exists. It must be probed before fallback.
+            alternate = tools / ("ninja-build" + suffix)
+            alternate.touch(mode=0o755)
+            self.assertIn(alternate.as_posix(), check_selection(cached))
 
     def test_select_ninja(self):
         with tempfile.TemporaryDirectory(prefix="snaptray ninja ") as directory:
@@ -244,13 +258,7 @@ class NinjaSelectionTests(unittest.TestCase):
             (root / "build.ninja").touch()
 
             def candidate(name, version, code=0):
-                path = root / name
-                if sys.platform == "win32":
-                    path = path.with_suffix(".cmd")
-                    path.write_text(f"@echo {version}\n@exit /b {code}\n")
-                else:
-                    executable(path, f"echo {version}\nexit {code}\n")
-                return path.as_posix()
+                return self.fake_ninja(root / name, version, code).as_posix()
 
             current = candidate("current", "1.13.2")
             old = candidate("old", "1.9.0")
