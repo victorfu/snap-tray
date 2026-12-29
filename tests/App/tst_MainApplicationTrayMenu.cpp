@@ -2003,7 +2003,9 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
         return;
     }
     QVERIFY2(scroll->status() != "failed", qPrintable(scroll->message()));
-    if (!logDir.isEmpty() && (!publicPage || scroll->canFinish()))
+    // A page that ends on its first join is already in the preview, and
+    // the controls are gone with the capture.
+    if (!logDir.isEmpty() && find("Controls") == controls && (!publicPage || scroll->canFinish()))
         QVERIFY(controls->grabWindow().save(QDir(logDir).filePath("hud.png")));
     if (stop == "cover" || stop == "focus") {
         // Separate a small interior occlusion from losing the foreground.
