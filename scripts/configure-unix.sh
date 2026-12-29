@@ -71,7 +71,7 @@ configure_build_dir() {
             echo "Changing build type from $cached_type to $build_type..."
         fi
         if [ "$require_tests" = ON ] && [ "$cached_testing" != ON ]; then
-            echo "Enabling BUILD_TESTING for the test runner..."
+            echo "Enabling BUILD_TESTING for tests and developer tools..."
         fi
         cmake "${cmake_args[@]}"
     fi

@@ -12,7 +12,7 @@ if(NOT EXISTS "${qt_dir}/Qt6Config.cmake")
 endif()
 
 function(cache_value key output)
-    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^${key}:[^=]*=")
+    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^${key}:[^=]*=" ENCODING UTF-8)
     string(REGEX REPLACE "^[^=]*=" "" value "${entry}")
     set(${output} "${value}" PARENT_SCOPE)
 endfunction()

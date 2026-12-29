@@ -23,7 +23,7 @@ def executable(path, text):
 @unittest.skipUnless(BASH, "Bash is required")
 class MacQtSelectionTests(unittest.TestCase):
     def run_fixture(self, version="6.12.0", missing=None, entry=None, *, cache=None, jobs=None,
-                    empty_selection=False):
+                    empty_selection=False, build_all=False, platform="darwin"):
         with tempfile.TemporaryDirectory(prefix="snaptray mac qt ") as directory:
             root = Path(directory)
             qt = root / "selected SDK"
@@ -68,7 +68,7 @@ fi
                        TEST_CMAKE_LOG=(root / "cmake.log").as_posix(),
                        TEST_DEPLOY_LOG=(root / "deploy.log").as_posix(),
                        TEST_APP_PATH=(root / "build/bin/SnapTray.app").as_posix(),
-                       OSTYPE="darwin", PATH=str(tools) + os.pathsep + env["PATH"])
+                       OSTYPE=platform, PATH=str(tools) + os.pathsep + env["PATH"])
             env.pop("BASH_ENV", None)
             if missing == "root":
                 env.pop("QT_ROOT_DIR", None)
@@ -93,6 +93,8 @@ fi
                         "".join(f"{key}={value}\n" for key, value in values.items()), newline="\n")
                 source = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
                 marker = 'repair_ninja_metadata_if_needed "$BUILD_DIR"'
+                if entry == "build.sh":
+                    marker = 'cmake --build "$BUILD_DIR" --target "$target"'
                 source = source[:source.index(marker) + len(marker)] + '\necho "jobs=$CMAKE_BUILD_PARALLEL_LEVEL"\n'
                 script = root / "scripts" / entry
             else:
@@ -107,13 +109,15 @@ fi
                 shutil.copyfile(ROOT / "scripts/configure-unix.sh", script.parent / "configure-unix.sh")
             script.write_text(source, encoding="utf-8", newline="\n")
             args = ["--dry-run"] if entry == "run-tests.sh" else []
+            if build_all:
+                args.append("--all")
             result = subprocess.run([BASH, str(script), *args], env=env, capture_output=True,
                                     text=True, timeout=20)
             cmake = (root / "cmake.log").read_text(encoding="utf-8") if (root / "cmake.log").exists() else ""
             deploy = (root / "deploy.log").read_text(encoding="utf-8") if (root / "deploy.log").exists() else ""
             if entry and result.returncode == 0:
                 self.assertIn(f"jobs={jobs or '8'}", result.stdout.splitlines())
-                if cmake:
+                if "-S" in cmake.splitlines():
                     self.assertIn(f"-DCMAKE_MAKE_PROGRAM:FILEPATH={ninja.as_posix()}", cmake.splitlines())
                 if (build / ".ninja_deps").exists():
                     self.assertIn("-t recompact", (root / "repair.log").read_text())
@@ -154,6 +158,17 @@ fi
                     build_type = "Release" if "release" in entry else "Debug"
                     self.assertIn(f"-DCMAKE_BUILD_TYPE={build_type}", cmake.splitlines())
 
+    def test_debug_build_targets(self):
+        for platform in ("darwin", "linux-gnu"):
+            for build_all in (False, True):
+                with self.subTest(platform=platform, build_all=build_all):
+                    result, cmake, _, _ = self.run_fixture(
+                        entry="build.sh", platform=platform, build_all=build_all,
+                        cache={"BUILD_TESTING:BOOL": "OFF"})
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual(cmake.splitlines()[-2:], ["--target", "all" if build_all else "SnapTray"])
+                    self.assertEqual("-DBUILD_TESTING=ON" in cmake.splitlines(), build_all)
+
     def test_empty_ninja_selection_stops_before_reset(self):
         result, cmake, _, _ = self.run_fixture(
             entry="build.sh", cache={"CMAKE_OSX_SYSROOT:PATH": "/old/sdk"}, empty_selection=True)
@@ -187,6 +202,42 @@ fi
 
 
 class NinjaSelectionTests(unittest.TestCase):
+    def test_path_and_utf8_cache(self):
+        cmake = shutil.which("cmake")
+        ninja = shutil.which("ninja") or shutil.which("ninja-build")
+        self.assertTrue(cmake and ninja)
+        with tempfile.TemporaryDirectory(prefix="snaptray ninja ") as directory:
+            root = Path(directory).resolve()
+            tools = root / "tools"
+            prefix = root / "prefix"
+            tools.mkdir()
+            prefix.mkdir()
+            suffix = ".exe" if sys.platform == "win32" else ""
+            shutil.copy2(ninja, prefix / ("ninja" + suffix))
+            env = dict(os.environ, PATH=str(tools), CMAKE_PROGRAM_PATH=str(prefix))
+
+            def check_selection(expected):
+                result = subprocess.run(
+                    [cmake, f"-Dbuild_dir={root.as_posix()}", "-Dprint_ninja_path=ON",
+                     "-P", str(ROOT / "scripts/select-ninja.cmake")],
+                    env=env, capture_output=True, encoding="utf-8", timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(Path(result.stdout.strip()), expected)
+
+            for name in ("ninja", "ninja-build"):
+                candidate = tools / (name + suffix)
+                shutil.copy2(ninja, candidate)
+                check_selection(candidate)
+                candidate.unlink()
+
+            cached = root / "工具" / ("ninja" + suffix)
+            cached.parent.mkdir()
+            shutil.copy2(ninja, cached)
+            (root / "build.ninja").touch()
+            (root / "CMakeCache.txt").write_text(
+                f"CMAKE_MAKE_PROGRAM:FILEPATH={cached.as_posix()}\n", encoding="utf-8")
+            check_selection(cached)
+
     def test_select_ninja(self):
         with tempfile.TemporaryDirectory(prefix="snaptray ninja ") as directory:
             root = Path(directory).resolve()

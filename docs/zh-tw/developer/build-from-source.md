@@ -56,16 +56,17 @@ SnapTray 目前支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。
 
 三個平台的本機建置與測試腳本預設使用 8 個平行工作，可設定
 `CMAKE_BUILD_PARALLEL_LEVEL` 覆寫。Debug 與 Release 的建置和啟動腳本
-只編譯 `SnapTray` 及其相依目標。若要一併編譯已啟用的測試與開發工具，
-請在設定完成後執行 `cmake --build build --target all --parallel 8`。
-Release 建置請將目錄 `build` 換成 `release`。Windows 手動建置請使用 x64 MSVC 開發環境。
+預設只編譯 `SnapTray` 及其相依目標。修改獨立開發工具等主程式未涵蓋的目標時，
+請執行 `./scripts/build.sh --all` 或 `scripts\build.bat --all`，啟用並編譯
+Debug 測試與開發工具，不會執行測試。若 Release 建置目錄已啟用測試，可執行
+`cmake --build release --target all --parallel 8`。Windows 手動建置請使用 x64 MSVC 開發環境。
 
 若要改用 2 個平行工作，在 macOS 或 Linux 執行
 `CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh`，在 Windows PowerShell
 則先執行 `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` 再執行腳本。
 
 Debug 和 Release 主程式腳本，以及 `run-tests.sh` 和 `run-tests.bat`，
-會比較 `PATH` 上的 Ninja 與建置目錄中 CMake 記錄的 Ninja，
+會比較 `PATH` 上最先找到的 `ninja` 或 `ninja-build` 與建置目錄中 CMake 記錄的 Ninja，
 選用較新的版本。版本相同時沿用原路徑。若執行檔變更，腳本會重新執行一次
 CMake 設定。手動建置時請使用 `cmake --build`，確保同一個 Ninja 讀寫增量建置紀錄。
 
@@ -201,8 +202,9 @@ PCH 可能降低編譯快取命中率。在 Windows 上，sccache 會將使用 `
 或 `/Fp` 的 MSVC 指令標為無法快取。依編譯器與設定而定，ccache 也可能
 略過使用 PCH 的編譯工作。若經常利用既有快取重建，建議比較開關 PCH 時的耗時。
 
-Windows 和 macOS CI 會停用 PCH，讓更多編譯工作可使用快取，並檢查原始檔是否
-漏掉必要的標頭。Linux CI 和本機建置預設啟用 PCH。
+Windows 和 macOS CI 先停用 PCH 進行建置與測試，檢查原始檔是否漏掉必要的標頭，
+再啟用 PCH 重新編譯 `snaptray_core`、`snaptray_ui` 與 `snaptray_qml`。
+Linux CI 和本機建置預設啟用 PCH。
 
 檢查是否漏掉必要的標頭時，在 CMake 設定指令加上
 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`，然後重新建置同一目標。

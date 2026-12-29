@@ -123,6 +123,18 @@ class QtDetectionTests(unittest.TestCase):
                 self.assertTrue((fixture.build / "app-built").exists())
                 self.assertTrue(Path(fixture.cache()["CMAKE_MAKE_PROGRAM"]).is_file())
 
+    def test_all_build_enables_developer_tools(self):
+        with QtCacheFixture("build.bat") as fixture:
+            with (fixture.root / "CMakeLists.txt").open("a") as project:
+                project.write('if(BUILD_TESTING)\n'
+                              '  add_custom_target(tool ALL COMMAND "${CMAKE_COMMAND}" -E touch tool-built)\n'
+                              'endif()\n')
+            fixture.seed(fixture.new_qt, testing=False)
+            script = (ROOT / "scripts/build.bat").read_text()
+            (fixture.scripts / fixture.entry).write_text(script[:script.index("REM Deploy matching")])
+            fixture.run_entry(args=["--all"])
+            self.assertTrue((fixture.build / "tool-built").exists())
+
     def test_existing_cache_selects_new_qt(self):
         for entry in ENTRIES:
             for old_available in (True, False):
@@ -303,13 +315,13 @@ file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
                         f"-DBUILD_TESTING:BOOL={'ON' if testing else 'OFF'}",
                         "-DPRESERVED_OPTION:STRING=keep me"], check=True, capture_output=True, timeout=20)
 
-    def run_entry(self, qt_path=None, expect_success=True):
+    def run_entry(self, qt_path=None, expect_success=True, args=()):
         # The fixture has no compiler; supply the real MSVC-generated prefix so
         # these cases exercise cache selection rather than the language check.
         with (self.build / "CMakeFiles/rules.ninja").open("a") as rules:
             rules.write("\nmsvc_deps_prefix = Note: including file:\n")
         env = dict(os.environ, QT_PATH=qt_path or str(self.new_qt))
-        result = subprocess.run(["cmd.exe", "/d", "/c", self.entry], cwd=self.scripts,
+        result = subprocess.run(["cmd.exe", "/d", "/c", self.entry, *args], cwd=self.scripts,
                                 env=env, capture_output=True, text=True, timeout=30)
         if (result.returncode == 0) != expect_success:
             raise AssertionError(result.stdout + result.stderr)

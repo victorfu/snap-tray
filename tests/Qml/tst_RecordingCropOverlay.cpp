@@ -1,5 +1,6 @@
 #include <QAccessible>
 #include <QFile>
+#include <QHoverEvent>
 #include <QtTest/QtTest>
 
 #include "qml/QmlOverlayManager.h"
@@ -1800,26 +1801,41 @@ void tst_RecordingCropOverlay::previewNoHighlightOverExistingDraft()
     const QRectF window = expectedWindowRect(content);
     QVERIFY(!window.isEmpty());
 
+    // Send unpressed moves through the MouseArea without relying on the desktop cursor.
+    auto* mouseArea = overlay->findChild<QQuickItem*>(QStringLiteral("cropMouseArea"));
+    QVERIFY(mouseArea);
+    QPointF previous = draft.center();
+    auto moveHover = [&](const QPointF& point) {
+        QHoverEvent event(QEvent::HoverMove, point, mouseArea->mapToGlobal(point), previous);
+        QCoreApplication::sendEvent(mouseArea, &event);
+        previous = point;
+    };
+
     // Over the window but outside the draft: a click would snap, so the highlight shows.
     const QPointF outside(content.x() + content.width() * 0.49, content.center().y());
-    QVERIFY(updatePreviewHover(overlay, outside));
+    moveHover(outside);
+    QCOMPARE(overlay->property("hoverPoint").toPointF(), outside);
     QCOMPARE(overlay->property("hoverRect").toRectF(), window);
     QVERIFY(overlay->property("showsHover").toBool());
     QVERIFY(frame->isVisible());
 
     // Inside the draft: the window is still found, but a click is a no-op, so no highlight.
-    QVERIFY(updatePreviewHover(overlay, draft.center()));
+    moveHover(draft.center());
+    QCOMPARE(overlay->property("hoverPoint").toPointF(), draft.center());
     QCOMPARE(overlay->property("hoverRect").toRectF(), window);
     QVERIFY(!overlay->property("showsHover").toBool());
     QVERIFY(!frame->isVisible());
 
     // On a handle (the draft's right edge): same.
     const QPointF handle(draft.right(), draft.center().y());
-    QVERIFY(updatePreviewHover(overlay, handle));
+    moveHover(handle);
     QCOMPARE(overlay->property("hoverPoint").toPointF(), handle);
     QCOMPARE(overlay->property("hoverRect").toRectF(), window);
     QVERIFY(!overlay->property("showsHover").toBool());
     QVERIFY(!frame->isVisible());
+
+    moveHover(outside);
+    QVERIFY(frame->isVisible());
 }
 
 void tst_RecordingCropOverlay::previewEndEditingClearsHover()

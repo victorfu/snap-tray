@@ -5,9 +5,11 @@ cmake_minimum_required(VERSION 3.16)
 if(NOT build_dir)
     message(FATAL_ERROR "Ninja selection requires build_dir")
 endif()
-find_program(ninja_path NAMES ninja)
+find_program(ninja_path NAMES ninja ninja-build NAMES_PER_DIR
+    PATHS ENV PATH NO_DEFAULT_PATH)
 if(EXISTS "${build_dir}/build.ninja" AND EXISTS "${build_dir}/CMakeCache.txt")
-    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^CMAKE_MAKE_PROGRAM:[^=]*=")
+    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1
+        REGEX "^CMAKE_MAKE_PROGRAM:[^=]*=" ENCODING UTF-8)
     string(REGEX REPLACE "^[^=]*=" "" cached_ninja "${entry}")
 endif()
 function(ninja_version source path output)
@@ -48,7 +50,7 @@ endif()
 
 # Bash captures stdout while the Windows helper includes this file directly.
 if(print_ninja_path)
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${ninja_path}" RESULT_VARIABLE status)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${ninja_path}" ENCODING UTF-8 RESULT_VARIABLE status)
     if(NOT status STREQUAL "0")
         message(FATAL_ERROR "Cannot print the selected Ninja path (${status})")
     endif()

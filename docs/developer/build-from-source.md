@@ -57,14 +57,16 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 Use the repository scripts for day-to-day development. They encode the supported build shape and are the default verification path for agents and contributors.
 
 On all three platforms, the Debug and Release build and build-and-run scripts
-build only the `SnapTray` target and its dependencies. To build every default
-target, including enabled tests and developer tools, run
-`cmake --build build --target all --parallel 8` after configuration. Use
-`release` for Release builds. On Windows, run this command in an x64 MSVC
-developer shell. Building test executables does not run them.
+build only the `SnapTray` target and its dependencies by default. To enable
+tests and developer tools and compile all default Debug targets, use
+`./scripts/build.sh --all` or `scripts\build.bat --all`. For a configured
+Release tree with testing enabled, run
+`cmake --build release --target all --parallel 8` in an x64 MSVC
+developer shell on Windows or your usual shell on macOS and Linux.
+Building test executables does not run them.
 
 The Debug and Release app scripts and `run-tests.sh` / `run-tests.bat`
-compare the Ninja found on `PATH` with the
+compare the first `ninja` or `ninja-build` found on `PATH` with the
 one cached in the build directory. They use the newer version and keep the
 cached path on a tie. A change of executable triggers a one-time CMake
 reconfiguration. Use `cmake --build` for manual builds so the same Ninja
@@ -311,8 +313,9 @@ commands using `/Yc` or `/Fp` as non-cacheable. Depending on the compiler and
 configuration, ccache can also bypass PCH compilations. If you frequently
 rebuild from a warm compiler cache, compare build times with PCH on and off.
 
-Windows and macOS CI disable PCH to preserve compiler cache eligibility and
-check direct includes. Linux CI and local builds keep PCH enabled by default.
+Windows and macOS CI first build and test without PCH to check direct includes.
+They then rebuild `snaptray_core`, `snaptray_ui` and `snaptray_qml` with PCH
+enabled. Linux CI and local builds keep PCH enabled by default.
 
 To check for missing includes, configure with
 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` and build the same target. Use
@@ -337,7 +340,9 @@ scripts\run-tests.bat PinWindow Qml
 An unknown or unavailable module fails the command. Run targeted tests by default.
 Omit all arguments to build everything and run the full suite only when the user
 explicitly requests it. Run the application build separately if the
-selected tests do not compile your changes. Open the app for manual UI checks
+selected tests do not compile your app changes. For standalone developer tools
+or other targets outside the app, use the Debug build script with `--all`.
+Open the app for manual UI checks
 when needed.
 
 On macOS, start native UI and capture tests with the display awake and the

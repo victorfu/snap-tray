@@ -19,7 +19,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          brew install ccache
+          brew install ccache ninja
           echo "$(brew --prefix ccache)/libexec" >> "$GITHUB_PATH"
 
       - name: Install Qt
@@ -90,6 +90,11 @@ jobs:
         env:
           SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml"
+
+      - name: Compile PCH-enabled libraries with Apple Clang
+        run: |
+          cmake -S . -B build -DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF
+          cmake --build build --config Release --parallel 2 --target snaptray_core snaptray_ui snaptray_qml
 
       - name: Upload test evidence
         if: always()
@@ -243,6 +248,12 @@ jobs:
         env:
           SNAPTRAY_TEST_NATIVE_CLIPBOARD: "1"
         run: ctest --test-dir build --output-on-failure --output-junit "${{ github.workspace }}/build/test-results.xml" -C Release
+
+      - name: Compile PCH-enabled libraries with MSVC
+        run: |
+          cmake -S . -B build -DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel 4 --target snaptray_core snaptray_ui snaptray_qml
 
       - name: Upload test evidence
         if: always()

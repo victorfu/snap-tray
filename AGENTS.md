@@ -24,7 +24,7 @@ Before adding or changing tests, check existing coverage and follow the [test ma
 - Keep local builds at eight parallel jobs or fewer unless the user requests otherwise.
 - Run targeted tests by default. Preview local changes with `./scripts/run-tests.sh --affected --dry-run`. If the preview selects the full suite or cannot determine the scope, identify relevant modules and their dependents manually. Pass case-sensitive module names explicitly, e.g. `./scripts/run-tests.sh PinWindow Qml`.
 - Run the full suite only when the user explicitly requests it. This applies even for shared infrastructure, broad refactors, uncertain impact and release preparation.
-- Run `./scripts/build.sh` separately if selected tests omit changed code. Launch the app only for manual UI checks.
+- Run `./scripts/build.sh` separately if selected tests omit changed app code. For changes to standalone tools or other targets outside the app, use `./scripts/build.sh --all` or `scripts\build.bat --all` to compile all default targets without running tests. Launch the app only for manual UI checks.
 - On Windows prepend `%QT_PATH%\bin` to `PATH` before running CTest or Qt test binaries directly.
 - Report checks, results and whether full regression testing was skipped.
 
