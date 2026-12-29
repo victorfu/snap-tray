@@ -3,7 +3,7 @@ REM Run all tests or selected modules, e.g. run-tests.bat PinWindow Qml
 
 setlocal enabledelayedexpansion
 set "VSLANG=1033"
-if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=4"
+if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=8"
 
 set "SCRIPT_DIR=%~dp0"
 set "PROJECT_DIR=%SCRIPT_DIR%.."

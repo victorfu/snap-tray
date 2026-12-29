@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "VSLANG=1033"
-set "CMAKE_BUILD_PARALLEL_LEVEL=4"
+if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=8"
 cd /d "%~dp0.." || exit /b 1
 call scripts\setup-msvc.bat || exit /b 1
 call scripts\detect-qt.bat || exit /b 1

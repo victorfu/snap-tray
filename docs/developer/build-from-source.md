@@ -56,6 +56,22 @@ SnapTray currently supports macOS, Windows, and Ubuntu 22.04 X11 beta.
 
 Use the repository scripts for day-to-day development. They encode the supported build shape and are the default verification path for agents and contributors.
 
+On all three platforms, the Debug and Release build and build-and-run scripts
+build only the `SnapTray` target and its dependencies by default. To enable
+tests and developer tools and compile all default Debug targets, use
+`./scripts/build.sh --all` or `scripts\build.bat --all`. For a configured
+Release tree with testing enabled, run
+`cmake --build release --target all --parallel 8` in an x64 MSVC
+developer shell on Windows or your usual shell on macOS and Linux.
+Building test executables does not run them.
+
+The Debug and Release app scripts and `run-tests.sh` / `run-tests.bat`
+compare the first `ninja` or `ninja-build` found on `PATH` with the
+one cached in the build directory. They use the newer version and keep the
+cached path on a tie. A change of executable triggers a one-time CMake
+reconfiguration. Use `cmake --build` for manual builds so the same Ninja
+reads and writes the incremental build log.
+
 ### macOS
 
 CI and release packaging use the Qt 6.12.0 `clang_64` SDK with `qtimageformats`.
@@ -137,7 +153,7 @@ The Windows scripts reconfigure an existing build directory when its cached Qt i
 
 For validation, prefer `build.sh` / `build.bat` and the test scripts. Running the app is useful for manual QA but not required for every change.
 
-The build and test scripts default to four parallel build jobs to limit peak memory use. Set `CMAKE_BUILD_PARALLEL_LEVEL` to override the default, for example `CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh` on Linux or macOS, or `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` before running the script in PowerShell.
+The native build and test scripts default to eight parallel jobs. Set `CMAKE_BUILD_PARALLEL_LEVEL` to override the default, for example `CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh` on Linux or macOS, or `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` before running the script in PowerShell.
 
 ## PowerShell with MSVC
 
@@ -158,7 +174,7 @@ Use manual configure/build only when you need custom flags or when debugging the
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-cmake --build build --parallel 4
+cmake --build build --parallel 8
 # Output: build/bin/SnapTray-Debug.app
 ```
 
@@ -166,7 +182,7 @@ cmake --build build --parallel 4
 
 ```bash
 cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-cmake --build release --parallel 4
+cmake --build release --parallel 8
 # Output: release/bin/SnapTray.app
 ```
 
@@ -174,7 +190,7 @@ cmake --build release --parallel 4
 
 ```batch
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build build --parallel 4
+cmake --build build --parallel 8
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 ```
 
@@ -182,7 +198,7 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 
 ```batch
 cmake -S . -B release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build release --parallel 4
+cmake --build release --parallel 8
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 ```
 
@@ -281,11 +297,31 @@ scoop install sccache
 
 | Optimization | Where | Effect |
 |---|---|---|
-| `ccache` / `sccache` auto-detection | `CMakeLists.txt` | Faster incremental builds |
+| `ccache` / `sccache` auto-detection | `CMakeLists.txt` | Reuses eligible compilations across builds |
 | `/Z7` debug info for MSVC | `CMakeLists.txt` | Improves cacheability for Windows debug builds |
 | FetchContent dependency caching | CI | Reduces repeated third-party rebuild cost |
 
-Precompiled headers and Unity builds are intentionally avoided because they conflict poorly with Objective-C++ compilation on macOS.
+### Precompiled headers
+
+The `snaptray_core`, `snaptray_ui` and `snaptray_qml` libraries each precompile
+a private set of Qt headers. Keep direct includes in source files so they
+also compile without the precompiled headers (PCH). On macOS, Objective-C++
+sources skip the C++ PCH.
+
+PCH can reduce compiler cache hits. On Windows, sccache marks MSVC
+commands using `/Yc` or `/Fp` as non-cacheable. Depending on the compiler and
+configuration, ccache can also bypass PCH compilations. If you frequently
+rebuild from a warm compiler cache, compare build times with PCH on and off.
+
+Windows and macOS CI first build and test without PCH to check direct includes.
+They then rebuild `snaptray_core`, `snaptray_ui` and `snaptray_qml` with PCH
+enabled. Linux CI and local builds keep PCH enabled by default.
+
+To check for missing includes, configure with
+`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` and build the same target. Use
+`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF` to restore PCH in that build directory.
+Switching modes recompiles affected sources. On Windows, use the x64 MSVC
+developer shell for these manual CMake commands.
 
 ## Local verification
 
@@ -304,7 +340,9 @@ scripts\run-tests.bat PinWindow Qml
 An unknown or unavailable module fails the command. Run targeted tests by default.
 Omit all arguments to build everything and run the full suite only when the user
 explicitly requests it. Run the application build separately if the
-selected tests do not compile your changes. Open the app for manual UI checks
+selected tests do not compile your app changes. For standalone developer tools
+or other targets outside the app, use the Debug build script with `--all`.
+Open the app for manual UI checks
 when needed.
 
 On macOS, start native UI and capture tests with the display awake and the

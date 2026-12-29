@@ -16,7 +16,7 @@ class QtDetectionTests(unittest.TestCase):
         for entry in ("package-nsis.bat", "package-msix.bat"):
             source = (ROOT / "packaging/windows" / entry).read_text()
             selection = source.split("REM Use the same Qt selection policy", 1)[1]
-            selection = selection.split("echo Qt path:", 1)[0]
+            selection = selection[:selection.index("echo Qt path:")]
             for version, override, succeeds in (
                 ("6.12.0", "", True),
                 ("6.8.0", "", False),
@@ -88,17 +88,52 @@ class QtDetectionTests(unittest.TestCase):
                     with self.subTest(versions=versions, override=override, entry=entry):
                         source = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
                         # Stop before configure/build/run; execute the real setup unmodified.
-                        setup = source.split("REM Configure if needed", 1)[0]
-                        (scripts / entry).write_text(setup + '\nif "%QT_PATH%"=="%SNAPTRAY_TEST_EXPECTED%" exit /b 0\nexit /b 23\n', encoding="ascii")
+                        setup = source[:source.index("REM Configure if needed")]
+                        (scripts / entry).write_text(
+                            setup + '\nif not "%CMAKE_BUILD_PARALLEL_LEVEL%"=="%EXPECTED_JOBS%" exit /b 24\n'
+                            'if "%QT_PATH%"=="%SNAPTRAY_TEST_EXPECTED%" exit /b 0\nexit /b 23\n', encoding="ascii")
                         env = os.environ.copy()
                         env.pop("QT_PATH", None)
+                        env.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+                        env["EXPECTED_JOBS"] = "3" if override else "8"
                         if override:
+                            env["CMAKE_BUILD_PARALLEL_LEVEL"] = "3"
                             env["QT_PATH"] = str(folder / override)
                         env["SNAPTRAY_TEST_QT_ROOT"] = str(qt)
                         env["SNAPTRAY_TEST_EXPECTED"] = env.get("QT_PATH", str(qt / "6.12.0/msvc2022_64"))
                         result = subprocess.run(["cmd.exe", "/d", "/c", entry], cwd=scripts,
                                                 env=env, capture_output=True, timeout=10)
                         self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
+
+    def test_app_entries_skip_unrelated_targets_and_replace_missing_ninja(self):
+        for entry in ENTRIES:
+            if entry == "run-tests.bat":
+                continue
+            with self.subTest(entry=entry), QtCacheFixture(entry) as fixture:
+                with (fixture.root / "CMakeLists.txt").open("a") as project:
+                    project.write('add_custom_target(SnapTray COMMAND "${CMAKE_COMMAND}" -E touch app-built)\n'
+                                  'add_custom_target(unrelated ALL COMMAND "${CMAKE_COMMAND}" -E false)\n')
+                fixture.seed(fixture.new_qt)
+                cache = fixture.build / "CMakeCache.txt"
+                ninja = fixture.cache()["CMAKE_MAKE_PROGRAM"]
+                cache.write_text(cache.read_text().replace(ninja, "missing/ninja.exe"))
+                script = (ROOT / "scripts" / entry).read_text()
+                (fixture.scripts / entry).write_text(script[:script.index("REM Deploy matching")])
+                fixture.run_entry()
+                self.assertTrue((fixture.build / "app-built").exists())
+                self.assertTrue(Path(fixture.cache()["CMAKE_MAKE_PROGRAM"]).is_file())
+
+    def test_all_build_enables_developer_tools(self):
+        with QtCacheFixture("build.bat") as fixture:
+            with (fixture.root / "CMakeLists.txt").open("a") as project:
+                project.write('if(BUILD_TESTING)\n'
+                              '  add_custom_target(tool ALL COMMAND "${CMAKE_COMMAND}" -E touch tool-built)\n'
+                              'endif()\n')
+            fixture.seed(fixture.new_qt, testing=False)
+            script = (ROOT / "scripts/build.bat").read_text()
+            (fixture.scripts / fixture.entry).write_text(script[:script.index("REM Deploy matching")])
+            fixture.run_entry(args=["--all"])
+            self.assertTrue((fixture.build / "tool-built").exists())
 
     def test_existing_cache_selects_new_qt(self):
         for entry in ENTRIES:
@@ -256,11 +291,12 @@ find_package(QT NAMES Qt6 CONFIG REQUIRED)
 find_package(Qt6 CONFIG REQUIRED)
 file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
 ''')
-        for helper in ("detect-qt.bat", "configure-windows.cmake", "deploy-windows-qt.cmake"):
+        for helper in ("detect-qt.bat", "select-ninja.cmake", "configure-windows.cmake", "deploy-windows-qt.cmake"):
             source = ROOT / "scripts" / helper
             if source.exists():
                 (self.scripts / helper).write_bytes(source.read_bytes())
-        setup = (ROOT / "scripts" / entry).read_text(encoding="utf-8").split("REM Build all targets", 1)[0]
+        script = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
+        setup = script[:script.index("cmake --build")]
         (self.scripts / entry).write_text(setup + "\nexit /b 0\n", encoding="ascii")
 
     @staticmethod
@@ -279,13 +315,13 @@ file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
                         f"-DBUILD_TESTING:BOOL={'ON' if testing else 'OFF'}",
                         "-DPRESERVED_OPTION:STRING=keep me"], check=True, capture_output=True, timeout=20)
 
-    def run_entry(self, qt_path=None, expect_success=True):
+    def run_entry(self, qt_path=None, expect_success=True, args=()):
         # The fixture has no compiler; supply the real MSVC-generated prefix so
         # these cases exercise cache selection rather than the language check.
         with (self.build / "CMakeFiles/rules.ninja").open("a") as rules:
             rules.write("\nmsvc_deps_prefix = Note: including file:\n")
         env = dict(os.environ, QT_PATH=qt_path or str(self.new_qt))
-        result = subprocess.run(["cmd.exe", "/d", "/c", self.entry], cwd=self.scripts,
+        result = subprocess.run(["cmd.exe", "/d", "/c", self.entry, *args], cwd=self.scripts,
                                 env=env, capture_output=True, text=True, timeout=30)
         if (result.returncode == 0) != expect_success:
             raise AssertionError(result.stdout + result.stderr)
