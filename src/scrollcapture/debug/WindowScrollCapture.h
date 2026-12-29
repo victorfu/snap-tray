@@ -137,6 +137,18 @@ private:
     void finalize(const QString& reason = {});
     void stopAtBoundary();
     void acceptFrame(QImage frame);
+    // How far a failed join may be explained by animated spots.
+    enum class Repair {
+        Off,
+        // Freeze the spots already seen changing at rest.
+        Known,
+        // As Known, and ask for a probe of a small unknown difference.
+        Probe,
+    };
+    // Checks one settled frame of a pending step against the verified ones.
+    void judge(QImage frame, Session::Step step, Repair repair);
+    // Watches a small join difference while the page rests.
+    void probe(const QImage& now);
     static QImage uncoverHeader(const QImage& previous, const QImage& frame,
                                 const QImage& rawPrevious, int& pinnedRows);
     void deliverResult(const QString& text);
@@ -169,6 +181,18 @@ private:
     QVector<QRect> m_spots, m_candidateSpots;
     // Spots tracked since the capture began.
     int m_spotCount = 0;
+    // A settled frame whose join failed only in small unknown areas. The
+    // step stays pending while those areas are watched for a change.
+    struct Probe {
+        QImage frame;
+        QVector<QRect> rects;
+        QVector<bool> seen;
+        QElapsedTimer clock;
+        Position position;
+        std::optional<Session::Step> step;
+    } m_probe;
+    // A step gets one probe.
+    bool m_probed = false;
     // Keep the actual screen for pre-input checks, even when a newly
     // pinned header covers rows already present in the verified stream.
     QImage m_uncovered;
