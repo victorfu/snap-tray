@@ -588,6 +588,9 @@ void WindowScrollCapture::resetFrames()
     m_unsettled.invalidate();
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
+    m_spots.clear();
+    m_candidateSpots.clear();
+    m_spotCount = 0;
     m_uncovered = {};
     m_pinnedRows = 0;
     m_corners = {};
@@ -702,9 +705,21 @@ void WindowScrollCapture::stopAtBoundary()
     finalize();
 }
 
-bool WindowScrollCapture::matchesLastFrame(const QImage& frame) const
+bool WindowScrollCapture::sameAtRest(const QImage& frame, const QImage& reference, QVector<QRect>& spots)
 {
-    if (frame.isNull() || frame != m_previous || !m_verified) return false;
+    if (frame == reference) return true;
+    const auto limits = m_backend ? m_backend->animatedSpotLimits() : std::nullopt;
+    if (!limits || frame.isNull() || reference.isNull()) return false;
+    const auto found = snaptray::scrollcapture::spotDifference(frame, reference, spots, *limits, m_scale);
+    if (!found) return false;
+    spots += *found;
+    if (&spots == &m_spots) m_spotCount += int(found->size());
+    return true;
+}
+
+bool WindowScrollCapture::matchesLastFrame(const QImage& frame)
+{
+    if (frame.isNull() || !m_verified || !sameAtRest(frame, m_previous, m_spots)) return false;
     const auto current = m_backend->position();
     return current && samePosition(*m_verified, *current, m_scale);
 }
@@ -807,14 +822,17 @@ void WindowScrollCapture::observe(QImage frame)
         fail(tr("Content keeps changing. Cannot verify the overlap."));
         return;
     }
-    if (frame != m_candidate) {
+    if (!sameAtRest(frame, m_candidate, m_candidateSpots)) {
         m_candidate = frame;
+        m_candidateSpots.clear();
         if (m_sent) m_firstStableMs = m_inputClock.elapsed();
         m_stable.start();
         return;
     }
     if (m_stable.elapsed() < kStableMs) return;
-    if (m_sent && frame == m_previous && m_unsettled.elapsed() < kNoMotionMs) return;
+    // A page that did not move may still show its animated spots in another state.
+    const bool unmoved = sameAtRest(frame, m_previous, m_spots);
+    if (m_sent && unmoved && m_unsettled.elapsed() < kNoMotionMs) return;
     if (frame == m_rejected && m_unsettled.elapsed() < kRetryMs) return;
     m_candidate = {};
     if (m_phase == Arming) {
@@ -827,13 +845,15 @@ void WindowScrollCapture::observe(QImage frame)
         m_verified = current;
         if (m_corners.top) m_prefix = frame.copy(0, 0, frame.width(), m_corners.top);
         m_previous = frame;
+        m_spots = std::exchange(m_candidateSpots, {});
+        m_spotCount = int(m_spots.size());
         m_rows = frame.height();
         m_thumb = extendThumbnail({}, frame, m_rows, m_rows);
         setPhase(Capturing);
         return;
     }
     m_unsettled.invalidate();
-    if (frame == m_previous) {
+    if (unmoved) {
         const auto atRest = m_backend->position();
         if (!atRest || !samePosition(*atRest, m_before, m_scale)) {
             fail(tr("Scroll position does not match the capture."));

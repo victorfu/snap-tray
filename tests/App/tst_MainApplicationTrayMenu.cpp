@@ -2,6 +2,7 @@
 #include "MainApplication.h"
 #include "ScreenCanvasManager.h"
 #include "scrollcapture/ScrollCaptureEntry.h"
+#include "scrollcapture/AnimatedSpots.h"
 #include "SnapTrayApplication.h"
 #if defined(SNAPTRAY_DEBUG_SCROLL_CAPTURE) || defined(SNAPTRAY_WINDOWS_LONGSHOT_BETA)
 #include "WindowScrollCapture.h"
@@ -230,6 +231,8 @@ public:
 
 } // namespace
 
+struct FrameFedScrollBackend;
+
 class tst_MainApplicationTrayMenu : public QObject
 {
     Q_OBJECT
@@ -252,6 +255,10 @@ private slots:
     void scrollCaptureGuards();
     void scrollBackendLifecycle();
     void scrollCaptureKeepsVerifiedSegment();
+    void scrollCaptureToleratesSpotBeforeStep();
+    void scrollCaptureRejectsLargeChangeBeforeStep();
+    void scrollCaptureAcceptsLateIconAsSpot();
+    void scrollCaptureSettlesWithPulsingSpot();
     void scrollCaptureClipboard();
     void scrollCaptureLive();
 #ifdef Q_OS_MACOS
@@ -323,6 +330,9 @@ private slots:
     void pasteClipboardFile();
 
 private:
+    static FrameFedScrollBackend* primeSpotCapture(SnapTray::WindowScrollCapture& controller, const QImage& first,
+                                                   std::optional<snaptray::scrollcapture::SpotLimits> limits,
+                                                   qreal scale);
     void clearAllTestSettings();
     void clearSetting(const char* key);
     QString registrationOrderKey(const char* key) const;
@@ -869,6 +879,8 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool hasClippedDocument() const override { return clipped; }
     bool confirmsArticleGrowth(const snaptray::scrollcapture::ScrollPosition&) const override { return growth; }
     int maxScrollSteps() const override { return steps; }
+    std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const override { return spots; }
+    std::optional<snaptray::scrollcapture::SpotLimits> spots;
     int steps = kDefaultMaxSteps;
     bool growth = false;
     bool changing = false;
@@ -876,6 +888,145 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool clipped = false;
     snaptray::scrollcapture::ScrollPosition current;
 };
+
+namespace {
+// A page of unique rows, with dots that are drawn in one of two colours.
+struct SpotPage {
+    static constexpr int kWidth = 400;
+    static constexpr int kHeight = 480;
+    static constexpr int kStep = 100;
+    explicit SpotPage(int rows = 1500) : doc(kWidth, rows, QImage::Format_ARGB32)
+    {
+        for (int y = 0; y < doc.height(); ++y) {
+            auto* line = reinterpret_cast<QRgb*>(doc.scanLine(y));
+            for (int x = 0; x < kWidth; ++x) {
+                const quint32 value = quint32(y * 2654435761U + x * 40503U);
+                line[x] = qRgb(value & 255, (value >> 8) & 255, (value >> 16) & 255);
+            }
+        }
+    }
+    static QImage painted(QImage image, const QRect& rect, int phase)
+    {
+        QPainter painter(&image);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(rect, phase % 2 ? QColor(30, 30, 200) : QColor(200, 30, 30));
+        return image;
+    }
+    // The viewport at `offset`. Each dot is given in document coordinates.
+    QImage view(int offset, int phase = 0) const
+    {
+        auto frame = doc.copy(0, offset, kWidth, kHeight);
+        for (const auto& dot : dots) frame = painted(frame, dot.translated(0, -offset), phase);
+        return frame;
+    }
+    QImage doc;
+    QVector<QRect> dots;
+};
+} // namespace
+
+// Puts the controller in the state it has after its first frame was accepted.
+FrameFedScrollBackend* tst_MainApplicationTrayMenu::primeSpotCapture(
+    SnapTray::WindowScrollCapture& controller, const QImage& first,
+    std::optional<snaptray::scrollcapture::SpotLimits> limits, qreal scale)
+{
+    auto owned = std::make_unique<FrameFedScrollBackend>();
+    auto* backend = owned.get();
+    backend->spots = limits;
+    backend->current.relativeOffset = 0;
+    auto* screen = QGuiApplication::primaryScreen();
+    controller.m_backend = std::move(owned);
+    controller.m_screen = screen;
+    controller.m_screenRect = screen->geometry();
+    controller.m_scale = scale;
+    controller.m_view = new QQuickView;
+    controller.m_stream = std::make_shared<snaptray::scrollcapture::ScrollContentStream>();
+    controller.m_attempt = controller.m_session.start(128, 1, false);
+    controller.setPhase(SnapTray::WindowScrollCapture::Capturing);
+    controller.m_previous = first;
+    controller.m_rows = first.height();
+    controller.m_verified = controller.m_start = backend->current;
+    return backend;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureToleratesSpotBeforeStep()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    page.dots = {QRect(300, 40, 36, 36)};
+    for (const bool allowed : {true, false}) {
+        WindowScrollCapture controller(nullptr);
+        primeSpotCapture(controller, page.view(0, 0), allowed ? std::make_optional(snaptray::scrollcapture::SpotLimits{})
+                                                              : std::nullopt, 2);
+        controller.dispatch(page.view(0, 1));
+        if (allowed) {
+            QCOMPARE(controller.status(), QStringLiteral("capturing"));
+            QVERIFY(controller.m_sent);
+            QCOMPARE(controller.m_spots, QVector<QRect>{QRect(298, 38, 40, 40)});
+            QCOMPARE(controller.m_spotCount, 1);
+        } else {
+            QCOMPARE(controller.status(), QStringLiteral("failed"));
+            QCOMPARE(controller.message(), WindowScrollCapture::tr("The source window or its contents changed."));
+        }
+        controller.cancel();
+    }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsLargeChangeBeforeStep()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    // 48 pt is 96 px at this scale.
+    page.dots = {QRect(100, 100, 100, 100)};
+    WindowScrollCapture controller(nullptr);
+    primeSpotCapture(controller, page.view(0, 0), snaptray::scrollcapture::SpotLimits{}, 2);
+    controller.dispatch(page.view(0, 1));
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(controller.message(), WindowScrollCapture::tr("The source window or its contents changed."));
+    QCOMPARE(controller.m_spotCount, 0);
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureAcceptsLateIconAsSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    WindowScrollCapture controller(nullptr);
+    primeSpotCapture(controller, page.view(0), snaptray::scrollcapture::SpotLimits{}, 2);
+    // An icon that loads once and stays is a change at rest like any other.
+    const auto loaded = SpotPage::painted(page.view(0), QRect(60, 200, 24, 24), 0);
+    controller.dispatch(loaded);
+    QVERIFY(controller.m_sent);
+    QCOMPARE(controller.m_spotCount, 1);
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureSettlesWithPulsingSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    page.dots = {QRect(300, 40, 36, 36)};
+    for (const bool allowed : {true, false}) {
+        WindowScrollCapture controller(nullptr);
+        primeSpotCapture(controller, {}, allowed ? std::make_optional(snaptray::scrollcapture::SpotLimits{})
+                                                 : std::nullopt, 2);
+        controller.setPhase(WindowScrollCapture::Arming);
+        controller.m_unsettled.start();
+        QElapsedTimer limit;
+        limit.start();
+        for (int poll = 0; controller.m_phase == WindowScrollCapture::Arming && limit.elapsed() < 5000; ++poll) {
+            controller.observe(page.view(0, poll));
+            QTest::qWait(20);
+        }
+        if (allowed) {
+            QCOMPARE(controller.status(), QStringLiteral("capturing"));
+            QCOMPARE(controller.m_spots, QVector<QRect>{QRect(298, 38, 40, 40)});
+            QCOMPARE(controller.m_spotCount, 1);
+        } else {
+            QCOMPARE(controller.status(), QStringLiteral("failed"));
+            QCOMPARE(controller.message(), WindowScrollCapture::tr("Content keeps changing. Cannot verify the overlap."));
+        }
+        controller.cancel();
+    }
+}
 
 void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
 {

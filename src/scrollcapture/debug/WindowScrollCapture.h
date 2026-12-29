@@ -124,7 +124,10 @@ private:
     void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
-    bool matchesLastFrame(const QImage& frame) const;
+    bool matchesLastFrame(const QImage& frame);
+    // Identical, or different only in small areas that fit the backend's
+    // limits. Those areas join `spots`.
+    bool sameAtRest(const QImage& frame, const QImage& reference, QVector<QRect>& spots);
     bool verifiesFullRange() const;
     void poll();
     void observe(QImage frame);
@@ -161,6 +164,11 @@ private:
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
+    // Areas of m_previous and of m_candidate that were seen to change while
+    // the page was at rest, in frame pixels.
+    QVector<QRect> m_spots, m_candidateSpots;
+    // Spots tracked since the capture began.
+    int m_spotCount = 0;
     // Keep the actual screen for pre-input checks, even when a newly
     // pinned header covers rows already present in the verified stream.
     QImage m_uncovered;
