@@ -2950,11 +2950,56 @@ python3 -B tests/ScrollCapture/test_mac_matrix.py
   stay in the denominator. The weighted rate gives each site the same
   weight. Retries are counted apart.
 
-As of 2026-12-28 the offline parts are tested: log parsing, the frame
-check, the accounting, the dry run, the locked-screen refusal and the
-debugging-port reader against headless Chrome. The window helper
-compiles, but accessibility queries fail behind the lock screen, so
-window placement and the capture loop have not run.
+The offline parts are tested: log parsing, the frame check, the
+accounting, the dry run, the locked-screen refusal and the
+debugging-port reader against headless Chrome.
+
+**Chrome, 2026-12-29, `main` at `81cd90e1` plus the harness fix below.**
+MacBook Air M3, macOS 27.2.1, built-in display at 2×, Chrome
+159.0.8154.113. 60 first attempts, no retries. The three trials of a
+site gave the same outcome, and the same image size where an image was
+saved.
+
+| Outcome | Sites | Trials |
+|---|---|---|
+| Reached the end of the page | 15 | 45 |
+| Stopped at the image limit | 1: NumPy | 3 |
+| Stopped early, no PNG saved by the harness | 2: Wikipedia, Apple | 6 |
+| Refused before input | 2: MDN, Chrome Developers | 6 |
+
+- On the 15 pages the final `scrollY` equalled the page maximum, give or
+  take one CSS pixel. The image height was 2 × (maximum `scrollY` +
+  631 pt viewport), within one row. The longest were GNU at 88 joins and
+  1852 × 23576 px, Qt at 86 and Git at 79. A run took 11.5 to 51.4 s.
+- `check` passed on all 48 images, with no repeated run of rows. 27
+  were `exact` and 21 `bands`: Python 83 rows at the top, Playwright
+  124, Mozilla 132, NumPy 266, GitHub 298 top and 94 bottom, Qt 198 top
+  and 162 bottom, Go 145 bottom.
+- NumPy stopped after 203 joins at 1852 × 51542 px with "Capture limit
+  reached.", at `scrollY` 25140 of 41660, in 86 s.
+- Wikipedia stopped after 1 join with "The source window or its
+  contents changed." Apple stopped after 5 joins in one trial and 1 in
+  the other two, at `scrollY` 746 and 223, with "Scrolling stopped.
+  Cannot verify the scroll distance." The app keeps the verified rows.
+  The `stationary` harness mode accepts only the two expected endings
+  and saved no PNG.
+- MDN was refused with "The area is too small, spans screens, or is
+  obstructed." and the Chrome site with "No scrollable area found."
+- No image was compared with an independent pixel reference, so no
+  `verdict.txt` was written and the usable rate is not filled in. The
+  page height from Chrome is the only independent measure.
+- Safari was not run.
+
+Two faults in the tooling showed up on the first live run and are fixed:
+
+- The harness grabbed the controls window for `hud.png` after a
+  one-join capture had already closed it, and crashed on Wikipedia. The
+  system's crash dialog then covered the test window, so 35 trials of
+  that first run found no target. That run is discarded.
+- `mac_window place` took a 161 × 22 pt status bubble for the browser
+  window on one Go trial. It now takes a standard window.
+
+The evidence is local under `build/mac265/matrix-62562e2d/`.
 
 ### Historical Debug entry
 

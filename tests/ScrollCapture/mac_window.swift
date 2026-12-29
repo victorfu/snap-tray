@@ -1,6 +1,6 @@
 // Window helper for mac_matrix.py. Needs Accessibility permission for the
 // terminal that runs it.
-//   mac_window place <pid> <x> <y> <width> <height>   first titled window, in points
+//   mac_window place <pid> <x> <y> <width> <height>   first titled standard window, in points
 //   mac_window front <pid>
 //   mac_window warp <x> <y>
 //   mac_window scale                                  backing scale of the main display
@@ -23,12 +23,16 @@ case "place":
     guard arguments.count == 7, let pid = pid_t(arguments[2]) else { fail("place <pid> <x> <y> <width> <height>") }
     let numbers = arguments[3...].compactMap { Double($0) }
     guard numbers.count == 4 else { fail("place takes four numbers") }
-    // A browser can own helper windows. Take the first one that reports a title.
+    // A browser can own helper windows, and a status bubble has a title too.
+    // Take the first standard window that reports a title.
     var value: CFTypeRef?
     AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), "AXWindows" as CFString, &value)
     let titled = (value as? [AXUIElement])?.first { candidate in
         var title: CFTypeRef?
-        return AXUIElementCopyAttributeValue(candidate, "AXTitle" as CFString, &title) == .success && title is String
+        var subrole: CFTypeRef?
+        AXUIElementCopyAttributeValue(candidate, "AXSubrole" as CFString, &subrole)
+        return subrole as? String == "AXStandardWindow"
+            && AXUIElementCopyAttributeValue(candidate, "AXTitle" as CFString, &title) == .success && title is String
     }
     guard let window = titled else { fail("no readable window") }
     var origin = CGPoint(x: numbers[0], y: numbers[1])
