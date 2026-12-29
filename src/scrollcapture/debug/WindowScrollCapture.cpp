@@ -154,7 +154,7 @@ WindowScrollCapture::FixedBands fixedBands(const QImage& previous, const QImage&
 // which is copied once from the first or the last frame. The body still
 // has to pass the exact comparison.
 WindowScrollCapture::FixedBands looseBands(const QImage& previous, const QImage& frame,
-                                           WindowScrollCapture::FixedBands bands)
+                                           WindowScrollCapture::FixedBands bands, int requiredShift = 0)
 {
     constexpr int kMinBodyDivisor = 2;
     const auto a = computeRowHashes(previous);
@@ -164,7 +164,7 @@ WindowScrollCapture::FixedBands looseBands(const QImage& previous, const QImage&
     const auto motion = estimateVerticalShift(a, b, options);
     const int height = frame.height();
     if (motion.status != ShiftEstimate::Status::Found || motion.shift <= 0
-        || motion.shift >= height / 2) return {};
+        || motion.shift >= height / 2 || (requiredShift && motion.shift != requiredShift)) return {};
     int start = 0;
     int count = 0;
     int run = 0;
@@ -255,6 +255,33 @@ QImage rectangularBody(const QImage& frame, ScrollCorners corners)
 {
     if (!corners.width) return frame;
     return frame.copy(0, corners.top, frame.width(), frame.height() - corners.top - corners.bottom);
+}
+
+// A loose split may explain a difference in the new body rows. If those
+// rows had an earlier copy, the source must be a stationary overlay in the
+// proposed footer. Require moving neighbours around each stationary run:
+// a strip of blank background is not evidence of a button.
+bool explainedByBands(const QImage& previous, const QImage& frame, ScrollCorners corners,
+                      WindowScrollCapture::FixedBands bands, const JoinExamination& join)
+{
+    const auto split = looseBands(rectangularBody(previous, corners), rectangularBody(frame, corners),
+                                  bands, join.shift);
+    if (!split.any()) return false;
+    const int end = frame.height() - corners.bottom - split.end();
+    const auto& pixels = join.unexplained; // In scan-line order.
+    const auto stationary = [&](QPoint p) { return previous.pixel(p) == frame.pixel(p); };
+    const QPoint right(1, 0);
+    for (qsizetype i = 0; i < pixels.size(); ++i) {
+        const auto p = pixels.at(i);
+        if (p.y() < end - join.shift || p.y() >= end) return false;
+        const auto source = p + QPoint(0, join.shift);
+        if (source.y() >= frame.height()) continue;
+        if (!split.trailing || !stationary(source)) return false;
+        if ((!i || pixels.at(i - 1) != p - right) && (p.x() == 0 || stationary(source - right))) return false;
+        if ((i + 1 == pixels.size() || pixels.at(i + 1) != p + right)
+            && (p.x() + 1 == frame.width() || stationary(source + right))) return false;
+    }
+    return true;
 }
 
 // Check every visible overlapping pixel outside the corner masks,
@@ -742,9 +769,10 @@ bool WindowScrollCapture::sameAtRest(const QImage& frame, const QImage& referenc
 
 bool WindowScrollCapture::matchesLastFrame(const QImage& frame)
 {
-    if (frame.isNull() || !m_verified || !sameAtRest(frame, m_previous, m_spots)) return false;
+    if (frame.isNull() || !m_verified) return false;
     const auto current = m_backend->position();
-    return current && samePosition(*m_verified, *current, m_scale);
+    return current && samePosition(*m_verified, *current, m_scale)
+        && sameAtRest(frame, m_previous, m_spots);
 }
 
 bool WindowScrollCapture::verifiesFullRange() const
@@ -1111,7 +1139,11 @@ void WindowScrollCapture::probe(const QImage& now)
         bool watched = false;
         bool fits = true;
         for (qsizetype r = 0; r < state.rects.size(); ++r) {
-            if (!state.rects[r].intersects(rect)) continue;
+            const auto overlap = state.rects[r] & rect;
+            if (overlap.isEmpty()) continue;
+            if (std::none_of(state.unexplained.cbegin(), state.unexplained.cend(), [&](QPoint p) {
+                return overlap.contains(p) && now.pixel(p) != state.frame.pixel(p);
+            })) continue;
             // A pulse can be larger in one state than in another.
             state.rects[r] |= rect;
             state.seen[r] = true;
@@ -1126,7 +1158,9 @@ void WindowScrollCapture::probe(const QImage& now)
     }
     if (found && !state.seen.contains(false)) {
         qDebug() << "Scroll capture: probe saw" << state.rects.size() << "animated area(s)";
-        m_probeSpots = state.rects;
+        // Settling and probing establish complementary evidence for the
+        // same frame. Both must survive a position-only recheck.
+        m_probeSpots = std::exchange(m_candidateSpots, {}) + state.rects;
         judge(std::move(state.frame), *state.step, Repair::Known);
     } else if (!found || state.clock.elapsed() >= limits->probeMs) {
         // No evidence: the difference is treated as content, as without spots.
@@ -1155,18 +1189,19 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         // Small unknown differences to watch at rest. Nothing was joined.
         // `spots` then holds the places of the spots known before.
         QVector<QRect> probe;
+        QVector<QPoint> unexplained;
     };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
-        auto [error, shift, bands, stream, kept, uncovered, pinnedRows, frozen, spots, added, unknown]
+        auto [error, shift, bands, stream, kept, uncovered, pinnedRows, frozen, spots, added, unknown, pixels]
             = watcher->result();
         if (!unknown.isEmpty()) {
             if (step.attempt.cancelled() || m_phase != Capturing || !m_backend) return;
             if (const auto at = m_backend->position()) {
                 m_probed = true;
                 m_probeShift = shift;
-                m_probe = Probe{frame, unknown, QVector<bool>(unknown.size(), false), {}, *at, step, spots};
+                m_probe = Probe{frame, unknown, QVector<bool>(unknown.size(), false), {}, *at, step, spots, pixels};
                 m_probe.clock.start();
             } else {
                 judge(frame, step, Repair::Off);
@@ -1322,12 +1357,15 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             for (const auto& spot : found->spots)
                 if (!spot.known) unknown.append(spot.rect);
         }
-        if (!unknown.isEmpty() && repair == Repair::Probe) {
+        const bool structural = relaxed && !unknown.isEmpty() && known.isEmpty() && arrived.isEmpty()
+            && explainedByBands(previous, frame, corners, bands, *found);
+        if (!unknown.isEmpty() && !structural && repair == Repair::Probe) {
             Outcome watch{};
             watch.error = error;
             watch.shift = found->shift;
             watch.probe = unknown;
             watch.spots = found->expected;
+            watch.unexplained = std::move(found->unexplained);
             return watch;
         }
         if (found && !found->spots.isEmpty() && unknown.isEmpty()) {
@@ -1372,7 +1410,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         // A loose split must not hide an unresolved body difference inside
         // an invented band, including on a later step or after a failed probe.
-        const bool allowLoose = repair != Repair::Off && unknown.isEmpty() && !(found && found->floating);
+        const bool allowLoose = repair != Repair::Off && (unknown.isEmpty() || structural)
+            && !(found && found->floating);
         if (!error.isEmpty() && deferLoose && allowLoose) {
             stream = std::make_shared<Stream>(*verified);
             fixed = bands;
@@ -1464,7 +1503,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         const bool changed = !uncovered.isNull() ? false : frame != captured;
         return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows,
-                       changed ? frame : QImage(), std::move(spots), added, {}};
+                       changed ? frame : QImage(), std::move(spots), added, {}, {}};
     }));
 }
 

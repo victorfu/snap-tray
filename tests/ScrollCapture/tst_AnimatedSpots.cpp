@@ -59,6 +59,7 @@ private slots:
     void floatingSpotCannotTravel();
     void probedFloatingSpotCannotTravel();
     void partiallyVisibleSpotKeepsNewPixels();
+    void dotThatBlinksOffIsFound_data();
     void dotThatBlinksOffIsFound();
     void changingBandIsNotExamined();
     void expectedPlacesOfCarriedSpots();
@@ -440,13 +441,21 @@ void tst_AnimatedSpots::partiallyVisibleSpotKeepsNewPixels()
     QCOMPARE(frozen, dotted(after, moved.intersected(after.rect().translated(0, -kStep)), kPhase[0]));
 }
 
+void tst_AnimatedSpots::dotThatBlinksOffIsFound_data()
+{
+    QTest::addColumn<int>("row");
+    QTest::newRow("overlap") << 300;
+    QTest::newRow("new-rows") << 430;
+}
+
 void tst_AnimatedSpots::dotThatBlinksOffIsFound()
 {
+    QFETCH(int, row);
     // A blank margin: the place the dot moves to showed the same blank before.
     auto doc = tallPage();
     for (int y = 0; y < doc.height(); ++y)
         for (int x = 280; x < 340; ++x) doc.setPixel(x, y, qRgb(255, 255, 255));
-    const QRect dot(300, 300, 20, 20);
+    const QRect dot(300, row, 20, 20);
     const QRect padded = dot.adjusted(-2, -2, 2, 2);
     const auto before = view(dotted(doc, dot), 0);
     const auto after = view(doc, kStep);

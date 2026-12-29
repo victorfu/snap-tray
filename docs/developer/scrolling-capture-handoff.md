@@ -133,15 +133,22 @@ defines the live product workflow.
   frame must come to rest exactly. A small difference first seen at a join
   is watched at rest for up to 600 ms, once per step, and what that showed
   holds for the second check only at the same measured pixel shift.
+  Keep the evidence from settling and probing together. A probe must
+  see a change on an unexplained pixel, not just in a padded margin.
+  Check the reported position before counting changes in the last frame.
   A difference outside an area's bounds needs its own evidence, even
   inside the merge gap. Each area has one expected position. It moves
   with the page unless it belongs to a fixed band. Before the first join,
   only a spot above the shift with stationary surrounding rows can stay
   in place. Check for floating controls at the old position in both
   the overlap and newly exposed rows. Inside the overlap, a match
-  with the scrolling page explains the background of a blink.
+  with the scrolling page explains the background of a blink. In new
+  rows, check the pre-input sample at the shifted destination. A blank
+  destination alone cannot prove that the control travelled.
   Try the strict join and then an exact repair before inferring loose
-  bands. Never hide an unverified spot inside a newly inferred bar.
+  bands. For a static page, allow the split only when the small differences
+  fall in newly exposed body rows. Where the source is a proposed footer,
+  require a stationary patch with moving neighbours on both sides.
   Freeze only the overlap. Newly exposed rows keep the captured pixels,
   so an icon crossing the seam may show two animation phases. A repair that would
   exceed the limits fails the step. The notice counts the areas. They are

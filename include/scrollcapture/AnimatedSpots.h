@@ -56,9 +56,12 @@ struct JoinExamination {
     QVector<JoinSpot> spots;
     // Where the previous frame's spots may lie in the new frame.
     QVector<QRect> expected;
-    // The source still appears at its old position. Neither freezing nor
-    // splitting off a late bar can verify it.
+    // The source may still be at its old position. Neither freezing nor
+    // splitting off a late bar can verify that it moved.
     bool floating = false;
+    // Actual unexplained pixels, before grouping and padding. A probe must
+    // observe a change on the difference itself, not just in its margin.
+    QVector<QPoint> unexplained;
 };
 
 // The fixed rows an earlier join established, in frame rows. Rows between

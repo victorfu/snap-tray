@@ -204,6 +204,7 @@ private:
         std::optional<Session::Step> step;
         // Where spots known before the step may change meanwhile.
         QVector<QRect> ignored;
+        QVector<QPoint> unexplained;
     } m_probe;
     // A step gets one probe. Its coordinates apply only at the measured shift.
     bool m_probed = false;

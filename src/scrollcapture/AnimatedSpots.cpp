@@ -139,7 +139,8 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
     const int bodyTop = bands ? bands->leading + bands->leadingShade : 0;
     const int bodyBottom = bands ? height - bands->trailing - bands->trailingShade : height;
     if (bodyBottom - bodyTop <= shift) return std::nullopt;
-    JoinExamination result{shift, {}, {}};
+    JoinExamination result;
+    result.shift = shift;
     // Where a spot that moved with the page lies now.
     QVector<QRect> moving;
     if (bands) {
@@ -188,6 +189,7 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
                 touched[i] = true;
                 return;
             }
+            result.unexplained.append(QPoint(x, y));
             unknown(x);
         };
         const auto* now = reinterpret_cast<const QRgb*>(after.constScanLine(y));
@@ -223,22 +225,27 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
             const bool expected = expectedAt(x, y);
             if (expected && (!pageAtSource || atSource[x] != pageAtSource[x])) {
                 const QPoint source(x, sourceY);
-                const auto stillVisible = [&](const SpotSample& sample) {
-                    return sample.rect.contains(source)
-                        && sample.pixels.pixel(source - sample.rect.topLeft()) == atSource[x]
-                        && atSource[x] != moved[x];
+                // In new rows there is no earlier page pixel for the old
+                // location. Look for the sampled phase at the destination.
+                // A blink into unchanged background is only consistent
+                // when the old location also shows that background.
+                const auto ambiguousMotion = [&](const SpotSample& sample) {
+                    if (!sample.rect.contains(source)) return false;
+                    if (sample.pixels.pixel(source - sample.rect.topLeft()) != now[x]) return true;
+                    if (now[x] == still[x]) return atSource[x] != now[x];
+                    return atSource[x] == now[x]; // The phase appears twice.
                 };
                 // In the overlap, a different phase needs its own probe.
                 // A pulse there cannot also authorize the shifted copy.
-                const bool pulsingInPlace = pageAtSource
-                    && std::any_of(previousSpots.cbegin(), previousSpots.cend(), [&](const QRect& spot) {
+                const bool pulsingInPlace =
+                    std::any_of(previousSpots.cbegin(), previousSpots.cend(), [&](const QRect& spot) {
                         return spot.contains(source);
                     })
                     && std::any_of(frameSpots.cbegin(), frameSpots.cend(), [&](const QRect& spot) {
                         return spot.contains(source) && !spot.contains(x, y);
                     });
                 if (pulsingInPlace || (atSource[x] == moved[x] && moved[x] != still[x])
-                    || (!pageAtSource && std::any_of(beforeInput.cbegin(), beforeInput.cend(), stillVisible))) {
+                    || (!pageAtSource && std::any_of(beforeInput.cbegin(), beforeInput.cend(), ambiguousMotion))) {
                     result.floating = true;
                     return;
                 }
