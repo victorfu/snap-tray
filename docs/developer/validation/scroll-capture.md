@@ -3007,7 +3007,22 @@ the page rests on the app's own label.
   (88 joins) and twice failed before the first join with "Scrolling
   stopped. Cannot verify the scroll distance." Qt reached the bottom
   twice (95 joins) and once stopped after 1 join with "The source
-  window or its contents changed." Causes not investigated.
+  window or its contents changed." The causes were looked into the
+  same day:
+  - Wikipedia shows a pulsing blue dot under the bookmark icon, about
+    18 pt wide, 28 pt below the top of the captured area. A frame can
+    hold still for the settle time and then differ before the next
+    step. Three more trials stopped the same way, each with the changed
+    pixels inside that dot. Chrome's three stops on this page carry the
+    same message. The dot leaves the view after the first step, which
+    is why a run that gets past it reaches the bottom.
+  - gnu.org stopped answering during the matrix. Safari showed an empty
+    page, which is what the two failed trials captured. They are tool
+    failures, not product results. `run` now waits until Safari reports
+    the page's URL and a loaded web area, and records a site that does
+    not answer as a setup error.
+  - Qt reached the bottom in 14 further trials and the stop did not
+    recur. Cause not found.
 - MDN stopped after 10 joins in every trial with "Scrolling stopped.
   Cannot verify the scroll distance."
 - The Chrome site and Apple reached the bottom in Safari (99 and 34
