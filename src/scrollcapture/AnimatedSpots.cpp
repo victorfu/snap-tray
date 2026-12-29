@@ -205,15 +205,18 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
 }
 
 QImage freezeSpots(const QImage& previous, const QImage& frame,
-                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift)
+                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift,
+                   const QRect& body)
 {
     QImage frozen = frame.convertToFormat(QImage::Format_ARGB32);
     const auto source = previous.convertToFormat(QImage::Format_ARGB32);
     if (frozen.isNull() || source.isNull() || frozen.size() != source.size() || !frozen.bits()) return {};
     frozen.setColorSpace(frame.colorSpace());
+    const QRect visible = body & frame.rect();
+    const QRect overlap = visible & visible.translated(0, -shift);
     for (qsizetype i = 0; i < rects.size(); ++i) {
         const int offset = i < inPlace.size() && inPlace[i] ? 0 : shift;
-        const auto rect = rects[i] & frozen.rect() & source.rect().translated(0, -offset);
+        const auto rect = rects[i] & (offset ? overlap : frozen.rect());
         for (int y = rect.top(); y <= rect.bottom(); ++y) {
             auto* to = reinterpret_cast<QRgb*>(frozen.scanLine(y));
             const auto* from = reinterpret_cast<const QRgb*>(source.constScanLine(y + offset));
@@ -229,9 +232,11 @@ QVector<QRect> carrySpots(const QVector<QRect>& spots, int shift, int bodyTop, i
                           const QSize& frame)
 {
     QVector<QRect> carried;
+    const QRect bounds(QPoint(), frame);
+    const QRect body = bounds & QRect(0, bodyTop, frame.width(), bodyBottom - bodyTop);
     for (const auto& spot : spots) {
-        const bool inBody = spot.bottom() >= bodyTop && spot.top() < bodyBottom;
-        const auto moved = (inBody ? spot.translated(0, -shift) : spot) & QRect(QPoint(), frame);
+        const auto moving = spot & body;
+        const auto moved = moving.isEmpty() ? spot & bounds : moving.translated(0, -shift) & body;
         if (!moved.isEmpty()) carried.append(moved);
     }
     return carried;

@@ -1203,9 +1203,13 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 m_columnStart = columns->first;
                 m_columnCount = columns->second;
                 m_previous = m_previous.copy(m_columnStart, 0, m_columnCount, m_previous.height());
-                for (auto& spot : m_spots)
-                    spot = spot.translated(-m_columnStart, 0) & m_previous.rect();
-                m_spots.removeIf([](const QRect& spot) { return spot.isEmpty(); });
+                const auto cropSpots = [this](QVector<QRect>& spots) {
+                    for (auto& spot : spots)
+                        spot = spot.translated(-m_columnStart, 0) & m_previous.rect();
+                    spots.removeIf([](const QRect& spot) { return spot.isEmpty(); });
+                };
+                cropSpots(m_spots);
+                cropSpots(m_probeSpots);
                 // Nothing was joined, so only these are in the image.
                 m_spotCount = int(m_spots.size());
                 if (!m_prefix.isNull()) m_prefix = m_prefix.copy(m_columnStart, 0, m_columnCount, m_prefix.height());
@@ -1318,7 +1322,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 QVector<bool> inPlace;
                 for (const auto& rect : rects)
                     inPlace.append((bands.any() && (rect.bottom() < bodyStart || rect.top() >= bodyEnd)) != flip);
-                return freezeSpots(previous, frame, rects, inPlace, found->shift);
+                const QRect body(0, bodyStart, frame.width(), bodyEnd - bodyStart);
+                return freezeSpots(previous, frame, rects, inPlace, found->shift, body);
             };
             const auto first = frozenFor(false);
             for (const bool flip : {false, true}) {
@@ -1389,6 +1394,18 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         if (error.isEmpty() && shift > remainingRows(frame.width(), rows))
             error = tr("Capture limit reached.");
+        // A retry can discover a footer or measure a different shift. Its
+        // exact overlap check cannot detect edits to the newly exposed rows.
+        if (error.isEmpty() && !repaired.isEmpty()) {
+            const int end = frame.height() - (fixed.trailing ? corners.bottom + fixed.end() : 0);
+            for (int y = end - shift; y < end; ++y) {
+                if (std::memcmp(frame.constScanLine(y), captured.constScanLine(y),
+                                size_t(frame.width()) * sizeof(QRgb)) != 0) {
+                    error = tr("Overlap mismatch. Check for fixed headers or moving content.");
+                    break;
+                }
+            }
+        }
         // What the accepted frame carries on: the previous frame's spots
         // where they now lie, the ones just repaired and its own.
         QVector<QRect> spots;

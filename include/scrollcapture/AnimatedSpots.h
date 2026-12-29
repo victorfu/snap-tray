@@ -90,15 +90,16 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
 
 // A copy of `frame` in which each rectangle holds the pixels `previous` has
 // for the same element: at the same place when inPlace is set for it, else
-// `shift` rows further down. The part of a rectangle without a source in
-// `previous` keeps the frame's pixels, and so does a pixel whose source is
+// `shift` rows further down. A moving spot is frozen only where both rows
+// belong to the scrolling body. Skip a source pixel if it is
 // transparent: that is a masked window corner, not page content.
 QImage freezeSpots(const QImage& previous, const QImage& frame,
-                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift);
+                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift,
+                   const QRect& body);
 
 // The spots of a frame as they lie in the next one. Rectangles with a row in
-// [bodyTop, bodyBottom) move up by `shift`; the others belong to a fixed band
-// and stay. Rectangles that leave the frame are dropped or clipped.
+// [bodyTop, bodyBottom) move up by `shift` and are clipped to that body.
+// The others belong to a fixed band and stay in place.
 QVector<QRect> carrySpots(const QVector<QRect>& spots, int shift, int bodyTop, int bodyBottom,
                           const QSize& frame);
 

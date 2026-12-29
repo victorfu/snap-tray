@@ -50,6 +50,7 @@ private slots:
     void noShiftIsRejected();
     void freezeCopiesTheEarlierState();
     void freezeInPlace();
+    void freezeOnlyOverlappingBodyRows();
     void freezeSkipsMaskedSource();
     void absorbRefusesOversizedNewSpot();
     void changeWhereMovingSpotWasIsUnknown();
@@ -288,7 +289,7 @@ void tst_AnimatedSpots::freezeCopiesTheEarlierState()
     const auto before = view(dotted(tallPage(), dot, kPhase[0]), 0);
     const auto after = view(dotted(tallPage(), dot, kPhase[1]), kStep);
     const QRect rect = dot.translated(0, -kStep).adjusted(-2, -2, 2, 2);
-    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep);
+    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep, after.rect());
     QCOMPARE(frozen.copy(rect), before.copy(rect.translated(0, kStep)));
     // Nothing else changes, so the frozen frame is the clean scroll of the earlier one.
     QCOMPARE(frozen, view(dotted(tallPage(), dot, kPhase[0]), kStep));
@@ -299,9 +300,22 @@ void tst_AnimatedSpots::freezeInPlace()
     const QRect rect(48, 8, 20, 20);
     const auto before = dotted(view(tallPage(), 0), rect, kPhase[0]);
     const auto after = dotted(view(tallPage(), kStep), rect, kPhase[1]);
-    const auto frozen = freezeSpots(before, after, {rect}, {true}, kStep);
+    const auto frozen = freezeSpots(before, after, {rect}, {true}, kStep, after.rect());
     QCOMPARE(frozen.copy(rect), before.copy(rect));
     QCOMPARE(frozen, dotted(view(tallPage(), kStep), rect, kPhase[0]));
+}
+
+void tst_AnimatedSpots::freezeOnlyOverlappingBodyRows()
+{
+    constexpr int bar = 40;
+    const auto before = view(tallPage(), 0);
+    const auto after = view(tallPage(), kStep);
+    const auto body = after.rect().adjusted(0, bar, 0, -bar);
+    const QRect overlap = body & body.translated(0, -kStep);
+    const QRect padded(100, overlap.bottom() - 1, 16, 4);
+    const auto changed = dotted(after, padded);
+    const auto frozen = freezeSpots(before, changed, {padded}, {false}, kStep, body);
+    QCOMPARE(frozen, dotted(after, padded.adjusted(0, 2, 0, 0)));
 }
 
 void tst_AnimatedSpots::carryMovesBodySpotsAndKeepsBandSpots()
@@ -310,9 +324,14 @@ void tst_AnimatedSpots::carryMovesBodySpotsAndKeepsBandSpots()
     const QRect inHeader(50, 10, 20, 20);
     const QRect inBody(300, 300, 24, 24);
     const QRect leaving(300, 50, 24, 24);
-    const QRect halfLeaving(100, 90, 24, 24);
-    const auto carried = carrySpots({inHeader, inBody, leaving, halfLeaving}, kStep, 40, kViewHeight, frame);
-    QCOMPARE(carried, (QVector<QRect>{inHeader, inBody.translated(0, -kStep), QRect(100, 0, 24, 14)}));
+    constexpr int header = 40;
+    const QRect behindHeader(100, kStep, 24, 24);
+    const QRect halfLeaving(100, kStep + header - 10, 24, 24);
+    const auto carried = carrySpots({inHeader, inBody, leaving, behindHeader, halfLeaving},
+                                    kStep, header, kViewHeight, frame);
+    QCOMPARE(carried, (QVector<QRect>{inHeader, inBody.translated(0, -kStep), QRect(100, header, 24, 14)}));
+    QCOMPARE(carrySpots(carried, kStep, header, kViewHeight, frame),
+             (QVector<QRect>{inHeader, inBody.translated(0, -2 * kStep)}));
 }
 
 void tst_AnimatedSpots::freezeSkipsMaskedSource()
@@ -324,7 +343,7 @@ void tst_AnimatedSpots::freezeSkipsMaskedSource()
         for (int x = corner.left(); x <= corner.right(); ++x) before.setPixel(x, y, qRgba(0, 0, 0, 0));
     const auto after = view(tallPage(), kStep);
     const QRect rect = QRect(4, kViewHeight - 30, 24, 24).translated(0, -kStep);
-    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep);
+    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep, after.rect());
     QCOMPARE(frozen, after);
 }
 

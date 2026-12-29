@@ -268,6 +268,7 @@ private slots:
     void scrollCaptureJoinsSparsePageWithoutPosition();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
+    void scrollCapturePreservesNewRowsAboveFooter();
     void scrollCaptureDropsSpotsThatLeave();
     void scrollCaptureWithoutSpotsIsByteIdentical();
     void scrollCaptureProbesSpotFirstSeenAtJoin();
@@ -1189,6 +1190,32 @@ void tst_MainApplicationTrayMenu::scrollCaptureJoinsWithSpotInFixedHeader()
     QCOMPARE(image.copy(0, 0, SpotPage::kWidth, bar), view(0, 0).copy(0, 0, SpotPage::kWidth, bar));
     QCOMPARE(image.copy(0, bar, SpotPage::kWidth, rows - bar), page.doc.copy(0, bar, SpotPage::kWidth, rows - bar));
     QCOMPARE(controller.m_spotCount, 1);
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCapturePreservesNewRowsAboveFooter()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int footer = 40;
+    constexpr int rows = SpotPage::kHeight + 2 * SpotPage::kStep;
+    constexpr int bodyEnd = SpotPage::kHeight - footer;
+    // The first scroll reveals the dot right above the footer. On the second
+    // scroll its padded rectangle extends into two newly exposed rows.
+    const QRect dot(100, bodyEnd + SpotPage::kStep - 16, 16, 16);
+    SpotPage page(rows);
+    page.dots = {dot};
+    const auto view = [&](int offset, int phase) {
+        auto frame = page.view(offset, phase);
+        QPainter painter(&frame);
+        painter.drawImage(0, bodyEnd, page.doc, 0, rows - footer, SpotPage::kWidth, footer);
+        painter.end();
+        return frame;
+    };
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, view(0, 0), snaptray::scrollcapture::SpotLimits{}, 1);
+    backend->changing = true;
+    QVERIFY2(driveSpotCapture(controller, backend, view, rows, true), qPrintable(controller.message()));
+    QCOMPARE(controller.image().convertToFormat(QImage::Format_ARGB32), SpotPage::painted(page.doc, dot, 1));
     controller.cancel();
 }
 
@@ -2228,9 +2255,17 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         controller.m_thumb = {};
         sendInput();
         QVERIFY(show(sample(up ? 0 : step), rejected));
+        // The recheck still carries probe evidence in the original frame.
+        backend->spots = SpotLimits{};
+        const QRect kept(side + margin, 10, 8, 8);
+        const QRect crossing(side - 4, 40, 8, 8);
+        controller.m_probeSpots = {QRect(0, 10, 8, 8), crossing, kept};
+        controller.m_probed = true;
         QVERIFY(show(sample(up ? 0 : step), [&] { return controller.m_columnCount == width + margin; }));
         QCOMPARE(controller.m_columnStart, side);
+        QCOMPARE(controller.m_probeSpots, (QVector<QRect>{QRect(0, 40, 4, 8), kept.translated(-side, 0)}));
         QVERIFY(show(sample(up ? 0 : step).copy(side, 0, width + margin, height), rows(height + step)));
+        QCOMPARE(controller.m_spotCount, 2);
         controller.finish();
         QTRY_VERIFY(status("preview")());
         QCOMPARE(controller.image(), beside(0, height + step).copy(side, 0, width + margin, height + step));
