@@ -1357,7 +1357,9 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             for (const auto& spot : found->spots)
                 if (!spot.known) unknown.append(spot.rect);
         }
-        const bool structural = relaxed && !unknown.isEmpty() && known.isEmpty() && arrived.isEmpty()
+        // Only spots that actually need repair compete with a band split.
+        // A departed spot or one that travelled exactly has no mismatch.
+        const bool structural = relaxed && !unknown.isEmpty() && unknown.size() == found->spots.size()
             && explainedByBands(previous, frame, corners, bands, *found);
         if (!unknown.isEmpty() && !structural && repair == Repair::Probe) {
             Outcome watch{};

@@ -271,6 +271,8 @@ private slots:
     void scrollCaptureBlinksIntoNewBackground();
     void scrollCaptureStaticBands_data();
     void scrollCaptureStaticBands();
+    void scrollCaptureFooterWithUnrelatedSpot_data();
+    void scrollCaptureFooterWithUnrelatedSpot();
     void scrollCaptureRejectsMovedSpotBeforeCounting();
     void scrollCaptureRejectsStaleProbe();
     void scrollCaptureRejectsLateProbe();
@@ -1883,6 +1885,46 @@ void tst_MainApplicationTrayMenu::scrollCaptureStaticBands()
                  QColor(header ? Qt::black : Qt::blue));
         controller.cancel();
     }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureFooterWithUnrelatedSpot_data()
+{
+    QTest::addColumn<int>("row");
+    QTest::newRow("departed") << 40;
+    QTest::newRow("still-visible") << 240;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureFooterWithUnrelatedSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    QFETCH(int, row);
+    constexpr int step = SpotPage::kStep;
+    const QRect button(100, 430, 20, 20);
+    const QRect dot(240, row, 20, 20);
+    SpotPage page;
+    page.dots = {dot};
+    const auto view = [&](int offset, int phase) {
+        return SpotPage::painted(page.view(offset, phase), button, 1);
+    };
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, view(0, 0), quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(view(0, 1));
+    QCOMPARE(controller.m_spotCount, 1);
+    backend->current.relativeOffset = step;
+    const auto next = view(step, 0);
+    showSpotFrames(controller, [&] { return next; }, [&] { return !controller.m_sent; });
+    QCOMPARE(controller.pixels(), SpotPage::kHeight + step);
+    QCOMPARE(controller.m_bands.trailing, SpotPage::kHeight - button.y());
+    QVERIFY(!controller.m_probed);
+    QCOMPARE(controller.m_spots.size(), row < step ? 0 : 1);
+    controller.finish();
+    QTRY_COMPARE(controller.status(), QStringLiteral("preview"));
+    auto expected = page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + step);
+    expected = SpotPage::painted(expected, dot, 0);
+    QCOMPARE(controller.image().convertToFormat(QImage::Format_ARGB32),
+             SpotPage::painted(expected, button.translated(0, step), 1));
+    controller.cancel();
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureRejectsMovedSpotBeforeCounting()
