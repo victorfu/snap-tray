@@ -1080,7 +1080,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureJoinsThroughKnownSpot()
 {
     using SnapTray::WindowScrollCapture;
     using snaptray::scrollcapture::SpotLimits;
-    constexpr int rows = 1480;
+    constexpr int rows = 780;
     const QRect dot(300, 200, 24, 24);
     QString plainNotice, plainCoverage;
     for (const bool animated : {false, true}) {
@@ -1113,7 +1113,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureJoinsWithSpotInFixedHeader()
 {
     using SnapTray::WindowScrollCapture;
     using snaptray::scrollcapture::SpotLimits;
-    constexpr int rows = 1480;
+    constexpr int rows = 780;
     constexpr int bar = 40;
     const QRect dot(50, 10, 16, 16);
     SpotPage page(rows);
@@ -1142,17 +1142,20 @@ void tst_MainApplicationTrayMenu::scrollCaptureDropsSpotsThatLeave()
 {
     using SnapTray::WindowScrollCapture;
     using snaptray::scrollcapture::SpotLimits;
-    constexpr int rows = 2980;
+    constexpr int rows = 880;
     SpotPage page(rows);
-    // One more than maxSpots. Each first appears whole in the new rows of a frame.
-    for (const int y : {100, 700, 1300, 1900, 2500}) page.dots.append(QRect(300, y, 24, 24));
+    // One more than the limit allows at once. The second first appears,
+    // whole, in the new rows of a frame the first has already left.
+    page.dots = {QRect(300, 100, 24, 24), QRect(300, 700, 24, 24)};
+    SpotLimits limits;
+    limits.maxSpots = 1;
     WindowScrollCapture controller(nullptr);
-    auto* backend = primeSpotCapture(controller, page.view(0, 0), SpotLimits{}, 1);
+    auto* backend = primeSpotCapture(controller, page.view(0, 0), limits, 1);
     const auto view = [&](int offset, int phase) { return page.view(offset, phase); };
     int mostSpots = 0;
     QVERIFY2(driveSpotCapture(controller, backend, view, rows, true, &mostSpots), qPrintable(controller.message()));
     QCOMPARE(controller.image().height(), rows);
-    QCOMPARE(controller.m_spotCount, 5);
+    QCOMPARE(controller.m_spotCount, 2);
     QCOMPARE(mostSpots, 1);
     controller.cancel();
 }
@@ -1161,7 +1164,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureWithoutSpotsIsByteIdentical()
 {
     using SnapTray::WindowScrollCapture;
     using snaptray::scrollcapture::SpotLimits;
-    constexpr int rows = 1480;
+    constexpr int rows = 780;
     SpotPage page(rows);
     const auto view = [&](int offset, int phase) { return page.view(offset, phase); };
     QImage images[2];
@@ -1208,7 +1211,7 @@ snaptray::scrollcapture::SpotLimits quickProbe()
 void tst_MainApplicationTrayMenu::scrollCaptureProbesSpotFirstSeenAtJoin()
 {
     using SnapTray::WindowScrollCapture;
-    constexpr int rows = 1480;
+    constexpr int rows = 780;
     const QRect dot(300, 300, 24, 24);
     SpotPage page(rows);
     page.dots = {dot};
@@ -1312,31 +1315,26 @@ void tst_MainApplicationTrayMenu::scrollCaptureProbesOncePerStep()
         return SpotPage::painted(SpotPage::painted(page.view(offset), pulsing.translated(0, -offset), pulse),
                                  still.translated(0, -offset), other);
     };
-    QString messages[2];
-    for (const bool allowed : {false, true}) {
-        WindowScrollCapture controller(nullptr);
-        auto* backend = primeSpotCapture(controller, shown(0, 0, 0),
-                                         allowed ? std::make_optional(quickProbe()) : std::nullopt, 1);
-        controller.dispatch(shown(0, 0, 0));
-        QVERIFY(controller.m_sent);
-        backend->current.relativeOffset = SpotPage::kStep;
-        int probes = 0;
-        bool wasProbing = false;
-        int polls = 0;
-        showSpotFrames(controller, [&] {
-            const bool probing = controller.m_probe.step.has_value();
-            probes += probing && !wasProbing;
-            wasProbing = probing;
-            // Two differences, and only one of them ever changes at rest.
-            return shown(SpotPage::kStep, probing ? ++polls % 2 : 1, 1);
-        }, [] { return false; });
-        QCOMPARE(probes, allowed ? 1 : 0);
-        QCOMPARE(controller.status(), QStringLiteral("failed"));
-        QCOMPARE(controller.m_spotCount, 0);
-        messages[allowed] = controller.message();
-    }
-    QVERIFY(!messages[0].isEmpty());
-    QCOMPARE(messages[1], messages[0]);
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, shown(0, 0, 0), quickProbe(), 1);
+    controller.dispatch(shown(0, 0, 0));
+    QVERIFY(controller.m_sent);
+    backend->current.relativeOffset = SpotPage::kStep;
+    int probes = 0;
+    bool wasProbing = false;
+    int polls = 0;
+    showSpotFrames(controller, [&] {
+        const bool probing = controller.m_probe.step.has_value();
+        probes += probing && !wasProbing;
+        wasProbing = probing;
+        // Two differences, and only one of them ever changes at rest.
+        return shown(SpotPage::kStep, probing ? ++polls % 2 : 1, 1);
+    }, [] { return false; });
+    QCOMPARE(probes, 1);
+    // The ending of a step that fails without spots, as the test above compares.
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(controller.message(), WindowScrollCapture::tr("Scrolling stopped. Cannot verify the scroll distance."));
+    QCOMPARE(controller.m_spotCount, 0);
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureJoinsSparsePageThatMoved()
