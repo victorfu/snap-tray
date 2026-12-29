@@ -54,6 +54,9 @@ private slots:
     void freezeSkipsMaskedSource();
     void absorbRefusesOversizedNewSpot();
     void changeWhereMovingSpotWasIsUnknown();
+    void adjacentChangeNeedsEvidence();
+    void floatingSpotCannotTravel();
+    void partiallyVisibleSpotKeepsNewPixels();
     void dotThatBlinksOffIsFound();
     void changingBandIsNotExamined();
     void expectedPlacesOfCarriedSpots();
@@ -370,10 +373,49 @@ void tst_AnimatedSpots::changeWhereMovingSpotWasIsUnknown()
     QVERIFY(found->spots[0].known);
     QCOMPARE(found->spots[1].rect, QRect(302, 302, 12, 12));
     QVERIFY(!found->spots[1].known);
-    // Before any join the dot may as well sit in a fixed band.
+    // The same evidence cannot explain both positions on the first join.
     const auto first = examineJoin(before, after, {padded}, {}, {}, kScale);
     QVERIFY(first);
-    QVERIFY(first->spots[1].known);
+    QCOMPARE(first->spots.size(), 2);
+    QVERIFY(first->spots[0].known);
+    QVERIFY(!first->spots[1].known);
+}
+
+void tst_AnimatedSpots::adjacentChangeNeedsEvidence()
+{
+    const auto doc = tallPage();
+    const QRect dot(100, 230, 16, 16);
+    const QRect number(120, 130, 8, 12);
+    const auto before = dotted(view(doc, 0), dot, kPhase[0]);
+    const auto after = dotted(dotted(view(doc, kStep), dot.translated(0, -kStep), kPhase[1]), number);
+    const auto found = examineJoin(before, after, {dot.adjusted(-2, -2, 2, 2)}, {}, {}, kScale, JoinBands{});
+    QVERIFY(found);
+    QCOMPARE(found->spots.size(), 2);
+    QVERIFY(found->spots[0].known);
+    QVERIFY(!found->spots[0].rect.intersects(number));
+    QVERIFY(!found->spots[1].known);
+    QVERIFY(found->spots[1].rect.contains(number));
+}
+
+void tst_AnimatedSpots::floatingSpotCannotTravel()
+{
+    const auto doc = tallPage();
+    const QRect button(100, 430, 20, 20);
+    const auto before = dotted(view(doc, 0), button);
+    const auto after = dotted(view(doc, kStep), button);
+    const auto found = examineJoin(before, after, {button.adjusted(-2, -2, 2, 2)}, {}, {}, kScale, JoinBands{});
+    QVERIFY(found && found->floating && found->spots.isEmpty());
+}
+
+void tst_AnimatedSpots::partiallyVisibleSpotKeepsNewPixels()
+{
+    const auto doc = tallPage();
+    const QRect dot(100, kViewHeight - 10, 20, 20);
+    const auto before = view(dotted(doc, dot, kPhase[0]), 0);
+    const auto after = view(dotted(doc, dot, kPhase[1]), kStep);
+    const auto moved = dot.translated(0, -kStep);
+    const auto frozen = freezeSpots(before, after, {moved}, {false}, kStep, after.rect());
+    QCOMPARE(frozen, dotted(after, moved.intersected(after.rect().translated(0, -kStep)), kPhase[0]));
 }
 
 void tst_AnimatedSpots::dotThatBlinksOffIsFound()
@@ -436,7 +478,7 @@ void tst_AnimatedSpots::expectedPlacesOfCarriedSpots()
     const auto after = view(tallPage(), kStep);
     const auto first = examineJoin(before, after, {inHeader, inBody}, {}, {}, kScale);
     QVERIFY(first);
-    QCOMPARE(first->expected, (QVector<QRect>{inHeader, inBody, inBody.translated(0, -kStep)}));
+    QCOMPARE(first->expected, (QVector<QRect>{inBody.translated(0, -kStep)}));
     JoinBands bands;
     bands.leading = 40;
     bands.changing = true;

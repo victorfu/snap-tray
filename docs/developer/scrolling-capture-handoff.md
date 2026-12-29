@@ -132,12 +132,17 @@ defines the live product workflow.
   timed for each place by itself. A shorter one is a transition, and the
   frame must come to rest exactly. A small difference first seen at a join
   is watched at rest for up to 600 ms, once per step, and what that showed
-  holds for the second check of the step. Without a change there it is
-  content, and the step is judged as before. Inside a known area the new
-  frame takes the previous frame's pixels and the unchanged strict join
-  runs again, so the image shows each area as first captured. After the
-  first join an area is expected in one place only: where it was if it
-  lies in a fixed band, else moved with the page. A repair that would
+  holds for the second check only at the same measured pixel shift.
+  A difference outside an area's bounds needs its own evidence, even
+  inside the merge gap. Each area has one expected position. It moves
+  with the page unless it belongs to a fixed band. Before the first join,
+  only a spot above the shift with stationary surrounding rows can stay
+  in place. A spot still visible at its old position in newly exposed
+  rows can indicate a floating control. Stop before duplicating it.
+  Try the strict join and then an exact repair before inferring loose
+  bands. Never hide an unverified spot inside a newly inferred bar.
+  Freeze only the overlap. Newly exposed rows keep the captured pixels,
+  so an icon crossing the seam may show two animation phases. A repair that would
   exceed the limits fails the step. The notice counts the areas. They are
   not verified pixels. Every other backend returns no limits and behaves as
   before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).

@@ -265,6 +265,14 @@ private slots:
     void scrollCaptureRejectsRepairBeyondSpotLimit();
     void scrollCaptureProbeIgnoresCarriedSpot();
     void scrollCaptureKeepsProbeEvidenceForRecheck();
+    void scrollCaptureRejectsStaleProbe();
+    void scrollCaptureRejectsLateProbe();
+    void scrollCaptureCancelDuringProbe();
+    void scrollCaptureRepairsBeforeLooseBands();
+    void scrollCaptureRejectsUnprovenChange_data();
+    void scrollCaptureRejectsUnprovenChange();
+    void scrollCaptureStopsAtFloatingButton_data();
+    void scrollCaptureStopsAtFloatingButton();
     void scrollCaptureJoinsSparsePageWithoutPosition();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
@@ -1577,6 +1585,152 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsProbeEvidenceForRecheck()
     controller.cancel();
 }
 
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsStaleProbe()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int moved = 160;
+    SpotPage page;
+    const QRect dot(100, 200, 20, 20);
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(page.view(0));
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto first = page.view(SpotPage::kStep);
+    QVERIFY(showSpotFrames(controller, [&] { return first; }, [&] { return !controller.m_sent; }));
+    controller.dispatch(first);
+    backend->current.relativeOffset = SpotPage::kStep + moved;
+    const auto second = SpotPage::painted(page.view(2 * SpotPage::kStep), dot, 1);
+    QVERIFY(showSpotFrames(controller, [&] { return second; }, [&] { return controller.m_probe.step.has_value(); }));
+    controller.probe(SpotPage::painted(second, dot, 0));
+    QTRY_VERIFY(!controller.m_rejected.isNull());
+    QVERIFY(!controller.m_probeSpots.isEmpty());
+    const auto retry = SpotPage::painted(page.view(SpotPage::kStep + moved), dot, 1);
+    showSpotFrames(controller, [&] { return retry; }, [&] { return !controller.m_sent; });
+    QCOMPARE(controller.pixels(), SpotPage::kHeight + SpotPage::kStep);
+    QTRY_COMPARE(controller.status(), QStringLiteral("preview"));
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsLateProbe()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    page.dots = {QRect(100, 300, 20, 20)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    controller.dispatch(page.view(0));
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto frame = page.view(SpotPage::kStep, 1);
+    QVERIFY(showSpotFrames(controller, [&] { return frame; }, [&] { return controller.m_probe.step.has_value(); }));
+    QTest::qWait(kTestProbeMs);
+    controller.probe(page.view(SpotPage::kStep, 0));
+    QVERIFY(controller.m_probeSpots.isEmpty());
+    QTRY_VERIFY(!controller.m_rejected.isNull());
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureCancelDuringProbe()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    page.dots = {QRect(100, 300, 20, 20)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    controller.dispatch(page.view(0));
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto frame = page.view(SpotPage::kStep, 1);
+    QVERIFY(showSpotFrames(controller, [&] { return frame; }, [&] { return controller.m_probe.step.has_value(); }));
+    controller.cancel();
+    primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    controller.probe(frame);
+    QTest::qWait(kTestProbeMs);
+    QCOMPARE(controller.status(), QStringLiteral("capturing"));
+    QCOMPARE(controller.pixels(), SpotPage::kHeight);
+    QVERIFY(!controller.m_probe.step && !controller.m_busy && controller.m_probeSpots.isEmpty());
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRepairsBeforeLooseBands()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int shift = 120;
+    SpotPage page;
+    page.dots = {QRect(100, 320, 24, 24)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(page.view(0, 1));
+    backend->current.relativeOffset = shift;
+    const auto frame = page.view(shift, 1);
+    QVERIFY(showSpotFrames(controller, [&] { return frame; }, [&] { return !controller.m_sent; }));
+    QCOMPARE(controller.m_bands.end(), 0);
+    QCOMPARE(controller.m_previous, page.view(shift, 0));
+    controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsUnprovenChange_data()
+{
+    QTest::addColumn<QRect>("change");
+    QTest::newRow("adjacent") << QRect(204, 130, 8, 12);
+    QTest::newRow("old-position") << QRect(180, 230, 20, 20);
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsUnprovenChange()
+{
+    using SnapTray::WindowScrollCapture;
+    QFETCH(QRect, change);
+    SpotPage page;
+    page.dots = {QRect(180, 230, 20, 20)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(page.view(0, 1));
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto frame = SpotPage::painted(page.view(SpotPage::kStep, 1), change, 1);
+    QVERIFY(showSpotFrames(controller, [&] { return frame; }, [&] { return controller.m_probe.step.has_value(); }));
+    QCOMPARE(controller.m_probe.rects.size(), 1);
+    QVERIFY(controller.m_probe.rects.first().contains(change));
+    // The known dot keeps changing. The unrelated change never does.
+    const auto pulse = SpotPage::painted(page.view(SpotPage::kStep, 0), change, 1);
+    showSpotFrames(controller, [&] { return controller.m_probe.step ? pulse : frame; },
+                   [&] { return !controller.m_sent; });
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QVERIFY(controller.image().isNull());
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureStopsAtFloatingButton_data()
+{
+    QTest::addColumn<int>("phase");
+    QTest::newRow("captured-phase") << 0;
+    QTest::newRow("pre-scroll-phase") << 1;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureStopsAtFloatingButton()
+{
+    using SnapTray::WindowScrollCapture;
+    QFETCH(int, phase);
+    const SpotPage page;
+    const QRect button(100, 430, 20, 20);
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(page.view(0));
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto first = SpotPage::painted(page.view(SpotPage::kStep), button, 0);
+    QVERIFY(showSpotFrames(controller, [&] { return first; }, [&] { return !controller.m_sent; }));
+    controller.dispatch(SpotPage::painted(first, button, 1));
+    backend->current.relativeOffset = 2 * SpotPage::kStep;
+    const auto next = SpotPage::painted(page.view(2 * SpotPage::kStep), button, phase);
+    showSpotFrames(controller, [&] { return next; }, [&] { return !controller.m_sent; });
+    QCOMPARE(controller.pixels(), SpotPage::kHeight + SpotPage::kStep);
+    QTRY_COMPARE(controller.status(), QStringLiteral("preview"));
+    QCOMPARE(controller.image().convertToFormat(QImage::Format_ARGB32),
+             SpotPage::painted(page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + SpotPage::kStep),
+                               button.translated(0, SpotPage::kStep), 0));
+    controller.cancel();
+}
+
 // A position that says nothing cannot show that the page stayed where it was.
 void tst_MainApplicationTrayMenu::scrollCaptureJoinsSparsePageWithoutPosition()
 {
@@ -2260,6 +2414,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsVerifiedSegment()
         const QRect kept(side + margin, 10, 8, 8);
         const QRect crossing(side - 4, 40, 8, 8);
         controller.m_probeSpots = {QRect(0, 10, 8, 8), crossing, kept};
+        controller.m_probeShift = step;
         controller.m_probed = true;
         QVERIFY(show(sample(up ? 0 : step), [&] { return controller.m_columnCount == width + margin; }));
         QCOMPARE(controller.m_columnStart, side);

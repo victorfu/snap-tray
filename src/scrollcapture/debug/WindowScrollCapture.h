@@ -179,6 +179,7 @@ private:
     // Areas of m_previous and of m_candidate that were seen to change while
     // the page was at rest, in frame pixels.
     QVector<QRect> m_spots, m_candidateSpots;
+    QVector<snaptray::scrollcapture::SpotSample> m_beforeInputSpots;
     // One per candidate spot. A change in a new place is a spot only when
     // the place still changes after the probe time: a transition has ended
     // by then.
@@ -204,8 +205,9 @@ private:
         // Where spots known before the step may change meanwhile.
         QVector<QRect> ignored;
     } m_probe;
-    // A step gets one probe. What it showed holds until the next input.
+    // A step gets one probe. Its coordinates apply only at the measured shift.
     bool m_probed = false;
+    int m_probeShift = 0;
     QVector<QRect> m_probeSpots;
     // Keep the actual screen for pre-input checks, even when a newly
     // pinned header covers rows already present in the verified stream.

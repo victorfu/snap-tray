@@ -56,6 +56,9 @@ struct JoinExamination {
     QVector<JoinSpot> spots;
     // Where the previous frame's spots may lie in the new frame.
     QVector<QRect> expected;
+    // The source is still visible at its old position in newly exposed
+    // rows. Neither freezing nor splitting off a late bar can verify it.
+    bool floating = false;
 };
 
 // The fixed rows an earlier join established, in frame rows. Rows between
@@ -70,23 +73,29 @@ struct JoinBands {
     bool changing = false;
 };
 
+// A second phase observed just before input, in previous-frame coordinates.
+struct SpotSample {
+    QRect rect;
+    QImage pixels;
+};
+
 // Why a join of two settled frames may have failed. A pixel of `frame` is
 // explained when it equals `previous` at the proposed shift (it moved with
 // the content) or at the same place (it belongs to a fixed band). Rows that
 // scrolled into view are new content. No value when no shift can be
 // proposed or the unexplained pixels do not fit the limits.
 //
-// Without `bands` no join has shown which rows are fixed: a previous spot
-// is then expected both where it was and `shift` rows higher. With `bands`
-// a spot in a band stays and any other moves, so a change at the place a
-// moving spot has left is not taken for that spot. Where a moving spot is
+// A previous spot has one expected location. Before bands are established,
+// only a spot above the shift with stationary surrounding rows can stay
+// in place. Other spots travel with the page. Where a moving spot is
 // expected, a pixel must equal the moved one: a dot that is off shows the
 // background, which the same place of the previous frame may show too.
 std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage& frame,
                                            const QVector<QRect>& previousSpots,
                                            const QVector<QRect>& frameSpots,
                                            const SpotLimits& limits, qreal scale,
-                                           const std::optional<JoinBands>& bands = {});
+                                           const std::optional<JoinBands>& bands = {},
+                                           const QVector<SpotSample>& beforeInput = {});
 
 // A copy of `frame` in which each rectangle holds the pixels `previous` has
 // for the same element: at the same place when inPlace is set for it, else

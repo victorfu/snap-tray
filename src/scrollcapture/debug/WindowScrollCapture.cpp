@@ -589,6 +589,7 @@ void WindowScrollCapture::resetFrames()
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
     m_spots.clear();
+    m_beforeInputSpots.clear();
     m_candidateSpots.clear();
     m_spotWatch.clear();
     m_probeSpots.clear();
@@ -696,6 +697,12 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         return;
     }
     m_sent = true;
+    // Retain only the small patches, never another full-screen snapshot.
+    m_beforeInputSpots.clear();
+    for (const auto& rect : std::as_const(m_spots)) {
+        const auto pixels = frame.copy(rect);
+        if (!pixels.isNull()) m_beforeInputSpots.append({rect, pixels});
+    }
     m_probed = false;
     m_probeSpots.clear();
     m_unsettled.start();
@@ -1094,7 +1101,7 @@ void WindowScrollCapture::probe(const QImage& now)
     const auto known = m_candidateSpots + state.ignored;
     auto probeLimits = limits.value_or(snaptray::scrollcapture::SpotLimits{});
     probeLimits.maxSpots += int(known.size());
-    auto found = limits && at && samePosition(*at, state.position, m_scale)
+    auto found = limits && state.clock.elapsed() < limits->probeMs && at && samePosition(*at, state.position, m_scale)
         ? snaptray::scrollcapture::spotDifference(now, state.frame, known, probeLimits, m_scale)
         : std::nullopt;
     const int maxSide = limits ? qFloor(limits->maxSidePt * m_scale) : 0;
@@ -1158,6 +1165,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             if (step.attempt.cancelled() || m_phase != Capturing || !m_backend) return;
             if (const auto at = m_backend->position()) {
                 m_probed = true;
+                m_probeShift = shift;
                 m_probe = Probe{frame, unknown, QVector<bool>(unknown.size(), false), {}, *at, step, spots};
                 m_probe.clock.start();
             } else {
@@ -1210,6 +1218,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 };
                 cropSpots(m_spots);
                 cropSpots(m_probeSpots);
+                for (auto& sample : m_beforeInputSpots) sample.rect.translate(-m_columnStart, 0);
                 // Nothing was joined, so only these are in the image.
                 m_spotCount = int(m_spots.size());
                 if (!m_prefix.isNull()) m_prefix = m_prefix.copy(m_columnStart, 0, m_columnCount, m_prefix.height());
@@ -1264,7 +1273,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                                          allowPin, relaxed, pinned=m_pinnedRows,
                                          bands=m_bands, rows=m_rows, corners=m_corners,
                                          attempt=m_attempt, kept=m_kept, known=m_spots,
-                                         arrived=m_candidateSpots + m_probeSpots,
+                                         beforeInput=m_beforeInputSpots,
+                                         arrived=m_candidateSpots, probed=m_probeSpots, probeShift=m_probeShift,
                                          limits=m_backend->animatedSpotLimits(),
                                          scale=m_scale, repair]() mutable {
         using namespace snaptray::scrollcapture;
@@ -1274,7 +1284,10 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         auto stream = std::make_shared<Stream>(*verified);
         int shift = 0;
         auto fixed = bands;
-        fixed.relaxed = relaxed;
+        // On the first join a loose split can hide a small difference by
+        // treating all rows below it as a footer. Try an exact repair first.
+        const bool deferLoose = relaxed && limits && !verified->count();
+        fixed.relaxed = relaxed && !deferLoose;
         auto error = append(*stream, previous, frame, shift, checkBands ? &fixed : nullptr, corners);
         // The strict join comes first: a join that passes is never
         // examined. A failure that lies only in known spots is repaired
@@ -1296,8 +1309,14 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             }
             joined->changing = relaxed;
         }
-        const auto found = !error.isEmpty() && limits && repair != Repair::Off
-            ? examineJoin(previous, frame, known, arrived, *limits, scale, joined) : std::nullopt;
+        auto found = !error.isEmpty() && limits && repair != Repair::Off
+            ? examineJoin(previous, frame, known, arrived, *limits, scale, joined, beforeInput) : std::nullopt;
+        // AX may correct its position report without the pixels moving. Use
+        // the pixel shift, not that report, to validate a probe on recheck.
+        if (!probed.isEmpty() && (found ? found->shift : shift) == probeShift) {
+            arrived += probed;
+            if (found) found = examineJoin(previous, frame, known, arrived, *limits, scale, joined, beforeInput);
+        }
         QVector<QRect> unknown;
         if (found) {
             for (const auto& spot : found->spots)
@@ -1306,6 +1325,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         if (!unknown.isEmpty() && repair == Repair::Probe) {
             Outcome watch{};
             watch.error = error;
+            watch.shift = found->shift;
             watch.probe = unknown;
             watch.spots = found->expected;
             return watch;
@@ -1331,7 +1351,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 const auto candidate = flip ? frozenFor(true) : first;
                 auto retry = std::make_shared<Stream>(*verified);
                 auto retryBands = bands;
-                retryBands.relaxed = relaxed;
+                retryBands.relaxed = relaxed && !deferLoose;
                 int measured = 0;
                 if (candidate.isNull()
                     || !append(*retry, previous, candidate, measured, checkBands ? &retryBands : nullptr, corners).isEmpty())
@@ -1350,7 +1370,16 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 repaired = rects;
             }
         }
-        if (!error.isEmpty() && relaxed && verified->count()) {
+        // A loose split must not hide an unresolved body difference inside
+        // an invented band, including on a later step or after a failed probe.
+        const bool allowLoose = repair != Repair::Off && unknown.isEmpty() && !(found && found->floating);
+        if (!error.isEmpty() && deferLoose && allowLoose) {
+            stream = std::make_shared<Stream>(*verified);
+            fixed = bands;
+            fixed.relaxed = true;
+            error = append(*stream, previous, frame, shift, &fixed, corners);
+        }
+        if (!error.isEmpty() && relaxed && verified->count() && allowLoose) {
             // A bar that arrives later narrows the body. Close the rows
             // verified so far and continue with a new body below it.
             const auto before = rectangularBody(previous, corners);
