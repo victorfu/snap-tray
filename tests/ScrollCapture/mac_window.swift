@@ -4,6 +4,7 @@
 //   mac_window front <pid>
 //   mac_window warp <x> <y>
 //   mac_window scale                                  backing scale of the main display
+//   mac_window loaded <pid>                           succeeds once a web page has loaded
 import AppKit
 
 let arguments = CommandLine.arguments
@@ -16,7 +17,7 @@ if arguments.count == 2, arguments[1] == "scale" {
     print(Int(screen.backingScaleFactor))
     exit(0)
 }
-guard arguments.count >= 3 else { fail("usage: mac_window place|front|warp|scale ...") }
+guard arguments.count >= 3 else { fail("usage: mac_window place|front|warp|scale|loaded ...") }
 
 switch arguments[1] {
 case "place":
@@ -59,6 +60,29 @@ case "warp":
     CGWarpMouseCursorPosition(point)
     CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left)?
         .post(tap: .cghidEventTap)
+case "loaded":
+    // Succeeds once a web page in the application reports that it has loaded.
+    guard arguments.count == 3, let pid = pid_t(arguments[2]) else { fail("loaded <pid>") }
+    var queue = [AXUIElementCreateApplication(pid)]
+    var visited = 0
+    var found = false
+    while !queue.isEmpty && visited < 2000 {
+        let element = queue.removeFirst()
+        visited += 1
+        var role: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, "AXRole" as CFString, &role)
+        if role as? String == "AXWebArea" {
+            var loaded: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, "AXLoaded" as CFString, &loaded)
+            guard loaded as? Bool == true else { fail("page still loading") }
+            found = true
+            continue  // The page's own tree is large and holds no other page of interest.
+        }
+        var children: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, "AXChildren" as CFString, &children)
+        queue.append(contentsOf: children as? [AXUIElement] ?? [])
+    }
+    guard found else { fail("no web page found") }
 default:
     fail("unknown command")
 }

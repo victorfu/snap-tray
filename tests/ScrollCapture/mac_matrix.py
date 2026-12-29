@@ -49,7 +49,7 @@ WINDOW = (100, 80, 960, 720)  # points, as in the recorded December runs
 DEBUG_PORT = 9334
 HARNESS_TIMEOUT_S = 300
 PAGE_TIMEOUT_S = 30
-SAFARI_LOAD_S = 8
+SAFARI_PAINT_S = 3
 SETTLE_S = 1.5
 USABLE = ("complete", "article")
 VERDICTS = USABLE + ("partial", "wrong-image", "wrong-target", "wrong-endpoint")
@@ -334,9 +334,20 @@ def run_trial(browser, site, folder, tool, meta):
         else:
             quit_safari()
             subprocess.run(["open", "-a", "Safari", site["url"]], check=True)
-            time.sleep(SAFARI_LOAD_S)
-            pid = safari_pid()
-            require(pid, "Safari did not start")
+            # A fixed wait captured a blank window when a site did not answer.
+            # Safari reports no URL for the document until the site responds,
+            # and the empty page it shows meanwhile already counts as loaded.
+            deadline = time.monotonic() + PAGE_TIMEOUT_S
+            while True:
+                pid = safari_pid()
+                address = subprocess.run(["osascript", "-e", 'tell application "Safari" to get URL of document 1'],
+                                         capture_output=True, text=True).stdout.strip() if pid else ""
+                if address.startswith("http") and subprocess.run([tool, "loaded", str(pid)],
+                                                                 capture_output=True).returncode == 0:
+                    break
+                require(time.monotonic() < deadline, "page did not finish loading")
+                time.sleep(0.5)
+            time.sleep(SAFARI_PAINT_S)
         time.sleep(SETTLE_S)
         subprocess.run([tool, "place", str(pid), *map(str, WINDOW)], check=True)
         time.sleep(SETTLE_S)
