@@ -1221,6 +1221,10 @@ void tst_SettingsWindowFeatureGating::pinSampleAndStepLimits()
     QTest::keyClick(&view, Qt::Key_Up);
     QTest::keyClick(&view, Qt::Key_Up);
     QCOMPARE(backend.pinOpacityStep(), 20);
+    // Read with its unit, like the slider it replaced.
+    auto* named = QAccessible::queryAccessibleInterface(stepper);
+    QVERIFY(named);
+    QTRY_COMPARE(named->text(QAccessible::Name), QStringLiteral("Opacity step, 20%"));
     backend.setPinOpacityStep(2);
     QTest::keyClick(&view, Qt::Key_Left);
     QTest::keyClick(&view, Qt::Key_Left);

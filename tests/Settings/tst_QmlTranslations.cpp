@@ -1,8 +1,11 @@
 #include <QtTest/QtTest>
 
 #include <QDir>
+#include <QDirIterator>
+#include <QFile>
 #include <QList>
 #include <QPair>
+#include <QRegularExpression>
 #include <QTranslator>
 
 namespace {
@@ -39,6 +42,7 @@ private slots:
     void testRecordingAudioWarningsTranslatedForAllLocales();
     void testRecoveryDiscardTranslatedForAllLocales();
     void testDeviceSyncTranslatedForAllLocales();
+    void testBorrowedQmlTextsTranslatedForAllLocales();
     void testHotkeyCategoryNamesTranslatedForAllLocales();
     void testMacKeyRecordingHintTranslatedForAllLocales();
 
@@ -823,6 +827,40 @@ void tst_QmlTranslations::testDeviceSyncTranslatedForAllLocales()
             const auto minutes = translator.translate("SnapTray::DeviceSyncController",
                                                       "Receiving, %n minute(s) left", nullptr, n);
             QVERIFY2(!minutes.isEmpty(), qPrintable(file));
+        }
+    }
+}
+
+// A QML file that borrows a text from another context with qsTranslate()
+// gets no entry of its own, so a wrong context name leaves the text in
+// English in every language (the Library, Saving and Pin Windows "Preview").
+void tst_QmlTranslations::testBorrowedQmlTextsTranslatedForAllLocales()
+{
+    const QRegularExpression call(QStringLiteral(R"re(qsTranslate\(\s*"([^"]+)"\s*,\s*"([^"\\]+)"\s*\))re"));
+    QList<QPair<QByteArray, QByteArray>> messages;
+    QDirIterator sources(QString::fromUtf8(SNAPTRAY_QML_SOURCE_DIR), {QStringLiteral("*.qml")}, QDir::Files,
+                         QDirIterator::Subdirectories);
+    while (sources.hasNext()) {
+        QFile file(sources.next());
+        QVERIFY2(file.open(QIODevice::ReadOnly), qPrintable(file.fileName()));
+        auto match = call.globalMatch(QString::fromUtf8(file.readAll()));
+        while (match.hasNext()) {
+            const auto found = match.next();
+            messages.append({found.captured(1).toUtf8(), found.captured(2).toUtf8()});
+        }
+    }
+    QVERIFY(messages.contains({"SnapTray::DeviceSyncController", "Preview"}));
+
+    const QDir directory(QString::fromUtf8(SNAPTRAY_TEST_TRANSLATION_DIR));
+    const auto files = directory.entryList({QStringLiteral("snaptray_*.qm")}, QDir::Files);
+    QCOMPARE(files.size(), 24);
+    for (const auto& file : files) {
+        QTranslator translator;
+        QVERIFY(translator.load(directory.filePath(file)));
+        for (const auto& message : messages) {
+            QVERIFY2(!translator.translate(message.first.constData(), message.second.constData()).isEmpty(),
+                     qPrintable(file + QStringLiteral(": ") + QString::fromUtf8(message.first)
+                                + QStringLiteral(" / ") + QString::fromUtf8(message.second)));
         }
     }
 }

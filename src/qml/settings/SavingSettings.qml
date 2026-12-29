@@ -328,7 +328,7 @@ Flickable {
                 Text {
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: mark.visible ? qsTranslate("DeviceSyncCard", "Preview") : qsTr("No image")
+                    text: mark.visible ? qsTranslate("SnapTray::DeviceSyncController", "Preview") : qsTr("No image")
                     color: SemanticTokens.textSecondary
                     font.pixelSize: SemanticTokens.fontSizeCaption
                     font.family: SemanticTokens.fontFamily
