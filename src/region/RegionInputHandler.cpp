@@ -205,6 +205,7 @@ const RegionInputState& RegionInputHandler::state() const
 
 void RegionInputHandler::resetDirtyTracking()
 {
+    m_dirtyTrackingInitialized = false;
     m_lastMagnifierRect = QRect();
     m_lastCrosshairPoint = QPoint();
     m_lastSelectionRect = QRect();
@@ -1034,10 +1035,10 @@ void RegionInputHandler::handleThrottledUpdate()
     const bool selectionPreviewOverlayActive =
         m_isSelectionPreviewOverlayActive && m_isSelectionPreviewOverlayActive();
 
-    // First frame after initialization: the initial show() painted magnifier + crosshair
-    // at the initial cursor position, but m_lastMagnifierRect is still null (unset).
-    // Do a full widget repaint to clear the initial content, then initialize tracking state.
-    if (m_lastMagnifierRect.isNull()) {
+    // An empty magnifier rect is normal with the companion off. Treating it
+    // as the first frame lets cursor restoration schedule a repaint forever.
+    if (!m_dirtyTrackingInitialized) {
+        m_dirtyTrackingInitialized = true;
         const bool shouldRenderMagnifier =
             !m_shouldRenderMagnifier || m_shouldRenderMagnifier();
         m_lastCrosshairPoint = state().currentPoint;
@@ -1046,8 +1047,6 @@ void RegionInputHandler::handleThrottledUpdate()
             ? m_dirtyRegionPlanner.magnifierRectForCursor(
                 state().currentPoint, m_parentWidget->size())
             : QRect();
-        const bool hasRenderableSelection =
-            m_selectionManager->hasSelection() && m_lastSelectionRect.isValid();
         // QML toolbar and region control panel position themselves in separate windows
         m_lastToolbarRect = QRect();
 

@@ -76,6 +76,11 @@ void raiseTransientWindowAboveParent(QWindow *window, QWidget *parentWidget);
 // On macOS: no-op.
 void reinforceFramelessToolWindow(QWindow *window);
 
+#ifdef Q_OS_MACOS
+// Recover a Qt-visible tool window that lost native focus or was ordered out.
+void restoreNativeToolWindow(QWidget *widget);
+#endif
+
 #ifdef Q_OS_LINUX
 // Requests native keyboard focus for unmanaged/bypass top-level windows.
 // On Linux/X11: uses XSetInputFocus because Qt activation alone does not focus

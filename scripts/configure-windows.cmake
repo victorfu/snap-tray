@@ -12,7 +12,7 @@ if(NOT EXISTS "${qt_dir}/Qt6Config.cmake")
 endif()
 
 function(cache_value key output)
-    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^${key}:[^=]*=")
+    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^${key}:[^=]*=" ENCODING UTF-8)
     string(REGEX REPLACE "^[^=]*=" "" value "${entry}")
     set(${output} "${value}" PARENT_SCOPE)
 endfunction()
@@ -28,6 +28,10 @@ endfunction()
 
 set(pending "${build_dir}/.qt-deploy-pending")
 set(needs_configure FALSE)
+include("${CMAKE_CURRENT_LIST_DIR}/select-ninja.cmake")
+if(NOT "${ninja_path}" STREQUAL "${cached_ninja}")
+    set(needs_configure TRUE)
+endif()
 if(NOT EXISTS "${build_dir}/CMakeCache.txt" OR NOT EXISTS "${build_dir}/build.ninja" OR EXISTS "${pending}")
     set(needs_configure TRUE)
 else()
@@ -63,6 +67,7 @@ if(needs_configure)
         set(test_args -DBUILD_TESTING=ON)
     endif()
     execute_process(COMMAND "${CMAKE_COMMAND}" -S "${source_dir}" -B "${build_dir}" -G Ninja
+        "-DCMAKE_MAKE_PROGRAM:FILEPATH=${ninja_path}"
         "-DCMAKE_BUILD_TYPE=${SNAPTRAY_BUILD_TYPE}" ${test_args}
         -U "Qt6*_DIR" -U "QT_DIR"
         "-DCMAKE_PREFIX_PATH=${qt_prefix}" "-DQt6_DIR:PATH=${qt_dir}"

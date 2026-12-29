@@ -198,6 +198,7 @@ private:
     QPoint m_lastCrosshairPoint;  // Previous pointer position (retained for repaint tracking state)
     QRect m_pendingWindowClickRect;
     QRect m_lastSelectionRect;
+    bool m_dirtyTrackingInitialized = false;
     QRect m_lastMagnifierRect;
     QRect m_lastToolbarRect;
     bool m_pendingWindowClickActive = false;

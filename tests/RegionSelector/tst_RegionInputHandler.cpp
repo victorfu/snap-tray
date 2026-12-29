@@ -148,6 +148,7 @@ private slots:
     void testTextEditorConfirmHoverReleasesMoveCursorWhenEditingEnds();
     void testMouseMoveEmitsCurrentPointUpdatedDuringSelectionDrag();
 
+    void testIdleHoverRepaintsOnlyOnceWithoutCompanion();
     void testCompletedSelectionHoverSkipsMagnifierDirtyRegionWhenDisabled();
     void testFreehandDrawingPreservesFractionalMovePositions();
 
@@ -804,6 +805,41 @@ void tst_RegionInputHandler::testMouseMoveEmitsCurrentPointUpdatedDuringSelectio
 
     QCOMPARE(pointSpy.count(), 1);
     QCOMPARE(pointSpy.takeFirst().at(0).toPoint(), QPoint(180, 210));
+}
+
+void tst_RegionInputHandler::testIdleHoverRepaintsOnlyOnceWithoutCompanion()
+{
+    struct UpdateCounter : QObject {
+        int requests = 0;
+        bool eventFilter(QObject*, QEvent* event) override
+        {
+            if (event->type() == QEvent::UpdateRequest) ++requests;
+            return false;
+        }
+    } counter;
+    UpdateThrottler throttler;
+    throttler.startAll();
+    m_handler->setUpdateThrottler(&throttler);
+    m_handler->setMagnifierVisibilityProvider([] { return false; });
+    m_parentWidget->setAttribute(Qt::WA_DontShowOnScreen);
+    m_parentWidget->show();
+    QCoreApplication::sendPostedEvents(m_parentWidget, QEvent::UpdateRequest);
+    m_parentWidget->installEventFilter(&counter);
+
+    // Hiding floating controls restores the cursor with a synthetic move at
+    // the same point. Only a new capture/screen should need a fresh first frame.
+    auto move = makeMouseEvent(QEvent::MouseMove, QPoint(30, 30), Qt::NoButton, Qt::NoButton);
+    auto hover = [&] {
+        m_handler->handleMouseMove(&move);
+        QCoreApplication::sendPostedEvents(m_parentWidget, QEvent::UpdateRequest);
+    };
+    hover();
+    QCOMPARE(counter.requests, 1);
+    hover();
+    QCOMPARE(counter.requests, 1);
+    m_handler->resetDirtyTracking();
+    hover();
+    QCOMPARE(counter.requests, 2);
 }
 
 void tst_RegionInputHandler::testCompletedSelectionHoverSkipsMagnifierDirtyRegionWhenDisabled()

@@ -1253,7 +1253,6 @@ set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
     src/qml/QmlOverlayManager.mm
-    src/qml/OverlayViewPool.cpp
     src/qml/RecordingPrompter.mm
     src/qml/QmlRecordingBoundary.mm
     src/qml/QmlRecordingControlBar.mm
@@ -1381,6 +1380,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/EmojiPickerBackend.cpp
         include/qml/EmojiPickerBackend.h
         ${SNAPTRAY_QML_NATIVE_SOURCES}
+        src/qml/OverlayViewPool.cpp
         include/qml/QmlOverlayManager.h
         include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
@@ -1491,6 +1491,34 @@ endif()
 target_compile_definitions(snaptray_qml PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
 )
+
+# Each library has different Qt definitions and include paths. Keep its PCH
+# private, and leave project headers and generated files out of the header list.
+foreach(target IN ITEMS snaptray_core snaptray_ui snaptray_qml)
+    target_precompile_headers(${target} PRIVATE
+        <QByteArray>
+        <QList>
+        <QObject>
+        <QPoint>
+        <QRect>
+        <QString>
+        <QVariant>
+        <QColor>
+        <QImage>
+    )
+endforeach()
+
+# This project does not enable OBJCXX. On macOS Clang infers Objective-C++ from
+# the .mm extension, so a CXX language expression alone cannot protect it.
+# Include any new .mm sources in these PCH targets in the exclusion list below.
+if(APPLE)
+    set_source_files_properties(
+        ${SNAPTRAY_QML_NATIVE_SOURCES}
+        src/update/InstallSourceDetector_mac.mm
+        src/update/SparkleUpdateService_mac.mm
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON
+    )
+endif()
 
 # ============================================================================
 # Main Application Executable

@@ -191,6 +191,9 @@ void CaptureManager::cycleOrSwitchCaptureScreenByCursor()
     }
 
     if (m_regionSelector->screen() == cursorScreen) {
+#ifdef Q_OS_MACOS
+        m_regionSelector->restoreCaptureWindow();
+#endif
         return;
     }
 

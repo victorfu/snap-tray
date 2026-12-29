@@ -243,6 +243,11 @@ RegionSelector::RegionSelector(QWidget* parent)
     , m_shortcutHintsOverlay(nullptr)
 {
     setWindowFlags(Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::Tool);
+#ifdef Q_OS_MACOS
+    // Let our deactivation handler decide when to close. AppKit must not
+    // independently hide the tool window while Qt still considers it visible.
+    setAttribute(Qt::WA_MacAlwaysShowToolWindow);
+#endif
     setAttribute(Qt::WA_DeleteOnClose);
 #ifdef Q_OS_WIN
     setAttribute(Qt::WA_TranslucentBackground);
@@ -2276,6 +2281,17 @@ void RegionSelector::setWindowDetector(WindowDetector* detector)
 {
     m_windowDetector = detector;
 }
+
+#ifdef Q_OS_MACOS
+void RegionSelector::restoreCaptureWindow()
+{
+    if (!isVisible() || m_isClosing || m_awaitingFrame || hasPendingExport() ||
+        hasBlockingTransientUiOpen()) {
+        return;
+    }
+    restoreNativeToolWindow(this);
+}
+#endif
 
 void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
 {

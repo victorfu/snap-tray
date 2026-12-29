@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 #include "WindowLevel.h"
+#include "PlatformFeatures.h"
 #include "platform/WindowInput.h"
 
 #include <QGuiApplication>
@@ -158,6 +159,18 @@ NSView* nsViewForWindow(QWindow* window)
     return wid ? (__bridge NSView *)reinterpret_cast<void *>(wid) : nil;
 }
 }  // namespace
+
+void restoreNativeToolWindow(QWidget *widget)
+{
+    NSWindow *window = [nsViewForWidget(widget) window];
+    if (!window || (window.isKeyWindow && window.isVisible && window.isOnActiveSpace)) {
+        return;
+    }
+    if (!NSApp.isActive) {
+        PlatformFeatures::activateApp();
+    }
+    [window makeKeyAndOrderFront:nil];
+}
 
 void raiseWindowAboveMenuBar(QWidget *widget)
 {
