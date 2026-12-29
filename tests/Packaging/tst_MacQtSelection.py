@@ -38,7 +38,8 @@ class MacQtSelectionTests(unittest.TestCase):
             executable(qt / "bin/macdeployqt", 'printf "%s\\n" "$@" > "$TEST_DEPLOY_LOG"\n')
             executable(tools / "brew", 'echo "Unexpected Homebrew selection" >&2\nexit 99\n')
             executable(tools / "xcrun", 'printf "%s\\n" "$MACOS_SDK_PATH"\n')
-            executable(tools / "cmake", 'printf "%s\\n" "$@" >> "$TEST_CMAKE_LOG"\n'
+            executable(tools / "cmake", 'if [[ "$3" == */select-ninja.cmake ]]; then echo "/tools/Ninja SDK/ninja"; exit 0; fi\n'
+                       'printf "%s\\n" "$@" >> "$TEST_CMAKE_LOG"\n'
                        'if [ "$1" = "--build" ]; then mkdir -p "$TEST_APP_PATH"; fi\n')
             if missing and missing != "root":
                 (qt / missing).unlink()
@@ -67,6 +68,8 @@ class MacQtSelectionTests(unittest.TestCase):
                 script = root / "packaging/macos/package.sh"
                 (root / "CMakeLists.txt").write_text("project(SnapTray VERSION 1.0.0 LANGUAGES CXX)\n")
             script.parent.mkdir(parents=True)
+            if entry:
+                shutil.copyfile(ROOT / "scripts/configure-unix.sh", script.parent / "configure-unix.sh")
             script.write_text(source, encoding="utf-8", newline="\n")
             result = subprocess.run([BASH, str(script)], env=env, capture_output=True,
                                     text=True, timeout=20)
@@ -104,6 +107,7 @@ class MacQtSelectionTests(unittest.TestCase):
                 result, cmake, _, qt = self.run_fixture(entry=entry)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn(f"-DCMAKE_PREFIX_PATH={qt}\n", cmake)
+                self.assertIn("-DCMAKE_MAKE_PROGRAM:FILEPATH=/tools/Ninja SDK/ninja\n", cmake)
 
     def test_ci_and_release_pin_the_same_sdk(self):
         for workflow in ("ci.yml", "release.yml"):

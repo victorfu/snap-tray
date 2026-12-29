@@ -54,6 +54,12 @@ SnapTray 目前支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。
 
 日常開發請優先使用 repo 內建腳本，這是目前最受支援的建置與驗證流程。
 
+三個平台的本機建置與測試腳本預設使用 8 個平行工作，可設定
+`CMAKE_BUILD_PARALLEL_LEVEL` 覆寫。Debug 與 Release 的建置和啟動腳本
+只編譯 `SnapTray` 及其相依目標。若要一併編譯已啟用的測試與開發工具，
+請在設定完成後執行 `cmake --build build --target all --parallel 8`。
+Windows 手動建置請使用 x64 MSVC 開發環境。
+
 ### macOS
 
 CI 與發行打包固定使用 Qt 6.12.0 `clang_64` SDK（含 `qtimageformats`）。
@@ -117,7 +123,7 @@ Enter-VsDevShell -VsInstallPath "C:\Program Files (x86)\Microsoft Visual Studio\
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
-cmake --build build --parallel
+cmake --build build --parallel 8
 # 產物：build/bin/SnapTray-Debug.app
 ```
 
@@ -125,7 +131,7 @@ cmake --build build --parallel
 
 ```bash
 cmake -S . -B release -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
-cmake --build release --parallel
+cmake --build release --parallel 8
 # 產物：release/bin/SnapTray.app
 ```
 
@@ -133,7 +139,7 @@ cmake --build release --parallel
 
 ```batch
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build build --parallel
+cmake --build build --parallel 8
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 ```
 
@@ -141,7 +147,7 @@ C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe build\bin\SnapTray-Debug.exe
 
 ```batch
 cmake -S . -B release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=C:/Qt/6.12.0/msvc2022_64
-cmake --build release --parallel
+cmake --build release --parallel 8
 C:\Qt\6.12.0\msvc2022_64\bin\windeployqt.exe --release release\bin\SnapTray.exe
 ```
 
@@ -176,7 +182,16 @@ scoop install sccache
 | MSVC 使用 `/Z7` | `CMakeLists.txt` | 提升 Windows debug build 的快取命中 |
 | FetchContent 快取 | CI | 降低第三方依賴重建成本 |
 
-由於 Objective-C++ 與整體相容性考量，專案刻意不採用 PCH 與 Unity Build。
+### 預編譯標頭
+
+`snaptray_core`、`snaptray_ui` 和 `snaptray_qml` 各自預編譯常用的 Qt 標頭。
+macOS 的 Objective-C++ 檔案會跳過 C++ 預編譯標頭（PCH）。
+原始檔仍須直接引入自己使用的標頭。
+
+檢查是否漏掉必要的標頭時，在 CMake 設定指令加上
+`-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`，然後重新建置同一目標。
+使用 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF` 即可恢復 PCH。
+切換模式會重新編譯受影響的檔案。
 
 ## 本地驗證建議
 

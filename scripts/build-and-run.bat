@@ -3,7 +3,7 @@ REM Build debug version and run SnapTray
 
 setlocal enabledelayedexpansion
 set "VSLANG=1033"
-if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=4"
+if not defined CMAKE_BUILD_PARALLEL_LEVEL set "CMAKE_BUILD_PARALLEL_LEVEL=8"
 
 set "SCRIPT_DIR=%~dp0"
 set "PROJECT_DIR=%SCRIPT_DIR%.."
@@ -28,9 +28,9 @@ REM Configure if needed, including stale Qt package caches.
 cmake "-DSNAPTRAY_BUILD_DIR=%BUILD_DIR%" -DSNAPTRAY_BUILD_TYPE=Debug -P "%SCRIPT_DIR%configure-windows.cmake"
 if errorlevel 1 exit /b 1
 
-REM Build all targets (including tests)
-echo Building all targets...
-cmake --build build
+REM Build the app and its dependencies
+echo Building SnapTray target...
+cmake --build build --target SnapTray
 if %ERRORLEVEL% neq 0 (
     echo.
     echo Build failed with error code %ERRORLEVEL%

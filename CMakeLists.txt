@@ -1491,6 +1491,33 @@ target_compile_definitions(snaptray_qml PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
 )
 
+# Each library has different Qt definitions and include paths. Keep its PCH
+# private, and leave project headers and generated files out of the header list.
+foreach(target IN ITEMS snaptray_core snaptray_ui snaptray_qml)
+    target_precompile_headers(${target} PRIVATE
+        <QByteArray>
+        <QList>
+        <QObject>
+        <QPoint>
+        <QRect>
+        <QString>
+        <QVariant>
+        <QColor>
+        <QImage>
+    )
+endforeach()
+
+# This project enables CXX only. On macOS Clang infers Objective-C++ from
+# the .mm extension, so a CXX language expression alone cannot protect it.
+if(APPLE)
+    set_source_files_properties(
+        ${SNAPTRAY_QML_NATIVE_SOURCES}
+        src/update/InstallSourceDetector_mac.mm
+        src/update/SparkleUpdateService_mac.mm
+        PROPERTIES SKIP_PRECOMPILE_HEADERS ON
+    )
+endif()
+
 # ============================================================================
 # Main Application Executable
 # ============================================================================

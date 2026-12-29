@@ -100,6 +100,24 @@ class QtDetectionTests(unittest.TestCase):
                                                 env=env, capture_output=True, timeout=10)
                         self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
 
+    def test_app_entries_skip_unrelated_targets_and_replace_missing_ninja(self):
+        for entry in ENTRIES:
+            if entry == "run-tests.bat":
+                continue
+            with self.subTest(entry=entry), QtCacheFixture(entry) as fixture:
+                with (fixture.root / "CMakeLists.txt").open("a") as project:
+                    project.write('add_custom_target(SnapTray COMMAND "${CMAKE_COMMAND}" -E touch app-built)\n'
+                                  'add_custom_target(unrelated ALL COMMAND "${CMAKE_COMMAND}" -E false)\n')
+                fixture.seed(fixture.new_qt)
+                cache = fixture.build / "CMakeCache.txt"
+                ninja = fixture.cache()["CMAKE_MAKE_PROGRAM"]
+                cache.write_text(cache.read_text().replace(ninja, "missing/ninja.exe"))
+                script = (ROOT / "scripts" / entry).read_text()
+                (fixture.scripts / entry).write_text(script.split("REM Deploy matching", 1)[0])
+                fixture.run_entry()
+                self.assertTrue((fixture.build / "app-built").exists())
+                self.assertTrue(Path(fixture.cache()["CMAKE_MAKE_PROGRAM"]).is_file())
+
     def test_existing_cache_selects_new_qt(self):
         for entry in ENTRIES:
             for old_available in (True, False):
@@ -256,11 +274,11 @@ find_package(QT NAMES Qt6 CONFIG REQUIRED)
 find_package(Qt6 CONFIG REQUIRED)
 file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
 ''')
-        for helper in ("detect-qt.bat", "configure-windows.cmake", "deploy-windows-qt.cmake"):
+        for helper in ("detect-qt.bat", "select-ninja.cmake", "configure-windows.cmake", "deploy-windows-qt.cmake"):
             source = ROOT / "scripts" / helper
             if source.exists():
                 (self.scripts / helper).write_bytes(source.read_bytes())
-        setup = (ROOT / "scripts" / entry).read_text(encoding="utf-8").split("REM Build all targets", 1)[0]
+        setup = (ROOT / "scripts" / entry).read_text(encoding="utf-8").split("cmake --build", 1)[0]
         (self.scripts / entry).write_text(setup + "\nexit /b 0\n", encoding="ascii")
 
     @staticmethod

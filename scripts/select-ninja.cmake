@@ -1,0 +1,35 @@
+cmake_minimum_required(VERSION 3.16)
+
+# Prefer a newer PATH installation over a stale Visual Studio cache. Keep
+# the cached executable on ties so switching shells cannot trigger a downgrade.
+find_program(ninja_path NAMES ninja)
+if(EXISTS "${build_dir}/build.ninja" AND EXISTS "${build_dir}/CMakeCache.txt")
+    file(STRINGS "${build_dir}/CMakeCache.txt" entry LIMIT_COUNT 1 REGEX "^CMAKE_MAKE_PROGRAM:[^=]*=")
+    string(REGEX REPLACE "^[^=]*=" "" cached_ninja "${entry}")
+endif()
+function(ninja_version path output)
+    execute_process(COMMAND "${path}" --version RESULT_VARIABLE result
+        OUTPUT_VARIABLE version OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(result STREQUAL "0" AND version MATCHES "^[0-9]+[.][0-9]+")
+        set(${output} "${version}" PARENT_SCOPE)
+    endif()
+endfunction()
+if(ninja_path)
+    ninja_version("${ninja_path}" selected_version)
+endif()
+if(cached_ninja AND NOT cached_ninja STREQUAL ninja_path AND EXISTS "${cached_ninja}")
+    ninja_version("${cached_ninja}" cached_version)
+    if(cached_version AND (NOT selected_version OR NOT selected_version VERSION_GREATER cached_version))
+        set(ninja_path "${cached_ninja}")
+        set(selected_version "${cached_version}")
+    endif()
+endif()
+if(NOT selected_version)
+    message(FATAL_ERROR "No working Ninja found. Install Ninja and add it to PATH.")
+endif()
+message("Using Ninja ${selected_version}: ${ninja_path}")
+
+# Bash captures stdout while the Windows helper includes this file directly.
+if(CMAKE_SCRIPT_MODE_FILE STREQUAL CMAKE_CURRENT_LIST_FILE)
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E echo "${ninja_path}")
+endif()
