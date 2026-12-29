@@ -1753,6 +1753,22 @@ Kích thước tệp: %3</translation>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>Đã mở dự án khôi phục riêng. Không thể đọc các chỉnh sửa của dự án gốc; thư mục gốc được giữ nguyên.</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>Hủy chụp cuộn</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Chụp cuộn</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Chụp cuộn (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Chụp cuộn (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -7719,6 +7735,22 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>Đặt ảnh mới nhất từ các thiết bị khác của bạn vào bộ nhớ tạm</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>Chọn cửa sổ và tự động cuộn nội dung</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Chụp cuộn</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Chụp cuộn (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Chụp cuộn (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9867,6 +9899,352 @@ Có thể phím này đang được ứng dụng khác sử dụng.</translation
     <message>
         <source>Always shown</source>
         <translation>Luôn hiển thị</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>Đã dừng chụp</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>Tìm vùng có thể cuộn</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>Đang chuẩn bị…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>Kiểm tra khung cuối</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>Đang kiểm tra ảnh chụp</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>Cuộn lên · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>Cuộn xuống · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>Không tự cuộn hoặc chuyển cửa sổ.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>Chọn lại</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>Kết thúc ngay</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>Chụp cuộn</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Ghim</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Lưu</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Sao chép</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>Bỏ ảnh chụp chưa lưu này?</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Bỏ</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>Xem tiếp</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Lưu thành…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>Đoạn ảnh chụp cuộn</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Thu nhỏ</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Phóng to</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>Vừa chiều rộng</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Trên</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Dưới</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Đóng</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Đang xử lý…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>Ghim đoạn ảnh</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>Lưu đoạn ảnh</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>Sao chép đoạn ảnh</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>Chụp cuộn · Nhấp vào trang hoặc cuộc trò chuyện để cuộn xuống từ đây.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Hủy</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>Mở cài đặt hệ thống</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>Chọn văn bản trên trang cách xa các nút và cửa sổ bật lên.</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>Chọn trang trong Chrome hoặc Edge.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>Chụp cuộn · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>Đã sao chép ảnh chụp</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>Đã dừng sớm</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>Đã xác minh toàn bộ phạm vi cuộn</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>Đã đến đầu trang · chụp một phần</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>Đã đến cuối trang · chụp một phần</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>Không phát hiện chuyển động nào nữa. Chưa xác minh điểm cuối.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>Cho phép sử dụng tính năng Trợ năng để nhận diện cửa sổ và tự động cuộn.</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>Cho phép ghi màn hình để chụp ảnh màn hình.</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>Không thể xác minh quyền hoặc cửa sổ có đặc quyền cao. Hãy chọn cửa sổ thông thường.</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI Automation không khả dụng. Hãy kiểm tra cài đặt trợ năng.</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>Nhấp để chụp xuống · Shift+nhấp để chụp lên</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>Di chuyển con trỏ đến cửa sổ không bị che.</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>Cửa sổ đã thay đổi. Hãy nhấp lại.</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>Không thể kích hoạt cửa sổ nguồn.</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>Không tìm thấy vùng có thể cuộn. Hãy nhấp vào nội dung chính hoặc cuộc trò chuyện.</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>Vùng quá nhỏ, nằm trên nhiều màn hình hoặc bị che.</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>Không đủ chỗ cho thanh công cụ. Hãy thu nhỏ cửa sổ rồi thử lại.</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>Di chuyển con trỏ ra khỏi danh sách để tránh tô sáng các hàng.</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>Cửa sổ nguồn hoặc nội dung đã thay đổi.</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>Không thể cuộn vùng này. Hãy kiểm tra quyền hệ thống.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>Không phát hiện thao tác cuộn. Kiểm tra xem phía trên có nội dung không.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>Không phát hiện thao tác cuộn. Đã ở cuối trang? Shift+nhấp để chụp lên.</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>Con trỏ nằm trên danh sách. Hãy chọn lại rồi di chuyển con trỏ đến thanh công cụ.</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>Cửa sổ bị che, bị di chuyển hoặc không đọc được.</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>Nội dung liên tục thay đổi. Không thể xác minh phần chồng lấp.</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>Vị trí cuộn không khớp với ảnh chụp.</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>Kích thước ảnh chụp đã thay đổi.</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>Đầu trang hoặc chân trang cố định đã thay đổi.</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>Đã dừng cuộn. Không thể xác minh khoảng cách cuộn.</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>Phần chồng lấp không khớp. Kiểm tra đầu trang cố định hoặc nội dung chuyển động.</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>Nội dung lặp lại khiến hệ thống không thể xác minh khoảng cách cuộn.</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>Không thể ghép ảnh chính xác (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>Có %n vùng chuyển động chưa được xác minh.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>Đã đạt giới hạn chụp.</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>Đang kiểm tra lại bước này…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>Đã dừng cuộn vì nguồn thay đổi.</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>Đã dừng sớm. Khung hình cuối được xác minh nằm ở mép trên. %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>Đã dừng sớm. Khung hình cuối được xác minh nằm ở mép dưới. %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>Chế độ xem đã thay đổi sau khung hình cuối được xác minh. Hãy kiểm tra mép trên.</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>Chế độ xem đã thay đổi sau khung hình cuối được xác minh. Hãy kiểm tra mép dưới.</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>Không thể xác minh khung hình cuối hoặc phần chồng lấp. Không tạo ảnh.</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>Mép dưới bị cắt.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>Đoạn ảnh chụp cuộn · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>Đã sao chép đoạn ảnh</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Đã lưu vào %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>Không thể ghim đoạn ảnh</translation>
     </message>
 </context>
 </TS>

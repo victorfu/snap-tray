@@ -1754,6 +1754,22 @@ Filstorlek: %3</translation>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>Det separata återställningsprojektet har öppnats. Originalprojektets redigeringar kunde inte läsas; originalmappen bevaras.</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>Avbryt rullande skärmbild</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Rullande skärmbild</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Rullande skärmbild (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Rullande skärmbild (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -7723,6 +7739,22 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>Lägg den senaste bilden från dina andra enheter i urklipp</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>Välj ett fönster och rulla innehållet automatiskt</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Rullande skärmbild</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Rullande skärmbild (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Rullande skärmbild (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9874,6 +9906,353 @@ Den kan användas av ett annat program.</translation>
     <message>
         <source>Always shown</source>
         <translation>Visas alltid</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>Tagningen stoppades</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>Söker rullningsbart område</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>Förbereder…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>Kontrollerar sista bilden</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>Kontrollerar skärmbilden</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>Uppåt · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>Nedåt · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>Rulla inte själv och byt inte fönster.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Avbryt</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>Välj igen</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>Avsluta nu</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>Rullande skärmbild</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Fäst</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Spara</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiera</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>Kasta den osparade skärmbilden?</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Ta bort</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>Fortsätt granska</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Spara som…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>Del av rullande skärmbild</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Zooma ut</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Zooma in</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>Anpassa till bredd</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Överst</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Nederst</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Stäng</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Bearbetar…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>Fäst del</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>Spara del</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>Kopiera del</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>Rullande skärmbild · Klicka på en sida eller chatt för att rulla nedåt härifrån.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Avbryt</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>Öppna Systeminställningar</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>Välj sidtext på avstånd från knappar och popupfönster.</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>Välj en sida i Chrome eller Edge.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>Rullande skärmbild · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>Skärmbilden kopierades</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>Stoppades i förtid</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>Hela rullningsområdet kontrollerat</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>Överkanten nådd · delbild</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>Underkanten nådd · delbild</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>Ingen mer rörelse upptäcktes. Slutpunkten är inte bekräftad.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>Tillåt åtkomst till hjälpmedel för att identifiera fönster och rulla automatiskt.</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>Tillåt skärminspelning för att ta skärmbilder.</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>Okända behörigheter eller förhöjd behörighet. Välj ett vanligt fönster.</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI Automation är inte tillgängligt. Kontrollera hjälpmedelsinställningarna.</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>Klicka för att ta bilden nedåt · Skift+klick uppåt</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>Flytta pekaren till ett fönster som inte är skymt.</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>Fönstret ändrades. Klicka igen.</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>Det går inte att aktivera källfönstret.</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>Inget rullningsbart område hittades. Klicka på huvudtexten eller chatten.</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>Området är för litet, skymt eller sträcker sig över flera skärmar.</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>Verktygsfältet får inte plats. Minska fönstret och försök igen.</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>Flytta pekaren från listan så att rader inte markeras.</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>Källfönstret eller dess innehåll ändrades.</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>Det går inte att rulla här. Kontrollera systembehörigheterna.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>Ingen rullning upptäcktes. Finns det innehåll ovanför?</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>Ingen rullning upptäcktes. Redan längst ned? Skift+klick för att ta bilden uppåt.</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>Pekaren är över listan. Välj igen och flytta den till verktygsfältet.</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>Fönstret är skymt, flyttat eller oläsbart.</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>Innehållet ändras hela tiden. Överlappningen kan inte kontrolleras.</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>Rullningsläget stämmer inte med skärmbilden.</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>Skärmbildens storlek ändrades.</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>Ett fast sidhuvud eller en fast sidfot ändrades.</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>Rullningen stoppades. Avståndet kan inte kontrolleras.</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>Överlappningen stämmer inte. Leta efter fasta sidhuvuden eller rörligt innehåll.</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>Upprepat innehåll hindrar kontroll av rullningsavståndet.</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>Bilderna kan inte fogas ihop tillförlitligt (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>Innehåller %n animerat område som inte kontrollerats.</numerusform>
+            <numerusform>Innehåller %n animerade områden som inte kontrollerats.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>Gränsen för skärmbilden har nåtts.</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>Kontrollerar steget igen…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>Rullningen stoppades eftersom källan ändrades.</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>Stoppades i förtid. Den sista kontrollerade bilden är överst. %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>Stoppades i förtid. Den sista kontrollerade bilden är nederst. %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>Vyn ändrades efter den sista kontrollerade bilden. Kontrollera överkanten.</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>Vyn ändrades efter den sista kontrollerade bilden. Kontrollera underkanten.</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>Kontrollen av sista bilden eller överlappningen misslyckades. Ingen bild skapades.</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>Underkanten är beskuren.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>Del av rullande skärmbild · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>Delen kopierades</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Sparad i %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>Det gick inte att fästa delen</translation>
     </message>
 </context>
 </TS>

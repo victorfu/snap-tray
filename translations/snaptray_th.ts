@@ -1701,6 +1701,22 @@ File size: %3</source>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>เปิดโปรเจกต์กู้คืนแยกต่างหากแล้ว ไม่สามารถอ่านการแก้ไขของโปรเจกต์ต้นฉบับได้ โฟลเดอร์ต้นฉบับยังคงอยู่</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>ยกเลิกการจับภาพแบบเลื่อน</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>จับภาพแบบเลื่อน</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>จับภาพแบบเลื่อน (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>จับภาพแบบเลื่อน (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MeasureSection</name>
@@ -7476,6 +7492,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>นำภาพล่าสุดจากอุปกรณ์อื่นของคุณมาไว้ในคลิปบอร์ด</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>เลือกหน้าต่างและเลื่อนเนื้อหาโดยอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>จับภาพแบบเลื่อน</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>จับภาพแบบเลื่อน (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>จับภาพแบบเลื่อน (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::ImageExportDialogController</name>
@@ -9539,6 +9571,352 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
     <message>
         <source>Always shown</source>
         <translation>แสดงเสมอ</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>หยุดจับภาพแล้ว</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>กำลังหาพื้นที่ที่เลื่อนได้</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>กำลังเตรียม…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>กำลังตรวจสอบเฟรมสุดท้าย</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>กำลังตรวจสอบภาพ</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>เลื่อนขึ้น · %1 พิกเซล</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>เลื่อนลง · %1 พิกเซล</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>อย่าเลื่อนเองหรือสลับหน้าต่าง</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>เลือกใหม่</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>เสร็จสิ้นทันที</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>จับภาพแบบเลื่อน</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>ปักหมุด</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>บันทึก</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>คัดลอก</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>ทิ้งภาพที่ยังไม่ได้บันทึกนี้ไหม</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>ทิ้ง</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>ตรวจดูต่อ</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>บันทึกเป็น…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>ส่วนของภาพแบบเลื่อน</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 พิกเซล</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>ซูมออก</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>ซูมเข้า</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>พอดีความกว้าง</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>ด้านบน</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>ด้านล่าง</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>ปิด</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>กำลังประมวลผล…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>ปักหมุดส่วนนี้</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>บันทึกส่วนนี้</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>คัดลอกส่วนนี้</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>จับภาพแบบเลื่อน · คลิกหน้าเว็บหรือแชตเพื่อเลื่อนลงจากจุดนี้</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>เปิดการตั้งค่าระบบ</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>เลือกข้อความที่อยู่ห่างจากปุ่มและป๊อปอัป</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>เลือกหน้าเว็บใน Chrome หรือ Edge</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>จับภาพแบบเลื่อน · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>คัดลอกภาพแล้ว</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>หยุดก่อนจบ</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>ตรวจสอบช่วงการเลื่อนทั้งหมดแล้ว</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>ถึงด้านบนแล้ว · ภาพบางส่วน</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>ถึงด้านล่างแล้ว · ภาพบางส่วน</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>ไม่พบการเคลื่อนไหวเพิ่มเติม ยังไม่ได้ยืนยันจุดสิ้นสุด</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>อนุญาตให้ใช้การช่วยการเข้าถึงเพื่อระบุหน้าต่างและเลื่อนอัตโนมัติ</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>อนุญาตการบันทึกหน้าจอเพื่อจับภาพหน้าจอ</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>ตรวจสอบสิทธิ์ไม่ได้หรือหน้าต่างใช้สิทธิ์ระดับสูง โปรดเลือกหน้าต่างปกติ</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI Automation ไม่พร้อมใช้งาน โปรดตรวจสอบการตั้งค่าการช่วยการเข้าถึง</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>คลิกเพื่อจับภาพลง · Shift+คลิกเพื่อจับภาพขึ้น</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>เลื่อนตัวชี้ไปที่หน้าต่างที่ไม่มีสิ่งบดบัง</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>หน้าต่างเปลี่ยนไป โปรดคลิกอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>เปิดใช้งานหน้าต่างต้นทางไม่ได้</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>ไม่พบพื้นที่ที่เลื่อนได้ โปรดคลิกข้อความหลักหรือแชต</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>พื้นที่เล็กเกินไป อยู่ข้ามหลายจอ หรือถูกบัง</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>พื้นที่ไม่พอสำหรับแถบเครื่องมือ โปรดย่อหน้าต่างแล้วลองอีกครั้ง</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>เลื่อนตัวชี้ออกจากรายการเพื่อไม่ให้เน้นสีแถว</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>หน้าต่างต้นทางหรือเนื้อหาเปลี่ยนไป</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>เลื่อนพื้นที่นี้ไม่ได้ โปรดตรวจสอบสิทธิ์ของระบบ</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>ไม่พบการเลื่อน โปรดตรวจดูว่ามีเนื้อหาด้านบนหรือไม่</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>ไม่พบการเลื่อน อยู่ล่างสุดแล้วใช่ไหม ใช้ Shift+คลิกเพื่อจับภาพขึ้น</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>ตัวชี้อยู่บนรายการ โปรดเลือกใหม่แล้วย้ายตัวชี้ไปที่แถบเครื่องมือ</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>หน้าต่างถูกบัง ถูกย้าย หรืออ่านไม่ได้</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>เนื้อหาเปลี่ยนตลอดเวลา จึงตรวจสอบส่วนที่ซ้อนกันไม่ได้</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>ตำแหน่งการเลื่อนไม่ตรงกับภาพที่จับไว้</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>ขนาดภาพที่จับเปลี่ยนไป</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>ส่วนหัวหรือท้ายที่ตรึงไว้เปลี่ยนไป</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>หยุดเลื่อนแล้ว ตรวจสอบระยะเลื่อนไม่ได้</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>ส่วนที่ซ้อนกันไม่ตรงกัน โปรดตรวจดูส่วนหัวที่ตรึงไว้หรือเนื้อหาที่เคลื่อนไหว</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>เนื้อหาที่ซ้ำกันทำให้ตรวจสอบระยะเลื่อนไม่ได้</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>ต่อภาพให้ตรงกันไม่ได้ (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>มีพื้นที่เคลื่อนไหวที่ยังไม่ได้ตรวจสอบ %n แห่ง</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>ถึงขีดจำกัดการจับภาพแล้ว</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>กำลังตรวจสอบขั้นตอนนี้อีกครั้ง…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>หยุดเลื่อนเพราะต้นทางเปลี่ยนไป</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>หยุดก่อนจบ เฟรมสุดท้ายที่ตรวจสอบแล้วอยู่ที่ขอบบน %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>หยุดก่อนจบ เฟรมสุดท้ายที่ตรวจสอบแล้วอยู่ที่ขอบล่าง %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>มุมมองเปลี่ยนหลังจากตรวจสอบเฟรมสุดท้าย โปรดตรวจดูขอบบน</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>มุมมองเปลี่ยนหลังจากตรวจสอบเฟรมสุดท้าย โปรดตรวจดูขอบล่าง</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>ตรวจสอบเฟรมสุดท้ายหรือส่วนที่ซ้อนกันไม่สำเร็จ จึงไม่ได้สร้างภาพ</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>ขอบล่างถูกตัด</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>ส่วนของภาพแบบเลื่อน · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>คัดลอกส่วนนี้แล้ว</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>บันทึกไว้ที่ %1 แล้ว</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>ปักหมุดส่วนนี้ไม่สำเร็จ</translation>
     </message>
 </context>
 </TS>

@@ -7827,6 +7827,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>將其他裝置傳來的最新圖片放到剪貼簿</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>選取視窗並自動捲動內容</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
