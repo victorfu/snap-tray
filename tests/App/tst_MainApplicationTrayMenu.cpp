@@ -2567,17 +2567,24 @@ void tst_MainApplicationTrayMenu::scrollCaptureLive()
     QTest::qWait(200);
     const auto image = scroll->image();
     if (park == "automatic") QCOMPARE(QCursor::pos(), hit);
+    // Animated areas are reported in addition to how the run ended.
+    auto ending = scroll->notice();
+    const auto animated = SnapTray::WindowScrollCapture::tr("Contains %n animated area(s) that were not verified.",
+                                                            nullptr, scroll->m_spotCount);
+    if (scroll->m_spotCount > 0 && ending.endsWith(animated)) ending = ending.chopped(animated.size()).trimmed();
+    if (stop == "stationary") qInfo() << "SCROLL_TEST_SPOTS" << scroll->m_spotCount;
     // An uninterrupted run ends at a frame that is still on screen.
-    if (stop == "stationary" && scroll->notice().isEmpty()) {
+    if (stop == "stationary" && ending.isEmpty()) {
         // A source that reports its endpoint stops there without a notice.
         QCOMPARE(scroll->coverage(), upward ? SnapTray::WindowScrollCapture::tr("Reached the top · partial capture")
                                             : SnapTray::WindowScrollCapture::tr("Reached the bottom · partial capture"));
+        if (!scroll->notice().isEmpty()) qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();
     } else if (stop == "stationary") {
         // The run ends where the page stops moving or at the size limit.
         QCOMPARE(scroll->coverage(), SnapTray::WindowScrollCapture::tr("Stopped early"));
-        QVERIFY2(scroll->notice().endsWith(SnapTray::WindowScrollCapture::tr(
+        QVERIFY2(ending.endsWith(SnapTray::WindowScrollCapture::tr(
                      "No further movement detected. The endpoint is unverified."))
-                 || scroll->notice().endsWith(SnapTray::WindowScrollCapture::tr("Capture limit reached.")),
+                 || ending.endsWith(SnapTray::WindowScrollCapture::tr("Capture limit reached.")),
                  qPrintable(scroll->notice()));
         qInfo() << "SCROLL_TEST_NOTICE" << scroll->notice();
     } else if (pixelLimit || (publicPage && !scroll->notice().isEmpty())) {
