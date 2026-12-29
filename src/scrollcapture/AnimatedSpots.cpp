@@ -221,7 +221,9 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
         const auto* pageAtSource = sourceY < bodyBottom - shift
             ? reinterpret_cast<const QRgb*>(before.constScanLine(sourceY + shift)) : nullptr;
         for (int x = 0; x < width; ++x) {
-            if (now[x] == moved[x]) continue;
+            // Transparent corners are outside the visible overlap. The
+            // strict join still checks the visible pixels on these rows.
+            if (now[x] == moved[x] || !qAlpha(now[x]) || !qAlpha(moved[x])) continue;
             const bool expected = expectedAt(x, y);
             if (expected && (!pageAtSource || atSource[x] != pageAtSource[x])) {
                 const QPoint source(x, sourceY);

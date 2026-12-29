@@ -261,11 +261,16 @@ private slots:
     void scrollCaptureSettlesWithPulsingSpot();
     void scrollCaptureWaitsOutShortTransition();
     void scrollCaptureCountsGrowingSpotOnce();
+    void scrollCaptureWaitsOutTransitionBesidePulsingSpot_data();
     void scrollCaptureWaitsOutTransitionBesidePulsingSpot();
     void scrollCaptureRejectsRepairBeyondSpotLimit();
     void scrollCaptureProbeIgnoresCarriedSpot();
     void scrollCaptureKeepsProbeEvidenceForRecheck();
+    void scrollCaptureKeepsSettledAndProbedSpots_data();
     void scrollCaptureKeepsSettledAndProbedSpots();
+    void scrollCapturePreservesBodyWithKnownSpot_data();
+    void scrollCapturePreservesBodyWithKnownSpot();
+    void scrollCaptureRejectsMotionWithoutPosition();
     void scrollCaptureRejectsPaddingPulse_data();
     void scrollCaptureRejectsPaddingPulse();
     void scrollCaptureBlinksIntoNewBackground();
@@ -1467,6 +1472,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureJoinsSparsePageThatMoved()
 }
 
 // A dot that already pulses does not vouch for a fade that starts later.
+void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutTransitionBesidePulsingSpot_data()
+{
+    QTest::addColumn<QRect>("button");
+    QTest::newRow("separate") << QRect(60, 200, 36, 36);
+    QTest::newRow("within-merge-gap") << QRect(344, 40, 36, 36);
+}
+
 void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutTransitionBesidePulsingSpot()
 {
     using SnapTray::WindowScrollCapture;
@@ -1474,7 +1486,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutTransitionBesidePulsingSp
     constexpr int kFadeEndMs = 800;
     SpotPage page;
     page.dots = {QRect(300, 40, 36, 36)};
-    const QRect button(60, 200, 36, 36);
+    QFETCH(QRect, button);
     QElapsedTimer shown;
     const auto view = [&](int poll) {
         auto frame = page.view(0, poll);
@@ -1751,11 +1763,19 @@ void tst_MainApplicationTrayMenu::scrollCaptureStopsAtFloatingButton()
     controller.cancel();
 }
 
+void tst_MainApplicationTrayMenu::scrollCaptureKeepsSettledAndProbedSpots_data()
+{
+    QTest::addColumn<bool>("probe");
+    QTest::newRow("settled-and-probed") << true;
+    QTest::newRow("settled-only") << false;
+}
+
 void tst_MainApplicationTrayMenu::scrollCaptureKeepsSettledAndProbedSpots()
 {
     using SnapTray::WindowScrollCapture;
+    QFETCH(bool, probe);
     const SpotPage page;
-    const QRect a(100, 200, 20, 20), b(200, 250, 20, 20);
+    const QRect a(100, 200, 20, 20), b = probe ? QRect(200, 250, 20, 20) : QRect();
     WindowScrollCapture controller(nullptr);
     const auto first = twoDots(page, 0, a, 0, b, 0);
     auto* backend = primeSpotCapture(controller, first, snaptray::scrollcapture::SpotLimits{}, 1);
@@ -1766,9 +1786,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsSettledAndProbedSpots()
     // A was confirmed during settling and pauses. Only B changes in the probe.
     controller.m_candidateSpots = {a.translated(0, -step)};
     controller.acceptFrame(settled);
-    QTRY_VERIFY(controller.m_probe.step.has_value());
-    QCOMPARE(controller.m_probe.rects.size(), 1);
-    controller.probe(twoDots(page, step, a, 1, b, 0));
+    if (probe) {
+        QTRY_VERIFY(controller.m_probe.step.has_value());
+        QCOMPARE(controller.m_probe.rects.size(), 1);
+        controller.probe(twoDots(page, step, a, 1, b, 0));
+    }
     QTRY_VERIFY(!controller.m_rejected.isNull());
     backend->current.relativeOffset = step;
     QVERIFY(showSpotFrames(controller, [&] { return settled; }, [&] {
@@ -1776,7 +1798,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureKeepsSettledAndProbedSpots()
     }));
     QVERIFY(!controller.m_probe.step);
     QCOMPARE(controller.pixels(), SpotPage::kHeight + step);
-    QCOMPARE(controller.m_spotCount, 2);
+    QCOMPARE(controller.m_spotCount, probe ? 2 : 1);
     QCOMPARE(controller.m_previous, twoDots(page, step, a, 0, b, 0));
     controller.cancel();
 }
@@ -1785,9 +1807,11 @@ void tst_MainApplicationTrayMenu::scrollCaptureRejectsPaddingPulse_data()
 {
     QTest::addColumn<int>("pulseX");
     QTest::addColumn<int>("row");
-    QTest::newRow("padding-intersection") << 203 << 130;
-    QTest::newRow("inside-padding") << 200 << 130;
-    QTest::newRow("blank-source-is-not-a-footer") << 203 << 330;
+    QTest::addColumn<int>("left");
+    QTest::newRow("padding-intersection") << 203 << 130 << 180;
+    QTest::newRow("inside-padding") << 200 << 130 << 180;
+    QTest::newRow("blank-source-is-not-a-footer") << 203 << 330 << 180;
+    QTest::newRow("edge-is-not-a-sidebar") << 23 << 130 << 0;
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureRejectsPaddingPulse()
@@ -1795,6 +1819,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureRejectsPaddingPulse()
     using SnapTray::WindowScrollCapture;
     QFETCH(int, pulseX);
     QFETCH(int, row);
+    QFETCH(int, left);
     SpotPage page;
     const int source = row + SpotPage::kStep;
     if (source >= SpotPage::kHeight - SpotPage::kStep)
@@ -1804,11 +1829,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureRejectsPaddingPulse()
     backend->changing = true;
     controller.dispatch(page.view(0));
     backend->current.relativeOffset = SpotPage::kStep;
-    const auto frame = SpotPage::painted(page.view(SpotPage::kStep), QRect(180, row, 20, 20), 1);
+    const auto frame = SpotPage::painted(page.view(SpotPage::kStep), QRect(left, row, 20, 20), 1);
     auto pulse = frame;
     pulse.setPixel(pulseX, row, qRgb(0, 255, 0));
     showSpotFrames(controller, [&] { return controller.m_probe.step ? pulse : frame; },
-                   [&] { return !controller.m_sent; });
+                   [&] { return !controller.m_sent || controller.m_columnCount; });
+    QCOMPARE(controller.m_columnCount, 0);
     QCOMPARE(controller.status(), QStringLiteral("failed"));
     QVERIFY(controller.image().isNull());
 }
@@ -1836,9 +1862,14 @@ void tst_MainApplicationTrayMenu::scrollCaptureStaticBands_data()
 {
     QTest::addColumn<bool>("header");
     QTest::addColumn<bool>("late");
-    QTest::newRow("button") << false << false;
-    QTest::newRow("late-button") << false << true;
-    QTest::newRow("header-new-text") << true << false;
+    QTest::addColumn<int>("x");
+    QTest::addColumn<bool>("sparse");
+    QTest::newRow("button") << false << false << 100 << false;
+    QTest::newRow("left-edge") << false << false << 0 << false;
+    QTest::newRow("right-edge") << false << false << (SpotPage::kWidth - 20) << false;
+    QTest::newRow("late-button") << false << true << 100 << false;
+    QTest::newRow("late-button-over-text") << false << true << 100 << true;
+    QTest::newRow("header-new-text") << true << false << 100 << false;
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureStaticBands()
@@ -1846,10 +1877,18 @@ void tst_MainApplicationTrayMenu::scrollCaptureStaticBands()
     using SnapTray::WindowScrollCapture;
     QFETCH(bool, header);
     QFETCH(bool, late);
+    QFETCH(int, x);
+    QFETCH(bool, sparse);
     constexpr int step = SpotPage::kStep;
     constexpr int bar = 40;
-    const QRect patch(100, 430, 20, 20);
+    const QRect patch(x, 430, 20, 20);
     SpotPage page;
+    if (sparse) {
+        QPainter painter(&page.doc);
+        painter.fillRect(patch, Qt::white);
+        painter.fillRect(patch.translated(0, step), Qt::white);
+        painter.fillRect(patch.adjusted(8, 0, -8, 0).translated(0, step), Qt::black);
+    }
     if (header) {
         QPainter painter(&page.doc);
         painter.fillRect(0, patch.y(), SpotPage::kWidth, step + patch.height(), Qt::white);
@@ -1871,7 +1910,10 @@ void tst_MainApplicationTrayMenu::scrollCaptureStaticBands()
             controller.dispatch(view(offset));
             backend->current.relativeOffset = offset + step;
             const auto frame = view(offset + step);
-            showSpotFrames(controller, [&] { return frame; }, [&] { return !controller.m_sent; });
+            showSpotFrames(controller, [&] { return frame; }, [&] {
+                return !controller.m_sent || controller.m_columnCount;
+            });
+            QCOMPARE(controller.m_columnCount, 0);
             QCOMPARE(controller.pixels(), SpotPage::kHeight + offset + step);
         }
         QCOMPARE(controller.m_bands.leading, header ? bar : 0);
@@ -1890,14 +1932,17 @@ void tst_MainApplicationTrayMenu::scrollCaptureStaticBands()
 void tst_MainApplicationTrayMenu::scrollCaptureFooterWithUnrelatedSpot_data()
 {
     QTest::addColumn<int>("row");
-    QTest::newRow("departed") << 40;
-    QTest::newRow("still-visible") << 240;
+    QTest::addColumn<int>("phase");
+    QTest::newRow("departed") << 40 << 0;
+    QTest::newRow("still-visible") << 240 << 0;
+    QTest::newRow("needs-repair") << 240 << 1;
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureFooterWithUnrelatedSpot()
 {
     using SnapTray::WindowScrollCapture;
     QFETCH(int, row);
+    QFETCH(int, phase);
     constexpr int step = SpotPage::kStep;
     const QRect button(100, 430, 20, 20);
     const QRect dot(240, row, 20, 20);
@@ -1912,7 +1957,7 @@ void tst_MainApplicationTrayMenu::scrollCaptureFooterWithUnrelatedSpot()
     controller.dispatch(view(0, 1));
     QCOMPARE(controller.m_spotCount, 1);
     backend->current.relativeOffset = step;
-    const auto next = view(step, 0);
+    const auto next = view(step, phase);
     showSpotFrames(controller, [&] { return next; }, [&] { return !controller.m_sent; });
     QCOMPARE(controller.pixels(), SpotPage::kHeight + step);
     QCOMPARE(controller.m_bands.trailing, SpotPage::kHeight - button.y());
@@ -1968,6 +2013,68 @@ void tst_MainApplicationTrayMenu::scrollCaptureRejectsFloatingButtonInsideOverla
                    [&] { return !controller.m_sent; });
     QCOMPARE(controller.status(), QStringLiteral("failed"));
     QVERIFY(controller.image().isNull());
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsMotionWithoutPosition()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    page.doc.fill(Qt::white);
+    page.dots = {QRect(300, 300, 24, 24)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0), quickProbe(), 1);
+    backend->current = {};
+    controller.m_verified = controller.m_start = backend->current;
+    controller.dispatch(page.view(SpotPage::kStep));
+    QVERIFY(!controller.m_sent);
+    QCOMPARE(controller.m_spotCount, 0);
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+}
+
+void tst_MainApplicationTrayMenu::scrollCapturePreservesBodyWithKnownSpot_data()
+{
+    QTest::addColumn<bool>("corners");
+    QTest::newRow("new-icon") << false;
+    QTest::newRow("rounded-corners") << true;
+}
+
+void tst_MainApplicationTrayMenu::scrollCapturePreservesBodyWithKnownSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    QFETCH(bool, corners);
+    constexpr int step = SpotPage::kStep;
+    constexpr int radius = 10;
+    SpotPage page;
+    page.dots = {QRect(100, 300, 20, 20)};
+    if (!corners) {
+        QPainter painter(&page.doc);
+        painter.fillRect(0, 430, SpotPage::kWidth, 120, Qt::white);
+        painter.fillRect(200, 530, 20, 20, Qt::black);
+    }
+    const auto view = [&](int offset, int phase) {
+        auto frame = page.view(offset, phase);
+        if (corners) {
+            QPainter painter(&frame);
+            painter.setCompositionMode(QPainter::CompositionMode_Source);
+            for (int x : {0, frame.width() - radius})
+                painter.fillRect(x, frame.height() - radius, radius, radius, Qt::transparent);
+        }
+        return frame;
+    };
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, view(0, 0), quickProbe(), 1);
+    backend->changing = true;
+    if (corners) controller.m_corners = {radius, 0, radius, radius};
+    for (int offset = 0; offset <= (corners ? step : 0); offset += step) {
+        controller.dispatch(view(offset, 1));
+        backend->current.relativeOffset = offset + step;
+        const auto next = view(offset + step, 1);
+        showSpotFrames(controller, [&] { return next; }, [&] { return !controller.m_sent; });
+        QCOMPARE(controller.pixels(), SpotPage::kHeight + offset + step);
+        QCOMPARE(controller.m_previous, view(offset + step, 0));
+        QCOMPARE(controller.m_spotCount, 1);
+    }
+    controller.cancel();
 }
 
 // A position that says nothing cannot show that the page stayed where it was.
