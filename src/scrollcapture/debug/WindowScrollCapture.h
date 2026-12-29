@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QPointer>
 #include <QQuickPaintedItem>
+#include <QSet>
 #include <QTimer>
 
 class PinWindowManager;
@@ -176,6 +177,8 @@ private:
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
+    // Used only for retry timing, never as evidence for a repair.
+    QVector<QRect> m_rejectedSpots;
     // Areas of m_previous and of m_candidate that were seen to change while
     // the page was at rest, in frame pixels.
     QVector<QRect> m_spots, m_candidateSpots;
@@ -198,7 +201,7 @@ private:
     struct Probe {
         QImage frame;
         QVector<QRect> rects;
-        QVector<bool> seen;
+        QSet<QPoint> pending;
         QElapsedTimer clock;
         Position position;
         std::optional<Session::Step> step;
