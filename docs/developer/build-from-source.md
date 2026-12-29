@@ -325,7 +325,23 @@ developer shell for these manual CMake commands.
 
 ## Local verification
 
-Pass one or more case-sensitive CTest module names (the prefix before the first
+For a focused change, build the closest test target in a test-enabled build
+directory and run the Qt Test functions or data rows covering the change.
+For example, on macOS or Linux:
+
+```bash
+cmake --build build --target RegionSelector_RegionInputHandler --parallel 8
+./build/tests/RegionSelector_RegionInputHandler testIdleHoverRepaintsOnlyOnceWithoutCompanion
+```
+
+When the entire executable is relevant or needs the environment set by CTest,
+select its exact registered name:
+
+```bash
+ctest --test-dir build -R '^RegionSelector_RegionInputHandler$' --output-on-failure
+```
+
+For module-wide coverage, pass one or more case-sensitive CTest module names (the prefix before the first
 underscore) to build their executables and dependencies and run matching tests.
 For example, `PinWindow` selects `PinWindow_*`. Include related modules explicitly.
 
@@ -351,16 +367,15 @@ sleep during the build and test run. A dry run leaves display sleep unchanged.
 
 Use `scripts/run-tests.sh --affected --dry-run` or
 `scripts\run-tests.bat --affected --dry-run` to preview the selection for
-local changes. Pass the relevant module names explicitly to build and test them.
+local changes. Use this list to find relevant tests.
 The preview may configure
 the build directory. The selector checks staged, unstaged and non-ignored
-untracked files. It does not compare committed branches. A clean checkout
-requires an explicit module selection or the no-argument full run.
+untracked files. It does not compare committed branches. On a clean checkout, select tests explicitly.
 
 The mapping in `scripts/affected-tests.cmake` includes related modules for
 known source paths. Unmapped files, shared code, missing modules and Git
-errors select the full suite. In these cases, manually select the relevant modules
-and their dependents. Keep this mapping in sync with new dependencies.
+errors select the full suite. If the preview is too broad, manually select the cases
+that exercise the changed behavior. Keep this mapping in sync with new dependencies.
 
 On Windows debug builds, manual `ctest` runs should inherit a `PATH` that starts with `%QT_PATH%\bin`, matching `scripts\run-tests.bat`.
 

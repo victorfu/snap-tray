@@ -20,9 +20,10 @@ Use the [developer guide](docs/developer/index.md) for setup and the [user guide
 Before adding or changing tests, check existing coverage and follow the [test maintenance rules](tests/AGENTS.md).
 
 - For documentation-only edits, check the changed docs and links. Skip unrelated builds and tests.
-- For code changes, use the [build and test scripts](docs/developer/build-from-source.md#local-verification) from the repo root. On Windows use the MSVC developer environment and the corresponding `.bat` scripts.
+- For code changes, follow the [local verification guide](docs/developer/build-from-source.md#local-verification) from the repo root. On Windows use the MSVC developer environment and the corresponding `.bat` scripts.
 - Keep local builds at eight parallel jobs or fewer unless the user requests otherwise.
-- Run targeted tests by default. Preview local changes with `./scripts/run-tests.sh --affected --dry-run`. If the preview selects the full suite or cannot determine the scope, identify relevant modules and their dependents manually. Pass case-sensitive module names explicitly, e.g. `./scripts/run-tests.sh PinWindow Qml`.
+- By default, build only the test targets that cover the changed behavior and run the relevant Qt Test functions or data rows. Use an exact CTest name when the whole executable is relevant or needs its CTest environment.
+- Use `--affected --dry-run` as a discovery aid. If the preview is broad or uncertain, choose cases manually. Expand to a whole module only when the change warrants that coverage or the user requests it.
 - Run the full suite only when the user explicitly requests it. This applies even for shared infrastructure, broad refactors, uncertain impact and release preparation.
 - Run `./scripts/build.sh` separately if selected tests omit changed app code. For changes to standalone tools or other targets outside the app, use `./scripts/build.sh --all` or `scripts\build.bat --all` to compile all default targets without running tests. Launch the app only for manual UI checks.
 - On Windows prepend `%QT_PATH%\bin` to `PATH` before running CTest or Qt test binaries directly.
