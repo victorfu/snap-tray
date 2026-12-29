@@ -128,13 +128,17 @@ defines the live product workflow.
 - In Chrome and Safari on macOS, tolerate small animated areas. An area
   counts only after it was seen changing while the page was at rest, is at
   most 48 pt a side, and at most four are known at a time. While the page
-  settles, a small change in a new place must last longer than 600 ms.
-  A shorter one is a transition, and the frame must come to rest exactly.
-  A small difference first seen at a join is watched at rest for up to
-  600 ms, once per step. Without a change there it is content, and the step
-  is judged as before. Inside a known area the new frame takes the previous
-  frame's pixels and the unchanged strict join runs again, so the image
-  shows each area as first captured. The notice counts the areas. They are
+  settles, a small change in a new place must last longer than 600 ms,
+  timed for each place by itself. A shorter one is a transition, and the
+  frame must come to rest exactly. A small difference first seen at a join
+  is watched at rest for up to 600 ms, once per step, and what that showed
+  holds for the second check of the step. Without a change there it is
+  content, and the step is judged as before. Inside a known area the new
+  frame takes the previous frame's pixels and the unchanged strict join
+  runs again, so the image shows each area as first captured. After the
+  first join an area is expected in one place only: where it was if it
+  lies in a fixed band, else moved with the page. A repair that would
+  exceed the limits fails the step. The notice counts the areas. They are
   not verified pixels. Every other backend returns no limits and behaves as
   before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
@@ -149,6 +153,7 @@ All paths below are relative to the repository root.
 | Shared lifecycle and delivery | [WindowScrollCapture.cpp](../../src/scrollcapture/debug/WindowScrollCapture.cpp) and [ScrollCaptureSession](../../include/scrollcapture/ScrollCaptureSession.h) |
 | Windows primitives | [ScrollCapturePlatform_win.cpp](../../src/scrollcapture/ScrollCapturePlatform_win.cpp), [ScrollAreaLocator](../../include/scrollcapture/ScrollAreaLocator.h), [ScrollInjector](../../include/scrollcapture/ScrollInjector.h) |
 | Motion and assembly | [RowHashShiftEstimator](../../src/scrollcapture/RowHashShiftEstimator.cpp), [ScrollContentAssembler](../../src/scrollcapture/ScrollContentAssembler.cpp) |
+| Animated areas | [AnimatedSpots](../../src/scrollcapture/AnimatedSpots.cpp) |
 | Shared UI | [Select.qml](../../src/scrollcapture/debug/Select.qml), [Controls.qml](../../src/scrollcapture/debug/Controls.qml), [Preview.qml](../../src/scrollcapture/debug/Preview.qml) |
 | Entry and build gates | [ScrollCaptureEntry.h](../../include/scrollcapture/ScrollCaptureEntry.h), [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyManager.cpp](../../src/hotkey/HotkeyManager.cpp), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
 | Test entry points | [Tray and lifecycle](../../tests/App/tst_MainApplicationTrayMenu.cpp), [hotkey categories](../../tests/Hotkey/tst_HotkeyManager.cpp), [scroll tests](../../tests/ScrollCapture), [probe guide](../../tools/scroll-probe/README.md) |

@@ -36,8 +36,8 @@ std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
 
 // Adds `found` to `spots`. A rectangle within the merge gap of a spot is that
 // spot in a larger state and widens it. Any other is a new spot. Returns how
-// many spots were new. No value, and `spots` unchanged, when a spot would
-// exceed maxSidePt or the list maxSpots.
+// many spots were new. No value, and `spots` unchanged, when a spot, new or
+// widened, would exceed maxSidePt or the list maxSpots.
 std::optional<int> absorbSpots(QVector<QRect>& spots, const QVector<QRect>& found,
                                const SpotLimits& limits, qreal scale);
 
@@ -54,6 +54,20 @@ struct JoinExamination {
     int shift = 0;
     // Empty when every pixel is explained.
     QVector<JoinSpot> spots;
+    // Where the previous frame's spots may lie in the new frame.
+    QVector<QRect> expected;
+};
+
+// The fixed rows an earlier join established, in frame rows. Rows between
+// the bands travel with the page.
+struct JoinBands {
+    int leading = 0;
+    int trailing = 0;
+    // Rows next to a band that a bar shades. They are never compared.
+    int leadingShade = 0;
+    int trailingShade = 0;
+    // A band may change between frames and is then not compared either.
+    bool changing = false;
 };
 
 // Why a join of two settled frames may have failed. A pixel of `frame` is
@@ -61,15 +75,24 @@ struct JoinExamination {
 // the content) or at the same place (it belongs to a fixed band). Rows that
 // scrolled into view are new content. No value when no shift can be
 // proposed or the unexplained pixels do not fit the limits.
+//
+// Without `bands` no join has shown which rows are fixed: a previous spot
+// is then expected both where it was and `shift` rows higher. With `bands`
+// a spot in a band stays and any other moves, so a change at the place a
+// moving spot has left is not taken for that spot. Where a moving spot is
+// expected, a pixel must equal the moved one: a dot that is off shows the
+// background, which the same place of the previous frame may show too.
 std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage& frame,
                                            const QVector<QRect>& previousSpots,
                                            const QVector<QRect>& frameSpots,
-                                           const SpotLimits& limits, qreal scale);
+                                           const SpotLimits& limits, qreal scale,
+                                           const std::optional<JoinBands>& bands = {});
 
 // A copy of `frame` in which each rectangle holds the pixels `previous` has
 // for the same element: at the same place when inPlace is set for it, else
 // `shift` rows further down. The part of a rectangle without a source in
-// `previous` keeps the frame's pixels.
+// `previous` keeps the frame's pixels, and so does a pixel whose source is
+// transparent: that is a masked window corner, not page content.
 QImage freezeSpots(const QImage& previous, const QImage& frame,
                    const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift);
 

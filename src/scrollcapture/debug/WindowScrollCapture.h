@@ -179,8 +179,17 @@ private:
     // Areas of m_previous and of m_candidate that were seen to change while
     // the page was at rest, in frame pixels.
     QVector<QRect> m_spots, m_candidateSpots;
-    QElapsedTimer m_spotClock;
-    bool m_spotConfirmed = false;
+    // One per candidate spot. A change in a new place is a spot only when
+    // the place still changes after the probe time: a transition has ended
+    // by then.
+    struct SpotWatch {
+        QElapsedTimer seen;
+        bool confirmed = false;
+    };
+    QVector<SpotWatch> m_spotWatch;
+    // Whether a spot of the previous frame lies in a fixed band, where the
+    // next frame shows it at the same place.
+    bool staysInPlace(const QRect& spot) const;
     // Spots tracked since the capture began.
     int m_spotCount = 0;
     // A settled frame whose join failed only in small unknown areas. The
@@ -192,9 +201,12 @@ private:
         QElapsedTimer clock;
         Position position;
         std::optional<Session::Step> step;
+        // Where spots known before the step may change meanwhile.
+        QVector<QRect> ignored;
     } m_probe;
-    // A step gets one probe.
+    // A step gets one probe. What it showed holds until the next input.
     bool m_probed = false;
+    QVector<QRect> m_probeSpots;
     // Keep the actual screen for pre-input checks, even when a newly
     // pinned header covers rows already present in the verified stream.
     QImage m_uncovered;

@@ -50,6 +50,12 @@ private slots:
     void noShiftIsRejected();
     void freezeCopiesTheEarlierState();
     void freezeInPlace();
+    void freezeSkipsMaskedSource();
+    void absorbRefusesOversizedNewSpot();
+    void changeWhereMovingSpotWasIsUnknown();
+    void dotThatBlinksOffIsFound();
+    void changingBandIsNotExamined();
+    void expectedPlacesOfCarriedSpots();
     void carryMovesBodySpotsAndKeepsBandSpots();
 };
 
@@ -307,6 +313,117 @@ void tst_AnimatedSpots::carryMovesBodySpotsAndKeepsBandSpots()
     const QRect halfLeaving(100, 90, 24, 24);
     const auto carried = carrySpots({inHeader, inBody, leaving, halfLeaving}, kStep, 40, kViewHeight, frame);
     QCOMPARE(carried, (QVector<QRect>{inHeader, inBody.translated(0, -kStep), QRect(100, 0, 24, 14)}));
+}
+
+void tst_AnimatedSpots::freezeSkipsMaskedSource()
+{
+    // The previous frame's bottom corner is masked, as a rounded window has it.
+    const QRect corner(0, kViewHeight - 20, 20, 20);
+    auto before = view(tallPage(), 0);
+    for (int y = corner.top(); y <= corner.bottom(); ++y)
+        for (int x = corner.left(); x <= corner.right(); ++x) before.setPixel(x, y, qRgba(0, 0, 0, 0));
+    const auto after = view(tallPage(), kStep);
+    const QRect rect = QRect(4, kViewHeight - 30, 24, 24).translated(0, -kStep);
+    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep);
+    QCOMPARE(frozen, after);
+}
+
+void tst_AnimatedSpots::absorbRefusesOversizedNewSpot()
+{
+    QVector<QRect> spots;
+    QVERIFY(!absorbSpots(spots, {QRect(10, 10, 97, 20)}, {}, kScale));
+    QVERIFY(spots.isEmpty());
+    QCOMPARE(absorbSpots(spots, {QRect(10, 10, 96, 20)}, {}, kScale), std::optional<int>(1));
+}
+
+void tst_AnimatedSpots::changeWhereMovingSpotWasIsUnknown()
+{
+    // A dot that travels with the page, and a real change of the page at
+    // the place the dot has left.
+    const QRect dot(300, 300, 20, 20);
+    const QRect padded = dot.adjusted(-2, -2, 2, 2);
+    const auto before = view(dotted(tallPage(), dot, kPhase[0]), 0);
+    const auto after = dotted(view(dotted(tallPage(), dot, kPhase[1]), kStep), QRect(304, 304, 8, 8), qRgb(0, 255, 0));
+    const auto found = examineJoin(before, after, {padded}, {}, {}, kScale, JoinBands{});
+    QVERIFY(found);
+    QCOMPARE(found->spots.size(), 2);
+    QCOMPARE(found->spots[0].rect, padded.translated(0, -kStep));
+    QVERIFY(found->spots[0].known);
+    QCOMPARE(found->spots[1].rect, QRect(302, 302, 12, 12));
+    QVERIFY(!found->spots[1].known);
+    // Before any join the dot may as well sit in a fixed band.
+    const auto first = examineJoin(before, after, {padded}, {}, {}, kScale);
+    QVERIFY(first);
+    QVERIFY(first->spots[1].known);
+}
+
+void tst_AnimatedSpots::dotThatBlinksOffIsFound()
+{
+    // A blank margin: the place the dot moves to showed the same blank before.
+    auto doc = tallPage();
+    for (int y = 0; y < doc.height(); ++y)
+        for (int x = 280; x < 340; ++x) doc.setPixel(x, y, qRgb(255, 255, 255));
+    const QRect dot(300, 300, 20, 20);
+    const QRect padded = dot.adjusted(-2, -2, 2, 2);
+    const auto before = view(dotted(doc, dot), 0);
+    const auto after = view(doc, kStep);
+    for (const bool joined : {false, true}) {
+        const auto found = examineJoin(before, after, {padded}, {}, {}, kScale,
+                                       joined ? std::make_optional(JoinBands{}) : std::nullopt);
+        QVERIFY(found);
+        QCOMPARE(found->spots.size(), 1);
+        QCOMPARE(found->spots.first().rect, padded.translated(0, -kStep));
+        QVERIFY(found->spots.first().known);
+    }
+    // Nothing is known about it: the blank is then explained as fixed.
+    const auto unknown = examineJoin(before, after, {}, {}, {}, kScale, JoinBands{});
+    QVERIFY(unknown);
+    QVERIFY(unknown->spots.isEmpty());
+}
+
+void tst_AnimatedSpots::changingBandIsNotExamined()
+{
+    const auto doc = tallPage();
+    constexpr int bar = 40;
+    constexpr int shade = 4;
+    const QRect dot(300, 300, 20, 20);
+    const auto frameAt = [&](int offset, int phase) {
+        auto frame = view(dotted(doc, dot, kPhase[phase]), offset);
+        // The bar shows another label in every frame and shades the rows below.
+        for (int y = 0; y < bar + shade; ++y)
+            for (int x = 0; x < kViewWidth; ++x) frame.setPixel(x, y, qRgb(offset % 256, x % 256, y));
+        return frame;
+    };
+    const QVector<QRect> known{dot.adjusted(-2, -2, 2, 2)};
+    QVERIFY(!examineJoin(frameAt(0, 0), frameAt(kStep, 1), known, {}, {}, kScale));
+    JoinBands bands;
+    bands.leading = bar;
+    bands.leadingShade = shade;
+    bands.changing = true;
+    const auto found = examineJoin(frameAt(0, 0), frameAt(kStep, 1), known, {}, {}, kScale, bands);
+    QVERIFY(found);
+    QCOMPARE(found->spots.size(), 1);
+    QVERIFY(found->spots.first().known);
+    // A band that must stay as it is still counts.
+    bands.changing = false;
+    QVERIFY(!examineJoin(frameAt(0, 0), frameAt(kStep, 1), known, {}, {}, kScale, bands));
+}
+
+void tst_AnimatedSpots::expectedPlacesOfCarriedSpots()
+{
+    const QRect inHeader(50, 10, 20, 20);
+    const QRect inBody(300, 300, 24, 24);
+    const auto before = view(tallPage(), 0);
+    const auto after = view(tallPage(), kStep);
+    const auto first = examineJoin(before, after, {inHeader, inBody}, {}, {}, kScale);
+    QVERIFY(first);
+    QCOMPARE(first->expected, (QVector<QRect>{inHeader, inBody, inBody.translated(0, -kStep)}));
+    JoinBands bands;
+    bands.leading = 40;
+    bands.changing = true;
+    const auto later = examineJoin(before, after, {inHeader, inBody}, {}, {}, kScale, bands);
+    QVERIFY(later);
+    QCOMPARE(later->expected, (QVector<QRect>{inHeader, inBody.translated(0, -kStep)}));
 }
 
 QTEST_GUILESS_MAIN(tst_AnimatedSpots)

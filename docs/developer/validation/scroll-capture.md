@@ -3094,6 +3094,13 @@ the number of areas a capture counted.
 - A run to the end took 11.5 to 48.2 s in Chrome and 8.1 to 50.2 s in
   Safari. NumPy took 87 and 98 s to the image limit.
 
+The review of the pull request changed the code after this matrix: each
+place is timed by itself while a frame settles, an area is expected in
+one place only after the first join, a known area may change during a
+probe, a probe's result holds for the second check of a step, and a
+repair beyond the limits fails the step. No page was captured again
+with those changes. The numbers above describe `e1ab3762`.
+
 A first matrix at `5db42db0` found a regression, fixed in `8e028854`.
 Safari Playwright went from 3 of 3 to 0 of 3 with "The source window or
 its contents changed." and five areas counted. The pointer rests on the

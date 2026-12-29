@@ -87,6 +87,7 @@ std::optional<int> absorbSpots(QVector<QRect>& spots, const QVector<QRect>& foun
         const auto spot = std::find_if(merged.begin(), merged.end(),
                                        [&](const QRect& known) { return within(known, rect, gap); });
         if (spot == merged.end()) {
+            if (rect.width() > maxSide || rect.height() > maxSide) return std::nullopt;
             merged.append(rect);
             ++added;
             continue;
@@ -121,7 +122,8 @@ std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
 std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage& frame,
                                            const QVector<QRect>& previousSpots,
                                            const QVector<QRect>& frameSpots,
-                                           const SpotLimits& limits, qreal scale)
+                                           const SpotLimits& limits, qreal scale,
+                                           const std::optional<JoinBands>& bands)
 {
     if (previous.isNull() || previous.size() != frame.size()) return std::nullopt;
     const auto before = toComparableFormat(previous);
@@ -133,13 +135,47 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
     if (estimate.status != ShiftEstimate::Status::Found || estimate.shift <= 0
         || estimate.shift >= height / 2) return std::nullopt;
     const int shift = estimate.shift;
+    const int bodyTop = bands ? bands->leading + bands->leadingShade : 0;
+    const int bodyBottom = bands ? height - bands->trailing - bands->trailingShade : height;
+    if (bodyBottom - bodyTop <= shift) return std::nullopt;
+    JoinExamination result{shift, {}, {}};
+    // Where a spot that moved with the page lies now.
+    QVector<QRect> moving;
+    if (bands) {
+        result.expected = carrySpots(previousSpots, shift, bodyTop, bodyBottom, after.size());
+        for (const auto& spot : std::as_const(result.expected))
+            if (spot.top() >= bodyTop && spot.bottom() < bodyBottom) moving.append(spot);
+        for (const auto& spot : frameSpots)
+            if (spot.top() >= bodyTop && spot.bottom() < bodyBottom) moving.append(spot);
+    } else {
+        for (const auto& spot : previousSpots) {
+            result.expected.append(spot);
+            const auto moved = spot.translated(0, -shift) & after.rect();
+            if (moved.isEmpty()) continue;
+            result.expected.append(moved);
+            moving.append(moved);
+        }
+    }
+    const auto expectedAt = [&](int x, int y) {
+        return std::any_of(moving.cbegin(), moving.cend(), [&](const QRect& spot) { return spot.contains(x, y); });
+    };
     // A row that scrolled into view is new content, unless nearly all of it
     // equals the row above it in time: then it lies in a fixed footer.
     constexpr int kBandRowDivisor = 8;
     auto found = groupDifferences(after.size(), {}, limits, scale, [&](int y, auto visit) {
         const auto* now = reinterpret_cast<const QRgb*>(after.constScanLine(y));
         const auto* still = reinterpret_cast<const QRgb*>(before.constScanLine(y));
-        if (y >= height - shift) {
+        if (bands) {
+            const bool inBand = y < bands->leading || y >= height - bands->trailing;
+            if (!inBand && (y < bodyTop || y >= bodyBottom)) return;
+            if (inBand) {
+                if (bands->changing) return;
+                for (int x = 0; x < width; ++x)
+                    if (now[x] != still[x]) visit(x);
+                return;
+            }
+            if (y >= bodyBottom - shift) return;
+        } else if (y >= height - shift) {
             int changed = 0;
             for (int x = 0; x < width; ++x) changed += now[x] != still[x];
             if (changed > width / kBandRowDivisor) return;
@@ -150,19 +186,13 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
         const auto* moved = reinterpret_cast<const QRgb*>(before.constScanLine(y + shift));
         if (!std::memcmp(now, moved, size_t(width) * sizeof(QRgb))) return;
         for (int x = 0; x < width; ++x)
-            if (now[x] != moved[x] && now[x] != still[x]) visit(x);
+            if (now[x] != moved[x] && (now[x] != still[x] || expectedAt(x, y))) visit(x);
     });
     if (!found) return std::nullopt;
-    QVector<QRect> candidates = frameSpots;
-    for (const auto& spot : previousSpots) {
-        candidates.append(spot);
-        candidates.append(spot.translated(0, -shift));
-    }
     const int maxSide = qFloor(limits.maxSidePt * scale);
-    JoinExamination result{shift, {}};
     for (const auto& rect : *found) {
         JoinSpot spot{rect, false};
-        for (const auto& candidate : candidates) {
+        for (const auto& candidate : frameSpots + result.expected) {
             if (!candidate.intersects(rect)) continue;
             // A pulse can be larger in one phase than in another.
             spot.rect |= candidate & after.rect();
@@ -185,9 +215,11 @@ QImage freezeSpots(const QImage& previous, const QImage& frame,
         const int offset = i < inPlace.size() && inPlace[i] ? 0 : shift;
         const auto rect = rects[i] & frozen.rect() & source.rect().translated(0, -offset);
         for (int y = rect.top(); y <= rect.bottom(); ++y) {
-            std::memcpy(frozen.scanLine(y) + rect.x() * sizeof(QRgb),
-                        source.constScanLine(y + offset) + rect.x() * sizeof(QRgb),
-                        size_t(rect.width()) * sizeof(QRgb));
+            auto* to = reinterpret_cast<QRgb*>(frozen.scanLine(y));
+            const auto* from = reinterpret_cast<const QRgb*>(source.constScanLine(y + offset));
+            // A transparent pixel is a masked window corner.
+            for (int x = rect.left(); x <= rect.right(); ++x)
+                if (qAlpha(from[x])) to[x] = from[x];
         }
     }
     return frozen;

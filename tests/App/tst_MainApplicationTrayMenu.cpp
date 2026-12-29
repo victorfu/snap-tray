@@ -261,6 +261,11 @@ private slots:
     void scrollCaptureSettlesWithPulsingSpot();
     void scrollCaptureWaitsOutShortTransition();
     void scrollCaptureCountsGrowingSpotOnce();
+    void scrollCaptureWaitsOutTransitionBesidePulsingSpot();
+    void scrollCaptureRejectsRepairBeyondSpotLimit();
+    void scrollCaptureProbeIgnoresCarriedSpot();
+    void scrollCaptureKeepsProbeEvidenceForRecheck();
+    void scrollCaptureJoinsSparsePageWithoutPosition();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
     void scrollCaptureDropsSpotsThatLeave();
@@ -1409,6 +1414,167 @@ void tst_MainApplicationTrayMenu::scrollCaptureJoinsSparsePageThatMoved()
         messages[allowed] = controller.message();
     }
     QVERIFY(!messages[0].isEmpty());
+    QCOMPARE(messages[1], messages[0]);
+}
+
+// A dot that already pulses does not vouch for a fade that starts later.
+void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutTransitionBesidePulsingSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int kFadeStartMs = 500;
+    constexpr int kFadeEndMs = 800;
+    SpotPage page;
+    page.dots = {QRect(300, 40, 36, 36)};
+    const QRect button(60, 200, 36, 36);
+    QElapsedTimer shown;
+    const auto view = [&](int poll) {
+        auto frame = page.view(0, poll);
+        QPainter painter(&frame);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        const int shade = 10 + 200 * qBound(0, int(shown.elapsed()) - kFadeStartMs, kFadeEndMs - kFadeStartMs)
+            / (kFadeEndMs - kFadeStartMs);
+        painter.fillRect(button, QColor(shade, shade, shade));
+        return frame;
+    };
+    WindowScrollCapture controller(nullptr);
+    primeSpotCapture(controller, {}, snaptray::scrollcapture::SpotLimits{}, 2);
+    controller.setPhase(WindowScrollCapture::Arming);
+    controller.m_unsettled.start();
+    shown.start();
+    for (int poll = 0; controller.m_phase == WindowScrollCapture::Arming && shown.elapsed() < 5000; ++poll) {
+        controller.observe(view(poll));
+        QTest::qWait(20);
+    }
+    QCOMPARE(controller.status(), QStringLiteral("capturing"));
+    QVERIFY(shown.elapsed() > kFadeEndMs);
+    QCOMPARE(controller.m_spots, QVector<QRect>{QRect(298, 38, 40, 40)});
+    QCOMPARE(controller.m_spotCount, 1);
+    controller.cancel();
+}
+
+namespace {
+// Two dots of a SpotPage in separate states.
+QImage twoDots(const SpotPage& page, int offset, const QRect& a, int phaseA, const QRect& b, int phaseB)
+{
+    return SpotPage::painted(SpotPage::painted(page.view(offset), a.translated(0, -offset), phaseA),
+                             b.translated(0, -offset), phaseB);
+}
+} // namespace
+
+// A frame is not joined with an animated area in it that the notice would
+// not count.
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsRepairBeyondSpotLimit()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    const QRect first(100, 250, 24, 24);
+    const QRect second(300, 300, 24, 24);
+    auto limits = quickProbe();
+    limits.maxSpots = 1;
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, twoDots(page, 0, first, 0, second, 0), limits, 1);
+    controller.dispatch(twoDots(page, 0, first, 1, second, 0));
+    QVERIFY(controller.m_sent);
+    QCOMPARE(controller.m_spotCount, 1);
+    backend->current.relativeOffset = SpotPage::kStep;
+    int polls = 0;
+    // The first dot rests and the second one pulses between two states the
+    // previous frame did not show: one area too many, and it needs repair.
+    showSpotFrames(controller, [&] {
+        auto frame = twoDots(page, SpotPage::kStep, first, 0, second, 0);
+        QPainter painter(&frame);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        painter.fillRect(second.translated(0, -SpotPage::kStep), ++polls % 2 ? QColor(0, 200, 0) : QColor(200, 200, 0));
+        return frame;
+    }, [] { return false; });
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QCOMPARE(controller.message(), WindowScrollCapture::tr("Overlap mismatch. Check for fixed headers or moving content."));
+}
+
+// An area learned before the step may change while another is probed.
+void tst_MainApplicationTrayMenu::scrollCaptureProbeIgnoresCarriedSpot()
+{
+    using SnapTray::WindowScrollCapture;
+    SpotPage page;
+    const QRect carried(100, 250, 24, 24);
+    const QRect fresh(300, 300, 24, 24);
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, twoDots(page, 0, carried, 0, fresh, 0), quickProbe(), 1);
+    controller.dispatch(twoDots(page, 0, carried, 1, fresh, 0));
+    QVERIFY(controller.m_sent);
+    QCOMPARE(controller.m_spotCount, 1);
+    backend->current.relativeOffset = SpotPage::kStep;
+    int polls = 0;
+    bool probed = false;
+    const auto joined = [&] { return controller.pixels() == SpotPage::kHeight + SpotPage::kStep; };
+    // Both rest while the frame settles. During the probe both change.
+    QVERIFY2(showSpotFrames(controller, [&] {
+        const bool probing = controller.m_probe.step.has_value();
+        probed |= probing;
+        const int phase = probing ? ++polls % 2 : 1;
+        return twoDots(page, SpotPage::kStep, carried, phase, fresh, phase);
+    }, joined), qPrintable(controller.message()));
+    QVERIFY(probed);
+    QCOMPARE(controller.m_spotCount, 2);
+    controller.cancel();
+}
+
+// What a probe has shown holds for the second check of the same step.
+void tst_MainApplicationTrayMenu::scrollCaptureKeepsProbeEvidenceForRecheck()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int kOff = 30;
+    SpotPage page;
+    page.dots = {QRect(300, 300, 24, 24)};
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, page.view(0, 0), quickProbe(), 1);
+    controller.dispatch(page.view(0, 0));
+    QVERIFY(controller.m_sent);
+    // The first report of the position is off, so the first check fails
+    // after the probe has done its work.
+    backend->current.relativeOffset = SpotPage::kStep + kOff;
+    int polls = 0;
+    int probes = 0;
+    bool wasProbing = false;
+    const auto joined = [&] { return controller.pixels() == SpotPage::kHeight + SpotPage::kStep; };
+    QVERIFY2(showSpotFrames(controller, [&] {
+        const bool probing = controller.m_probe.step.has_value();
+        probes += probing && !wasProbing;
+        wasProbing = probing;
+        if (!controller.m_rejected.isNull()) backend->current.relativeOffset = SpotPage::kStep;
+        // The dot changes during the probe only.
+        return page.view(SpotPage::kStep, probing ? ++polls % 2 : 1);
+    }, joined), qPrintable(controller.message()));
+    QCOMPARE(probes, 1);
+    QCOMPARE(controller.m_spotCount, 1);
+    controller.cancel();
+}
+
+// A position that says nothing cannot show that the page stayed where it was.
+void tst_MainApplicationTrayMenu::scrollCaptureJoinsSparsePageWithoutPosition()
+{
+    using SnapTray::WindowScrollCapture;
+    const auto shown = [](int offset) {
+        QImage frame(SpotPage::kWidth, SpotPage::kHeight, QImage::Format_ARGB32);
+        frame.fill(Qt::white);
+        return SpotPage::painted(frame, QRect(300, 300 - offset, 24, 24), 0);
+    };
+    QString messages[2];
+    QString statuses[2];
+    for (const bool allowed : {false, true}) {
+        WindowScrollCapture controller(nullptr);
+        auto* backend = primeSpotCapture(controller, shown(0),
+                                         allowed ? std::make_optional(quickProbe()) : std::nullopt, 1);
+        backend->current = {};
+        controller.m_verified = controller.m_start = backend->current;
+        controller.dispatch(shown(0));
+        QVERIFY(controller.m_sent);
+        showSpotFrames(controller, [&] { return shown(SpotPage::kStep); }, [] { return false; });
+        QCOMPARE(controller.m_spotCount, 0);
+        messages[allowed] = controller.message();
+        statuses[allowed] = controller.status();
+    }
+    QCOMPARE(statuses[1], statuses[0]);
     QCOMPARE(messages[1], messages[0]);
 }
 
