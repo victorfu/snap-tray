@@ -125,6 +125,18 @@ defines the live product workflow.
   stop still reach the preview, which names the cause and the edge where
   the segment ends. Without a verified join there is no image.
   Copy, save and pin each require an explicit action. Keep Light/Dark support.
+- In Chrome and Safari on macOS, tolerate small animated areas. An area
+  counts only after it was seen changing while the page was at rest, is at
+  most 48 pt a side, and at most four are known at a time. While the page
+  settles, a small change in a new place must last longer than 600 ms.
+  A shorter one is a transition, and the frame must come to rest exactly.
+  A small difference first seen at a join is watched at rest for up to
+  600 ms, once per step. Without a change there it is content, and the step
+  is judged as before. Inside a known area the new frame takes the previous
+  frame's pixels and the unchanged strict join runs again, so the image
+  shows each area as first captured. The notice counts the areas. They are
+  not verified pixels. Every other backend returns no limits and behaves as
+  before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
 ## Code map
 
@@ -195,6 +207,8 @@ measure steps 2–11. On the 150% long inner pane the sequence is
 156 px, 58 × 234 px and 42 px.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
+The animated areas of the macOS browser backend are the one exception,
+and only under the evidence rule in "Behavior to preserve".
 
 For a maximized Chrome document with a verified renderer, the fallback
 after the original flanking-pane check uses cached UIA landmarks at

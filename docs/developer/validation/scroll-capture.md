@@ -3053,6 +3053,57 @@ Two faults in the tooling showed up on the first live run and are fixed:
 
 The Chrome evidence is local under `build/mac265/matrix-62562e2d/`.
 
+**Animated areas, both browsers, same day, branch at `e1ab3762`.** Same
+machine, display and browser versions. 120 first attempts, no retries.
+The capture now tolerates small animated areas in Chrome and Safari as
+the [design](../../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md)
+describes. The log line `SCROLL_TEST_SPOTS` and the `spots` column give
+the number of areas a capture counted.
+
+| Page | Before | Now |
+|---|---|---|
+| Safari Wikipedia | 1 of 3 reached the bottom | 2 of 3, 1852 × 16947 px, 102 joins, one area in the notice |
+| Safari Qt | 2 of 3 | 3 of 3 |
+| Chrome Wikipedia | 0 of 3, no join | 0 of 3, one join, one area counted |
+| GNU, both browsers | Chrome 3 of 3, Safari 1 of 3 | not measured: gnu.org did not answer |
+| Safari Git, trial 2 | 21408 rows | 21306 rows |
+
+- The other 18 Chrome pages and 16 Safari pages gave the same outcome,
+  coverage label and image height as in the two blocks above, in all
+  three trials. Only the two Wikipedia pages counted an area.
+- Chrome Wikipedia passes the pulsing dot and then stops on the second
+  step with "Scrolling stopped. Cannot verify the scroll distance." A
+  contents button of about 39 × 44 pt appears at the top left after the
+  first scroll and stays, and the text of a figure caption on the right
+  is drawn slightly differently. Neither changes while the page rests,
+  so neither is an animated area. Not fixed.
+- The first Safari Wikipedia trial stopped after six joins with "The
+  window is obstructed, moved, or unreadable." Cause not found. Three
+  trials of the same page at `8e028854` all reached the bottom.
+- Safari Git trial 2 is the first 21306 rows of the other two images,
+  apart from the site's random tagline in the first 59. The scroll bar
+  reported the bottom there, and its fraction one step earlier fits a
+  document 102 rows shorter. The missing rows are empty space below
+  the footer. Cause not found.
+- gnu.org timed out for `curl` from this machine twice at 25 s. Chrome
+  showed its error page, which has no scrollable area. Safari was a
+  setup error.
+- `check` passed on all 98 images, with no repeated run of rows. Not
+  inspected by eye. No image was compared with an independent pixel
+  reference.
+- A run to the end took 11.5 to 48.2 s in Chrome and 8.1 to 50.2 s in
+  Safari. NumPy took 87 and 98 s to the image limit.
+
+A first matrix at `5db42db0` found a regression, fixed in `8e028854`.
+Safari Playwright went from 3 of 3 to 0 of 3 with "The source window or
+its contents changed." and five areas counted. The pointer rests on the
+page, and the copy button of a code block and the link mark of a heading
+fade in under it. Each fade was taken for an animated area. A small
+change in a new place must now last longer than 600 ms. Safari
+Playwright is back at 3 of 3 with 17 joins and 532 rows kept at the top.
+
+The evidence is local under `build/mac265/matrix-e1ab3762/`.
+
 ### Historical Debug entry
 
 **2026-12-13, working tree on `4c531c4e`.** Window attachment and
