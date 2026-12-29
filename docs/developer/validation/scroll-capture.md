@@ -2988,7 +2988,44 @@ saved.
 - No image was compared with an independent pixel reference, so no
   `verdict.txt` was written and the usable rate is not filled in. The
   page height from Chrome is the only independent measure.
-- Safari was not run.
+
+**Safari, same day, branch at `a1f2c0d6`.** Same machine and display,
+Safari 27.2, quit before and after each trial. 60 first attempts, no
+retries. Safari exposes no page position to the runner, so the end of
+the page rests on the app's own label.
+
+| Outcome | Sites with this outcome in all three trials | Trials |
+|---|---|---|
+| "Reached the bottom · partial capture" | 15 | 49 |
+| Stopped at the image limit | 1: NumPy | 3 |
+| Stopped early, no PNG saved by the harness | 1: MDN | 6 |
+| Failed with no rows kept | none | 2 |
+
+- Three sites changed between trials. Wikipedia reached the bottom once
+  (102 joins, 1852 × 16947 px) and twice stopped after 1 join with "The
+  source window or its contents changed." GNU reached the bottom once
+  (88 joins) and twice failed before the first join with "Scrolling
+  stopped. Cannot verify the scroll distance." Qt reached the bottom
+  twice (95 joins) and once stopped after 1 join with "The source
+  window or its contents changed." Causes not investigated.
+- MDN stopped after 10 joins in every trial with "Scrolling stopped.
+  Cannot verify the scroll distance."
+- The Chrome site and Apple reached the bottom in Safari (99 and 34
+  joins). Neither delivered a full image in Chrome.
+- `check` passed on all 52 images, with no repeated run of rows.
+  Playwright keeps 532 rows at the top here against 124 in Chrome.
+  Not inspected by eye.
+- Image heights equal Chrome's on RFC 1149, Playwright, GitHub and
+  NumPy, and are within 9 rows on Python, Rust, Go, Linux kernel, Qt,
+  IETF and Debian. W3C, Git, SQLite, GNU and Mozilla differ by 36 to
+  198 rows.
+  The browsers lay these pages out differently, so this is no proof
+  either way.
+- A run to the bottom took 8.1 to 50.2 s. NumPy took 223 joins and 96 s
+  to the image limit.
+- No image was compared with an independent pixel reference.
+
+The Safari evidence is local under `build/mac265/matrix-a1f2c0d6/`.
 
 Two faults in the tooling showed up on the first live run and are fixed:
 
@@ -2999,7 +3036,7 @@ Two faults in the tooling showed up on the first live run and are fixed:
 - `mac_window place` took a 161 × 22 pt status bubble for the browser
   window on one Go trial. It now takes a standard window.
 
-The evidence is local under `build/mac265/matrix-62562e2d/`.
+The Chrome evidence is local under `build/mac265/matrix-62562e2d/`.
 
 ### Historical Debug entry
 
