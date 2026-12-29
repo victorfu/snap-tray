@@ -38,6 +38,15 @@ private slots:
     void knownSpotsAreIgnoredAndCounted();
     void spreadDifferenceIsNotASpot();
     void sizeMismatch();
+    void cleanScrollNeedsNothing();
+    void movingDotIsUnknownThenKnown();
+    void dotInFixedHeader();
+    void dotOnlyInNewRows();
+    void tooLargeIsRejected();
+    void noShiftIsRejected();
+    void freezeCopiesTheEarlierState();
+    void freezeInPlace();
+    void carryMovesBodySpotsAndKeepsBandSpots();
 };
 
 void tst_AnimatedSpots::identicalFramesHaveNoSpots()
@@ -123,6 +132,132 @@ void tst_AnimatedSpots::spreadDifferenceIsNotASpot()
 void tst_AnimatedSpots::sizeMismatch()
 {
     QVERIFY(!spotDifference(page(400, 300), page(400, 301), {}, {}, kScale));
+}
+
+namespace {
+constexpr int kViewWidth = 400;
+constexpr int kViewHeight = 480;
+constexpr int kStep = 100;
+constexpr QRgb kPhase[] = {qRgb(200, 30, 30), qRgb(30, 30, 200)};
+
+// Unique rows, as a page of text has.
+QImage tallPage()
+{
+    QImage image(kViewWidth, 2000, QImage::Format_ARGB32);
+    for (int y = 0; y < image.height(); ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const quint32 value = quint32(y * 2654435761U + x * 40503U);
+            image.setPixel(x, y, qRgb(value & 255, (value >> 8) & 255, (value >> 16) & 255));
+        }
+    }
+    return image;
+}
+
+QImage view(const QImage& doc, int offset) { return doc.copy(0, offset, kViewWidth, kViewHeight); }
+} // namespace
+
+void tst_AnimatedSpots::cleanScrollNeedsNothing()
+{
+    const auto doc = tallPage();
+    const auto found = examineJoin(view(doc, 0), view(doc, kStep), {}, {}, {}, kScale);
+    QVERIFY(found);
+    QCOMPARE(found->shift, kStep);
+    QVERIFY(found->spots.isEmpty());
+}
+
+void tst_AnimatedSpots::movingDotIsUnknownThenKnown()
+{
+    const QRect dot(300, 300, 20, 20);
+    const auto before = view(dotted(tallPage(), dot, kPhase[0]), 0);
+    const auto after = view(dotted(tallPage(), dot, kPhase[1]), kStep);
+    const QRect inAfter = dot.translated(0, -kStep).adjusted(-2, -2, 2, 2);
+    const auto unknown = examineJoin(before, after, {}, {}, {}, kScale);
+    QVERIFY(unknown);
+    QCOMPARE(unknown->shift, kStep);
+    QCOMPARE(unknown->spots.size(), 1);
+    QCOMPARE(unknown->spots.first().rect, inAfter);
+    QVERIFY(!unknown->spots.first().known);
+
+    const auto carried = examineJoin(before, after, {dot.adjusted(-2, -2, 2, 2)}, {}, {}, kScale);
+    QVERIFY(carried);
+    QVERIFY(carried->spots.first().known);
+    const auto onFrame = examineJoin(before, after, {}, {inAfter}, {}, kScale);
+    QVERIFY(onFrame);
+    QVERIFY(onFrame->spots.first().known);
+}
+
+void tst_AnimatedSpots::dotInFixedHeader()
+{
+    const auto doc = tallPage();
+    const QRect header(0, 0, kViewWidth, 40);
+    const QRect dot(50, 10, 16, 16);
+    const auto bar = page(kViewWidth, 40);
+    const auto frameAt = [&](int offset, int phase) {
+        auto frame = view(doc, offset);
+        for (int y = 0; y < header.height(); ++y)
+            for (int x = 0; x < header.width(); ++x) frame.setPixel(x, y, bar.pixel(x, y));
+        return dotted(frame, dot, kPhase[phase]);
+    };
+    const QRect padded = dot.adjusted(-2, -2, 2, 2);
+    const auto found = examineJoin(frameAt(0, 0), frameAt(kStep, 1), {padded}, {}, {}, kScale);
+    QVERIFY(found);
+    QCOMPARE(found->shift, kStep);
+    QCOMPARE(found->spots.size(), 1);
+    QCOMPARE(found->spots.first().rect, padded);
+    QVERIFY(found->spots.first().known);
+}
+
+void tst_AnimatedSpots::dotOnlyInNewRows()
+{
+    // Below the first viewport: the second frame's new rows have no earlier copy.
+    const QRect dot(300, kViewHeight + 50, 20, 20);
+    const auto found = examineJoin(view(tallPage(), 0), view(dotted(tallPage(), dot), kStep), {}, {}, {}, kScale);
+    QVERIFY(found);
+    QVERIFY(found->spots.isEmpty());
+}
+
+void tst_AnimatedSpots::tooLargeIsRejected()
+{
+    const QRect block(100, 250, 100, 100);
+    QVERIFY(!examineJoin(view(tallPage(), 0), view(dotted(tallPage(), block), kStep), {}, {}, {}, 1));
+}
+
+void tst_AnimatedSpots::noShiftIsRejected()
+{
+    QVERIFY(!examineJoin(view(tallPage(), 0), page(kViewWidth, kViewHeight), {}, {}, {}, kScale));
+}
+
+void tst_AnimatedSpots::freezeCopiesTheEarlierState()
+{
+    const QRect dot(300, 300, 20, 20);
+    const auto before = view(dotted(tallPage(), dot, kPhase[0]), 0);
+    const auto after = view(dotted(tallPage(), dot, kPhase[1]), kStep);
+    const QRect rect = dot.translated(0, -kStep).adjusted(-2, -2, 2, 2);
+    const auto frozen = freezeSpots(before, after, {rect}, {false}, kStep);
+    QCOMPARE(frozen.copy(rect), before.copy(rect.translated(0, kStep)));
+    // Nothing else changes, so the frozen frame is the clean scroll of the earlier one.
+    QCOMPARE(frozen, view(dotted(tallPage(), dot, kPhase[0]), kStep));
+}
+
+void tst_AnimatedSpots::freezeInPlace()
+{
+    const QRect rect(48, 8, 20, 20);
+    const auto before = dotted(view(tallPage(), 0), rect, kPhase[0]);
+    const auto after = dotted(view(tallPage(), kStep), rect, kPhase[1]);
+    const auto frozen = freezeSpots(before, after, {rect}, {true}, kStep);
+    QCOMPARE(frozen.copy(rect), before.copy(rect));
+    QCOMPARE(frozen, dotted(view(tallPage(), kStep), rect, kPhase[0]));
+}
+
+void tst_AnimatedSpots::carryMovesBodySpotsAndKeepsBandSpots()
+{
+    const QSize frame(kViewWidth, kViewHeight);
+    const QRect inHeader(50, 10, 20, 20);
+    const QRect inBody(300, 300, 24, 24);
+    const QRect leaving(300, 50, 24, 24);
+    const QRect halfLeaving(100, 90, 24, 24);
+    const auto carried = carrySpots({inHeader, inBody, leaving, halfLeaving}, kStep, 40, kViewHeight, frame);
+    QCOMPARE(carried, (QVector<QRect>{inHeader, inBody.translated(0, -kStep), QRect(100, 0, 24, 14)}));
 }
 
 QTEST_GUILESS_MAIN(tst_AnimatedSpots)

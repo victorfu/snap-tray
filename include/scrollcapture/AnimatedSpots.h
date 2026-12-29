@@ -32,4 +32,42 @@ std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
                                              const QVector<QRect>& known,
                                              const SpotLimits& limits, qreal scale);
 
+struct JoinSpot {
+    // In the new frame's pixels.
+    QRect rect;
+    // Overlaps a spot carried from the previous frame, taken as moved by the
+    // shift or as left in place, or a spot already found on the new frame.
+    bool known = false;
+};
+
+struct JoinExamination {
+    // A proposal only. The strict join measures the shift that is used.
+    int shift = 0;
+    // Empty when every pixel is explained.
+    QVector<JoinSpot> spots;
+};
+
+// Why a join of two settled frames may have failed. A pixel of `frame` is
+// explained when it equals `previous` at the proposed shift (it moved with
+// the content) or at the same place (it belongs to a fixed band). Rows that
+// scrolled into view are new content. No value when no shift can be
+// proposed or the unexplained pixels do not fit the limits.
+std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage& frame,
+                                           const QVector<QRect>& previousSpots,
+                                           const QVector<QRect>& frameSpots,
+                                           const SpotLimits& limits, qreal scale);
+
+// A copy of `frame` in which each rectangle holds the pixels `previous` has
+// for the same element: at the same place when inPlace is set for it, else
+// `shift` rows further down. The part of a rectangle without a source in
+// `previous` keeps the frame's pixels.
+QImage freezeSpots(const QImage& previous, const QImage& frame,
+                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift);
+
+// The spots of a frame as they lie in the next one. Rectangles with a row in
+// [bodyTop, bodyBottom) move up by `shift`; the others belong to a fixed band
+// and stay. Rectangles that leave the frame are dropped or clipped.
+QVector<QRect> carrySpots(const QVector<QRect>& spots, int shift, int bodyTop, int bodyBottom,
+                          const QSize& frame);
+
 } // namespace snaptray::scrollcapture

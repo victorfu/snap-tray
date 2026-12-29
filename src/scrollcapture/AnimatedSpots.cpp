@@ -1,7 +1,9 @@
 #include "scrollcapture/AnimatedSpots.h"
 
 #include "scrollcapture/FrameRowHashes.h"
+#include "scrollcapture/RowHashShiftEstimator.h"
 
+#include <QColorSpace>
 #include <QtMath>
 #include <algorithm>
 #include <cstring>
@@ -87,6 +89,93 @@ std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
         for (int x = 0; x < width; ++x)
             if (p[x] != q[x]) visit(x);
     });
+}
+
+std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage& frame,
+                                           const QVector<QRect>& previousSpots,
+                                           const QVector<QRect>& frameSpots,
+                                           const SpotLimits& limits, qreal scale)
+{
+    if (previous.isNull() || previous.size() != frame.size()) return std::nullopt;
+    const auto before = toComparableFormat(previous);
+    const auto after = toComparableFormat(frame);
+    if (before.isNull() || after.isNull() || before.format() != after.format()) return std::nullopt;
+    const auto estimate = estimateVerticalShift(computeRowHashes(before), computeRowHashes(after));
+    const int width = after.width();
+    const int height = after.height();
+    if (estimate.status != ShiftEstimate::Status::Found || estimate.shift <= 0
+        || estimate.shift >= height / 2) return std::nullopt;
+    const int shift = estimate.shift;
+    // A row that scrolled into view is new content, unless nearly all of it
+    // equals the row above it in time: then it lies in a fixed footer.
+    constexpr int kBandRowDivisor = 8;
+    auto found = groupDifferences(after.size(), {}, limits, scale, [&](int y, auto visit) {
+        const auto* now = reinterpret_cast<const QRgb*>(after.constScanLine(y));
+        const auto* still = reinterpret_cast<const QRgb*>(before.constScanLine(y));
+        if (y >= height - shift) {
+            int changed = 0;
+            for (int x = 0; x < width; ++x) changed += now[x] != still[x];
+            if (changed > width / kBandRowDivisor) return;
+            for (int x = 0; x < width; ++x)
+                if (now[x] != still[x]) visit(x);
+            return;
+        }
+        const auto* moved = reinterpret_cast<const QRgb*>(before.constScanLine(y + shift));
+        if (!std::memcmp(now, moved, size_t(width) * sizeof(QRgb))) return;
+        for (int x = 0; x < width; ++x)
+            if (now[x] != moved[x] && now[x] != still[x]) visit(x);
+    });
+    if (!found) return std::nullopt;
+    QVector<QRect> candidates = frameSpots;
+    for (const auto& spot : previousSpots) {
+        candidates.append(spot);
+        candidates.append(spot.translated(0, -shift));
+    }
+    const int maxSide = qFloor(limits.maxSidePt * scale);
+    JoinExamination result{shift, {}};
+    for (const auto& rect : *found) {
+        JoinSpot spot{rect, false};
+        for (const auto& candidate : candidates) {
+            if (!candidate.intersects(rect)) continue;
+            // A pulse can be larger in one phase than in another.
+            spot.rect |= candidate & after.rect();
+            spot.known = true;
+        }
+        if (spot.rect.width() > maxSide || spot.rect.height() > maxSide) return std::nullopt;
+        result.spots.append(spot);
+    }
+    return result;
+}
+
+QImage freezeSpots(const QImage& previous, const QImage& frame,
+                   const QVector<QRect>& rects, const QVector<bool>& inPlace, int shift)
+{
+    QImage frozen = frame.convertToFormat(QImage::Format_ARGB32);
+    const auto source = previous.convertToFormat(QImage::Format_ARGB32);
+    if (frozen.isNull() || source.isNull() || frozen.size() != source.size() || !frozen.bits()) return {};
+    frozen.setColorSpace(frame.colorSpace());
+    for (qsizetype i = 0; i < rects.size(); ++i) {
+        const int offset = i < inPlace.size() && inPlace[i] ? 0 : shift;
+        const auto rect = rects[i] & frozen.rect() & source.rect().translated(0, -offset);
+        for (int y = rect.top(); y <= rect.bottom(); ++y) {
+            std::memcpy(frozen.scanLine(y) + rect.x() * sizeof(QRgb),
+                        source.constScanLine(y + offset) + rect.x() * sizeof(QRgb),
+                        size_t(rect.width()) * sizeof(QRgb));
+        }
+    }
+    return frozen;
+}
+
+QVector<QRect> carrySpots(const QVector<QRect>& spots, int shift, int bodyTop, int bodyBottom,
+                          const QSize& frame)
+{
+    QVector<QRect> carried;
+    for (const auto& spot : spots) {
+        const bool inBody = spot.bottom() >= bodyTop && spot.top() < bodyBottom;
+        const auto moved = (inBody ? spot.translated(0, -shift) : spot) & QRect(QPoint(), frame);
+        if (!moved.isEmpty()) carried.append(moved);
+    }
+    return carried;
 }
 
 } // namespace snaptray::scrollcapture
