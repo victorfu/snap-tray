@@ -57,8 +57,7 @@ class MacQtSelectionTests(unittest.TestCase):
                 env.pop("QT_ROOT_DIR", None)
             if entry:
                 source = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
-                source = source.split('configure_build_dir "$BUILD_DIR"', 1)[0]
-                source += '\nconfigure_build_dir "$BUILD_DIR" build Debug\n'
+                source = source.split('repair_ninja_metadata_if_needed "$BUILD_DIR"', 1)[0]
                 script = root / "scripts" / entry
             else:
                 source = (ROOT / "packaging/macos/package.sh").read_text(encoding="utf-8")
@@ -71,7 +70,8 @@ class MacQtSelectionTests(unittest.TestCase):
             if entry:
                 shutil.copyfile(ROOT / "scripts/configure-unix.sh", script.parent / "configure-unix.sh")
             script.write_text(source, encoding="utf-8", newline="\n")
-            result = subprocess.run([BASH, str(script)], env=env, capture_output=True,
+            args = ["--dry-run"] if entry == "run-tests.sh" else []
+            result = subprocess.run([BASH, str(script), *args], env=env, capture_output=True,
                                     text=True, timeout=20)
             cmake = (root / "cmake.log").read_text(encoding="utf-8") if (root / "cmake.log").exists() else ""
             deploy = (root / "deploy.log").read_text(encoding="utf-8") if (root / "deploy.log").exists() else ""
@@ -108,6 +108,9 @@ class MacQtSelectionTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 self.assertIn(f"-DCMAKE_PREFIX_PATH={qt}\n", cmake)
                 self.assertIn("-DCMAKE_MAKE_PROGRAM:FILEPATH=/tools/Ninja SDK/ninja\n", cmake)
+                self.assertEqual("-DBUILD_TESTING=ON" in cmake.splitlines(), entry == "run-tests.sh")
+                build_type = "Release" if "release" in entry else "Debug"
+                self.assertIn(f"-DCMAKE_BUILD_TYPE={build_type}", cmake.splitlines())
 
     def test_ci_and_release_pin_the_same_sdk(self):
         for workflow in ("ci.yml", "release.yml"):
@@ -119,6 +122,53 @@ class MacQtSelectionTests(unittest.TestCase):
                 self.assertIn("arch: 'clang_64'", job)
                 self.assertIn("modules: 'qtimageformats'", job)
                 self.assertNotIn("brew install qt", job)
+
+
+class NinjaSelectionTests(unittest.TestCase):
+    def test_select_ninja(self):
+        with tempfile.TemporaryDirectory(prefix="snaptray ninja ") as directory:
+            root = Path(directory).resolve()
+            (root / "build.ninja").touch()
+
+            def candidate(name, version, code=0):
+                path = root / name
+                if sys.platform == "win32":
+                    path = path.with_suffix(".cmd")
+                    path.write_text(f"@echo {version}\n@exit /b {code}\n")
+                else:
+                    executable(path, f"echo {version}\nexit {code}\n")
+                return path.as_posix()
+
+            current = candidate("current", "1.13.2")
+            old = candidate("old", "1.9.0")
+            tie = candidate("tie", "1.13.2")
+            broken = candidate("broken", "1.14.0", 17)
+            invalid = candidate("invalid", "unknown")
+            for found, cached, expected in (
+                (current, old, current),
+                (old, current, current),
+                (current, tie, tie),
+                (current, (root / "missing").as_posix(), current),
+                (broken, old, old),
+                (current, invalid, current),
+                (broken, invalid, None),
+            ):
+                with self.subTest(found=found, cached=cached):
+                    (root / "CMakeCache.txt").write_text(f"CMAKE_MAKE_PROGRAM:FILEPATH={cached}\n")
+                    result = subprocess.run(
+                        ["cmake", f"-Dbuild_dir={root.as_posix()}", f"-Dninja_path={found}",
+                         "-P", str(ROOT / "scripts/select-ninja.cmake")],
+                        capture_output=True, text=True, timeout=10)
+                    self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
+                    if expected:
+                        self.assertEqual(Path(result.stdout.strip()), Path(expected))
+                    else:
+                        self.assertEqual(result.stdout.strip(), "")
+                    if found == broken:
+                        self.assertIn(broken, result.stderr)
+                        self.assertIn("17", result.stderr)
+                    if cached == invalid:
+                        self.assertIn(invalid, result.stderr)
 
 
 if __name__ == "__main__":

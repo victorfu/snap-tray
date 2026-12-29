@@ -1252,7 +1252,6 @@ set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
     src/qml/QmlOverlayManager.mm
-    src/qml/OverlayViewPool.cpp
     src/qml/RecordingPrompter.mm
     src/qml/QmlRecordingBoundary.mm
     src/qml/QmlRecordingControlBar.mm
@@ -1380,6 +1379,7 @@ qt_add_qml_module(snaptray_qml
         src/qml/EmojiPickerBackend.cpp
         include/qml/EmojiPickerBackend.h
         ${SNAPTRAY_QML_NATIVE_SOURCES}
+        src/qml/OverlayViewPool.cpp
         include/qml/QmlOverlayManager.h
         include/qml/OverlayViewPool.h
         include/qml/ToolbarTooltipController.h
@@ -1507,7 +1507,7 @@ foreach(target IN ITEMS snaptray_core snaptray_ui snaptray_qml)
     )
 endforeach()
 
-# This project enables CXX only. On macOS Clang infers Objective-C++ from
+# This project does not enable OBJCXX. On macOS Clang infers Objective-C++ from
 # the .mm extension, so a CXX language expression alone cannot protect it.
 if(APPLE)
     set_source_files_properties(

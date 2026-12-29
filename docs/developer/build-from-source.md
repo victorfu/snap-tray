@@ -294,7 +294,7 @@ scoop install sccache
 
 | Optimization | Where | Effect |
 |---|---|---|
-| `ccache` / `sccache` auto-detection | `CMakeLists.txt` | Faster incremental builds |
+| `ccache` / `sccache` auto-detection | `CMakeLists.txt` | Reuses eligible compilations across builds |
 | `/Z7` debug info for MSVC | `CMakeLists.txt` | Improves cacheability for Windows debug builds |
 | FetchContent dependency caching | CI | Reduces repeated third-party rebuild cost |
 
@@ -304,6 +304,11 @@ The `snaptray_core`, `snaptray_ui` and `snaptray_qml` libraries each precompile
 a private set of Qt headers. Keep direct includes in source files so they
 also compile without the precompiled headers (PCH). On macOS, Objective-C++
 sources skip the C++ PCH.
+
+PCH can reduce compiler cache hits. In Windows CI, sccache marks MSVC
+commands using `/Yc` or `/Fp` as non-cacheable. Depending on the compiler and
+configuration, ccache can also bypass PCH compilations. If you frequently
+rebuild from a warm compiler cache, compare build times with PCH on and off.
 
 To check for missing includes, configure with
 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` and build the same target. Use

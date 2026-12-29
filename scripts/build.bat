@@ -37,7 +37,7 @@ if %ERRORLEVEL% neq 0 (
     exit /b %ERRORLEVEL%
 )
 
-REM Deploy matching Qt dependencies before launching the app or tests.
+REM Deploy matching Qt dependencies for the app.
 cmake "-DSNAPTRAY_BUILD_DIR=%BUILD_DIR%" -DSNAPTRAY_BUILD_TYPE=Debug -P "%SCRIPT_DIR%deploy-windows-qt.cmake"
 if errorlevel 1 exit /b 1
 

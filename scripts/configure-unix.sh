@@ -63,7 +63,12 @@ configure_build_dir() {
 
     if [ "$cached_type" != "$build_type" ] || [ "$cached_ninja" != "$ninja_path" ] ||
        { [ "$require_tests" = ON ] && [ "$cached_testing" != ON ]; }; then
-        echo "Reconfiguring project ($build_type)..."
+        if [ "$cached_type" != "$build_type" ]; then
+            echo "Changing build type from $cached_type to $build_type..."
+        fi
+        if [ "$require_tests" = ON ] && [ "$cached_testing" != ON ]; then
+            echo "Enabling BUILD_TESTING for the test runner..."
+        fi
         cmake "${cmake_args[@]}"
     fi
 }
