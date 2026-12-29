@@ -1647,6 +1647,16 @@ void tst_RecordingCropOverlay::snapToRectClampsAndGrows()
     QCOMPARE(call("snapToRect", {input}).toRectF(), expected);
 }
 
+// Exercise the real hover handler, signal wiring and view bindings without
+// depending on native enter/move delivery in a CI desktop session.
+static bool updatePreviewHover(QObject* overlay, const QPointF& point)
+{
+    auto* mouseArea = overlay->findChild<QObject*>(QStringLiteral("cropMouseArea"));
+    return mouseArea && QMetaObject::invokeMethod(mouseArea, "updateHover",
+                                                   Q_ARG(QVariant, QVariant(point.x())),
+                                                   Q_ARG(QVariant, QVariant(point.y())));
+}
+
 void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
 {
     OPEN_PREVIEW_OR_FAIL(QSize(1600, 400));
@@ -1657,15 +1667,6 @@ void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
     QVERIFY(!frame->isVisible()); // not editing
 
     QObject* overlay = previewOverlay();
-    auto* mouseArea = overlay->findChild<QObject*>(QStringLiteral("cropMouseArea"));
-    QVERIFY(mouseArea);
-    // Exercise the real hover handler, signal wiring and view bindings without
-    // depending on native enter/move delivery in a CI desktop session.
-    const auto updateHover = [mouseArea](const QPointF& point) {
-        return QMetaObject::invokeMethod(mouseArea, "updateHover",
-                                         Q_ARG(QVariant, QVariant(point.x())),
-                                         Q_ARG(QVariant, QVariant(point.y())));
-    };
     QVERIFY(QMetaObject::invokeMethod(overlay, "beginEditing"));
     QVERIFY(editing());
     QVERIFY(previewItem("previewWindowSnapHint")->isVisible());
@@ -1675,7 +1676,7 @@ void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
     const QRectF expected = expectedWindowRect(content);
     QVERIFY(!expected.isEmpty());
 
-    QVERIFY(updateHover(inside));
+    QVERIFY(updatePreviewHover(overlay, inside));
     QVERIFY(frame->isVisible());
     QCOMPARE(overlay->property("hoverRect").toRectF(), expected);
     QCOMPARE(overlay->property("hoverLabel").toString(), QStringLiteral("Code"));
@@ -1684,7 +1685,7 @@ void tst_RecordingCropOverlay::previewHoverStateHighlightsWindow()
     QCOMPARE(m_backend->lastLookupPositionMs, previewItem("previewVideoPlayer")->property("position").toLongLong());
 
     // Off the window: highlight gone.
-    QVERIFY(updateHover(QPointF(content.x() + 5, content.y() + 5)));
+    QVERIFY(updatePreviewHover(overlay, QPointF(content.x() + 5, content.y() + 5)));
     QVERIFY(!frame->isVisible());
     QCOMPARE(overlay->property("hoverRect").toRectF(), QRectF());
     QCOMPARE(overlay->property("hoverLabel").toString(), QString());
@@ -1795,23 +1796,29 @@ void tst_RecordingCropOverlay::previewNoHighlightOverExistingDraft()
     const QRectF draft = overlay->property("draftRect").toRectF();
     QVERIFY(!draft.isEmpty());
     QQuickItem* frame = previewItem("cropHoverFrame");
+    QVERIFY(frame);
+    const QRectF window = expectedWindowRect(content);
+    QVERIFY(!window.isEmpty());
 
     // Over the window but outside the draft: a click would snap, so the highlight shows.
-    QTest::mouseMove(m_view.get(), overlayPoint(content.x() + content.width() * 0.49, content.y() + content.height() * 0.5));
-    QTRY_VERIFY(overlay->property("showsHover").toBool());
+    const QPointF outside(content.x() + content.width() * 0.49, content.center().y());
+    QVERIFY(updatePreviewHover(overlay, outside));
+    QCOMPARE(overlay->property("hoverRect").toRectF(), window);
+    QVERIFY(overlay->property("showsHover").toBool());
     QVERIFY(frame->isVisible());
 
     // Inside the draft: the window is still found, but a click is a no-op, so no highlight.
-    QTest::mouseMove(m_view.get(), overlayPoint(draft.center().x(), draft.center().y()));
-    // Wait for the complete hover state, not the transient cleared state while
-    // native enter/move events are being delivered.
-    QTRY_VERIFY(!overlay->property("showsHover").toBool()
-                && !overlay->property("hoverRect").toRectF().isEmpty());
+    QVERIFY(updatePreviewHover(overlay, draft.center()));
+    QCOMPARE(overlay->property("hoverRect").toRectF(), window);
+    QVERIFY(!overlay->property("showsHover").toBool());
     QVERIFY(!frame->isVisible());
 
     // On a handle (the draft's right edge): same.
-    QTest::mouseMove(m_view.get(), overlayPoint(draft.right(), draft.center().y()));
-    QTRY_VERIFY(!overlay->property("showsHover").toBool());
+    const QPointF handle(draft.right(), draft.center().y());
+    QVERIFY(updatePreviewHover(overlay, handle));
+    QCOMPARE(overlay->property("hoverPoint").toPointF(), handle);
+    QCOMPARE(overlay->property("hoverRect").toRectF(), window);
+    QVERIFY(!overlay->property("showsHover").toBool());
     QVERIFY(!frame->isVisible());
 }
 
