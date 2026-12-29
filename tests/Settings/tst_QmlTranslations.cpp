@@ -85,6 +85,9 @@ void tst_QmlTranslations::testScrollingCaptureInChinese()
                                       "The view changed after the last verified frame. Check the top edge."),
                  simplified ? QStringLiteral("最后一帧检查后画面又有变化，请检查片段顶部。")
                             : QStringLiteral("最後一幀核對後畫面又有變動，請檢查片段頂端。"));
+        QCOMPARE(translator.translate("SnapTray::WindowScrollCapture",
+                                      "Contains %n animated area(s) that were not verified.", nullptr, 2),
+                 simplified ? QStringLiteral("包含 %n 处未验证的动画区。") : QStringLiteral("包含 %n 處未驗證的動畫區。"));
     }
 }
 

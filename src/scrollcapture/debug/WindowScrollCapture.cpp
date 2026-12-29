@@ -1016,13 +1016,18 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         QImage kept;
         QImage uncovered;
         int pinnedRows;
+        // The frame with its known spots frozen, when that made the join pass.
+        QImage frozen;
+        // Spots of the accepted frame, and how many of them are new.
+        QVector<QRect> spots;
+        int added;
     };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
         if (!m_session.completeStep(*step)) return;
         m_busy = false;
-        auto [error, shift, bands, stream, kept, uncovered, pinnedRows] = watcher->result();
+        auto [error, shift, bands, stream, kept, uncovered, pinnedRows, frozen, spots, added] = watcher->result();
         const auto after = m_backend->position();
         if (!after) {
             fail(tr("Scrolling stopped because the source changed."));
@@ -1059,6 +1064,9 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                 m_columnStart = columns->first;
                 m_columnCount = columns->second;
                 m_previous = m_previous.copy(m_columnStart, 0, m_columnCount, m_previous.height());
+                for (auto& spot : m_spots)
+                    spot = spot.translated(-m_columnStart, 0) & m_previous.rect();
+                m_spots.removeIf([](const QRect& spot) { return spot.isEmpty(); });
                 if (!m_prefix.isNull()) m_prefix = m_prefix.copy(m_columnStart, 0, m_columnCount, m_prefix.height());
                 m_thumb = extendThumbnail({}, m_previous, m_rows, m_rows);
                 m_candidate = m_rejected = {};
@@ -1089,21 +1097,30 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_bands = bands;
         m_backend->reserveFixedRows(bands.start() + bands.end());
         m_rows += shift;
-        m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
+        // Inside a known spot the capture keeps the state it first recorded.
+        const auto& accepted = frozen.isNull() ? frame : frozen;
+        m_thumb = extendThumbnail(m_thumb, accepted, m_rows, shift);
         m_uncovered = std::move(uncovered);
         m_pinnedRows = pinnedRows;
-        m_previous = frame;
+        m_previous = accepted;
+        m_spots = std::move(spots);
+        m_spotCount += added;
+        m_candidateSpots.clear();
         emit changed();
     });
     const bool checkBands = m_backend->supportsFixedBands();
     const bool relaxed = checkBands && m_backend->supportsChangingBands();
     const bool allowPin = checkBands && !relaxed && !m_upward && !m_corners.width && !m_bands.any()
         && m_start.offset && m_before.offset && m_before.fraction && m_backend->hasFullViewport();
-    watcher->setFuture(QtConcurrent::run([verified=m_stream, raw=m_previous, frame, checkBands,
+    watcher->setFuture(QtConcurrent::run([verified=m_stream, raw=m_previous, captured=frame, checkBands,
                                          previous=m_uncovered.isNull() ? m_previous : m_uncovered,
                                          allowPin, relaxed, pinned=m_pinnedRows,
                                          bands=m_bands, rows=m_rows, corners=m_corners,
-                                         attempt=m_attempt, kept=m_kept]() mutable {
+                                         attempt=m_attempt, kept=m_kept, known=m_spots,
+                                         arrived=m_candidateSpots, limits=m_backend->animatedSpotLimits(),
+                                         scale=m_scale]() mutable {
+        using namespace snaptray::scrollcapture;
+        auto frame = captured;
         // Judge the step on a copy. The verified joins must survive a
         // rejected pixel or position check unchanged.
         auto stream = std::make_shared<Stream>(*verified);
@@ -1111,6 +1128,52 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         auto fixed = bands;
         fixed.relaxed = relaxed;
         auto error = append(*stream, previous, frame, shift, checkBands ? &fixed : nullptr, corners);
+        // The strict join comes first, so a page without animation never
+        // gets here. A failure that lies only in known spots is repaired
+        // by showing each spot as the previous frame had it, and then the
+        // same strict join must pass.
+        QVector<QRect> repaired;
+        if (const auto found = !error.isEmpty() && limits ? examineJoin(previous, frame, known, arrived, *limits, scale)
+                                                          : std::nullopt;
+            found && !found->spots.isEmpty()
+            && std::all_of(found->spots.cbegin(), found->spots.cend(), [](const JoinSpot& spot) { return spot.known; })) {
+            QVector<QRect> rects;
+            for (const auto& spot : found->spots) rects.append(spot.rect);
+            const int bodyEnd = frame.height() - bands.end();
+            // A spot belongs to a fixed band or travels with the page. With
+            // no bands known yet, try the page first. A wrong guess copies
+            // unrelated pixels and fails the strict join.
+            const auto frozenFor = [&](bool flip) {
+                QVector<bool> inPlace;
+                for (const auto& rect : rects)
+                    inPlace.append((bands.any() && (rect.bottom() < bands.start() || rect.top() >= bodyEnd)) != flip);
+                return freezeSpots(previous, frame, rects, inPlace, found->shift);
+            };
+            const auto first = frozenFor(false);
+            for (const bool flip : {false, true}) {
+                if (flip && bands.any()) break;
+                const auto candidate = flip ? frozenFor(true) : first;
+                auto retry = std::make_shared<Stream>(*verified);
+                auto retryBands = bands;
+                retryBands.relaxed = relaxed;
+                int measured = 0;
+                if (candidate.isNull()
+                    || !append(*retry, previous, candidate, measured, checkBands ? &retryBands : nullptr, corners).isEmpty())
+                    continue;
+                stream = std::move(retry);
+                fixed = retryBands;
+                shift = measured;
+                frame = candidate;
+                repaired = rects;
+                error.clear();
+                break;
+            }
+            // The rescues below also judge the frame without its known spots.
+            if (!error.isEmpty() && !first.isNull()) {
+                frame = first;
+                repaired = rects;
+            }
+        }
         if (!error.isEmpty() && relaxed && verified->count()) {
             // A bar that arrives later narrows the body. Close the rows
             // verified so far and continue with a new body below it.
@@ -1155,7 +1218,28 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         }
         if (error.isEmpty() && shift > remainingRows(frame.width(), rows))
             error = tr("Capture limit reached.");
-        return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows};
+        // What the accepted frame carries on: the previous frame's spots
+        // where they now lie, the ones just repaired and its own.
+        QVector<QRect> spots;
+        int added = 0;
+        if (error.isEmpty()) {
+            spots = carrySpots(known, shift, fixed.start(), frame.height() - fixed.end(), frame.size());
+            for (const auto& rect : repaired + arrived) {
+                bool merged = false;
+                for (auto& spot : spots) {
+                    if (!spot.intersects(rect)) continue;
+                    spot |= rect;
+                    merged = true;
+                }
+                if (!merged) {
+                    spots.append(rect);
+                    ++added;
+                }
+            }
+        }
+        const bool changed = !uncovered.isNull() ? false : frame != captured;
+        return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows,
+                       changed ? frame : QImage(), std::move(spots), added};
     }));
 }
 
@@ -1205,6 +1289,10 @@ void WindowScrollCapture::finalize(const QString& reason)
         } else if (moved) {
             m_notice = m_upward ? tr("The view changed after the last verified frame. Check the top edge.")
                                 : tr("The view changed after the last verified frame. Check the bottom edge.");
+        }
+        if (m_spotCount > 0) {
+            if (!m_notice.isEmpty()) m_notice += QLatin1Char(' ');
+            m_notice += tr("Contains %n animated area(s) that were not verified.", nullptr, m_spotCount);
         }
         const bool stopped = early || moved || m_finishRequested;
         m_complete = !stopped && verifiesFullRange();
