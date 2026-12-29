@@ -10,6 +10,7 @@
 #include <atomic>
 #include <memory>
 
+#include "RegionSelector.h"
 #include "detection/RecognitionSession.h"
 #include "pinwindow/PinHoverBar.h"
 #include "qml/CanvasToolbarViewModel.h"
@@ -55,6 +56,7 @@ private slots:
     void testPinTooltipDiscoverableBeforeHover_data();
     void testPinTooltipDiscoverableBeforeHover();
     void testPinHoverWindowsStayOnDeactivate();
+    void testRegionSelectorRestoresOrderedOutWindow();
 };
 
 void tst_FloatingOverlayCaptureExclusion::initTestCase()
@@ -241,6 +243,37 @@ void tst_FloatingOverlayCaptureExclusion::testPinHoverWindowsStayOnDeactivate()
         QVERIFY(window != nil);
         QVERIFY(![window hidesOnDeactivate]);
     }
+}
+
+void tst_FloatingOverlayCaptureExclusion::testRegionSelectorRestoresOrderedOutWindow()
+{
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa")) {
+        QSKIP("Requires native Cocoa window ordering");
+    }
+    auto* screen = QGuiApplication::screenAt(QCursor::pos());
+    QVERIFY(screen);
+    QPixmap frame(screen->size());
+    frame.fill(Qt::darkCyan);
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    selector.initializeForScreen(screen, frame);
+    selector.show();
+    NSWindow* window = nsWindowForQWindow(selector.windowHandle());
+    QVERIFY(window);
+    QTRY_VERIFY([window isVisible]);
+    QVERIFY(![window hidesOnDeactivate]);
+    const auto original = selector.backgroundPixmap().cacheKey();
+
+    [window orderOut:nil];
+    QVERIFY(![window isVisible]);
+    QVERIFY(selector.isVisible());
+    selector.restoreCaptureWindow();
+    QTRY_VERIFY([window isVisible]);
+    QCOMPARE(selector.backgroundPixmap().cacheKey(), original);
+
+    selector.hide();
+    selector.restoreCaptureWindow();
+    QVERIFY(![window isVisible]);
 }
 
 QTEST_MAIN(tst_FloatingOverlayCaptureExclusion)

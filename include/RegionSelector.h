@@ -139,6 +139,9 @@ public:
     // Control whether capture shortcut hints are shown on entry.
     void setShowShortcutHintsOnEntry(bool enabled);
 
+#ifdef Q_OS_MACOS
+    void restoreCaptureWindow();
+#endif
     // Switch capture context to another screen while selector is active.
     void switchToScreen(QScreen *screen, bool preserveCompletedSelection = true);
     void deferScreenSwitchUntilCursorReturns() { m_waitForCursorOnCaptureScreen = true; }
