@@ -259,6 +259,7 @@ private slots:
     void scrollCaptureRejectsLargeChangeBeforeStep();
     void scrollCaptureAcceptsLateIconAsSpot();
     void scrollCaptureSettlesWithPulsingSpot();
+    void scrollCaptureWaitsOutShortTransition();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
     void scrollCaptureDropsSpotsThatLeave();
@@ -1045,6 +1046,38 @@ void tst_MainApplicationTrayMenu::scrollCaptureSettlesWithPulsingSpot()
         }
         controller.cancel();
     }
+}
+
+// A button that fades in under the pointer is a transition, not an animation:
+// the capture waits for it to end and records no animated area.
+void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutShortTransition()
+{
+    using SnapTray::WindowScrollCapture;
+    constexpr int kFadePolls = 10;
+    const SpotPage page;
+    const auto view = [&](int poll) {
+        auto frame = page.view(0);
+        QPainter painter(&frame);
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+        const int shade = 20 * qMin(poll, kFadePolls);
+        painter.fillRect(QRect(300, 40, 36, 36), QColor(shade, shade, shade));
+        return frame;
+    };
+    WindowScrollCapture controller(nullptr);
+    primeSpotCapture(controller, {}, snaptray::scrollcapture::SpotLimits{}, 2);
+    controller.setPhase(WindowScrollCapture::Arming);
+    controller.m_unsettled.start();
+    QElapsedTimer limit;
+    limit.start();
+    for (int poll = 0; controller.m_phase == WindowScrollCapture::Arming && limit.elapsed() < 5000; ++poll) {
+        controller.observe(view(poll));
+        QTest::qWait(20);
+    }
+    QCOMPARE(controller.status(), QStringLiteral("capturing"));
+    QCOMPARE(controller.m_spots, QVector<QRect>{});
+    QCOMPARE(controller.m_spotCount, 0);
+    QCOMPARE(controller.m_previous, view(kFadePolls));
+    controller.cancel();
 }
 
 bool tst_MainApplicationTrayMenu::driveSpotCapture(SnapTray::WindowScrollCapture& controller,

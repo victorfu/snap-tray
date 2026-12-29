@@ -179,6 +179,8 @@ private:
     // Areas of m_previous and of m_candidate that were seen to change while
     // the page was at rest, in frame pixels.
     QVector<QRect> m_spots, m_candidateSpots;
+    QElapsedTimer m_spotClock;
+    bool m_spotConfirmed = false;
     // Spots tracked since the capture began.
     int m_spotCount = 0;
     // A settled frame whose join failed only in small unknown areas. The

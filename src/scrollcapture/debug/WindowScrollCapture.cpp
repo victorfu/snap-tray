@@ -830,14 +830,37 @@ void WindowScrollCapture::observe(QImage frame)
         fail(tr("Content keeps changing. Cannot verify the overlap."));
         return;
     }
+    const auto familiar = m_candidateSpots.size();
     if (!sameAtRest(frame, m_candidate, m_candidateSpots)) {
         m_candidate = frame;
         m_candidateSpots.clear();
+        m_spotClock.invalidate();
+        m_spotConfirmed = false;
         if (m_sent) m_firstStableMs = m_inputClock.elapsed();
         m_stable.start();
         return;
     }
+    if (frame != m_candidate) {
+        // A transition ends and an animation does not. A small change in a
+        // new place is only an animated spot once it has outlasted the
+        // probe time. Until then the frame must come to rest exactly.
+        const bool unfamiliar = std::any_of(m_candidateSpots.cbegin() + familiar, m_candidateSpots.cend(),
+                                            [&](const QRect& rect) {
+            return std::none_of(m_spots.cbegin(), m_spots.cend(),
+                                [&](const QRect& spot) { return spot.intersects(rect); });
+        });
+        if (unfamiliar && !m_spotClock.isValid()) m_spotClock.start();
+        if (m_spotClock.isValid()) {
+            if (m_spotClock.elapsed() < m_backend->animatedSpotLimits()->probeMs) {
+                m_candidate = frame;
+                m_stable.start();
+                return;
+            }
+            m_spotConfirmed = true;
+        }
+    }
     if (m_stable.elapsed() < kStableMs) return;
+    if (m_spotClock.isValid() && !m_spotConfirmed) m_candidateSpots.clear();
     // A page that did not move may still show its animated spots in another
     // state. A sparse page that did move can look the same, so the position
     // decides.
