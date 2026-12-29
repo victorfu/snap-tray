@@ -87,34 +87,39 @@ Each accepted frame carries its own spot list. New rectangles enter a list only 
 
 ### Joins
 
-The previous frame has spot list P and the new frame has list N.
+The strict join runs first, exactly as today, on the frames as captured. A page without animation never leaves this path.
 
-1. **Shift.** Rows touched by P in the previous frame and rows touched by N in the new frame take no part in the vote: they count as neither a match nor a mismatch. All other rows must still match exactly. The estimate fails as today if the rows that remain are fewer than the estimator's existing minimums.
-2. **Overlap.** With the shift known, P is moved into the new frame's coordinates. The overlap must be identical outside P and N.
-3. **Uniqueness.** The check for a second fitting shift skips the same rows.
-4. **Unexplained small difference.** If the overlap differs only in rectangles that fit the limits and are not in P or N, the step is not failed at once. The controller keeps the new frame and watches the page at rest for up to `probeMs` (proposed 600). If a later frame at the same position differs from the kept frame inside those rectangles, they are added to N and the join is judged again. If nothing changes there in that time, the step is rejected through the existing recheck path, with today's message.
+When the strict join fails and the backend allows spots, the step is examined before any of today's rescues:
 
-**Spots carry over.** A spot is one element on the page, so its evidence holds for as long as that element is in view. After an accepted join, the previous frame's spots are moved by the shift and added to the new frame's list; those that leave the frame are dropped. The user's choice of approach included this: once a spot is known, later comparisons skip it. A slow animation therefore costs one probe at most, not one per step. `maxSpots` counts carried and new spots together.
+1. **Candidate shift.** The estimator's ordinary vote, without the exact-match requirement, proposes a shift. It is only a proposal.
+2. **Unexplained pixels.** A pixel of the new frame is explained when it equals the previous frame at the proposed shift (it moved with the content) or at the same place (it is part of a fixed band). The unexplained pixels are grouped into rectangles under the limits above. If they do not fit the limits, nothing more is done here and the step goes on to today's rescues.
+3. **Known or unknown.** A rectangle is known when it lies inside a spot of the previous frame, taken either as moved by the shift or as left in place, or inside a spot already found on the new frame.
+4. **Unknown rectangles are probed.** The controller keeps the new frame and watches the page at rest for up to `probeMs` (proposed 600). A rectangle becomes known when a later frame at the same position differs from the kept frame inside it. If any rectangle shows no change in that time, the step goes on to today's rescues with the frame as captured, as if this feature were off.
+5. **Freeze and verify.** When every rectangle is known, the new frame's pixels inside the rectangles are replaced by the previous frame's pixels of the same element. The strict join then runs again on that frame, unchanged, with its exact overlap and uniqueness checks. Only if it passes is the step accepted, and the frozen frame becomes the last accepted frame.
 
-Rectangles that lie in a fixed band stay where they are in the viewport. Rectangles in the body move with the content. A rectangle that crosses the edge between a band and the body is treated as a failure of the limits.
+Whether the same element sits at the shifted place or at the same place in the previous frame is decided by the known bands when there are any, otherwise by trying the shifted place first. A wrong choice cannot slip through: the strict join that follows fails, and the other choice is tried once.
 
-**Order against the existing rescues.** Known spots are ignored in every path, including the loose band split, the late bar, the side columns and the recheck. The probe of rule 4 runs first, before any of those rescues, whenever the strict join fails only by rectangles that fit the limits: an explanation with evidence is preferred to a structural guess. When the probe finds nothing, the step continues into the existing rescues exactly as it would today, so a page that is rescued today gives the same image and only waits `probeMs` once. These are the design author's calls:
+The proposed shift never decides anything by itself. The shift that is used is the one the strict join measures on the frozen frame, where the rows outside the spots must match exactly.
 
-- The probe does not use a step or the recheck. A step gets one probe. The judgement after a successful probe replaces the first judgement of the same step.
-- A second unexplained small difference in the same step is a rejection.
+**Spots carry over.** A spot is one element on the page, so its evidence holds for as long as that element is in view. After an accepted join, the previous frame's spots are moved by the shift, or kept in place inside a fixed band, and added to the new frame's list; those that leave the frame are dropped. The user's choice of approach included this: once a spot is known, later comparisons skip it. A slow animation therefore costs one probe at most, not one per step. `maxSpots` counts carried and new spots together.
+
+**Order against the existing rescues.** The examination above comes before the loose band split, the late bar, the side columns and the recheck: an explanation with evidence is preferred to a structural guess. Those rescues then see the frozen frame, or the captured frame when nothing was frozen, so a page that is rescued today gives the same image and waits `probeMs` at most once per step. These are the design author's calls:
+
+- The probe does not use a step or the recheck. A step gets one probe.
+- A step whose frozen frame still fails the strict join is handled by today's rescues and recheck.
 - The settle timeout does not run during the probe.
 
-The band and corner tests (`fixedBands`, `looseBands`, the stationary test in `append`, `cornerRowsMatch`, `movingColumns`) use the same comparison, so a spot inside a fixed header does not break the first join.
+Known limit: on the first join of a page whose fixed bar shades the rows next to it, the shaded rows are unexplained too and usually exceed the limits. Such a page with a spot in its first two frames stops as today.
 
 ### Assembly and output
 
-`ScrollContentStream` re-estimates shifts and checks continuity on its own. Each pair it receives therefore carries its spot lists, and it applies the same rules. A pair without spots is handled exactly as today.
+`ScrollContentStream` and the row-hash estimator are not changed. They receive frames that already agree, so a capture without spots goes through the same code with the same bytes as today.
 
-The output holds the pixels of the frame that contributes each row, as today. Nothing is blended or painted over, so a spot shows the animation in whatever state that frame caught.
+Inside a spot the output shows the animation as it was first captured. Nothing is blended and nothing is drawn: the pixels are real pixels of that element from an earlier frame.
 
 ### What the user sees
 
-When the finished capture contains at least one spot, the preview's notice gains one sentence: "Contains %n animated area(s) that were not verified." The count is the number of distinct spots in the delivered image, after merging rectangles that cover the same place in the document. The coverage label ("Full scroll range verified", "Reached the bottom · partial capture", "Stopped early") is about scroll range and does not change. The sentence needs translations in all 24 languages.
+When the finished capture contains at least one spot, the preview's notice gains one sentence: "Contains %n animated area(s) that were not verified." The coverage label ("Full scroll range verified", "Reached the bottom · partial capture", "Stopped early") is about scroll range and does not change. The count is the number of spots that were tracked during the capture. Like the other scrolling capture texts, the sentence is translated for zh_TW, zh_HK and zh_CN and covered by `testScrollingCaptureInChinese`.
 
 Messages for stops are unchanged.
 
@@ -134,7 +139,7 @@ Messages for stops are unchanged.
 Offline, with generated frames:
 
 - The comparison: identical frames, one spot, spots at the size limit and just over it, too many spots, differences that merge, a difference spread over a row.
-- Shift estimate and join with a spot in the body, in a fixed header, at the top edge of the overlap, and with a spot appearing only in the new frame.
+- The join examination with a spot in the body, in a fixed header, at the top edge of the overlap, and with a spot appearing only in the new frame.
 - A small difference that never changes at rest is rejected.
 - Controller level, through the frame-fed backend in `tests/App/tst_MainApplicationTrayMenu.cpp`: a page with a pulsing dot finishes with the notice; the same page with the capability off stops as today; a page without animation produces the same image bytes with the capability on and off.
 - Existing ScrollCapture and App suites pass unchanged.
@@ -142,12 +147,11 @@ Offline, with generated frames:
 Live on macOS, Retina 2×:
 
 - Wikipedia in Chrome and Safari, three trials each: reaches the bottom with the notice. In Chrome the final `scrollY` equals the page maximum.
-- The other pages of the matrix that delivered an image on 2026-12-29: same outcome and image height as recorded, and `mac_matrix.py check` passes. `check` must learn to ignore the reported spots.
+- The other pages of the matrix that delivered an image on 2026-12-29: same outcome and image height as recorded, and `mac_matrix.py check` passes.
 - The live harness's `stationary` mode logs the spot count.
 
 ## Left to the builder
 
 - How differing pixels are grouped into rectangles.
-- How ignored rows are represented in `RowHashShiftEstimator`.
-- Where the spot lists are stored on the controller and in `ScrollContentPair`.
+- Where the spot lists are stored on the controller.
 - The exact wording of code comments and log lines.
