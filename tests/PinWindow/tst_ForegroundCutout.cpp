@@ -8,6 +8,9 @@
 
 #include "pinwindow/ForegroundCutout.h"
 #include "pinwindow/ForegroundCutoutRunner.h"
+#include "platform/ForegroundSegmentationWorker.h"
+#include <QtConcurrent/QtConcurrentRun>
+#include <QThread>
 
 using SnapTray::ForegroundCutout::MaskResult;
 using SnapTray::ForegroundCutout::Result;
@@ -75,6 +78,42 @@ private slots:
     void runner_DeliversOnGuiThreadOneAtATime();
     void runner_CancelDropsTheResultAndSkipsQueuedWork();
     void runner_DestroyedWhileRunningDoesNotDeliver();
+    void cancellationStopsRunningWorker()
+    {
+        QImage slow = opaqueImage(12, 10);
+        slow.fill(Qt::red);
+        auto cancelled = std::make_shared<std::atomic_bool>(false);
+        auto future = QtConcurrent::run([slow, cancelled] {
+            return SnapTray::SegmentationWorker::request(slow, *cancelled);
+        });
+        QTest::qWait(200);
+        QVERIFY(!future.isFinished());
+        cancelled->store(true);
+        QTRY_VERIFY(future.isFinished());
+        QCOMPARE(future.result().status, Status::Cancelled);
+    }
+
+    void workerDeadlineReleasesQueue()
+    {
+        constexpr int shortDeadlineMs = 500;
+        SnapTray::ForegroundCutoutRunner first([](const QImage& source) {
+            return SnapTray::SegmentationWorker::request(source, false, shortDeadlineMs);
+        });
+        SnapTray::ForegroundCutoutRunner second([](const QImage& source) {
+            return SnapTray::SegmentationWorker::request(source, false);
+        });
+        Result timedOut, next;
+        auto slow = opaqueImage(12, 10);
+        slow.fill(Qt::red);
+        const auto source = opaqueImage(1025, 513);
+        QVERIFY(first.start(slow, [&](const Result& result) { timedOut = result; }));
+        QVERIFY(second.start(source, [&](const Result& result) { next = result; }));
+        QTRY_VERIFY(!first.isBusy() && !second.isBusy());
+        QCOMPARE(timedOut.status, Status::TimedOut);
+        QCOMPARE(next.status, Status::Success);
+        QCOMPARE(next.mask, halfMask(source.size()));
+        QCOMPARE(next.image, Cutout::applyMask(source, halfMask(source.size())).image);
+    }
 };
 
 void TestForegroundCutout::applyMask_KeepsCanvasAndForeground()
@@ -252,10 +291,14 @@ void TestForegroundCutout::runner_CancelDropsTheResultAndSkipsQueuedWork()
     bool secondDelivered = false;
     QVERIFY(first.start(source, [&](const Result&) { firstDelivered = true; }));
     QTRY_COMPARE(calls->load(), 1);
-    QVERIFY(second.start(source, [&](const Result&) { secondDelivered = true; }));
+    const QImage queued = source.copy();
+    QVERIFY(queued.isDetached());
+    QVERIFY(second.start(queued, [&](const Result&) { secondDelivered = true; }));
+    QVERIFY(!queued.isDetached());
 
     first.cancel();
     second.cancel();
+    QVERIFY(queued.isDetached());
     QVERIFY(!first.isBusy());
     QVERIFY(!second.isBusy());
 
@@ -302,5 +345,18 @@ void TestForegroundCutout::runner_DestroyedWhileRunningDoesNotDeliver()
     QVERIFY(!delivered);
 }
 
-QTEST_MAIN(TestForegroundCutout)
+int main(int argc, char** argv)
+{
+    QCoreApplication app(argc, argv);
+    if (argc == 4 && qstrcmp(argv[1], SnapTray::SegmentationWorker::kArgument) == 0) {
+        return SnapTray::SegmentationWorker::execute(app.arguments(), [](const QImage& source) {
+            if (source.pixelColor(0, 0) == Qt::red) QThread::sleep(10);
+            if (source != opaqueImage(source.width(), source.height()).convertToFormat(source.format()))
+                return MaskResult{};
+            return MaskResult{halfMask(source.size()), Status::Success};
+        });
+    }
+    TestForegroundCutout test;
+    return QTest::qExec(&test, argc, argv);
+}
 #include "tst_ForegroundCutout.moc"

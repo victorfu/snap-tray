@@ -17,6 +17,7 @@ constexpr StatusMessage kStatusMessages[] = {
     {Status::NoSubject, QT_TRANSLATE_NOOP("PinWindow", "No subject found to keep")},
     {Status::NothingRemoved,
      QT_TRANSLATE_NOOP("PinWindow", "No background found to remove")},
+    {Status::TimedOut, QT_TRANSLATE_NOOP("PinWindow", "Background removal timed out")},
     {Status::Failed, QT_TRANSLATE_NOOP("PinWindow", "Unable to remove the background")},
 };
 

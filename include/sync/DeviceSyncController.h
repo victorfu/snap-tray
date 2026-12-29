@@ -110,7 +110,8 @@ public:
     // Fill a menu with send targets. The menu keeps itself up to date while it
     // is open. onChosen runs when the user picks a target.
     void populateSendMenu(QMenu* menu, std::function<void(const SendTarget&)> onChosen);
-    void send(const SendTarget& target, const QImage& image);
+    // True once the local service accepts the request. Delivery is asynchronous.
+    bool send(const SendTarget& target, const QImage& image);
 
     // Hotkeys / tray
     void sendClipboardToOwnDevices();

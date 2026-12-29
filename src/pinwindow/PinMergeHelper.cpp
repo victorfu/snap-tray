@@ -41,6 +41,11 @@ PinMergeResult PinMergeHelper::merge(const QList<PinWindow*>& windows,
     eligible.reserve(windows.size());
     for (PinWindow* window : sortByCreationOrder(windows)) {
         if (isEligible(window)) {
+            // Never silently drop a busy source from a multi-pin merge.
+            if (window->isRemovingBackground()) {
+                result.errorMessage = QObject::tr("Wait for background removal to finish before merging pins.");
+                return result;
+            }
             eligible.append(window);
         }
     }

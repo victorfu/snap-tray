@@ -993,6 +993,7 @@ add_library(snaptray_ui STATIC
     src/pinwindow/PinLayoutGeometry.cpp
     src/pinwindow/PinExportJob.cpp
     src/pinwindow/ForegroundCutoutRunner.cpp
+    src/platform/ForegroundSegmentationWorker.cpp
 
     # Screen canvas
     include/ScreenCanvas.h

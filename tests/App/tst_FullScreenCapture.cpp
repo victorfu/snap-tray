@@ -1036,13 +1036,17 @@ void tst_FullScreenCapture::lateExportAfterDismissalKeepsCardHidden()
         QSignalSpy saved(&manager, &CaptureManager::saveCompleted);
         RegionSelectorTestAccess::saveToFile(*selector);
         selector->hide(); // A manual save leaves its selector hidden during the write.
+        QVERIFY(manager.isActive());
+        QSignalSpy started(&manager, &CaptureManager::captureStarted);
         manager.startRegionCaptureWithPreset(QRect(200, 100, 50, 50), screen);
-        QVERIFY(manager.m_regionSelector && manager.m_regionSelector != selector);
-        manager.cancelCapture();
+        QVERIFY(started.isEmpty());
+        QCOMPARE(manager.m_regionSelector, selector);
+        manager.dismissPostCaptureCard();
         if (newerClipboardRequest) {
             PlatformFeatures::reserveClipboardRequest();
         }
         QTRY_COMPARE(saved.size(), 1);
+        QTRY_VERIFY(!manager.isActive());
         const QImage savedImage(saved.first().at(1).toString());
         QCOMPARE(savedImage.size(), selection.size());
         QCOMPARE(savedImage.pixelColor(selection.width() / 2, selection.height() / 2), kFill);

@@ -65,6 +65,28 @@ private slots:
     void profileRegionStartup();
     void cleanup();
     void toolbar_recapturesOriginalSelection();
+    void hiddenSaveKeepsCaptureActive()
+    {
+        CaptureManager manager(nullptr);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        manager.startPresetRegionCapture(screen, QRect(screen->geometry().topLeft(), QSize(140, 90)),
+                                         solidSnapshot(screen));
+        QPointer<RegionSelector> selector = manager.m_regionSelector;
+        QVERIFY(selector);
+        auto cleanup = qScopeGuard([&] { closeSelector(manager); });
+        RegionSelectorTestAccess::setExportInProgress(*selector, true);
+        selector->hide();
+        QVERIFY(manager.isActive());
+        QSignalSpy started(&manager, &CaptureManager::captureStarted);
+        manager.startRegionCapture();
+        QVERIFY(!manager.startHistoryReplay(QStringLiteral("missing")));
+        QVERIFY(started.isEmpty());
+        QCOMPARE(manager.m_regionSelector, selector);
+        QVERIFY(!selector->isVisible());
+        RegionSelectorTestAccess::setExportInProgress(*selector, false);
+        QVERIFY(!manager.isActive());
+    }
     void cutoutLocksDelayAndLibrary()
     {
         CaptureManager manager(nullptr);

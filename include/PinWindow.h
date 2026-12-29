@@ -175,6 +175,7 @@ public:
     void enterRegionLayoutMode();
     void exitRegionLayoutMode(bool apply);
     bool isRegionLayoutMode() const;
+    bool isRemovingBackground() const { return m_backgroundRemovalInProgress; }
     void prepareForMerge();
     PinLayoutGeometry::Source mergeSourceGeometry() const;
     QPixmap exportPixmapForMerge() const;
@@ -581,6 +582,7 @@ private:
     bool m_hasPendingDragPosition = false;
     QMenu* m_contextMenu;
     QMenu* m_moveToScreenMenu = nullptr;
+    QList<QAction*> m_outputActions;
     QMenu* m_sendToDeviceMenu = nullptr;
     QMenu* m_infoMenu = nullptr;
     QMenu* m_arrangeMenu = nullptr;   // drawing order of the selected annotation (#268)

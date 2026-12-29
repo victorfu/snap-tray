@@ -152,7 +152,7 @@ public:
 
     // Check if selection is complete (for external queries)
     bool isSelectionComplete() const;
-    bool isSaveDialogOpen() const { return m_saveDialogOpen; }
+    bool hasPendingExport() const { return m_saveDialogOpen || m_exportInProgress; }
     bool isPausedForSettings() const { return m_pausedForSettings; }
     void setPausedForSettings(bool paused);
 
@@ -332,7 +332,8 @@ private:
     // Initialization helpers
     void setupScreenGeometry(QScreen* screen);
     void handleCursorScreenSwitch();
-    void preserveCompletedSelectionSnapshot();
+    void applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground, bool preserveCompletedSelection);
+    bool preserveCompletedSelectionSnapshot();
     void clearPreservedSelection();
     void finishPreservedSelection();
     void refreshWindowDetectorForCurrentScreen();
@@ -712,8 +713,8 @@ private:
     std::function<std::unique_ptr<snaptray::colorwidgets::ColorPickerDialogCompat>()>
         m_colorPickerDialogFactory;
     std::function<void()> m_restoreAfterDialogCancelledHook;
-    std::function<void(const SnapTray::DeviceSyncController::SendTarget&, const QImage&)> m_sendImage =
-        [](const auto& target, const QImage& image) { SnapTray::DeviceSyncController::instance().send(target, image); };
+    std::function<bool(const SnapTray::DeviceSyncController::SendTarget&, const QImage&)> m_sendImage =
+        [](const auto& target, const QImage& image) { return SnapTray::DeviceSyncController::instance().send(target, image); };
     std::function<void(const QImage&, std::function<void(bool)>)> m_guiClipboardWriter;
     RegionSelectorTraceProbe* m_traceProbe = nullptr;
 };

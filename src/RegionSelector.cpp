@@ -13,7 +13,6 @@
 #include "region/RegionInputHandler.h"
 #include "region/RegionToolbarHandler.h"
 #include "region/RegionSettingsHelper.h"
-#include "platform/ForegroundSegmentation.h"
 #include "region/RegionExportManager.h"
 #include "region/MagnifierOverlay.h"
 #include "region/SmartFocus.h"
@@ -106,6 +105,14 @@ using snaptray::colorwidgets::ColorPickerDialogCompat;
 #include <QtConcurrent/QtConcurrentRun>
 
 namespace {
+
+bool repeatedCaptureAction(const QKeyEvent* key)
+{
+    return key->isAutoRepeat()
+        && (key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter
+            || key->key() == Qt::Key_Escape || key->matches(QKeySequence::Copy)
+            || key->matches(QKeySequence::Save));
+}
 
 // Quick OCR shows its entry hint only when no gesture starts within the delay.
 constexpr int kQuickOCRHintDelayMs = 350;
@@ -2179,7 +2186,6 @@ void RegionSelector::toggleCutout()
     if (m_inputState.currentTool == ToolId::Mosaic) handleToolbarClick(ToolId::Selection);
     if (m_emojiPickerPopup) m_emojiPickerPopup->hide();
     if (!m_cutoutRunner) {
-        if (!m_cutoutProvider) m_cutoutProvider = &SnapTray::generateForegroundMask;
         m_cutoutRunner = std::make_unique<SnapTray::ForegroundCutoutRunner>(m_cutoutProvider);
     }
     const auto generation = ++m_cutoutGeneration;
@@ -2228,7 +2234,10 @@ void RegionSelector::toggleCutout()
 
 RegionExportManager::PreparedExport RegionSelector::prepareSelectionExport()
 {
-    if (cutoutBusy()) return {};
+    // Callers have already committed text and click-built arrow polylines.
+    // A drag still belongs to the tool until mouse release commits its pixels.
+    if (cutoutBusy() || m_toolManager->isDrawing() || m_annotationLayer->isHistoryLocked()
+        || m_annotationLayer->isAnyGestureActive()) return {};
     const auto* cutout = cutoutFrozen() ? &m_cutout : nullptr;
     auto prepared = m_exportManager->prepareExport(m_selectionManager->selectionRect(),
                                                   effectiveCornerRadius(), cutout);
@@ -2275,30 +2284,28 @@ void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelec
         return;
     }
 
-    resetInitialRevealState();
-    m_initialRevealState = InitialRevealState::Revealed;
-    hideSelectionPreviewOverlays();
-
     QScreen* targetScreen = screen ? screen : QGuiApplication::primaryScreen();
-    if (!targetScreen) {
-        return;
-    }
-    if (m_currentScreen == targetScreen) {
-        return;
-    }
+    if (!targetScreen || m_currentScreen == targetScreen) return;
 
-    if (preserveCompletedSelection &&
-        m_selectionManager->isComplete()) {
-        preserveCompletedSelectionSnapshot();
-    }
-
-    // Grab the target screen before moving this top-level overlay window.
     SnapTray::QmlToast::keepScreenToastOutOfCapture();
-    QPixmap newBackground = targetScreen->grabWindow(0);
+    applyScreenSwitch(targetScreen, targetScreen->grabWindow(0), preserveCompletedSelection);
+}
+
+void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& newBackground,
+                                       bool preserveCompletedSelection)
+{
+    // Keep the current preview, recognition and editable selection intact
+    // until both the new capture and the requested fallback are available.
     if (newBackground.isNull()) {
         qWarning() << "RegionSelector: Failed to capture target screen";
         return;
     }
+    if (preserveCompletedSelection && m_selectionManager->isComplete()
+        && !preserveCompletedSelectionSnapshot()) {
+        return;
+    }
+    resetInitialRevealState();
+    hideSelectionPreviewOverlays();
 
     // --- Phase 1: Pre-compute expensive caches BEFORE moving the window ---
     const QRect targetGeometry = targetScreen->geometry();
@@ -2393,26 +2400,26 @@ void RegionSelector::handleCursorScreenSwitch()
     switchToScreen(cursorScreen, preserveSingleSelection);
 }
 
-void RegionSelector::preserveCompletedSelectionSnapshot()
+bool RegionSelector::preserveCompletedSelectionSnapshot()
 {
-    if (cutoutFrozen()) return;
+    if (cutoutFrozen()) return false;
     if (!m_selectionManager->isComplete()) {
-        return;
+        return false;
     }
 
     const QRect selectionRect = m_selectionManager->selectionRect();
     if (!selectionRect.isValid() || selectionRect.isEmpty()) {
-        return;
+        return false;
     }
 
     const QPixmap selectedRegion = m_exportManager->getSelectedRegion(
         selectionRect, effectiveCornerRadius());
     if (selectedRegion.isNull()) {
-        return;
+        return false;
     }
     auto historySnapshot = makeHistoryCaptureSnapshot();
     if (!historySnapshot) {
-        return;
+        return false;
     }
 
     m_preservedGlobalSelectionRect = QRect(
@@ -2422,6 +2429,7 @@ void RegionSelector::preserveCompletedSelectionSnapshot()
     m_preservedHistorySnapshot = std::move(historySnapshot);
     m_hasPreservedSelection = m_preservedGlobalSelectionRect.isValid() &&
                               !m_preservedGlobalSelectionRect.isEmpty();
+    return m_hasPreservedSelection;
 }
 
 void RegionSelector::clearPreservedSelection()
@@ -4671,8 +4679,8 @@ void RegionSelector::sendSelectionToDevice(const SnapTray::DeviceSyncController:
     finalizePolylineForToolbarInteraction();
     const auto prepared = prepareSelectionExport();
     if (!prepared.isValid()) return;
+    if (!m_sendImage(target, prepared.image)) return;
     recordCaptureSession(prepared.image);
-    m_sendImage(target, prepared.image);
     close();
 }
 
@@ -4996,6 +5004,10 @@ void RegionSelector::keyReleaseEvent(QKeyEvent* event)
 
 void RegionSelector::keyPressEvent(QKeyEvent* event)
 {
+    if (repeatedCaptureAction(event)) {
+        event->accept();
+        return;
+    }
     if (cutoutBusy()) {
         if (event->key() == Qt::Key_Escape) cancelCutout();
         else if (event->key() == Qt::Key_Comma || event->key() == Qt::Key_Period
@@ -5373,8 +5385,16 @@ void RegionSelector::ensureCrossCursor()
 
 bool RegionSelector::eventFilter(QObject* obj, QEvent* event)
 {
-    if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->key() == Qt::Key_Escape
-        && !m_pausedForSettings && cancelCutout()) return true;
+    if (event->type() == QEvent::KeyPress) {
+        auto* key = static_cast<QKeyEvent*>(event);
+        const bool escape = key->key() == Qt::Key_Escape;
+        // Escape also reaches this application filter through the native window.
+        // Leave keys owned by dialogs and inline editors with those controls.
+        if ((obj == this || escape) && repeatedCaptureAction(key)) {
+            return !m_isClosing && !hasBlockingTransientUiOpen() && !m_textEditor->isEditing();
+        }
+        if (escape && !m_pausedForSettings && cancelCutout()) return true;
+    }
     if (m_isClosing || m_awaitingFrame) {
         return QWidget::eventFilter(obj, event);
     }
@@ -5618,6 +5638,7 @@ void RegionSelector::showOCRResultDialog(const OCRResult& result, const QPixmap&
 {
     auto* vm = new OCRResultViewModel(this);
     vm->setOCRResult(result, m_recognition->analysisFor(result));
+    if (!m_quickOCRMode) m_recognition->followResult(vm);
     if (!source.isNull()) {
         QPointer<RegionSelector> safeThis = this;
         vm->setVerticalRetrySource(source,
@@ -5690,8 +5711,7 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
         auto* vm = new QRCodeResultViewModel(this);
         vm->setPinActionAvailable(true);
         vm->setResult(text, format, sourceImage);
-        const QPoint selectionGlobalTopLeft =
-            localToGlobal(m_selectionManager->selectionRect().topLeft());
+        m_recognition->followResult(vm);
 
         auto* dialog = createTransientDialog(
             QUrl("qrc:/SnapTrayQml/dialogs/QRCodeResultDialog.qml"),
@@ -5712,14 +5732,14 @@ void RegionSelector::onQRCodeComplete(bool success, const QString& text, const Q
             });
 
         connect(vm, &QRCodeResultViewModel::pinGeneratedRequested, this,
-            [this, dialog, selectionGlobalTopLeft](const QPixmap& pixmap) {
+            [this, dialog](const QPixmap& pixmap) {
                 // Generated QR codes are synthetic content, so they have no source-region
                 // metadata. Open the pin near the current selection instead of (0, 0).
                 const QRect globalRect;
                 // Not this selection's picture: no history document to continue.
                 m_lastScreenshotOrigin = {};
                 m_historyReplayBeautify.reset();
-                emit regionSelected(pixmap, selectionGlobalTopLeft, globalRect);
+                emit regionSelected(pixmap, localToGlobal(m_selectionManager->selectionRect().topLeft()), globalRect);
                 dialog->close();
                 close();
             });

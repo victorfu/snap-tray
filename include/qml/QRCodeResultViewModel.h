@@ -34,6 +34,7 @@ public:
     QString format() const;
     QString formatDisplayName() const;
     QString characterCountText() const;
+    bool invalidateSource();
     bool isEdited() const;
     bool hasUrl() const;
     QString detectedUrl() const;
@@ -67,6 +68,7 @@ private:
     bool isValidUrl(const QString& urlString) const;
     QString getFormatDisplayName(const QString& format) const;
 
+    bool m_sourceChanged = false;
     QString m_text;
     QString m_originalText;
     QString m_format;

@@ -21,7 +21,8 @@ namespace SnapTray {
 // at once. The worker gets an immutable QImage snapshot; a result is
 // delivered only for the job still in flight, and never after cancel() or
 // after the runner is gone. Neither waits for the worker: a cancelled job
-// that has already started finishes on its own and is dropped.
+// releases queued pixels immediately. The platform worker stops on cancel
+// or timeout. Injected test providers may finish on their own.
 class ForegroundCutoutRunner : public QObject
 {
     Q_OBJECT
@@ -47,7 +48,8 @@ private:
 
     ForegroundCutout::MaskProvider m_provider;
     QPointer<QFutureWatcher<ForegroundCutout::Result>> m_watcher;
-    std::shared_ptr<std::atomic_bool> m_cancelled;
+    struct Job;
+    std::shared_ptr<Job> m_job;
     Completion m_completion;
 };
 

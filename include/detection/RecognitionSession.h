@@ -9,6 +9,8 @@
 #include <QTimer>
 #include <optional>
 
+class OCRResultViewModel;
+class QRCodeResultViewModel;
 class ToolbarViewModelBase;
 class QWidget;
 class QMenu;
@@ -47,6 +49,8 @@ public:
     void requestText(TextReady done);
     void startLiveText(QRect area = {});
     void requestCode(CodeReady done);
+    void followResult(OCRResultViewModel* editor);
+    void followResult(QRCodeResultViewModel* editor);
     QFuture<TableDetectionResult> analysisFor(const OCRResult& result) const;
     QList<Suggestion> suggestions() const;
     static QList<Suggestion> classify(const QString& text, const QString& tsv, const QString& code);

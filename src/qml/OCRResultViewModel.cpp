@@ -28,6 +28,7 @@ struct VerticalImage {
 
 void OCRResultViewModel::setOCRResult(const OCRResult& result, QFuture<TableDetectionResult> analysis)
 {
+    m_sourceChanged = false;
     // A new result may come from another image; its retry source is set anew.
     m_verticalSource = QPixmap();
     m_recognizer = nullptr;
@@ -250,8 +251,33 @@ void OCRResultViewModel::setText(const QString& text)
     }
 }
 
+bool OCRResultViewModel::invalidateSource()
+{
+    // Either the visible text or the parked vertical/original view may be edited.
+    const auto& parked = m_showingVertical ? m_nativeView : m_verticalView;
+    const bool preserve = isEdited() || parked.text != parked.original;
+    if (!preserve) {
+        auto retry = std::move(m_recognizer);
+        setOCRResult({});
+        m_recognizer = std::move(retry);
+    }
+    m_sourceChanged = true;
+    emit textChanged();
+    return !preserve;
+}
+
+void OCRResultViewModel::refreshResult(const OCRResult& result, const QPixmap& source,
+                                       QFuture<TableDetectionResult> analysis)
+{
+    if (isEdited()) return;
+    auto retry = std::move(m_recognizer);
+    setOCRResult(result, std::move(analysis));
+    setVerticalRetrySource(source, std::move(retry));
+}
+
 QString OCRResultViewModel::characterCountText() const
 {
+    if (m_sourceChanged) return tr("Source image changed");
     QTextBoundaryFinder boundaries(QTextBoundaryFinder::Grapheme, m_text);
     qsizetype count = 0;
     while (boundaries.toNextBoundary() > 0) ++count;

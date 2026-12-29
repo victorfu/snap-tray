@@ -46,6 +46,7 @@
 #include "settings/OCRSettingsManager.h"
 #include "detection/OCRTypes.h"
 #include "detection/RecognitionSession.h"
+#include "qml/OCRResultViewModel.h"
 #include "detection/LiveTextOverlay.h"
 #include "annotation/ColorPickOverlay.h"
 #include "annotation/AnnotationSelectionController.h"
@@ -218,6 +219,25 @@ private slots:
 #endif
     void testCopySamplesLatestPointBeforePaint();
     void testRecognitionUsesVisiblePixels();
+    void openTextEditorFollowsAnnotations()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        prepareLiveTextSelector(selector, QRect(20, 20, 100, 100));
+        selector.m_ocrRunnerOverride = [](const QPixmap& pixels, const auto& done) {
+            const auto center = pixels.toImage().pixelColor(pixels.rect().center());
+            done({true, center == Qt::black ? "covered" : "visible"});
+        };
+        selector.showOCRResultDialog({true, "visible"}, selector.prepareSelectionExport().pixmap);
+        auto* vm = selector.findChild<OCRResultViewModel*>();
+        QVERIFY(vm);
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(40, 40, 60, 60), ShapeType::Rectangle, Qt::black, 1, true));
+        QTRY_COMPARE(vm->text(), QString("covered"));
+        selector.m_annotationLayer->undo();
+        QTRY_COMPARE(vm->text(), QString("visible"));
+        vm->close();
+    }
     void testLiveTextSelection();
     void testLiveTextReturnsToPreviousTool();
     static QColor pixelAt(int x, int y)
@@ -327,6 +347,25 @@ private slots:
         QTest::mouseClick(&selector, Qt::RightButton, {}, area.center());
         QVERIFY(!selector.cutoutFrozen());
         QVERIFY(!selector.m_selectionManager->hasSelection());
+    }
+
+    void failedScreenGrabPreservesEditingState()
+    {
+        RegionSelector selector;
+        const QRect area(100, 100, 240, 160);
+        prepareLiveTextSelector(selector, area);
+        selector.m_annotationLayer->addItem(std::make_unique<ShapeAnnotation>(
+            QRect(110, 110, 40, 40), ShapeType::Rectangle, Qt::red, 3, true));
+        const auto key = selector.m_backgroundPixmap.cacheKey();
+        const auto token = selector.m_initialRevealToken;
+        const auto revision = selector.m_annotationLayer->revision();
+        selector.applyScreenSwitch(QGuiApplication::primaryScreen(), QPixmap(), true);
+        QCOMPARE(selector.m_initialRevealToken, token);
+        QCOMPARE(selector.m_backgroundPixmap.cacheKey(), key);
+        QVERIFY(!selector.m_hasPreservedSelection);
+        QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+        QCOMPARE(selector.m_annotationLayer->revision(), revision);
+        QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));
     }
 
     void frozenCutoutAcrossScreens()
@@ -636,6 +675,71 @@ private slots:
         QVERIFY(!hasButton());
     }
 
+    void repeatedCaptureActionsAreIgnored()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        QSignalSpy cancelled(&selector, &RegionSelector::selectionCancelled);
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        bool copied = false;
+        selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
+        bool prompted = false;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
+        auto& settings = FileSettingsManager::instance();
+        const bool autoSave = settings.loadAutoSaveScreenshots();
+        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
+        settings.saveAutoSaveScreenshots(false);
+        for (const auto& sequence : {QKeySequence(QKeySequence::Save), QKeySequence(QKeySequence::Copy),
+                                     QKeySequence(Qt::Key_Return), QKeySequence(Qt::Key_Enter),
+                                     QKeySequence(Qt::Key_Escape)}) {
+            const auto key = sequence[0];
+            QKeyEvent repeat(QEvent::KeyPress, key.key(), key.keyboardModifiers(), {}, true);
+            QApplication::sendEvent(&selector, &repeat);
+            QVERIFY(!prompted && !copied && pinned.isEmpty() && cancelled.isEmpty());
+            QVERIFY(selector.isVisible() && !selector.m_exportInProgress);
+        }
+        QTest::keyClick(&selector, Qt::Key_Escape);
+        QCOMPARE(cancelled.size(), 1);
+    }
+
+    void outputWaitsForStrokeRelease()
+    {
+        RegionSelector selector;
+        selector.setAttribute(Qt::WA_DeleteOnClose, false);
+        selector.setPostCaptureActionsEnabled(false);
+        prepareLiveTextSelector(selector, QRect(100, 100, 240, 160));
+        const auto before = selector.prepareSelectionExport().image;
+        QVERIFY(!before.isNull());
+        auto* tools = selector.m_toolManager;
+        selector.m_inputState.currentTool = ToolId::Pencil;
+        tools->setCurrentTool(ToolId::Pencil);
+        tools->setColor(Qt::red);
+        tools->handleMousePress(QPoint(120, 120));
+        tools->handleMouseMove(QPoint(200, 200));
+        QVERIFY(tools->isDrawing());
+
+        QSignalSpy pinned(&selector, &RegionSelector::regionSelected);
+        bool copied = false;
+        selector.m_guiClipboardWriter = [&](const QImage&, auto) { copied = true; };
+        bool prompted = false;
+        selector.m_exportManager->m_saveFileDialog = [&](auto...) { prompted = true; return QString(); };
+        auto& settings = FileSettingsManager::instance();
+        const bool autoSave = settings.loadAutoSaveScreenshots();
+        auto restore = qScopeGuard([&] { settings.saveAutoSaveScreenshots(autoSave); });
+        settings.saveAutoSaveScreenshots(false);
+        QTest::keySequence(&selector, QKeySequence::Save);
+        QTest::keySequence(&selector, QKeySequence::Copy);
+        QTest::keyClick(&selector, Qt::Key_Return);
+        QVERIFY(!prompted && !copied && pinned.isEmpty());
+        QVERIFY(!selector.m_exportInProgress && !selector.m_isClosing);
+        QVERIFY(tools->isDrawing());
+        tools->handleMouseRelease(QPoint(200, 200));
+        const auto after = selector.prepareSelectionExport().image;
+        QVERIFY(!after.isNull() && after != before);
+    }
+
     void cutoutOutput_data()
     {
         QTest::addColumn<QString>("route");
@@ -680,8 +784,17 @@ private slots:
             selector.m_guiClipboardWriter = [&](const QImage& image, auto done) { output = image; done(true); };
             selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Copy));
         } else if (route == "send") {
-            selector.m_sendImage = [&](const auto&, const QImage& image) { output = image; };
+            QImage rejected;
+            selector.m_sendImage = [&](const auto&, const QImage& image) { rejected = image; return false; };
             selector.sendSelectionToDevice({});
+            QVERIFY(!rejected.isNull());
+            QVERIFY(selector.isVisible() && !selector.m_isClosing);
+            QVERIFY(selector.lastRecordedHistoryEntryId().isEmpty());
+            QCOMPARE(selector.m_selectionManager->selectionRect(), area);
+            selector.m_sendImage = [&](const auto&, const QImage& image) { output = image; return true; };
+            selector.sendSelectionToDevice({});
+            QCOMPARE(output, rejected);
+            QVERIFY(!selector.isVisible());
         } else {
             const QString path = dir.filePath("shot." + route);
             selector.m_exportManager->m_saveFileDialog = [path](auto...) { return path; };

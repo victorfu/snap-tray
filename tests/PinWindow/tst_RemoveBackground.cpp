@@ -9,6 +9,7 @@
 #include <memory>
 
 #include "PinWindow.h"
+#include "qml/ImageExportDialogController.h"
 #include "qml/QmlBeautifyPanel.h"
 #include "qml/BeautifyPanelBackend.h"
 #include "qml/PinToolbarViewModel.h"
@@ -21,6 +22,7 @@
 #include "annotations/MosaicRectAnnotation.h"
 #include "annotations/PolylineAnnotation.h"
 #include "pinwindow/ForegroundCutout.h"
+#include "pinwindow/PinMergeHelper.h"
 #include "pinwindow/ImageStripTransform.h"
 #include "pinwindow/RegionLayoutManager.h"
 #include "tools/ToolId.h"
@@ -110,6 +112,27 @@ private slots:
     void staleResultIsDropped();
     void strokeBeingDrawnHoldsTheResult();
     void mergedPinFlattensAndKeepsExportSize();
+    void escapeTargetsPinStartingCutout()
+    {
+        const auto source = patternPixmap(240, 120);
+        PinWindow target(source, QPoint(), nullptr, false, false);
+        PinWindow other(source, QPoint(320, 0), nullptr, false, false);
+        target.show();
+        other.show();
+        other.activateWindow();
+        other.setFocus();
+        QTRY_COMPARE(QApplication::focusWidget(), &other);
+
+        Gate gate;
+        auto release = qScopeGuard([&] { gate.semaphore->release(); });
+        target.m_foregroundMaskProvider = gate.provider();
+        target.removeBackground();
+        QTRY_COMPARE(QApplication::focusWidget(), &target);
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Escape);
+        QVERIFY(!target.m_backgroundRemovalInProgress);
+        QVERIFY(target.isVisible());
+        QVERIFY(other.isVisible());
+    }
     void escapeCancelsWithoutClosing();
     void keyboardCancel_data()
     {
@@ -188,7 +211,7 @@ private slots:
         }
         QVERIFY(window.m_backgroundRemovalInProgress);
         QVERIFY(!panel->isVisible());
-        QVERIFY(!window.m_toolbar->viewModel()->beautifyEnabled());
+        QVERIFY(!window.m_toolbar->viewModel()->outputEnabled());
         QSignalSpy beautify(window.m_toolbar->viewModel(), &PinToolbarViewModel::beautifyClicked);
         window.m_toolbar->viewModel()->handleButtonClicked(int(ToolId::Beautify));
         QVERIFY(beautify.isEmpty());
@@ -202,7 +225,7 @@ private slots:
         }
         gate.semaphore->release();
         QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
-        QVERIFY(window.m_toolbar->viewModel()->beautifyEnabled());
+        QVERIFY(window.m_toolbar->viewModel()->outputEnabled());
         window.m_isLiveMode = false;
         QCOMPARE(window.beautifyPanelSettings().padding, saved);
         if (outcome == "success") {
@@ -253,6 +276,36 @@ private slots:
         QVERIFY(!window.m_cutoutBeautifyDraft);
     }
 
+    void cutoutBlocksOriginalImageOutput()
+    {
+        PinWindow window(patternPixmap(240, 120), QPoint(), nullptr, false, false);
+        window.show();
+        window.exportImage();
+        QVERIFY(window.m_imageExport->isOpen());
+        Gate gate;
+        auto release = qScopeGuard([&] { gate.semaphore->release(); });
+        window.m_foregroundMaskProvider = gate.provider();
+        window.removeBackground();
+        QVERIFY(window.m_backgroundRemovalInProgress);
+        QVERIFY(!window.m_imageExport->isOpen());
+        window.exportImage();
+        QVERIFY(!window.m_imageExport->isOpen());
+        QVERIFY(window.imageForSending().isNull());
+        PinWindow other(patternPixmap(120, 60), QPoint(), nullptr, false, false);
+        other.show();
+        QVERIFY(!PinMergeHelper::merge({&other, &window}).success);
+        if (!window.m_contextMenu) window.createContextMenu();
+        window.refreshContextMenuState();
+        QVERIFY(!window.m_outputActions.isEmpty());
+        for (auto* action : window.m_outputActions) QVERIFY(!action->isEnabled());
+        QVERIFY(window.cancelBackgroundRemoval());
+        for (auto* action : window.m_outputActions) {
+            if (action->isVisible()) QVERIFY(action->isEnabled());
+        }
+        QVERIFY(!window.imageForSending().isNull());
+        QVERIFY(PinMergeHelper::merge({&other, &window}).success);
+    }
+
     void lazyToolbarFollowsRunningCutout()
     {
         PinWindow window(patternPixmap(240, 120), QPoint(), nullptr, false, false);
@@ -264,7 +317,15 @@ private slots:
         QVERIFY(window.m_backgroundRemovalInProgress);
         QVERIFY(!window.m_toolbar);
         window.showToolbar();
-        QVERIFY(!window.m_toolbar->viewModel()->beautifyEnabled());
+        auto* vm = window.m_toolbar->viewModel();
+        QVERIFY(!vm->outputEnabled());
+        QSignalSpy copies(vm, &PinToolbarViewModel::copyClicked);
+        QSignalSpy saves(vm, &PinToolbarViewModel::saveClicked);
+        QSignalSpy sends(vm, &PinToolbarViewModel::sendToDeviceClicked);
+        vm->handleButtonClicked(int(ToolId::Copy));
+        vm->handleButtonClicked(int(ToolId::Save));
+        vm->handleButtonClicked(int(ToolId::SendToDevice));
+        QVERIFY(copies.isEmpty() && saves.isEmpty() && sends.isEmpty());
         QVERIFY(!window.m_cutoutBeautifyDraft);
         window.showBeautifyPanel();
         QVERIFY(!window.m_beautifyPanel || !window.m_beautifyPanel->isVisible());
@@ -272,7 +333,7 @@ private slots:
         window.hide();
         gate.semaphore->release();
         QTRY_VERIFY(!window.m_backgroundRemovalInProgress);
-        QVERIFY(window.m_toolbar->viewModel()->beautifyEnabled());
+        QVERIFY(window.m_toolbar->viewModel()->outputEnabled());
         QVERIFY(!window.m_toolbar->isVisible());
         QCOMPARE(window.m_cropUndoStack.size(), 1);
     }
