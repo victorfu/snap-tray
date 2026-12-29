@@ -58,9 +58,14 @@ SnapTray 目前支援 macOS、Windows 與 Ubuntu 22.04 X11 beta。
 `CMAKE_BUILD_PARALLEL_LEVEL` 覆寫。Debug 與 Release 的建置和啟動腳本
 只編譯 `SnapTray` 及其相依目標。若要一併編譯已啟用的測試與開發工具，
 請在設定完成後執行 `cmake --build build --target all --parallel 8`。
-Windows 手動建置請使用 x64 MSVC 開發環境。
+Release 建置請將目錄 `build` 換成 `release`。Windows 手動建置請使用 x64 MSVC 開發環境。
 
-本機建置和測試腳本會比較 `PATH` 上的 Ninja 與建置目錄中 CMake 記錄的 Ninja，
+若要改用 2 個平行工作，在 macOS 或 Linux 執行
+`CMAKE_BUILD_PARALLEL_LEVEL=2 ./scripts/build.sh`，在 Windows PowerShell
+則先執行 `$env:CMAKE_BUILD_PARALLEL_LEVEL = '2'` 再執行腳本。
+
+Debug 和 Release 主程式腳本，以及 `run-tests.sh` 和 `run-tests.bat`，
+會比較 `PATH` 上的 Ninja 與建置目錄中 CMake 記錄的 Ninja，
 選用較新的版本。版本相同時沿用原路徑。若執行檔變更，腳本會重新執行一次
 CMake 設定。手動建置時請使用 `cmake --build`，確保同一個 Ninja 讀寫增量建置紀錄。
 
@@ -192,14 +197,17 @@ scoop install sccache
 macOS 的 Objective-C++ 檔案會跳過 C++ 預編譯標頭（PCH）。
 原始檔仍須直接引入自己使用的標頭。
 
-PCH 可能降低編譯快取命中率。在 Windows CI 上，sccache 會將使用 `/Yc`
+PCH 可能降低編譯快取命中率。在 Windows 上，sccache 會將使用 `/Yc`
 或 `/Fp` 的 MSVC 指令標為無法快取。依編譯器與設定而定，ccache 也可能
 略過使用 PCH 的編譯工作。若經常利用既有快取重建，建議比較開關 PCH 時的耗時。
+
+Windows 和 macOS CI 會停用 PCH，讓更多編譯工作可使用快取，並檢查原始檔是否
+漏掉必要的標頭。Linux CI 和本機建置預設啟用 PCH。
 
 檢查是否漏掉必要的標頭時，在 CMake 設定指令加上
 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON`，然後重新建置同一目標。
 使用 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=OFF` 即可恢復 PCH。
-切換模式會重新編譯受影響的檔案。
+切換模式會重新編譯受影響的檔案。Windows 請在 x64 MSVC 開發環境執行上述指令。
 
 ## 本地驗證建議
 

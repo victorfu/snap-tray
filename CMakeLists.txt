@@ -1509,6 +1509,7 @@ endforeach()
 
 # This project does not enable OBJCXX. On macOS Clang infers Objective-C++ from
 # the .mm extension, so a CXX language expression alone cannot protect it.
+# Include any new .mm sources in these PCH targets in the exclusion list below.
 if(APPLE)
     set_source_files_properties(
         ${SNAPTRAY_QML_NATIVE_SOURCES}

@@ -9,7 +9,11 @@ configure_build_dir() {
     local cached_testing=""
     local cached_ninja=""
     local ninja_path
-    ninja_path="$(cmake "-Dbuild_dir=$build_dir" -P "$SCRIPT_DIR/select-ninja.cmake")"
+    ninja_path="$(cmake "-Dbuild_dir=$build_dir" -Dprint_ninja_path=ON -P "$SCRIPT_DIR/select-ninja.cmake")" || return 1
+    if [ -z "$ninja_path" ]; then
+        echo "Ninja selection returned an empty path for $build_dir" >&2
+        return 1
+    fi
     local cached_type=""
     local cached_generator=""
     local cached_sysroot=""
@@ -84,6 +88,10 @@ repair_ninja_metadata_if_needed() {
 
     local ninja_path
     ninja_path="$(sed -n 's/^CMAKE_MAKE_PROGRAM:[^=]*=//p' "$build_dir/CMakeCache.txt" | head -n 1)"
+    if [ -z "$ninja_path" ]; then
+        echo "Cannot repair Ninja metadata without CMAKE_MAKE_PROGRAM in $build_dir/CMakeCache.txt" >&2
+        return 1
+    fi
     if ! recompact_output="$("$ninja_path" -C "$build_dir" -t recompact 2>&1)"; then
         printf '%s\n' "$recompact_output"
         return 1

@@ -22,7 +22,8 @@ def executable(path, text):
 
 @unittest.skipUnless(BASH, "Bash is required")
 class MacQtSelectionTests(unittest.TestCase):
-    def run_fixture(self, version="6.12.0", missing=None, entry=None):
+    def run_fixture(self, version="6.12.0", missing=None, entry=None, *, cache=None, jobs=None,
+                    empty_selection=False):
         with tempfile.TemporaryDirectory(prefix="snaptray mac qt ") as directory:
             root = Path(directory)
             qt = root / "selected SDK"
@@ -38,9 +39,25 @@ class MacQtSelectionTests(unittest.TestCase):
             executable(qt / "bin/macdeployqt", 'printf "%s\\n" "$@" > "$TEST_DEPLOY_LOG"\n')
             executable(tools / "brew", 'echo "Unexpected Homebrew selection" >&2\nexit 99\n')
             executable(tools / "xcrun", 'printf "%s\\n" "$MACOS_SDK_PATH"\n')
-            executable(tools / "cmake", 'if [[ "$3" == */select-ninja.cmake ]]; then echo "/tools/Ninja SDK/ninja"; exit 0; fi\n'
-                       'printf "%s\\n" "$@" >> "$TEST_CMAKE_LOG"\n'
-                       'if [ "$1" = "--build" ]; then mkdir -p "$TEST_APP_PATH"; fi\n')
+            executable(tools / "cmake", r'''
+if [[ "$*" == *select-ninja.cmake* ]]; then
+    [[ "$1" == "-Dbuild_dir=$PWD/$TEST_BUILD" && "$2" == -Dprint_ninja_path=ON && "$3" == -P ]] || exit 91
+    echo "$TEST_NINJA"
+    exit 0
+fi
+printf "%s\n" "$@" >> "$TEST_CMAKE_LOG"
+if [[ "$1" == "--build" ]]; then
+    mkdir -p "$TEST_APP_PATH"
+elif [[ -n "$TEST_BUILD" ]]; then
+    mkdir -p "$TEST_BUILD"
+    for arg in "$@"; do
+        if [[ "$arg" == -DCMAKE_MAKE_PROGRAM:* ]]; then
+            echo "${arg#-D}" > "$TEST_BUILD/CMakeCache.txt"
+        fi
+    done
+    touch "$TEST_BUILD/build.ninja"
+fi
+''')
             if missing and missing != "root":
                 (qt / missing).unlink()
             env = os.environ.copy()
@@ -56,14 +73,33 @@ class MacQtSelectionTests(unittest.TestCase):
             if missing == "root":
                 env.pop("QT_ROOT_DIR", None)
             if entry:
+                build = root / ("release" if "release" in entry else "build")
+                ninja = tools / "selected ninja"
+                executable(ninja, 'echo "$*" > "$TEST_REPAIR_LOG"\n')
+                executable(tools / "ninja", "exit 92\n")
+                env.update(TEST_BUILD=build.name, TEST_NINJA="" if empty_selection else ninja.as_posix(),
+                           TEST_REPAIR_LOG=(root / "repair.log").as_posix())
+                env.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+                if jobs:
+                    env["CMAKE_BUILD_PARALLEL_LEVEL"] = jobs
+                if cache is not None:
+                    build.mkdir()
+                    for name in ("build.ninja", ".ninja_deps", ".ninja_log"):
+                        (build / name).touch()
+                    values = {"CMAKE_GENERATOR:INTERNAL": "Ninja", "CMAKE_BUILD_TYPE:STRING": "Debug",
+                              "CMAKE_OSX_SYSROOT:PATH": sdk.as_posix(), "BUILD_TESTING:BOOL": "ON",
+                              "CMAKE_MAKE_PROGRAM:FILEPATH": ninja.as_posix(), **cache}
+                    (build / "CMakeCache.txt").write_text(
+                        "".join(f"{key}={value}\n" for key, value in values.items()), newline="\n")
                 source = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
-                source = source.split('repair_ninja_metadata_if_needed "$BUILD_DIR"', 1)[0]
+                marker = 'repair_ninja_metadata_if_needed "$BUILD_DIR"'
+                source = source[:source.index(marker) + len(marker)] + '\necho "jobs=$CMAKE_BUILD_PARALLEL_LEVEL"\n'
                 script = root / "scripts" / entry
             else:
                 source = (ROOT / "packaging/macos/package.sh").read_text(encoding="utf-8")
                 # Exercise selection, CMake invocation and deployment; stop
                 # before any bundle cleanup, signing, notarization or publishing.
-                source = source.split('echo "Removing unused optional Qt modules..."', 1)[0]
+                source = source[:source.index('echo "Removing unused optional Qt modules..."')]
                 script = root / "packaging/macos/package.sh"
                 (root / "CMakeLists.txt").write_text("project(SnapTray VERSION 1.0.0 LANGUAGES CXX)\n")
             script.parent.mkdir(parents=True)
@@ -75,6 +111,12 @@ class MacQtSelectionTests(unittest.TestCase):
                                     text=True, timeout=20)
             cmake = (root / "cmake.log").read_text(encoding="utf-8") if (root / "cmake.log").exists() else ""
             deploy = (root / "deploy.log").read_text(encoding="utf-8") if (root / "deploy.log").exists() else ""
+            if entry and result.returncode == 0:
+                self.assertIn(f"jobs={jobs or '8'}", result.stdout.splitlines())
+                if cmake:
+                    self.assertIn(f"-DCMAKE_MAKE_PROGRAM:FILEPATH={ninja.as_posix()}", cmake.splitlines())
+                if (build / ".ninja_deps").exists():
+                    self.assertIn("-t recompact", (root / "repair.log").read_text())
             return result, cmake, deploy, qt.as_posix()
 
     def test_packaging_builds_and_deploys_from_selected_sdk(self):
@@ -103,14 +145,34 @@ class MacQtSelectionTests(unittest.TestCase):
 
     def test_local_entries_honor_explicit_sdk_without_homebrew(self):
         for entry in BUILD_ENTRIES:
-            with self.subTest(entry=entry):
-                result, cmake, _, qt = self.run_fixture(entry=entry)
+            for jobs in (None, "3"):
+                with self.subTest(entry=entry, jobs=jobs):
+                    result, cmake, _, qt = self.run_fixture(entry=entry, jobs=jobs)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn(f"-DCMAKE_PREFIX_PATH={qt}\n", cmake)
+                    self.assertEqual("-DBUILD_TESTING=ON" in cmake.splitlines(), entry == "run-tests.sh")
+                    build_type = "Release" if "release" in entry else "Debug"
+                    self.assertIn(f"-DCMAKE_BUILD_TYPE={build_type}", cmake.splitlines())
+
+    def test_empty_ninja_selection_stops_before_reset(self):
+        result, cmake, _, _ = self.run_fixture(
+            entry="build.sh", cache={"CMAKE_OSX_SYSROOT:PATH": "/old/sdk"}, empty_selection=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("empty path", result.stderr)
+        self.assertNotIn("Resetting build directory", result.stdout)
+        self.assertEqual(cmake, "")
+
+    def test_existing_build_directory(self):
+        for change, reset in (({}, False), ({"CMAKE_MAKE_PROGRAM:FILEPATH": "/old/ninja"}, False),
+                              ({"CMAKE_BUILD_TYPE:STRING": "Release"}, False),
+                              ({"BUILD_TESTING:BOOL": "OFF"}, False),
+                              ({"CMAKE_GENERATOR:INTERNAL": "Unix Makefiles"}, True),
+                              ({"CMAKE_OSX_SYSROOT:PATH": "/old/sdk"}, True)):
+            with self.subTest(change=change):
+                result, cmake, _, _ = self.run_fixture(entry="run-tests.sh", cache=change, jobs="3")
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertIn(f"-DCMAKE_PREFIX_PATH={qt}\n", cmake)
-                self.assertIn("-DCMAKE_MAKE_PROGRAM:FILEPATH=/tools/Ninja SDK/ninja\n", cmake)
-                self.assertEqual("-DBUILD_TESTING=ON" in cmake.splitlines(), entry == "run-tests.sh")
-                build_type = "Release" if "release" in entry else "Debug"
-                self.assertIn(f"-DCMAKE_BUILD_TYPE={build_type}", cmake.splitlines())
+                self.assertEqual(bool(cmake), bool(change))
+                self.assertEqual("Resetting build directory" in result.stdout, reset)
 
     def test_ci_and_release_pin_the_same_sdk(self):
         for workflow in ("ci.yml", "release.yml"):
@@ -144,6 +206,11 @@ class NinjaSelectionTests(unittest.TestCase):
             tie = candidate("tie", "1.13.2")
             broken = candidate("broken", "1.14.0", 17)
             invalid = candidate("invalid", "unknown")
+            selector = ROOT / "scripts/select-ninja.cmake"
+            # On a case-insensitive volume exercise the path spelling that lost stdout.
+            alternate = selector.with_name("SELECT-NINJA.cmake")
+            if alternate.exists():
+                selector = alternate
             for found, cached, expected in (
                 (current, old, current),
                 (old, current, current),
@@ -157,7 +224,7 @@ class NinjaSelectionTests(unittest.TestCase):
                     (root / "CMakeCache.txt").write_text(f"CMAKE_MAKE_PROGRAM:FILEPATH={cached}\n")
                     result = subprocess.run(
                         ["cmake", f"-Dbuild_dir={root.as_posix()}", f"-Dninja_path={found}",
-                         "-P", str(ROOT / "scripts/select-ninja.cmake")],
+                         "-Dprint_ninja_path=ON", "-P", str(selector)],
                         capture_output=True, text=True, timeout=10)
                     self.assertEqual(result.returncode == 0, expected is not None, result.stderr)
                     if expected:
@@ -166,9 +233,12 @@ class NinjaSelectionTests(unittest.TestCase):
                         self.assertEqual(result.stdout.strip(), "")
                     if found == broken:
                         self.assertIn(broken, result.stderr)
-                        self.assertIn("17", result.stderr)
+                        self.assertIn("PATH Ninja", result.stderr)
+                        self.assertIn("(17)", result.stderr)
                     if cached == invalid:
                         self.assertIn(invalid, result.stderr)
+                        self.assertIn("cached Ninja", result.stderr)
+                        self.assertIn("unknown", result.stderr)
 
 
 if __name__ == "__main__":

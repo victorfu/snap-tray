@@ -63,7 +63,8 @@ target, including enabled tests and developer tools, run
 `release` for Release builds. On Windows, run this command in an x64 MSVC
 developer shell. Building test executables does not run them.
 
-The local build and test scripts compare the Ninja found on `PATH` with the
+The Debug and Release app scripts and `run-tests.sh` / `run-tests.bat`
+compare the Ninja found on `PATH` with the
 one cached in the build directory. They use the newer version and keep the
 cached path on a tie. A change of executable triggers a one-time CMake
 reconfiguration. Use `cmake --build` for manual builds so the same Ninja
@@ -305,10 +306,13 @@ a private set of Qt headers. Keep direct includes in source files so they
 also compile without the precompiled headers (PCH). On macOS, Objective-C++
 sources skip the C++ PCH.
 
-PCH can reduce compiler cache hits. In Windows CI, sccache marks MSVC
+PCH can reduce compiler cache hits. On Windows, sccache marks MSVC
 commands using `/Yc` or `/Fp` as non-cacheable. Depending on the compiler and
 configuration, ccache can also bypass PCH compilations. If you frequently
 rebuild from a warm compiler cache, compare build times with PCH on and off.
+
+Windows and macOS CI disable PCH to preserve compiler cache eligibility and
+check direct includes. Linux CI and local builds keep PCH enabled by default.
 
 To check for missing includes, configure with
 `-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON` and build the same target. Use

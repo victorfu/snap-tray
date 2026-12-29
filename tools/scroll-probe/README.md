@@ -11,15 +11,15 @@ Keep results and release decisions in the [scrolling capture acceptance record](
 
 ## Build
 
-The probe is a separate target, defined when `BUILD_TESTING` is on (the default). The build scripts
-build all enabled targets. The probe can also be built explicitly:
+The app build scripts build only SnapTray and its dependencies. With `BUILD_TESTING` on
+(the default), build the probe separately after configuring the app.
 
 ```bash
 ./scripts/build.sh
 cmake --build build --target SnapTrayScrollProbe
 ```
 
-On Windows, run `scripts\build.bat` first, then the same `cmake --build` line.
+On Windows, run `scripts\build.bat` first, then the same `cmake --build` line in an x64 MSVC developer shell.
 
 The binary is `build/bin/SnapTrayScrollProbe` (`build\bin\SnapTrayScrollProbe.exe` on Windows), next to
 `SnapTray-Debug`. If `cmake --build` reports an unknown target, reconfigure with

@@ -16,7 +16,7 @@ class QtDetectionTests(unittest.TestCase):
         for entry in ("package-nsis.bat", "package-msix.bat"):
             source = (ROOT / "packaging/windows" / entry).read_text()
             selection = source.split("REM Use the same Qt selection policy", 1)[1]
-            selection = selection.split("echo Qt path:", 1)[0]
+            selection = selection[:selection.index("echo Qt path:")]
             for version, override, succeeds in (
                 ("6.12.0", "", True),
                 ("6.8.0", "", False),
@@ -88,11 +88,16 @@ class QtDetectionTests(unittest.TestCase):
                     with self.subTest(versions=versions, override=override, entry=entry):
                         source = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
                         # Stop before configure/build/run; execute the real setup unmodified.
-                        setup = source.split("REM Configure if needed", 1)[0]
-                        (scripts / entry).write_text(setup + '\nif "%QT_PATH%"=="%SNAPTRAY_TEST_EXPECTED%" exit /b 0\nexit /b 23\n', encoding="ascii")
+                        setup = source[:source.index("REM Configure if needed")]
+                        (scripts / entry).write_text(
+                            setup + '\nif not "%CMAKE_BUILD_PARALLEL_LEVEL%"=="%EXPECTED_JOBS%" exit /b 24\n'
+                            'if "%QT_PATH%"=="%SNAPTRAY_TEST_EXPECTED%" exit /b 0\nexit /b 23\n', encoding="ascii")
                         env = os.environ.copy()
                         env.pop("QT_PATH", None)
+                        env.pop("CMAKE_BUILD_PARALLEL_LEVEL", None)
+                        env["EXPECTED_JOBS"] = "3" if override else "8"
                         if override:
+                            env["CMAKE_BUILD_PARALLEL_LEVEL"] = "3"
                             env["QT_PATH"] = str(folder / override)
                         env["SNAPTRAY_TEST_QT_ROOT"] = str(qt)
                         env["SNAPTRAY_TEST_EXPECTED"] = env.get("QT_PATH", str(qt / "6.12.0/msvc2022_64"))
@@ -113,7 +118,7 @@ class QtDetectionTests(unittest.TestCase):
                 ninja = fixture.cache()["CMAKE_MAKE_PROGRAM"]
                 cache.write_text(cache.read_text().replace(ninja, "missing/ninja.exe"))
                 script = (ROOT / "scripts" / entry).read_text()
-                (fixture.scripts / entry).write_text(script.split("REM Deploy matching", 1)[0])
+                (fixture.scripts / entry).write_text(script[:script.index("REM Deploy matching")])
                 fixture.run_entry()
                 self.assertTrue((fixture.build / "app-built").exists())
                 self.assertTrue(Path(fixture.cache()["CMAKE_MAKE_PROGRAM"]).is_file())
@@ -278,7 +283,8 @@ file(APPEND "${CMAKE_BINARY_DIR}/configure-runs.txt" "configured\\n")
             source = ROOT / "scripts" / helper
             if source.exists():
                 (self.scripts / helper).write_bytes(source.read_bytes())
-        setup = (ROOT / "scripts" / entry).read_text(encoding="utf-8").split("cmake --build", 1)[0]
+        script = (ROOT / "scripts" / entry).read_text(encoding="utf-8")
+        setup = script[:script.index("cmake --build")]
         (self.scripts / entry).write_text(setup + "\nexit /b 0\n", encoding="ascii")
 
     @staticmethod
