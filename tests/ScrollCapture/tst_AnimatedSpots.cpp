@@ -36,6 +36,10 @@ private slots:
     void nearbyDifferencesMerge();
     void tooManySpots();
     void knownSpotsAreIgnoredAndCounted();
+    void grownSpotNeedsNoRoom();
+    void overfullListStillMatches();
+    void absorbGrowsAndCounts();
+    void absorbRefusesBeyondLimits();
     void spreadDifferenceIsNotASpot();
     void sizeMismatch();
     void cleanScrollNeedsNothing();
@@ -119,6 +123,51 @@ void tst_AnimatedSpots::knownSpotsAreIgnoredAndCounted()
     QVERIFY(inside->isEmpty());
     const QVector<QRect> full{known, QRect(0, 0, 4, 4), QRect(300, 0, 4, 4), QRect(0, 200, 4, 4)};
     QVERIFY(!spotDifference(frame, dotted(frame, QRect(200, 200, 10, 10)), full, {}, kScale));
+}
+
+// A pulse that is larger in one state than its known rectangle is the same
+// spot, also when the list is full.
+void tst_AnimatedSpots::grownSpotNeedsNoRoom()
+{
+    const auto frame = page(400, 300);
+    const QRect known(98, 58, 24, 24);
+    const QVector<QRect> full{known, QRect(0, 0, 4, 4), QRect(300, 0, 4, 4), QRect(0, 200, 4, 4)};
+    const auto grown = spotDifference(frame, dotted(frame, QRect(94, 54, 32, 32)), full, {}, kScale);
+    QVERIFY(grown);
+    QVERIFY(!grown->isEmpty());
+    for (const auto& rect : *grown) QVERIFY(rect.adjusted(-16, -16, 16, 16).intersects(known));
+}
+
+void tst_AnimatedSpots::overfullListStillMatches()
+{
+    const auto frame = page(400, 300);
+    const QRect known(98, 58, 24, 24);
+    const QVector<QRect> five{known, QRect(0, 0, 4, 4), QRect(300, 0, 4, 4), QRect(0, 200, 4, 4),
+                              QRect(300, 200, 4, 4)};
+    const auto inside = spotDifference(frame, dotted(frame, QRect(100, 60, 20, 20)), five, {}, kScale);
+    QVERIFY(inside);
+    QVERIFY(inside->isEmpty());
+}
+
+void tst_AnimatedSpots::absorbGrowsAndCounts()
+{
+    QVector<QRect> spots{QRect(98, 58, 24, 24)};
+    QCOMPARE(absorbSpots(spots, {QRect(92, 52, 8, 36)}, {}, kScale), std::optional<int>(0));
+    QCOMPARE(spots, QVector<QRect>{QRect(92, 52, 30, 36)});
+    QCOMPARE(absorbSpots(spots, {QRect(300, 200, 10, 10)}, {}, kScale), std::optional<int>(1));
+    QCOMPARE(spots.size(), 2);
+}
+
+void tst_AnimatedSpots::absorbRefusesBeyondLimits()
+{
+    const QVector<QRect> four{QRect(0, 0, 4, 4), QRect(300, 0, 4, 4), QRect(0, 200, 4, 4), QRect(300, 200, 4, 4)};
+    auto spots = four;
+    QVERIFY(!absorbSpots(spots, {QRect(150, 100, 10, 10)}, {}, kScale));
+    QCOMPARE(spots, four);
+    // 48 pt at this scale is the longest side a spot may reach by growing.
+    QVector<QRect> wide{QRect(100, 100, 90, 20)};
+    QVERIFY(!absorbSpots(wide, {QRect(188, 100, 20, 20)}, {}, kScale));
+    QCOMPARE(wide, QVector<QRect>{QRect(100, 100, 90, 20)});
 }
 
 void tst_AnimatedSpots::spreadDifferenceIsNotASpot()

@@ -260,6 +260,7 @@ private slots:
     void scrollCaptureAcceptsLateIconAsSpot();
     void scrollCaptureSettlesWithPulsingSpot();
     void scrollCaptureWaitsOutShortTransition();
+    void scrollCaptureCountsGrowingSpotOnce();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
     void scrollCaptureDropsSpotsThatLeave();
@@ -1077,6 +1078,21 @@ void tst_MainApplicationTrayMenu::scrollCaptureWaitsOutShortTransition()
     QCOMPARE(controller.m_spots, QVector<QRect>{});
     QCOMPARE(controller.m_spotCount, 0);
     QCOMPARE(controller.m_previous, view(kFadePolls));
+    controller.cancel();
+}
+
+// A pulse that is larger in a later state is still one animated area.
+void tst_MainApplicationTrayMenu::scrollCaptureCountsGrowingSpotOnce()
+{
+    using SnapTray::WindowScrollCapture;
+    const SpotPage page;
+    const auto rest = page.view(0);
+    WindowScrollCapture controller(nullptr);
+    primeSpotCapture(controller, rest, snaptray::scrollcapture::SpotLimits{}, 2);
+    QVERIFY(controller.sameAtRest(SpotPage::painted(rest, QRect(300, 40, 30, 30), 1), rest, controller.m_spots));
+    QVERIFY(controller.sameAtRest(SpotPage::painted(rest, QRect(296, 36, 38, 38), 1), rest, controller.m_spots));
+    QCOMPARE(controller.m_spots, QVector<QRect>{QRect(294, 34, 42, 42)});
+    QCOMPARE(controller.m_spotCount, 1);
     controller.cancel();
 }
 

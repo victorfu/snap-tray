@@ -58,7 +58,11 @@ std::optional<QVector<QRect>> groupDifferences(const QSize& size, const QVector<
             }
         }
     }
-    if (found.size() > room) return std::nullopt;
+    const auto fresh = std::count_if(found.cbegin(), found.cend(), [&](const QRect& rect) {
+        return std::none_of(known.cbegin(), known.cend(),
+                            [&](const QRect& spot) { return within(spot, rect, gap); });
+    });
+    if (fresh > qMax(0, room)) return std::nullopt;
     const QRect frame(QPoint(), size);
     for (auto& rect : found) {
         if (rect.width() > maxSide || rect.height() > maxSide) return std::nullopt;
@@ -71,6 +75,29 @@ std::optional<QVector<QRect>> groupDifferences(const QSize& size, const QVector<
 }
 
 } // namespace
+
+std::optional<int> absorbSpots(QVector<QRect>& spots, const QVector<QRect>& found,
+                               const SpotLimits& limits, qreal scale)
+{
+    const int gap = qCeil(limits.mergeGapPt * scale);
+    const int maxSide = qFloor(limits.maxSidePt * scale);
+    auto merged = spots;
+    int added = 0;
+    for (const auto& rect : found) {
+        const auto spot = std::find_if(merged.begin(), merged.end(),
+                                       [&](const QRect& known) { return within(known, rect, gap); });
+        if (spot == merged.end()) {
+            merged.append(rect);
+            ++added;
+            continue;
+        }
+        *spot |= rect;
+        if (spot->width() > maxSide || spot->height() > maxSide) return std::nullopt;
+    }
+    if (merged.size() > limits.maxSpots) return std::nullopt;
+    spots = std::move(merged);
+    return added;
+}
 
 std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
                                              const QVector<QRect>& known,

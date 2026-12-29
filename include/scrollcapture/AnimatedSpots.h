@@ -26,11 +26,20 @@ struct SpotLimits {
 // Rectangles, in pixels, outside `known` in which two frames of the same
 // scroll position differ. Each is grown by paddingPx and clipped to the
 // frame. No value when the frames differ in size, a rectangle is larger
-// than the limit, or there would be more spots than the limit allows.
+// than the limit, or there would be more spots than the limit allows. A
+// rectangle within the merge gap of a known one is that spot grown and
+// needs no room.
 // Identical frames give an empty list.
 std::optional<QVector<QRect>> spotDifference(const QImage& a, const QImage& b,
                                              const QVector<QRect>& known,
                                              const SpotLimits& limits, qreal scale);
+
+// Adds `found` to `spots`. A rectangle within the merge gap of a spot is that
+// spot in a larger state and widens it. Any other is a new spot. Returns how
+// many spots were new. No value, and `spots` unchanged, when a spot would
+// exceed maxSidePt or the list maxSpots.
+std::optional<int> absorbSpots(QVector<QRect>& spots, const QVector<QRect>& found,
+                               const SpotLimits& limits, qreal scale);
 
 struct JoinSpot {
     // In the new frame's pixels.

@@ -716,8 +716,9 @@ bool WindowScrollCapture::sameAtRest(const QImage& frame, const QImage& referenc
     if (!limits || frame.isNull() || reference.isNull()) return false;
     const auto found = snaptray::scrollcapture::spotDifference(frame, reference, spots, *limits, m_scale);
     if (!found) return false;
-    spots += *found;
-    if (&spots == &m_spots) m_spotCount += int(found->size());
+    const auto added = snaptray::scrollcapture::absorbSpots(spots, *found, *limits, m_scale);
+    if (!added) return false;
+    if (&spots == &m_spots) m_spotCount += *added;
     return true;
 }
 
@@ -1323,18 +1324,10 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         int added = 0;
         if (error.isEmpty()) {
             spots = carrySpots(known, shift, fixed.start(), frame.height() - fixed.end(), frame.size());
-            for (const auto& rect : repaired + arrived) {
-                bool merged = false;
-                for (auto& spot : spots) {
-                    if (!spot.intersects(rect)) continue;
-                    spot |= rect;
-                    merged = true;
-                }
-                if (!merged) {
-                    spots.append(rect);
-                    ++added;
-                }
-            }
+            // A spot beyond the limits is not followed. A later change
+            // there is content, as without spots.
+            for (const auto& rect : repaired + arrived)
+                if (limits) added += absorbSpots(spots, {rect}, *limits, scale).value_or(0);
         }
         const bool changed = !uncovered.isNull() ? false : frame != captured;
         return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows,

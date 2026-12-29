@@ -78,3 +78,7 @@ release-linux/
 research/
 research_notes
 reports
+
+# Python bytecode
+__pycache__/
+*.pyc
