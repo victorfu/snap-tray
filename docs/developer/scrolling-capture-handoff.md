@@ -137,8 +137,9 @@ defines the live product workflow.
   inside the merge gap. Each area has one expected position. It moves
   with the page unless it belongs to a fixed band. Before the first join,
   only a spot above the shift with stationary surrounding rows can stay
-  in place. A spot still visible at its old position in newly exposed
-  rows can indicate a floating control. Stop before duplicating it.
+  in place. Check for floating controls at the old position in both
+  the overlap and newly exposed rows. Inside the overlap, a match
+  with the scrolling page explains the background of a blink.
   Try the strict join and then an exact repair before inferring loose
   bands. Never hide an unverified spot inside a newly inferred bar.
   Freeze only the overlap. Newly exposed rows keep the captured pixels,

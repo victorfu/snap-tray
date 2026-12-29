@@ -55,7 +55,9 @@ private slots:
     void absorbRefusesOversizedNewSpot();
     void changeWhereMovingSpotWasIsUnknown();
     void adjacentChangeNeedsEvidence();
+    void floatingSpotCannotTravel_data();
     void floatingSpotCannotTravel();
+    void probedFloatingSpotCannotTravel();
     void partiallyVisibleSpotKeepsNewPixels();
     void dotThatBlinksOffIsFound();
     void changingBandIsNotExamined();
@@ -397,13 +399,33 @@ void tst_AnimatedSpots::adjacentChangeNeedsEvidence()
     QVERIFY(found->spots[1].rect.contains(number));
 }
 
+void tst_AnimatedSpots::floatingSpotCannotTravel_data()
+{
+    QTest::addColumn<int>("row");
+    QTest::newRow("new-rows") << 430;
+    QTest::newRow("overlap") << 200;
+}
+
 void tst_AnimatedSpots::floatingSpotCannotTravel()
 {
+    QFETCH(int, row);
     const auto doc = tallPage();
-    const QRect button(100, 430, 20, 20);
+    const QRect button(100, row, 20, 20);
     const auto before = dotted(view(doc, 0), button);
     const auto after = dotted(view(doc, kStep), button);
     const auto found = examineJoin(before, after, {button.adjusted(-2, -2, 2, 2)}, {}, {}, kScale, JoinBands{});
+    QVERIFY(found && found->floating && found->spots.isEmpty());
+}
+
+void tst_AnimatedSpots::probedFloatingSpotCannotTravel()
+{
+    const auto doc = tallPage();
+    const QRect button(100, 200, 20, 20);
+    const QRect padded = button.adjusted(-2, -2, 2, 2);
+    const auto before = dotted(view(doc, 0), button, kPhase[0]);
+    const auto after = dotted(view(doc, kStep), button, kPhase[1]);
+    // A pulse at the old position alone cannot verify the shifted copy.
+    const auto found = examineJoin(before, after, {padded}, {padded}, {}, kScale, JoinBands{});
     QVERIFY(found && found->floating && found->spots.isEmpty());
 }
 
@@ -436,6 +458,14 @@ void tst_AnimatedSpots::dotThatBlinksOffIsFound()
         QCOMPARE(found->spots.first().rect, padded.translated(0, -kStep));
         QVERIFY(found->spots.first().known);
     }
+    // A pre-scroll sample of the off phase also matches the exposed
+    // background. The old location agrees with the travelling page.
+    const auto off = examineJoin(before, after, {padded}, {}, {}, kScale, JoinBands{},
+                                 {{padded, after.copy(padded)}});
+    QVERIFY(off && !off->floating);
+    QCOMPARE(off->spots.size(), 1);
+    QVERIFY(off->spots.first().known);
+
     // Nothing is known about it: the blank is then explained as fixed.
     const auto unknown = examineJoin(before, after, {}, {}, {}, kScale, JoinBands{});
     QVERIFY(unknown);

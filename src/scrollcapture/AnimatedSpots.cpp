@@ -212,21 +212,33 @@ std::optional<JoinExamination> examineJoin(const QImage& previous, const QImage&
         }
         const auto* moved = reinterpret_cast<const QRgb*>(before.constScanLine(y + shift));
         if (!std::memcmp(now, moved, size_t(width) * sizeof(QRgb))) return;
-        const auto* atSource = reinterpret_cast<const QRgb*>(after.constScanLine(y + shift));
+        const int sourceY = y + shift;
+        const auto* atSource = reinterpret_cast<const QRgb*>(after.constScanLine(sourceY));
+        // Inside the overlap the old location has a known page background.
+        // If it matches, a blink into that background is not a floating button.
+        const auto* pageAtSource = sourceY < bodyBottom - shift
+            ? reinterpret_cast<const QRgb*>(before.constScanLine(sourceY + shift)) : nullptr;
         for (int x = 0; x < width; ++x) {
             if (now[x] == moved[x]) continue;
-            // The old position can be in newly exposed rows, outside the
-            // strict overlap. A button still there must not be copied up.
             const bool expected = expectedAt(x, y);
-            if (expected && y + shift >= bodyBottom - shift) {
-                const QPoint source(x, y + shift);
+            if (expected && (!pageAtSource || atSource[x] != pageAtSource[x])) {
+                const QPoint source(x, sourceY);
                 const auto stillVisible = [&](const SpotSample& sample) {
                     return sample.rect.contains(source)
                         && sample.pixels.pixel(source - sample.rect.topLeft()) == atSource[x]
                         && atSource[x] != moved[x];
                 };
-                if ((atSource[x] == moved[x] && moved[x] != still[x])
-                    || std::any_of(beforeInput.cbegin(), beforeInput.cend(), stillVisible)) {
+                // In the overlap, a different phase needs its own probe.
+                // A pulse there cannot also authorize the shifted copy.
+                const bool pulsingInPlace = pageAtSource
+                    && std::any_of(previousSpots.cbegin(), previousSpots.cend(), [&](const QRect& spot) {
+                        return spot.contains(source);
+                    })
+                    && std::any_of(frameSpots.cbegin(), frameSpots.cend(), [&](const QRect& spot) {
+                        return spot.contains(source) && !spot.contains(x, y);
+                    });
+                if (pulsingInPlace || (atSource[x] == moved[x] && moved[x] != still[x])
+                    || (!pageAtSource && std::any_of(beforeInput.cbegin(), beforeInput.cend(), stillVisible))) {
                     result.floating = true;
                     return;
                 }

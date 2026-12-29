@@ -273,6 +273,7 @@ private slots:
     void scrollCaptureRejectsUnprovenChange();
     void scrollCaptureStopsAtFloatingButton_data();
     void scrollCaptureStopsAtFloatingButton();
+    void scrollCaptureRejectsFloatingButtonInsideOverlap();
     void scrollCaptureJoinsSparsePageWithoutPosition();
     void scrollCaptureJoinsThroughKnownSpot();
     void scrollCaptureJoinsWithSpotInFixedHeader();
@@ -1729,6 +1730,29 @@ void tst_MainApplicationTrayMenu::scrollCaptureStopsAtFloatingButton()
              SpotPage::painted(page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + SpotPage::kStep),
                                button.translated(0, SpotPage::kStep), 0));
     controller.cancel();
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureRejectsFloatingButtonInsideOverlap()
+{
+    using SnapTray::WindowScrollCapture;
+    const SpotPage page;
+    const QRect button(100, 200, 20, 20);
+    const auto first = SpotPage::painted(page.view(0), button, 0);
+    WindowScrollCapture controller(nullptr);
+    auto* backend = primeSpotCapture(controller, first, quickProbe(), 1);
+    backend->changing = true;
+    controller.dispatch(SpotPage::painted(first, button, 1));
+    QVERIFY(controller.m_sent);
+    backend->current.relativeOffset = SpotPage::kStep;
+    const auto next = page.view(SpotPage::kStep);
+    const auto settled = SpotPage::painted(next, button, 1);
+    const auto pulse = SpotPage::painted(next, button, 0);
+    // Probing the stationary button must not authorize a second repair
+    // one step higher, where there is only page content.
+    showSpotFrames(controller, [&] { return controller.m_probe.step ? pulse : settled; },
+                   [&] { return !controller.m_sent; });
+    QCOMPARE(controller.status(), QStringLiteral("failed"));
+    QVERIFY(controller.image().isNull());
 }
 
 // A position that says nothing cannot show that the page stayed where it was.
