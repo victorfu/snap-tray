@@ -1,59 +1,41 @@
 <p align="center">
-  <img src="resources/icons/snaptray.png" alt="SnapTray logo" width="144" />
+  <img src="resources/icons/snaptray.png" alt="SnapTray" width="88" />
 </p>
 
 <h1 align="center">SnapTray</h1>
 
 <p align="center">
+  <strong>截圖畫重點，釘在桌面上，邊看邊做。</strong><br />
+  免費、開源的跨平台截圖與螢幕錄影工具，支援 macOS、Windows 和 Linux。
+</p>
+
+<p align="center">
+  <strong><a href="https://snaptray.cc/#download">下載</a></strong> ·
+  <a href="docs/zh-tw/docs/getting-started.md">快速入門</a> ·
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/images/snaptray-demo.gif" width="840" alt="SnapTray 在 macOS 上的操作示意。框選登機證，用箭頭標出登機門，透過 OCR 複製航班號碼，再把登機證釘選在筆記上方並貼上航班號碼。" />
+</p>
+
+<p align="center">
   <a href="README.md">English</a> | <strong>繁體中文</strong> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.th.md">ไทย</a>
 </p>
 
----
+## 30 秒上手
 
-<p align="center">
-  在桌面上完成截圖、標註與釘選，不必切換工具；錄影支援 macOS、Windows 與 Ubuntu 22.04 X11。
-</p>
+啟動 SnapTray 後，在選單列或系統匣找到閃電圖示。按下 <kbd>F2</kbd>，拖曳框選畫面。
 
-<p align="center">
-  macOS 14+ · Windows 10+ · Ubuntu 22.04 X11 beta
-</p>
+- **[回報問題](docs/zh-tw/docs/tutorials/bug-report.md)** — 用箭頭指出出錯的按鈕，標上操作順序，把私人資料打上馬賽克，再直接複製到問題回報裡。
+- **[對照設計稿](docs/zh-tw/docs/pin-window.md)** — 把設計稿釘在編輯器上方，調整透明度，直接比對畫面有沒有對齊。
+- **[複製圖片裡的文字](docs/zh-tw/docs/annotation-tools.md)** — 在 macOS 或 Windows 上用 OCR 複製錯誤訊息，也能掃描畫面中的 QR Code。
+- **[示範操作](docs/zh-tw/docs/recording.md)** — 用螢幕畫布直接在桌面上畫重點，或從系統匣選單開始錄影，匯出 MP4、GIF 或 WebP。
 
-<p align="center">
-  <a href="https://github.com/victorfu/snap-tray/releases">下載</a> ·
-  <a href="docs/zh-tw/docs/index.md">文件</a> ·
-  <a href="docs/zh-tw/docs/tutorials/index.md">教學</a>
-</p>
+**macOS 14+** · **Windows 10+** ([Microsoft Store](https://apps.microsoft.com/detail/9p38m1hx9hvc)) · **Ubuntu 22.04 X11** (AppImage beta)
 
-SnapTray 是一款支援 macOS、Windows 與 Ubuntu 22.04 X11 beta 的 Qt 6 截圖與標註工具。它是為了快速桌面工作流而設計：擷取畫面、立即說明重點、把參考圖釘在畫面上。macOS、Windows 與 Ubuntu 22.04 X11 均支援螢幕錄影。OCR 僅支援 macOS 與 Windows。
-
-## 為什麼選擇 SnapTray
-
-- 擷取更快：支援像素級精準選取、視窗偵測、包含游標與取色
-- 標註更快：內建箭頭、螢光筆、形狀、文字、馬賽克、步驟標記、貼圖與 QR 掃描；OCR 僅支援 macOS/Windows
-- 工作不中斷：可把截圖釘選在其他視窗上方，讓參考畫面持續可見
-- 錄影更清楚：在 macOS、Windows 與 Ubuntu 22.04 X11 可從托盤選單或錄影快捷鍵錄製完整螢幕來源，單螢幕直接開始，多螢幕先選擇螢幕
-- 重複流程更順手：可從全域快捷鍵、托盤選單或 CLI 啟動常用流程
-- Ubuntu 22.04 X11 AppImage 支援螢幕錄影。OCR 僅支援 macOS 與 Windows。Linux 版不支援 Wayland。
-
-## 為真實工作流而設計
-
-### 一次完成擷取與標註
-
-按下 `F2` 後拖曳選區，即可在同一條工具列完成複製、存檔、釘選與模糊；macOS/Windows 也可使用 OCR。
-
-### 直接在桌面上說明
-
-按 `Ctrl+F2 / Cmd+F2` 開啟螢幕畫布，適合示範、教學、簡報與即時說明。
-
-### 把參考圖留在眼前
-
-釘選後的圖片會固定在其他 App 上方，並支援縮放、透明度、旋轉、翻轉、合併/版面控制與內嵌標註。
-
-### 錄下真正重要的內容
-
-在 macOS/Windows 可從托盤選單或錄影快捷鍵啟動錄影；若是多螢幕，先選擇螢幕，再透過浮動控制列查看時間並停止錄影。在 X11 上，請從系統匣選單暫停或停止錄影。
-
-## Linux：AppImageLauncher 版本過舊
+<details>
+<summary>Linux：AppImageLauncher 版本過舊</summary>
 
 舊版 AppImageLauncher（包含 Ubuntu PPA 的 2022 年版本）可能導致 SnapTray AppImage 無法啟動，出現 `fuse: memory allocation failed`、`Can't open squashfs image: Bad address` 或 `execv error: No such file or directory`。這些訊息可能是 [AppImageLauncher 相容性問題](https://github.com/AppImage/type2-runtime/issues/121)，不一定代表記憶體不足。
 
@@ -76,6 +58,8 @@ nohup ./SnapTray-<version>-x86_64.AppImage > /tmp/snaptray.log 2>&1 &
 
 SnapTray 啟動後會常駐系統列，請尋找托盤圖示，不會自動開啟主視窗。如果重啟服務仍無法解決，請參考[解壓後執行的替代方式](docs/developer/release-packaging.md#linux)。
 
+</details>
+
 ## 進一步了解
 
 - 發佈版本：[GitHub Releases](https://github.com/victorfu/snap-tray/releases)
@@ -88,7 +72,8 @@ SnapTray 啟動後會常駐系統列，請尋找托盤圖示，不會自動開�
 
 若你要從原始碼建置 SnapTray，或要直接參與開發，請從 [開發者文件](docs/zh-tw/developer/index.md) 開始。
 
-快速入口：
+<details>
+<summary>在本機建置與測試</summary>
 
 ```bash
 # macOS/Linux beta
@@ -102,6 +87,8 @@ scripts\build.bat
 scripts\run-tests.bat
 ```
 
+</details>
+
 更多開發文件：
 
 - [從原始碼建置](docs/zh-tw/developer/build-from-source.md)
@@ -110,4 +97,4 @@ scripts\run-tests.bat
 
 ## 授權條款
 
-MIT License
+[MIT License](LICENSE)
