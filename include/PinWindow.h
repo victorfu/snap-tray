@@ -244,7 +244,7 @@ private:
     void refreshMoveToScreenMenu();
     void refreshSendToDeviceMenu();
     void showSendToDeviceMenu();
-    QImage imageForSending() const;
+    QImage imageForSending();
     void moveToScreen(QScreen* targetScreen);
     void handleApplicationStateChanged(Qt::ApplicationState state);
     QString screenMenuLabel(QScreen* screen, int index, bool isPrimary) const;

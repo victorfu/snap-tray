@@ -1654,9 +1654,11 @@ void PinWindow::createContextMenu()
     connect(closeAction, &QAction::triggered, this, &PinWindow::close);
 }
 
-QImage PinWindow::imageForSending() const
+QImage PinWindow::imageForSending()
 {
     if (m_backgroundRemovalInProgress) return {};
+    finishPendingPolyline();
+    finishPendingTextEdit();
     const QPixmap pixmap = getExportPixmapWithAnnotations();
     if (pixmap.isNull()) {
         return {};

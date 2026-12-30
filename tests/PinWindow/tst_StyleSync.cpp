@@ -220,6 +220,8 @@ private slots:
     void saveOnCloseCanRetry();
     void closeDuringFailedSaveOrClipboardRender();
     void lateTextEditSurvivesCloseDuringSave();
+    void sendImageCommitsPendingAnnotations_data();
+    void sendImageCommitsPendingAnnotations();
     void beautifiedFileCopySurvivesPinDestruction();
     void arrowBindingUsesReleasePosition();
     void arrowControlReleaseKeepsLastDragPosition();
@@ -1018,6 +1020,37 @@ void TestPinWindowStyleSync::beautifiedFileCopySurvivesPinDestruction()
     clipboard->setText(QStringLiteral("done"));
     QVERIFY(SnapTray::HistoryRecorder::instance().waitForIdleForTests());
 #endif
+}
+
+void TestPinWindowStyleSync::sendImageCommitsPendingAnnotations_data()
+{
+    QTest::addColumn<bool>("text");
+    QTest::newRow("text") << true;
+    QTest::newRow("polyline") << false;
+}
+
+void TestPinWindowStyleSync::sendImageCommitsPendingAnnotations()
+{
+    QFETCH(bool, text);
+    auto pin = arrowPin(createTestPixmap());
+    const auto original = pin->imageForSending();
+    QVERIFY(!original.isNull());
+    if (text) {
+        pin->m_textAnnotationEditor->startEditing({10, 10}, pin->rect(), Qt::blue);
+        pin->m_textEditor->textEdit()->setPlainText("Send me");
+    } else {
+        pin->m_toolManager->setColor(Qt::blue);
+        for (const QPoint point : {QPoint(10, 10), QPoint(60, 80), QPoint(100, 20)}) {
+            pin->m_toolManager->handleMousePress(point);
+            pin->m_toolManager->handleMouseRelease(point);
+        }
+        QVERIFY(pin->m_toolManager->isDrawing());
+    }
+    QCOMPARE(pin->m_annotationLayer->itemCount(), size_t(0));
+    const auto sent = pin->imageForSending();
+    QCOMPARE(pin->m_annotationLayer->itemCount(), size_t(1));
+    QVERIFY(!sent.isNull() && sent != original);
+    QCOMPARE(pin->imageForSending(), sent);
 }
 
 void TestPinWindowStyleSync::lateTextEditSurvivesCloseDuringSave()
