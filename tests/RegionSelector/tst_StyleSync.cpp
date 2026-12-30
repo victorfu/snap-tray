@@ -128,6 +128,7 @@ private slots:
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
+    void annotationDragAcrossScreens();
     void mKeyPreservesCaptureSelection();
     void multiSelectionGroupEditsAreSingleSteps();
     void groupDragOwnsArrowKeys();
@@ -1716,6 +1717,42 @@ void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
     QCOMPARE(item()->points().at(1), QPoint(110, 70));
+}
+
+void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    QCursor::setPos(screens.first()->geometry().center());
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    auto* layer = selector.m_annotationLayer;
+    const QPoint original(100, 100);
+    layer->addItem(std::make_unique<EmojiStickerAnnotation>(original, QStringLiteral("🙂"), 1.0));
+    layer->setSelectedIndex(0);
+    auto item = [&] { return static_cast<EmojiStickerAnnotation*>(layer->itemAt(0)); };
+    const QPoint start = item()->center().toPoint();
+    mouse(selector, QEvent::MouseButtonPress, start);
+    mouse(selector, QEvent::MouseMove, start + QPoint(10, 0));
+    QVERIFY(selector.hasActiveAnnotationInteraction());
+    QCursor::setPos(screens.at(1)->geometry().center());
+    QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), screens.at(1));
+    selector.handleCursorScreenSwitch();
+    QCOMPARE(selector.m_currentScreen.data(), screens.first());
+    QCOMPARE(selector.m_selectionManager->selectionRect(), kSelectionRect);
+    QCOMPARE(layer->itemCount(), size_t(1));
+    const QPoint delta(20, 5);
+    mouse(selector, QEvent::MouseMove, start + delta);
+    mouse(selector, QEvent::MouseButtonRelease, start + delta);
+    QCOMPARE(item()->position(), original + delta);
+    emit selector.m_toolbarHandler->undoRequested();
+    QCOMPARE(layer->itemCount(), size_t(1));
+    QCOMPARE(item()->position(), original);
+    selector.handleCursorScreenSwitch();
+    QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
 }
 
 void TestRegionSelectorStyleSync::emojiMoveIsUndoable()

@@ -2399,7 +2399,7 @@ void RegionSelector::handleCursorScreenSwitch()
     if (m_selectionManager->isSelecting() ||
         m_selectionManager->isResizing() ||
         m_selectionManager->isMoving() ||
-        m_inputState.isDrawing) {
+        m_inputState.isDrawing || hasActiveAnnotationInteraction()) {
         return;
     }
 
