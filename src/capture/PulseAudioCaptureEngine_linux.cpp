@@ -130,7 +130,14 @@ bool PulseAudioCaptureEngine::start() {
         qint64 pauseNs = 0, pauseStartNs = 0;
         bool paused = false;
         auto activeNs = [&] { return (paused ? pauseStartNs : clock.nsecsElapsed()) - pauseNs; };
-        auto deliver = [this, split = config.splitSources](const TimestampedPcmMixer::ProcessResult& result) {
+        bool reportedFutureTimestamp = false;
+        auto deliver = [this, &mixer, &reportedFutureTimestamp, split = config.splitSources](
+                           const TimestampedPcmMixer::ProcessResult& result) {
+            if (!reportedFutureTimestamp && result.code == TimestampedPcmMixer::ResultCode::FutureTimestamp) {
+                reportedFutureTimestamp = true;
+                emit warning(QStringLiteral("An audio source reported an invalid timestamp and was skipped."));
+            }
+            if (!result.output.isEmpty()) emit diagnosticsReady(mixer.stats().perSource);
             for (const auto& chunk : result.output) {
                 emit audioDataReady(chunk.pcm, chunk.startFrame);
                 if (split) emit sourceAudioReady(chunk.microphonePcm, chunk.systemAudioPcm, chunk.startFrame);
@@ -178,8 +185,12 @@ bool PulseAudioCaptureEngine::start() {
             pa_stream_set_read_callback(input.stream, [](pa_stream* stream, size_t, void* data) {
                 auto& input = *static_cast<Input*>(data); input.read(stream, input.source);
             }, &input);
+            // Keep the latency clock advancing between server timing updates.
+            // Otherwise consuming packets alone drives reported latency negative.
+            constexpr auto kFlags = pa_stream_flags_t(PA_STREAM_ADJUST_LATENCY
+                | PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_INTERPOLATE_TIMING);
             if (pa_stream_connect_record(input.stream, names[i].toUtf8().constData(), &buffers,
-                    pa_stream_flags_t(PA_STREAM_ADJUST_LATENCY | PA_STREAM_AUTO_TIMING_UPDATE)) < 0) { initialized = false; break; }
+                                         kFlags) < 0) { initialized = false; break; }
         }
         QElapsedTimer timeout; timeout.start();
         while (initialized && d->running) {
@@ -216,7 +227,14 @@ bool PulseAudioCaptureEngine::start() {
                 if (!inputs[0].stream && !inputs[1].stream) { initialized = false; break; }
                 emit activeSourceChanged(inputs[0].stream ? AudioSource::Microphone : AudioSource::SystemAudio);
             }
-            if (!paused) deliver(mixer.advanceTo(activeNs()));
+            if (!paused) {
+                // push() drains available audio immediately. Leave room for
+                // packets still in transit before filling gaps with silence.
+                // The mixer already applies this allowance for two sources.
+                constexpr qint64 kSingleSourceLagNs = 250'000'000;
+                const qint64 lagNs = inputs[0].stream && inputs[1].stream ? 0 : kSingleSourceLagNs;
+                deliver(mixer.advanceTo(qMax<qint64>(0, activeNs() - lagNs)));
+            }
         }
         deliver(mixer.flush(activeNs()));
         for (auto& input : inputs) input.close();

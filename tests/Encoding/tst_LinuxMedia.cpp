@@ -143,6 +143,16 @@ private slots:
         }, Qt::DirectConnection);
         QVERIFY(engine.start());
         QTRY_VERIFY_WITH_TIMEOUT(loud.load() > 4800, 6000);
+        // Span multiple PulseAudio timing updates after the server warms up.
+        // Counting output alone would also count silence inserted for gaps.
+        constexpr int kObservationMs = 4000;
+        constexpr int kFramesPerMs = 48;
+        constexpr int kMinAudiblePercent = 80;
+        const qint64 before = loud.load();
+        QTest::qWait(kObservationMs);
+        const qint64 audible = loud.load() - before;
+        QVERIFY2(audible >= kObservationMs * kFramesPerMs * kMinAudiblePercent / 100,
+                 qPrintable(QStringLiteral("Only %1 audible frames in %2 ms").arg(audible).arg(kObservationMs)));
         engine.pause(); QTest::qWait(100);
         const qint64 paused = samples;
         QTest::qWait(200); QCOMPARE(samples.load(), paused);
