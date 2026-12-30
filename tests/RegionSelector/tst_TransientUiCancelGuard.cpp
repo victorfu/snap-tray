@@ -1,3 +1,4 @@
+#include "../ClipboardTestIsolation.h"
 #include <QtTest/QtTest>
 
 #include <QApplication>
@@ -508,6 +509,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorLoadFailureEnds
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyTextClosesViewModel()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     OCRResult result;
     result.success = true;
     result.text = QStringLiteral("Detected text");
@@ -527,6 +529,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyTextClosesViewMo
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyAsTsvClosesViewModel()
 {
+    REQUIRE_ISOLATED_QT_CLIPBOARD();
     OCRResult result;
     result.success = true;
     result.text = QStringLiteral("Name Score Rank\nAlice 95 1\nBob 88 2");

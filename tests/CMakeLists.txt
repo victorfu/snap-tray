@@ -1213,6 +1213,10 @@ add_executable(RegionSelector_TransientUiCancelGuard RegionSelector/tst_Transien
 target_link_libraries(RegionSelector_TransientUiCancelGuard PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
 add_test(NAME RegionSelector_TransientUiCancelGuard COMMAND RegionSelector_TransientUiCancelGuard)
 set_tests_properties(RegionSelector_TransientUiCancelGuard PROPERTIES TIMEOUT 60 LABELS "unit")
+add_test(NAME RegionSelector_OCRResultClipboard
+    COMMAND RegionSelector_TransientUiCancelGuard -platform offscreen
+        testOCRResultCopyTextClosesViewModel testOCRResultCopyAsTsvClosesViewModel)
+set_tests_properties(RegionSelector_OCRResultClipboard PROPERTIES TIMEOUT 30 LABELS "unit")
 
 add_executable(RegionSelector_CopyToClipboard RegionSelector/tst_CopyToClipboard.cpp)
 target_link_libraries(RegionSelector_CopyToClipboard PRIVATE snaptray_ui snaptray_qmlplugin Qt6::Test)
@@ -1289,7 +1293,8 @@ set_tests_properties(RegionSelector_MagnifierClipboardShortcuts PROPERTIES TIMEO
 # Each disposable desktop has one shared native clipboard, including under ctest -j.
 set_tests_properties(App_MainApplicationTrayMenu PinWindow_PinExportJob PinWindow_StyleSync
     PinWindow_Transform Platform_ClipboardImageFile Platform_LinuxClipboardOwner
-    RecordingManager_RecordingSetup RegionSelector_StyleSync PROPERTIES RESOURCE_LOCK native_clipboard)
+    RecordingManager_RecordingSetup RegionSelector_StyleSync RegionSelector_TransientUiCancelGuard
+    PROPERTIES RESOURCE_LOCK native_clipboard)
 if(APPLE)
     set_tests_properties(Platform_GuiClipboardOrdering PROPERTIES RESOURCE_LOCK native_clipboard)
 endif()
