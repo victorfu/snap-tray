@@ -42,7 +42,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from scroll_evidence import intersection, motion
+from scroll_evidence import OverlayEvidence, intersection, motion
 from verify_windows_inner import p95, read, require
 
 
@@ -207,7 +207,9 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
             alpha.paste(255, corner)
         require(alpha.getextrema() == (255, 255), "unexpected export mask")
 
-    def check(frame, pos, name):
+    overlays = OverlayEvidence(log, width, height, output.height)
+
+    def check(frame, pos, name, independent=False):
         # A wheel frame may extend past the last article row. Compare
         # only the part inside the export, including all line endings.
         pos -= lead
@@ -222,6 +224,9 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         actual = frame.convert("RGBA")
         require(actual.size == expected.size, name + " size")
         delta = difference(actual, masked(expected))
+        overlays.exclude(delta)
+        if independent:
+            overlays.observe(pos, start, stop)
         if start:
             delta.paste(0, (0, 0, width, start))
         if count < body:
@@ -238,7 +243,8 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
             check(frame, offset, f"accepted-{row}")
 
     previous = sample(samples, "start")
-    check(masked(previous), 0, "independent start")
+    check(masked(previous), 0, "independent start", independent=True)
+    clean_left, clean_right = overlays.motion_columns()
     pos = 0
     partial = body_bottom is not None or step_limit is not None or early_finish
     prefix = "offset" if offset_step is not None else "wheel"
@@ -257,10 +263,10 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         # Require continuous independent coverage after removing fixed edges.
         begin, end = header + top_radius + lead, height - footer - radius - tail
         require(interval < end - begin, "gap in clean desktop series")
-        strip = previous.crop((0, begin, width, end)).tobytes()
-        probe = current.crop((0, begin, width, end - interval)).tobytes()
+        strip = previous.crop((clean_left, begin, clean_right, end)).tobytes()
+        probe = current.crop((clean_left, begin, clean_right, end - interval)).tobytes()
         index = strip.find(probe)
-        stride = width * 3
+        stride = (clean_right - clean_left) * 3
         require(index > 0 and index % stride == 0 and strip.find(probe, index + 1) < 0,
                 f"missing or ambiguous reference displacement {i}")
         shift = index // stride
@@ -270,16 +276,17 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
             readback = (samples / f"pos{i}.txt").read_text()
             value = re.search(r"offset ([\d.]+) of ", readback)
             require(value and abs(float(value[1]) - pos) <= POSITION_TOLERANCE, f"reference offset {i}")
-        check(masked(current), pos, path.stem)
+        check(masked(current), pos, path.stem, independent=True)
         previous = current
         if partial and pos >= travel:
             break
     else:
         raise ValueError("incomplete reference")
 
-    times = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
-    require(len(times) == len(steps), "missing settle timings")
+    overlays.require_coverage()
+    times = evidence["timings"]
     steps = evidence["steps"]
+    require(len(times) == len(steps), "missing settle timings")
     sd = statistics.stdev(steps[1:11]) if len(steps) > 11 or (step_limit and len(steps) >= 11) else None
     print(folder.name, output.size, "steps", steps, "SD", sd, "p95 ms", *map(p95, zip(*times)))
 

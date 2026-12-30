@@ -8,9 +8,10 @@ inline bool canRecoverEdge(const SeamResult& segment, int height, bool up)
 {
     const int missing = up ? segment.trimTop : segment.trimBottom;
     if (segment.disputedEdge || segment.overlays.isEmpty() || missing <= 0
+        || segment.revealRows <= 0 || segment.revealRows > missing
         || (up ? segment.trimBottom : segment.trimTop) != 0) return false;
     for (const auto& rect : segment.overlays) {
-        if (up ? rect.bottom() >= missing : rect.top() < height - missing) return false;
+        if (up ? rect.bottom() >= segment.revealRows : rect.top() < height - segment.revealRows) return false;
     }
     return true;
 }
@@ -39,7 +40,11 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
     };
     const auto donorDistance = distance(donor);
     const auto proofDistance = distance(check);
-    if (donorDistance < missing || proofDistance <= donorDistance || proofDistance >= clean / 2) return false;
+    // A shorter donor is sufficient when the output also withheld a
+    // clean but uncorroborated strip. Both new views still have to agree
+    // across the entire withheld strip.
+    if (donorDistance < segment.revealRows || proofDistance <= donorDistance
+        || proofDistance >= (height - segment.revealRows) / 2 || proofDistance >= clean) return false;
 
     // Compare in scroll order. Only the unmasked side of either new frame
     // may be used. Never extend beyond the originally requested range.
@@ -87,7 +92,7 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
         std::memcpy(extended.scanLine(up ? missing - 1 - i : image.height() + i), source, bytes);
     }
     segment.image = extended;
-    segment.trimTop = segment.trimBottom = 0;
+    segment.trimTop = segment.trimBottom = segment.revealRows = 0;
     segment.edgeEvidence.clear();
     return true;
 }

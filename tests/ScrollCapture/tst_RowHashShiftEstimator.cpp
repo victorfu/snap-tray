@@ -879,10 +879,13 @@ void tst_RowHashShiftEstimator::stationaryOverlay()
         QVERIFY2(result.error.isEmpty(), qPrintable(result.error));
         QCOMPARE(result.overlays.size(), 1);
         QVERIFY(result.overlays.first().contains(control));
-        QCOMPARE(result.trimTop, trimTop);
-        QCOMPARE(result.trimBottom, trimBottom);
+        const int start = trimTop && reverse ? trimTop + kMiddle : trimTop;
+        const int end = trimBottom && !reverse ? trimBottom + kStep - kMiddle : trimBottom;
+        QCOMPARE(result.trimTop, start);
+        QCOMPARE(result.trimBottom, end);
+        QCOMPARE(result.revealRows, reverse ? trimTop : trimBottom);
         QCOMPARE(result.partial(), trimTop + trimBottom > 0);
-        QCOMPARE(result.image, viewportAt(doc, trimTop, kViewportHeight + kStep - trimTop - trimBottom));
+        QCOMPARE(result.image, viewportAt(doc, start, kViewportHeight + kStep - start - end));
     }
 }
 

@@ -13,6 +13,11 @@ def motion(log, rows):
     geometry = records("SCROLL_TEST_GEOMETRY", 3)
     inputs = records("SCROLL_TEST_INPUT", 2)
     moves = records("SCROLL_TEST_MOVE", 2)
+    timings = records("SCROLL_TEST_SETTLE", 2)
+    if (geometry or "SCROLL_TEST_OVERLAY" in log) and len(rows) > 1 and not inputs:
+        raise ValueError("missing native inputs")
+    if inputs and len(timings) != len(moves):
+        raise ValueError("missing per-input settle timings")
     if not geometry and not inputs and not moves:
         # Older exact-only evidence has one input per accepted join.
         geometry = [(row - rows[0], 0, 0) for row in rows]
@@ -45,7 +50,7 @@ def motion(log, rows):
             raise ValueError("missing measured displacement")
     else:
         steps = joins
-    return dict(offsets=offsets, trims=[v[1:] for v in geometry], steps=steps,
+    return dict(offsets=offsets, timings=timings, trims=[v[1:] for v in geometry], steps=steps,
                 inputs=len(inputs) if inputs else len(joins), join_steps=joins)
 
 
@@ -55,3 +60,67 @@ def intersection(offset, height, total, top=0, bottom=0):
     if start >= stop:
         raise ValueError("viewport outside exported segment")
     return start, stop
+
+
+class OverlayEvidence:
+    """Fixed viewport exclusions cannot certify any output pixel by themselves."""
+
+    def __init__(self, log, width, height, total, up=False):
+        self.width = width
+        key = "SCROLL_TEST_OVERLAY"
+        entries = re.findall(key + r" (\d+) (\d+) (\d+) (\d+)", log)
+        if len(entries) != log.count(key):
+            raise ValueError("malformed overlay evidence")
+        self.captured = set()
+        self.desktop = set()
+        for values in entries:
+            x, y, w, h = map(int, values)
+            if not w or not h or x + w > width or y + h > height:
+                raise ValueError("invalid overlay bounds")
+            self.captured.add((x, y, x + w, y + h))
+            if up:
+                y = height - y - h
+            self.desktop.add((x, y, x + w, y + h))
+
+        # One representative column per span with identical visibility.
+        edges = {x for left, _, right, _ in self.desktop for x in (left, right)}
+        self.gaps = {x: [(0, total)] for x in edges
+                     if any(left <= x < right for left, _, right, _ in self.desktop)}
+
+    def exclude(self, image, captured=False):
+        for box in self.captured if captured else self.desktop:
+            image.paste(0, box)
+
+    def observe(self, offset, start, stop):
+        """Credit only the visible part of an independent desktop frame."""
+        for x, gaps in self.gaps.items():
+            visible = [(start + offset, stop + offset)]
+            for left, top, right, bottom in self.desktop:
+                if left <= x < right:
+                    visible = self.subtract(visible, top + offset, bottom + offset)
+            for first, last in visible:
+                gaps = self.subtract(gaps, first, last)
+            self.gaps[x] = gaps
+
+    @staticmethod
+    def subtract(ranges, first, last):
+        remaining = []
+        for begin, end in ranges:
+            if begin < first:
+                remaining.append((begin, min(end, first)))
+            if end > last:
+                remaining.append((max(begin, last), end))
+        return remaining
+
+    def require_coverage(self):
+        if any(self.gaps.values()):
+            raise ValueError("missing independent coverage under overlay")
+
+    def motion_columns(self):
+        # An overlay must not participate in estimating reference travel.
+        spans = [(0, self.width)]
+        for left, _, right, _ in self.desktop:
+            spans = self.subtract(spans, left, right)
+        if not spans:
+            raise ValueError("no unobstructed reference columns")
+        return max(spans, key=lambda span: span[1] - span[0])

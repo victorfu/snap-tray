@@ -101,8 +101,10 @@ class Runs(unittest.TestCase):
 SCROLL_TEST_GEOMETRY 0 0 0
 SCROLL_TEST_INPUT 1 60
 SCROLL_TEST_MOVE 1 60
+SCROLL_TEST_SETTLE 900 1060
 SCROLL_TEST_INPUT 2 80
 SCROLL_TEST_MOVE 2 60
+SCROLL_TEST_SETTLE 120 280
 SCROLL_TEST_ROWS 578
 SCROLL_TEST_GEOMETRY 120 0 22"""
         state = parse_log(log)
@@ -120,6 +122,28 @@ SCROLL_TEST_GEOMETRY 120 0 22"""
             with self.assertRaises(ValueError):
                 parse_log(invalid)
 
+    def test_input_timing_and_missing_evidence(self):
+        geometry = "SCROLL_TEST_ROWS 60\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_ROWS 75\nSCROLL_TEST_GEOMETRY 20 0 5\n"
+        with self.assertRaises(ValueError):
+            parse_log(geometry)
+        observations = ("SCROLL_TEST_INPUT 1 10\nSCROLL_TEST_MOVE 1 10\nSCROLL_TEST_SETTLE 900 1060\n"
+                        "SCROLL_TEST_INPUT 2 10\nSCROLL_TEST_MOVE 2 10\nSCROLL_TEST_SETTLE 120 280\n")
+        timed = parse_log(geometry + observations)
+        self.assertEqual((timed["stable_p95"], timed["confirmed_p95"]), (900, 1060))
+        with self.assertRaises(ValueError):
+            parse_log(geometry + observations.replace("SCROLL_TEST_SETTLE 900 1060", ""))
+
+    def test_incomplete_motion_keeps_image(self):
+        browser, site, folder, trial, attempt = plan(SITES[:1], ["chrome"], 1, self.out)[0]
+        self.save(folder, document(), self.frames(document()), ["SCROLL_TEST_GEOMETRY 0 0 0"])
+        (folder / "run.json").write_text(json.dumps(
+            {"browser": browser, "id": site["id"], "site": site["site"], "trial": trial, "attempt": attempt}))
+        row = mac_matrix.read_run(folder, frames=True)
+        self.assertEqual(row["outcome"], "image")
+        self.assertIn("incomplete evidence", row["check"])
+        totals = summarize(self.out)["chrome"]
+        self.assertEqual((totals["no image"], totals["unreviewed images"]), (0, 1))
+
     def test_trimmed_frames(self):
         doc = document()
         frames = self.frames(doc, 2)
@@ -129,7 +153,8 @@ SCROLL_TEST_GEOMETRY 120 0 22"""
         (self.out / "accepted-80.png").rename(self.out / "accepted-75.png")
         path = self.out / "log"
         path.write_text(path.read_text().replace("ROWS 80", "ROWS 75")
-                        + "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 20 0 5\n")
+                        + "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_INPUT 1 20\n"
+                        "SCROLL_TEST_MOVE 1 20\nSCROLL_TEST_GEOMETRY 20 0 5\n")
         self.assertEqual(check(self.out)["state"], "exact")
 
     def test_log_states(self):

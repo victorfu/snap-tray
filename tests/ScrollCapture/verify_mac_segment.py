@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
-from scroll_evidence import intersection, motion
+from scroll_evidence import OverlayEvidence, intersection, motion
 from verify_windows_inner import p95, require
 
 POSITION_TOLERANCE_PX = 0.5
@@ -49,8 +49,7 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
     x, y, w, h = map(int, targets[0])
     rows = list(map(int, re.findall(r"SCROLL_TEST_ROWS (\d+)", log)))
     positions = [json.loads(s) for s in re.findall(r"SCROLL_TEST_POSITION QJsonObject\((.*)\)", log)]
-    timings = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
-    require(len(rows) > 1 and len(rows) == len(positions) == len(timings) + 1
+    require(len(rows) > 1 and len(rows) == len(positions)
             and len(rows) == log.count("SCROLL_TEST_POSITION"), "missing or malformed evidence")
     require(len(rows) == len(list(folder.glob("accepted-*.png"))), "frame count")
     segment = rgba(folder / "segment.png")
@@ -62,6 +61,9 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
             and bool(radius) == bool(top or bottom), "invalid segment or corner dimensions")
     body = height - header - footer
     evidence = motion(log, rows)
+    timings = evidence["timings"]
+    require(len(timings) == len(evidence["steps"]), "missing settle timings")
+    overlays = OverlayEvidence(log, width, height, segment.height, up)
     steps = evidence["join_steps"]
     lead, tail = evidence["trims"][-1]
     require(not (lead or tail) or not (header or footer or radius), "incompatible regional masks")
@@ -82,9 +84,13 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
     travel = evidence["offsets"][-1]
     origin, trailing = (tail, lead) if up else (lead, tail)
 
-    def compare_visible(actual, expected, offset, name, flipped=False):
+    def compare_visible(actual, expected, offset, name, captured=False):
         start, stop = intersection(offset, height, segment.height, origin, trailing)
-        if flipped:
+        if not captured:
+            overlays.observe(offset, start, stop)
+        overlays.exclude(actual, captured)
+        overlays.exclude(expected, captured)
+        if captured and up:
             start, stop = height - stop, height - start
         require(actual.size == expected.size, f"{name}: dimensions differ")
         box = (0, start, width, stop)
@@ -112,6 +118,7 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
                 frame.paste((0, 0, 0, 0), box)
         compare_visible(actual, frame, offset - origin, path.name)
 
+    overlays.require_coverage()
     for i, (row, position) in enumerate(zip(rows, positions)):
         offset = evidence["offsets"][i]
         require("AXRetainedFrames" in position["sources"]
@@ -148,7 +155,7 @@ def verify(folder, reference, scale, up=False, header=0, footer=0, corners=(0, 0
             expected.paste((0, 0, 0, 0), box)
         if up:
             expected = expected.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        compare_visible(rgba(folder / f"accepted-{row}.png"), expected, pos, f"accepted {row}", up)
+        compare_visible(rgba(folder / f"accepted-{row}.png"), expected, pos, f"accepted {row}", captured=True)
     steps = evidence["steps"]
     print("Exact segment", segment.size, "ICC", "matched" if segment.info.get("icc_profile") else "untagged",
           "first/last", steps[0], steps[-1],

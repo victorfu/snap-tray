@@ -77,6 +77,30 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
 0 failed, 0 skipped
 """
 
+    def test_interior_control_needs_independent_coverage(self):
+        log = self.GOOD + (
+            "\nSCROLL_TEST_OVERLAY 28 26 8 6\nSCROLL_TEST_GEOMETRY 0 0 0\n"
+            "SCROLL_TEST_INPUT 1 10\nSCROLL_TEST_MOVE 1 10\nSCROLL_TEST_SETTLE 900 1060\n"
+            "SCROLL_TEST_INPUT 2 5\nSCROLL_TEST_MOVE 2 5\nSCROLL_TEST_GEOMETRY 15 0 0\n"
+            "SCROLL_TEST_INPUT 3 15\nSCROLL_TEST_MOVE 3 15\nSCROLL_TEST_GEOMETRY 30 0 0\n")
+        for path in self.folder.rglob("*.png"):
+            if path.name == "segment.png":
+                continue
+            with Image.open(path) as source:
+                frame = source.copy()
+            top = frame.height - 60 + 26
+            frame.paste((255, 0, 0), (28, top, 36, top + 6))
+            frame.save(path)
+        self.check(log)
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            self.check(log.replace("28 26 8 6", "28 10 8 36"))
+        with Image.open(self.folder / "segment.png") as source:
+            wrong = source.copy()
+        wrong.putpixel((30, 27), (255, 0, 0))
+        wrong.save(self.folder / "segment.png")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.check(log)
+
     def test_wheel_past_article_with_footer(self):
         # The reference moves 20 + 20, while UIA moves 15 + 15.
         footer = Image.new("RGB", (64, 5), "red")
@@ -116,7 +140,8 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
             frame.paste((255, 0, 0), (50, frame.height - 5, 60, frame.height))
             frame.save(path)
         log = self.GOOD.replace("ROWS 75", "ROWS 70").replace("ROWS 90", "ROWS 85").replace("64, 90", "64, 85")
-        log += "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 15 0 5\nSCROLL_TEST_GEOMETRY 30 0 5\n"
+        log += ("\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 15 0 5\nSCROLL_TEST_GEOMETRY 30 0 5\n"
+                "SCROLL_TEST_INPUT 1 15\nSCROLL_TEST_MOVE 1 15\nSCROLL_TEST_INPUT 2 15\nSCROLL_TEST_MOVE 2 15\n")
         self.check(log)
         with self.assertRaises(ValueError):
             self.check(log.replace("30 0 5", "29 0 4"))

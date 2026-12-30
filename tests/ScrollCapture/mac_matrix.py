@@ -73,8 +73,8 @@ def p95(values):
 def parse_log(text):
     """Describe one harness log without judging whether the image is right."""
     rows = [int(v) for v in re.findall(r"SCROLL_TEST_ROWS (\d+)", text)]
-    timings = [(int(a), int(b)) for a, b in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", text)]
     evidence = motion(text, rows)
+    timings = evidence["timings"]
     steps = evidence["steps"]
     result = re.search(r"SCROLL_TEST_RESULT QSize\((\d+), (\d+)\) ([\d.]+)", text)
     target = re.search(r"SCROLL_TEST_TARGET QRect\((-?\d+),(-?\d+) (\d+)x(\d+)\)", text)
@@ -198,7 +198,10 @@ def recorded_state(folder):
         return parse_log((folder / "log").read_text(errors="replace"))
     except (OSError, ValueError) as error:
         message = f"incomplete evidence: {error}"
-        return {**parse_log(""), "notice": message, "check": message}
+        state = parse_log("")
+        if (folder / "segment.png").is_file():
+            state["outcome"] = "image"
+        return {**state, "notice": message, "check": message}
 
 
 def read_run(folder, frames=False):
@@ -207,6 +210,9 @@ def read_run(folder, frames=False):
     verdict = folder / "verdict.txt"
     row["verdict"] = verdict.read_text().split()[0] if verdict.exists() else ""
     require(row["verdict"] in VERDICTS + ("",), f"{folder}: unknown verdict {row['verdict']}")
+    if row["check"]:
+        row["verdict"] = ""
+        return row
     if frames and row["outcome"] == "image":
         try:
             result = check(folder)

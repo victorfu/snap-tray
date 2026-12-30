@@ -1720,7 +1720,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 && m_backend->confirmsArticleGrowth(*after);
         };
         const bool pixelFailure = !error.isEmpty();
-        if (error.isEmpty() && (!anchorsMatch(m_start, m_before, *after, direction * shift,
+        if (error.isEmpty() && ((m_requestedRows > 0 && shift > m_requestedRows)
+            || !anchorsMatch(m_start, m_before, *after, direction * shift,
                              direction * (m_rows - m_previous.height() + shift), m_scale)
             || (m_before.fraction && (!after->fraction || direction * (*after->fraction - *m_before.fraction) <= 0))
             || (!sameRange && !confirmedGrowth()))) {
@@ -1757,9 +1758,9 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 const QRect body(columns->first, 0, columns->second, frame.height());
                 const int hitX = qRound((m_hit.x() - m_region.left()) * m_scale);
                 if (hitX < body.left() || hitX > body.right()) return fail(error);
-                if (m_backend->supportsRegionalCapture() && !after->offset && !after->relativeOffset) {
-                    // Missing AX evidence is not permission to crop a wide
-                    // or moving rail. Only an exact, stable body may retry.
+                if (m_backend->supportsRegionalCapture()) {
+                    // Disabled regional verification cannot authorize a
+                    // wider or moving rail, even with a valid AX offset.
                     const int limit = qCeil(regional::kMinRailPt * m_scale);
                     if (m_finishRequested || !sameRange || frame != m_rejected || !m_rejectedPosition
                         || !samePosition(*m_rejectedPosition, *after, m_scale)

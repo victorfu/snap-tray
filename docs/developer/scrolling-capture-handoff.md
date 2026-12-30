@@ -182,8 +182,10 @@ target and scroll range. Native lists do not opt in.
   multiple obstructions make recovery impossible. A previous
   mask can excuse a new difference only if that control pixel remains fixed.
   A changing shadow may require another observation within the same travel
-  budget. During recovery, withhold the rows beyond the donor viewport as
-  well as the covered band. A growing control can obscure the new edge.
+  budget. For both the first join and every recovery, stop at the first
+  row outside the witness or under a control in that witness. The rows
+  withheld from output can exceed the scroll needed to expose the control.
+  Only restore them after two clean views agree.
   Reserve room for both views before scrolling, including the
   remaining UIA and article ranges. Targets with masked corners stay on
   the corner-aware exact path. Each advance consumes the session's step
@@ -214,13 +216,16 @@ preview with the reference. This replay does not exercise native injection.
 
 In live runs, `SCROLL_TEST_INPUT` records the input number, physical row
 limit, native method, wheel amount and target percentage. `SCROLL_TEST_MOVE`
-records measured displacement per settled input. A join may use multiple
-inputs. `SCROLL_TEST_GEOMETRY` reports cumulative travel and leading and
+records measured displacement and `SCROLL_TEST_SETTLE` records stable and
+confirmed times in milliseconds for each settled input, including a
+witness. A join may use multiple inputs. `SCROLL_TEST_GEOMETRY` reports cumulative travel and leading and
 trailing trims in capture order, all in pixels. `SCROLL_TEST_ROWS` records
 the output height. Use the [shared parser](../../tests/ScrollCapture/scroll_evidence.py)
 for trimmed captures. Independent desktop strips must cover the whole
-export after exclusion of the fixed edges. Older logs only support
-exact joins without trimming.
+export after exclusion of the fixed edges. `SCROLL_TEST_OVERLAY` records
+a viewport rectangle (x, y, width, height) in capture order. Each pixel
+under that rectangle needs an independent observation at another offset.
+Only legacy, untrimmed logs can infer one input per join.
 
 For the opt-in 64 Mi-pixel cancellation and restart check, set
 `SNAPTRAY_SCROLL_TEST_REGIONAL_MEMORY=2` and run

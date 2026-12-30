@@ -16,10 +16,11 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
                                                             const QImage& middle, int intermediate,
                                                             const QImage& end)
 {
-    const int trim = covered();
+    const int trim = withheld();
+    const int reveal = covered();
     const int h = end.height();
-    const int clean = h - trim;
-    if (!trim || intermediate <= 0 || step <= intermediate || step <= trim
+    const int clean = h - reveal;
+    if (!reveal || intermediate < reveal || step <= intermediate
         || qint64(height() + trim + step) * width() > kDefaultMaxScrollContentPixels) return Recovery::Rejected;
 
     if (regional::conflictsBeforeJoin(previous, middle, end, step, intermediate,
@@ -69,8 +70,8 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
         return true;
     };
     const int delta = step - intermediate;
-    if (!matches(previous, middle, intermediate, clean, false)
-        || !matches(previous, end, step, clean, false)
+    if (!matches(previous, middle, intermediate, h - trim, false)
+        || !matches(previous, end, step, h - trim, false)
         || !matches(middle, end, delta, delta, true)) return Recovery::Rejected;
     // Never publish a disagreement on the strength of a previous mask.
     // If part of the control remains but a shadow changed, keep only the
@@ -83,13 +84,12 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
     if (std::any_of(used.cbegin(), used.cend(), changed)) {
         // Retiring the middle view is safe only if the newer observation
         // already covers its full edge. Otherwise keep the old segment.
-        return repeated.isEmpty() || delta < trim ? Recovery::Rejected : Recovery::Pending;
+        return repeated.isEmpty() || delta < reveal ? Recovery::Rejected : Recovery::Pending;
     }
     Seam next;
-    // A control can grow between the two observations. Withhold every
-    // row beyond the donor's reach, even if the old mask was smaller.
-    next.trimBottom = (std::max)(trim, delta);
     next.overlays = m_last.overlays;
+    next.revealRows = reveal;
+    next.trimBottom = regional::witnessedTrim(next.overlays, h, step, intermediate, reveal, false);
     next.obscured = std::move(repeated);
     next.checkDeferredRows(middle, end, delta, next.obscured);
     next.image = QImage(width(), h + step - next.trimBottom, QImage::Format_ARGB32);
@@ -128,7 +128,10 @@ bool RegionalSequence::append(Seam next, int step, int h)
         if (width() != w || m_last.image.colorSpace() != next.image.colorSpace()) return false;
         const int overlap = h - next.trimTop;
         const int closeRows = m_last.image.height() - overlap;
-        if (closeRows <= 0 || overlap <= h / 2 || next.image.height() <= overlap
+        // A recovery can add only the previously withheld rows. The
+        // newest viewport then contributes evidence but no extra rows.
+        if (closeRows <= 0 || overlap <= h / 2 || next.image.height() < overlap
+            || (next.image.height() == overlap && !next.revealRows)
             || qint64(height() + step) * w > kDefaultMaxScrollContentPixels) return false;
         for (int y = 0; y < overlap; ++y) {
             if (std::memcmp(m_last.image.constScanLine(closeRows + y), next.image.constScanLine(y),

@@ -31,6 +31,9 @@ struct SeamResult {
     // last viewport's coordinates. Never retain an extra full frame.
     QHash<QPoint, QRgb> edgeEvidence;
     bool disputedEdge = false;
+    // Distance needed to reveal the control. The withheld output can be
+    // larger because it also excludes rows without a clean witness.
+    int revealRows = 0;
     bool partial() const { return trimTop || trimBottom; }
 
     void checkDeferredRows(const QImage& middle, const QImage& last, int delta,
@@ -56,6 +59,23 @@ struct SeamResult {
         }
     }
 };
+
+// Only publish rows shared by two unobstructed views. The new part
+// starts at the previous viewport's end. Stop before the witness runs
+// out or enters a control, regardless of the colours in the last view.
+inline int witnessedTrim(const QVector<QRect>& controls, int height, int step,
+                         int intermediate, int reveal, bool up)
+{
+    if (!reveal) return 0;
+    int extension = (std::min)(step - reveal, intermediate);
+    for (const auto& rect : controls) {
+        const int first = up ? height - 1 - rect.bottom() : rect.top();
+        const int last = up ? height - 1 - rect.top() : rect.bottom();
+        if (last >= height - intermediate)
+            extension = (std::min)(extension, first - (height - intermediate));
+    }
+    return step - (std::max)(0, extension);
+}
 
 // Use the strict full-row path first. A grid disagreement never authorizes
 // a mismatched overlap, and a reported step alone cannot prove alignment.
@@ -237,6 +257,12 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
         if (cut.isEmpty()) return reject("no_verified_cut");
     }
 
+    const bool up = signedShift < 0;
+    const int reveal = up ? overlay.trimTop : overlay.trimBottom;
+    const int trim = witnessedTrim(overlay.bounds, height, shift, up ? shift - middleOffset : middleOffset,
+                                   reveal, up);
+    if (up) overlay.trimTop = trim;
+    else overlay.trimBottom = trim;
     const int start = overlay.trimTop;
     const int end = height + shift - overlay.trimBottom;
     if (end - start <= height) return reject("no_visible_extension");
@@ -284,12 +310,16 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
     }
     SeamResult result{{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom, overlay.repeated, {}};
     if (!overlay.bounds.isEmpty()) {
+        result.revealRows = reveal;
         result.cut.clear();
         // The middle-frame exemption is not proof that a translucent or
         // disappearing control still hides this pixel in the last frame.
         result.obscured.removeIf([&](QPoint p) { return upper.pixel(p) != lower.pixel(p); });
         result.checkDeferredRows(observation->frame, second, signedShift - observation->shiftFromFirst,
                                  overlay.repeated);
+        // Withholding more of the edge must not turn a witnessed change
+        // outside the original control band into an acceptable join.
+        if (result.disputedEdge && trim > reveal) return reject("observation_mismatch");
     }
     return result;
 }

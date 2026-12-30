@@ -54,6 +54,35 @@ class DesktopComparison(unittest.TestCase):
         self.prepare(True)
         self.check(True)
 
+    def test_interior_control_needs_independent_coverage(self):
+        for up in (False, True):
+            self.prepare(up)
+            log = self.log.read_text() + (
+                "\nSCROLL_TEST_OVERLAY 28 23 8 6\nSCROLL_TEST_GEOMETRY 0 0 0\n"
+                "SCROLL_TEST_INPUT 1 10\nSCROLL_TEST_MOVE 1 10\nSCROLL_TEST_SETTLE 900 1060\n"
+                "SCROLL_TEST_INPUT 2 10\nSCROLL_TEST_MOVE 2 10\nSCROLL_TEST_GEOMETRY 20 0 0\n"
+                "SCROLL_TEST_INPUT 3 20\nSCROLL_TEST_MOVE 3 20\nSCROLL_TEST_GEOMETRY 40 0 0\n")
+            self.log.write_text(log)
+            for path in self.folder.rglob("*.png"):
+                if path.name == "segment.png":
+                    continue
+                with Image.open(path) as source:
+                    frame = source.copy()
+                top = 31 if up and path.parent == self.ref else 23
+                frame.paste((255, 0, 0, 255), (28, top, 36, top + 6))
+                frame.save(path)
+            self.check(up)
+            self.log.write_text(log.replace("28 23 8 6", "28 6 8 48"))
+            with self.assertRaisesRegex(ValueError, "coverage"):
+                self.check(up)
+            self.log.write_text(log)
+            with Image.open(self.folder / "segment.png") as source:
+                wrong = source.copy()
+            wrong.putpixel((30, 24 if not up else 75), (255, 0, 0, 255))
+            wrong.save(self.folder / "segment.png")
+            with self.assertRaisesRegex(ValueError, "pixels differ"):
+                self.check(up)
+
     def test_trimmed_travel(self):
         for up in (False, True):
             self.prepare(up)
@@ -77,7 +106,8 @@ class DesktopComparison(unittest.TestCase):
                 frame.save(path)
             doc.crop((0, 5 if up else 0, 64, 100 if up else 95)).save(self.folder / "segment.png")
             log = self.log.read_text().replace("ROWS 80", "ROWS 75").replace("ROWS 100", "ROWS 95")
-            log += "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 20 0 5\nSCROLL_TEST_GEOMETRY 40 0 5\n"
+            log += ("\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 20 0 5\nSCROLL_TEST_GEOMETRY 40 0 5\n"
+                    "SCROLL_TEST_INPUT 1 20\nSCROLL_TEST_MOVE 1 20\nSCROLL_TEST_INPUT 2 20\nSCROLL_TEST_MOVE 2 20\n")
             self.log.write_text(log)
             verify(self.folder, self.ref, 2, up=up)
             with Image.open(self.folder / "segment.png") as source:

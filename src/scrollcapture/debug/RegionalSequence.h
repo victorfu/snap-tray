@@ -15,7 +15,9 @@ public:
     bool active() const { return !m_last.image.isNull(); }
     int height() const { return m_closed + m_last.image.height(); }
     int width() const { return m_last.image.width(); }
-    int covered() const { return m_last.trimBottom; }
+    int covered() const { return m_last.trimBottom ? m_last.revealRows : 0; }
+    int withheld() const { return m_last.trimBottom; }
+    const QVector<QRect>& overlays() const { return m_last.overlays; }
     bool canRecover(int height) const
     {
         return snaptray::scrollcapture::regional::canRecoverEdge(m_last, height, false);
