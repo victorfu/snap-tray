@@ -468,6 +468,10 @@ void CaptureManager::finishDelayedCaptureCountdown()
         }
         SnapTray::QmlToast::keepScreenToastOutOfCapture();
         const auto snapshot = captureSnapshot(screen);
+        if (!snapshot.isNull() && screen) {
+            closeTransientWindows(QApplication::activePopupWidget(), QApplication::activeModalWidget());
+        }
+        // Dismissing a dialog can deliver a screen removal before the selector opens.
         if (snapshot.isNull() || !screen) {
             emit captureCancelled();
             return;
