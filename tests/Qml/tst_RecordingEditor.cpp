@@ -2815,6 +2815,12 @@ void tst_RecordingEditor::mixedDpiWindowMove()
             QTRY_COMPARE(view->devicePixelRatio(), screen->devicePixelRatio());
             QTest::qWait(200);
             const QSize actualSize = view->size();
+#ifdef Q_OS_WIN
+            // A client at the logical minimum must not inherit the previous
+            // screen's larger physical minimum when moving to a lower DPI.
+            if (size == view->minimumSize())
+                QCOMPARE(actualSize, size);
+#endif
             // Windows can adjust client size as native non-client margins
             // change. Verify a bounded adjustment and the real UI bounds.
             const QMargins margins = view->frameMargins();

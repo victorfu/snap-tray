@@ -10,6 +10,9 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QSet>
+#include <QQuickView>
+#include <QQuickItem>
+#include <QPointer>
 #include <QTimer>
 #include <QVariant>
 
@@ -54,6 +57,35 @@ QScreen* screenAtNativePosition(const POINT& position)
     }
     return nullptr;
 }
+}
+
+void preserveMinimumViewSizeOnScreenChange(QQuickView* view)
+{
+    // During a DPI change Windows can clamp the suggested client size to
+    // the old monitor's physical minimum. The root still has the previous
+    // logical size until Qt delivers the resize. Restore only axes that
+    // were at their minimum, once the new frame margins have settled.
+    QObject::connect(view, &QWindow::screenChanged, view, [view](QScreen* screen) {
+        if (!screen || !view->isVisible() || !view->rootObject() ||
+            view->windowState() != Qt::WindowNoState)
+            return;
+        const QSize previous = view->rootObject()->size().toSize();
+        const QSize minimum = view->minimumSize();
+        if (previous.width() != minimum.width() && previous.height() != minimum.height())
+            return;
+        QTimer::singleShot(0, view, [view, previous, minimum, target = QPointer<QScreen>(screen)] {
+            if (!target || view->screen() != target || !view->isVisible() ||
+                view->windowState() != Qt::WindowNoState)
+                return;
+            QSize size = view->size();
+            if (previous.width() == minimum.width())
+                size.setWidth(minimum.width());
+            if (previous.height() == minimum.height())
+                size.setHeight(minimum.height());
+            if (size != view->size())
+                view->resize(size);
+        });
+    });
 }
 
 std::optional<SnapTray::NativeMouseRelease> SnapTray::nativeLeftButtonRelease(
