@@ -98,6 +98,7 @@ private slots:
     void testQueryUpgradeDoesNotDuplicateMatchingTopLevelElements();
 #ifdef Q_OS_MACOS
     void testMacRefreshRequestInvalidatesPreviousWork();
+    void testMacChildCacheRejectsDifferentWindow();
 #endif
     void testWindowsModernUiRecognizesOnlyImeAndTooltipClasses();
     void testWindowsModernUiDoesNotMaskStyleOrOwnerClassification();
@@ -468,6 +469,20 @@ void tst_WindowDetectorQueryMode::testQueryUpgradeDoesNotDuplicateMatchingTopLev
 }
 
 #ifdef Q_OS_MACOS
+void tst_WindowDetectorQueryMode::testMacChildCacheRejectsDifferentWindow()
+{
+    WindowDetector detector;
+    detector.m_accessibilityPromptRequested = true; // Never prompt during tests.
+    auto window = makeElement(QRect(0, 0, 100, 100));
+    window.ownerPid = QCoreApplication::applicationPid();
+    detector.m_axCache = window;
+    detector.m_axCacheWindowId = window.windowId;
+    detector.m_axCacheTimer.start();
+    ++window.windowId;
+    detector.detectChildElementAt(window.bounds.center(), window, 0);
+    QVERIFY(!detector.m_axCacheTimer.isValid() || detector.m_axCacheWindowId == window.windowId);
+}
+
 void tst_WindowDetectorQueryMode::testMacRefreshRequestInvalidatesPreviousWork()
 {
     WindowDetector detector;

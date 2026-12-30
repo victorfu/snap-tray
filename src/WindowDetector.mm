@@ -828,6 +828,13 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
     Q_UNUSED(topLevelIndex);
     const auto targetPid = topWindow.ownerPid;
     const auto& windowBounds = topWindow.bounds;
+    // Retire a stale hit even when a fresh AX query is unavailable.
+    if (m_axCacheTimer.isValid() &&
+        (!m_axCache.bounds.contains(screenPos) ||
+         !WindowDetectorMacFilters::canReuseAxHit(m_axCache.ownerPid, m_axCacheWindowId,
+                                                targetPid, topWindow.windowId, m_axCacheTimer.elapsed()))) {
+        m_axCacheTimer.invalidate();
+    }
     if (!hasAccessibilityPermission(false)) {
         // Trigger the system permission prompt once per app run when child control
         // detection is first attempted without accessibility trust.
@@ -838,12 +845,9 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
         return std::nullopt;
     }
 
-    if (m_axCacheTimer.isValid() && m_axCache.bounds.contains(screenPos) &&
-        WindowDetectorMacFilters::canReuseAxHit(m_axCache.ownerPid, m_axCacheWindowId,
-                                               targetPid, topWindow.windowId, m_axCacheTimer.elapsed())) {
+    if (m_axCacheTimer.isValid()) {
         return m_axCache;
     }
-    m_axCacheTimer.invalidate();
     const auto cacheHit = [&](const DetectedElement& element) {
         m_axCache = element;
         m_axCacheWindowId = topWindow.windowId;
