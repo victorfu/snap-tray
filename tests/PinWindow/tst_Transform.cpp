@@ -695,6 +695,58 @@ private slots:
         window.stopLiveCapture();
     }
 
+    void liveFrameAfterZoomedCut_data()
+    {
+        QTest::addColumn<bool>("crossing");
+        QTest::addColumn<bool>("stroke");
+        QTest::newRow("below") << false << false;
+        QTest::newRow("crossing") << true << false;
+        QTest::newRow("crossing-stroke") << true << true;
+    }
+
+    void liveFrameAfterZoomedCut()
+    {
+        QFETCH(bool, crossing);
+        QFETCH(bool, stroke);
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        window.applyCrop(QRect(8, 16, 304, 208));
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(80 * dpr), qRound(40 * dpr)}));
+        window.setZoomLevel(2.0);
+        const QRect rect(32, crossing ? 150 : 180, 40, 20);
+        if (stroke)
+            window.m_annotationLayer->addItem(std::make_unique<MosaicStroke>(
+                QVector<QPoint>{rect.topLeft(), rect.bottomRight()}, window.m_sharedSourcePixmap, 4));
+        else
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                rect, window.m_sharedSourcePixmap, 12));
+        const auto bounds = [&] { return window.m_annotationLayer->itemAt(0)->boundingRect(); };
+        const QRect initial = bounds();
+        const auto key = window.m_originalPixmap.cacheKey();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        capture->frame = source.toImage();
+        window.updateLiveFrame();
+        QCOMPARE(window.isLiveMode(), !crossing);
+        if (crossing) {
+            QCOMPARE(window.m_originalPixmap.cacheKey(), key);
+            QCOMPARE(bounds(), initial);
+        } else {
+            QCOMPARE(bounds(), initial.translated(16, 112));
+            window.stopLiveCapture();
+        }
+    }
+
     void testLiveMosaicsUseCurrentUnrotatedFrame() {
         QFETCH(qreal, zoom);
         QFETCH(bool, rectangle);

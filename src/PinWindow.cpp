@@ -5662,7 +5662,7 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         // crop history eviction and apply to annotations added after the edit.
         const qreal cropOffset = rows ? m_liveSourceOffset.y() : m_liveSourceOffset.x();
         const qreal gap = request.operation == ImageStrip::Operation::Insert ? toolLength : 0;
-        entry.liveStrip = {toolStart + cropOffset + gap / 2, shift};
+        entry.liveStrip = {cropOffset + (toolStart + gap / 2) / m_zoomLevel, shift / m_zoomLevel};
         m_liveStrips.append(entry.liveStrip);
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
@@ -5920,7 +5920,8 @@ bool PinWindow::commitCropGeometry(const QRectF& exactPhysicalCropRect,
     // Translate annotations in display/tool coordinates (same space as tool input).
     if (m_annotationLayer) {
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
-        m_liveSourceOffset += annotationOffsetDisplay;
+        entry.liveCropOffset = annotationOffsetDisplay / m_zoomLevel;
+        m_liveSourceOffset += entry.liveCropOffset;
         m_annotationLayer->translateAll(-annotationOffsetDisplay);
     }
 
@@ -6122,7 +6123,7 @@ void PinWindow::undoCrop()
                     return -entry.layoutAnnotationOffsets.value(key);
                 });
         } else {
-            m_liveSourceOffset -= entry.annotationOffsetDisplay;
+            m_liveSourceOffset -= entry.liveCropOffset;
             m_annotationLayer->translateAll(entry.annotationOffsetDisplay);
         }
     }
@@ -6176,7 +6177,7 @@ void PinWindow::redoCrop()
                     return delta;
                 });
         } else {
-            m_liveSourceOffset += entry.annotationOffsetDisplay;
+            m_liveSourceOffset += entry.liveCropOffset;
             m_annotationLayer->translateAll(-entry.annotationOffsetDisplay);
         }
     }
@@ -7468,15 +7469,39 @@ void PinWindow::updateLiveFrame()
         // Restore source coordinates only when the first full frame arrives.
         // Walk the seams backwards, including for history-owned annotations.
         if (m_annotationLayer && (!m_liveSourceOffset.isNull() || !m_liveStrips.isEmpty())) {
-            m_annotationLayer->translateOwnedItems([this](const AnnotationItem& item) {
-                const QPointF center = QRectF(item.boundingRect()).center();
-                QPointF delta = m_liveSourceOffset;
+            const auto restoreOffset = [this](const AnnotationItem& item, bool* crosses = nullptr) {
+                const QRectF bounds(item.boundingRect());
+                QPointF delta = m_liveSourceOffset * m_zoomLevel;
                 for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
-                    const QPointF at = center + delta;
-                    const qreal position = it->shift.x() == 0 ? at.y() : at.x();
-                    if (position >= it->boundary) delta -= it->shift;
+                    const QRectF at = bounds.translated(delta);
+                    const bool rows = it->shift.x() == 0;
+                    const qreal seam = it->boundary * m_zoomLevel;
+                    if (crosses && (rows ? at.top() : at.left()) < seam
+                        && (rows ? at.bottom() : at.right()) > seam) {
+                        *crosses = true;
+                    }
+                    if ((rows ? at.center().y() : at.center().x()) >= seam)
+                        delta -= it->shift * m_zoomLevel;
                 }
                 return delta;
+            };
+            // Translating a mask across a seam would uncover one side. Check
+            // the whole visible layer before changing either pixels or items.
+            for (size_t i = 0; i < m_annotationLayer->itemCount(); ++i) {
+                const auto* item = m_annotationLayer->itemAt(static_cast<int>(i));
+                if (!dynamic_cast<const MosaicStroke*>(item)
+                    && !dynamic_cast<const MosaicRectAnnotation*>(item)) continue;
+                bool crosses = false;
+                restoreOffset(*item, &crosses);
+                if (crosses) {
+                    stopLiveCapture();
+                    m_toast->showToast(SnapTray::QmlToast::Level::Error,
+                        tr("Annotations cross this strip. Move or delete them first."));
+                    return;
+                }
+            }
+            m_annotationLayer->translateOwnedItems([&](const AnnotationItem& item) {
+                return restoreOffset(item);
             });
         }
         m_liveSourceOffset = {};

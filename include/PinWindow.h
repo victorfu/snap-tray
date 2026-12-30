@@ -690,6 +690,8 @@ private:
     bool m_annotationMode = false;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
     std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
+    // Live capture restores edits at the current zoom. Keep the inverse
+    // mapping in unzoomed logical units, independent of the undo stack.
     struct LiveStrip {
         qreal boundary = 0;
         QPointF shift;
@@ -714,6 +716,7 @@ private:
         bool croppedHasMultiRegionData = false;
         bool croppedNativeResolutionExport = false;
         QPointF annotationOffsetDisplay;
+        QPointF liveCropOffset;
         std::uint64_t annotationHistoryState = 0;
         bool isLayout = false;
         // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.
