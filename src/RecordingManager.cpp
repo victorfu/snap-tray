@@ -436,9 +436,8 @@ QString RecordingManager::activeScreenSummary() const
 void RecordingManager::startScreenRecording(QScreen* screen, const QRectF& area,
                                             QScreen* promptDisplay, const QString& script, int fontSize)
 {
-    if (m_state == State::Recording || m_state == State::Paused ||
-        m_state == State::Encoding || m_state == State::Preparing ||
-        m_state == State::Countdown || m_initFuture.isRunning()) {
+    // An area selection can complete after an editor acquired the session.
+    if (isActive()) {
         return;
     }
 

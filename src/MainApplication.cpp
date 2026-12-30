@@ -1781,6 +1781,7 @@ void MainApplication::showRecoveryDialog()
         });
     connect(viewModel, &SnapTray::RecordingRecoveryViewModel::recoverRequested, this,
         [this](const QString& path) {
+            if (!canOpenRecordingEditor()) return;
             if (!m_recordingManager->openRecoveredRecording(path)) {
                 SnapTray::QmlToast::screenToast().showToast(
                     SnapTray::QmlToast::Level::Warning, tr("Recording Unavailable"),
@@ -1803,14 +1804,20 @@ void MainApplication::showRecoveryDialog()
     dialog->showCenteredOnScreen(QGuiApplication::primaryScreen());
 }
 
-void MainApplication::openRecordingProject(const QString& projectDir)
+bool MainApplication::canOpenRecordingEditor() const
 {
-    if (m_previewBackend || m_recordingManager->state() != RecordingManager::State::Idle) {
+    if (recordingSetupActive() || m_previewBackend || m_recordingManager->isActive()) {
         SnapTray::QmlToast::screenToast().showToast(
             SnapTray::QmlToast::Level::Warning, tr("Recording Busy"),
             tr("Finish or close the current recording first."));
-        return;
+        return false;
     }
+    return true;
+}
+
+void MainApplication::openRecordingProject(const QString& projectDir)
+{
+    if (!canOpenRecordingEditor()) return;
     auto project = SnapTray::RecordingProjects::load(projectDir);
     bool recoveredSource = false;
     if (!project && !m_previewBackend) {

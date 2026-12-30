@@ -35,6 +35,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QCursor>
 #include <QWindow>
 #include "qml/RecordingPreviewBackend.h"
+#include "qml/RecordingRecoveryViewModel.h"
 #include "IVideoEncoder.h"
 
 #include "cli/IPCProtocol.h"
@@ -383,6 +384,8 @@ private slots:
     }
     void queuedHistoryEntryRechecksCaptureMode();
     void areaSelectorHoldsOtherCaptures();
+    void areaSelectorHoldsRecordingRecovery();
+    void previewRejectsLateAreaSelection();
     void quitPreservesActiveRecording();
     void previewCloseDiscardsTemporaryFile_data();
     void previewCloseDiscardsTemporaryFile();
@@ -4562,6 +4565,45 @@ void tst_MainApplicationTrayMenu::areaSelectorHoldsOtherCaptures()
     QVERIFY(!application.recordingSetupActive());
     QVERIFY(application.canStartRegionCapture());
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+}
+
+void tst_MainApplicationTrayMenu::areaSelectorHoldsRecordingRecovery()
+{
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile video(dir.filePath("recover.mp4"));
+    QVERIFY(video.open(QIODevice::WriteOnly));
+    video.close();
+    MainApplication application;
+    auto* manager = new RecordingManager(&application);
+    application.m_recordingManager = manager;
+    application.showRecoveryDialog();
+    auto* model = application.findChild<SnapTray::RecordingRecoveryViewModel*>();
+    QVERIFY(model);
+    application.m_areaSelector = new SnapTray::QmlRecordingAreaSelector(&application);
+    QSignalSpy requested(manager, &RecordingManager::previewRequested);
+    emit model->recoverRequested(video.fileName());
+    QCOMPARE(requested.count(), 0);
+    QCOMPARE(manager->state(), RecordingManager::State::Idle);
+    QVERIFY(application.recordingSetupActive());
+    application.closeAreaSelector();
+    emit model->recoverRequested(video.fileName());
+    QCOMPARE(requested.count(), 1);
+    QCOMPARE(manager->state(), RecordingManager::State::Previewing);
+}
+
+void tst_MainApplicationTrayMenu::previewRejectsLateAreaSelection()
+{
+    RecordingManager manager;
+    manager.setState(RecordingManager::State::Previewing);
+    QSignalSpy error(&manager, &RecordingManager::recordingError);
+    auto* screen = QGuiApplication::primaryScreen();
+    QVERIFY(screen);
+    // An invalid prompter display would fail validation if the stale request
+    // reached setup. Never start a real capture in this regression test.
+    manager.startScreenRecording(screen, QRectF(0, 0, 100, 100), screen, QStringLiteral("script"));
+    QCOMPARE(error.count(), 0);
+    QCOMPARE(manager.state(), RecordingManager::State::Previewing);
 }
 
 void tst_MainApplicationTrayMenu::queuedHistoryEntryRechecksCaptureMode()
