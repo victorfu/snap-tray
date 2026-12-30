@@ -1389,6 +1389,10 @@ Item {
                     return backend.hasCrop ? backend.cropRectInView(videoPlayer.contentRect) : Qt.rect(0, 0, 0, 0)
                 }
                 onHoverChanged: root.refreshWindowHover()
+                onCancelRequested: {
+                    for (let i = 0; i < cropFieldRepeater.count; ++i)
+                        cropFieldRepeater.itemAt(i).field.discardEdit()
+                }
                 onApplyRequested: function(viewRect) {
                     if (!backend.isProcessing)
                         backend.setCropFromView(viewRect, videoPlayer.contentRect)
@@ -5225,6 +5229,10 @@ Item {
         function hasPendingInput() {
             return edited
         }
+        function discardEdit() {
+            edited = false
+            text = Qt.binding(function() { return numberField.value })
+        }
         // Applies typed digits; false when they are not a valid number.
         function commitText() {
             if (!edited)
@@ -5242,8 +5250,7 @@ Item {
         onEditingFinished: if (!backend.discardConfirmationPending) commitText()
         Keys.onEscapePressed: function(event) {
             if (root.cancelTimelineDragOnEscape(event)) return
-            edited = false
-            text = Qt.binding(function() { return numberField.value })
+            discardEdit()
             if (exportPanel.opened) exportPanel.contentItem.forceActiveFocus()
             else root.forceActiveFocus()
             event.accepted = true

@@ -107,7 +107,7 @@ class StubPreviewBackend : public QObject
     Q_PROPERTY(qreal cropAspectRatio READ cropAspectRatio NOTIFY cropAspectChanged)
     Q_PROPERTY(bool canUndo READ canUndo CONSTANT)
     Q_PROPERTY(bool canRedo READ canRedo CONSTANT)
-    Q_PROPERTY(bool hasEdits READ hasEdits CONSTANT)
+    Q_PROPERTY(bool hasEdits READ hasEdits NOTIFY cropRectChanged)
     Q_PROPERTY(qint64 trimmedDuration READ trimmedDuration CONSTANT)
     Q_PROPERTY(bool hasWindowTimeline READ hasWindowTimeline NOTIFY windowTimelineChanged)
 
@@ -300,11 +300,11 @@ public:
     Q_INVOKABLE void commitTrimEdit() {}
     bool canUndo() const { return false; }
     bool canRedo() const { return false; }
-    bool hasEdits() const { return false; }
+    bool hasEdits() const { return hasCrop(); }
     qint64 trimmedDuration() const { return 0; }
     Q_INVOKABLE void undo() { ++undoCount; }
     Q_INVOKABLE void redo() { ++redoCount; }
-    Q_INVOKABLE void resetEdits() {}
+    Q_INVOKABLE void resetEdits() { clearCrop(); }
     int undoCount = 0;
     int redoCount = 0;
 
@@ -356,6 +356,7 @@ private slots:
     void lockedCornerShrinksAlongTheMovedAxis();
     void previewNudgeAtEdgeKeepsSize();
     void previewApplyUsesTypedCropFields();
+    void previewResetDiscardsPendingCropFields();
     void previewLockedSizeEntryResizesBothSides();
     void enterStartsHoverWithoutMove();
     void createRectClampsToContent();
@@ -2173,6 +2174,28 @@ void tst_RecordingCropOverlay::previewNudgeAtEdgeKeepsSize()
     invokeQml(m_view->rootObject(), "nudgeDraft", {10, 0});
     QCOMPARE(m_view->rootObject()->property("draftVideoRect").toRect().x(), 10);
     QCOMPARE(m_view->rootObject()->property("draftVideoRect").toRect().size(), before.size());
+}
+
+void tst_RecordingCropOverlay::previewResetDiscardsPendingCropFields()
+{
+    OPEN_PREVIEW_OR_FAIL(QSize(1920, 1080));
+    m_backend->setCropRect(QRect(100, 100, 640, 360));
+    click(previewItem("previewCropButton"));
+    auto* width = previewItem("previewCrop_width");
+    QVERIFY(width && editing());
+    width->setProperty("text", QStringLiteral("500"));
+    width->setProperty("edited", true);
+    click(previewItem("previewResetButton"));
+    QVERIFY(!editing());
+    QVERIFY(!m_backend->hasCrop());
+
+    click(previewItem("previewCropButton"));
+    const QRect expected(20, 40, 384, 216);
+    previewOverlay()->setProperty("draftRect", SnapTray::VideoCropGeometry::videoToView(
+        expected, previewContentRect(), QSize(1920, 1080)));
+    click(previewItem("previewCropButton"));
+    QCOMPARE(m_backend->cropRect(), expected);
+    QVERIFY(!width->property("edited").toBool());
 }
 
 void tst_RecordingCropOverlay::previewApplyUsesTypedCropFields()
