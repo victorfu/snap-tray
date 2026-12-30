@@ -281,7 +281,7 @@ In quick mode, cancelling the save dialog or declining to replace a file keeps t
 
 While MP4, GIF, or WebP is being exported, the preview shows what it is doing: converting (with a percentage), writing the file, or saving. **Cancel** stops any of them between frames. Your recording, its crop, and its trim stay, so you can change them or pick another format and save again.
 
-The recording is only removed once the file is saved. If you cancel the save dialog, or the file cannot be saved, the preview stays open with everything you had; use **Try Again** or **Export…** to save again. Closing the preview window during an export asks whether to keep exporting or cancel it.
+The recording is only removed once the file is saved. If you cancel the save dialog, or the file cannot be saved, the preview stays open with everything you had. Use **Try Again** or **Export…** to save again. If you close the preview window or quit SnapTray from the tray menu during an export, SnapTray asks whether to keep exporting or cancel it.
 
 ## Output formats
 

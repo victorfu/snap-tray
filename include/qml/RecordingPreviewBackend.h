@@ -90,7 +90,7 @@ class RecordingPreviewBackend : public QObject
     // No trustworthy total for this phase (finishing or saving the file):
     // show an indeterminate indicator instead of a percentage.
     Q_PROPERTY(bool processIndeterminate READ processIndeterminate NOTIFY processProgressChanged)
-    // The window was closed during an export: ask whether to keep exporting.
+    // Closing the preview or quitting from the tray asks whether to keep exporting.
     Q_PROPERTY(bool exportCloseQuestionPending READ exportCloseQuestionPending NOTIFY exportCloseQuestionChanged)
     // The last export or save failed; Save can be tried again.
     Q_PROPERTY(bool canRetryDraft READ canRetryDraft NOTIFY errorMessageChanged)
