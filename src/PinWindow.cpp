@@ -1893,6 +1893,7 @@ void PinWindow::mergePinsFromContextMenu()
         if (source->m_confirmingClose || source->m_choosingSavePath) {
             return;
         }
+        source->finishPendingPolyline();
         source->finishPendingTextEdit();
     }
     const PinMergeResult result = PinMergeHelper::merge(mergeCandidates, layoutOptions);

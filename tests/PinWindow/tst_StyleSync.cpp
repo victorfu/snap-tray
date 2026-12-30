@@ -97,6 +97,7 @@ class TestPinWindowStyleSync : public QObject
 
 private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
+    static void drawPendingPolyline(PinWindow* pin);
 
 private slots:
     void testOversizedRecognitionFeedback()
@@ -215,6 +216,7 @@ private slots:
     void closeWithUnchangedLayout();
     void mergeInheritsUnsavedEdits_data();
     void mergeInheritsUnsavedEdits();
+    void mergePreservesPendingPolyline();
     void closeAllDuringSave_data();
     void closeAllDuringSave();
     void saveOnCloseCanRetry();
@@ -829,6 +831,43 @@ void TestPinWindowStyleSync::mergeInheritsUnsavedEdits()
     QCOMPARE(manager.windows().first()->hasUnsavedEdits(), edited || draftLayout);
 }
 
+void TestPinWindowStyleSync::drawPendingPolyline(PinWindow* pin)
+{
+    pin->m_toolManager->setColor(Qt::blue);
+    for (const QPoint point : {QPoint(10, 10), QPoint(60, 80), QPoint(100, 20)}) {
+        pin->m_toolManager->handleMousePress(point);
+        pin->m_toolManager->handleMouseRelease(point);
+    }
+    QVERIFY(pin->m_toolManager->isDrawing());
+}
+
+void TestPinWindowStyleSync::mergePreservesPendingPolyline()
+{
+    ScopedCloseProtection guard;
+    PinWindowManager manager;
+    auto* first = manager.createPinWindow(createTestPixmap(), {});
+    auto* second = manager.createPinWindow(createTestPixmap(), {});
+    if (!second->m_toolManager) second->initializeAnnotationComponents();
+    second->handleToolbarToolSelected(static_cast<int>(ToolId::Arrow));
+    drawPendingPolyline(second);
+    first->mergePinsFromContextMenu();
+    QCOMPARE(manager.windowCount(), 1);
+    auto* merged = manager.windows().first();
+    const QImage image = merged->m_originalPixmap.toImage();
+    bool foundBlue = false;
+    for (int y = 0; y < image.height() && !foundBlue; ++y) {
+        for (int x = 0; x < image.width(); ++x) {
+            const QColor color = image.pixelColor(x, y);
+            if (color.blue() > color.red()) {
+                foundBlue = true;
+                break;
+            }
+        }
+    }
+    QVERIFY(foundBlue);
+    QVERIFY(merged->hasUnsavedEdits());
+}
+
 void TestPinWindowStyleSync::closeAllDuringSave_data()
 {
     QTest::addColumn<bool>("beautify");
@@ -1039,12 +1078,7 @@ void TestPinWindowStyleSync::sendImageCommitsPendingAnnotations()
         pin->m_textAnnotationEditor->startEditing({10, 10}, pin->rect(), Qt::blue);
         pin->m_textEditor->textEdit()->setPlainText("Send me");
     } else {
-        pin->m_toolManager->setColor(Qt::blue);
-        for (const QPoint point : {QPoint(10, 10), QPoint(60, 80), QPoint(100, 20)}) {
-            pin->m_toolManager->handleMousePress(point);
-            pin->m_toolManager->handleMouseRelease(point);
-        }
-        QVERIFY(pin->m_toolManager->isDrawing());
+        drawPendingPolyline(pin.get());
     }
     QCOMPARE(pin->m_annotationLayer->itemCount(), size_t(0));
     const auto sent = pin->imageForSending();
