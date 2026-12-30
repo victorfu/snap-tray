@@ -158,7 +158,11 @@ To exercise successful restart acknowledgement and rollback without FUSE, build
 with `-DSNAPTRAY_BUILD_UPDATER_TESTS=ON`, build the additional
 `snaptray-appimage-updater-test` target, and set `SNAPTRAY_TEST_HELPER` to that
 executable when running the same Python suite. Its injected launcher exists
-only in the test executable; never package that executable.
+only in the test executable. Never package that executable. To register the same
+suite with CTest, also configure the updater with
+`-DSNAPTRAY_TEST_APPIMAGE=/absolute/path/to/signed-fixture.AppImage`. Build both
+helpers and run `ctest -R '^Update_AppImageTransactions$' --output-on-failure`
+in the updater build directory.
 
 Before release, additionally exercise two different signed versions end to end
 on Ubuntu 22.04 X11: confirm download, cancel, defer, restart, preserve shortcuts,

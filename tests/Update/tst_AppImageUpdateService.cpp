@@ -24,6 +24,15 @@ class TestAppImageUpdateService : public QObject
         return path;
     }
 private slots:
+    void restartedAfterFailure()
+    {
+        AppImageUpdateService service;
+        qputenv("SNAPTRAY_UPDATE_FAILED", "1");
+        service.startAutomaticChecks();
+        QCOMPARE(service.state(), QString("error"));
+        QVERIFY(!service.message().isEmpty());
+        QVERIFY(!qEnvironmentVariableIsSet("SNAPTRAY_UPDATE_FAILED"));
+    }
     void progressAndReady()
     {
         AppImageUpdateService service;

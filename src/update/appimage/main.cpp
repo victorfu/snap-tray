@@ -84,6 +84,7 @@ void validate(const QString& oldFile, const QString& newFile)
 QProcessEnvironment cleanEnvironment()
 {
     auto environment = QProcessEnvironment::systemEnvironment();
+    environment.remove("SNAPTRAY_UPDATE_FAILED");
     for (const char* name : {"APPIMAGE", "APPDIR", "ARGV0", "LD_LIBRARY_PATH", "LD_PRELOAD", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "QML_IMPORT_PATH", "QML2_IMPORT_PATH", "SNAPTRAY_UPDATE_ACK", "SNAPTRAY_UPDATE_TOKEN"}) environment.remove(name);
     // A staged version probe/restart must not offer desktop integration for the temporary file.
     environment.insert("APPIMAGELAUNCHER_DISABLE", "1");
@@ -101,6 +102,7 @@ void launch(const QString& image, const QString& server = {}, const QString& tok
 #endif
     auto environment = cleanEnvironment();
     if (!server.isEmpty()) { environment.insert("SNAPTRAY_UPDATE_ACK", server); environment.insert("SNAPTRAY_UPDATE_TOKEN", token); }
+    else environment.insert("SNAPTRAY_UPDATE_FAILED", "1");
     child.setProcessEnvironment(environment);
     child.setStandardOutputFile(QProcess::nullDevice()); child.setStandardErrorFile(QProcess::nullDevice());
     // Qt detaches via an intermediate process. Make the final child the
@@ -217,8 +219,10 @@ int main(int argc, char** argv)
             QFile::remove(stagedBackup);
             require(QFile::copy(image, stagedBackup), "Cannot back up the installed AppImage.");
             require(hash(stagedBackup) == pending.value("oldHash").toString(), "Installed AppImage changed during backup.");
-            save(transaction, pending);
             replaceFile(stagedBackup, backup);
+            // Only arm rollback once the verified backup is in place. The
+            // installed image is unchanged until after the journal is saved.
+            save(transaction, pending);
         } catch (...) {
             // The GUI has exited. Only relaunch the exact image verified before arming.
             if (hash(image) == pending.value("oldHash").toString()) {
