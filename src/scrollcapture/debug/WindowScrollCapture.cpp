@@ -18,6 +18,7 @@
 #include <QGuiApplication>
 #include <QPainter>
 #include <QQuickView>
+#include <QRegion>
 #include <QScreen>
 #include <QSet>
 #include <QtConcurrentRun>
@@ -154,7 +155,7 @@ WindowScrollCapture::FixedBands fixedBands(const QImage& previous, const QImage&
 // which is copied once from the first or the last frame. The body still
 // has to pass the exact comparison.
 WindowScrollCapture::FixedBands looseBands(const QImage& previous, const QImage& frame,
-                                           WindowScrollCapture::FixedBands bands)
+                                           WindowScrollCapture::FixedBands bands, int requiredShift = 0)
 {
     constexpr int kMinBodyDivisor = 2;
     const auto a = computeRowHashes(previous);
@@ -164,7 +165,7 @@ WindowScrollCapture::FixedBands looseBands(const QImage& previous, const QImage&
     const auto motion = estimateVerticalShift(a, b, options);
     const int height = frame.height();
     if (motion.status != ShiftEstimate::Status::Found || motion.shift <= 0
-        || motion.shift >= height / 2) return {};
+        || motion.shift >= height / 2 || (requiredShift && motion.shift != requiredShift)) return {};
     int start = 0;
     int count = 0;
     int run = 0;
@@ -231,22 +232,59 @@ std::optional<std::pair<int, int>> movingColumns(const QImage& previous, const Q
     const auto line = [](const QImage& image, int y) {
         return reinterpret_cast<const QRgb*>(image.constScanLine(y));
     };
-    int left = 0;
-    int right = width;
+    // A sparse sidebar can have only a few inked rows, and only one
+    // line reaching its inner edge. Measure the spread of each contiguous
+    // run of columns separately so a nearby local edit cannot widen it.
+    constexpr int kSections = 3;
+    constexpr unsigned kAllSections = (1u << kSections) - 1;
+    struct Column {
+        unsigned sections = 0;
+        int firstRow = -1;
+        int lastRow = -1;
+        bool stationary = true;
+    };
+    QVector<Column> columns(width);
     int body = 0;
     for (int y = 0; y + shift < height; ++y) {
         const auto* a = line(previous, y + shift);
         const auto* b = line(frame, y);
         if (std::memcmp(a + first, b + first, (last - first + 1) * sizeof(QRgb))) continue;
         ++body;
-        for (int x = first - 1; x >= left; --x) {
-            if (a[x] != b[x]) left = x + 1;
-        }
-        for (int x = last + 1; x < right; ++x) {
-            if (a[x] != b[x]) right = x;
-        }
+        const unsigned section = 1u << (y * kSections / (height - shift));
+        const auto* still = line(previous, y);
+        const auto record = [&](int x) {
+            auto& column = columns[x];
+            if (still[x] != b[x]) column.stationary = false;
+            if (a[x] == b[x]) return;
+            column.sections |= section;
+            if (column.firstRow < 0) column.firstRow = y;
+            column.lastRow = y;
+        };
+        for (int x = 0; x < first; ++x) record(x);
+        for (int x = last + 1; x < width; ++x) record(x);
     }
-    if ((left == 0 && right == width) || body < height / kMinBodyDivisor
+    const int minimumRows = qMax(1, height / kMinBodyDivisor);
+    const auto cut = [&](int start, int stop, int direction) {
+        int count = 0;
+        unsigned sections = 0;
+        for (int x = start; x != stop; x += direction) {
+            // Two sparse lines can span a third of the overlap without
+            // reaching its last section. The fixed-column exception
+            // must not supply evidence to an adjacent moving column.
+            const auto& column = columns.at(x);
+            const bool fixed = column.stationary
+                && column.lastRow - column.firstRow >= (height - shift) / kSections;
+            if (x != start && columns.at(x - direction).stationary != column.stationary)
+                sections = 0;
+            sections = column.sections ? sections | column.sections : 0;
+            if (fixed || sections == kAllSections)
+                count = (x - start) * direction + 1;
+        }
+        return count;
+    };
+    const int left = cut(0, first, 1);
+    const int right = width - cut(width - 1, last, -1);
+    if ((left == 0 && right == width) || body < minimumRows
         || right - left < width / kMinWidthDivisor) return std::nullopt;
     return std::pair{left, right - left};
 }
@@ -255,6 +293,70 @@ QImage rectangularBody(const QImage& frame, ScrollCorners corners)
 {
     if (!corners.width) return frame;
     return frame.copy(0, corners.top, frame.width(), frame.height() - corners.top - corners.bottom);
+}
+
+// A loose split may explain a stable header or new body rows. If those
+// rows had an earlier copy, the source must be a stationary overlay in the
+// proposed footer. A narrow glyph may expose just part of that overlay.
+// Find the whole stationary run, bounded by motion or the viewport edge.
+bool explainedByBands(const QImage& previous, const QImage& frame, ScrollCorners corners,
+                      WindowScrollCapture::FixedBands bands, const JoinExamination& join, int maxSide,
+                      const QImage& rejected, const QImage& captured)
+{
+    const auto split = looseBands(rectangularBody(previous, corners), rectangularBody(frame, corners),
+                                  bands, join.shift);
+    if (!split.any()) return false;
+    const int end = frame.height() - corners.bottom - split.end();
+    const int growth = split.leading - bands.start();
+    const int headerEnd = corners.top + split.leading;
+    const auto stableHeader = [&] {
+        if (growth <= 0 || growth > qMin(join.shift, maxSide) || rejected.size() != captured.size())
+            return false;
+        // Compare the candidate header exactly. Only previously verified
+        // spots outside it may blink between attempts at this displacement.
+        for (int y = 0; y < captured.height(); ++y) {
+            if (!std::memcmp(captured.constScanLine(y), rejected.constScanLine(y),
+                             captured.width() * sizeof(QRgb))) continue;
+            if (y < headerEnd) return false;
+            for (int x = 0; x < captured.width(); ++x) {
+                if (captured.pixel(x, y) == rejected.pixel(x, y)) continue;
+                if (std::none_of(join.expected.cbegin(), join.expected.cend(),
+                                 [&](const QRect& spot) { return spot.contains(x, y); })) return false;
+            }
+        }
+        return true;
+    };
+    const bool header = stableHeader();
+    QPoint checked(-1, -1);
+    for (const auto p : join.unexplained) {
+        // A small new header can cover only rows already captured in
+        // the previous body. The remaining overlap must still join exactly.
+        if (header && p.y() >= corners.top + bands.start() && p.y() < corners.top + split.leading)
+            continue;
+        if (p.y() < end - join.shift || p.y() >= end) return false;
+        const auto source = p + QPoint(0, join.shift);
+        if (source.y() >= frame.height()) continue;
+        if (source.y() == checked.y() && source.x() <= checked.x()) continue;
+        const auto stationary = [&](int x) {
+            return previous.pixel(x, source.y()) == frame.pixel(x, source.y());
+        };
+        if (!split.trailing || !stationary(source.x())) return false;
+        int left = source.x(), right = source.x();
+        while (left > 0 && stationary(left - 1)) --left;
+        while (right + 1 < frame.width() && stationary(right + 1)) ++right;
+        // A flat margin on both sides can stay identical as the page
+        // moves. Require a distinct foreground under the mismatch.
+        if (right - left + 1 > maxSide || right - left + 1 == frame.width()) {
+            const auto background = frame.pixel(left, source.y());
+            if (background != frame.pixel(right, source.y())) return false;
+            while (left <= right && frame.pixel(left, source.y()) == background) ++left;
+            while (right >= left && frame.pixel(right, source.y()) == background) --right;
+            if (source.x() < left || source.x() > right) return false;
+        }
+        if (right - left + 1 > maxSide || right - left + 1 == frame.width()) return false;
+        checked = QPoint(right, source.y());
+    }
+    return true;
 }
 
 // Check every visible overlapping pixel outside the corner masks,
@@ -588,6 +690,15 @@ void WindowScrollCapture::resetFrames()
     m_unsettled.invalidate();
     m_stable.invalidate();
     m_result = m_previous = m_candidate = m_rejected = m_thumb = {};
+    m_rejectedSpots.clear();
+    m_spots.clear();
+    m_beforeInputSpots.clear();
+    m_candidateSpots.clear();
+    m_spotWatch.clear();
+    m_probeSpots.clear();
+    m_spotCount = 0;
+    m_probe = {};
+    m_probed = false;
     m_uncovered = {};
     m_pinnedRows = 0;
     m_corners = {};
@@ -642,6 +753,7 @@ void WindowScrollCapture::discard(const QString& reason)
 
 void WindowScrollCapture::fail(const QString& reason)
 {
+    m_probe = {};
     // Joins that passed every check stay deliverable. Only the step that
     // failed is dropped, and the preview states why the capture stopped.
     if (m_phase == Capturing && m_rows > m_previous.height()) finalize(reason);
@@ -688,6 +800,14 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         return;
     }
     m_sent = true;
+    // Retain only the small patches, never another full-screen snapshot.
+    m_beforeInputSpots.clear();
+    for (const auto& rect : std::as_const(m_spots)) {
+        const auto pixels = frame.copy(rect);
+        if (!pixels.isNull()) m_beforeInputSpots.append({rect, pixels});
+    }
+    m_probed = false;
+    m_probeSpots.clear();
     m_unsettled.start();
     emit changed();
 }
@@ -702,11 +822,34 @@ void WindowScrollCapture::stopAtBoundary()
     finalize();
 }
 
-bool WindowScrollCapture::matchesLastFrame(const QImage& frame) const
+bool WindowScrollCapture::staysInPlace(const QRect& spot) const
 {
-    if (frame.isNull() || frame != m_previous || !m_verified) return false;
+    if (!m_bands.any()) return false;
+    const int top = m_bands.leading ? m_corners.top + m_bands.start() : 0;
+    const int bottom = m_previous.height() - (m_bands.trailing ? m_corners.bottom + m_bands.end() : 0);
+    return spot.bottom() < top || spot.top() >= bottom;
+}
+
+bool WindowScrollCapture::sameAtRest(const QImage& frame, const QImage& reference, QVector<QRect>& spots)
+{
+    if (frame == reference) return true;
+    const auto limits = m_backend ? m_backend->animatedSpotLimits() : std::nullopt;
+    if (!limits || frame.isNull() || reference.isNull()) return false;
+    const auto found = snaptray::scrollcapture::spotDifference(frame, reference, spots, *limits, m_scale);
+    if (!found) return false;
+    const auto added = snaptray::scrollcapture::absorbSpots(spots, *found, *limits, m_scale);
+    if (!added) return false;
+    if (&spots == &m_spots) m_spotCount += *added;
+    return true;
+}
+
+bool WindowScrollCapture::matchesLastFrame(const QImage& frame)
+{
+    if (frame.isNull() || !m_verified) return false;
     const auto current = m_backend->position();
-    return current && samePosition(*m_verified, *current, m_scale);
+    return current && samePosition(*m_verified, *current, m_scale)
+        && (frame == m_previous || current->offset || current->fraction || current->relativeOffset)
+        && sameAtRest(frame, m_previous, m_spots);
 }
 
 bool WindowScrollCapture::verifiesFullRange() const
@@ -781,6 +924,10 @@ void WindowScrollCapture::poll()
         attach();
         return;
     }
+    if (m_probe.step) {
+        probe(grab());
+        return;
+    }
     if (m_busy || (m_phase != Arming && m_phase != Capturing)) return;
     if (m_phase == Arming && m_unsettled.elapsed() < kActivateMs) return;
     if (m_phase == Arming && m_backend && m_backend->hasHoverSensitiveList()
@@ -807,15 +954,92 @@ void WindowScrollCapture::observe(QImage frame)
         fail(tr("Content keeps changing. Cannot verify the overlap."));
         return;
     }
-    if (frame != m_candidate) {
+    const auto limits = m_backend ? m_backend->animatedSpotLimits() : std::nullopt;
+    const auto resetCandidate = [&] {
         m_candidate = frame;
+        m_candidateSpots.clear();
+        m_spotWatch.clear();
         if (m_sent) m_firstStableMs = m_inputClock.elapsed();
         m_stable.start();
-        return;
+    };
+    if (frame != m_candidate) {
+        // A transition ends and an animation does not. A small change in a
+        // new place is only an animated spot once that place has changed
+        // again after the probe time. Until then the frame must come to
+        // rest exactly. Each place is timed by itself: a dot that already
+        // pulses says nothing about a button that fades in beside it.
+        if (!limits || m_candidate.isNull()) return resetCandidate();
+        auto scanLimits = *limits;
+        scanLimits.maxSpots += int(m_candidateSpots.size());
+        const auto fresh = spotDifference(frame, m_candidate, m_candidateSpots, scanLimits, m_scale);
+        if (!fresh) return resetCandidate();
+        // Check the combined limits now, but keep separate clocks for
+        // growth outside the previous bounds until it too is confirmed.
+        m_candidateSpots += *fresh;
+        QVector<QRect> combined;
+        if (!absorbSpots(combined, m_candidateSpots, *limits, m_scale)) return resetCandidate();
+        m_spotWatch.resize(m_candidateSpots.size());
+        bool waiting = false;
+        for (qsizetype i = 0; i < m_candidateSpots.size(); ++i) {
+            auto& watch = m_spotWatch[i];
+            const auto& spot = m_candidateSpots.at(i);
+            if (watch.confirmed) continue;
+            // Padding can overlap an earlier pulse. Its pixels cannot
+            // keep the clock running for the newly exposed part.
+            QRegion freshArea(spot);
+            for (qsizetype j = 0; j < i; ++j) freshArea -= m_candidateSpots.at(j);
+            if (std::none_of(freshArea.cbegin(), freshArea.cend(), [&](const QRect& area) {
+                return frame.copy(area) != m_candidate.copy(area);
+            })) continue;
+            if (!watch.seen.isValid()) {
+                // A spot in a fixed band is where the last frame had it.
+                watch.confirmed = std::any_of(m_spots.cbegin(), m_spots.cend(), [&](const QRect& known) {
+                    return staysInPlace(known) && known.contains(spot);
+                });
+                if (watch.confirmed) continue;
+                watch.seen.start();
+            }
+            watch.confirmed = watch.seen.elapsed() >= limits->probeMs;
+            waiting |= !watch.confirmed;
+        }
+        if (waiting) {
+            m_candidate = frame;
+            m_stable.start();
+            return;
+        }
     }
     if (m_stable.elapsed() < kStableMs) return;
-    if (m_sent && frame == m_previous && m_unsettled.elapsed() < kNoMotionMs) return;
-    if (frame == m_rejected && m_unsettled.elapsed() < kRetryMs) return;
+    // A page that did not move may still show its animated spots in another
+    // state. A sparse page that did move can look the same, so the position
+    // decides.
+    bool unmoved = frame == m_previous;
+    auto atRestSpots = m_spots;
+    if (!unmoved && m_sent && limits) {
+        const auto at = m_backend->position();
+        // A position without an offset or a fraction cannot tell.
+        unmoved = at && (at->offset || at->fraction || at->relativeOffset)
+            && samePosition(*at, m_before, m_scale) && sameAtRest(frame, m_previous, atRestSpots);
+    }
+    if (m_sent && unmoved && m_unsettled.elapsed() < kNoMotionMs) return;
+    if (!m_rejected.isNull() && m_unsettled.elapsed() < kRetryMs) {
+        if (frame == m_rejected) return;
+        // A blink inside the rejected frame's confirmed spots does not
+        // mean the delayed position report has caught up.
+        if (limits && !m_rejectedSpots.isEmpty()) {
+            const auto fresh = spotDifference(frame, m_rejected, m_rejectedSpots, *limits, m_scale);
+            if (fresh && fresh->isEmpty()) return;
+        }
+    }
+    // Merge only after the frame settles. Discard areas that stopped
+    // changing before their own observation period ended.
+    QVector<QRect> confirmed;
+    for (qsizetype i = 0; i < m_spotWatch.size(); ++i) {
+        if (!m_spotWatch.at(i).confirmed) continue;
+        if (!limits || !absorbSpots(confirmed, {m_candidateSpots.at(i)}, *limits, m_scale))
+            return resetCandidate();
+    }
+    m_candidateSpots = std::move(confirmed);
+    m_spotWatch.clear();
     m_candidate = {};
     if (m_phase == Arming) {
         const auto current = m_backend->position();
@@ -827,18 +1051,24 @@ void WindowScrollCapture::observe(QImage frame)
         m_verified = current;
         if (m_corners.top) m_prefix = frame.copy(0, 0, frame.width(), m_corners.top);
         m_previous = frame;
+        m_spots = std::exchange(m_candidateSpots, {});
+        m_spotCount = int(m_spots.size());
         m_rows = frame.height();
         m_thumb = extendThumbnail({}, frame, m_rows, m_rows);
         setPhase(Capturing);
         return;
     }
     m_unsettled.invalidate();
-    if (frame == m_previous) {
+    if (unmoved) {
         const auto atRest = m_backend->position();
         if (!atRest || !samePosition(*atRest, m_before, m_scale)) {
             fail(tr("Scroll position does not match the capture."));
             return;
         }
+        // Position reports can lag the pixels. Until no motion is confirmed,
+        // the two ends of a real scroll must not authorize a repair.
+        m_spotCount += int(atRestSpots.size() - m_spots.size());
+        m_spots = std::move(atRestSpots);
         // A stationary frame is a stopping condition only, never a
         // declaration that the entire document has been captured. Without
         // a join, keep the hint about content in the other direction.
@@ -988,6 +1218,86 @@ void WindowScrollCapture::acceptFrame(QImage frame)
     }
     m_busy = true;
     emit changed();
+    judge(std::move(frame), *step, m_probed ? Repair::Known : Repair::Probe);
+}
+
+void WindowScrollCapture::probe(const QImage& now)
+{
+    if (!m_probe.step) return;
+    auto state = std::exchange(m_probe, {});
+    const auto limits = m_backend ? m_backend->animatedSpotLimits() : std::nullopt;
+    const auto at = m_backend ? m_backend->position() : std::nullopt;
+    if (now.isNull() && state.clock.elapsed() < (limits ? limits->probeMs : 0)) {
+        // One unreadable grab is no evidence either way.
+        m_probe = std::move(state);
+        return;
+    }
+    // The page must rest where it was, and nothing else may change. The
+    // spots known before this step may: they are no part of the question.
+    const auto known = m_candidateSpots + state.ignored + m_probeSpots;
+    auto probeLimits = limits.value_or(snaptray::scrollcapture::SpotLimits{});
+    probeLimits.maxSpots += int(known.size());
+    auto found = limits && state.clock.elapsed() < limits->probeMs && at && samePosition(*at, state.position, m_scale)
+        ? snaptray::scrollcapture::spotDifference(now, state.frame, known, probeLimits, m_scale)
+        : std::nullopt;
+    const int maxSide = limits ? qFloor(limits->maxSidePt * m_scale) : 0;
+    const int gap = limits ? qCeil(limits->mergeGapPt * m_scale) : 0;
+    for (qsizetype i = 0; found && i < found->size(); ++i) {
+        const auto& rect = found->at(i);
+        bool watched = false;
+        bool fits = true;
+        for (qsizetype r = 0; r < state.rects.size(); ++r) {
+            const auto overlap = state.rects[r] & rect;
+            if (overlap.isEmpty()) continue;
+            if (std::none_of(state.unexplained.cbegin(), state.unexplained.cend(), [&](QPoint p) {
+                return overlap.contains(p) && now.pixel(p) != state.frame.pixel(p);
+            })) continue;
+            // A pulse can be larger in one state than in another.
+            state.rects[r] |= rect;
+            watched = true;
+            fits &= state.rects[r].width() <= maxSide && state.rects[r].height() <= maxSide;
+        }
+        // A known spot in a larger state.
+        const bool grown = !watched && std::any_of(known.cbegin(), known.cend(), [&](const QRect& spot) {
+            return spot.adjusted(-gap, -gap, gap, gap).intersects(rect);
+        });
+        if (!fits || (!watched && !grown)) found.reset();
+    }
+    // Grouping and padding are for repair, not evidence. Each connected
+    // patch of actual mismatches must pulse, possibly on different grabs.
+    if (found) {
+        QVector<QPoint> work;
+        for (const auto p : std::as_const(state.unexplained)) {
+            if (now.pixel(p) != state.frame.pixel(p) && state.pending.remove(p))
+                work.append(p);
+        }
+        while (!work.isEmpty()) {
+            const auto p = work.takeLast();
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const auto next = p + QPoint(dx, dy);
+                    if (state.pending.remove(next)) work.append(next);
+                }
+            }
+        }
+    }
+    if (found && state.pending.isEmpty()) {
+        qDebug() << "Scroll capture: probe saw" << state.rects.size() << "animated area(s)";
+        // Settling and probing establish complementary evidence for the
+        // same frame. Both must survive a position-only recheck.
+        m_probeSpots += std::exchange(m_candidateSpots, {}) + state.rects;
+        judge(std::move(state.frame), *state.step, Repair::Known);
+    } else if (!found || state.clock.elapsed() >= limits->probeMs) {
+        // No evidence: the difference is treated as content, as without spots.
+        qDebug() << "Scroll capture: probe ended without evidence";
+        judge(std::move(state.frame), *state.step, Repair::Off);
+    } else {
+        m_probe = std::move(state);
+    }
+}
+
+void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
+{
     struct Outcome {
         QString error;
         int shift;
@@ -996,13 +1306,37 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         QImage kept;
         QImage uncovered;
         int pinnedRows;
+        // The frame with its known spots frozen, when that made the join pass.
+        QImage frozen;
+        // Spots of the accepted frame, and how many of them are new.
+        QVector<QRect> spots;
+        int added;
+        // Small unknown differences to watch at rest. Nothing was joined.
+        // `spots` then holds the places of the spots known before.
+        QVector<QRect> probe;
+        QVector<QPoint> unexplained;
     };
     auto* watcher = new QFutureWatcher<Outcome>(this);
     connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, step, frame] {
         watcher->deleteLater();
-        if (!m_session.completeStep(*step)) return;
+        auto [error, shift, bands, stream, kept, uncovered, pinnedRows, frozen, spots, added, unknown, pixels]
+            = watcher->result();
+        if (!unknown.isEmpty()) {
+            if (step.attempt.cancelled() || m_phase != Capturing || !m_backend) return;
+            if (const auto at = m_backend->position()) {
+                m_probed = true;
+                if (m_probeShift != shift) m_probeSpots.clear();
+                m_probeShift = shift;
+                m_probe = Probe{frame, unknown, QSet<QPoint>(pixels.cbegin(), pixels.cend()),
+                                {}, *at, step, spots, pixels};
+                m_probe.clock.start();
+            } else {
+                judge(frame, step, Repair::Off);
+            }
+            return;
+        }
+        if (!m_session.completeStep(step)) return;
         m_busy = false;
-        auto [error, shift, bands, stream, kept, uncovered, pinnedRows] = watcher->result();
         const auto after = m_backend->position();
         if (!after) {
             fail(tr("Scrolling stopped because the source changed."));
@@ -1025,6 +1359,13 @@ void WindowScrollCapture::acceptFrame(QImage frame)
             || (!sameRange && !confirmedGrowth()))) {
             qDebug() << "Scroll capture position mismatch" << direction * shift
                      << toJson(m_before) << toJson(*after);
+            // The pixels passed even if the position report did not.
+            // Preserve settling evidence also when no probe was needed.
+            if (!m_candidateSpots.isEmpty()) {
+                if (m_probeShift != shift) m_probeSpots.clear();
+                m_probeShift = shift;
+                m_probeSpots += std::exchange(m_candidateSpots, {});
+            }
             error = tr("Scroll position does not match the capture.");
         }
         // An absolute UIA position binds us to the original native crop.
@@ -1039,6 +1380,16 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                 m_columnStart = columns->first;
                 m_columnCount = columns->second;
                 m_previous = m_previous.copy(m_columnStart, 0, m_columnCount, m_previous.height());
+                const auto cropSpots = [this](QVector<QRect>& spots) {
+                    for (auto& spot : spots)
+                        spot = spot.translated(-m_columnStart, 0) & m_previous.rect();
+                    spots.removeIf([](const QRect& spot) { return spot.isEmpty(); });
+                };
+                cropSpots(m_spots);
+                cropSpots(m_probeSpots);
+                for (auto& sample : m_beforeInputSpots) sample.rect.translate(-m_columnStart, 0);
+                // Nothing was joined, so only these are in the image.
+                m_spotCount = int(m_spots.size());
                 if (!m_prefix.isNull()) m_prefix = m_prefix.copy(m_columnStart, 0, m_columnCount, m_prefix.height());
                 m_thumb = extendThumbnail({}, m_previous, m_rows, m_rows);
                 m_candidate = m_rejected = {};
@@ -1054,12 +1405,14 @@ void WindowScrollCapture::acceptFrame(QImage frame)
                 return;
             }
             m_rejected = frame;
+            m_rejectedSpots = std::move(spots);
             m_unsettled.start();
             setPhase(Capturing, tr("Checking this step again…"));
             return;
         }
         m_sent = false;
         m_rejected = {};
+        m_rejectedSpots.clear();
         m_message.clear();
         m_verified = *after;
         m_stream = std::move(stream);
@@ -1069,29 +1422,149 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         m_bands = bands;
         m_backend->reserveFixedRows(bands.start() + bands.end());
         m_rows += shift;
-        m_thumb = extendThumbnail(m_thumb, frame, m_rows, shift);
+        // Inside a known spot the capture keeps the state it first recorded.
+        const auto& accepted = frozen.isNull() ? frame : frozen;
+        m_thumb = extendThumbnail(m_thumb, accepted, m_rows, shift);
         m_uncovered = std::move(uncovered);
         m_pinnedRows = pinnedRows;
-        m_previous = frame;
+        m_previous = accepted;
+        m_spots = std::move(spots);
+        m_spotCount += added;
+        m_candidateSpots.clear();
+        m_spotWatch.clear();
+        m_probeSpots.clear();
         emit changed();
     });
     const bool checkBands = m_backend->supportsFixedBands();
     const bool relaxed = checkBands && m_backend->supportsChangingBands();
     const bool allowPin = checkBands && !relaxed && !m_upward && !m_corners.width && !m_bands.any()
         && m_start.offset && m_before.offset && m_before.fraction && m_backend->hasFullViewport();
-    watcher->setFuture(QtConcurrent::run([verified=m_stream, raw=m_previous, frame, checkBands,
+    watcher->setFuture(QtConcurrent::run([verified=m_stream, raw=m_previous, captured=frame, checkBands,
                                          previous=m_uncovered.isNull() ? m_previous : m_uncovered,
                                          allowPin, relaxed, pinned=m_pinnedRows,
                                          bands=m_bands, rows=m_rows, corners=m_corners,
-                                         attempt=m_attempt, kept=m_kept]() mutable {
+                                         attempt=m_attempt, kept=m_kept, known=m_spots,
+                                         beforeInput=m_beforeInputSpots, rejected=m_rejected,
+                                         arrived=m_candidateSpots, probed=m_probeSpots, probeShift=m_probeShift,
+                                         limits=m_backend->animatedSpotLimits(),
+                                         scale=m_scale, repair]() mutable {
+        using namespace snaptray::scrollcapture;
+        auto frame = captured;
         // Judge the step on a copy. The verified joins must survive a
         // rejected pixel or position check unchanged.
         auto stream = std::make_shared<Stream>(*verified);
         int shift = 0;
         auto fixed = bands;
-        fixed.relaxed = relaxed;
+        // On the first join a loose split can hide a small difference by
+        // treating all rows below it as a footer. Try an exact repair first.
+        const bool deferLoose = relaxed && limits && !verified->count();
+        fixed.relaxed = relaxed && !deferLoose;
         auto error = append(*stream, previous, frame, shift, checkBands ? &fixed : nullptr, corners);
-        if (!error.isEmpty() && relaxed && verified->count()) {
+        // The strict join comes first: a join that passes is never
+        // examined. A failure that lies only in known spots is repaired
+        // by showing each spot as the previous frame had it, and then the
+        // same strict join must pass.
+        QVector<QRect> repaired;
+        // Once a join has shown the fixed rows, a spot is expected in one
+        // place only. The bands are measured below the masked corner rows.
+        std::optional<JoinBands> joined;
+        if (verified->count()) {
+            joined = JoinBands{};
+            if (bands.leading) {
+                joined->leading = corners.top + bands.leading;
+                joined->leadingShade = bands.leadingShade;
+            }
+            if (bands.trailing) {
+                joined->trailing = corners.bottom + bands.trailing;
+                joined->trailingShade = bands.trailingShade;
+            }
+            joined->changing = relaxed;
+        }
+        auto found = !error.isEmpty() && limits && repair != Repair::Off
+            ? examineJoin(previous, frame, known, arrived, *limits, scale, joined, beforeInput) : std::nullopt;
+        // AX may correct its position report without the pixels moving. Use
+        // the pixel shift, not that report, to validate a probe on recheck.
+        if (!probed.isEmpty() && (found ? found->shift : shift) == probeShift) {
+            arrived += probed;
+            if (found) found = examineJoin(previous, frame, known, arrived, *limits, scale, joined, beforeInput);
+        }
+        QVector<QRect> unknown, rects;
+        if (found) {
+            for (const auto& spot : found->spots)
+                (spot.known ? rects : unknown).append(spot.rect);
+        }
+        if (!rects.isEmpty()) {
+            const int bodyStart = joined ? joined->leading + joined->leadingShade : 0;
+            const int bodyEnd = frame.height() - (joined ? joined->trailing + joined->trailingShade : 0);
+            // A spot belongs to a fixed band or travels with the page. With
+            // no bands known yet, try the page first. A wrong guess copies
+            // unrelated pixels and fails the strict join.
+            const auto frozenFor = [&](bool flip) {
+                QVector<bool> inPlace;
+                for (const auto& rect : rects)
+                    inPlace.append((bands.any() && (rect.bottom() < bodyStart || rect.top() >= bodyEnd)) != flip);
+                const QRect body(0, bodyStart, frame.width(), bodyEnd - bodyStart);
+                return freezeSpots(previous, frame, rects, inPlace, found->shift, body);
+            };
+            const auto first = frozenFor(false);
+            // A strict join may prove that a possible footer is just new
+            // content. Never freeze an unproven difference in the overlap.
+            const bool unresolvedOverlap = std::any_of(found->unexplained.cbegin(), found->unexplained.cend(),
+                [&](QPoint p) { return joined || p.y() < frame.height() - found->shift; });
+            for (const bool flip : {false, true}) {
+                if (unresolvedOverlap || (flip && bands.any())) break;
+                const auto candidate = flip ? frozenFor(true) : first;
+                auto retry = std::make_shared<Stream>(*verified);
+                auto retryBands = bands;
+                retryBands.relaxed = relaxed && !deferLoose;
+                int measured = 0;
+                if (candidate.isNull()
+                    || !append(*retry, previous, candidate, measured, checkBands ? &retryBands : nullptr, corners).isEmpty())
+                    continue;
+                stream = std::move(retry);
+                fixed = retryBands;
+                shift = measured;
+                frame = candidate;
+                repaired = rects;
+                error.clear();
+                break;
+            }
+            // The rescues below also judge the frame without its known spots.
+            if (!error.isEmpty() && !first.isNull()) {
+                frame = first;
+                repaired = rects;
+            }
+        }
+        // Infer bands from the travelling pixels after known animations
+        // have been frozen. Only the original unknowns need explanation.
+        const bool structural = !error.isEmpty() && relaxed && !unknown.isEmpty()
+            && (rects.isEmpty() || !repaired.isEmpty())
+            && explainedByBands(previous, frame, corners, bands, *found, qFloor(limits->maxSidePt * scale),
+                                found->shift == probeShift ? rejected : QImage{}, captured);
+        if (!error.isEmpty() && !unknown.isEmpty() && !structural) {
+            if (repair == Repair::Probe) {
+                Outcome watch{};
+                watch.error = error;
+                watch.shift = found->shift;
+                watch.probe = unknown;
+                watch.spots = found->expected;
+                watch.unexplained = std::move(found->unexplained);
+                return watch;
+            }
+            frame = captured;
+            repaired.clear();
+        }
+        // A loose split must not hide an unresolved body difference inside
+        // an invented band, including on a later step or after a failed probe.
+        const bool allowLoose = repair != Repair::Off && (unknown.isEmpty() || structural)
+            && !(found && found->floating);
+        if (!error.isEmpty() && deferLoose && allowLoose) {
+            stream = std::make_shared<Stream>(*verified);
+            fixed = bands;
+            fixed.relaxed = true;
+            error = append(*stream, previous, frame, shift, &fixed, corners);
+        }
+        if (!error.isEmpty() && relaxed && verified->count() && allowLoose) {
             // A bar that arrives later narrows the body. Close the rows
             // verified so far and continue with a new body below it.
             const auto before = rectangularBody(previous, corners);
@@ -1135,7 +1608,48 @@ void WindowScrollCapture::acceptFrame(QImage frame)
         }
         if (error.isEmpty() && shift > remainingRows(frame.width(), rows))
             error = tr("Capture limit reached.");
-        return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows};
+        // A retry can discover a footer or measure a different shift. Its
+        // exact overlap check cannot detect edits to the newly exposed rows.
+        if (error.isEmpty() && !repaired.isEmpty()) {
+            const int end = frame.height() - (fixed.trailing ? corners.bottom + fixed.end() : 0);
+            for (int y = end - shift; y < end; ++y) {
+                if (std::memcmp(frame.constScanLine(y), captured.constScanLine(y),
+                                size_t(frame.width()) * sizeof(QRgb)) != 0) {
+                    error = tr("Overlap mismatch. Check for fixed headers or moving content.");
+                    break;
+                }
+            }
+        }
+        // What the accepted frame carries on: the previous frame's spots
+        // where they now lie, the ones just repaired and its own.
+        QVector<QRect> spots;
+        int added = 0;
+        if (error.isEmpty()) {
+            spots = carrySpots(known, shift, fixed.leading ? corners.top + fixed.start() : 0,
+                               frame.height() - (fixed.trailing ? corners.bottom + fixed.end() : 0), frame.size());
+            for (qsizetype i = 0; limits && i < repaired.size() + arrived.size(); ++i) {
+                const bool frozen = i < repaired.size();
+                const auto count = absorbSpots(spots, {frozen ? repaired.at(i) : arrived.at(i - repaired.size())},
+                                               *limits, scale);
+                if (count) {
+                    added += *count;
+                } else if (frozen) {
+                    // Pixels of the previous frame were put into this one
+                    // for a spot the limits leave no room for.
+                    qDebug() << "Scroll capture: repaired area exceeds the spot limits";
+                    error = tr("Overlap mismatch. Check for fixed headers or moving content.");
+                    break;
+                } else {
+                    // Seen changing at rest and in the image, but beyond
+                    // the limits: counted and not followed. A later change
+                    // there is content, as without spots.
+                    ++added;
+                }
+            }
+        }
+        const bool changed = !uncovered.isNull() ? false : frame != captured;
+        return Outcome{error, shift, fixed, std::move(stream), std::move(kept), std::move(uncovered), pinnedRows,
+                       changed ? frame : QImage(), std::move(spots), added, {}, {}};
     }));
 }
 
@@ -1185,6 +1699,10 @@ void WindowScrollCapture::finalize(const QString& reason)
         } else if (moved) {
             m_notice = m_upward ? tr("The view changed after the last verified frame. Check the top edge.")
                                 : tr("The view changed after the last verified frame. Check the bottom edge.");
+        }
+        if (m_spotCount > 0) {
+            if (!m_notice.isEmpty()) m_notice += QLatin1Char(' ');
+            m_notice += tr("Contains %n animated area(s) that were not verified.", nullptr, m_spotCount);
         }
         const bool stopped = early || moved || m_finishRequested;
         m_complete = !stopped && verifiesFullRange();

@@ -1754,6 +1754,22 @@ Bestandsgrootte: %3</translation>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>Het afzonderlijke herstelproject is geopend. De bewerkingen van het oorspronkelijke project konden niet worden gelezen; de oorspronkelijke map blijft behouden.</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>Scrollopname annuleren</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Scrollopname</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Scrollopname (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Scrollopname (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -7723,6 +7739,22 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>De laatste afbeelding van je andere apparaten op het klembord zetten</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>Een venster selecteren en automatisch door de inhoud scrollen</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Scrollopname</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Scrollopname (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Scrollopname (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9874,6 +9906,353 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
     <message>
         <source>Always shown</source>
         <translation>Altijd zichtbaar</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>Opname gestopt</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>Scrolgebied zoeken</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>Voorbereiden…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>Laatste beeld controleren</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>Opname controleren</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>Omhoog · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>Omlaag · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>Scrol niet zelf en wissel niet van venster.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>Opnieuw kiezen</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>Nu afronden</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>Scrollopname</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Vastmaken</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Opslaan</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopiëren</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>Niet-opgeslagen opname verwijderen?</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Verwijderen</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>Verder bekijken</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Opslaan als…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>Deel van scrollopname</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Uitzoomen</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Inzoomen</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>Aan breedte aanpassen</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Boven</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Onder</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sluiten</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Verwerken…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>Deel vastmaken</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>Deel opslaan</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>Deel kopiëren</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>Scrollopname · Klik op een pagina of chat om vanaf hier omlaag te scrollen.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuleren</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>Systeeminstellingen openen</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>Selecteer tekst uit de buurt van knoppen en pop-ups.</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>Selecteer een pagina in Chrome of Edge.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>Scrollopname · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>Opname gekopieerd</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>Voortijdig gestopt</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>Volledig scrolbereik gecontroleerd</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>Bovenkant bereikt · gedeeltelijke opname</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>Onderkant bereikt · gedeeltelijke opname</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>Geen verdere beweging gedetecteerd. Eindpunt niet bevestigd.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>Sta toegang tot toegankelijkheidsfuncties toe om vensters te herkennen en automatisch te scrollen.</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>Sta schermopname toe om het scherm vast te leggen.</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>Rechten onbekend of venster met verhoogde rechten. Kies een normaal venster.</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI Automation is niet beschikbaar. Controleer de toegankelijkheidsinstellingen.</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>Klik voor opname omlaag · Shift+klik voor omhoog</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>Plaats de aanwijzer op een volledig zichtbaar venster.</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>Venster gewijzigd. Klik opnieuw.</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>Bronvenster kan niet worden geactiveerd.</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>Geen scrolgebied gevonden. Klik op de hoofdtekst of chat.</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>Het gebied is te klein, bedekt of verdeeld over meerdere schermen.</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>Geen ruimte voor de werkbalk. Verklein het venster en probeer opnieuw.</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>Haal de aanwijzer van de lijst om geen rijen te markeren.</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>Het bronvenster of de inhoud is gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>Scrollen is hier niet mogelijk. Controleer de systeemrechten.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>Geen scrolbeweging. Staat er nog inhoud boven?</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>Geen scrolbeweging. Al onderaan? Gebruik Shift+klik voor opname omhoog.</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>Aanwijzer op de lijst. Selecteer opnieuw en verplaats de aanwijzer naar de werkbalk.</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>Venster bedekt, verplaatst of onleesbaar.</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>De inhoud blijft veranderen. Overlap niet te controleren.</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>Scrolpositie komt niet overeen met de opname.</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>Opnameformaat gewijzigd.</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>Vaste kop- of voettekst gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>Scrollen gestopt. Scrolafstand niet te controleren.</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>Overlap komt niet overeen. Controleer op vaste koppen of bewegende inhoud.</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>Door herhaalde inhoud kan de scrolafstand niet worden gecontroleerd.</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>Afbeeldingen niet betrouwbaar samen te voegen (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>Bevat %n ongecontroleerd bewegend gebied.</numerusform>
+            <numerusform>Bevat %n ongecontroleerde bewegende gebieden.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>Opnamelimiet bereikt.</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>Deze stap opnieuw controleren…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>Scrollen gestopt omdat de bron is gewijzigd.</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>Voortijdig gestopt. Het laatste gecontroleerde beeld staat bovenaan. %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>Voortijdig gestopt. Het laatste gecontroleerde beeld staat onderaan. %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>Weergave gewijzigd na het laatste gecontroleerde beeld. Controleer de bovenrand.</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>Weergave gewijzigd na het laatste gecontroleerde beeld. Controleer de onderrand.</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>Controle van laatste beeld of overlap mislukt. Geen afbeelding gemaakt.</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>Onderrand afgesneden.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>Deel van scrollopname · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>Deel gekopieerd</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Opgeslagen in %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>Deel vastmaken mislukt</translation>
     </message>
 </context>
 </TS>

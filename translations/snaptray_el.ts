@@ -1754,6 +1754,22 @@ File size: %3</source>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>Άνοιξε το ξεχωριστό έργο ανάκτησης. Δεν ήταν δυνατή η ανάγνωση των αλλαγών του αρχικού έργου· ο αρχικός φάκελος διατηρείται.</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>Ακύρωση λήψης με κύλιση</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Λήψη με κύλιση</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Λήψη με κύλιση (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Λήψη με κύλιση (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -7723,6 +7739,22 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>Τοποθέτηση της τελευταίας εικόνας από τις άλλες συσκευές σας στο πρόχειρο</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>Επιλέξτε παράθυρο για αυτόματη κύλιση του περιεχομένου</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Λήψη με κύλιση</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Λήψη με κύλιση (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Λήψη με κύλιση (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9874,6 +9906,353 @@ It may be in use by another application.</source>
     <message>
         <source>Always shown</source>
         <translation>Πάντα ορατό</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>Η λήψη σταμάτησε</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>Εύρεση χώρου κύλισης</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>Προετοιμασία…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>Έλεγχος τελευταίου καρέ</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>Έλεγχος λήψης</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>Προς τα πάνω · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>Προς τα κάτω · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>Μην κάνετε κύλιση και μην αλλάζετε παράθυρο.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>Νέα επιλογή</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>Ολοκλήρωση</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>Λήψη με κύλιση</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Καρφίτσωμα</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Αποθήκευση</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Αντιγραφή</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>Απόρριψη της μη αποθηκευμένης λήψης;</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Απόρριψη</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>Συνέχεια ελέγχου</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Αποθήκευση ως…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>Τμήμα λήψης με κύλιση</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Σμίκρυνση</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Μεγέθυνση</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>Προσαρμογή στο πλάτος</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Πάνω</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Κάτω</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Κλείσιμο</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Επεξεργασία…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>Καρφίτσωμα τμήματος</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>Αποθήκευση τμήματος</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>Αντιγραφή τμήματος</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>Λήψη με κύλιση · Κάντε κλικ σε σελίδα ή συνομιλία για κύλιση προς τα κάτω από εδώ.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>Άνοιγμα ρυθμίσεων συστήματος</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>Επιλέξτε κείμενο μακριά από κουμπιά και αναδυόμενα παράθυρα.</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>Επιλέξτε σελίδα στο Chrome ή στο Edge.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>Λήψη με κύλιση · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>Η λήψη αντιγράφηκε</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>Πρόωρη διακοπή</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>Επαληθεύτηκε όλο το εύρος κύλισης</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>Αρχή σελίδας · μερική λήψη</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>Τέλος σελίδας · μερική λήψη</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>Δεν εντοπίστηκε άλλη κίνηση. Το άκρο δεν επαληθεύτηκε.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>Επιτρέψτε την πρόσβαση στις λειτουργίες προσβασιμότητας για αναγνώριση παραθύρων και αυτόματη κύλιση.</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>Επιτρέψτε την εγγραφή οθόνης για τη λήψη στιγμιότυπων.</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>Τα δικαιώματα δεν επαληθεύονται ή το παράθυρο έχει αυξημένα δικαιώματα. Επιλέξτε κανονικό παράθυρο.</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Το Windows UI Automation δεν είναι διαθέσιμο. Ελέγξτε τις ρυθμίσεις προσβασιμότητας.</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>Κλικ για λήψη προς τα κάτω · Shift+κλικ προς τα πάνω</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>Μετακινήστε τον δείκτη πάνω σε ακάλυπτο παράθυρο.</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>Το παράθυρο άλλαξε. Κάντε ξανά κλικ.</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>Αδυναμία ενεργοποίησης του αρχικού παραθύρου.</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>Δεν βρέθηκε περιοχή κύλισης. Κάντε κλικ στο κύριο κείμενο ή στη συνομιλία.</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>Η περιοχή είναι πολύ μικρή, καλύπτεται ή εκτείνεται σε πολλές οθόνες.</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>Δεν χωράει η γραμμή εργαλείων. Μικρύνετε το παράθυρο και δοκιμάστε ξανά.</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>Μετακινήστε τον δείκτη εκτός λίστας για να μην επισημαίνονται γραμμές.</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>Άλλαξε το αρχικό παράθυρο ή το περιεχόμενό του.</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>Δεν γίνεται κύλιση εδώ. Ελέγξτε τις άδειες συστήματος.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>Δεν εντοπίστηκε κύλιση. Υπάρχει περιεχόμενο πιο πάνω;</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>Χωρίς κύλιση. Φτάσατε στο τέλος; Shift+κλικ για λήψη προς τα πάνω.</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>Ο δείκτης είναι στη λίστα. Επιλέξτε ξανά και μετακινήστε τον στη γραμμή εργαλείων.</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>Το παράθυρο καλύπτεται, μετακινήθηκε ή δεν διαβάζεται.</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>Το περιεχόμενο αλλάζει συνεχώς. Αδύνατη η επαλήθευση επικάλυψης.</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>Η θέση κύλισης δεν αντιστοιχεί στη λήψη.</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>Το μέγεθος της λήψης άλλαξε.</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>Άλλαξε η σταθερή κεφαλίδα ή το υποσέλιδο.</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>Η κύλιση σταμάτησε. Αδύνατη η επαλήθευση της απόστασης κύλισης.</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>Ασυμφωνία επικάλυψης. Ελέγξτε για σταθερές κεφαλίδες ή κινούμενο περιεχόμενο.</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>Το επαναλαμβανόμενο περιεχόμενο εμποδίζει την επαλήθευση της απόστασης κύλισης.</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>Αδύνατη η αξιόπιστη συρραφή εικόνων (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>Περιέχει %n κινούμενη περιοχή που δεν επαληθεύτηκε.</numerusform>
+            <numerusform>Περιέχει %n κινούμενες περιοχές που δεν επαληθεύτηκαν.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>Συμπληρώθηκε το όριο λήψης.</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>Νέος έλεγχος βήματος…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>Η κύλιση σταμάτησε επειδή άλλαξε η πηγή.</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>Πρόωρη διακοπή. Το τελευταίο επαληθευμένο καρέ είναι στο πάνω άκρο. %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>Πρόωρη διακοπή. Το τελευταίο επαληθευμένο καρέ είναι στο κάτω άκρο. %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>Η προβολή άλλαξε μετά το τελευταίο επαληθευμένο καρέ. Ελέγξτε το πάνω άκρο.</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>Η προβολή άλλαξε μετά το τελευταίο επαληθευμένο καρέ. Ελέγξτε το κάτω άκρο.</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>Αποτυχία ελέγχου τελευταίου καρέ ή επικάλυψης. Δεν δημιουργήθηκε εικόνα.</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>Το κάτω άκρο περικόπηκε.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>Τμήμα λήψης με κύλιση · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>Το τμήμα αντιγράφηκε</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Αποθηκεύτηκε σε %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>Αποτυχία καρφιτσώματος τμήματος</translation>
     </message>
 </context>
 </TS>

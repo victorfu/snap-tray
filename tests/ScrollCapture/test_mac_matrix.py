@@ -100,6 +100,8 @@ class Runs(unittest.TestCase):
         log = parse_log('SCROLL_TEST_ROWS 60\nSCROLL_TEST_NOTICE "Stopped early. Capture limit reached."')
         self.assertEqual((log["outcome"], log["harness"], log["joins"]), ("no image", "fail", 0))
         self.assertEqual(log["notice"], "Stopped early. Capture limit reached.")
+        self.assertIsNone(log["spots"])
+        self.assertEqual(parse_log("SCROLL_TEST_SPOTS 2")["spots"], 2)
         failed = parse_log("FAIL!  : tst_MainApplicationTrayMenu::scrollCaptureLive() "
                            "'x' returned FALSE. (The area is obstructed.)\n   Loc: [file(1)]")
         self.assertEqual(failed["notice"], "The area is obstructed.")

@@ -76,6 +76,7 @@ def parse_log(text):
     result = re.search(r"SCROLL_TEST_RESULT QSize\((\d+), (\d+)\) ([\d.]+)", text)
     target = re.search(r"SCROLL_TEST_TARGET QRect\((-?\d+),(-?\d+) (\d+)x(\d+)\)", text)
     columns = re.search(r"SCROLL_TEST_COLUMNS (\d+) (\d+)", text)
+    spots = re.search(r"SCROLL_TEST_SPOTS (\d+)", text)
     quoted = lambda key: (re.search(key + r' "(.*)"', text) or [None, ""])[1]
     failure = re.search(r"FAIL!.*scrollCaptureLive\(\) (.*)", text)
     reason = ""
@@ -91,6 +92,8 @@ def parse_log(text):
         "columns": tuple(map(int, columns.groups())) if columns else None,
         "rows": rows,
         "joins": max(0, len(rows) - 1),
+        # Animated areas the capture tracked and did not verify.
+        "spots": int(spots[1]) if spots else None,
         "coverage": quoted("SCROLL_TEST_COVERAGE"),
         "notice": quoted("SCROLL_TEST_NOTICE") or quoted("SCROLL_TEST_REJECTED") or reason,
         # The first step is shortened and the last one ends at the page edge.
@@ -222,7 +225,8 @@ def totals(runs):
 
 
 COLUMNS = ("browser", "browser_version", "revision", "scale", "id", "site", "scope", "trial", "attempt",
-           "harness", "outcome", "verdict", "coverage", "notice", "joins", "width", "height", "step_sd",
+           "harness", "outcome", "verdict", "coverage", "notice", "joins", "spots", "width", "height",
+           "step_sd",
            "stable_p95", "confirmed_p95", "seconds", "page_y", "page_max", "check")
 
 

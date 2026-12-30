@@ -1,5 +1,6 @@
 #pragma once
 
+#include "scrollcapture/AnimatedSpots.h"
 #include "scrollcapture/ScrollAreaLocator.h"
 
 #include <QRect>
@@ -83,6 +84,9 @@ public:
     // changes, floats or arrives late. Its rows are copied once from the
     // first or the last frame. The body is still compared exactly.
     virtual bool supportsChangingBands() const { return false; }
+    // Limits for small areas that change by themselves, such as a pulsing
+    // dot. Without a value every comparison stays exact.
+    virtual std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const { return std::nullopt; }
     // Optional exact crop in screen-local physical pixels. The logical
     // attachment must enclose every pixel for occlusion and HUD checks.
     virtual QRect nativePixelCrop() const { return {}; }

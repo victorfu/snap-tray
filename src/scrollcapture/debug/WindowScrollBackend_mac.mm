@@ -45,6 +45,11 @@ public:
     ScrollCorners corners() const override { return m_corners; }
     bool supportsFixedBands() const override { return m_browser; }
     bool supportsChangingBands() const override { return m_browser; }
+    // Web pages pulse dots and spin icons. Native lists are compared exactly.
+    std::optional<snaptray::scrollcapture::SpotLimits> animatedSpotLimits() const override
+    {
+        return m_browser ? std::make_optional(snaptray::scrollcapture::SpotLimits{}) : std::nullopt;
+    }
     int maxScrollSteps() const override
     {
         constexpr int kBrowserMaxSteps = 512;

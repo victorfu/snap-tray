@@ -7827,6 +7827,10 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>將其他裝置傳來的最新圖片放到剪貼簿</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>選取視窗並自動捲動內容</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9554,6 +9558,12 @@ It may be in use by another application.</source>
     <message>
         <source>Cannot stitch images reliably (%1)</source>
         <translation>無法安全拼接 (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>包含 %n 處未驗證的動畫區。</numerusform>
+        </translation>
     </message>
     <message>
         <source>Capture limit reached.</source>

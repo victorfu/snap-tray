@@ -125,6 +125,39 @@ defines the live product workflow.
   stop still reach the preview, which names the cause and the edge where
   the segment ends. Without a verified join there is no image.
   Copy, save and pin each require an explicit action. Keep Light/Dark support.
+- In Chrome and Safari on macOS, tolerate small animated areas. An area
+  counts only after it was seen changing while the page was at rest, is at
+  most 48 pt a side, and at most four are known at a time. While the page
+  settles, a small change in a new place must last longer than 600 ms,
+  timed for each place by itself. A shorter one is a transition, and the
+  frame must come to rest exactly. A small difference first seen at a join
+  is watched at rest for up to 600 ms, once per step, and what that showed
+  holds for the second check only at the same measured pixel shift.
+  Keep the evidence from settling and probing together. A probe must
+  see a change on an unexplained pixel, not just in a padded margin.
+  Check the reported position before counting changes in the last frame.
+  Without an offset, relative offset or fraction, require identical pixels
+  before sending more input. Time growth outside a spot independently,
+  and merge confirmed areas only after the frame settles.
+  A difference outside an area's bounds needs its own evidence, even
+  inside the merge gap. Each area has one expected position. It moves
+  with the page unless it belongs to a fixed band. Before the first join,
+  only a spot above the shift with stationary surrounding rows can stay
+  in place. Check for floating controls at the old position in both
+  the overlap and newly exposed rows. Inside the overlap, a match
+  with the scrolling page explains the background of a blink. In new
+  rows, check the pre-input sample at the shifted destination. A blank
+  destination alone cannot prove that the control travelled.
+  Try the strict join and then an exact repair before inferring loose
+  bands. After freezing known spots, allow the split only when the remaining
+  small differences fall in new body rows. Where the source is a proposed footer,
+  require a bounded stationary patch with moving neighbours on each visible
+  side. A local mismatch cannot justify cropping an entire side column.
+  Freeze only the overlap. Newly exposed rows keep the captured pixels,
+  so an icon crossing the seam may show two animation phases. A repair that would
+  exceed the limits fails the step. The notice counts the areas. They are
+  not verified pixels. Every other backend returns no limits and behaves as
+  before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
 ## Code map
 
@@ -137,6 +170,7 @@ All paths below are relative to the repository root.
 | Shared lifecycle and delivery | [WindowScrollCapture.cpp](../../src/scrollcapture/debug/WindowScrollCapture.cpp) and [ScrollCaptureSession](../../include/scrollcapture/ScrollCaptureSession.h) |
 | Windows primitives | [ScrollCapturePlatform_win.cpp](../../src/scrollcapture/ScrollCapturePlatform_win.cpp), [ScrollAreaLocator](../../include/scrollcapture/ScrollAreaLocator.h), [ScrollInjector](../../include/scrollcapture/ScrollInjector.h) |
 | Motion and assembly | [RowHashShiftEstimator](../../src/scrollcapture/RowHashShiftEstimator.cpp), [ScrollContentAssembler](../../src/scrollcapture/ScrollContentAssembler.cpp) |
+| Animated areas | [AnimatedSpots](../../src/scrollcapture/AnimatedSpots.cpp) |
 | Shared UI | [Select.qml](../../src/scrollcapture/debug/Select.qml), [Controls.qml](../../src/scrollcapture/debug/Controls.qml), [Preview.qml](../../src/scrollcapture/debug/Preview.qml) |
 | Entry and build gates | [ScrollCaptureEntry.h](../../include/scrollcapture/ScrollCaptureEntry.h), [MainApplication.cpp](../../src/MainApplication.cpp), [HotkeyManager.cpp](../../src/hotkey/HotkeyManager.cpp), [root CMake](../../CMakeLists.txt), [backend CMake](../../src/scrollcapture/debug/CMakeLists.txt), [test CMake](../../tests/CMakeLists.txt) |
 | Test entry points | [Tray and lifecycle](../../tests/App/tst_MainApplicationTrayMenu.cpp), [hotkey categories](../../tests/Hotkey/tst_HotkeyManager.cpp), [scroll tests](../../tests/ScrollCapture), [probe guide](../../tools/scroll-probe/README.md) |
@@ -195,6 +229,8 @@ measure steps 2–11. On the 150% long inner pane the sequence is
 156 px, 58 × 234 px and 42 px.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
+The animated areas of the macOS browser backend are the one exception,
+and only under the evidence rule in "Behavior to preserve".
 
 For a maximized Chrome document with a verified renderer, the fallback
 after the original flanking-pane check uses cached UIA landmarks at

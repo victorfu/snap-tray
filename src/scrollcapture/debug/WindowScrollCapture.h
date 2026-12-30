@@ -7,6 +7,7 @@
 #include <QElapsedTimer>
 #include <QPointer>
 #include <QQuickPaintedItem>
+#include <QSet>
 #include <QTimer>
 
 class PinWindowManager;
@@ -124,7 +125,10 @@ private:
     void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
-    bool matchesLastFrame(const QImage& frame) const;
+    bool matchesLastFrame(const QImage& frame);
+    // Identical, or different only in small areas that fit the backend's
+    // limits. Those areas join `spots`.
+    bool sameAtRest(const QImage& frame, const QImage& reference, QVector<QRect>& spots);
     bool verifiesFullRange() const;
     void poll();
     void observe(QImage frame);
@@ -134,6 +138,18 @@ private:
     void finalize(const QString& reason = {});
     void stopAtBoundary();
     void acceptFrame(QImage frame);
+    // How far a failed join may be explained by animated spots.
+    enum class Repair {
+        Off,
+        // Freeze the spots already seen changing at rest.
+        Known,
+        // As Known, and ask for a probe of a small unknown difference.
+        Probe,
+    };
+    // Checks one settled frame of a pending step against the verified ones.
+    void judge(QImage frame, Session::Step step, Repair repair);
+    // Watches a small join difference while the page rests.
+    void probe(const QImage& now);
     static QImage uncoverHeader(const QImage& previous, const QImage& frame,
                                 const QImage& rawPrevious, int& pinnedRows);
     void deliverResult(const QString& text);
@@ -161,6 +177,42 @@ private:
     qint64 m_firstStableMs = 0;
     qint64 m_confirmedMs = 0;
     QImage m_candidate, m_previous, m_rejected, m_thumb, m_result;
+    // Used only for retry timing, never as evidence for a repair.
+    QVector<QRect> m_rejectedSpots;
+    // Areas of m_previous and of m_candidate that were seen to change while
+    // the page was at rest, in frame pixels.
+    QVector<QRect> m_spots, m_candidateSpots;
+    QVector<snaptray::scrollcapture::SpotSample> m_beforeInputSpots;
+    // One per candidate spot. A change in a new place is a spot only when
+    // the place still changes after the probe time: a transition has ended
+    // by then.
+    struct SpotWatch {
+        QElapsedTimer seen;
+        bool confirmed = false;
+    };
+    QVector<SpotWatch> m_spotWatch;
+    // Whether a spot of the previous frame lies in a fixed band, where the
+    // next frame shows it at the same place.
+    bool staysInPlace(const QRect& spot) const;
+    // Spots tracked since the capture began.
+    int m_spotCount = 0;
+    // A settled frame whose join failed only in small unknown areas. The
+    // step stays pending while those areas are watched for a change.
+    struct Probe {
+        QImage frame;
+        QVector<QRect> rects;
+        QSet<QPoint> pending;
+        QElapsedTimer clock;
+        Position position;
+        std::optional<Session::Step> step;
+        // Where spots known before the step may change meanwhile.
+        QVector<QRect> ignored;
+        QVector<QPoint> unexplained;
+    } m_probe;
+    // A step gets one probe. Its coordinates apply only at the measured shift.
+    bool m_probed = false;
+    int m_probeShift = 0;
+    QVector<QRect> m_probeSpots;
     // Keep the actual screen for pre-input checks, even when a newly
     // pinned header covers rows already present in the verified stream.
     QImage m_uncovered;

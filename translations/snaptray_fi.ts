@@ -1754,6 +1754,22 @@ Tiedoston koko: %3</translation>
         <source>Opened the separate recovery project. The original project's edits could not be read; the original folder is kept.</source>
         <translation>Erillinen palautusprojekti avattiin. Alkuperäisen projektin muokkauksia ei voitu lukea; alkuperäinen kansio säilytetään.</translation>
     </message>
+    <message>
+        <source>Cancel Scrolling Capture</source>
+        <translation>Peruuta vierityskaappaus</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Vierityskaappaus</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Vierityskaappaus (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Vierityskaappaus (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>MosaicBlurTypeSection</name>
@@ -7723,6 +7739,22 @@ Päivämäärätunnisteet: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} tai {date}</
         <source>Put the last picture from your other devices on the clipboard</source>
         <translation>Laita muiden laitteidesi viimeisin kuva leikepöydälle</translation>
     </message>
+    <message>
+        <source>Select a window and scroll its content automatically</source>
+        <translation>Valitse ikkuna ja vieritä sen sisältöä automaattisesti</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture</source>
+        <translation>Vierityskaappaus</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Debug)</source>
+        <translation>Vierityskaappaus (Debug)</translation>
+    </message>
+    <message>
+        <source>Scrolling Capture (Beta)</source>
+        <translation>Vierityskaappaus (Beta)</translation>
+    </message>
 </context>
 <context>
     <name>SnapTray::HotkeySettingsTab</name>
@@ -9874,6 +9906,353 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
     <message>
         <source>Always shown</source>
         <translation>Näytetään aina</translation>
+    </message>
+</context>
+<context>
+    <name>Controls</name>
+    <message>
+        <source>Capture stopped</source>
+        <translation>Kaappaus pysäytetty</translation>
+    </message>
+    <message>
+        <source>Finding scrollable area</source>
+        <translation>Etsitään vieritettävää aluetta</translation>
+    </message>
+    <message>
+        <source>Getting ready…</source>
+        <translation>Valmistellaan…</translation>
+    </message>
+    <message>
+        <source>Checking final frame</source>
+        <translation>Tarkistetaan viimeistä kuvaa</translation>
+    </message>
+    <message>
+        <source>Checking capture</source>
+        <translation>Tarkistetaan kaappausta</translation>
+    </message>
+    <message>
+        <source>Scrolling up · %1 px</source>
+        <translation>Ylöspäin · %1 px</translation>
+    </message>
+    <message>
+        <source>Scrolling down · %1 px</source>
+        <translation>Alaspäin · %1 px</translation>
+    </message>
+    <message>
+        <source>Do not scroll manually or switch windows.</source>
+        <translation>Älä vieritä itse tai vaihda ikkunaa.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <source>Reselect</source>
+        <translation>Valitse uudelleen</translation>
+    </message>
+    <message>
+        <source>Finish now</source>
+        <translation>Lopeta nyt</translation>
+    </message>
+</context>
+<context>
+    <name>Preview</name>
+    <message>
+        <source>Scrolling capture</source>
+        <translation>Vierityskaappaus</translation>
+    </message>
+    <message>
+        <source>Pin</source>
+        <translation>Kiinnitä</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Tallenna</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Kopioi</translation>
+    </message>
+    <message>
+        <source>Discard this unsaved capture?</source>
+        <translation>Hylätäänkö tallentamaton kaappaus?</translation>
+    </message>
+    <message>
+        <source>Discard</source>
+        <translation>Hylkää</translation>
+    </message>
+    <message>
+        <source>Keep reviewing</source>
+        <translation>Jatka tarkistusta</translation>
+    </message>
+    <message>
+        <source>Save as…</source>
+        <translation>Tallenna nimellä…</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment</source>
+        <translation>Vierityskaappauksen osa</translation>
+    </message>
+    <message>
+        <source>%1 × %2 px</source>
+        <translation>%1 × %2 px</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Loitonna</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Lähennä</translation>
+    </message>
+    <message>
+        <source>Fit width</source>
+        <translation>Sovita leveyteen</translation>
+    </message>
+    <message>
+        <source>Top</source>
+        <translation>Ylhäällä</translation>
+    </message>
+    <message>
+        <source>Bottom</source>
+        <translation>Alhaalla</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Sulje</translation>
+    </message>
+    <message>
+        <source>Processing…</source>
+        <translation>Käsitellään…</translation>
+    </message>
+    <message>
+        <source>Pin segment</source>
+        <translation>Kiinnitä osa</translation>
+    </message>
+    <message>
+        <source>Save segment</source>
+        <translation>Tallenna osa</translation>
+    </message>
+    <message>
+        <source>Copy segment</source>
+        <translation>Kopioi osa</translation>
+    </message>
+</context>
+<context>
+    <name>Select</name>
+    <message>
+        <source>Scrolling capture · Click a page or chat to scroll down from here</source>
+        <translation>Vierityskaappaus · Napsauta sivua tai keskustelua vierittääksesi tästä alaspäin.</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Peruuta</translation>
+    </message>
+    <message>
+        <source>Open System Settings</source>
+        <translation>Avaa järjestelmäasetukset</translation>
+    </message>
+</context>
+<context>
+    <name>SnapTray::WindowScrollCapture</name>
+    <message>
+        <source>Select page text away from buttons and popups.</source>
+        <translation>Valitse sivun tekstiä etäällä painikkeista ja ponnahdusikkunoista.</translation>
+    </message>
+    <message>
+        <source>Select a page in Chrome or Edge.</source>
+        <translation>Valitse sivu Chromessa tai Edgessä.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture · SnapTray</source>
+        <translation>Vierityskaappaus · SnapTray</translation>
+    </message>
+    <message>
+        <source>Capture copied</source>
+        <translation>Kaappaus kopioitu</translation>
+    </message>
+    <message>
+        <source>Stopped early</source>
+        <translation>Keskeytetty</translation>
+    </message>
+    <message>
+        <source>Full scroll range verified</source>
+        <translation>Koko vieritysalue tarkistettu</translation>
+    </message>
+    <message>
+        <source>Reached the top · partial capture</source>
+        <translation>Yläreuna saavutettu · osittainen kaappaus</translation>
+    </message>
+    <message>
+        <source>Reached the bottom · partial capture</source>
+        <translation>Alareuna saavutettu · osittainen kaappaus</translation>
+    </message>
+    <message>
+        <source>No further movement detected. The endpoint is unverified.</source>
+        <translation>Liike loppui. Päätepistettä ei vahvistettu.</translation>
+    </message>
+    <message>
+        <source>Allow Accessibility access to identify windows and scroll automatically.</source>
+        <translation>Salli käyttöaputoiminnot ikkunoiden tunnistusta ja automaattista vieritystä varten.</translation>
+    </message>
+    <message>
+        <source>Allow Screen Recording to capture the screen.</source>
+        <translation>Salli näytön tallennus kuvakaappausta varten.</translation>
+    </message>
+    <message>
+        <source>Cannot verify window permissions or the window is elevated. Select a regular window.</source>
+        <translation>Oikeuksia ei voi tarkistaa tai ikkunalla on korotetut oikeudet. Valitse tavallinen ikkuna.</translation>
+    </message>
+    <message>
+        <source>Windows UI Automation is unavailable. Check your accessibility settings.</source>
+        <translation>Windows UI Automation ei ole käytettävissä. Tarkista helppokäyttöasetukset.</translation>
+    </message>
+    <message>
+        <source>Click to capture down · Shift+click to capture up</source>
+        <translation>Napsauta kaapataksesi alas · Vaihto+napsautus ylös</translation>
+    </message>
+    <message>
+        <source>Move the pointer over an unobstructed window</source>
+        <translation>Siirrä osoitin esteettömän ikkunan päälle.</translation>
+    </message>
+    <message>
+        <source>The window changed. Click again.</source>
+        <translation>Ikkuna muuttui. Napsauta uudelleen.</translation>
+    </message>
+    <message>
+        <source>Cannot activate the source window.</source>
+        <translation>Lähdeikkunaa ei voi aktivoida.</translation>
+    </message>
+    <message>
+        <source>No scrollable area found. Click the main text or chat.</source>
+        <translation>Vieritettävää aluetta ei löytynyt. Napsauta leipätekstiä tai keskustelua.</translation>
+    </message>
+    <message>
+        <source>The area is too small, spans screens, or is obstructed.</source>
+        <translation>Alue on liian pieni, peittynyt tai usealla näytöllä.</translation>
+    </message>
+    <message>
+        <source>No room for the toolbar. Shrink the window and try again.</source>
+        <translation>Työkalurivi ei mahdu. Pienennä ikkunaa ja yritä uudelleen.</translation>
+    </message>
+    <message>
+        <source>Move the pointer off the list to avoid highlighting rows.</source>
+        <translation>Siirrä osoitin pois luettelosta, jotta rivit eivät korostu.</translation>
+    </message>
+    <message>
+        <source>The source window or its contents changed.</source>
+        <translation>Lähdeikkuna tai sen sisältö muuttui.</translation>
+    </message>
+    <message>
+        <source>Cannot scroll this area. Check system permissions.</source>
+        <translation>Aluetta ei voi vierittää. Tarkista järjestelmän käyttöoikeudet.</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. Check for content above.</source>
+        <translation>Vieritystä ei havaittu. Onko yläpuolella sisältöä?</translation>
+    </message>
+    <message>
+        <source>No scrolling detected. At the bottom? Shift+click to capture up.</source>
+        <translation>Vieritystä ei havaittu. Oletko jo alhaalla? Kaappaa ylöspäin vaihto+napsautuksella.</translation>
+    </message>
+    <message>
+        <source>Pointer over list. Reselect and move it to the toolbar.</source>
+        <translation>Osoitin on luettelon päällä. Valitse uudelleen ja siirrä osoitin työkaluriville.</translation>
+    </message>
+    <message>
+        <source>The window is obstructed, moved, or unreadable.</source>
+        <translation>Ikkuna on peittynyt, siirtynyt tai lukukelvoton.</translation>
+    </message>
+    <message>
+        <source>Content keeps changing. Cannot verify the overlap.</source>
+        <translation>Sisältö muuttuu jatkuvasti. Päällekkäisyyttä ei voi tarkistaa.</translation>
+    </message>
+    <message>
+        <source>Scroll position does not match the capture.</source>
+        <translation>Vierityskohta ei vastaa kaappausta.</translation>
+    </message>
+    <message>
+        <source>The capture size changed.</source>
+        <translation>Kaappauksen koko muuttui.</translation>
+    </message>
+    <message>
+        <source>A fixed header or footer changed.</source>
+        <translation>Kiinteä ylä- tai alatunniste muuttui.</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped. Cannot verify the scroll distance.</source>
+        <translation>Vieritys pysäytettiin. Vieritysmatkaa ei voi tarkistaa.</translation>
+    </message>
+    <message>
+        <source>Overlap mismatch. Check for fixed headers or moving content.</source>
+        <translation>Päällekkäiset osat eroavat. Tarkista kiinteät ylätunnisteet ja liikkuva sisältö.</translation>
+    </message>
+    <message>
+        <source>Repeated content prevents verifying the scroll distance.</source>
+        <translation>Toistuva sisältö estää vieritysmatkan tarkistamisen.</translation>
+    </message>
+    <message>
+        <source>Cannot stitch images reliably (%1)</source>
+        <translation>Kuvia ei voi yhdistää luotettavasti (%1)</translation>
+    </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>Sisältää %n tarkistamattoman animoidun alueen.</numerusform>
+            <numerusform>Sisältää %n tarkistamatonta animoitua aluetta.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Capture limit reached.</source>
+        <translation>Kaappausraja saavutettu.</translation>
+    </message>
+    <message>
+        <source>Checking this step again…</source>
+        <translation>Tarkistetaan vaihe uudelleen…</translation>
+    </message>
+    <message>
+        <source>Scrolling stopped because the source changed.</source>
+        <translation>Vieritys pysäytettiin, koska lähde muuttui.</translation>
+    </message>
+    <message>
+        <source>Stopped early. The top edge is the last verified frame. %1</source>
+        <translation>Keskeytetty. Viimeinen tarkistettu kuva on yläreunassa. %1</translation>
+    </message>
+    <message>
+        <source>Stopped early. The bottom edge is the last verified frame. %1</source>
+        <translation>Keskeytetty. Viimeinen tarkistettu kuva on alareunassa. %1</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the top edge.</source>
+        <translation>Näkymä muuttui viimeisen tarkistetun kuvan jälkeen. Tarkista yläreuna.</translation>
+    </message>
+    <message>
+        <source>The view changed after the last verified frame. Check the bottom edge.</source>
+        <translation>Näkymä muuttui viimeisen tarkistetun kuvan jälkeen. Tarkista alareuna.</translation>
+    </message>
+    <message>
+        <source>Final frame or overlap check failed. No image was created.</source>
+        <translation>Viimeisen kuvan tai päällekkäisyyden tarkistus epäonnistui. Kuvaa ei luotu.</translation>
+    </message>
+    <message>
+        <source>Bottom edge clipped.</source>
+        <translation>Alareuna on rajattu.</translation>
+    </message>
+    <message>
+        <source>Scrolling capture segment · SnapTray</source>
+        <translation>Vierityskaappauksen osa · SnapTray</translation>
+    </message>
+    <message>
+        <source>Segment copied</source>
+        <translation>Osa kopioitu</translation>
+    </message>
+    <message>
+        <source>Saved to %1</source>
+        <translation>Tallennettu: %1</translation>
+    </message>
+    <message>
+        <source>Failed to pin segment</source>
+        <translation>Osan kiinnitys epäonnistui</translation>
     </message>
 </context>
 </TS>

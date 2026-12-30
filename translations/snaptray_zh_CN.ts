@@ -9559,6 +9559,12 @@ It may be in use by another application.</source>
         <source>Cannot stitch images reliably (%1)</source>
         <translation>无法可靠拼接 (%1)</translation>
     </message>
+    <message numerus="yes">
+        <source>Contains %n animated area(s) that were not verified.</source>
+        <translation>
+            <numerusform>包含 %n 处未验证的动画区。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Capture limit reached.</source>
         <translation>已达到截图次数上限。</translation>

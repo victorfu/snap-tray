@@ -34,7 +34,7 @@ docs_copy_key: developer
 - [標註對齊輔助](https://github.com/victorfu/snap-tray/blob/main/docs/developer/annotation-alignment.md)：吸附幾何、座標規則與驗證
 - [Mosaic 增量預覽](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/mosaic-stroke.md)：tile 快取、相容性限制與基準測試
 - [區域擷取效能檢查](https://github.com/victorfu/snap-tray/blob/main/docs/developer/performance/region-capture.md)：擷取、工具列、放大鏡與 OCR 的計時流程與實測結果
-- [長截圖交接](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md)：[#265](https://github.com/victorfu/snap-tray/issues/265) 的平台分工與下一個 Windows 里程碑，第一版範圍見[互動設計](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-12-scrolling-capture-design.md)
+- [長截圖交接](https://github.com/victorfu/snap-tray/blob/main/docs/developer/scrolling-capture-handoff.md)：[#265](https://github.com/victorfu/snap-tray/issues/265) 的平台分工與下一個 Windows 里程碑，第一版範圍見[互動設計](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-12-scrolling-capture-design.md)，macOS 瀏覽器容許小範圍循環動畫的做法見[動畫區設計](https://github.com/victorfu/snap-tray/blob/main/docs/superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md)
 
 ## 驗收紀錄
 
