@@ -31,7 +31,7 @@ inline std::optional<QRect> detectArticleColumn(const QImage& initial, const QIm
         const auto* a = reinterpret_cast<const QRgb*>(view.constScanLine(y));
         const auto* b = reinterpret_cast<const QRgb*>(next.constScanLine(y));
         for (int x = 0; x < w; ++x) {
-            if (a[x] != b[x]) fixed[x] = false;
+            if (prior[x] != a[x] || a[x] != b[x]) fixed[x] = false;
             if (a[x] != first[x] || qAlpha(a[x]) != 255) plain[x] = false;
             // A header can cross the gutter before it sticks. Never split
             // a glyph in that earlier frame, even if the later gap is clear.

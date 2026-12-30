@@ -1266,7 +1266,9 @@ QImage WindowScrollCapture::uncoverHeader(const QImage& previous, const QImage& 
 
 bool WindowScrollCapture::regionalReady() const
 {
-    return m_backend && m_backend->supportsRegionalCapture() && m_verified
+    // The regional assembler cannot yet restore masked corner rows.
+    // Leave those targets on the exact, corner-aware path.
+    return !m_corners.width && m_backend && m_backend->supportsRegionalCapture() && m_verified
         && (m_verified->offset || m_verified->relativeOffset)
         && !m_bands.any() && m_kept.isNull() && m_uncovered.isNull()
         && m_spots.isEmpty() && m_candidateSpots.isEmpty() && m_probeSpots.isEmpty();
@@ -1334,6 +1336,7 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
             setPhase(Capturing, tr("Checking this step again…"));
             return;
         }
+        const int priorRows = pixels();
         m_witness = {};
         m_verified = position;
         m_rows += step;
@@ -1354,7 +1357,11 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
                 m_columnCount = decision.column.width();
                 m_previous = frame.copy(m_columnStart, 0, m_columnCount, frame.height());
             }
-            m_thumb = extendThumbnail(m_thumb, m_sequence.last(), pixels(), step);
+            // The initial full viewport can contain a sidebar or a button
+            // removed by the verified join. Never reuse it as the prefix.
+            const bool whole = m_sequence.last().height() == pixels();
+            m_thumb = extendThumbnail(whole ? QImage{} : m_thumb, m_sequence.last(),
+                                      pixels(), whole ? pixels() : pixels() - priorRows);
         }
         emit changed();
     });
@@ -1364,34 +1371,34 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
                             (m_upward ? frame.height() - 1 - hitY : hitY) - m_corners.top);
     watcher->setFuture(QtConcurrent::run([previous=m_previous, frame, first, step, travel, mayCrop, hit,
                                          middle=m_witness.frame, mid=m_witness.step, attempt=m_attempt,
-                                         corners=m_corners, sequence=m_sequence, stream=m_stream,
+                                         sequence=m_sequence, stream=m_stream,
                                          scale=m_scale, seen=m_rejected]() mutable -> Decision {
         if (attempt.cancelled() || previous.size() != frame.size()
             || previous.colorSpace() != frame.colorSpace()) return {};
-        const auto inner = [&](const QImage& image) {
-            auto body = rectangularBody(image, corners);
-            body.setDevicePixelRatio(scale);
-            return body;
+        const auto scaled = [scale](QImage image) {
+            image.setDevicePixelRatio(scale);
+            return image;
         };
-        auto a = inner(previous);
-        auto b = inner(frame);
+        auto a = scaled(previous);
+        auto b = scaled(frame);
         if (a.isNull() || b.isNull()) return {};
         if (first) {
+            // Once a column is bound, a single exact step can reach the
+            // endpoint. Do not hold it for a witness that cannot arrive.
+            if (sequence.active() && !sequence.covered()) {
+                auto exact = regional::exactPair(a, b, step);
+                if (!exact.image.isNull()) {
+                    if (!sequence.append(std::move(exact), step, b.height())) return {};
+                    return {std::move(sequence), {}, false, {}, {}};
+                }
+            }
             if (!sequence.active() && seen == frame) {
                 auto aligned = regional::reconcileRaster(a, b, step);
                 if (!aligned.isNull()) {
                     aligned.setDevicePixelRatio(1);
-                    if (corners.width) {
-                        auto full = frame.copy();
-                        if (full.isNull()) return {};
-                        for (int y = 0; y < aligned.height(); ++y)
-                            std::memcpy(full.scanLine(y + corners.top), aligned.constScanLine(y),
-                                        size_t(aligned.width()) * sizeof(QRgb));
-                        aligned = std::move(full);
-                    }
                     auto candidate = std::make_shared<Stream>(*stream);
                     int measured = 0;
-                    if (append(*candidate, previous, aligned, measured, nullptr, corners).isEmpty() && measured == step)
+                    if (append(*candidate, previous, aligned, measured).isEmpty() && measured == step)
                         return {{}, {}, false, aligned, candidate};
                 }
             }
@@ -1399,9 +1406,28 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
             // A sidebar may veto whole-frame alignment, so test the hit column.
             const auto motion = regional::estimateRegionalMotion(a, b, step, sequence.covered()
                 ? regional::DuplicatePolicy::CheckExposedCopies : regional::DuplicatePolicy::Veto);
-            bool supported = motion.status == regional::RegionalMotion::Status::Candidate;
-            if (!supported && mayCrop && a.rect().contains(hit)
-                && motion.status != regional::RegionalMotion::Status::PositionMismatch) {
+            using Status = regional::RegionalMotion::Status;
+            if (motion.status == Status::Conflict || motion.status == Status::PositionMismatch) return {};
+            bool supported = motion.status == Status::Candidate;
+            if (mayCrop && a.rect().contains(hit) && !regional::detectArticleColumn(a, a, b, hit, step)) {
+                // A narrow, static rail can fall below the article detector's
+                // minimum width. Keep the original exact crop only if every
+                // excluded pixel stayed fixed and the hit remains inside.
+                if (const auto columns = movingColumns(a, b)) {
+                    const QRect body(columns->first, 0, columns->second, a.height());
+                    const QRect left(0, 0, body.left(), a.height());
+                    const QRect right(body.right() + 1, 0, a.width() - body.right() - 1, a.height());
+                    const auto fixed = [&](const QRect& area) {
+                        return area.isEmpty() || regional::seam::matches(a, b, area);
+                    };
+                    if (body.contains(hit) && fixed(left) && fixed(right)) {
+                        auto exact = regional::exactPair(a.copy(body), b.copy(body), step);
+                        if (!exact.image.isNull() && sequence.append(std::move(exact), step, a.height()))
+                            return {std::move(sequence), body, false, {}, {}};
+                    }
+                }
+            }
+            if (motion.status == Status::Insufficient && mayCrop && a.rect().contains(hit)) {
                 constexpr int kHitStripDivisor = 3;
                 const int width = a.width() / kHitStripDivisor;
                 const QRect area(std::clamp(hit.x() - width / 2, 0, a.width() - width), 0, width, a.height());
@@ -1412,10 +1438,10 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
             return {{}, {}, true, {}, {}};
         }
 
-        auto p = inner(middle);
+        auto p = scaled(middle);
         if (p.isNull() || attempt.cancelled()) return {};
         if (sequence.covered()) {
-            if (!sequence.advanceCovered(step, p, mid, b)) return {};
+            if (!sequence.advanceCovered(a, step, p, mid, b)) return {};
             return {std::move(sequence), {}, false, {}, {}};
         }
         auto joined = regional::verifyRegionalSeam(a, b, step, regional::SeamObservation{p, mid});
@@ -1617,7 +1643,7 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         // An absolute UIA position binds us to the original native crop.
         // Never hide a mismatch by narrowing it after input.
-        if (pixelFailure && !m_rejected.isNull() && !m_start.offset
+        if (pixelFailure && !regionalReady() && !m_rejected.isNull() && !m_start.offset
             && !m_columnCount && m_rows == m_previous.height()) {
             if (const auto columns = movingColumns(m_previous, frame)) {
                 // Judge the first step again without the fixed columns.
@@ -1931,13 +1957,20 @@ void WindowScrollCapture::finalize(const QString& reason)
     // An early stop already names why the source cannot be compared again.
     // Otherwise a view that moved on is reported, not discarded. Every
     // delivered row still comes from frames that passed every check.
-    const bool early = !reason.isEmpty() || m_witness.step || m_sequence.covered();
-    bool moved = !early && !matchesLastFrame(grab());
+    const bool pending = m_witness.step || m_sequence.covered();
+    const auto* lastPosition = m_witness.step ? &m_witness.position : m_verified ? &*m_verified : nullptr;
+    const bool endpoint = lastPosition
+        && (m_upward ? lastPosition->atTop : lastPosition->atBottom).value_or(false);
+    const bool early = !reason.isEmpty() || (pending && (m_finishRequested || !endpoint));
+    // An outstanding witness or a covered edge is never the delivered
+    // endpoint. It cannot verify a full range or be compared to its last row.
+    const bool recheck = !early && !pending;
+    bool moved = recheck && !matchesLastFrame(grab());
     m_timer.stop();
     setPhase(Checking);
     auto* watcher = new QFutureWatcher<QImage>(this);
     connect(watcher, &QFutureWatcher<QImage>::finished, this,
-            [this, watcher, attempt=m_attempt, reason=QString(reason), early, moved, unusable]() mutable {
+            [this, watcher, attempt=m_attempt, reason, early, recheck, moved, unusable]() mutable {
         watcher->deleteLater();
         if (attempt.cancelled()) return;
         // Release the future's reference before changing the device scale.
@@ -1949,14 +1982,13 @@ void WindowScrollCapture::finalize(const QString& reason)
             discard(unusable);
             return;
         }
-        if (!early && !moved) moved = !matchesLastFrame(grab());
+        if (recheck && !moved) moved = !matchesLastFrame(grab());
         if (!attempt.beginCommit() || !m_session.finish(attempt, true)) return;
         m_result = std::move(image);
         // Reading order: an upward capture grew from its top edge.
         if (early) {
-            if (reason.isEmpty()) reason = tr("Overlap mismatch. Check for fixed headers or moving content.");
             m_notice = (m_upward ? tr("Stopped early. The top edge is the last verified frame. %1")
-                                 : tr("Stopped early. The bottom edge is the last verified frame. %1")).arg(reason);
+                                 : tr("Stopped early. The bottom edge is the last verified frame. %1")).arg(reason).trimmed();
         } else if (moved) {
             m_notice = m_upward ? tr("The view changed after the last verified frame. Check the top edge.")
                                 : tr("The view changed after the last verified frame. Check the bottom edge.");
@@ -1966,7 +1998,7 @@ void WindowScrollCapture::finalize(const QString& reason)
             m_notice += tr("Contains %n animated area(s) that were not verified.", nullptr, m_spotCount);
         }
         const bool stopped = early || moved || m_finishRequested;
-        m_complete = !stopped && verifiesFullRange();
+        m_complete = recheck && !stopped && verifiesFullRange();
         if (stopped) m_coverage = tr("Stopped early");
         else if (m_complete) m_coverage = tr("Full scroll range verified");
         else m_coverage = m_upward ? tr("Reached the top · partial capture")

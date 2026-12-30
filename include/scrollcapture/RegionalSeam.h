@@ -25,8 +25,49 @@ struct SeamResult {
     QVector<QRect> overlays; // Viewport-relative, including padding.
     int trimTop = 0;
     int trimBottom = 0;
+    QSet<QPoint> obscured; // Exact stationary pixels, excluding rectangle padding.
     bool partial() const { return trimTop || trimBottom; }
 };
+
+// Use the strict full-row path first. A grid disagreement never authorizes
+// a mismatched overlap, and a reported step alone cannot prove alignment.
+inline SeamResult exactPair(const QImage& first, const QImage& last, int step)
+{
+    SeamResult result;
+    result.error = QStringLiteral("not_exact");
+    if (first.isNull() || first.size() != last.size() || first.format() != last.format()
+        || first.colorSpace() != last.colorSpace() || first.devicePixelRatio() != last.devicePixelRatio()
+        || (first.format() != QImage::Format_RGB32 && first.format() != QImage::Format_ARGB32)
+        || !step || step <= -first.height() / 2 || step >= first.height() / 2
+        || qint64(first.width()) * (first.height() + qint64(qAbs(step))) > kDefaultMaxScrollContentPixels)
+        return result;
+    const auto& top = step > 0 ? first : last;
+    const auto& bottom = step > 0 ? last : first;
+    const int travel = qAbs(step);
+    const auto a = computeRowHashes(top);
+    const auto b = computeRowHashes(bottom);
+    ShiftEstimatorOptions options;
+    options.minMatchRatio = 1.0;
+    const auto motion = estimateVerticalShift(a, b, options);
+    if (motion.status != ShiftEstimate::Status::Found || motion.shift != travel) return result;
+    for (int other = 1; other < top.height() / 2; ++other) {
+        if (other != travel && std::equal(a.cbegin() + other, a.cend(), b.cbegin())) return result;
+    }
+    const auto assembled = assembleScrollContent({{top, bottom, travel}});
+    if (!assembled.ok() || assembled.contentRect != top.rect()
+        || assembled.image.size() != QSize(top.width(), top.height() + travel)) return result;
+    for (int y = 0; y < assembled.image.height(); ++y) {
+        const auto* pixels = reinterpret_cast<const QRgb*>(assembled.image.constScanLine(y));
+        if (std::any_of(pixels, pixels + top.width(), [](QRgb pixel) { return qAlpha(pixel) != 255; }))
+            return result;
+    }
+    result.image = assembled.image.convertToFormat(top.format());
+    if (result.image.isNull()) return result;
+    result.image.setColorSpace(top.colorSpace());
+    result.image.setDevicePixelRatio(top.devicePixelRatio());
+    result.error.clear();
+    return result;
+}
 
 namespace seam {
 
@@ -110,7 +151,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
                                       const std::optional<SeamObservation>& observation = {})
 {
     const auto reject = [](const char* reason) {
-        return SeamResult{QString::fromLatin1(reason), {}, {}, {}};
+        return SeamResult{QString::fromLatin1(reason), {}, {}, {}, 0, 0, {}};
     };
     const int width = first.width();
     const int height = first.height();
@@ -212,7 +253,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
         }
     }
     if (!overlay.bounds.isEmpty()) cut.clear();
-    return {{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom};
+    return {{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom, overlay.repeated};
 }
 
 } // namespace snaptray::scrollcapture::regional

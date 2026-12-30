@@ -177,10 +177,15 @@ target and scroll range. Native lists do not opt in.
   intermediate observation outside confirmed stationary pixels. A control
   may be removed only where the scrolling document is visible in another
   frame. A covered edge stays trimmed until two new views reveal the
-  same pixels. Each advance consumes the session's step and pixel budgets.
+  same pixels. The rest of each trimmed row still has to match. Reserve
+  both observations before scrolling. Targets with masked corners stay on
+  the corner-aware exact path. Each advance consumes the session's step
+  and pixel budgets.
 - Only before the first commit, a relative-position browser may identify
-  a stationary sidebar separated by a gutter. Keep the clicked column
-  and label the output partial. Absolute UIA crops remain bound to their
+  a sidebar that stays fixed across all three views. A narrow rail can
+  also use the exact two-frame path when all excluded pixels are stationary
+  and there is no motion conflict. Keep the clicked column and label the
+  output partial. Absolute UIA crops remain bound to their
   original selection. A column or regional output cannot certify a full page.
 - The controller verifies the raw screen again before each input. Finish,
   loss of focus, cancellation, an endpoint or insufficient budget prevents
@@ -190,7 +195,9 @@ To replay settled viewport PNGs through the controller, run the Qt test
 `App_MainApplicationTrayMenu scrollCaptureRegionalFrames` in a native
 desktop session. Set `SNAPTRAY_REGIONAL_SEQUENCE` to a text file with one
 physical offset and absolute PNG path per line separated by a space, starting
-at zero. Use `SNAPTRAY_REGIONAL_SCALE` for the integer display scale and
+at zero. Keep every input at the original viewport size. The replay applies
+the selected column to each new frame. Use `SNAPTRAY_REGIONAL_SCALE` for
+the integer display scale and
 `SNAPTRAY_REGIONAL_REFERENCE` for the full-width expected prefix. The test
 checks the requested maximum movement for every step and compares the
 preview with the reference. This replay does not exercise native injection.

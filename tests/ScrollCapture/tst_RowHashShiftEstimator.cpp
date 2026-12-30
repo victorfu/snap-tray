@@ -1030,6 +1030,9 @@ void tst_RowHashShiftEstimator::articleColumn()
                                                                kViewportHeight + kStep / 2));
     const QPoint sidebar(right ? kWidthPx - 4 : 4, 40);
     QVERIFY(replayArticle(a, b, kStep, sidebar, next).segment.image.isNull());
+    auto moving = a;
+    moving.setPixel(sidebar, qRgb(8, 2, 5));
+    QVERIFY(replayArticle(moving, b, kStep, target, next).segment.image.isNull());
     auto edited = next;
     edited.frame.setPixel(sidebar, qRgb(123, 0, 0));
     QVERIFY(replayArticle(a, b, kStep, target, edited).segment.image.isNull());

@@ -12,7 +12,7 @@ bool RegionalSequence::seed(QImage image)
     return true;
 }
 
-bool RegionalSequence::advanceCovered(int step, const QImage& middle, int intermediate, const QImage& end)
+bool RegionalSequence::advanceCovered(const QImage& previous, int step, const QImage& middle, int intermediate, const QImage& end)
 {
     const int trim = covered();
     const int h = end.height();
@@ -26,14 +26,37 @@ bool RegionalSequence::advanceCovered(int step, const QImage& middle, int interm
     auto recovered = m_last;
     if (!regional::recoverCoveredEdge(recovered, m_step,
             {middle, m_step + intermediate}, {end, m_step + step})) return false;
-    const int delta = step - intermediate;
+    if (previous.size() != end.size() || previous.format() != end.format()) return false;
     const size_t bytes = size_t(width()) * sizeof(QRgb);
-    for (int y = delta; y < clean; ++y) {
-        if (std::memcmp(middle.constScanLine(y), end.constScanLine(y - delta), bytes)) return false;
-    }
+    // The rectangular trim is an output boundary, not a visibility mask.
+    // Check each earlier view through the last row visible in the later
+    // view. Only the previously proved footprint can hide a disagreement.
+    auto repeated = m_last.obscured;
+    const auto matches = [&](const QImage& a, const QImage& b, int delta, int start) {
+        const int stop = (std::min)(h, clean + delta);
+        for (int y = start; y < stop; ++y) {
+            const auto* old = reinterpret_cast<const QRgb*>(a.constScanLine(y));
+            const auto* now = reinterpret_cast<const QRgb*>(b.constScanLine(y - delta));
+            if (y < clean) {
+                if (std::memcmp(old, now, bytes)) return false;
+                continue;
+            }
+            for (int x = 0; x < width(); ++x) {
+                // A pixel which has become visible cannot exempt a later
+                // change at that location on the strength of an old mask.
+                if (old[x] == now[x]) repeated.remove(QPoint(x, y));
+                else if (!repeated.contains(QPoint(x, y))) return false;
+            }
+        }
+        return true;
+    };
+    const int delta = step - intermediate;
+    if (!matches(previous, middle, intermediate, clean) || !matches(previous, end, step, clean)
+        || !matches(middle, end, delta, delta)) return false;
     Seam next;
     next.trimBottom = trim;
     next.overlays = m_last.overlays;
+    next.obscured = std::move(repeated);
     next.image = QImage(width(), clean + step, QImage::Format_ARGB32);
     if (next.image.isNull()) return false;
     next.image.setColorSpace(end.colorSpace());
