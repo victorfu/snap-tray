@@ -30,8 +30,9 @@ private slots:
     void testNothingIsKeptBeforePrewarm();
     void testPrewarmLeavesOneHiddenEmptyView();
     void testReusedViewSurvivesItsOwner();
-    void testOnlyOneViewIsKept();
-    void testOtherDisplayScaleStartsOver();
+    void testOnlyOneViewPerScaleIsKept();
+    void testOtherDisplayScalePreservesIdleView();
+    void testAlternatingDisplaysReuseBothViews();
 
 private:
     static bool poolingExpected();
@@ -62,7 +63,7 @@ void tst_OverlayViewPool::testNothingIsKeptBeforePrewarm()
     loadAndShow(view);
     pool.release(view);
     QVERIFY(!view);
-    QVERIFY(!pool.hasIdleView());
+    QVERIFY(!pool.hasIdleView(scale()));
 }
 
 void tst_OverlayViewPool::testPrewarmLeavesOneHiddenEmptyView()
@@ -71,7 +72,7 @@ void tst_OverlayViewPool::testPrewarmLeavesOneHiddenEmptyView()
         QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
     pool.prewarm(kToolbarSource, kToolbarProperties);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
     QQuickView* view = pool.acquire(scale());
     QVERIFY(!view->isVisible());
     QVERIFY(!view->rootObject());
@@ -85,7 +86,7 @@ void tst_OverlayViewPool::testReusedViewSurvivesItsOwner()
         QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
     pool.prewarm(kToolbarSource, kToolbarProperties);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
     QQuickView* view = pool.acquire(scale());
     const WId nativeWindow = view->winId();
 
@@ -107,7 +108,7 @@ void tst_OverlayViewPool::testReusedViewSurvivesItsOwner()
     QVERIFY(IsWindow(hwnd));
     QCOMPARE(GetWindow(hwnd, GW_OWNER), HWND(nullptr));
 #endif
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
 
     QCOMPARE(pool.acquire(scale()), view);
     QCOMPARE(view->winId(), nativeWindow);
@@ -121,13 +122,13 @@ void tst_OverlayViewPool::testReusedViewSurvivesItsOwner()
     pool.release(view);
 }
 
-void tst_OverlayViewPool::testOnlyOneViewIsKept()
+void tst_OverlayViewPool::testOnlyOneViewPerScaleIsKept()
 {
     if (!poolingExpected())
         QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
     pool.prewarm(kToolbarSource, kToolbarProperties);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
     QPointer<QQuickView> first = pool.acquire(scale());
     QPointer<QQuickView> second = pool.acquire(scale());
     QVERIFY(first != second);
@@ -136,27 +137,71 @@ void tst_OverlayViewPool::testOnlyOneViewIsKept()
     pool.release(second);
     QVERIFY(first);
     QVERIFY(!second);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
 }
 
-void tst_OverlayViewPool::testOtherDisplayScaleStartsOver()
+void tst_OverlayViewPool::testOtherDisplayScalePreservesIdleView()
 {
     if (!poolingExpected())
         QSKIP("This platform or graphics policy disables pooling.");
     auto& pool = OverlayViewPool::instance();
     pool.prewarm(kToolbarSource, kToolbarProperties);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
     QPointer<QQuickView> idle = pool.acquire(scale());
     pool.release(idle);
-    QTRY_VERIFY(pool.hasIdleView());
+    QTRY_VERIFY(pool.hasIdleView(scale()));
 
     QQuickView* view = pool.acquire(scale() + 0.5);
-    QVERIFY(!idle);
-    QVERIFY(!pool.hasIdleView());
-    loadAndShow(view);
+    QVERIFY(idle);
+    QVERIFY(view != idle);
+    QVERIFY(pool.hasIdleView(scale()));
     pool.release(view);
-    // Leave the view idle, so that exiting with one is covered as well.
-    QTRY_VERIFY(pool.hasIdleView());
+    QCOMPARE(pool.acquire(scale()), idle.data());
+    pool.release(idle);
+    QTRY_VERIFY(pool.hasIdleView(scale()));
+}
+
+void tst_OverlayViewPool::testAlternatingDisplaysReuseBothViews()
+{
+    if (!poolingExpected())
+        QSKIP("This platform or graphics policy disables pooling.");
+    QScreen* other = nullptr;
+    for (auto* screen : QGuiApplication::screens()) {
+        if (!qFuzzyCompare(screen->devicePixelRatio(), scale())) {
+            other = screen;
+            break;
+        }
+    }
+    if (!other)
+        QSKIP("Requires two displays with different scales.");
+
+    auto& pool = OverlayViewPool::instance();
+    pool.prewarm(kToolbarSource, kToolbarProperties);
+    QTRY_VERIFY(pool.hasIdleView(scale()));
+    QPointer<QQuickView> first = pool.acquire(scale());
+    pool.release(first);
+    const auto otherScale = other->devicePixelRatio();
+    QPointer<QQuickView> second = pool.acquire(otherScale);
+    second->setScreen(other);
+    second->setPosition(other->geometry().center());
+    second->setInitialProperties(kToolbarProperties);
+    second->setSource(kToolbarSource);
+    second->show();
+    QVERIFY(QTest::qWaitForWindowExposed(second));
+    QCOMPARE(second->devicePixelRatio(), otherScale);
+    pool.release(second);
+
+    QTRY_VERIFY(pool.hasIdleView(scale()));
+    QTRY_VERIFY(pool.hasIdleView(otherScale));
+    for (const auto& expected : {first, second}) {
+        QVERIFY(expected);
+        auto* view = pool.acquire(expected == first ? scale() : otherScale);
+        QCOMPARE(view, expected.data());
+        QVERIFY(view->isSceneGraphInitialized());
+        QVERIFY(!view->isVisible());
+        QVERIFY(!view->rootObject());
+        pool.release(view);
+    }
 }
 
 QTEST_MAIN(tst_OverlayViewPool)
