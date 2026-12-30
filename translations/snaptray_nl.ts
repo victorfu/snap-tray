@@ -10192,6 +10192,10 @@ Deze wordt mogelijk gebruikt door een andere applicatie.</translation>
         <translation>Scrollen gestopt omdat de bron is gewijzigd.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>De laatste stap is niet opgenomen. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Voortijdig gestopt. Het laatste gecontroleerde beeld staat bovenaan. %1</translation>
     </message>

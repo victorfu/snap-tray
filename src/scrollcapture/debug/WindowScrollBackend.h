@@ -2,6 +2,7 @@
 
 #include "scrollcapture/AnimatedSpots.h"
 #include "scrollcapture/ScrollAreaLocator.h"
+#include "scrollcapture/ScrollInjector.h"
 
 #include <QRect>
 #include <QString>
@@ -67,7 +68,11 @@ public:
     virtual int minimumScrollRows() const { return 1; }
     static constexpr int kDefaultMaxSteps = 128;
     virtual int maxScrollSteps() const { return kDefaultMaxSteps; }
-    virtual bool scroll(bool upward, int maxRows) = 0;
+    // Nonzero only for the first recovery observation. The input must
+    // expose at least revealRows physical rows without exceeding maxRows.
+    enum class InputResult { Sent, Limit, LostPosition, Failed };
+    // A regional continuation cannot fall back to unanchored pixels.
+    virtual InputResult scroll(bool upward, int maxRows, int revealRows, bool requireAnchors) = 0;
     // A selected article may end before the document's scroll range.
     virtual bool atSegmentLimit(bool) const { return false; }
     // A retained article can independently corroborate document growth
@@ -78,6 +83,8 @@ public:
     virtual void reserveFixedRows(int) {}
     virtual ScrollCorners corners() const { return {}; }
     virtual bool hasFullViewport() const { return false; }
+    // Only browser targets can collect extra regional evidence.
+    virtual bool supportsRegionalCapture() const { return false; }
     // Requires a pixel-calibrated position to corroborate every body shift.
     virtual bool supportsFixedBands() const { return false; }
     // Web pages change their bars while scrolling. Accept a band that
@@ -92,6 +99,12 @@ public:
     virtual QRect nativePixelCrop() const { return {}; }
     virtual bool hasHoverSensitiveList() const { return false; }
     virtual bool hasClippedDocument() const { return false; }
+
+    // Native request units differ from the controller's physical row limit.
+    const snaptray::scrollcapture::ScrollRequest& lastRequest() const { return m_lastRequest; }
+
+protected:
+    snaptray::scrollcapture::ScrollRequest m_lastRequest;
 };
 
 } // namespace SnapTray

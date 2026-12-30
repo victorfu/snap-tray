@@ -96,6 +96,67 @@ class Runs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no image"):
             check(self.out)
 
+    def test_two_inputs_one_trimmed_join(self):
+        log = """SCROLL_TEST_ROWS 480
+SCROLL_TEST_GEOMETRY 0 0 0
+SCROLL_TEST_INPUT 1 60
+SCROLL_TEST_MOVE 1 60
+SCROLL_TEST_SETTLE 900 1060
+SCROLL_TEST_INPUT 2 80
+SCROLL_TEST_MOVE 2 60
+SCROLL_TEST_SETTLE 120 280
+SCROLL_TEST_ROWS 578
+SCROLL_TEST_GEOMETRY 120 0 22"""
+        state = parse_log(log)
+        self.assertEqual(state["offsets"], [0, 120])
+        self.assertEqual(state["steps"], [60, 60])
+        self.assertEqual(state["inputs"], 2)
+        self.assertEqual(state["joins"], 1)
+        unfinished = log + "\nSCROLL_TEST_INPUT 3 80"
+        self.assertEqual(parse_log(unfinished)["inputs"], 3)
+        for invalid in (log.replace("INPUT 1 60", "INPUT 1 30"),
+                        unfinished + "\nSCROLL_TEST_INPUT 4 80",
+                        log.replace("MOVE 1 60", "MOVE 1 59"),
+                        log.replace("GEOMETRY 120", "GEOMETRY invalid"),
+                        log.replace("INPUT 2", "INPUT 3")):
+            with self.assertRaises(ValueError):
+                parse_log(invalid)
+
+    def test_input_timing_and_missing_evidence(self):
+        geometry = "SCROLL_TEST_ROWS 60\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_ROWS 75\nSCROLL_TEST_GEOMETRY 20 0 5\n"
+        with self.assertRaises(ValueError):
+            parse_log(geometry)
+        observations = ("SCROLL_TEST_INPUT 1 10\nSCROLL_TEST_MOVE 1 10\nSCROLL_TEST_SETTLE 900 1060\n"
+                        "SCROLL_TEST_INPUT 2 10\nSCROLL_TEST_MOVE 2 10\nSCROLL_TEST_SETTLE 120 280\n")
+        timed = parse_log(geometry + observations)
+        self.assertEqual((timed["stable_p95"], timed["confirmed_p95"]), (900, 1060))
+        with self.assertRaises(ValueError):
+            parse_log(geometry + observations.replace("SCROLL_TEST_SETTLE 900 1060", ""))
+
+    def test_incomplete_motion_keeps_image(self):
+        browser, site, folder, trial, attempt = plan(SITES[:1], ["chrome"], 1, self.out)[0]
+        self.save(folder, document(), self.frames(document()), ["SCROLL_TEST_GEOMETRY 0 0 0"])
+        (folder / "run.json").write_text(json.dumps(
+            {"browser": browser, "id": site["id"], "site": site["site"], "trial": trial, "attempt": attempt}))
+        row = mac_matrix.read_run(folder, frames=True)
+        self.assertEqual(row["outcome"], "image")
+        self.assertIn("incomplete evidence", row["check"])
+        totals = summarize(self.out)["chrome"]
+        self.assertEqual((totals["no image"], totals["unreviewed images"]), (0, 1))
+
+    def test_trimmed_frames(self):
+        doc = document()
+        frames = self.frames(doc, 2)
+        for frame in frames:
+            frame.paste((255, 0, 0, 255), (50, 55, 60, 60))
+        self.save(self.out, doc.crop((0, 0, WIDTH, 75)), frames)
+        (self.out / "accepted-80.png").rename(self.out / "accepted-75.png")
+        path = self.out / "log"
+        path.write_text(path.read_text().replace("ROWS 80", "ROWS 75")
+                        + "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_INPUT 1 20\n"
+                        "SCROLL_TEST_MOVE 1 20\nSCROLL_TEST_GEOMETRY 20 0 5\n")
+        self.assertEqual(check(self.out)["state"], "exact")
+
     def test_log_states(self):
         log = parse_log('SCROLL_TEST_ROWS 60\nSCROLL_TEST_NOTICE "Stopped early. Capture limit reached."')
         self.assertEqual((log["outcome"], log["harness"], log["joins"]), ("no image", "fail", 0))
@@ -149,6 +210,20 @@ class Runs(unittest.TestCase):
         (self.out / "chrome/00-RFC-1149/1/verdict.txt").write_text("fine")
         with self.assertRaisesRegex(ValueError, "unknown verdict"):
             summarize(self.out)
+
+    def test_truncated_geometry_keeps_first_attempt(self):
+        browser, site, folder, trial, attempt = plan(SITES[:1], ["chrome"], 1, self.out)[0]
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text(json.dumps(
+            {"browser": browser, "id": site["id"], "site": site["site"],
+             "trial": trial, "attempt": attempt, "exit": "timeout"}))
+        (folder / "log").write_text("SCROLL_TEST_ROWS 480\nSCROLL_TEST_GEOMETRY 0 0 0\n"
+                                    "SCROLL_TEST_INPUT 1 60\nSCROLL_TEST_ROWS 540\n")
+        row = mac_matrix.read_run(folder, frames=True)
+        self.assertEqual(row["harness"], "fail")
+        self.assertIn("incomplete evidence", row["check"])
+        self.assertEqual(summarize(self.out)["chrome"]["first attempts"], 1)
+        self.assertTrue((folder / "run.json").exists())
 
     def test_trial_survives_failures_after_the_harness(self):
         calls = {"evaluate": 0}

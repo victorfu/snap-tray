@@ -6,7 +6,7 @@ the [13 Chrome refusals](validation/scroll-capture.md#chrome-public-page-refusal
 the [Chrome 150% bottom and corner measurements](validation/scroll-capture.md#chrome-document-edges-at-150),
 the [Edge 150% frame measurements](validation/scroll-capture.md#edge-rounded-documents-at-150)
 and the [Windows live rerun after #540](validation/scroll-capture.md#windows-live-rerun-after-540)
-for the current step sizes and independent references. The earlier
+for historical step sizes and independent references. The earlier
 [public site results](validation/scroll-capture.md#public-page-smoke-test)
 used a different first step.
 
@@ -159,6 +159,80 @@ defines the live product workflow.
   not verified pixels. Every other backend returns no limits and behaves as
   before. See the [design](../superpowers/specs/2026-12-29-scroll-capture-animated-spots-design.md).
 
+## Regional browser recovery
+
+The [desktop controller](../../src/scrollcapture/debug/WindowScrollCapture.cpp)
+limits the first input on regional targets to one eighth of the moving
+body. An exact join is a checkpoint. If the next input triggers reflow,
+only verified rows may reach the preview. A rejected frame is rechecked at the same position.
+Regional recovery requires matching AX or UIA motion and an unchanged
+target and scroll range. Native lists do not opt in.
+
+- A few low-amplitude differences at unchanged raster edges may reuse the
+  earlier pixels only after a stable recheck, regional agreement and another
+  exact join. New rows cannot be repaired. Results remain partial.
+- A failed join can supply an intermediate observation for a bounded
+  forward step. The [regional verifier](../../include/scrollcapture/RegionalSeam.h)
+  uses independent row votes, checks both substeps and compares the full
+  intermediate observation outside confirmed stationary pixels. A control
+  may be removed only where the scrolling document is visible in another
+  frame. A covered edge stays trimmed until two new views reveal the
+  same pixels. Keep earlier visible samples under the next obstruction
+  until both new views also agree with them. Skip extra input when
+  multiple obstructions make recovery impossible. A previous
+  mask can excuse a new difference only if that control pixel remains fixed.
+  A changing shadow may require another observation within the same travel
+  budget. For both the first join and every recovery, stop at the first
+  row outside the witness or under a control in that witness. The rows
+  withheld from output can exceed the scroll needed to expose the control.
+  Only restore them after two clean views agree.
+  Reserve room for both views before scrolling, including the
+  remaining UIA and article ranges. Targets with masked corners stay on
+  the corner-aware exact path. Each advance consumes the session's step
+  and pixel budgets.
+- Only before the first commit, a relative-position browser may identify
+  a sidebar that stays fixed across all three views. The exact two-frame
+  path may remove less than 24 logical pixels per side, keeping more than
+  half the viewport width. Every excluded pixel must stay fixed through
+  any retry, with no motion conflict. Check motion on the full-width
+  grid for the whole move and both substeps before narrowing the view.
+  Keep the clicked column and label the
+  output partial. Absolute UIA crops remain bound to their
+  original selection. A column or regional output cannot certify a full page.
+- The controller verifies the raw screen again before each input. Finish,
+  loss of focus, cancellation, an endpoint or insufficient budget prevents
+  further sampling. The original platform entry and release gates still apply.
+
+To replay settled viewport PNGs through the controller, run the Qt test
+`App_MainApplicationTrayMenu scrollCaptureRegionalFrames` in a native
+desktop session. Set `SNAPTRAY_REGIONAL_SEQUENCE` to a text file with one
+physical offset and absolute PNG path per line separated by a space, starting
+at zero. Keep every input at the original viewport size. The replay applies
+the selected column to each new frame. Use `SNAPTRAY_REGIONAL_SCALE` for
+the integer display scale and
+`SNAPTRAY_REGIONAL_REFERENCE` for the full-width expected prefix. The test
+checks the requested maximum movement for every step and compares the
+preview with the reference. This replay does not exercise native injection.
+
+In live runs, `SCROLL_TEST_INPUT` records the input number, physical row
+limit, native method, wheel amount and target percentage. `SCROLL_TEST_MOVE`
+records measured displacement and `SCROLL_TEST_SETTLE` records stable and
+confirmed times in milliseconds for each settled input, including a
+witness. A join may use multiple inputs. `SCROLL_TEST_GEOMETRY` reports cumulative travel and leading and
+trailing trims in capture order, all in pixels. `SCROLL_TEST_ROWS` records
+the output height. Use the [shared parser](../../tests/ScrollCapture/scroll_evidence.py)
+for trimmed captures. Independent desktop strips must cover the whole
+export after exclusion of the fixed edges. `SCROLL_TEST_OVERLAY` records
+a viewport rectangle (x, y, width, height) in capture order. Each pixel
+under that rectangle needs an independent observation at another offset.
+Only legacy, untrimmed logs can infer one input per join.
+
+For the opt-in 64 Mi-pixel cancellation and restart check, set
+`SNAPTRAY_SCROLL_TEST_REGIONAL_MEMORY=2` and run
+`App_MainApplicationTrayMenu scrollCaptureRepeatedMemory`. This exercises
+the transition from an exact stream to a regional join, cancellation
+during assembly and release after closing the preview.
+
 ## Code map
 
 All paths below are relative to the repository root.
@@ -223,14 +297,15 @@ which pane moves. Test both sides of the pane boundary.
 Windows checks for stationary headers and footers on the first pair with
 position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
-The first step is a quarter of the body, since the bars are unknown until
-it is joined. Later steps use 37.5% of the moving body. The verifiers
+The one-eighth first-step cap applies to regional targets. An embedded
+Windows Group without regional capture can take up to one quarter of the body.
+Later ordinary Windows steps use up to 37.5% of the moving body. The verifiers
 measure steps 2–11. On the 150% long inner pane the sequence is
 156 px, 58 × 234 px and 42 px.
 Reassemble once in reading order. A changing header or unidentified
 fixed sidebar can still cause refusal. Do not mask mismatching pixels.
-The animated areas of the macOS browser backend are the one exception,
-and only under the evidence rule in "Behavior to preserve".
+See [regional browser recovery](#regional-browser-recovery) and the animated-area
+evidence rules above for the bounded browser exceptions.
 
 For a maximized Chrome document with a verified renderer, the fallback
 after the original flanking-pane check uses cached UIA landmarks at

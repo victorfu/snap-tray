@@ -77,6 +77,89 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
 0 failed, 0 skipped
 """
 
+    def test_interior_control_needs_independent_coverage(self):
+        log = self.GOOD + (
+            "\nSCROLL_TEST_OVERLAY 28 26 8 6\nSCROLL_TEST_GEOMETRY 0 0 0\n"
+            "SCROLL_TEST_INPUT 1 10\nSCROLL_TEST_MOVE 1 10\nSCROLL_TEST_SETTLE 900 1060\n"
+            "SCROLL_TEST_INPUT 2 5\nSCROLL_TEST_MOVE 2 5\nSCROLL_TEST_GEOMETRY 15 0 0\n"
+            "SCROLL_TEST_INPUT 3 15\nSCROLL_TEST_MOVE 3 15\nSCROLL_TEST_GEOMETRY 30 0 0\n")
+        for path in self.folder.rglob("*.png"):
+            if path.name == "segment.png":
+                continue
+            with Image.open(path) as source:
+                frame = source.copy()
+            top = frame.height - 60 + 26
+            frame.paste((255, 0, 0), (28, top, 36, top + 6))
+            frame.save(path)
+        self.check(log)
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            self.check(log.replace("28 26 8 6", "28 10 8 36"))
+        with Image.open(self.folder / "segment.png") as source:
+            wrong = source.copy()
+        wrong.putpixel((30, 27), (255, 0, 0))
+        wrong.save(self.folder / "segment.png")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.check(log)
+
+    def test_wheel_past_article_with_footer(self):
+        # The reference moves 20 + 20, while UIA moves 15 + 15.
+        footer = Image.new("RGB", (64, 5), "red")
+        for path in self.folder.glob("*.png"):
+            with Image.open(path) as image:
+                frame = image.copy()
+            frame.paste(footer, (0, frame.height - 5))
+            frame.save(path)
+        for name, offset in (("start", 0), ("wheel0", 20), ("wheel1", 40)):
+            desktop = Image.new("RGB", (2560, 80))
+            for y in range(55):
+                desktop.paste((y + offset, 55, 200), (0, y + 20, 64, y + 21))
+            desktop.paste(footer, (0, 75))
+            desktop.save(self.ref / f"{name}.png")
+        (self.folder / "log").write_text(self.GOOD)
+
+        def verify():
+            verify_automatic(self.folder, self.ref, (0, 20, 64, 80), body_bottom=111,
+                             wheel_shift=20, scale=150, window_height=80, footer=5)
+        verify()
+        desktop.putpixel((0, 64), (1, 1, 1))  # last visible body row
+        desktop.save(self.ref / "wheel1.png")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            verify()
+
+    def test_trimmed_article(self):
+        for row in (75, 90):
+            (self.folder / f"accepted-{row}.png").rename(self.folder / f"accepted-{row-5}.png")
+        with Image.open(self.folder / "segment.png") as image:
+            trimmed = image.crop((0, 0, 64, 85))
+        trimmed.save(self.folder / "segment.png")
+        for path in self.folder.rglob("*.png"):
+            if path.name == "segment.png":
+                continue
+            with Image.open(path) as source:
+                frame = source.copy()
+            frame.paste((255, 0, 0), (50, frame.height - 5, 60, frame.height))
+            frame.save(path)
+        log = self.GOOD.replace("ROWS 75", "ROWS 70").replace("ROWS 90", "ROWS 85").replace("64, 90", "64, 85")
+        log += ("\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 15 0 5\nSCROLL_TEST_GEOMETRY 30 0 5\n"
+                "SCROLL_TEST_INPUT 1 15\nSCROLL_TEST_MOVE 1 15\nSCROLL_TEST_INPUT 2 15\nSCROLL_TEST_MOVE 2 15\n")
+        self.check(log)
+        with self.assertRaises(ValueError):
+            self.check(log.replace("30 0 5", "29 0 4"))
+
+        def at_limit(marker, limit):
+            (self.folder / "log").write_text(log + 'SCROLL_TEST_NOTICE "Capture limit reached."\n' + marker)
+            verify_automatic(self.folder, self.ref, (0, 20, 64, 80), step_limit=limit,
+                             wheel_shift=15, scale=150, work_area=(2560, 80))
+        at_limit("SCROLL_TEST_PAIR_LIMIT", 3)
+        with self.assertRaisesRegex(ValueError, "unexpected early stop"):
+            at_limit("", 3)
+        with self.assertRaisesRegex(ValueError, "unexpected early stop"):
+            at_limit("SCROLL_TEST_PAIR_LIMIT", 4)
+        trimmed.putpixel((51, 55), (255, 0, 0))
+        trimmed.save(self.folder / "segment.png")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.check(log)
+
     def test_complete_document_requires_both_wheel_endpoints(self):
         log = self.GOOD.replace("Stopped early", "Full scroll range verified")
         for offset, old in ((0, "0"), (10, "0.25"), (20, "0.5")):

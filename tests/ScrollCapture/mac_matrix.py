@@ -40,6 +40,8 @@ import time
 import urllib.request
 from pathlib import Path
 
+from scroll_evidence import intersection, motion
+
 ROOT = Path(__file__).resolve().parents[2]
 SITES = Path(__file__).with_name("fixtures") / "public-sites.csv"
 HARNESS = ROOT / "build/bin/App_MainApplicationTrayMenu"
@@ -71,8 +73,9 @@ def p95(values):
 def parse_log(text):
     """Describe one harness log without judging whether the image is right."""
     rows = [int(v) for v in re.findall(r"SCROLL_TEST_ROWS (\d+)", text)]
-    timings = [(int(a), int(b)) for a, b in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", text)]
-    steps = [b - a for a, b in zip(rows, rows[1:])]
+    evidence = motion(text, rows)
+    timings = evidence["timings"]
+    steps = evidence["steps"]
     result = re.search(r"SCROLL_TEST_RESULT QSize\((\d+), (\d+)\) ([\d.]+)", text)
     target = re.search(r"SCROLL_TEST_TARGET QRect\((-?\d+),(-?\d+) (\d+)x(\d+)\)", text)
     columns = re.search(r"SCROLL_TEST_COLUMNS (\d+) (\d+)", text)
@@ -90,6 +93,7 @@ def parse_log(text):
         "height": int(result[2]) if result else None,
         "target": tuple(map(int, target.groups())) if target else None,
         "columns": tuple(map(int, columns.groups())) if columns else None,
+        **evidence,
         "rows": rows,
         "joins": max(0, len(rows) - 1),
         # Animated areas the capture tracked and did not verify.
@@ -119,7 +123,7 @@ def changed_rows(frame, expected):
     return [y for y in range(frame.height) if data[y * width:(y + 1) * width] != blank]
 
 
-def repeated_runs(segment, rows):
+def repeated_runs(segment, rows, steps):
     """Find new rows that repeat the rows one step above them.
 
     A fixed footer, button or side panel that was joined as content shows
@@ -131,8 +135,7 @@ def repeated_runs(segment, rows):
     stride = width * 3
     edges = [width * band // REPEAT_BANDS for band in range(REPEAT_BANDS + 1)]
     found = []
-    for previous, current in zip(rows, rows[1:]):
-        step = current - previous
+    for previous, current, step in zip(rows, rows[1:], steps):
         for band in range(REPEAT_BANDS):
             left, right = edges[band] * 3, edges[band + 1] * 3
             start, seen = None, set()
@@ -161,7 +164,8 @@ def check(folder, up=False):
     require(segment.height == rows[-1], "segment height differs from the last accepted row")
     height = rows[0]
     head = foot = 0
-    for row in rows:
+    lead, tail = log["trims"][-1]
+    for row, offset in zip(rows, log["offsets"]):
         with Image.open(folder / f"accepted-{row}.png") as image:
             frame = image.convert("RGBA")
         require(frame.height == height, f"accepted-{row}: frame height changed")
@@ -170,27 +174,45 @@ def check(folder, up=False):
             start, count = log["columns"]
             frame = frame.crop((start, 0, start + count, height))
         require(frame.width == segment.width, f"accepted-{row}: width differs from the segment")
-        top = segment.height - row if up else row - height
-        expected = segment.crop((0, top, segment.width, top + height))
+        top = log["offsets"][-1] - offset - tail if up else offset - lead
+        start, stop = intersection(top, height, segment.height,
+                                   tail if up else lead, lead if up else tail)
+        expected = segment.crop((0, top + start, segment.width, top + stop))
         if up:
             expected = expected.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
-        changed = changed_rows(frame, expected)
+            start, stop = height - stop, height - start
+        visible = frame.crop((0, start, frame.width, stop))
+        changed = [y + start for y in changed_rows(visible, expected)]
         upper = [y for y in changed if y < height // 2]
         lower = [y for y in changed if y >= height // 2]
         head = max(head, upper[-1] + 1 if upper else 0)
         foot = max(foot, height - lower[0] if lower else 0)
-    repeats = repeated_runs(segment, rows)
+    repeats = repeated_runs(segment, rows, log["join_steps"])
     return {"frames": len(rows), "head": head, "foot": foot, "repeats": repeats,
             "state": "exact" if not head and not foot else "bands"}
 
 
+def recorded_state(folder):
+    """A damaged log does not turn a recorded attempt into a setup failure."""
+    try:
+        return parse_log((folder / "log").read_text(errors="replace"))
+    except (OSError, ValueError) as error:
+        message = f"incomplete evidence: {error}"
+        state = parse_log("")
+        if (folder / "segment.png").is_file():
+            state["outcome"] = "image"
+        return {**state, "notice": message, "check": message}
+
+
 def read_run(folder, frames=False):
     meta = json.loads((folder / "run.json").read_text())
-    row = {**meta, **parse_log((folder / "log").read_text(errors="replace"))}
+    row = {**meta, "check": "", **recorded_state(folder)}
     verdict = folder / "verdict.txt"
     row["verdict"] = verdict.read_text().split()[0] if verdict.exists() else ""
     require(row["verdict"] in VERDICTS + ("",), f"{folder}: unknown verdict {row['verdict']}")
-    row["check"] = ""
+    if row["check"]:
+        row["verdict"] = ""
+        return row
     if frames and row["outcome"] == "image":
         try:
             result = check(folder)
@@ -225,8 +247,8 @@ def totals(runs):
 
 
 COLUMNS = ("browser", "browser_version", "revision", "scale", "id", "site", "scope", "trial", "attempt",
-           "harness", "outcome", "verdict", "coverage", "notice", "joins", "spots", "width", "height",
-           "step_sd",
+           "harness", "outcome", "verdict", "coverage", "notice", "inputs", "joins", "spots", "width", "height",
+           "offsets", "trims", "steps", "step_sd",
            "stable_p95", "confirmed_p95", "seconds", "page_y", "page_max", "check")
 
 
@@ -454,15 +476,16 @@ def run(arguments):
             set_aside(folder, "interrupted")  # A run that was killed before it recorded a result.
         try:
             record = run_trial(browser, site, folder, str(tool), meta)
-            state = parse_log((folder / "log").read_text(errors="replace"))
-            print(attempt, browser, site["site"], trial, state["outcome"], state["height"] or "",
-                  state["notice"][:80], f"{record['seconds']}s", flush=True)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             # The harness never ran, so this is not a product result. Keep the
             # note out of the totals and leave the trial free to run again.
             (folder / "setup-error.txt").write_text(str(error))
             set_aside(folder, "setup")
             print(attempt, browser, site["site"], trial, "setup error:", error, flush=True)
+            continue
+        state = recorded_state(folder)
+        print(attempt, browser, site["site"], trial, state["outcome"], state["height"] or "",
+              state["notice"][:80], f"{record['seconds']}s", flush=True)
 
 
 def main():

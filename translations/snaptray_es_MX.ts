@@ -10192,6 +10192,10 @@ Puede estar en uso por otra aplicación.</translation>
         <translation>El desplazamiento se detuvo porque cambió el origen.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>No se incluyó el último paso. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>La captura terminó antes de tiempo. El último cuadro verificado está arriba. %1</translation>
     </message>

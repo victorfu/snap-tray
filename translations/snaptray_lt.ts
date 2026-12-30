@@ -10200,6 +10200,10 @@ Jį gali naudoti kita programa.</translation>
         <translation>Slinktis sustabdyta, nes pasikeitė šaltinis.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Paskutinis veiksmas neįtrauktas. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Sustabdyta anksčiau. Paskutinis patikrintas kadras yra viršuje. %1</translation>
     </message>

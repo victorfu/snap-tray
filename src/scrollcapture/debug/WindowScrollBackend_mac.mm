@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QWindow>
+#include <algorithm>
 #include <QtConcurrentRun>
 #import <AppKit/AppKit.h>
 
@@ -41,8 +42,9 @@ public:
     // Check the whole retained selection again at acceptance and dispatch.
     bool canSample() const override { return m_area && scrollTargetActive(m_target.pid); }
     int minimumScrollRows() const override { return m_screen ? qCeil(m_screen->devicePixelRatio()) : 1; }
-    bool scroll(bool upward, int maxRows) override;
+    InputResult scroll(bool upward, int maxRows, int revealRows, bool requireAnchors) override;
     ScrollCorners corners() const override { return m_corners; }
+    bool supportsRegionalCapture() const override { return m_browser; }
     bool supportsFixedBands() const override { return m_browser; }
     bool supportsChangingBands() const override { return m_browser; }
     // Web pages pulse dots and spin icons. Native lists are compared exactly.
@@ -351,35 +353,37 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
     return position;
 }
 
-bool MacWindowScrollBackend::scroll(bool upward, int maxRows)
+WindowScrollBackend::InputResult MacWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows,
+                                                                bool requireAnchors)
 {
     const auto before = position();
-    if (!m_injector || !before) return false;
+    if (!m_injector || !before || !m_screen) return InputResult::Failed;
     if (m_anchored && !bindMacWebAnchors(*m_area, m_crop, *before->relativeOffset)) {
-        // No fresh anchors at this position. The remaining steps rely on
-        // the pixel checks.
+        // Only the ordinary exact path can continue without a position.
         qDebug() << "Scroll capture: web anchors released at" << *before->relativeOffset;
         releaseMacWebAnchors(*m_area);
         m_anchored = false;
     }
+    if (requireAnchors && !m_anchored) return InputResult::LostPosition;
     ScrollRequest request;
     request.method = ScrollMethod::WheelPixelsContinuous;
-    if (!m_screen) return false;
     const int reserved = m_fixedRows + m_corners.top + m_corners.bottom;
     const int movingHeight = m_crop.height() - qCeil(reserved / m_screen->devicePixelRatio());
-    if (movingHeight <= 0) return false;
+    if (movingHeight <= 0) return InputResult::Limit;
     const int budgetPt = qFloor(maxRows / m_screen->devicePixelRatio());
-    if (budgetPt <= 0) return false;
-    request.amount = (upward ? -1 : 1) * qMin(mac::stepSize(movingHeight), budgetPt);
+    const int revealPt = qCeil(revealRows / m_screen->devicePixelRatio());
+    if (budgetPt <= 0 || revealPt > budgetPt) return InputResult::Limit;
+    request.amount = (upward ? -1 : 1) * std::clamp(mac::stepSize(movingHeight), revealPt, budgetPt);
     request.targetPoint = m_hit;
-    if (!m_injector->scroll(*m_area, request).ok) return false;
+    if (!m_injector->scroll(*m_area, request).ok) return InputResult::Failed;
+    m_lastRequest = request;
     // Safari takes the wheel location as the pointer and restyles what
     // scrolls under it. Tell it where the pointer really is.
     if (m_parked) {
         if (pointerIdleAt(*m_parked)) postPointerMove(*m_parked);
         else m_parked.reset();
     }
-    return true;
+    return InputResult::Sent;
 }
 
 } // namespace SnapTray

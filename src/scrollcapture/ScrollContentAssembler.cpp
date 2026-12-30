@@ -23,6 +23,8 @@ ScrollContentResult fail(const char* reason)
 QRect largestCommonRegion(const QVector<int>& requiredTop, const QSize& size,
                           const QRect& widen = {}, bool keepTop = false)
 {
+    // A missing constraint map means every compared pixel agreed.
+    if (requiredTop.isEmpty()) return QRect(QPoint(), size);
     const int width = size.width();
     const int height = size.height();
     // Largest valid rectangle via histogram stacks, O(width * height).
@@ -131,6 +133,9 @@ bool constrain(QVector<int>& requiredTop, const QImage& before, const QImage& af
         const auto* a = reinterpret_cast<const QRgb*>(before.constScanLine(y + shift));
         const auto* b = reinterpret_cast<const QRgb*>(after.constScanLine(y));
         if (std::memcmp(a, b, size_t(width) * kBytesPerPixel) == 0) continue;
+        // Avoid allocating and detaching a viewport-sized vector on
+        // every speculative copy of the stream for ordinary exact pages.
+        if (requiredTop.isEmpty()) requiredTop.fill(0, qsizetype(width) * before.height());
         int left = 0;
         int right = width - 1;
         while (left < right && a[left] == b[left]) ++left;
@@ -257,8 +262,11 @@ ScrollContentResult render(const PairSource& pairs, const QVector<int>& required
     // Also reject content changes between the last settled and next start frame.
     for (qsizetype i = 0; i < pairs.count; ++i) {
         const auto pair = pairs.read(i);
-        const auto before = pair.before.copy(region).convertToFormat(QImage::Format_ARGB32);
-        const auto after = pair.after.copy(region).convertToFormat(QImage::Format_ARGB32);
+        const auto crop = [&](const QImage& frame) {
+            return (region == frame.rect() ? frame : frame.copy(region)).convertToFormat(QImage::Format_ARGB32);
+        };
+        const auto before = crop(pair.before);
+        const auto after = crop(pair.after);
         if (before.isNull() || after.isNull()) return fail("allocation_failed");
         if (!previous.isNull() && previous != before) return fail("discontinuous_capture");
         ShiftEstimatorOptions options;
@@ -309,7 +317,7 @@ ScrollContentResult assemble(const QVector<ScrollContentPair>& pairs, qint64 max
         if (pair.shift >= height / 2) return fail("shift_too_large");
         totalShift += pair.shift;
     }
-    QVector<int> requiredTop(width * height, 0);
+    QVector<int> requiredTop;
     for (const auto& pair : pairs) {
         const auto before = pair.before.convertToFormat(QImage::Format_ARGB32);
         const auto after = pair.after.convertToFormat(QImage::Format_ARGB32);
@@ -367,7 +375,6 @@ QString ScrollContentStream::append(const ScrollContentPair& pair)
     const auto before = pair.before.convertToFormat(QImage::Format_ARGB32);
     const auto after = pair.after.convertToFormat(QImage::Format_ARGB32);
     if (before.isNull() || after.isNull()) return QStringLiteral("allocation_failed");
-    if (m_frames.isEmpty()) m_requiredTop.fill(0, pixels);
     bool invalidated = constrain(m_requiredTop, before, after, pair.shift, m_candidate);
     QRect patchRect;
     if (m_previous.isNull()) {

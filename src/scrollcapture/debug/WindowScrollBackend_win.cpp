@@ -82,7 +82,7 @@ public:
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
     int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
-    bool scroll(bool upward, int maxRows) override;
+    InputResult scroll(bool upward, int maxRows, int revealRows, bool) override;
     bool confirmsArticleGrowth(const ScrollPosition& after) const override;
     bool atSegmentLimit(bool upward) const override
     {
@@ -92,6 +92,7 @@ public:
     void reserveFixedRows(int rows) override { m_fixedRows = rows; }
     ScrollCorners corners() const override { return m_corners; }
     bool hasFullViewport() const override { return m_fullViewport; }
+    bool supportsRegionalCapture() const override { return m_renderer != nullptr; }
     bool supportsFixedBands() const override { return true; }
     QRect nativePixelCrop() const override { return m_pixels; }
     bool hasHoverSensitiveList() const override { return m_hasFilter; }
@@ -457,21 +458,26 @@ bool WinWindowScrollBackend::articleMatchesPosition(const ScrollPosition& after)
                                 m_initialArticle->main, article->main, delta, growth, m_scale);
 }
 
-bool WinWindowScrollBackend::scroll(bool upward, int maxRows)
+WindowScrollBackend::InputResult WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows, bool)
 {
     const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
-        || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
+        || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return InputResult::Failed;
+    // The optional corner grid and the smaller first-step budget must
+    // not round a recovery donor down below the band it needs to reveal.
     const int band = m_renderer && m_frame == DocumentFrame::InsetEdge && m_corners.top == m_corners.bottom
         ? m_corners.top : 0;
+    const double body = m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
-        m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
-        m_scale, m_integerDip, readingRoom(*m_area, upward), band, maxRows);
-    if (!percent) return false;
+        revealRows ? m_bodyPixels : body, m_scale, m_integerDip,
+        readingRoom(*m_area, upward), band, maxRows, revealRows);
+    if (!percent) return InputResult::Limit;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;
     request.percent = *percent;
-    return active() && m_injector->scroll(*m_area, request).ok;
+    if (!active() || !m_injector->scroll(*m_area, request).ok) return InputResult::Failed;
+    m_lastRequest = request;
+    return InputResult::Sent;
 }
 } // namespace SnapTray
