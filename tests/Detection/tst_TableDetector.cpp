@@ -29,6 +29,7 @@ private slots:
     void testDetect_ChineseCells();
     void testDetect_SeparateCellsInSameColumn();
     void testDetect_RaggedRows_TableDetectedWithEmptyCell();
+    void testDetect_SparseColumnsKeepTheirText();
     void testDetect_Paragraph_NotTable();
     void testDetect_TerminalAlignedOutput_TableDetected();
 };
@@ -191,6 +192,21 @@ void tst_TableDetector::testDetect_RaggedRows_TableDetectedWithEmptyCell()
     const QStringList lines = result.tsv.split(QLatin1Char('\n'));
     QCOMPARE(lines.size(), 3);
     QCOMPARE(lines[1], QStringLiteral("D\t\tF"));
+}
+
+void tst_TableDetector::testDetect_SparseColumnsKeepTheirText()
+{
+    const auto result = TableDetector::detect({
+        makeBlock("Name", 0.10, 0.10), makeBlock("Notes", 0.32, 0.10),
+        makeBlock("Rank", 0.54, 0.10), makeBlock("Extra", 0.76, 0.10),
+        makeBlock("Alice", 0.10, 0.15), makeBlock("1", 0.54, 0.15),
+        makeBlock("Bob", 0.10, 0.20), makeBlock("New", 0.32, 0.20), makeBlock("2", 0.54, 0.20),
+        makeBlock("Carol", 0.10, 0.25), makeBlock("3", 0.54, 0.25),
+    });
+    QVERIFY(result.isTable);
+    QCOMPARE(result.columnCount, 4);
+    QCOMPARE(result.cells.at(2), QStringList({"Bob", "New", "2", ""}));
+    QCOMPARE(result.tsv, QStringLiteral("Name\tNotes\tRank\tExtra\nAlice\t\t1\t\nBob\tNew\t2\t\nCarol\t\t3\t"));
 }
 
 void tst_TableDetector::testDetect_Paragraph_NotTable()

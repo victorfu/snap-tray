@@ -456,17 +456,23 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
         return result;
     }
 
-    QVector<int> stableColumns;
-    stableColumns.reserve(allAnchors.size());
+    // Repeated alignments establish the table, but even a header-only
+    // column carries content that must survive a structured copy.
+    constexpr qreal kStableColumnCoverage = 0.6;
+    int stableColumns = 0;
+    QVector<int> outputColumns;
+    outputColumns.reserve(allAnchors.size());
     for (int columnIndex = 0; columnIndex < columnPresence.size(); ++columnIndex) {
+        if (columnPresence[columnIndex] == 0) continue;
+        outputColumns.push_back(columnIndex);
         const qreal coverage = static_cast<qreal>(columnPresence[columnIndex])
             / static_cast<qreal>(rows.size());
-        if (coverage >= 0.6) {
-            stableColumns.push_back(columnIndex);
+        if (coverage >= kStableColumnCoverage) {
+            ++stableColumns;
         }
     }
 
-    if (stableColumns.size() < 2) {
+    if (stableColumns < 2) {
         return result;
     }
 
@@ -474,19 +480,19 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     tsvLines.reserve(rows.size());
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         QStringList cells;
-        cells.reserve(stableColumns.size());
+        cells.reserve(outputColumns.size());
 
-        for (int stableColumn : stableColumns) {
+        for (int column : outputColumns) {
             // Geometry kept these as separate cells. Preserve that boundary
             // even when column snapping assigns them to the same output cell.
-            cells.push_back(cellTokens[rowIndex][stableColumn].join(QLatin1Char(' ')).simplified());
+            cells.push_back(cellTokens[rowIndex][column].join(QLatin1Char(' ')).simplified());
         }
 
         tsvLines.push_back(cells.join(QLatin1Char('\t')));
         result.cells.append(std::move(cells));
     }
 
-    result.columnCount = stableColumns.size();
+    result.columnCount = outputColumns.size();
     result.tsv = tsvLines.join(QLatin1Char('\n'));
     result.isTable = !result.tsv.isEmpty();
     return result;
