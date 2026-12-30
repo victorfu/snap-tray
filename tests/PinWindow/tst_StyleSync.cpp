@@ -3,6 +3,7 @@
 #include <QtTest/QtTest>
 
 #include <QApplication>
+#include <QColorSpace>
 #include <QQuickView>
 #include <QQuickItem>
 #include <QFileDialog>
@@ -729,12 +730,17 @@ void TestPinWindowStyleSync::closeWithUnchangedLayout()
     QSignalSpy saved(&pin, &PinWindow::saveCompleted);
     chooseCloseAction(this, save ? "saveEdits" : "discardEdits");
     QVERIFY(pin.close());
+    QVERIFY(!pin.isRegionLayoutMode());
+    QVERIFY(pin.m_regionLayoutDialog.isNull());
     if (!save) {
         QCOMPARE(saved.count(), 0);
         return;
     }
     QCOMPARE(saved.count(), 1);
-    const QImage written(saved.first().at(1).toString());
+    QImage written(saved.first().at(1).toString());
+    // macOS tags unlabelled pixels with the screen profile during export.
+    // Compare the annotation pixels without applying a colour transform.
+    written.setColorSpace(expected.colorSpace());
     QCOMPARE(written.convertToFormat(expected.format()), expected);
 }
 

@@ -4341,7 +4341,15 @@ bool PinWindow::confirmClose()
         saveToFile();
         return waitForActiveExport() == FileSaveOutcome::Saved && !hasUnsavedEdits();
     }
-    return choice == PinClosePrompt::Discard;
+    if (choice != PinClosePrompt::Discard) {
+        return false;
+    }
+    // Close the layout dialog while its manager is still alive, including
+    // when the pin is hidden on close and only destroyed later.
+    if (isRegionLayoutMode()) {
+        exitRegionLayoutMode(false);
+    }
+    return true;
 }
 
 void PinWindow::closeEvent(QCloseEvent* event)
