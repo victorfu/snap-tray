@@ -130,6 +130,7 @@ private slots:
     void fullyLateCanonicalSegmentReportsTooLate();
     void disablingSourceReleasesPeer();
     void pauseResumeClearsCrossPauseState();
+    void resumeOverlapIsNotAudioLoss();
     void flushClosesUntilReset();
 };
 
@@ -776,6 +777,26 @@ void tst_TimestampedPcmMixer::pauseResumeClearsCrossPauseState()
     const QList<qint16> resumedSamples = samples(join(afterResume.output));
     QVERIFY(!resumedSamples.isEmpty());
     QCOMPARE(resumedSamples.first(), qint16(1000));
+}
+
+void tst_TimestampedPcmMixer::resumeOverlapIsNotAudioLoss()
+{
+    auto options = config(true, true);
+    options.expectResumeOverlap = true;
+    TimestampedPcmMixer mixer(options);
+    const auto boundary = nsForFrames(480, 48000);
+    mixer.pause(boundary);
+    mixer.resume(boundary);
+    const InputChunk buffer{pcm16({10, 20, 30, 40}), nsForFrames(478, 48000), format(48000, 1)};
+    const auto mic = mixer.push(Source::Microphone, buffer, boundary);
+    const auto system = mixer.push(Source::SystemAudio, buffer, boundary);
+    QCOMPARE(mic.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(system.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    QCOMPARE(samples(join(system.output)), QList<qint16>({60, 60, 80, 80}));
+    const auto duplicate = mixer.push(Source::Microphone, buffer, boundary);
+    QCOMPARE(duplicate.code, TimestampedPcmMixer::ResultCode::TooLate);
+    QVERIFY(duplicate.droppedFrames > 0);
 }
 
 void tst_TimestampedPcmMixer::flushClosesUntilReset()

@@ -297,6 +297,7 @@ struct SourceState {
     bool enabled = false;
     qint64 enabledFromFrame = 0;
     qint64 enabledFromTimeNs = 0;
+    qint64 resumeBoundaryFrame = 0;
     qint64 dropScaleRemainder = 0;
     int dropScaleSampleRate = 0;
     qint64 nextInputTimeNs = -1;
@@ -390,6 +391,7 @@ public:
         source.dropScaleRemainder = 0;
         source.dropScaleSampleRate = 0;
         source.nextInputTimeNs = -1;
+        source.resumeBoundaryFrame = 0;
         source.fallbackDurationNs = 0;
         source.gapRunFrames = 0;
         source.fadeRemaining = 0;
@@ -502,6 +504,15 @@ public:
             return outcome;
         }
 
+        // Only the first buffer's pre-resume prefix is intentional. Any
+        // additional lag behind the live output cursor still counts as loss.
+        if (source.resumeBoundaryFrame > 0) {
+            if (segment.startFrame < source.resumeBoundaryFrame) {
+                trimSegmentPrefix(segment, qMin(segment.frameCount(),
+                                                source.resumeBoundaryFrame - segment.startFrame));
+            }
+            source.resumeBoundaryFrame = 0;
+        }
         const qint64 earliestAcceptedFrame = qMax(outputCursor, source.enabledFromFrame);
         if (segment.startFrame < earliestAcceptedFrame) {
             const qint64 prefix = qMin(earliestAcceptedFrame - segment.startFrame,
@@ -1098,9 +1109,13 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::resume(qint64 activeTime
     d->clearSource(d->sources[1]);
     if (d->config.fadeAfterGaps) for (auto& source : d->sources)
         source.fadeRemaining = kGapFadeInMs * kOutputSampleRate / 1000;
-    d->outputCursor = qMax(
-        d->outputCursor,
-        scaledTimeToFrames(activeTimeNs, kOutputSampleRate));
+    const auto resumeFrame = scaledTimeToFrames(activeTimeNs, kOutputSampleRate);
+    d->outputCursor = qMax(d->outputCursor, resumeFrame);
+    if (d->config.expectResumeOverlap) {
+        for (auto& source : d->sources) {
+            if (source.enabled) source.resumeBoundaryFrame = resumeFrame;
+        }
+    }
     d->paused = false;
     return result;
 }

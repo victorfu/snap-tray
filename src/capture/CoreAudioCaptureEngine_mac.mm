@@ -792,6 +792,7 @@ bool CoreAudioCaptureEngine::start()
         || m_source == AudioSource::Both;
     SnapTray::Audio::TimestampedPcmMixer::Config mixerConfig;
     mixerConfig.microphoneEnabled = wantsMicrophone;
+    mixerConfig.expectResumeOverlap = true;
     mixerConfig.splitSources = m_separateTracks;
     mixerConfig.systemAudioEnabled = wantsSystemAudio && isSystemAudioSupported();
     m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(mixerConfig);
