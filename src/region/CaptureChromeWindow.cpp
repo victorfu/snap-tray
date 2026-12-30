@@ -16,6 +16,8 @@
 namespace {
 
 constexpr int kActiveVisualRepaintPadding = 2;
+constexpr Qt::WindowFlags kStandaloneFlags = Qt::Tool | Qt::FramelessWindowHint |
+    Qt::WindowStaysOnTopHint | Qt::WindowTransparentForInput | Qt::NoDropShadowWindowHint;
 
 bool preferNativeLayeredBackend()
 {
@@ -155,20 +157,18 @@ QRegion planCaptureChromeDirtyRegionForCurrentPlatform(
 } // namespace snaptray::region
 
 CaptureChromeWindow::CaptureChromeWindow(QWidget* parent)
-    : QWidget(nullptr,
-              Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint |
-                  Qt::WindowTransparentForInput | Qt::NoDropShadowWindowHint)
+    : QWidget(parent, parent ? Qt::WindowFlags{} : kStandaloneFlags)
     , m_regionPainter(this)
-    , m_useNativeLayeredBackend(preferNativeLayeredBackend())
+    , m_useNativeLayeredBackend(!parent && preferNativeLayeredBackend())
 {
-    Q_UNUSED(parent);
-
     if (m_useNativeLayeredBackend) {
         setAttribute(Qt::WA_NativeWindow);
     }
 
-    setAttribute(Qt::WA_TranslucentBackground);
-    setAttribute(Qt::WA_ShowWithoutActivating);
+    if (isWindow()) {
+        setAttribute(Qt::WA_TranslucentBackground);
+        setAttribute(Qt::WA_ShowWithoutActivating);
+    }
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setFocusPolicy(Qt::NoFocus);
     m_regionPainter.setParentWidget(this);
@@ -265,10 +265,12 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
         return;
     }
 
-    const QRect globalRect(m_host->mapToGlobal(QPoint(0, 0)), m_host->size());
-    const bool geometryChanged = previousGeometry != globalRect;
-    if (geometry() != globalRect) {
-        setGeometry(globalRect);
+    const QRect target = isWindow()
+        ? QRect(m_host->mapToGlobal(QPoint(0, 0)), m_host->size())
+        : parentWidget()->rect();
+    const bool geometryChanged = previousGeometry != target;
+    if (geometryChanged) {
+        setGeometry(target);
     }
 
     bool becameVisible = false;
@@ -418,7 +420,7 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
     const QRegion dirtyRegion = event ? event->region() : QRegion(rect());
     QPainter painter(this);
     painter.setClipRegion(dirtyRegion);
-    if (!m_selectionManager) {
+    if (!m_selectionManager && isWindow()) {
         painter.setCompositionMode(QPainter::CompositionMode_Source);
         painter.fillRect(dirtyRegion.boundingRect(), Qt::transparent);
         painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
@@ -454,6 +456,12 @@ void CaptureChromeWindow::paintEvent(QPaintEvent* event)
 void CaptureChromeWindow::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
+
+    if (!isWindow()) {
+        // The background window already handles capture exclusion and input.
+        // Calling winId() here would promote this child to a native window.
+        return;
+    }
 
     setWindowClickThrough(this, true);
     setWindowFloatingWithoutFocus(this);

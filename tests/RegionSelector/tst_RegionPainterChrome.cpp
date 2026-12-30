@@ -530,8 +530,11 @@ void tst_RegionPainterChrome::testPartialDragMatchesFullChrome()
 void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels_data()
 {
     QTest::addColumn<qreal>("ratio");
-    QTest::newRow("free") << qreal(0);
-    QTest::newRow("locked") << qreal(16.0 / 9.0);
+    QTest::addColumn<bool>("sharedFrame");
+    QTest::newRow("free") << qreal(0) << false;
+    QTest::newRow("locked") << qreal(16.0 / 9.0) << false;
+    QTest::newRow("shared-free") << qreal(0) << true;
+    QTest::newRow("shared-locked") << qreal(16.0 / 9.0) << true;
 }
 
 void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
@@ -541,9 +544,11 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
         QSKIP("Requires Windows or the offscreen raster backing store");
 #endif
     QFETCH(qreal, ratio);
+    QFETCH(bool, sharedFrame);
     // Observe the real paint before Qt flushes it. QWidget::grab would
     // force a fresh paint and hide any pixels left by an earlier frame.
     struct Chrome : CaptureChromeWindow {
+        using CaptureChromeWindow::CaptureChromeWindow;
         QImage frame;
         QRegion dirty;
         void paintEvent(QPaintEvent* event) override
@@ -560,7 +565,15 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     SelectionStateManager selection;
     selection.setBounds(host.rect());
     selection.setAspectRatio(ratio);
-    Chrome chrome;
+    StaticCaptureBackgroundWindow background;
+    const QColor frozenColor(32, 128, 224);
+    if (sharedFrame) {
+        QPixmap pixels(host.size() * host.devicePixelRatioF());
+        pixels.setDevicePixelRatio(host.devicePixelRatioF());
+        pixels.fill(frozenColor);
+        background.syncToHost(&host, pixels, true);
+    }
+    Chrome chrome(sharedFrame ? &background : nullptr);
     chrome.setSelectionManager(&selection);
     QRect hover(180, 120, 160, 90);
     const auto sync = [&] {
@@ -570,6 +583,16 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     };
     sync();
     QTRY_VERIFY(!chrome.frame.isNull());
+    if (sharedFrame) {
+        QCOMPARE(chrome.window(), &background);
+        QVERIFY(!chrome.testAttribute(Qt::WA_NativeWindow));
+        QCOMPARE(chrome.geometry(), background.rect());
+        const auto inside = hover.center() * chrome.devicePixelRatioF();
+        QCOMPARE(chrome.frame.pixelColor(inside), frozenColor);
+        const auto outside = chrome.frame.pixelColor(0, 0);
+        QCOMPARE(outside.alpha(), frozenColor.alpha());
+        QVERIFY(outside.blue() > 0 && outside.blue() < frozenColor.blue());
+    }
     const auto flush = [&] {
         chrome.dirty = {};
         QCoreApplication::sendPostedEvents(nullptr, QEvent::UpdateRequest);
