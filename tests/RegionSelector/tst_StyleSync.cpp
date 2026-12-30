@@ -129,6 +129,7 @@ private slots:
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
     void annotationDragAcrossScreens();
+    void hotkeyLeavesHistoryReplay();
     void mKeyPreservesCaptureSelection();
     void multiSelectionGroupEditsAreSingleSteps();
     void groupDragOwnsArrowKeys();
@@ -1717,6 +1718,40 @@ void TestRegionSelectorStyleSync::polylineVertexDragIsUndoable()
     emit selector.m_toolbarHandler->undoRequested();
     QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(1));   // the edit, not the add
     QCOMPARE(item()->points().at(1), QPoint(110, 70));
+}
+
+void TestRegionSelectorStyleSync::hotkeyLeavesHistoryReplay()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    const int liveRadius = selector.m_cornerRadius;
+    selector.snapshotLiveReplaySlot();
+    selector.m_historyReplayEntries.append(SnapTray::HistoryEntry{});
+    selector.m_historyReplayBeautify.emplace();
+    selector.m_cornerRadius = liveRadius == 0 ? 8 : 0;
+    selector.setHistoryReplayIndex(0);
+
+    selector.applyScreenSwitch(screens.last(), {}, true);
+    QVERIFY(selector.m_historyReplayActive);
+    QPixmap background(screens.last()->size());
+    background.fill(Qt::yellow);
+    selector.applyScreenSwitch(screens.last(), background, true);
+    QCOMPARE(selector.m_currentScreen.data(), screens.last());
+    QVERIFY(selector.m_preservedHistorySnapshot);
+    QVERIFY(selector.m_preservedHistorySnapshot->origin.beautify);
+    QVERIFY(!selector.m_historyReplayActive);
+    QVERIFY(!selector.historyReplayBeautify());
+    QVERIFY(!selector.m_historyLiveSlot.valid);
+    QVERIFY(selector.m_historyReplayEntries.isEmpty());
+    QCOMPARE(selector.m_historyReplayIndex, -1);
+    QCOMPARE(selector.m_cornerRadius, liveRadius);
+    QTest::keyClick(&selector, Qt::Key_Period);
+    QCOMPARE(selector.m_backgroundPixmap.toImage().pixelColor(0, 0), QColor(Qt::yellow));
 }
 
 void TestRegionSelectorStyleSync::annotationDragAcrossScreens()

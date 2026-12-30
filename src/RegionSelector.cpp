@@ -1502,14 +1502,7 @@ void RegionSelector::initializeForScreen(QScreen* screen, const QPixmap& preCapt
     if (snaptray::region::CapturePerfRecorder::enabled()) {
         m_firstPaintTimer.start();
     }
-    setSelectionWindowMetadata({}, {});
-    m_historyReplayEntries.clear();
-    m_historyLiveSlot = {};
-    m_historyReplayIndex = -1;
-    m_historyReplayActive = false;
-    syncCutoutTools();
-    m_historyReplayBeautify.reset();
-    m_lastScreenshotOrigin = {};
+    resetHistoryForNewCapture();
     resetInitialRevealState();
     clearPreservedSelection();
     hideSelectionPreviewOverlays();
@@ -1581,14 +1574,7 @@ void RegionSelector::initializeWithRegion(QScreen* screen,
                                           const QRect& region,
                                           const QPixmap& preCapture)
 {
-    setSelectionWindowMetadata({}, {});
-    m_historyReplayEntries.clear();
-    m_historyLiveSlot = {};
-    m_historyReplayIndex = -1;
-    m_historyReplayActive = false;
-    syncCutoutTools();
-    m_historyReplayBeautify.reset();
-    m_lastScreenshotOrigin = {};
+    resetHistoryForNewCapture();
     resetInitialRevealState();
     clearPreservedSelection();
     hideSelectionPreviewOverlays();
@@ -1842,6 +1828,23 @@ bool RegionSelector::loadHistoryReplayIndex(int index)
 
     setHistoryReplayIndex(index);
     return true;
+}
+
+void RegionSelector::resetHistoryForNewCapture()
+{
+    if (m_historyReplayActive && m_historyLiveSlot.valid) {
+        m_cornerRadius = m_historyLiveSlot.cornerRadius;
+        m_regionControlViewModel->restoreRadius(m_cornerRadius);
+        m_painter->setCornerRadius(m_cornerRadius);
+    }
+    setSelectionWindowMetadata({}, {});
+    m_historyReplayEntries.clear();
+    m_historyLiveSlot = {};
+    m_historyReplayIndex = -1;
+    m_historyReplayActive = false;
+    syncCutoutTools();
+    m_historyReplayBeautify.reset();
+    m_lastScreenshotOrigin = {};
 }
 
 void RegionSelector::setHistoryReplayIndex(int index)
@@ -2357,6 +2360,7 @@ void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
 
     setGeometry(targetGeometry);
 
+    resetHistoryForNewCapture();
     applyCaptureContext({newBackground, m_devicePixelRatio, m_currentScreen});
 
     m_annotationLayer->clear();

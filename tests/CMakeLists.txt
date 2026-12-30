@@ -1261,6 +1261,12 @@ add_test(NAME RegionSelector_AnnotationDragScreens
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
 set_tests_properties(RegionSelector_AnnotationDragScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
+add_test(NAME RegionSelector_HotkeyScreens
+    COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
+        hotkeyLeavesHistoryReplay
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(RegionSelector_HotkeyScreens PROPERTIES TIMEOUT 60 LABELS "integration"
+    FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
     # Resolve each executable in the current build, including custom output directories.
     file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/capture-offline-$<CONFIG>.cmake"
