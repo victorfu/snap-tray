@@ -1145,6 +1145,10 @@ void RecordingPreviewBackend::setMaskStyle(int index, int style)
 bool RecordingPreviewBackend::setMaskRange(int index, qint64 startMs, qint64 endMs)
 {
     if (isProcessing() || index < 0 || index >= int(m_redaction.masks.size())) return false;
+    // A start-only edit carries the old end, which may predate a shorter source.
+    const auto& saved = m_redaction.masks[index];
+    if (m_duration > 0 && startMs != saved.startMs && endMs == saved.endMs)
+        endMs = qMin(endMs, m_duration);
     if (startMs < 0 || (endMs >= 0 && endMs <= startMs)
         || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) return false;
     editRedaction([index, startMs, endMs](SnapTray::RedactionTrack& r) {
@@ -2734,6 +2738,9 @@ void RecordingPreviewBackend::setOverlayOpacity(int index, qreal opacity)
 bool RecordingPreviewBackend::setOverlayRange(int index, qint64 startMs, qint64 endMs)
 {
     if (isProcessing() || index < 0 || index >= int(m_overlays.segments.size())) return false;
+    const auto& saved = m_overlays.segments[index];
+    if (m_duration > 0 && startMs != saved.startMs && endMs == saved.endMs)
+        endMs = qMin(endMs, m_duration);
     if (startMs < 0 || (endMs >= 0 && endMs - startMs < SnapTray::OverlaySegment::kMinRangeMs)
         || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) {
         return false;

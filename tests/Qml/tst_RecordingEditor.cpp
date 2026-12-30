@@ -450,6 +450,11 @@ void tst_RecordingEditor::effectRangeCannotExceedDuration()
         QTRY_VERIFY((bar = delegate(view, "preview" + kind + "Segment0")) != nullptr);
         QCOMPARE(bar->property("endMs").toLongLong(), duration);
         QCOMPARE(range().value("end").toLongLong(), duration * 2);
+        // Editing just the start submits the saved end alongside it.
+        QVERIFY(mask ? backend.setMaskRange(0, 300, duration * 2)
+                     : backend.setOverlayRange(0, 300, duration * 2));
+        QCOMPARE(range().value("start").toLongLong(), 300);
+        QCOMPARE(range().value("end").toLongLong(), duration);
     }
     backend.requestDiscard();
 }
