@@ -1263,7 +1263,7 @@ set_tests_properties(RegionSelector_AnnotationDragScreens PROPERTIES TIMEOUT 60 
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 add_test(NAME RegionSelector_HotkeyScreens
     COMMAND RegionSelector_StyleSync -platform offscreen:configfile=two-screens.json
-        hotkeyLeavesHistoryReplay
+        hotkeyLeavesHistoryReplay hotkeyPreservesInlineText
     WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
 set_tests_properties(RegionSelector_HotkeyScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")

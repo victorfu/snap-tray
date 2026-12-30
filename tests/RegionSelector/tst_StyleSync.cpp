@@ -130,6 +130,8 @@ private slots:
     void arrowEndpointDragIsUndoable();
     void annotationDragAcrossScreens();
     void hotkeyLeavesHistoryReplay();
+    void hotkeyPreservesInlineText_data();
+    void hotkeyPreservesInlineText();
     void mKeyPreservesCaptureSelection();
     void multiSelectionGroupEditsAreSingleSteps();
     void groupDragOwnsArrowKeys();
@@ -1752,6 +1754,51 @@ void TestRegionSelectorStyleSync::hotkeyLeavesHistoryReplay()
     QCOMPARE(selector.m_cornerRadius, liveRadius);
     QTest::keyClick(&selector, Qt::Key_Period);
     QCOMPARE(selector.m_backgroundPixmap.toImage().pixelColor(0, 0), QColor(Qt::yellow));
+}
+
+void TestRegionSelectorStyleSync::hotkeyPreservesInlineText_data()
+{
+    QTest::addColumn<bool>("reedit");
+    QTest::newRow("new") << false;
+    QTest::newRow("existing") << true;
+}
+
+void TestRegionSelectorStyleSync::hotkeyPreservesInlineText()
+{
+    QFETCH(bool, reedit);
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() < 2)
+        QSKIP("Requires two virtual screens");
+    RegionSelector selector;
+    selector.setAttribute(Qt::WA_DeleteOnClose, false);
+    prepareLiveTextSelector(selector, kSelectionRect);
+    selector.m_screenSwitchTimer->stop();
+    selector.m_toolbarViewModel->handleButtonClicked(int(ToolId::Text));
+    selector.m_inputState.annotationColor = Qt::black;
+    selector.m_textAnnotationEditor->startEditing({70, 70}, kSelectionRect, Qt::black);
+    if (reedit) {
+        selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("Before"));
+        selector.finishPendingTextEdit();
+        selector.m_textAnnotationEditor->startReEditing(0, Qt::black);
+    }
+    selector.m_textEditor->textEdit()->setPlainText(QStringLiteral("After"));
+    selector.applyScreenSwitch(screens.last(), {}, true);
+    QVERIFY(selector.m_textEditor->isEditing());
+    QPixmap background(screens.last()->size());
+    background.fill(Qt::yellow);
+    selector.applyScreenSwitch(screens.last(), background, true);
+    QVERIFY(selector.m_preservedHistorySnapshot);
+    const auto& annotations = selector.m_preservedHistorySnapshot->annotationsJson;
+    QVERIFY(annotations.contains("After"));
+    QVERIFY(!annotations.contains("Before"));
+    QVERIFY(!selector.m_textEditor->isEditing());
+    QVERIFY(!selector.m_textAnnotationEditor->isEditing());
+    QCOMPARE(selector.m_annotationLayer->itemCount(), size_t(0));
+    const QImage image = selector.m_preservedSelectionPixmap.toImage().copy(20, 20, 100, 80);
+    QVERIFY(!image.isNull());
+    QImage blank = image;
+    blank.fill(Qt::white);
+    QVERIFY(image != blank);
 }
 
 void TestRegionSelectorStyleSync::annotationDragAcrossScreens()

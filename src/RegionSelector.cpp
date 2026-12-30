@@ -2323,6 +2323,7 @@ void RegionSelector::applyScreenSwitch(QScreen* targetScreen, const QPixmap& new
         qWarning() << "RegionSelector: Failed to capture target screen";
         return;
     }
+    finishPendingTextEdit();
     if (preserveCompletedSelection && m_selectionManager->isComplete()
         && !preserveCompletedSelectionSnapshot()) {
         return;
