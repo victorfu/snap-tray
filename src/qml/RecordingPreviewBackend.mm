@@ -1668,11 +1668,18 @@ void RecordingPreviewBackend::ensureView()
 
 bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
 {
-    if (watched == m_view && event && event->type() == QEvent::Close && isProcessing()
-        && !(m_applicationQuitting && m_importingAudio && !m_isProcessing)) {
-        static_cast<QCloseEvent*>(event)->ignore();
+    const bool quitting = watched == qApp && event && event->type() == QEvent::Quit;
+    const bool closingPreview = watched == m_view && event && event->type() == QEvent::Close;
+    if ((quitting && m_isProcessing && !m_awaitingSave) ||
+        (closingPreview && isProcessing() && !(m_applicationQuitting && m_importingAudio && !m_isProcessing))) {
+        event->ignore();
+        if (quitting && m_view) {
+            if (m_view->visibility() == QWindow::Minimized) m_view->showNormal();
+            m_view->raise();
+            m_view->requestActivate();
+        }
         // Never drop an export silently: let the user choose to keep or cancel it.
-        if (canCancelExport() && !m_applicationQuitting && !m_exportCloseQuestionPending) {
+        if (canCancelExport() && !m_exportCloseQuestionPending) {
             m_exportCloseQuestionPending = true;
             emit exportCloseQuestionChanged();
         }
@@ -1681,7 +1688,7 @@ bool RecordingPreviewBackend::eventFilter(QObject* watched, QEvent* event)
     // QCoreApplication::quit() closes every window and gives up if one refuses.
     // Let that close through so Exit keeps working; the flag only covers the
     // quit being handled right now.
-    if (watched == qApp && event && event->type() == QEvent::Quit) {
+    if (quitting) {
         if (!flushDraft()) {
             event->ignore();
             return true;

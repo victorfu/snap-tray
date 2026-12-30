@@ -1745,8 +1745,12 @@ void tst_RecordingPreviewExport::closeDuringExportAsks()
     backend.save();
     QVERIFY(backend.canCancelExport());
 
-    // Closing during the export never closes or drops it: it asks.
-    QVERIFY(!view->close());
+    // Tray Exit must surface the same question, even with a minimized preview.
+    view->showMinimized();
+    QEvent quit(QEvent::Quit);
+    QVERIFY(backend.eventFilter(qApp, &quit));
+    QVERIFY(!quit.isAccepted());
+    QTRY_VERIFY(view->visibility() != QWindow::Minimized);
     QVERIFY(backend.exportCloseQuestionPending());
     QVERIFY(backend.isProcessing());
     // #253: the question and both answers reach screen readers.
