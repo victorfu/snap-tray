@@ -6,6 +6,8 @@
 #include "qml/QmlOverlayManager.h"
 #include "settings/BeautifySettingsManager.h"
 #include "settings/Settings.h"
+#include "ToolbarStyle.h"
+#include "ui/DesignSystem.h"
 
 #include <QAccessible>
 #include <QQuickItem>
@@ -13,6 +15,7 @@
 #include <QScopeGuard>
 #include <QQuickView>
 #include <QQmlContext>
+#include <QQmlProperty>
 #include <QSignalSpy>
 #include <QtQml/qqmlextensionplugin.h>
 
@@ -63,6 +66,7 @@ private slots:
     void testPositionNearRightEdge_data();
     void testPositionNearRightEdge();
     void testStyleCardAndShadowToggle();
+    void testHoveredPresetTracksTheme();
     void testCustomizeAlignmentAndImageExportState();
     void testAccessiblePressActivatesOnce();
     void testTallPanelScrollsOnShortScreen();
@@ -284,6 +288,34 @@ void tst_BeautifyPanelQml::testPositionNearRightEdge()
     panel.showNear(anchor);
     QCOMPARE(panel.window()->x(), overflow == 0
         ? rightmost : anchor.left() - panelWidth - kAnchorGap);
+}
+
+void tst_BeautifyPanelQml::testHoveredPresetTracksTheme()
+{
+    const auto original = ToolbarStyleConfig::loadStyle();
+    const auto apply = [](ToolbarStyleType style) {
+        ToolbarStyleConfig::saveStyle(style);
+        DesignSystem::instance().refreshTheme();
+    };
+    const auto restore = qScopeGuard([&] { apply(original); });
+    apply(ToolbarStyleType::Dark);
+    SnapTray::QmlBeautifyPanel panel;
+    panel.setSettings(BeautifySettings{});
+    panel.showNear(QRect(100, 100, 400, 300));
+    auto* view = qobject_cast<QQuickView*>(panel.window());
+    QVERIFY(view && QTest::qWaitForWindowExposed(view));
+    auto* swatch = findItem(view->rootObject(), QStringLiteral("beautifyBackground2"));
+    QVERIFY(swatch && !swatch->property("chosen").toBool());
+    QTest::mouseMove(view, swatch->mapToScene(swatch->boundingRect().center()).toPoint());
+    const auto border = [&] { return QQmlProperty::read(swatch, "border.color").value<QColor>(); };
+    const auto dark = DesignSystem::instance().beautifyPresetHoverRing();
+    QTRY_COMPARE(border(), dark);
+    apply(ToolbarStyleType::Light);
+    const auto light = DesignSystem::instance().beautifyPresetHoverRing();
+    QVERIFY(light != dark);
+    QCOMPARE(border(), light);
+    apply(ToolbarStyleType::Dark);
+    QCOMPARE(border(), dark);
 }
 
 void tst_BeautifyPanelQml::testStyleCardAndShadowToggle()
