@@ -451,11 +451,17 @@ public:
         cleanup();
     }
 
-    void drainCaptureQueue() {
+    void onCaptureQueueSync(dispatch_block_t block) {
         if (captureQueue &&
             dispatch_get_specific(&kCaptureQueueSpecificKey) != this) {
-            dispatch_sync(captureQueue, ^{});
+            dispatch_sync(captureQueue, block);
+        } else {
+            block();
         }
+    }
+
+    void drainCaptureQueue() {
+        onCaptureQueueSync(^{});
     }
 
     void updateDelegatePauseState(bool paused,
@@ -482,11 +488,7 @@ public:
 #endif
         };
 
-        if (captureQueue && dispatch_get_specific(&kCaptureQueueSpecificKey) != this) {
-            dispatch_sync(captureQueue, update);
-        } else {
-            update();
-        }
+        onCaptureQueueSync(update);
     }
 
 #if HAS_SCREENCAPTUREKIT
@@ -1033,7 +1035,11 @@ bool CoreAudioCaptureEngine::finishStart(bool systemAudioActive)
 #if HAS_SCREENCAPTUREKIT
         d->cleanupSystemAudio();
 #endif
-        m_mixer->setSourceEnabled(SnapTray::Audio::Source::SystemAudio, false, 0);
+        // Release pending microphone samples before the next delegate callback.
+        d->onCaptureQueueSync(^{
+            deliverMixerOutput(m_mixer->setSourceEnabled(
+                SnapTray::Audio::Source::SystemAudio, false, 0));
+        });
         if (!microphoneActive) {
             emit error("System audio capture could not start");
             m_running = false;

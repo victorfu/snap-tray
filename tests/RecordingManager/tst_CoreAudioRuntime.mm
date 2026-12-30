@@ -11,6 +11,7 @@ class TestCoreAudioRuntime : public QObject
 private slots:
     void separateTracksKeepMixerTimestamp();
     void systemStartupTimeoutKeepsMicrophone();
+    void failedSystemStartDeliversBufferedMicrophone();
     void notificationDegradesOnlySelectedSource_data();
     void notificationDegradesOnlySelectedSource();
     void stoppedAndDestroyedEnginesIgnoreQueuedNotifications();
@@ -37,9 +38,36 @@ void TestCoreAudioRuntime::arm(CoreAudioCaptureEngine& engine, NSObject* session
     engine.m_pausedDuration = 0;
     SnapTray::Audio::TimestampedPcmMixer::Config config;
     config.microphoneEnabled = true;
+    config.splitSources = engine.m_separateTracks;
     config.systemAudioEnabled = systemAudio;
     engine.m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
     engine.installMicrophoneObservers((__bridge void*)session, (__bridge void*)device);
+}
+
+void TestCoreAudioRuntime::failedSystemStartDeliversBufferedMicrophone()
+{
+    CoreAudioCaptureEngine engine;
+    engine.setSeparateTracks(true);
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, true);
+    engine.m_starting = true;
+    engine.m_systemAudioActive = false;
+    QSignalSpy audio(&engine, &IAudioCaptureEngine::audioDataReady);
+    QSignalSpy tracks(&engine, &IAudioCaptureEngine::sourceAudioReady);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const QByteArray pcm(480 * 4, '\1');
+    engine.processCapturedAudio(SnapTray::Audio::Source::Microphone, pcm, format, 0, 10000000);
+    QVERIFY(audio.isEmpty());
+    QVERIFY(engine.finishStart(false));
+    QCOMPARE(audio.size(), 1);
+    QCOMPARE(audio.first()[0].toByteArray(), pcm);
+    QCOMPARE(audio.first()[1].toLongLong(), 0);
+    QCOMPARE(tracks.size(), 1);
+    QCOMPARE(tracks.first()[0].toByteArray(), pcm);
+    QCOMPARE(tracks.first()[1].toByteArray(), QByteArray(pcm.size(), '\0'));
+    QCOMPARE(tracks.first()[2].toLongLong(), 0);
+    engine.stop();
 }
 
 void TestCoreAudioRuntime::systemStartupTimeoutKeepsMicrophone()
