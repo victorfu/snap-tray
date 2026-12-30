@@ -6,6 +6,7 @@
 #include "scrollcapture/ScrollContentAssembler.h"
 
 #include <QColorSpace>
+#include <QHash>
 #include <cstring>
 
 namespace snaptray::scrollcapture::regional {
@@ -26,7 +27,34 @@ struct SeamResult {
     int trimTop = 0;
     int trimBottom = 0;
     QSet<QPoint> obscured; // Exact stationary pixels, excluding rectangle padding.
+    // Earlier visible pixels now hidden by the final control, in the
+    // last viewport's coordinates. Never retain an extra full frame.
+    QHash<QPoint, QRgb> edgeEvidence;
+    bool disputedEdge = false;
     bool partial() const { return trimTop || trimBottom; }
+
+    void checkDeferredRows(const QImage& middle, const QImage& last, int delta,
+                           const QSet<QPoint>& hiddenInMiddle)
+    {
+        const int height = last.height();
+        const int first = delta > 0 ? height - trimBottom : -delta;
+        const int stop = delta > 0 ? height - delta : trimTop;
+        for (int y = first; y < stop; ++y) {
+            const auto* earlier = reinterpret_cast<const QRgb*>(middle.constScanLine(y + delta));
+            const auto* later = reinterpret_cast<const QRgb*>(last.constScanLine(y));
+            for (int x = 0; x < last.width(); ++x) {
+                const QPoint point(x, y);
+                const bool hidden = obscured.contains(point);
+                if (!hidden && earlier[x] == later[x]) continue;
+                if (hiddenInMiddle.contains(QPoint(x, y + delta))) continue;
+                if (hidden) edgeEvidence.insert(point, earlier[x]);
+                else {
+                    disputedEdge = true;
+                    return;
+                }
+            }
+        }
+    }
 };
 
 // Use the strict full-row path first. A grid disagreement never authorizes
@@ -151,7 +179,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
                                       const std::optional<SeamObservation>& observation = {})
 {
     const auto reject = [](const char* reason) {
-        return SeamResult{QString::fromLatin1(reason), {}, {}, {}, 0, 0, {}};
+        return SeamResult{QString::fromLatin1(reason), {}, {}, {}, 0, 0, {}, {}};
     };
     const int width = first.width();
     const int height = first.height();
@@ -201,7 +229,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
 
     QVector<int> cut(width, overlap / 2);
     if (!spots->isEmpty() && overlay.bounds.isEmpty()) {
-        if (seam::hasFixedEdge(upper, observation->frame, lower, shift, *spots))
+        if (seam::hasFixedEdge(upper, lower, shift, *spots))
             return reject("unverified_overlay");
         const auto middle = observation->frame.copy(0, shift - middleOffset, width, overlap);
         if (middle.isNull()) return reject("allocation_failed");
@@ -254,13 +282,16 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
             }
         }
     }
+    SeamResult result{{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom, overlay.repeated, {}};
     if (!overlay.bounds.isEmpty()) {
-        cut.clear();
+        result.cut.clear();
         // The middle-frame exemption is not proof that a translucent or
         // disappearing control still hides this pixel in the last frame.
-        overlay.repeated.removeIf([&](QPoint p) { return upper.pixel(p) != lower.pixel(p); });
+        result.obscured.removeIf([&](QPoint p) { return upper.pixel(p) != lower.pixel(p); });
+        result.checkDeferredRows(observation->frame, second, signedShift - observation->shiftFromFirst,
+                                 overlay.repeated);
     }
-    return {{}, output, cut, overlay.bounds, overlay.trimTop, overlay.trimBottom, overlay.repeated};
+    return result;
 }
 
 } // namespace snaptray::scrollcapture::regional

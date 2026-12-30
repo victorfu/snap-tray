@@ -4,6 +4,17 @@
 
 namespace snaptray::scrollcapture::regional {
 
+inline bool canRecoverEdge(const SeamResult& segment, int height, bool up)
+{
+    const int missing = up ? segment.trimTop : segment.trimBottom;
+    if (segment.disputedEdge || segment.overlays.isEmpty() || missing <= 0
+        || (up ? segment.trimBottom : segment.trimTop) != 0) return false;
+    for (const auto& rect : segment.overlays) {
+        if (up ? rect.bottom() >= missing : rect.top() < height - missing) return false;
+    }
+    return true;
+}
+
 // The controller must retain the same target, geometry, scale and session.
 // Offsets are signed physical pixels relative to the first viewport. Keep
 // the partial result intact unless two further observations prove its edge.
@@ -15,8 +26,7 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
     const int width = image.width();
     const bool up = step < 0;
     const int missing = up ? segment.trimTop : segment.trimBottom;
-    if (!segment.error.isEmpty() || image.isNull() || segment.overlays.isEmpty()
-        || missing <= 0 || (up ? segment.trimBottom : segment.trimTop) != 0
+    if (!segment.error.isEmpty() || image.isNull() || !canRecoverEdge(segment, height, up)
         || !step || step <= -height / 2 || step >= height / 2
         || image.height() + qint64(missing) != height + qint64(qAbs(step))
         || qint64(width) * (height + qint64(qAbs(step))) > kDefaultMaxScrollContentPixels
@@ -24,10 +34,6 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
         return false;
 
     const int clean = height - missing;
-    // A second obstruction in the retained viewport needs a separate proof.
-    for (const auto& rect : segment.overlays) {
-        if (up ? rect.bottom() >= missing : rect.top() < clean) return false;
-    }
     const auto distance = [&](const SeamObservation& view) {
         return up ? step - qint64(view.shiftFromFirst) : qint64(view.shiftFromFirst) - step;
     };
@@ -60,6 +66,12 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
         }
     }
 
+    // Two new matching views cannot overrule a pixel that was already
+    // visible before the last control covered it.
+    for (auto it = segment.edgeEvidence.cbegin(); it != segment.edgeEvidence.cend(); ++it) {
+        const QPoint p = it.key() + QPoint(0, up ? int(donorDistance) : -int(donorDistance));
+        if (!donor.frame.valid(p) || donor.frame.pixel(p) != it.value()) return false;
+    }
     QImage extended(width, image.height() + missing, image.format());
     if (extended.isNull()) return false;
     extended.setColorSpace(image.colorSpace());
@@ -76,6 +88,7 @@ inline bool recoverCoveredEdge(SeamResult& segment, int step,
     }
     segment.image = extended;
     segment.trimTop = segment.trimBottom = 0;
+    segment.edgeEvidence.clear();
     return true;
 }
 

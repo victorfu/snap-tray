@@ -58,44 +58,40 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
         return false;
 
     if (!result.bounds.contains(screen)) result.bounds.append(screen);
-    // An edge can match the document in both earlier views. Follow the
-    // stationary pixels inward from each proved column, including beyond
-    // the padded difference box. This can only shrink the output, never
-    // authorize extra replacements or exempt more pixels from comparison.
+    // Only the rows outside the witness need an inferred boundary. Look
+    // across the entire row, including protrusions beyond the difference
+    // box. A translucent control can match in two views and blend into a
+    // different colour in the third. This may trim more, never mask more.
     const int height = upper.height();
-    const auto extent = [&](int direction) {
-        int trim = direction > 0 ? screen.bottom() + 1 : height - screen.top();
-        for (int x : std::as_const(columns)) {
-            int y = direction > 0 ? screen.bottom() : screen.top();
-            while (screen.contains(x, y) && !result.repeated.contains(QPoint(x, y))) y -= direction;
-            if (!screen.contains(x, y)) return step;
-            // A uniform row, even across both margins, can still be a
-            // two-tone control. If the edge is indistinguishable from
-            // blank space, stop at the first row the witness can verify.
-            const int unseen = direction > 0 ? offset : step - offset;
-            for (y += direction; (direction > 0 ? y : height - 1 - y) < unseen; y += direction) {
-                const auto next = middle.pixel(x, y);
-                if (upper.pixel(x, y) != next || lower.pixel(x, y) != next) break;
+    const auto extent = [&](bool top, int trim) {
+        const int unseen = top ? offset : step - offset;
+        if (trim >= unseen) return trim;
+        const auto& other = top ? lower : upper;
+        for (int depth = unseen - 1; depth >= (std::max)(0, trim - padding); --depth) {
+            const int y = top ? depth : height - depth - 1;
+            const auto* a = reinterpret_cast<const QRgb*>(other.constScanLine(y));
+            const auto* b = reinterpret_cast<const QRgb*>(middle.constScanLine(y));
+            for (int x = 0; x < upper.width(); ++x) {
+                if (a[x] == b[x]) return (std::min)(unseen, depth + 1 + padding);
             }
-            const int depth = direction > 0 ? y : height - 1 - y;
-            trim = (std::max)(trim, (std::min)(depth + padding, unseen));
         }
         return trim;
     };
     if (screen.top() < step)
-        result.trimTop = (std::max)(result.trimTop, extent(1));
+        result.trimTop = (std::max)(result.trimTop, extent(true, screen.bottom() + 1));
     if (screen.bottom() >= height - step)
-        result.trimBottom = (std::max)(result.trimBottom, extent(-1));
+        result.trimBottom = (std::max)(result.trimBottom, extent(false, height - screen.top()));
     return true;
 }
 
 // A second, unrelated change can prevent one overlay plan covering all
 // spots. A normal cut cannot verify the exposed end of a fixed control.
-inline bool hasFixedEdge(const QImage& upper, const QImage& middle, const QImage& lower,
+inline bool hasFixedEdge(const QImage& upper, const QImage& lower,
                          int step, const QVector<QRect>& spots)
 {
     const auto fixed = [&](int x, int y) {
-        return upper.pixel(x, y) == middle.pixel(x, y) && middle.pixel(x, y) == lower.pixel(x, y);
+        // A hover or blink in the witness cannot clear matching endpoints.
+        return upper.pixel(x, y) == lower.pixel(x, y);
     };
     for (const auto& area : spots) {
         for (int y = area.top(); y <= area.bottom(); ++y) {

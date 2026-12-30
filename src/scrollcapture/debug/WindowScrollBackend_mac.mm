@@ -376,6 +376,7 @@ WindowScrollBackend::InputResult MacWindowScrollBackend::scroll(bool upward, int
     request.amount = (upward ? -1 : 1) * std::clamp(mac::stepSize(movingHeight), revealPt, budgetPt);
     request.targetPoint = m_hit;
     if (!m_injector->scroll(*m_area, request).ok) return InputResult::Failed;
+    m_lastRequest = request;
     // Safari takes the wheel location as the pointer and restyles what
     // scrolls under it. Tell it where the pointer really is.
     if (m_parked) {

@@ -77,6 +77,29 @@ SCROLL_TEST_RESULT QSize(64, 90) 1.5
 0 failed, 0 skipped
 """
 
+    def test_trimmed_article(self):
+        for row in (75, 90):
+            (self.folder / f"accepted-{row}.png").rename(self.folder / f"accepted-{row-5}.png")
+        with Image.open(self.folder / "segment.png") as image:
+            trimmed = image.crop((0, 0, 64, 85))
+        trimmed.save(self.folder / "segment.png")
+        for path in self.folder.rglob("*.png"):
+            if path.name == "segment.png":
+                continue
+            with Image.open(path) as source:
+                frame = source.copy()
+            frame.paste((255, 0, 0), (50, frame.height - 5, 60, frame.height))
+            frame.save(path)
+        log = self.GOOD.replace("ROWS 75", "ROWS 70").replace("ROWS 90", "ROWS 85").replace("64, 90", "64, 85")
+        log += "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 15 0 5\nSCROLL_TEST_GEOMETRY 30 0 5\n"
+        self.check(log)
+        with self.assertRaises(ValueError):
+            self.check(log.replace("30 0 5", "29 0 4"))
+        trimmed.putpixel((51, 55), (255, 0, 0))
+        trimmed.save(self.folder / "segment.png")
+        with self.assertRaisesRegex(ValueError, "differs"):
+            self.check(log)
+
     def test_complete_document_requires_both_wheel_endpoints(self):
         log = self.GOOD.replace("Stopped early", "Full scroll range verified")
         for offset, old in ((0, "0"), (10, "0.25"), (20, "0.5")):

@@ -110,6 +110,15 @@ std::optional<double> recoveryRoom(const ScrollPosition& start, const ScrollPosi
     return (upward ? *at.fraction : 1 - *at.fraction) * range * scale;
 }
 
+bool fixedOutside(const QImage& first, const QImage& other, const QRect& body)
+{
+    if (first.size() != other.size() || first.format() != other.format()
+        || first.colorSpace() != other.colorSpace()) return false;
+    return regional::seam::matches(first, other, QRect(0, 0, body.left(), first.height()))
+        && regional::seam::matches(first, other, QRect(body.right() + 1, 0,
+                                                     first.width() - body.right() - 1, first.height()));
+}
+
 // Use row votes only to propose a split. Every mismatch must fall in a
 // stationary edge band. The moving body then passes the full, independent
 // shift estimator, exact pixel comparison and native offset check.
@@ -827,6 +836,10 @@ void WindowScrollCapture::dispatch(const QImage& frame)
         const int limit = (bodyHeight - covered) / 2 - 1;
         available = (std::min)(available, limit - m_witness.step);
         if (covered && !m_witness.step) {
+            if (!m_sequence.canRecover(frame.height())) {
+                fail(tr("Scrolling stopped. Cannot verify the scroll distance."));
+                return;
+            }
             // Round the donor up to a representable movement and leave
             // at least one more input and one quantum for confirmation.
             reveal = ((covered + quantum - 1) / quantum) * quantum;
@@ -891,6 +904,10 @@ void WindowScrollCapture::dispatch(const QImage& frame)
 void WindowScrollCapture::stopAtBoundary()
 {
     if (m_rows <= m_previous.height()) {
+        if (m_witness.step) {
+            const auto reason = m_witness.reason;
+            return fail(reason);
+        }
         fail(m_upward ? tr("No scrolling detected. Check for content above.")
                       : tr("No scrolling detected. At the bottom? Shift+click to capture up."));
         return;
@@ -1511,6 +1528,17 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
             const auto selected = regional::detectArticleColumn(a, p, b, hit, step - mid);
             if (selected) {
                 column = *selected;
+                // A retry can settle the body but cannot erase evidence
+                // that a proposed rail moved during the same input.
+                if (!seen.isNull() && seen != frame) {
+                    if (!fixedOutside(a, seen, column)) return {};
+                    const auto rejected = scaled(seen);
+                    using Status = regional::RegionalMotion::Status;
+                    for (auto status : {regional::estimateRegionalMotion(a, rejected, step).status,
+                                        regional::estimateRegionalMotion(p, rejected, step - mid).status}) {
+                        if (status == Status::Conflict || status == Status::PositionMismatch) return {};
+                    }
+                }
                 a = a.copy(column);
                 p = p.copy(column);
                 b = b.copy(column);
@@ -1705,8 +1733,10 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
             }
             error = tr("Scroll position does not match the capture.");
         }
+        const bool lostAnchor = regionalReady() && m_before.relativeOffset && !m_before.offset
+            && !after->relativeOffset && !after->offset;
         if (pixelFailure && error != tr("Capture limit reached.") && !m_finishRequested
-            && regionalReady() && !m_rejected.isNull()
+            && regionalReady() && !lostAnchor && !m_rejected.isNull()
             && (frame == m_rejected || (!m_start.offset && !m_columnCount && m_rows == m_previous.height()))
             && m_rejectedPosition
             && (samePosition(*m_rejectedPosition, *after, m_scale)
@@ -1719,9 +1749,28 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
         }
         // An absolute UIA position binds us to the original native crop.
         // Never hide a mismatch by narrowing it after input.
-        if (pixelFailure && !regionalReady() && !m_rejected.isNull() && !m_start.offset
+        if (pixelFailure && (!regionalReady() || lostAnchor) && !m_rejected.isNull() && !m_start.offset
             && !m_columnCount && m_rows == m_previous.height()) {
             if (const auto columns = movingColumns(m_previous, frame)) {
+                const QRect body(columns->first, 0, columns->second, frame.height());
+                const int hitX = qRound((m_hit.x() - m_region.left()) * m_scale);
+                if (hitX < body.left() || hitX > body.right()) return fail(error);
+                if (lostAnchor) {
+                    // Losing AX evidence is not permission to crop a wide
+                    // or moving rail. Only an exact, stable body may retry.
+                    const int limit = qCeil(regional::kMinRailPt * m_scale);
+                    if (m_finishRequested || !sameRange || frame != m_rejected || !m_rejectedPosition
+                        || !samePosition(*m_rejectedPosition, *after, m_scale)
+                        || body.left() >= limit || frame.width() - body.right() - 1 >= limit
+                        || body.width() <= frame.width() / 2 || !fixedOutside(m_previous, frame, body))
+                        return fail(error);
+                    const auto motion = regional::estimateRegionalMotion(m_previous, frame);
+                    if (motion.status != regional::RegionalMotion::Status::Candidate) return fail(error);
+                    const int measured = motion.support.firstKey();
+                    if (measured <= 0 || measured > m_requestedRows
+                        || regional::exactPair(m_previous.copy(body), frame.copy(body), measured).image.isNull())
+                        return fail(error);
+                }
                 // Judge the first step again without the fixed columns.
                 // Nothing has been joined yet.
                 qDebug() << "Scroll capture: fixed side columns" << columns->first

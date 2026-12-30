@@ -96,6 +96,38 @@ class Runs(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no image"):
             check(self.out)
 
+    def test_two_inputs_one_trimmed_join(self):
+        log = """SCROLL_TEST_ROWS 480
+SCROLL_TEST_GEOMETRY 0 0 0
+SCROLL_TEST_INPUT 1 60
+SCROLL_TEST_MOVE 1 60
+SCROLL_TEST_INPUT 2 80
+SCROLL_TEST_MOVE 2 60
+SCROLL_TEST_ROWS 578
+SCROLL_TEST_GEOMETRY 120 0 22"""
+        state = parse_log(log)
+        self.assertEqual(state["offsets"], [0, 120])
+        self.assertEqual(state["steps"], [60, 60])
+        self.assertEqual(state["inputs"], 2)
+        self.assertEqual(state["joins"], 1)
+        for invalid in (log.replace("MOVE 1 60", "MOVE 1 59"),
+                        log.replace("GEOMETRY 120", "GEOMETRY invalid"),
+                        log.replace("INPUT 2", "INPUT 3")):
+            with self.assertRaises(ValueError):
+                parse_log(invalid)
+
+    def test_trimmed_frames(self):
+        doc = document()
+        frames = self.frames(doc, 2)
+        for frame in frames:
+            frame.paste((255, 0, 0, 255), (50, 55, 60, 60))
+        self.save(self.out, doc.crop((0, 0, WIDTH, 75)), frames)
+        (self.out / "accepted-80.png").rename(self.out / "accepted-75.png")
+        path = self.out / "log"
+        path.write_text(path.read_text().replace("ROWS 80", "ROWS 75")
+                        + "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 20 0 5\n")
+        self.assertEqual(check(self.out)["state"], "exact")
+
     def test_log_states(self):
         log = parse_log('SCROLL_TEST_ROWS 60\nSCROLL_TEST_NOTICE "Stopped early. Capture limit reached."')
         self.assertEqual((log["outcome"], log["harness"], log["joins"]), ("no image", "fail", 0))

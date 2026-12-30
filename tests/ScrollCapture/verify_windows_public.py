@@ -42,6 +42,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops
 
+from scroll_evidence import intersection, motion
 from verify_windows_inner import p95, read, require
 
 
@@ -139,10 +140,14 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     interval = wheel_shift if offset_step is None else offset_step
     require(min(header, footer) >= 0 and 0 < interval < body // 2 - radius, "insufficient overlap")
     rows = [int(s) for s in re.findall(r"SCROLL_TEST_ROWS (\d+)", log)]
-    steps = [b - a for a, b in zip(rows, rows[1:])]
+    evidence = motion(log, rows)
+    steps = evidence["join_steps"]
     require(steps and rows[0] == height and all(0 < s < body // 2 for s in steps), "invalid steps")
     require(len(list(folder.glob("accepted-*.png"))) == len(rows), "unexpected frame count")
-    travel = rows[-1] - height
+    travel = evidence["offsets"][-1]
+    lead, tail = evidence["trims"][-1]
+    require(not (lead or tail) or not (header or footer or radius or full or exact_bottom),
+            "incompatible trimmed range")
     result = re.search(r"SCROLL_TEST_RESULT QSize\((\d+), (\d+)\) ([\d.]+)", log)
     require(result and (int(result[1]), int(result[2]), float(result[3])) == (width, rows[-1], scale / 100),
             "unexpected export geometry or scale")
@@ -156,7 +161,7 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
                 "unexpected position or direction")
     if step_limit is not None:
-        require(len(steps) == step_limit and "Stopped early" in log and "Capture limit reached." in log,
+        require(evidence["inputs"] == step_limit and "Stopped early" in log and "Capture limit reached." in log,
                 "unexpected early stop")
     elif "SCROLL_TEST_NOTICE" in log:
         raise ValueError("interrupted capture")
@@ -202,7 +207,9 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
     def check(frame, pos, name):
         # A wheel frame may extend past the last article row. Compare
         # only the part inside the export, including all line endings.
-        count = min(body, travel + body - pos)
+        pos -= lead
+        start, stop = intersection(pos, height, output.height, lead, tail)
+        count = min(body, stop - header)
         expected = output.crop((0, pos, width, pos + height))
         if header:
             expected.paste(output.crop((0, 0, width, header)), (0, 0))
@@ -211,6 +218,8 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         actual = frame.convert("RGBA")
         require(actual.size == expected.size, name + " size")
         delta = difference(actual, masked(expected))
+        if start:
+            delta.paste(0, (0, 0, width, start))
         if count < body:
             delta.paste(0, (0, header + count, width, height - footer))
             if radius and not footer:
@@ -220,9 +229,9 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
 
     check(masked(sample(folder, "start")), 0, "desktop start")
     check(masked(sample(folder, "end")), travel, "desktop end")
-    for row in rows:
+    for row, offset in zip(rows, evidence["offsets"]):
         with Image.open(folder / f"accepted-{row}.png") as frame:
-            check(frame, row - height, f"accepted-{row}")
+            check(frame, offset, f"accepted-{row}")
 
     previous = sample(samples, "start")
     check(masked(previous), 0, "independent start")
@@ -241,7 +250,9 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
             break
         # A unique interior strip identifies a displacement independently
         # of the app. Both complete viewports must match at that displacement.
-        begin, end = header + top_radius, height - footer - radius
+        # Require continuous independent coverage after removing fixed edges.
+        begin, end = header + top_radius + lead, height - footer - radius - tail
+        require(interval < end - begin, "gap in clean desktop series")
         strip = previous.crop((0, begin, width, end)).tobytes()
         probe = current.crop((0, begin, width, end - interval)).tobytes()
         index = strip.find(probe)
@@ -264,6 +275,7 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
 
     times = [tuple(map(int, pair)) for pair in re.findall(r"SCROLL_TEST_SETTLE (\d+) (\d+)", log)]
     require(len(times) == len(steps), "missing settle timings")
+    steps = evidence["steps"]
     sd = statistics.stdev(steps[1:11]) if len(steps) > 11 or (step_limit and len(steps) >= 11) else None
     print(folder.name, output.size, "steps", steps, "SD", sd, "p95 ms", *map(p95, zip(*times)))
 

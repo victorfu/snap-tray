@@ -54,6 +54,42 @@ class DesktopComparison(unittest.TestCase):
         self.prepare(True)
         self.check(True)
 
+    def test_trimmed_travel(self):
+        for up in (False, True):
+            self.prepare(up)
+            for offset in (0, 20, 40):
+                # The fixed control is visible in every raw capture, but
+                # all delivered rows have a clean independent observation.
+                frame = Image.new("RGBA", (64, 60))
+                for y in range(60):
+                    frame.paste((99 - offset - y if up else offset + y, 55, 200, 255), (0, y, 64, y + 1))
+                frame.paste((255, 0, 0, 255), (50, 55, 60, 60))
+                (self.folder / f"accepted-{60 + offset}.png").unlink(missing_ok=True)
+                frame.save(self.folder / f"accepted-{60 + offset - (5 if offset else 0)}.png")
+            doc = Image.new("RGBA", (64, 100))
+            for y in range(100):
+                doc.paste((y, 55, 200, 255), (0, y, 64, y + 1))
+            for path in self.ref.glob("*.png"):
+                with Image.open(path) as source:
+                    frame = source.copy()
+                top = 0 if up else 55
+                frame.paste((255, 0, 0, 255), (50, top, 60, top + 5))
+                frame.save(path)
+            doc.crop((0, 5 if up else 0, 64, 100 if up else 95)).save(self.folder / "segment.png")
+            log = self.log.read_text().replace("ROWS 80", "ROWS 75").replace("ROWS 100", "ROWS 95")
+            log += "\nSCROLL_TEST_GEOMETRY 0 0 0\nSCROLL_TEST_GEOMETRY 20 0 5\nSCROLL_TEST_GEOMETRY 40 0 5\n"
+            self.log.write_text(log)
+            verify(self.folder, self.ref, 2, up=up)
+            with Image.open(self.folder / "segment.png") as source:
+                wrong = source.copy()
+            wrong.putpixel((51, 55), (255, 0, 0, 255))
+            wrong.save(self.folder / "segment.png")
+            with self.assertRaisesRegex(ValueError, "pixels differ"):
+                verify(self.folder, self.ref, 2, up=up)
+            self.log.write_text(log.replace("40 0 5", "40 0 6"))
+            with self.assertRaisesRegex(ValueError, "invalid trim"):
+                verify(self.folder, self.ref, 2, up=up)
+
     def test_position_coverage(self):
         good = self.log.read_text()
         for count in (1, -1):

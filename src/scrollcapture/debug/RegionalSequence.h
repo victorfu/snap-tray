@@ -16,6 +16,10 @@ public:
     int height() const { return m_closed + m_last.image.height(); }
     int width() const { return m_last.image.width(); }
     int covered() const { return m_last.trimBottom; }
+    bool canRecover(int height) const
+    {
+        return snaptray::scrollcapture::regional::canRecoverEdge(m_last, height, false);
+    }
     const QImage& last() const { return m_last.image; }
 
     // Attach the exact stream already accepted before the first fallback.

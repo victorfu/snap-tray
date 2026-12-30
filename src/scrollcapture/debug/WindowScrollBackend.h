@@ -2,6 +2,7 @@
 
 #include "scrollcapture/AnimatedSpots.h"
 #include "scrollcapture/ScrollAreaLocator.h"
+#include "scrollcapture/ScrollInjector.h"
 
 #include <QRect>
 #include <QString>
@@ -98,6 +99,12 @@ public:
     virtual QRect nativePixelCrop() const { return {}; }
     virtual bool hasHoverSensitiveList() const { return false; }
     virtual bool hasClippedDocument() const { return false; }
+
+    // Native request units differ from the controller's physical row limit.
+    const snaptray::scrollcapture::ScrollRequest& lastRequest() const { return m_lastRequest; }
+
+protected:
+    snaptray::scrollcapture::ScrollRequest m_lastRequest;
 };
 
 } // namespace SnapTray

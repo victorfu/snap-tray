@@ -476,6 +476,8 @@ WindowScrollBackend::InputResult WinWindowScrollBackend::scroll(bool upward, int
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;
     request.percent = *percent;
-    return active() && m_injector->scroll(*m_area, request).ok ? InputResult::Sent : InputResult::Failed;
+    if (!active() || !m_injector->scroll(*m_area, request).ok) return InputResult::Failed;
+    m_lastRequest = request;
+    return InputResult::Sent;
 }
 } // namespace SnapTray

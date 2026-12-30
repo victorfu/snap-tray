@@ -162,9 +162,9 @@ defines the live product workflow.
 ## Regional browser recovery
 
 The [desktop controller](../../src/scrollcapture/debug/WindowScrollCapture.cpp)
-limits the initial browser input to one eighth of a viewport. An exact join
-is a checkpoint. If the next input triggers reflow, only verified rows may
-reach the preview. A rejected frame is rechecked at the same position.
+limits the first input on regional targets to one eighth of the moving
+body. An exact join is a checkpoint. If the next input triggers reflow,
+only verified rows may reach the preview. A rejected frame is rechecked at the same position.
 Regional recovery requires matching AX or UIA motion and an unchanged
 target and scroll range. Native lists do not opt in.
 
@@ -177,7 +177,9 @@ target and scroll range. Native lists do not opt in.
   intermediate observation outside confirmed stationary pixels. A control
   may be removed only where the scrolling document is visible in another
   frame. A covered edge stays trimmed until two new views reveal the
-  same pixels. The rest of each trimmed row still has to match. A previous
+  same pixels. Keep earlier visible samples under the next obstruction
+  until both new views also agree with them. Skip extra input when
+  multiple obstructions make recovery impossible. A previous
   mask can excuse a new difference only if that control pixel remains fixed.
   A changing shadow may require another observation within the same travel
   budget. Reserve room for both views before scrolling, including the
@@ -205,6 +207,22 @@ the integer display scale and
 `SNAPTRAY_REGIONAL_REFERENCE` for the full-width expected prefix. The test
 checks the requested maximum movement for every step and compares the
 preview with the reference. This replay does not exercise native injection.
+
+In live runs, `SCROLL_TEST_INPUT` records the input number, physical row
+limit, native method, wheel amount and target percentage. `SCROLL_TEST_MOVE`
+records measured displacement per settled input. A join may use multiple
+inputs. `SCROLL_TEST_GEOMETRY` reports cumulative travel and leading and
+trailing trims in capture order, all in pixels. `SCROLL_TEST_ROWS` records
+the output height. Use the [shared parser](../../tests/ScrollCapture/scroll_evidence.py)
+for trimmed captures. Independent desktop strips must cover the whole
+export after exclusion of the fixed edges. Older logs only support
+exact joins without trimming.
+
+For the opt-in 64 Mi-pixel cancellation and restart check, set
+`SNAPTRAY_SCROLL_TEST_REGIONAL_MEMORY=2` and run
+`App_MainApplicationTrayMenu scrollCaptureRepeatedMemory`. This exercises
+the transition from an exact stream to a regional join, cancellation
+during assembly and release after closing the preview.
 
 ## Code map
 
@@ -270,7 +288,8 @@ which pane moves. Test both sides of the pane boundary.
 Windows checks for stationary headers and footers on the first pair with
 position data. Each detailed bar must repeat exactly, and the moving body
 must pass the same unique shift, overlap, UIA and endpoint checks.
-The controller caps the first browser step at one eighth of the body.
+The one-eighth first-step cap applies to regional targets. An embedded
+Windows Group without regional capture can take up to one quarter of the body.
 Later ordinary Windows steps use up to 37.5% of the moving body. The verifiers
 measure steps 2–11. On the 150% long inner pane the sequence is
 156 px, 58 × 234 px and 42 px.

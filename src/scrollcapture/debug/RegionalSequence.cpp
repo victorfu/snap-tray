@@ -67,12 +67,16 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
         return previous.pixel(point) != middle.pixel(point) || middle.pixel(point) != end.pixel(point);
     };
     repeated.removeIf(changed);
-    if (std::any_of(used.cbegin(), used.cend(), changed))
-        return repeated.isEmpty() ? Recovery::Rejected : Recovery::Pending;
+    if (std::any_of(used.cbegin(), used.cend(), changed)) {
+        // Retiring the middle view is safe only if the newer observation
+        // already covers its full edge. Otherwise keep the old segment.
+        return repeated.isEmpty() || delta < trim ? Recovery::Rejected : Recovery::Pending;
+    }
     Seam next;
     next.trimBottom = trim;
     next.overlays = m_last.overlays;
     next.obscured = std::move(repeated);
+    next.checkDeferredRows(middle, end, delta, next.obscured);
     next.image = QImage(width(), clean + step, QImage::Format_ARGB32);
     if (next.image.isNull()) return Recovery::Rejected;
     next.image.setColorSpace(end.colorSpace());
