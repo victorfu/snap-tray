@@ -123,7 +123,7 @@ bool PulseAudioCaptureEngine::start() {
         if (!connection.connect()) { d->running = false; ready.set_value(false); return; }
         const auto devices = enumerate(connection);
         const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
-        const bool systemOnly = m_source == AudioSource::Both && names[0].isEmpty();
+        bool systemOnly = m_source == AudioSource::Both && names[0].isEmpty();
         TimestampedPcmMixer::Config config;
         config.microphoneEnabled = m_source == AudioSource::Microphone
             || (m_source == AudioSource::Both && !systemOnly);
@@ -165,6 +165,13 @@ bool PulseAudioCaptureEngine::start() {
         const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
         const pa_buffer_attr buffers{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), 1920};
         const bool enabled[] = {config.microphoneEnabled, config.systemAudioEnabled};
+        auto canContinueWithout = [&](Input& input) {
+            if (m_source != AudioSource::Both || input.source != Source::Microphone) return false;
+            input.close();
+            systemOnly = true;
+            deliver(mixer.setSourceEnabled(Source::Microphone, false, 0));
+            return true;
+        };
         bool initialized = true;
         for (int i = 0; i < 2; ++i) {
             if (!enabled[i]) continue;
@@ -172,7 +179,11 @@ bool PulseAudioCaptureEngine::start() {
             input.source = i == 0 ? Source::Microphone : Source::SystemAudio;
             if (names[i].isEmpty()) { initialized = false; break; }
             input.stream = pa_stream_new(connection.context, i == 0 ? "Microphone" : "System audio", &spec, nullptr);
-            if (!input.stream) { initialized = false; break; }
+            if (!input.stream) {
+                if (canContinueWithout(input)) continue;
+                initialized = false;
+                break;
+            }
             input.read = [&](pa_stream* stream, Source source) {
                 const void* data = nullptr; size_t bytes = 0;
                 if (pa_stream_peek(stream, &data, &bytes) < 0 || !bytes) return false;
@@ -198,18 +209,28 @@ bool PulseAudioCaptureEngine::start() {
             // A microphone stream must never be moved onto a sink monitor.
             const auto flags = i == 0 ? pa_stream_flags_t(kFlags | PA_STREAM_DONT_MOVE) : kFlags;
             if (pa_stream_connect_record(input.stream, names[i].toUtf8().constData(), &buffers,
-                                         flags) < 0) { initialized = false; break; }
+                                         flags) < 0 && !canContinueWithout(input)) {
+                initialized = false;
+                break;
+            }
         }
+        constexpr int kStreamReadyTimeoutMs = 2000;
         QElapsedTimer timeout; timeout.start();
         while (initialized && d->running) {
             bool allReady = true;
-            for (const auto& input : inputs) if (input.stream) {
+            const bool timedOut = timeout.elapsed() > kStreamReadyTimeoutMs;
+            for (auto& input : inputs) if (input.stream) {
                 const auto state = pa_stream_get_state(input.stream);
-                if (!PA_STREAM_IS_GOOD(state)) initialized = false;
-                allReady = allReady && state == PA_STREAM_READY;
+                if (state == PA_STREAM_READY) continue;
+                if (!PA_STREAM_IS_GOOD(state) || timedOut) {
+                    if (canContinueWithout(input)) continue;
+                    initialized = false;
+                    break;
+                }
+                allReady = false;
             }
             if (allReady || !initialized) break;
-            if (timeout.elapsed() > 2000 || !connection.tick()) initialized = false;
+            if (!connection.tick()) initialized = false;
         }
         if (initialized && d->running && systemOnly) emit activeSourceChanged(AudioSource::SystemAudio);
         ready.set_value(initialized && d->running);
