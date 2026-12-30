@@ -192,13 +192,21 @@ def check(folder, up=False):
             "state": "exact" if not head and not foot else "bands"}
 
 
+def recorded_state(folder):
+    """A damaged log does not turn a recorded attempt into a setup failure."""
+    try:
+        return parse_log((folder / "log").read_text(errors="replace"))
+    except (OSError, ValueError) as error:
+        message = f"incomplete evidence: {error}"
+        return {**parse_log(""), "notice": message, "check": message}
+
+
 def read_run(folder, frames=False):
     meta = json.loads((folder / "run.json").read_text())
-    row = {**meta, **parse_log((folder / "log").read_text(errors="replace"))}
+    row = {**meta, "check": "", **recorded_state(folder)}
     verdict = folder / "verdict.txt"
     row["verdict"] = verdict.read_text().split()[0] if verdict.exists() else ""
     require(row["verdict"] in VERDICTS + ("",), f"{folder}: unknown verdict {row['verdict']}")
-    row["check"] = ""
     if frames and row["outcome"] == "image":
         try:
             result = check(folder)
@@ -462,15 +470,16 @@ def run(arguments):
             set_aside(folder, "interrupted")  # A run that was killed before it recorded a result.
         try:
             record = run_trial(browser, site, folder, str(tool), meta)
-            state = parse_log((folder / "log").read_text(errors="replace"))
-            print(attempt, browser, site["site"], trial, state["outcome"], state["height"] or "",
-                  state["notice"][:80], f"{record['seconds']}s", flush=True)
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             # The harness never ran, so this is not a product result. Keep the
             # note out of the totals and leave the trial free to run again.
             (folder / "setup-error.txt").write_text(str(error))
             set_aside(folder, "setup")
             print(attempt, browser, site["site"], trial, "setup error:", error, flush=True)
+            continue
+        state = recorded_state(folder)
+        print(attempt, browser, site["site"], trial, state["outcome"], state["height"] or "",
+              state["notice"][:80], f"{record['seconds']}s", flush=True)
 
 
 def main():

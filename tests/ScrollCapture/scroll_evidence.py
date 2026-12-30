@@ -27,8 +27,13 @@ def motion(log, rows):
         raise ValueError("invalid travel")
     if any(index != i or limit == 0 for i, (index, limit) in enumerate(inputs, 1)):
         raise ValueError("invalid input sequence")
-    if len(moves) > len(inputs) or any(index != i or step == 0 for i, (index, step) in enumerate(moves, 1)):
-        raise ValueError("invalid measured displacement")
+    # A stop can leave only the final dispatched input without a settled
+    # observation. Never let later movement compensate for an overrun.
+    if len(inputs) - len(moves) not in (0, 1):
+        raise ValueError("unmatched native inputs")
+    for (index, step), (request, limit) in zip(moves, inputs):
+        if index != request or not 0 < step <= limit:
+            raise ValueError("invalid measured displacement")
     steps = [step for _, step in moves]
     if inputs:
         seen = {0}

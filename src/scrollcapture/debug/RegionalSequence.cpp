@@ -22,6 +22,10 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
     if (!trim || intermediate <= 0 || step <= intermediate || step <= trim
         || qint64(height() + trim + step) * width() > kDefaultMaxScrollContentPixels) return Recovery::Rejected;
 
+    if (regional::conflictsBeforeJoin(previous, middle, end, step, intermediate,
+                                      regional::DuplicatePolicy::CheckExposedCopies))
+        return Recovery::Rejected;
+
     // The control may change against a new background. Require the next
     // two views to reveal the entire missing edge, then compare all their
     // common, unobstructed rows. Reserve the covered band again at the end.
@@ -48,9 +52,18 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
                 // A pixel which has become visible cannot exempt a later
                 // change at that location on the strength of an old mask.
                 const QPoint point(x, y);
-                if (old[x] == now[x]) repeated.remove(point);
-                else if (!repeated.contains(point)) return false;
-                else if (fresh) used.insert(point);
+                if (old[x] == now[x]) {
+                    // If the donor still shows the old control, a matching
+                    // shifted sample may be the same control growing into
+                    // the overlap. There is no clean copy of this pixel.
+                    if (fresh && m_last.obscured.contains(point) && previous.pixel(point) == old[x])
+                        return false;
+                    repeated.remove(point);
+                } else if (!repeated.contains(point)) {
+                    return false;
+                } else if (fresh) {
+                    used.insert(point);
+                }
             }
         }
         return true;
@@ -73,15 +86,17 @@ RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previo
         return repeated.isEmpty() || delta < trim ? Recovery::Rejected : Recovery::Pending;
     }
     Seam next;
-    next.trimBottom = trim;
+    // A control can grow between the two observations. Withhold every
+    // row beyond the donor's reach, even if the old mask was smaller.
+    next.trimBottom = (std::max)(trim, delta);
     next.overlays = m_last.overlays;
     next.obscured = std::move(repeated);
     next.checkDeferredRows(middle, end, delta, next.obscured);
-    next.image = QImage(width(), clean + step, QImage::Format_ARGB32);
+    next.image = QImage(width(), h + step - next.trimBottom, QImage::Format_ARGB32);
     if (next.image.isNull()) return Recovery::Rejected;
     next.image.setColorSpace(end.colorSpace());
     next.image.setDevicePixelRatio(end.devicePixelRatio());
-    for (int y = 0; y < clean + step; ++y) {
+    for (int y = 0; y < next.image.height(); ++y) {
         const auto* source = y < h ? recovered.image.constScanLine(recovered.image.height() - h + y)
                                    : end.constScanLine(y - step);
         const auto* pixels = reinterpret_cast<const QRgb*>(source);

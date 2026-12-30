@@ -229,7 +229,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
 
     QVector<int> cut(width, overlap / 2);
     if (!spots->isEmpty() && overlay.bounds.isEmpty()) {
-        if (seam::hasFixedEdge(upper, lower, shift, *spots))
+        if (seam::hasFixedEdge(upper, observation->frame, lower, shift, *spots))
             return reject("unverified_overlay");
         const auto middle = observation->frame.copy(0, shift - middleOffset, width, overlap);
         if (middle.isNull()) return reject("allocation_failed");

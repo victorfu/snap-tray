@@ -153,4 +153,18 @@ inline RegionalMotion estimateRegionalMotion(const QImage& before, const QImage&
     return result;
 }
 
+// A crop changes the grid boundaries. Check the original grid before
+// narrowing, including both legs of the observed movement.
+inline bool conflictsBeforeJoin(const QImage& first, const QImage& middle, const QImage& last,
+                                int step, int intermediate, DuplicatePolicy policy)
+{
+    const auto veto = [policy](const QImage& a, const QImage& b, int shift) {
+        using Status = RegionalMotion::Status;
+        const auto status = estimateRegionalMotion(a, b, shift, policy).status;
+        return status == Status::Conflict || status == Status::PositionMismatch || status == Status::Invalid;
+    };
+    return veto(first, last, step) || veto(first, middle, intermediate)
+        || veto(middle, last, step - intermediate);
+}
+
 } // namespace snaptray::scrollcapture::regional

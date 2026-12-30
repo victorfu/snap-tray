@@ -161,7 +161,10 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         require(abs(measured - shift) <= POSITION_TOLERANCE and after["fraction"] > before["fraction"],
                 "unexpected position or direction")
     if step_limit is not None:
-        require(evidence["inputs"] == step_limit and "Stopped early" in log and "Capture limit reached." in log,
+        remaining = step_limit - evidence["inputs"]
+        reserve_pair = "SCROLL_TEST_PAIR_LIMIT" in log
+        require((remaining == 1 and tail > 0 if reserve_pair else remaining == 0)
+                and "Stopped early" in log and "Capture limit reached." in log,
                 "unexpected early stop")
     elif "SCROLL_TEST_NOTICE" in log:
         raise ValueError("interrupted capture")
@@ -209,7 +212,8 @@ def verify_automatic(folder, samples, bounds, header=0, footer=0, body_bottom=No
         # only the part inside the export, including all line endings.
         pos -= lead
         start, stop = intersection(pos, height, output.height, lead, tail)
-        count = min(body, stop - header)
+        # The export ends with the fixed footer, not more scrolling rows.
+        count = min(body, stop - header - footer)
         expected = output.crop((0, pos, width, pos + height))
         if header:
             expected.paste(output.crop((0, 0, width, header)), (0, 0))

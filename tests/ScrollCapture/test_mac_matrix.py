@@ -110,7 +110,11 @@ SCROLL_TEST_GEOMETRY 120 0 22"""
         self.assertEqual(state["steps"], [60, 60])
         self.assertEqual(state["inputs"], 2)
         self.assertEqual(state["joins"], 1)
-        for invalid in (log.replace("MOVE 1 60", "MOVE 1 59"),
+        unfinished = log + "\nSCROLL_TEST_INPUT 3 80"
+        self.assertEqual(parse_log(unfinished)["inputs"], 3)
+        for invalid in (log.replace("INPUT 1 60", "INPUT 1 30"),
+                        unfinished + "\nSCROLL_TEST_INPUT 4 80",
+                        log.replace("MOVE 1 60", "MOVE 1 59"),
                         log.replace("GEOMETRY 120", "GEOMETRY invalid"),
                         log.replace("INPUT 2", "INPUT 3")):
             with self.assertRaises(ValueError):
@@ -181,6 +185,20 @@ SCROLL_TEST_GEOMETRY 120 0 22"""
         (self.out / "chrome/00-RFC-1149/1/verdict.txt").write_text("fine")
         with self.assertRaisesRegex(ValueError, "unknown verdict"):
             summarize(self.out)
+
+    def test_truncated_geometry_keeps_first_attempt(self):
+        browser, site, folder, trial, attempt = plan(SITES[:1], ["chrome"], 1, self.out)[0]
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text(json.dumps(
+            {"browser": browser, "id": site["id"], "site": site["site"],
+             "trial": trial, "attempt": attempt, "exit": "timeout"}))
+        (folder / "log").write_text("SCROLL_TEST_ROWS 480\nSCROLL_TEST_GEOMETRY 0 0 0\n"
+                                    "SCROLL_TEST_INPUT 1 60\nSCROLL_TEST_ROWS 540\n")
+        row = mac_matrix.read_run(folder, frames=True)
+        self.assertEqual(row["harness"], "fail")
+        self.assertIn("incomplete evidence", row["check"])
+        self.assertEqual(summarize(self.out)["chrome"]["first attempts"], 1)
+        self.assertTrue((folder / "run.json").exists())
 
     def test_trial_survives_failures_after_the_harness(self):
         calls = {"evaluate": 0}

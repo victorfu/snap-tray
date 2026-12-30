@@ -86,12 +86,16 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
 
 // A second, unrelated change can prevent one overlay plan covering all
 // spots. A normal cut cannot verify the exposed end of a fixed control.
-inline bool hasFixedEdge(const QImage& upper, const QImage& lower,
+inline bool hasFixedEdge(const QImage& upper, const QImage& middle, const QImage& lower,
                          int step, const QVector<QRect>& spots)
 {
     const auto fixed = [&](int x, int y) {
-        // A hover or blink in the witness cannot clear matching endpoints.
-        return upper.pixel(x, y) == lower.pixel(x, y);
+        // Any pair can establish a stationary pixel. A colour change
+        // in the remaining view must not restore the ordinary cut.
+        const auto a = upper.pixel(x, y);
+        const auto b = middle.pixel(x, y);
+        const auto c = lower.pixel(x, y);
+        return a == b || b == c || a == c;
     };
     for (const auto& area : spots) {
         for (int y = area.top(); y <= area.bottom(); ++y) {

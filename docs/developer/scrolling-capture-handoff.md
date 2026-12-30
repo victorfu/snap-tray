@@ -182,7 +182,9 @@ target and scroll range. Native lists do not opt in.
   multiple obstructions make recovery impossible. A previous
   mask can excuse a new difference only if that control pixel remains fixed.
   A changing shadow may require another observation within the same travel
-  budget. Reserve room for both views before scrolling, including the
+  budget. During recovery, withhold the rows beyond the donor viewport as
+  well as the covered band. A growing control can obscure the new edge.
+  Reserve room for both views before scrolling, including the
   remaining UIA and article ranges. Targets with masked corners stay on
   the corner-aware exact path. Each advance consumes the session's step
   and pixel budgets.
@@ -190,7 +192,9 @@ target and scroll range. Native lists do not opt in.
   a sidebar that stays fixed across all three views. The exact two-frame
   path may remove less than 24 logical pixels per side, keeping more than
   half the viewport width. Every excluded pixel must stay fixed through
-  any retry, with no motion conflict. Keep the clicked column and label the
+  any retry, with no motion conflict. Check motion on the full-width
+  grid for the whole move and both substeps before narrowing the view.
+  Keep the clicked column and label the
   output partial. Absolute UIA crops remain bound to their
   original selection. A column or regional output cannot certify a full page.
 - The controller verifies the raw screen again before each input. Finish,

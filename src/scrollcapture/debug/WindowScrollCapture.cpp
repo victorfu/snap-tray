@@ -1517,6 +1517,10 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
         auto p = scaled(middle);
         if (p.isNull() || attempt.cancelled()) return {};
         if (sequence.covered()) {
+            if (!seen.isNull() && seen != frame
+                && regional::conflictsBeforeJoin(a, p, scaled(seen), step, mid,
+                                                  regional::DuplicatePolicy::CheckExposedCopies))
+                return {};
             const auto recovery = sequence.advanceCovered(a, step, p, mid, b);
             if (recovery == RegionalSequence::Recovery::Rejected) return {};
             if (recovery == RegionalSequence::Recovery::Pending) return {{}, {}, true, {}, {}};
@@ -1525,6 +1529,8 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
         auto joined = regional::verifyRegionalSeam(a, b, step, regional::SeamObservation{p, mid});
         QRect column;
         if (joined.image.isNull() && mayCrop) {
+            if (regional::conflictsBeforeJoin(a, p, b, step, mid, regional::DuplicatePolicy::Veto))
+                return {};
             const auto selected = regional::detectArticleColumn(a, p, b, hit, step - mid);
             if (selected) {
                 column = *selected;
@@ -1532,12 +1538,8 @@ void WindowScrollCapture::assessRegional(QImage frame, const Position& position,
                 // that a proposed rail moved during the same input.
                 if (!seen.isNull() && seen != frame) {
                     if (!fixedOutside(a, seen, column)) return {};
-                    const auto rejected = scaled(seen);
-                    using Status = regional::RegionalMotion::Status;
-                    for (auto status : {regional::estimateRegionalMotion(a, rejected, step).status,
-                                        regional::estimateRegionalMotion(p, rejected, step - mid).status}) {
-                        if (status == Status::Conflict || status == Status::PositionMismatch) return {};
-                    }
+                    if (regional::conflictsBeforeJoin(a, p, scaled(seen), step, mid,
+                                                      regional::DuplicatePolicy::Veto)) return {};
                 }
                 a = a.copy(column);
                 p = p.copy(column);
@@ -1755,8 +1757,8 @@ void WindowScrollCapture::judge(QImage frame, Session::Step step, Repair repair)
                 const QRect body(columns->first, 0, columns->second, frame.height());
                 const int hitX = qRound((m_hit.x() - m_region.left()) * m_scale);
                 if (hitX < body.left() || hitX > body.right()) return fail(error);
-                if (lostAnchor) {
-                    // Losing AX evidence is not permission to crop a wide
+                if (m_backend->supportsRegionalCapture() && !after->offset && !after->relativeOffset) {
+                    // Missing AX evidence is not permission to crop a wide
                     // or moving rail. Only an exact, stable body may retry.
                     const int limit = qCeil(regional::kMinRailPt * m_scale);
                     if (m_finishRequested || !sameRange || frame != m_rejected || !m_rejectedPosition
