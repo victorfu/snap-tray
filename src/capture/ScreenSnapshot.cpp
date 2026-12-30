@@ -54,27 +54,15 @@ QImage copyDesktop(const QRect& nativeRect)
     HBITMAP bitmap = memory
         ? CreateDIBSection(desktop, &info, DIB_RGB_COLORS, &pixels, nullptr, 0) : nullptr;
 
-    QImage image;
-    if (bitmap) {
+    bool copied = false;
+    if (bitmap && pixels) {
         const HGDIOBJ previous = SelectObject(memory, bitmap);
-        const bool copied = BitBlt(memory, 0, 0, width, height, desktop,
-                                   nativeRect.x(), nativeRect.y(), SRCCOPY | CAPTUREBLT);
-        GdiFlush();
-        if (copied) {
-            image = QImage(width, height, QImage::Format_RGB32);
+        if (previous) {
+            copied = BitBlt(memory, 0, 0, width, height, desktop,
+                            nativeRect.x(), nativeRect.y(), SRCCOPY | CAPTUREBLT)
+                     && GdiFlush();
+            SelectObject(memory, previous);
         }
-        if (!image.isNull()) {
-            // GDI leaves the unused byte undefined; RGB32 requires it opaque.
-            const auto* source = static_cast<const quint32*>(pixels);
-            for (int y = 0; y < height; ++y, source += width) {
-                auto* target = reinterpret_cast<quint32*>(image.scanLine(y));
-                for (int x = 0; x < width; ++x) {
-                    target[x] = source[x] | 0xff000000u;
-                }
-            }
-        }
-        SelectObject(memory, previous);
-        DeleteObject(bitmap);
     }
     if (memory) {
         DeleteDC(memory);
@@ -82,6 +70,23 @@ QImage copyDesktop(const QRect& nativeRect)
     if (desktop) {
         ReleaseDC(nullptr, desktop);
     }
+    // The top-down DIB already has the layout of RGB32. Keep it alive until
+    // the last image or raster pixmap releases it, without a full-frame copy.
+    QImage image;
+    if (copied) {
+        image = QImage(static_cast<uchar*>(pixels), width, height, QImage::Format_RGB32,
+                       [](void* handle) { DeleteObject(static_cast<HBITMAP>(handle)); }, bitmap);
+    }
+    if (image.isNull()) {
+        if (bitmap)
+            DeleteObject(bitmap);
+        return {};
+    }
+    // GDI leaves the unused byte undefined. RGB32 requires it opaque.
+    auto* data = static_cast<quint32*>(pixels);
+    const qsizetype count = qsizetype(width) * height;
+    for (qsizetype i = 0; i < count; ++i)
+        data[i] |= 0xff000000u;
     return image;
 }
 #endif

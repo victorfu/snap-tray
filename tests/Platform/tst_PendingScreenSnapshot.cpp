@@ -49,9 +49,13 @@ void tst_PendingScreenSnapshot::testMatchesTheSynchronousSnapshot()
     if (expected.isNull()) {
         QSKIP("This platform cannot grab the screen.");
     }
-    PendingScreenSnapshot pending(screen);
-    const QPixmap actual = pending.take();
-    QVERIFY(pending.isReady());
+    // The frozen background outlives both the copy worker and the request.
+    QPixmap actual;
+    {
+        PendingScreenSnapshot pending(screen);
+        actual = pending.take();
+        QVERIFY(pending.isReady());
+    }
 
     QCOMPARE(actual.size(), expected.size());
     QCOMPARE(actual.devicePixelRatio(), expected.devicePixelRatio());
