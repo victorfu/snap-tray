@@ -3243,6 +3243,23 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
             for (int y = 0; y < height; ++y) line(offset + y, reinterpret_cast<QRgb*>(frame.scanLine(y)));
             return frame;
         };
+        // Derive the payload boundary from the input, outside the timed captures.
+        // The previous ARGB frame and per-pixel constraint map are always resident.
+        // Each before frame is the preceding after, so only the seed needs a patch.
+        constexpr qint64 kPayloadLimit = kDefaultMaxScrollContentPixels * qint64(sizeof(QRgb));
+        QVector<qint64> payloadBytes;
+        if (stop == Stop::Payload) {
+            qint64 bytes = qint64(width) * height * (sizeof(QRgb) + sizeof(int));
+            for (int i = 0; i <= stepLimit; ++i) {
+                const auto frame = viewAt(i * step);
+                const auto packed = qCompress(frame.constBits(), int(frame.sizeInBytes()), 1);
+                QVERIFY(!packed.isEmpty());
+                bytes += packed.size();
+                payloadBytes.append(bytes);
+                if (bytes > kPayloadLimit) break;
+            }
+            QVERIFY(payloadBytes.last() > kPayloadLimit);
+        }
         qint64 firstReleased = 0;
         for (int capture = 1; capture <= repeats; ++capture) {
             WindowScrollCapture controller(nullptr);
@@ -3281,6 +3298,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
                 }
                 if (controller.pixels() != height + offset) break;
                 ++joins;
+                if (stop == Stop::Payload) {
+                    QVERIFY(joins < payloadBytes.size());
+                    QVERIFY(payloadBytes.at(joins) <= kPayloadLimit);
+                    QVERIFY(controller.m_stream);
+                    QCOMPARE(controller.m_stream->retainedBytes(), payloadBytes.at(joins));
+                }
             }
             QTRY_VERIFY2_WITH_TIMEOUT(controller.status() == QStringLiteral("preview"),
                                       qPrintable(controller.message()), 120000);
@@ -3296,6 +3319,12 @@ void tst_MainApplicationTrayMenu::scrollCaptureRepeatedMemory()
             QVERIFY(qint64(width) * image.height() <= kDefaultMaxScrollContentPixels);
             QCOMPARE(joins == stepLimit, stop == Stop::Steps);
             QCOMPARE(unusedRows < step, stop == Stop::Pixels);
+            if (stop == Stop::Payload) {
+                QCOMPARE(offset, (joins + 1) * step);
+                QCOMPARE(joins + 1, payloadBytes.size() - 1);
+                qInfo() << "SCROLL_TEST_PAYLOAD_BYTES" << payloadBytes.at(joins)
+                        << "next" << payloadBytes.at(joins + 1) << "limit" << kPayloadLimit;
+            }
             QVector<QRgb> expected(width);
             for (int y = 0; y < image.height(); ++y) {
                 line(y, expected.data());

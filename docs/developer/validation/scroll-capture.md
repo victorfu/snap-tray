@@ -198,13 +198,15 @@ at 326152192 working-set bytes and returned to 20070400, 20201472 and
 20135936 bytes. These measurements exclude native window capture, browser
 behavior and PNG delivery. Keep the installed application check open.
 
-To run just the assembler stress test, build
-`ScrollCapture_ScrollContentAssembler` and use a fresh PowerShell session.
+To run just the assembler stress test in a default Ninja Debug build,
+build `ScrollCapture_ScrollContentAssembler` and use a fresh PowerShell
+session. For a custom runtime output directory, use the executable path
+recorded in `build/capture-offline-Debug.cmake`.
 
 ```powershell
 $env:PATH = "$env:QT_PATH\bin;$env:PATH"
 $env:SNAPTRAY_SCROLL_STRESS = '1'
-build/bin/ScrollCapture_ScrollContentAssembler.exe repeatedLongPage -o build/scroll-stress.txt,txt
+build/tests/ScrollCapture_ScrollContentAssembler.exe repeatedLongPage -o build/scroll-stress.txt,txt
 ```
 
 The test checks all pixels in three 128-step exports of 1024 × 65536
