@@ -224,9 +224,8 @@ private:
 
 #ifdef Q_OS_MACOS
     std::shared_ptr<std::atomic_bool> m_refreshCancellationToken;
-    std::optional<DetectedElement> detectChildElementAt(const QPoint &screenPos, qint64 targetPid, const QRect &windowBounds) const;
     mutable DetectedElement m_axCache;
-    mutable bool m_axCacheValid{false};
+    mutable uint32_t m_axCacheWindowId = 0;
     mutable QElapsedTimer m_axCacheTimer;
     mutable bool m_accessibilityPromptRequested{false};
 #endif

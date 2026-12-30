@@ -17,10 +17,18 @@ enum class AxCandidateTier {
 };
 
 inline constexpr double kMinVisibleWindowAlpha = 0.05;
+inline constexpr int kAxCacheLifetimeMs = 200;
 inline constexpr double kContainerRoleAreaRatioLimit = 0.60;
 inline constexpr double kRegularRoleAreaRatioLimit = 0.90;
 inline constexpr int kMeaningfulBoundsInsetDelta = 4;
 inline constexpr double kMeaningfulBoundsAreaReductionRatio = 0.08;
+
+inline bool canReuseAxHit(qint64 cachedPid, quint32 cachedWindowId,
+                          qint64 targetPid, quint32 targetWindowId, qint64 ageMs)
+{
+    return cachedWindowId != 0 && cachedWindowId == targetWindowId &&
+           cachedPid == targetPid && ageMs < kAxCacheLifetimeMs;
+}
 
 inline bool shouldRejectTopLevelByAlpha(const std::optional<double> &alpha)
 {

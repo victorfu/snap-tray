@@ -823,8 +823,11 @@ void WindowDetector::enumerateWindows()
 }
 
 std::optional<DetectedElement> WindowDetector::detectChildElementAt(
-    const QPoint &screenPos, qint64 targetPid, const QRect &windowBounds) const
+    const QPoint &screenPos, const DetectedElement &topWindow, size_t topLevelIndex) const
 {
+    Q_UNUSED(topLevelIndex);
+    const auto targetPid = topWindow.ownerPid;
+    const auto& windowBounds = topWindow.bounds;
     if (!hasAccessibilityPermission(false)) {
         // Trigger the system permission prompt once per app run when child control
         // detection is first attempted without accessibility trust.
@@ -835,12 +838,17 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
         return std::nullopt;
     }
 
-    // Return cached result if cursor is still within bounds and cache is fresh (<200ms)
-    if (m_axCacheValid &&
-        m_axCache.bounds.contains(screenPos) &&
-        m_axCacheTimer.elapsed() < 200) {
+    if (m_axCacheTimer.isValid() && m_axCache.bounds.contains(screenPos) &&
+        WindowDetectorMacFilters::canReuseAxHit(m_axCache.ownerPid, m_axCacheWindowId,
+                                               targetPid, topWindow.windowId, m_axCacheTimer.elapsed())) {
         return m_axCache;
     }
+    m_axCacheTimer.invalidate();
+    const auto cacheHit = [&](const DetectedElement& element) {
+        m_axCache = element;
+        m_axCacheWindowId = topWindow.windowId;
+        m_axCacheTimer.start();
+    };
 
     // Create application-scoped element for targeted hit-testing.
     // Using AXUIElementCreateApplication(pid) instead of system-wide avoids
@@ -854,7 +862,6 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
     CFRelease(appElement);
 
     if (err != kAXErrorSuccess || !hitElement) {
-        m_axCacheValid = false;
         return std::nullopt;
     }
 
@@ -939,9 +946,7 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
                     element.elementType = ElementType::Window;
                     element.ownerPid = targetPid;
 
-                    m_axCacheValid = true;
-                    m_axCache = element;
-                    m_axCacheTimer.start();
+                    cacheHit(element);
                     if (current) {
                         CFRelease(current);
                     }
@@ -1020,22 +1025,11 @@ std::optional<DetectedElement> WindowDetector::detectChildElementAt(
     }
 
     // Update cache
-    m_axCacheValid = result.has_value();
-    if (m_axCacheValid) {
-        m_axCache = *result;
-        m_axCacheTimer.start();
+    if (result) {
+        cacheHit(*result);
     }
 
     return result;
-}
-
-std::optional<DetectedElement> WindowDetector::detectChildElementAt(
-    const QPoint &screenPos,
-    const DetectedElement &topWindow,
-    size_t topLevelIndex) const
-{
-    Q_UNUSED(topLevelIndex);
-    return detectChildElementAt(screenPos, topWindow.ownerPid, topWindow.bounds);
 }
 
 std::optional<DetectedElement> WindowDetector::detectWindowAt(
