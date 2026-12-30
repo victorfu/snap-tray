@@ -5612,6 +5612,12 @@ bool PinWindow::applyStrip(const ImageStrip::Request& request)
         entry.annotationHistoryState = m_annotationLayer->historyStateToken();
         entry.layoutHistoryCeiling = m_annotationLayer->latestHistoryGeneration();
         const QPointF shift = ImageStrip::shiftAfter(request.axis, request.operation, toolLength);
+        // Store the seam in uncropped coordinates. The mapping must survive
+        // crop history eviction and apply to annotations added after the edit.
+        const qreal cropOffset = rows ? m_liveSourceOffset.y() : m_liveSourceOffset.x();
+        const qreal gap = request.operation == ImageStrip::Operation::Insert ? toolLength : 0;
+        entry.liveStrip = {toolStart + cropOffset + gap / 2, shift};
+        m_liveStrips.append(entry.liveStrip);
         const qreal toolMiddle = request.operation == ImageStrip::Operation::Remove
             ? toolStart + toolLength / 2.0 : toolStart;
         m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
@@ -6062,6 +6068,7 @@ void PinWindow::undoCrop()
     m_hasMultiRegionData = entry.hasMultiRegionData;
     m_nativeResolutionExport = entry.nativeResolutionExport;
 
+    if (entry.isStrip && !m_liveStrips.isEmpty()) m_liveStrips.removeLast();
     if (m_annotationLayer) {
         if (entry.isLayout || entry.isStrip) {
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
@@ -6108,6 +6115,7 @@ void PinWindow::redoCrop()
     if (m_annotationLayer) {
         if (entry.isStrip) {
             // The same per-item shifts the strip applied the first time.
+            m_liveStrips.append(entry.liveStrip);
             m_annotationLayer->translateLayoutOwnedItems(entry.layoutHistoryCeiling,
                 [&entry](AnnotationLayer::LayoutItemKey key, const AnnotationItem&) {
                     return entry.layoutAnnotationOffsets.value(key);
@@ -7202,6 +7210,7 @@ void PinWindow::setSourceRegion(const QRect& region, QScreen* screen)
 {
     m_sourceRegion = region;
     m_liveSourceOffset = {};
+    m_liveStrips.clear();
     m_sourceScreen = screen;
     if (region.isValid() && !region.isEmpty()) {
         setContentLogicalSize(region.size());
@@ -7409,11 +7418,22 @@ void PinWindow::updateLiveFrame()
 
     QImage frame = m_captureEngine->captureFrame();
     if (!frame.isNull()) {
-        // Only undo the crop translation once a full source frame has arrived.
-        if (m_annotationLayer && !m_liveSourceOffset.isNull()) {
-            m_annotationLayer->translateAll(m_liveSourceOffset);
-            m_liveSourceOffset = {};
+        // Restore source coordinates only when the first full frame arrives.
+        // Walk the seams backwards, including for history-owned annotations.
+        if (m_annotationLayer && (!m_liveSourceOffset.isNull() || !m_liveStrips.isEmpty())) {
+            m_annotationLayer->translateOwnedItems([this](const AnnotationItem& item) {
+                const QPointF center = QRectF(item.boundingRect()).center();
+                QPointF delta = m_liveSourceOffset;
+                for (auto it = m_liveStrips.crbegin(); it != m_liveStrips.crend(); ++it) {
+                    const QPointF at = center + delta;
+                    const qreal position = it->shift.x() == 0 ? at.y() : at.x();
+                    if (position >= it->boundary) delta -= it->shift;
+                }
+                return delta;
+            });
         }
+        m_liveSourceOffset = {};
+        m_liveStrips.clear();
         m_originalPixmap = QPixmap::fromImage(frame);
         recognitionSourceChanged();
         m_originalPixmap.setDevicePixelRatio(sourceScreen->devicePixelRatio());

@@ -23,6 +23,7 @@
 #include "annotations/ArrowAnnotation.h"
 #include "capture/ICaptureEngine.h"
 #include "pinwindow/ResizeHandler.h"
+#include "pinwindow/ImageStripTransform.h"
 #include "pinwindow/UIIndicators.h"
 #include "pinwindow/ClickThroughExitButton.h"
 #include "tools/ToolManager.h"
@@ -628,6 +629,49 @@ private slots:
                 QTest::addRow("zoom-%.1f-rect-%d", zoom, rectangle) << zoom << rectangle;
             }
         }
+    }
+
+    void liveFrameRestoresStripRedactions()
+    {
+        auto* screen = QGuiApplication::primaryScreen();
+        QVERIFY(screen);
+        const qreal dpr = screen->devicePixelRatio();
+        const QSize size(320, 240);
+        QPixmap source(size * dpr);
+        source.setDevicePixelRatio(dpr);
+        source.fill(Qt::red);
+        PinWindow window(source, QPoint(), nullptr, false, false);
+        window.setSourceRegion(QRect(screen->geometry().topLeft(), size), screen);
+        window.showToolbar();
+        const QRect before(8, 8, 24, 24);
+        const QRect after(200, 164, 48, 40);
+        for (const auto& rect : {before, after})
+            window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
+                rect, window.m_sharedSourcePixmap, 12, MosaicBlurType::Pixelate));
+        using namespace ImageStrip;
+        QVERIFY(window.applyStrip({Axis::Rows, Operation::Remove, qRound(64 * dpr), qRound(48 * dpr)}));
+        QVERIFY(window.applyStrip({Axis::Columns, Operation::Insert, qRound(80 * dpr), qRound(32 * dpr)}));
+        window.handleToolbarUndo();
+        window.handleToolbarRedo();
+        auto* capture = new PinFrameFixture(&window);
+        window.m_captureEngine = capture;
+        window.m_isLiveMode = true;
+        window.updateLiveFrame(); // No frame yet: keep the edited positions.
+        const auto position = [&] { return window.m_annotationLayer->itemAt(1)->boundingRect().topLeft(); };
+        QCOMPARE(position(), after.topLeft() + QPoint(32, -48));
+        capture->frame = source.toImage();
+        for (int x = 0; x < capture->frame.width(); ++x)
+            for (int y = 0; y < capture->frame.height(); ++y)
+                capture->frame.setPixelColor(x, y, x % 2 ? Qt::white : Qt::black);
+        window.updateLiveFrame();
+        QCOMPARE(position(), after.topLeft());
+        QCOMPARE(window.m_annotationLayer->itemAt(0)->boundingRect().topLeft(), before.topLeft());
+        const auto image = window.getExportPixmapWithAnnotations().toImage();
+        const QPoint pixel = after.center() * dpr;
+        QVERIFY(image.pixelColor(pixel) != capture->frame.pixelColor(pixel));
+        window.updateLiveFrame();
+        QCOMPARE(position(), after.topLeft());
+        window.stopLiveCapture();
     }
 
     void testLiveMosaicsUseCurrentUnrotatedFrame() {

@@ -689,6 +689,10 @@ private:
     bool m_annotationMode = false;
     AnnotationStyleEditor* m_styleEditor = nullptr;   // Qt parent owns lifetime
     std::unique_ptr<AnnotationSelectionController> m_multiSelection;   // #370
+    struct LiveStrip {
+        qreal boundary = 0;
+        QPointF shift;
+    };
     struct CropUndoEntry {
         QPixmap pixmap;
         QSize contentLogicalSize;
@@ -713,6 +717,7 @@ private:
         bool isLayout = false;
         // A strip cut-out: per-item shifts are kept in layoutAnnotationOffsets.
         bool isStrip = false;
+        LiveStrip liveStrip;
         qreal layoutViewScale = 1.0;
         std::uint64_t layoutHistoryCeiling = 0;
         QHash<QPair<quint64, quint64>, QPointF> layoutAnnotationOffsets;
@@ -754,6 +759,7 @@ private:
     QRect m_sourceRegion;
     // Cumulative crop translation survives undo-history eviction and rotation.
     QPointF m_liveSourceOffset;
+    QVector<LiveStrip> m_liveStrips;
     QPointer<QScreen> m_sourceScreen;
     bool m_isDestructing = false;
     bool m_isLiveMode = false;
