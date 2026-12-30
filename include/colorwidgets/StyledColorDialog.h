@@ -3,8 +3,6 @@
 
 #include "colorwidgets/ColorDialog.h"
 
-class QLabel;
-
 namespace snaptray {
 namespace colorwidgets {
 
@@ -44,7 +42,7 @@ private:
     bool m_dragging = false;
     QPoint m_dragStartPos;
 
-    QLabel* m_titleLabel = nullptr;
+    QWidget* m_titleBar = nullptr;
     QPushButton* m_closeButton = nullptr;
 };
 
