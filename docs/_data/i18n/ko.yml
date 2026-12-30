@@ -143,6 +143,7 @@ footer:
     developer: 개발자 문서
     releases: 릴리스
     privacy: 개인정보 처리방침
+    code_signing: 코드 서명 정책
     report_issue: 문제 신고
     license: MIT 라이선스
 

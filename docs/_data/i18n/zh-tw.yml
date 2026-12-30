@@ -143,6 +143,7 @@ footer:
     developer: 開發者文件
     releases: 版本
     privacy: 隱私政策
+    code_signing: 程式碼簽章政策
     report_issue: 回報問題
     license: MIT 授權
 

@@ -12,7 +12,8 @@
 <p align="center">
   <strong><a href="https://snaptray.cc/#download">下載</a></strong> ·
   <a href="docs/zh-tw/docs/getting-started.md">快速入門</a> ·
-  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a> ·
+  <a href="https://snaptray.cc/zh-tw/code-signing/">程式碼簽章政策</a>
 </p>
 
 <p align="center">

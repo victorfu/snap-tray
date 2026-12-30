@@ -12,6 +12,13 @@ releases:
   ko: /ko/releases/
   th: /th/releases/
 
+code_signing:
+  en: /code-signing/
+  zh-tw: /zh-tw/code-signing/
+  ja: /ja/code-signing/
+  ko: /ko/code-signing/
+  th: /th/code-signing/
+
 privacy:
   en: /privacy/
   zh-tw: /zh-tw/privacy/

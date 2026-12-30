@@ -18,6 +18,7 @@
         <a href="{{ developer_url | relative_url }}">{{ t.footer.links.developer }}</a>
         <a href="{{ site.data.routes.releases[lang] | relative_url }}">{{ t.footer.links.releases }}</a>
         <a href="{{ site.data.routes.privacy[lang] | relative_url }}">{{ t.footer.links.privacy }}</a>
+        <a href="{{ site.data.routes.code_signing[lang] | relative_url }}">{{ t.footer.links.code_signing }}</a>
         {% assign analytics_id = site.analytics.ga4_measurement_id | default: "" | strip %}
         {% if analytics_id != "" and jekyll.environment == "production" %}
         <button type="button" class="footer-link-button" data-analytics-settings hidden>{{ t.analytics_consent.settings }}</button>

@@ -143,6 +143,7 @@ footer:
     developer: 開発者向けドキュメント
     releases: リリース
     privacy: プライバシーポリシー
+    code_signing: コード署名ポリシー
     report_issue: 問題を報告
     license: MIT ライセンス
 
