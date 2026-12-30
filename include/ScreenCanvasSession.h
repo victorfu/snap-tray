@@ -149,6 +149,7 @@ private:
     void beginMouseGrab(ScreenCanvas* surface);
     void endMouseGrab();
     ScreenCanvas* editingSurface() const;
+    ScreenCanvas* textFormattingSurface() const;
     ScreenCanvas* toolbarHostSurface() const;
     ScreenCanvas* surfaceForGlobalPoint(const QPoint& globalPos) const;
     ScreenCanvas* surfaceForScreen(QScreen* screen) const;
