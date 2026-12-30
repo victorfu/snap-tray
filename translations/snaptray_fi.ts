@@ -3008,16 +3008,6 @@ Koko: %2</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Vaalea</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Tumma</translation>
-    </message>
-    <message>
         <location filename="../src/pinwindow/PinMergeHelper.cpp" line="158" />
         <source>Cannot merge more than %1 pins at once</source>
         <translation>Enintään %1 kiinnitystä voidaan yhdistää kerralla</translation>
@@ -3083,11 +3073,6 @@ Koko: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Viivakoodia ei löytynyt</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Kuvan lataaminen tiedostosta epäonnistui</translation>
     </message>
 </context>
 <context>

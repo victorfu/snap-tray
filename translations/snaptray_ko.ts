@@ -3035,16 +3035,6 @@ Size: %2</source>
         <translation>이미지에서 바코드를 찾을 수 없습니다</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>라이트</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>다크</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>캡처</translation>
@@ -3082,11 +3072,6 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>바코드를 찾을 수 없습니다</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>파일에서 이미지를 불러오지 못했습니다</translation>
     </message>
 </context>
 <context>

@@ -2898,16 +2898,6 @@ English is always included and cannot be removed.</source>
         <translation>ไม่พบบาร์โค้ดในรูปภาพ</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>สว่าง</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>มืด</translation>
-    </message>
-    <message>
         <source>Capture</source>
         <translation>จับภาพ</translation>
     </message>
@@ -2940,11 +2930,6 @@ English is always included and cannot be removed.</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>ไม่พบบาร์โค้ด</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>โหลดรูปภาพจากไฟล์ไม่สำเร็จ</translation>
     </message>
 </context>
 <context>

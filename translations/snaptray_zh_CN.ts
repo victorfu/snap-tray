@@ -3087,16 +3087,6 @@ Size: %2</source>
         <translation>图片中未找到条码</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>浅色</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>深色</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>截图</translation>
@@ -3134,11 +3124,6 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>未找到条码</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>从文件加载图片失败</translation>
     </message>
 </context>
 <context>

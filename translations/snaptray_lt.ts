@@ -3009,16 +3009,6 @@ Dydis: %2</translation>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Šviesus</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Tamsus</translation>
-    </message>
-    <message>
         <location filename="../src/pinwindow/PinMergeHelper.cpp" line="158" />
         <source>Cannot merge more than %1 pins at once</source>
         <translation>Negalima sujungti daugiau nei %1 prisegtų vienu metu</translation>
@@ -3084,11 +3074,6 @@ Dydis: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Brūkšninio kodo nerasta</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Nepavyko įkelti vaizdo iš failo</translation>
     </message>
 </context>
 <context>

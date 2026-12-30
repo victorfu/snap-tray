@@ -3036,16 +3036,6 @@ Tamanho: %2</translation>
         <translation>Nenhum código de barras encontrado na imagem</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Claro</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Escuro</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>Captura</translation>
@@ -3083,11 +3073,6 @@ Tamanho: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Nenhum código de barras encontrado</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Falha ao carregar imagem do arquivo</translation>
     </message>
 </context>
 <context>

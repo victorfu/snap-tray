@@ -3037,16 +3037,6 @@ Velikost: %2</translation>
         <translation>V obrázku nebyl nalezen žádný čárový kód</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Světlý</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Tmavý</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>Zachycení</translation>
@@ -3084,11 +3074,6 @@ Velikost: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Nebyl nalezen žádný čárový kód</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Načtení obrázku ze souboru se nezdařilo</translation>
     </message>
 </context>
 <context>

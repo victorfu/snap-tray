@@ -3008,16 +3008,6 @@ Size: %2</source>
 <context>
     <name>QObject</name>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Φωτεινό</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Σκούρο</translation>
-    </message>
-    <message>
         <location filename="../src/pinwindow/PinMergeHelper.cpp" line="158" />
         <source>Cannot merge more than %1 pins at once</source>
         <translation>Δεν είναι δυνατή η συγχώνευση περισσότερων από %1 καρφιτσωμένων ταυτόχρονα</translation>
@@ -3083,11 +3073,6 @@ Size: %2</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Δεν βρέθηκε γραμμωτός κώδικας</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Αποτυχία φόρτωσης εικόνας από αρχείο</translation>
     </message>
 </context>
 <context>

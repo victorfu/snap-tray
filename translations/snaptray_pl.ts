@@ -3037,16 +3037,6 @@ Rozmiar: %2</translation>
         <translation>Nie znaleziono kodu kreskowego na obrazie</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>Jasny</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>Ciemny</translation>
-    </message>
-    <message>
         <location filename="../include/hotkey/HotkeyTypes.h" />
         <source>Capture</source>
         <translation>Przechwytywanie</translation>
@@ -3084,11 +3074,6 @@ Rozmiar: %2</translation>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>Nie znaleziono kodu kreskowego</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>Nie udało się załadować obrazu z pliku</translation>
     </message>
 </context>
 <context>
