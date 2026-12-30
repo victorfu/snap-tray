@@ -159,6 +159,7 @@ public:
     bool startOnLoginCanChange() const;
     QString startOnLoginStatusText() const;
     void refreshStartOnLogin();
+    void refreshSettings();
     QString language() const;
     void setLanguage(const QString& v);
     QVariantList availableLanguages() const;
@@ -441,6 +442,7 @@ private slots:
 private:
     void watchResettableSettings();
     QStringList m_changedSettings;
+    bool m_refreshingSettings = false;
     friend class ::tst_SettingsBackend;
 
     using StartOnLoginCompletion = std::function<void(AutoLaunchStatus)>;

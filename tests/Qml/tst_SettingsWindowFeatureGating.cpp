@@ -306,6 +306,7 @@ private slots:
     void populatedHotkeysFitPage();
     void filesPageShowsRememberLastFolderOnAllPlatforms();
     void recordingModeFollowsTheSetup();
+    void recordingRateFollowsExternalChanges();
     void recordingAudioFollowsTheSetup();
 
 private:
@@ -1415,6 +1416,35 @@ void tst_SettingsWindowFeatureGating::filesPageShowsRememberLastFolderOnAllPlatf
                  .value(QStringLiteral("files/useLastScreenshotSaveLocation"))
                  .toBool(),
              true);
+}
+
+void tst_SettingsWindowFeatureGating::recordingRateFollowsExternalChanges()
+{
+    auto& recording = RecordingSettingsManager::instance();
+    const int before = recording.frameRate();
+    const auto restore = qScopeGuard([&] { recording.setFrameRate(before); });
+    recording.setFrameRate(30);
+    SnapTray::SettingsBackend backend;
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("settingsBackend", &backend);
+    QQmlComponent component(&engine, QUrl("qrc:/SnapTrayQml/settings/RecordingSettings.qml"));
+    std::unique_ptr<QObject> root(component.create());
+    QVERIFY2(root, qPrintable(component.errorString()));
+    QQuickItem* rate = nullptr;
+    for (auto* row : root->findChildren<QQuickItem*>()) {
+        if (row->property("resetKey").toString() == "recordingFrameRate") {
+            rate = row;
+            break;
+        }
+    }
+    QVERIFY(rate);
+    QCOMPARE(rate->property("currentValue").toInt(), 30);
+    const int original = rate->property("currentIndex").toInt();
+    recording.setFrameRate(24);
+    backend.refreshSettings();
+    QCOMPARE(rate->property("currentValue").toInt(), 24);
+    QVERIFY(QMetaObject::invokeMethod(rate, "activated", Q_ARG(int, original)));
+    QCOMPARE(recording.frameRate(), 30);
 }
 
 void tst_SettingsWindowFeatureGating::recordingModeFollowsTheSetup()

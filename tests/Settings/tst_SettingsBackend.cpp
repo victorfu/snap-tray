@@ -79,6 +79,7 @@ private slots:
     void cleanup();
 
     void testCLICompletion_data();
+    void refreshAfterExternalSettingsChange();
     void testCLICompletion();
     void testAvailableLanguages_PrioritizesConfiguredAsianLanguages();
     void testCursorCompanionStyle_RoundTripPersistsAndSignals();
@@ -122,6 +123,7 @@ void tst_SettingsBackend::initTestCase()
     auto settings = SnapTray::getSettings();
     const QStringList keys = {
         QStringLiteral("recording/audioDevice"),
+        QStringLiteral("recording/framerate"),
         QStringLiteral("general/startOnLogin"),
         QStringLiteral("regionCapture/cursorCompanionStyle"),
         QStringLiteral("regionCapture/fullScreenCaptureAction"),
@@ -169,6 +171,7 @@ void tst_SettingsBackend::clearTestSettings()
 {
     auto settings = SnapTray::getSettings();
     settings.remove("recording/audioDevice");
+    settings.remove("recording/framerate");
     settings.remove("general/startOnLogin");
     settings.remove("regionCapture/cursorCompanionStyle");
     settings.remove("regionCapture/fullScreenCaptureAction");
@@ -177,6 +180,34 @@ void tst_SettingsBackend::clearTestSettings()
     settings.remove("files/filenameTemplate");
     settings.remove("files/useLastScreenshotSaveLocation");
     settings.sync();
+}
+
+void tst_SettingsBackend::refreshAfterExternalSettingsChange()
+{
+    SettingsBackend backend;
+    const int defaultRate = backend.recordingFrameRate();
+    const QString defaultTemplate = backend.filenameTemplate();
+    QSignalSpy rates(&backend, &SettingsBackend::recordingFrameRateChanged);
+    QSignalSpy names(&backend, &SettingsBackend::filenameTemplateChanged);
+    auto external = SnapTray::getSettings();
+    // config --set writes strings even for numeric settings.
+    external.setValue("recording/framerate", QStringLiteral("24"));
+    external.setValue("files/filenameTemplate", QStringLiteral("External_{date}"));
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(backend.recordingFrameRate(), 24);
+    QCOMPARE(backend.filenameTemplate(), QStringLiteral("External_{date}"));
+    backend.refreshSettings();
+    QCOMPARE(rates.count(), 1);
+    QCOMPARE(names.count(), 1);
+
+    backend.setRecordingFrameRate(defaultRate);
+    QCOMPARE(RecordingSettingsManager::instance().frameRate(), defaultRate);
+    external.remove("files/filenameTemplate");
+    external.sync();
+    backend.refreshSettings();
+    QCOMPARE(backend.filenameTemplate(), defaultTemplate);
+    QCOMPARE(names.count(), 2);
 }
 
 void tst_SettingsBackend::installFakeUpdateService(UpdateCheckResult result)
