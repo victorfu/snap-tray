@@ -8,8 +8,11 @@
 #include "platform/ClipboardImageFile_mac.h"
 #include <QClipboard>
 #include <QColorSpace>
+#include <QScreen>
+#include <QtGui/qscreen_platform.h>
 #include <QBuffer>
 
+#include "ImageColorSpaceHelper.h"
 #include "PlatformFeatures.h"
 
 #import <AppKit/AppKit.h>
@@ -50,9 +53,37 @@ class tst_GuiClipboardOrdering : public QObject
 private slots:
     void latestQueuedGuiCopyWins();
     void nativeFileAndPixelsAreOneItem();
+    void untaggedImageUsesSourceDisplayProfile();
     void colorSpaceTaggedImageCanFulfillNativePasteboardData_data();
     void colorSpaceTaggedImageCanFulfillNativePasteboardData();
 };
+
+void tst_GuiClipboardOrdering::untaggedImageUsesSourceDisplayProfile()
+{
+    if (QGuiApplication::platformName() != QStringLiteral("cocoa"))
+        QSKIP("Requires native macOS screens");
+
+    const auto screens = QGuiApplication::screens();
+    QVERIFY(!screens.isEmpty());
+    for (QScreen* screen : screens) {
+        auto* cocoa = screen->nativeInterface<QNativeInterface::QCocoaScreen>();
+        QVERIFY(cocoa);
+        NSScreen* display = cocoa->nativeScreen();
+        QVERIFY(display);
+        NSData* profile = display.colorSpace.ICCProfileData;
+        QColorSpace expected;
+        if (profile.length > 0) {
+            expected = QColorSpace::fromIccProfile(QByteArray(
+                static_cast<const char*>(profile.bytes), static_cast<int>(profile.length)));
+        }
+        if (!expected.isValid())
+            expected = QColorSpace(QColorSpace::SRgb);
+        auto image = makeLatestImage();
+        QCOMPARE(tagImageWithScreenColorSpace(image, screen).colorSpace(), expected);
+        image.setColorSpace(QColorSpace::DisplayP3);
+        QCOMPARE(tagImageWithScreenColorSpace(image, screen).colorSpace(), image.colorSpace());
+    }
+}
 
 void tst_GuiClipboardOrdering::nativeFileAndPixelsAreOneItem()
 {

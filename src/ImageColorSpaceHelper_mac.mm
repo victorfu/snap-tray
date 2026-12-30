@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QScreen>
+#include <QtGui/qscreen_platform.h>
 
 #import <AppKit/AppKit.h>
 #import <CoreGraphics/CoreGraphics.h>
@@ -62,22 +63,23 @@ CGColorSpaceRef createTargetColorSpace()
 
 NSScreen* resolveTargetNSScreen(const QScreen* sourceScreen)
 {
-    NSArray<NSScreen*>* screens = [NSScreen screens];
-    if (sourceScreen && screens.count > 0) {
-        const int sourceIndex = QGuiApplication::screens().indexOf(const_cast<QScreen*>(sourceScreen));
-        if (sourceIndex >= 0 && sourceIndex < static_cast<int>(screens.count)) {
-            return [screens objectAtIndex:sourceIndex];
+    if (sourceScreen) {
+        // Screen order can change independently in Qt and AppKit. If the
+        // original screen disappeared, use sRGB instead of another profile.
+        for (QScreen* screen : QGuiApplication::screens()) {
+            if (screen == sourceScreen) {
+                auto* cocoa = screen->nativeInterface<QNativeInterface::QCocoaScreen>();
+                return cocoa ? cocoa->nativeScreen() : nil;
+            }
         }
+        return nil;
     }
 
     NSScreen* mainScreen = [NSScreen mainScreen];
     if (mainScreen) {
         return mainScreen;
     }
-    if (screens.count > 0) {
-        return [screens objectAtIndex:0];
-    }
-    return nil;
+    return [NSScreen screens].firstObject;
 }
 
 QColorSpace colorSpaceFromNSScreen(const QScreen* sourceScreen)
