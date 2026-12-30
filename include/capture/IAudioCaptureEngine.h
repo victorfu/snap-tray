@@ -131,8 +131,10 @@ public:
      */
     virtual void disposeAsync()
     {
-        QObject::disconnect(this, nullptr, nullptr, nullptr);
+        // Synchronous engines may deliver buffered PCM during stop(). Keep
+        // both mixed and separate track consumers connected until it returns.
         stop();
+        QObject::disconnect(this, nullptr, nullptr, nullptr);
         deleteLater();
     }
 

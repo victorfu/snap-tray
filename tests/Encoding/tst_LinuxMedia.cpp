@@ -118,6 +118,43 @@ private slots:
         engine.stop();
     }
 
+    void disposeDrainsMixedAndSeparateTracks() {
+        if (qEnvironmentVariable("SNAPTRAY_TEST_ISOLATED_AUDIO") != "1") QSKIP("Requires private audio server");
+        std::atomic<qint64> mixedEnd{0}, separateEnd{0}, audibleSystemFrames{0};
+        auto engine = std::make_unique<PulseAudioCaptureEngine>();
+        QVERIFY(engine->setAudioSource(IAudioCaptureEngine::AudioSource::Both));
+        engine->setSeparateTracks(true);
+        constexpr int kBytesPerFrame = 4;
+        connect(engine.get(), &IAudioCaptureEngine::audioDataReady, this,
+                [&](const QByteArray& pcm, qint64 start) { mixedEnd = start + pcm.size() / kBytesPerFrame; },
+                Qt::DirectConnection);
+        connect(engine.get(), &IAudioCaptureEngine::sourceAudioReady, this,
+                [&](const QByteArray& mic, const QByteArray& sys, qint64 start) {
+                    separateEnd = start + qMin(mic.size(), sys.size()) / kBytesPerFrame;
+                    for (qsizetype i = 0; i < sys.size(); i += kBytesPerFrame)
+                        if (qAbs(int(qFromLittleEndian<qint16>(sys.constData() + i))) > 100)
+                            ++audibleSystemFrames;
+                }, Qt::DirectConnection);
+        QVERIFY(engine->start());
+        constexpr int kMinimumTailFrames = 4800; // 100 ms of the 250 ms skew buffer
+        QTRY_VERIFY_WITH_TIMEOUT(audibleSystemFrames.load() > kMinimumTailFrames, 6000);
+        // Stall one source so the mixer has a pending tail when disposed.
+        const auto suspend = [](bool value) {
+            return QProcess::execute(QStringLiteral("pactl"),
+                {QStringLiteral("suspend-source"), QStringLiteral("snaptray_microphone"),
+                 QString::number(int(value))});
+        };
+        QCOMPARE(suspend(true), 0);
+        const auto restore = qScopeGuard([&] { suspend(false); });
+        QTest::qWait(350);
+        const qint64 before = mixedEnd.load();
+        const qint64 audibleBefore = audibleSystemFrames.load();
+        engine.release()->disposeAsync();
+        QVERIFY(mixedEnd.load() >= before + kMinimumTailFrames);
+        QVERIFY(audibleSystemFrames.load() >= audibleBefore + kMinimumTailFrames);
+        QCOMPARE(separateEnd.load(), mixedEnd.load());
+    }
+
     void captureAudio_data() {
         QTest::addColumn<int>("source");
         QTest::newRow("microphone") << int(IAudioCaptureEngine::AudioSource::Microphone);
