@@ -8,27 +8,21 @@ lang: en
 route_key: privacy
 ---
 
-<p><strong>Last Updated:</strong> November 2026</p>
+<p><strong>Last Updated:</strong> December 2026</p>
 
 ## Overview
 
-SnapTray is a local-first screenshot, annotation, and screen recording application for macOS, Windows, and Ubuntu 22.04 X11. It only connects to the network when the optional update checker runs. We are committed to protecting your privacy and being transparent about our practices.
-
-**The short version:** SnapTray is local-first with no telemetry, tracking, or analytics. Network access is limited to optional update checking (version string only).
+SnapTray saves captures locally. The desktop app uses the network for updates and, if you enable Device Sync, for transfers between devices.
 
 This policy covers the SnapTray desktop app. The snaptray.cc website has its own section: [Website (snaptray.cc)](#website).
 
 ## Data Collection
 
-**We do not collect any data.** Specifically:
-
 - No telemetry or usage analytics
 - No crash reports sent to external servers
-- No user tracking or unique identifiers
+- The desktop app does not track your activity.
 
 ## Data Storage
-
-All data generated or used by SnapTray is stored locally on your device:
 
 | Data Type | Storage Location | Purpose |
 |-----------|------------------|---------|
@@ -64,11 +58,17 @@ SnapTray requires certain system permissions to function. Here is why:
 
 ## Network Communication
 
-SnapTray connects to the network for optional update checking. It does not upload screenshots.
+### [Device Sync](/docs/device-sync/)
 
-### Update Check
+Device Sync is off by default. When enabled, SnapTray looks for peers on your local network using multicast, known addresses and subnet discovery. Devices can see names and network addresses. A six-digit code pairs your devices. SnapTray stores pairing keys locally.
 
-SnapTray checks `api.github.com` for new releases. This check is enabled by default and can be disabled in Settings. Only the app version string is sent. No personal data, usage information, or device identifiers are transmitted. Update checks are skipped for Store installs (e.g., Microsoft Store, Mac App Store).
+You choose which images to send. Transfers are encrypted end to end. Paired devices save incoming images automatically in the Library. During a timed nearby session, you see a preview and can accept or decline each image. Accepted images go to your chosen folder. Turning sync off stops listening and leaves saved copies on recipients’ devices.
+
+The Windows EXE installer adds or replaces the **SnapTray Device Sync** inbound firewall rule for private networks, including during silent installs and upgrades. The rule remains when sync is off. Uninstalling removes it.
+
+### Update Check {#updates}
+
+Automatic update checks are on by default and can be disabled in Settings. Direct downloads for Windows and macOS check snaptray.cc. Linux AppImage checks api.github.com. Downloads may contact GitHub. Hosts can see the IP address and request headers such as app version. Checks do not include captures. Store installations use the store’s updater.
 
 ### What SnapTray does not do
 
@@ -78,7 +78,7 @@ SnapTray checks `api.github.com` for new releases. This check is enabled by defa
 
 ## Website (snaptray.cc) {#website}
 
-This section covers only the snaptray.cc website. It does not change anything above: the SnapTray app still collects no data.
+This section applies to the website only.
 
 The website asks before using analytics. Only if you choose **Allow** in the website's analytics prompt does it load Google Analytics 4 (provided by Google) to count visits and download interest. If you choose **Decline**, ignore the prompt, or your browser sends Global Privacy Control or Do Not Track, Google Analytics is not loaded.
 
@@ -129,11 +129,10 @@ If you have questions about this privacy policy or SnapTray's privacy practices,
 
 | Question | Answer |
 |----------|--------|
-| Does SnapTray collect my data? | No |
-| Does SnapTray send data to servers? | Only if update checking is enabled (version string only) |
+| [Device Sync](/docs/device-sync/) | Off by default. Paired devices accept images automatically. |
 | Does SnapTray track my usage? | No |
 | Does SnapTray include analytics? | No |
-| Does SnapTray phone home? | No. Update checks are opt-out and send only the version number |
-| Where are my files stored? | Only on your local device |
+| [Update Check](#updates) | On by default. Turn off in Settings. |
+| Where are my files stored? | Locally and on devices you send images to |
 | Can I verify these claims? | Yes, the source code is open |
 | Does the snaptray.cc website use analytics? | Only Google Analytics 4, and only after you allow it in the website prompt. See [Website](#website) |

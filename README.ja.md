@@ -12,7 +12,8 @@
 <p align="center">
   <strong><a href="https://snaptray.cc/#download">ダウンロード</a></strong> ·
   <a href="docs/ja/docs/getting-started.md">使い始める</a> ·
-  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a> ·
+  <a href="https://snaptray.cc/ja/code-signing/">コード署名ポリシー</a>
 </p>
 
 <p align="center">

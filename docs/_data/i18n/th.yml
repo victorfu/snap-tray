@@ -143,6 +143,7 @@ footer:
     developer: เอกสารสำหรับนักพัฒนา
     releases: เวอร์ชัน
     privacy: นโยบายความเป็นส่วนตัว
+    code_signing: นโยบายการลงนามโค้ด
     report_issue: รายงานปัญหา
     license: MIT License
 

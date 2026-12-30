@@ -686,6 +686,7 @@ jobs:
             "$RELEASE_VERSION" \
             --input CHANGELOG.md \
             --output release-notes.md
+          printf '\n\n[Code signing policy](https://snaptray.cc/code-signing/)\n' >> release-notes.md
 
       - name: Download all artifacts
         uses: actions/download-artifact@v4
