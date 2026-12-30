@@ -27,6 +27,7 @@ struct X11Atoms
     Atom netWmState = None;
     Atom netWmStateHidden = None;
     Atom netFrameExtents = None;
+    Atom gtkFrameExtents = None;
     Atom netWmName = None;
     Atom netWmPid = None;
     Atom netWmWindowType = None;
@@ -62,6 +63,7 @@ X11Atoms makeAtoms(Display* display)
     atoms.netWmState = internAtom(display, "_NET_WM_STATE");
     atoms.netWmStateHidden = internAtom(display, "_NET_WM_STATE_HIDDEN");
     atoms.netFrameExtents = internAtom(display, "_NET_FRAME_EXTENTS");
+    atoms.gtkFrameExtents = internAtom(display, "_GTK_FRAME_EXTENTS");
     atoms.netWmName = internAtom(display, "_NET_WM_NAME");
     atoms.netWmPid = internAtom(display, "_NET_WM_PID");
     atoms.netWmWindowType = internAtom(display, "_NET_WM_WINDOW_TYPE");
@@ -380,6 +382,20 @@ std::optional<QRect> readWindowBounds(Display* display,
         rightExtent = static_cast<int>(frameExtents[1]);
         topExtent = static_cast<int>(frameExtents[2]);
         bottomExtent = static_cast<int>(frameExtents[3]);
+    }
+
+    // GTK client-side shadows are inside the X window, unlike WM decorations.
+    const auto shadows =
+        readCardinalListProperty(display, window, atoms.gtkFrameExtents, atoms.cardinal, 4);
+    const auto fits = [](unsigned long before, unsigned long after, unsigned long size) {
+        return before < size && after < size - before;
+    };
+    if (shadows.size() == 4 && fits(shadows[0], shadows[1], attributes.width) &&
+        fits(shadows[2], shadows[3], attributes.height)) {
+        leftExtent -= static_cast<int>(shadows[0]);
+        rightExtent -= static_cast<int>(shadows[1]);
+        topExtent -= static_cast<int>(shadows[2]);
+        bottomExtent -= static_cast<int>(shadows[3]);
     }
 
     return QRect(

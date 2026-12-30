@@ -673,6 +673,19 @@ void tst_WindowDetectorQueryMode::testLinuxX11TopLevelWindowDetectionFindsVisibl
     QVERIFY(detected());
     setProperty(testWindow, "_NET_WM_DESKTOP", XA_CARDINAL, 0xffffffffUL);
     QVERIFY(detected());
+
+    const auto boundsWithExtents = [&](const char* name, const unsigned long (&values)[4]) {
+        XChangeProperty(display, testWindow, XInternAtom(display, name, False), XA_CARDINAL, 32,
+                        PropModeReplace, reinterpret_cast<const unsigned char*>(values), 4);
+        detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+        const auto hit = detector.detectWindowAt(hitPoint, WindowDetector::QueryMode::TopLevelOnly);
+        return hit ? hit->nativePhysicalBounds.value_or(QRect()) : QRect();
+    };
+    QCOMPARE(boundsWithExtents("_GTK_FRAME_EXTENTS", {7, 9, 11, 13}),
+             testBounds.adjusted(7, 11, -9, -13));
+    QCOMPARE(boundsWithExtents("_GTK_FRAME_EXTENTS", {200, 200, 0, 0}), testBounds);
+    QCOMPARE(boundsWithExtents("_NET_FRAME_EXTENTS", {3, 4, 28, 5}),
+             testBounds.adjusted(-3, -28, 4, 5));
 #endif
 }
 
