@@ -2306,6 +2306,12 @@ void RegionSelector::restoreCaptureWindow()
 void RegionSelector::switchToScreen(QScreen* screen, bool preserveCompletedSelection)
 {
     if (rejectFrozenChange() || hasActiveAnnotationInteraction()) return;
+    if (m_selectionManager->isSelecting() ||
+        m_selectionManager->isResizing() ||
+        m_selectionManager->isMoving() ||
+        m_inputState.isDrawing) {
+        return;
+    }
     if (m_exportInProgress || m_isClosing || (m_quickOCRMode && m_selectionManager->isComplete())) {
         return;
     }
@@ -2402,12 +2408,6 @@ void RegionSelector::handleCursorScreenSwitch()
     }
     if (m_textEditor->isEditing() ||
         (m_textAnnotationEditor && m_textAnnotationEditor->isEditing())) {
-        return;
-    }
-    if (m_selectionManager->isSelecting() ||
-        m_selectionManager->isResizing() ||
-        m_selectionManager->isMoving() ||
-        m_inputState.isDrawing) {
         return;
     }
 

@@ -128,6 +128,7 @@ private slots:
     void colorPickSamplesFrozenScreenshot();
     void pickedColorEditsSelectionUndoably();
     void arrowEndpointDragIsUndoable();
+    void annotationDragAcrossScreens_data();
     void annotationDragAcrossScreens();
     void hotkeyLeavesHistoryReplay();
     void hotkeyPreservesInlineText_data();
@@ -1801,6 +1802,13 @@ void TestRegionSelectorStyleSync::hotkeyPreservesInlineText()
     QVERIFY(image != blank);
 }
 
+void TestRegionSelectorStyleSync::annotationDragAcrossScreens_data()
+{
+    QTest::addColumn<QString>("gesture");
+    for (const auto* name : {"sticker", "pencil", "select", "resize", "move"})
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
 void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
 {
     const auto screens = QGuiApplication::screens();
@@ -1814,20 +1822,48 @@ void TestRegionSelectorStyleSync::annotationDragAcrossScreens()
     auto* layer = selector.m_annotationLayer;
     const QPoint original(100, 100);
     layer->addItem(std::make_unique<EmojiStickerAnnotation>(original, QStringLiteral("🙂"), 1.0));
-    layer->setSelectedIndex(0);
     auto item = [&] { return static_cast<EmojiStickerAnnotation*>(layer->itemAt(0)); };
     const QPoint start = item()->center().toPoint();
-    mouse(selector, QEvent::MouseButtonPress, start);
-    mouse(selector, QEvent::MouseMove, start + QPoint(10, 0));
-    QVERIFY(selector.hasActiveAnnotationInteraction());
+    QFETCH(QString, gesture);
+    auto* selection = selector.m_selectionManager;
+    const QPoint pencilStart(60, 60);
+    if (gesture == "pencil") {
+        selector.handleToolbarClick(ToolId::Pencil);
+        mouse(selector, QEvent::MouseButtonPress, pencilStart);
+        mouse(selector, QEvent::MouseMove, pencilStart + QPoint(10, 0));
+        QVERIFY(selector.m_inputState.isDrawing);
+    } else if (gesture == "select") {
+        selection->startSelection(QPoint(15, 15));
+        QVERIFY(selection->isSelecting());
+    } else if (gesture == "resize") {
+        selection->startResize(kSelectionRect.topLeft(), SelectionStateManager::ResizeHandle::TopLeft);
+        QVERIFY(selection->isResizing());
+    } else if (gesture == "move") {
+        selection->startMove(kSelectionRect.center());
+        QVERIFY(selection->isMoving());
+    } else {
+        layer->setSelectedIndex(0);
+        mouse(selector, QEvent::MouseButtonPress, start);
+        mouse(selector, QEvent::MouseMove, start + QPoint(10, 0));
+        QVERIFY(selector.hasActiveAnnotationInteraction());
+    }
+    const auto area = selection->selectionRect();
     QCursor::setPos(screens.at(1)->geometry().center());
     QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), screens.at(1));
     selector.handleCursorScreenSwitch();
     QCOMPARE(selector.m_currentScreen.data(), screens.first());
-    selector.switchToScreen(screens.at(1)); // CaptureManager's hotkey path.
+    selector.switchToScreen(screens.at(1), true); // CaptureManager's hotkey path.
     QCOMPARE(selector.m_currentScreen.data(), screens.first());
-    QCOMPARE(selector.m_selectionManager->selectionRect(), kSelectionRect);
+    QCOMPARE(selection->selectionRect(), area);
     QCOMPARE(layer->itemCount(), size_t(1));
+    if (gesture == "pencil") {
+        mouse(selector, QEvent::MouseButtonRelease, pencilStart + QPoint(20, 0));
+        QCOMPARE(layer->itemCount(), size_t(2));
+        selector.switchToScreen(screens.at(1), true);
+        QCOMPARE(selector.m_currentScreen.data(), screens.at(1));
+        return;
+    }
+    if (gesture != "sticker") return;
     const QPoint delta(20, 5);
     mouse(selector, QEvent::MouseMove, start + delta);
     mouse(selector, QEvent::MouseButtonRelease, start + delta);
