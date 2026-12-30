@@ -52,6 +52,14 @@ OCRTextBlock makeOcrBlock(const QString& text, qreal x, qreal y, qreal width = 0
     return block;
 }
 
+OCRResult makeDetectedTextResult()
+{
+    OCRResult result;
+    result.success = true;
+    result.text = QStringLiteral("Detected text");
+    return result;
+}
+
 class HeadlessQmlDialog final : public SnapTray::QmlDialog
 {
 public:
@@ -187,6 +195,45 @@ private slots:
 private:
     static void installHeadlessTransientUi(RegionSelector& selector);
     static HeadlessQmlDialog* findHeadlessDialog(const RegionSelector& selector, const QString& suffix);
+
+    struct FilteredEvent {
+        bool handled;
+        int cancelledCount;
+    };
+    static FilteredEvent filterAppEvent(RegionSelector& selector, QEvent&& event)
+    {
+        QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
+        const bool handled = selector.eventFilter(qApp, &event);
+        return {handled, int(cancelledSpy.count())};
+    }
+
+    static void completeQuickOcr(RegionSelector& selector, const OCRResult& result)
+    {
+        selector.setQuickOCRMode();
+        QPixmap source(120, 40);
+        source.fill(Qt::white);
+        selector.onOCRComplete(result, source);
+        QCoreApplication::processEvents();
+    }
+
+    template <typename ViewModel>
+    static void verifyDialogCloseKeepsCapture(RegionSelector& selector,
+                                              const QSignalSpy& cancelledSpy,
+                                              const QString& dialogSuffix)
+    {
+        auto* vm = selector.findChild<ViewModel*>();
+        QVERIFY(vm);
+        auto* dialog = findHeadlessDialog(selector, dialogSuffix);
+        QVERIFY(dialog);
+        QCOMPARE(dialog->showMode(), HeadlessQmlDialog::ShowMode::CenteredOnScreen);
+        QVERIFY(selector.m_openBlockingDialogCount > 0);
+
+        vm->close();
+        QCoreApplication::processEvents();
+
+        QCOMPARE(cancelledSpy.count(), 0);
+        QCOMPARE(selector.m_openBlockingDialogCount, 0);
+    }
 };
 
 void tst_RegionSelectorTransientUiCancelGuard::initTestCase()
@@ -245,13 +292,11 @@ void tst_RegionSelectorTransientUiCancelGuard::testAppEscapeIgnoredWhenDropdownO
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     selector.m_dropdownOpen = true;
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    const FilteredEvent outcome = filterAppEvent(
+        selector, QKeyEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(!handled);
-    QCOMPARE(cancelledSpy.count(), 0);
+    QVERIFY(!outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 0);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testAppEscapeIgnoredWhileExportInProgress()
@@ -260,13 +305,11 @@ void tst_RegionSelectorTransientUiCancelGuard::testAppEscapeIgnoredWhileExportIn
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     selector.m_exportInProgress = true;
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    const FilteredEvent outcome = filterAppEvent(
+        selector, QKeyEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(handled);
-    QCOMPARE(cancelledSpy.count(), 0);
+    QVERIFY(outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 0);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateIgnoredWhenBlockingDialogOpen()
@@ -276,13 +319,10 @@ void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateIgnoredW
     selector.m_activationCount = 1;
     selector.m_openBlockingDialogCount = 1;
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QEvent event(QEvent::ApplicationDeactivate);
+    const FilteredEvent outcome = filterAppEvent(selector, QEvent(QEvent::ApplicationDeactivate));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(!handled);
-    QCOMPARE(cancelledSpy.count(), 0);
+    QVERIFY(!outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 0);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateIgnoredWhileExportInProgress()
@@ -292,13 +332,10 @@ void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateIgnoredW
     selector.m_activationCount = 1;
     selector.m_exportInProgress = true;
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QEvent event(QEvent::ApplicationDeactivate);
+    const FilteredEvent outcome = filterAppEvent(selector, QEvent(QEvent::ApplicationDeactivate));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(!handled);
-    QCOMPARE(cancelledSpy.count(), 0);
+    QVERIFY(!outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 0);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testDetachedWindowDeactivateGuardIgnoresSyntheticDeactivate()
@@ -311,13 +348,10 @@ void tst_RegionSelectorTransientUiCancelGuard::testDetachedWindowDeactivateGuard
     selector.m_activationCount = 1;
     selector.armDetachedWindowDeactivateGuard();
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QEvent event(QEvent::ApplicationDeactivate);
+    const FilteredEvent outcome = filterAppEvent(selector, QEvent(QEvent::ApplicationDeactivate));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(!handled);
-    QCOMPARE(cancelledSpy.count(), 0);
+    QVERIFY(!outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 0);
     QVERIFY(!selector.m_detachedWindowDeactivateGuardPending);
 #endif
 }
@@ -328,13 +362,10 @@ void tst_RegionSelectorTransientUiCancelGuard::testApplicationDeactivateCancelsW
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     selector.m_activationCount = 1;
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QEvent event(QEvent::ApplicationDeactivate);
+    const FilteredEvent outcome = filterAppEvent(selector, QEvent(QEvent::ApplicationDeactivate));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(!handled);
-    QCOMPARE(cancelledSpy.count(), 1);
+    QVERIFY(!outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 1);
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testWidgetEscapeIgnoredWhenBlockingUiOpen()
@@ -372,27 +403,14 @@ void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCloseKeepsCaptureSes
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     installHeadlessTransientUi(selector);
 
-    OCRResult result;
-    result.success = true;
-    result.text = QStringLiteral("Detected text");
+    const OCRResult result = makeDetectedTextResult();
 
     QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
 
     selector.showOCRResultDialog(result);
     QCoreApplication::processEvents();
 
-    auto* vm = selector.findChild<OCRResultViewModel*>();
-    QVERIFY(vm);
-    auto* dialog = findHeadlessDialog(selector, QStringLiteral("OCRResultDialog.qml"));
-    QVERIFY(dialog);
-    QCOMPARE(dialog->showMode(), HeadlessQmlDialog::ShowMode::CenteredOnScreen);
-    QVERIFY(selector.m_openBlockingDialogCount > 0);
-
-    vm->close();
-    QCoreApplication::processEvents();
-
-    QCOMPARE(cancelledSpy.count(), 0);
-    QCOMPARE(selector.m_openBlockingDialogCount, 0);
+    verifyDialogCloseKeepsCapture<OCRResultViewModel>(selector, cancelledSpy, QStringLiteral("OCRResultDialog.qml"));
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRNoTextOpensEditorWithVerticalRetry_data()
@@ -452,14 +470,8 @@ void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorCloseEndsSessio
     RegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
     installHeadlessTransientUi(selector);
-    selector.setQuickOCRMode();
-    OCRResult result;
-    result.success = true;
-    result.text = QStringLiteral("Detected text");
-    QPixmap source(120, 40);
-    source.fill(Qt::white);
-    selector.onOCRComplete(result, source);
-    QCoreApplication::processEvents();
+    const OCRResult result = makeDetectedTextResult();
+    completeQuickOcr(selector, result);
 
     // Recognized text opens the editor and the session waits for it.
     QVERIFY(findHeadlessDialog(selector, QStringLiteral("OCRResultDialog.qml")));
@@ -491,14 +503,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorLoadFailureEnds
             dialog->m_prepareSucceeds = false;
             return dialog;
         };
-    selector.setQuickOCRMode();
-    OCRResult result;
-    result.success = true;
-    result.text = QStringLiteral("Detected text");
-    QPixmap source(120, 40);
-    source.fill(Qt::white);
-    selector.onOCRComplete(result, source);
-    QCoreApplication::processEvents();
+    completeQuickOcr(selector, makeDetectedTextResult());
 
     // An editor that cannot load is an error, not a quiet close.
     auto* dialog = findHeadlessDialog(selector, QStringLiteral("OCRResultDialog.qml"));
@@ -508,9 +513,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testQuickOCREditorLoadFailureEnds
 
 void tst_RegionSelectorTransientUiCancelGuard::testOCRResultCopyTextClosesViewModel()
 {
-    OCRResult result;
-    result.success = true;
-    result.text = QStringLiteral("Detected text");
+    const OCRResult result = makeDetectedTextResult();
 
     OCRResultViewModel vm;
     vm.setOCRResult(result);
@@ -573,18 +576,7 @@ void tst_RegionSelectorTransientUiCancelGuard::testQRCodeResultCloseKeepsCapture
                               QPixmap());
     QCoreApplication::processEvents();
 
-    auto* vm = selector.findChild<QRCodeResultViewModel*>();
-    QVERIFY(vm);
-    auto* dialog = findHeadlessDialog(selector, QStringLiteral("QRCodeResultDialog.qml"));
-    QVERIFY(dialog);
-    QCOMPARE(dialog->showMode(), HeadlessQmlDialog::ShowMode::CenteredOnScreen);
-    QVERIFY(selector.m_openBlockingDialogCount > 0);
-
-    vm->close();
-    QCoreApplication::processEvents();
-
-    QCOMPARE(cancelledSpy.count(), 0);
-    QCOMPARE(selector.m_openBlockingDialogCount, 0);
+    verifyDialogCloseKeepsCapture<QRCodeResultViewModel>(selector, cancelledSpy, QStringLiteral("QRCodeResultDialog.qml"));
 }
 
 void tst_RegionSelectorTransientUiCancelGuard::testWidgetEscapeCancelsWithoutBlockingUi()
@@ -605,13 +597,11 @@ void tst_RegionSelectorTransientUiCancelGuard::testAppEscapeCancelsWithoutBlocki
     HeadlessRegionSelector selector;
     selector.setAttribute(Qt::WA_DeleteOnClose, false);
 
-    QSignalSpy cancelledSpy(&selector, &RegionSelector::selectionCancelled);
-    QKeyEvent event(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
+    const FilteredEvent outcome = filterAppEvent(
+        selector, QKeyEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier));
 
-    const bool handled = selector.eventFilter(qApp, &event);
-
-    QVERIFY(handled);
-    QCOMPARE(cancelledSpy.count(), 1);
+    QVERIFY(outcome.handled);
+    QCOMPARE(outcome.cancelledCount, 1);
 }
 
 QTEST_MAIN(tst_RegionSelectorTransientUiCancelGuard)

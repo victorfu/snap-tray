@@ -84,6 +84,7 @@ private slots:
     void designEvidenceStates();
     void mixedDpiWindowMove();
 private:
+    struct EditorSession;
     static QQuickView* openPreview(RecordingPreviewBackend& backend);
     static QQuickItem* item(QQuickView* view, const char* name);
     static QQuickItem* delegate(QQuickView* view, const QString& name);
@@ -98,6 +99,21 @@ private:
     }
 };
 namespace {
+constexpr QSize kWideEditor(1200, 800);
+
+QPoint sceneCenter(const QQuickItem* item)
+{
+    return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint();
+}
+
+// Asks for a new frame and waits until the window has laid it out.
+bool renderFrame(QQuickView* view, int timeoutMs)
+{
+    QSignalSpy rendered(view, &QQuickWindow::afterAnimating);
+    view->requestUpdate();
+    return rendered.wait(timeoutMs);
+}
+
 [[nodiscard]] auto useEditorTheme(ToolbarStyleType style)
 {
     const auto original = ToolbarStyleConfig::loadStyle();
@@ -151,9 +167,7 @@ public:
     void frame(int hold = 1)
     {
         for (int i = 0; i < 2; ++i) {
-            QSignalSpy rendered(m_view, &QQuickWindow::afterAnimating);
-            m_view->requestUpdate();
-            rendered.wait(200);
+            renderFrame(m_view, 200);
         }
         QImage image = m_view->grabWindow();
         // Software grabs can carry DPR 1 despite containing high-DPI pixels.
@@ -256,7 +270,23 @@ public:
             frame(2);
         }
     }
-    QPoint centerOf(QQuickItem* item) const { return item->mapToScene(QPointF(item->width() / 2, item->height() / 2)).toPoint(); }
+    // Clicks an item once it is on screen.
+    bool clickWhenVisible(const QString& name, int hold)
+    {
+        auto* item = m_view->rootObject()->findChild<QQuickItem*>(name);
+        if (!item || !QTest::qWaitFor([item] { return item->isVisible(); }, 5000)) return false;
+        click(centerOf(item), hold);
+        return true;
+    }
+    // Replaces the text of a field.
+    bool retype(const QString& name, const QString& text)
+    {
+        if (!clickWhenVisible(name, 4)) return false;
+        QMetaObject::invokeMethod(m_view->rootObject()->findChild<QQuickItem*>(name), "selectAll");
+        type(text);
+        return true;
+    }
+    QPoint centerOf(QQuickItem* item) const { return sceneCenter(item); }
 
 private:
     static constexpr int kCaption = 44;
@@ -342,6 +372,35 @@ bool tst_RecordingEditor::seek(QQuickView* view, qint64 ms)
     return QTest::qWaitFor([player, ms] { return qAbs(player->property("position").toLongLong() - ms) <= 100; }, 5000);
 }
 
+// A short recording in its own folder, opened in the editor. The backend is
+// destroyed before the folder is removed.
+struct tst_RecordingEditor::EditorSession
+{
+    QTemporaryDir dir;
+    std::unique_ptr<RecordingPreviewBackend> backend;
+    QQuickView* view = nullptr;
+
+    // Waits until the recording is loaded; without a size the window keeps its own.
+    bool open(RecordingPreviewBackend::OutputFormat format, QSize size = QSize())
+    {
+        const QString video = dir.filePath("recording.mp4");
+        if (!writeRecording(video)) {
+            qWarning("Could not write the test recording");
+            return false;
+        }
+        backend = std::make_unique<RecordingPreviewBackend>(video);
+        backend->setSelectedFormat(format);
+        view = openPreview(*backend);
+        if (!view) {
+            qWarning("The editor window did not open");
+            return false;
+        }
+        if (size.isValid()) view->resize(size);
+        const bool loaded = QTest::qWaitFor([this] { return backend->duration() > 0; }, 5000);
+        if (!loaded) qWarning("The recording did not load");
+        return loaded;
+    }
+};
 
 void tst_RecordingEditor::stableLayoutAndExport_data()
 {
@@ -354,15 +413,10 @@ void tst_RecordingEditor::stableLayoutAndExport()
 {
     QFETCH(bool, dark);
     auto restoreTheme = useEditorTheme(dark ? ToolbarStyleType::Dark : ToolbarStyleType::Light);
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QQuickItem* player = item(view, "previewVideoPlayer");
     QQuickItem* inspector = item(view, "editorInspector");
     QVERIFY(player && inspector);
@@ -408,14 +462,10 @@ void tst_RecordingEditor::stableLayoutAndExport()
 
 void tst_RecordingEditor::pendingRangeBlocksSelection()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const int first = backend.addMask();
     const int second = backend.addMask();
     QVERIFY(first >= 0 && second >= 0);
@@ -434,11 +484,8 @@ void tst_RecordingEditor::pendingRangeBlocksSelection()
     field->setProperty("text", "0:00.200");
     QQuickItem* other = nullptr;
     QTRY_VERIFY((other = delegate(view, "previewMaskSegment1")) != nullptr);
-    QSignalSpy rendered(view, &QQuickWindow::afterAnimating);
-    view->requestUpdate();
-    QVERIFY(rendered.wait(2000));
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                     other->mapToScene(QPointF(other->width() / 2, other->height() / 2)).toPoint());
+    QVERIFY(renderFrame(view, 2000));
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, sceneCenter(other));
     QTRY_COMPARE(backend.selectedMask(), second);
     QCOMPARE(backend.masks().at(first).toMap().value("start").toLongLong(), 200);
     backend.requestDiscard();
@@ -446,15 +493,10 @@ void tst_RecordingEditor::pendingRangeBlocksSelection()
 
 void tst_RecordingEditor::dragIsOneUndoStep()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const int mask = backend.addMask();
     QVERIFY(backend.setMaskRange(mask, 200, 700));
     QQuickItem* segment = nullptr;
@@ -482,14 +524,10 @@ void tst_RecordingEditor::dragIsOneUndoStep()
 
 void tst_RecordingEditor::clipAndEffectKeyboardSelection()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.splitAt(1000));
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "selectPart", Q_ARG(QVariant, 1)));
     QTRY_VERIFY(item(view, "previewClipPanel")->isVisible());
@@ -531,15 +569,10 @@ void tst_RecordingEditor::backendSelectionIsExclusive()
 
 void tst_RecordingEditor::seekPreservesEditing()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(seek(view, 0));
     QVERIFY(backend.splitAt(1000));
     const int mask = backend.addMask();
@@ -563,9 +596,7 @@ void tst_RecordingEditor::seekPreservesEditing()
     view->resize(640, 480);
     view->rootObject()->setProperty("inspectorOpen", false);
     QTRY_VERIFY(!item(view, "editorInspector")->isVisible());
-    QSignalSpy narrowLayout(view, &QQuickWindow::afterAnimating);
-    view->requestUpdate();
-    QVERIFY(narrowLayout.wait(2000));
+    QVERIFY(renderFrame(view, 2000));
     QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, trackPoint(0.2));
     QCOMPARE(backend.selectedMask(), mask);
     QVERIFY(!view->rootObject()->property("inspectorOpen").toBool());
@@ -584,18 +615,14 @@ void tst_RecordingEditor::seekPreservesEditing()
     QQuickItem* crop = item(view, "previewCropOverlay");
     QVERIFY(crop);
     QTRY_VERIFY(crop->property("editing").toBool());
-    QSignalSpy cropLayout(view, &QQuickWindow::afterAnimating);
-    view->requestUpdate();
-    QVERIFY(cropLayout.wait(2000));
+    QVERIFY(renderFrame(view, 2000));
     // The window was just resized: the draft is in picture coordinates, so set it
     // only once the picture's geometry has stopped changing.
     QQuickItem* player = item(view, "previewVideoPlayer");
     QRectF settled;
     QTRY_VERIFY_WITH_TIMEOUT([&] {
         const QRectF now = player->property("contentRect").toRectF();
-        QSignalSpy frame(view, &QQuickWindow::afterAnimating);
-        view->requestUpdate();
-        frame.wait(500);
+        renderFrame(view, 500);
         const bool stable = !now.isEmpty() && now == player->property("contentRect").toRectF() && now == settled;
         settled = now;
         return stable;
@@ -618,24 +645,17 @@ void tst_RecordingEditor::seekPreservesEditing()
 
 void tst_RecordingEditor::openEndedAndTinySegments()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.addMask() >= 0);
     QVERIFY(backend.addTextOverlay(0) >= 0);
     QVERIFY(backend.setOverlayRange(0, 0, -1));
     for (const QString& kind : {QStringLiteral("Mask"), QStringLiteral("Overlay")}) {
         const auto range = [&]() { return (kind == "Mask" ? backend.masks() : backend.overlays()).at(0).toMap(); };
         auto drag = [&](bool rightEdge, int dx) {
-            QSignalSpy rendered(view, &QQuickWindow::afterAnimating);
-            view->requestUpdate();
-            QVERIFY(rendered.wait(2000));
+            QVERIFY(renderFrame(view, 2000));
             QQuickItem* segment = delegate(view, "preview" + kind + "Segment0");
             QVERIFY(segment);
             const QPoint from = segment->mapToScene(QPointF(rightEdge ? segment->width() - 2 : 2, 12)).toPoint();
@@ -739,15 +759,10 @@ void tst_RecordingEditor::customChoicesAndFrameRate()
 
 void tst_RecordingEditor::switchFollowsUndo()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "openSection", Q_ARG(QVariant, "appearance")));
     QQuickItem* toggle = item(view, "previewAppearanceToggle");
     QVERIFY(toggle);
@@ -767,14 +782,10 @@ void tst_RecordingEditor::switchFollowsUndo()
 
 void tst_RecordingEditor::deleteCutsSelectedClip()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(seek(view, 200));
     QVERIFY(backend.splitAt(1000));
     // The playhead is in part 0; part 1 is selected without seeking.
@@ -789,14 +800,10 @@ void tst_RecordingEditor::deleteCutsSelectedClip()
 
 void tst_RecordingEditor::cutButtonFollowsSelectedClip()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.splitAt(1000));
     // Select clip B, then seek into clip A: the toolbar still acts on B, like Delete.
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "selectPart", Q_ARG(QVariant, 1)));
@@ -824,15 +831,10 @@ void tst_RecordingEditor::cutButtonFollowsSelectedClip()
 
 void tst_RecordingEditor::adjacentShortEffectsStaySeparate()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     // Two short masks that touch in time but would cover each other at their minimum width.
     QVERIFY(backend.addMask() >= 0);
     QVERIFY(backend.addMask() >= 0);
@@ -850,9 +852,7 @@ void tst_RecordingEditor::adjacentShortEffectsStaySeparate()
     QTRY_VERIFY_WITH_TIMEOUT([&] {
         const QRectF nowA = first->mapRectToScene(QRectF(QPointF(), first->size()));
         const QRectF nowB = second->mapRectToScene(QRectF(QPointF(), second->size()));
-        QSignalSpy frame(view, &QQuickWindow::afterAnimating);
-        view->requestUpdate();
-        frame.wait(500);
+        renderFrame(view, 500);
         const bool stable = nowA == a && nowB == b
             && nowA == first->mapRectToScene(QRectF(QPointF(), first->size()))
             && nowB == second->mapRectToScene(QRectF(QPointF(), second->size()));
@@ -885,9 +885,7 @@ void tst_RecordingEditor::narrowHeaderKeepsActionsVisible()
     // A long translation of the status must give way to the actions.
     view->rootObject()->setProperty("projectStatusText",
         QStringLiteral("Nicht gespeicherte Bildschirmaufnahme ohne bearbeitbares Projekt"));
-    QSignalSpy rendered(view, &QQuickWindow::afterAnimating);
-    view->requestUpdate();
-    QVERIFY(rendered.wait(2000));
+    QVERIFY(renderFrame(view, 2000));
     for (const char* name : {"previewUndoButton", "previewRedoButton", "previewInspectorToggle",
                              "previewExportOptions", "previewDiscardButton"}) {
         QQuickItem* button = item(view, name);
@@ -904,15 +902,10 @@ void tst_RecordingEditor::narrowHeaderKeepsActionsVisible()
 
 void tst_RecordingEditor::closeWhileExportingShowsConfirmation()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QSignalSpy discarded(&backend, &RecordingPreviewBackend::discardRequested);
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "openExport"));
     QObject* popup = view->rootObject()->findChild<QObject*>("previewExportPanel");
@@ -933,8 +926,7 @@ void tst_RecordingEditor::closeWhileExportingShowsConfirmation()
     QTRY_VERIFY(confirmation->isVisible());
     QQuickItem* keep = item(view, "discardKeepButton");
     QVERIFY(keep);
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                      keep->mapToScene(QPointF(keep->width() / 2, keep->height() / 2)).toPoint());
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, sceneCenter(keep));
     QTRY_VERIFY(!backend.discardConfirmationPending());
     QCOMPARE(discarded.count(), 0);
     backend.requestDiscard();
@@ -942,14 +934,10 @@ void tst_RecordingEditor::closeWhileExportingShowsConfirmation()
 
 void tst_RecordingEditor::dialogButtonIgnoresKeyRepeat()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "openExport"));
     QQuickItem* back = item(view, "previewExportBack");
     QVERIFY(back);
@@ -981,15 +969,10 @@ void tst_RecordingEditor::dialogButtonIgnoresKeyRepeat()
 
 void tst_RecordingEditor::addEffectAppliesCropFirst()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QTRY_VERIFY(item(view, "previewCropButton")->isEnabled());
     QVERIFY(QMetaObject::invokeMethod(item(view, "previewCropButton"), "clicked"));
     QQuickItem* crop = item(view, "previewCropOverlay");
@@ -1020,14 +1003,10 @@ void tst_RecordingEditor::addEffectAppliesCropFirst()
 
 void tst_RecordingEditor::exportSummaryShowsSavedSize()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::MP4));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QQuickItem* summary = item(view, "previewOutputSummary");
     QVERIFY(summary);
     const auto expected = [&]() {
@@ -1062,15 +1041,10 @@ void tst_RecordingEditor::exportSummaryShowsSavedSize()
 
 void tst_RecordingEditor::startOnlyEditKeepsOpenEnd()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.addMask() >= 0);
     QVERIFY(backend.addTextOverlay(0) >= 0);
     for (const QString kind : {QStringLiteral("Mask"), QStringLiteral("Overlay")}) {
@@ -1093,15 +1067,10 @@ void tst_RecordingEditor::startOnlyEditKeepsOpenEnd()
 
 void tst_RecordingEditor::switchKeepsToggleAccessibility()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "openSection", Q_ARG(QVariant, "appearance")));
     QQuickItem* toggle = item(view, "previewAppearanceToggle");
     QVERIFY(toggle);
@@ -1161,21 +1130,16 @@ void tst_RecordingEditor::splitDragCommitsOneUndoStep()
 // no undo step, and the editor does not ask to close.
 void tst_RecordingEditor::escapeCancelsTimelineDrags()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.splitAt(1000));
     const QVariantList splits = backend.timelineSplits();
     QQuickItem* marker = nullptr;
     QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) != nullptr);
     QTRY_VERIFY(marker->isVisible() && marker->height() > 0);
-    const QPoint center = marker->mapToScene(QPointF(marker->width() / 2, marker->height() / 2)).toPoint();
+    const QPoint center = sceneCenter(marker);
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, center);
     QTest::mouseMove(view, center + QPoint(60, 0), 30);
     QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
@@ -1224,7 +1188,7 @@ void tst_RecordingEditor::escapeCancelsTimelineDrags()
     // A split drag too.
     QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) != nullptr);
     QVERIFY(field->hasActiveFocus());
-    const QPoint split = marker->mapToScene(QPointF(marker->width() / 2, marker->height() / 2)).toPoint();
+    const QPoint split = sceneCenter(marker);
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, split);
     QTest::mouseMove(view, split + QPoint(60, 0), 30);
     QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
@@ -1247,7 +1211,7 @@ void tst_RecordingEditor::escapeCancelsTimelineDrags()
     QTRY_VERIFY(crop && crop->property("editing").toBool());
     view->rootObject()->forceActiveFocus();
     QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) != nullptr);
-    const QPoint cropSplit = marker->mapToScene(QPointF(marker->width() / 2, marker->height() / 2)).toPoint();
+    const QPoint cropSplit = sceneCenter(marker);
     QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, cropSplit);
     QTest::mouseMove(view, cropSplit + QPoint(60, 0), 30);
     QTRY_VERIFY(view->rootObject()->property("timelineDragActive").toBool());
@@ -1263,15 +1227,10 @@ void tst_RecordingEditor::escapeCancelsTimelineDrags()
 // instead of asking to close the editor.
 void tst_RecordingEditor::escapeLeavesCategory()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QObject* root = view->rootObject();
     QTRY_VERIFY(root->property("wideEditor").toBool());
     QVERIFY(QMetaObject::invokeMethod(root, "openSection", Q_ARG(QVariant, "appearance")));
@@ -1339,15 +1298,10 @@ void tst_RecordingEditor::categoryFollowsFormat()
 // #218: typing in a time field never plays, splits, cuts or seeks.
 void tst_RecordingEditor::timeFieldsKeepTypedKeys()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(seek(view, 800));
     const int mask = backend.addMask();
     QVERIFY(mask >= 0);
@@ -1398,8 +1352,7 @@ void tst_RecordingEditor::redoAndReopenKeepSelectionHonest()
         // Selecting only through the backend misses the lost-keyboard bug.
         QQuickItem* segment = nullptr;
         QTRY_VERIFY((segment = delegate(view, "previewMaskSegment1")) && segment->width() > 0);
-        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                         segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, sceneCenter(segment));
         QTRY_COMPARE(backend.selectedMask(), 1);
         QTRY_VERIFY(item(view, "previewMaskPanel")->isVisible());
         QTest::keyClick(view, Qt::Key_Delete);
@@ -1409,8 +1362,7 @@ void tst_RecordingEditor::redoAndReopenKeepSelectionHonest()
         QTRY_COMPARE(backend.masks().size(), 2);
         QCOMPARE(backend.selectedMask(), -1);
         QTRY_VERIFY((segment = delegate(view, "previewMaskSegment0")) && segment->width() > 0);
-        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                         segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+        QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, sceneCenter(segment));
         QTRY_COMPARE(backend.selectedMask(), 0);
         QTRY_VERIFY(item(view, "previewMaskPanel")->isVisible());
         QTest::keyClick(view, Qt::Key_Z, Qt::ControlModifier | Qt::ShiftModifier);
@@ -1459,15 +1411,10 @@ void tst_RecordingEditor::redoAndReopenKeepSelectionHonest()
 // spoken name.
 void tst_RecordingEditor::inspectorControlsAreNamed()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QObject* root = view->rootObject();
     QQuickItem* inspector = item(view, "editorInspector");
     QVERIFY(inspector);
@@ -1519,15 +1466,10 @@ void tst_RecordingEditor::inspectorControlsAreNamed()
 // the choice shown only as a tint), and dropdowns read only their label.
 void tst_RecordingEditor::choicesReadTheirStateToScreenReaders()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::MP4);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::MP4, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
 
     QQuickItem* speed = item(view, "previewPlaybackSpeed");
     QVERIFY(speed);
@@ -1568,14 +1510,10 @@ void tst_RecordingEditor::choicesReadTheirStateToScreenReaders()
 // readers. It is disabled while the panel is open and usable again after.
 void tst_RecordingEditor::exportPanelKeepsTheEditorOutOfReach()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::MP4, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QQuickItem* split = item(view, "previewSplit");
     QVERIFY(split);
     QVERIFY(split->isEnabled());
@@ -1606,14 +1544,11 @@ void tst_RecordingEditor::exportPanelKeepsTheEditorOutOfReach()
 // the window's bottom edge, cutting "Add Image" in half.
 void tst_RecordingEditor::resetDropsUnsubmittedTrim()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::MP4));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
-    QTRY_VERIFY(backend.duration() > 0);
     backend.setTrimStart(300);
     backend.commitTrimEdit();
     auto* field = item(view, "previewTrimStartField");
@@ -1628,15 +1563,11 @@ void tst_RecordingEditor::resetDropsUnsubmittedTrim()
 
 void tst_RecordingEditor::effectMenuFitsTheWindow()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
-    QTRY_VERIFY(backend.duration() > 0);
 
     for (const QSize requested : {QSize(1028, 806), QSize(1200, 640), QSize(1200, 900)}) {
         view->resize(requested);
@@ -1686,15 +1617,11 @@ void tst_RecordingEditor::effectMenuFitsTheWindow()
 // #253: Orca read the export panel as an unnamed "dialog".
 void tst_RecordingEditor::exportPanelIsNamed()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const auto cleanup = qScopeGuard([&] { backend.requestDiscard(); });
-    QTRY_VERIFY(backend.duration() > 0);
 
     QVERIFY(QMetaObject::invokeMethod(view->rootObject(), "openExport"));
     QObject* popup = view->rootObject()->findChild<QObject*>("previewExportPanel");
@@ -1712,15 +1639,10 @@ void tst_RecordingEditor::exportPanelIsNamed()
 // the cut part is marked as not exported.
 void tst_RecordingEditor::outputTimeFollowsCutsAndSpeed()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     const qint64 duration = backend.duration();
     QQuickItem* output = item(view, "previewOutputTime");
     QVERIFY(output);
@@ -1798,8 +1720,7 @@ void tst_RecordingEditor::timelineSelectionRevealsFadedOverlay()
     QQuickItem* segment = nullptr;
     QTRY_VERIFY((segment = delegate(view, QStringLiteral("previewOverlaySegment%1").arg(overlay)))
                 && segment->isVisible() && segment->width() > 0);
-    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier,
-                     segment->mapToScene(QPointF(segment->width() / 2, segment->height() / 2)).toPoint());
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, sceneCenter(segment));
     QTRY_COMPARE(backend.selectedOverlay(), overlay);
     // The optimistic seek position can show text briefly before the decoded
     // frame arrives. Assert after delivery, including a sparse source frame.
@@ -1821,15 +1742,10 @@ void tst_RecordingEditor::timelineSelectionRevealsFadedOverlay()
 // on the timeline; a click on nothing still plays.
 void tst_RecordingEditor::canvasClickSelectsObjects()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QObject* root = view->rootObject();
     QQuickItem* area = item(view, "previewVideoClickArea");
     QQuickItem* player = item(view, "previewVideoPlayer");
@@ -1937,15 +1853,10 @@ void tst_RecordingEditor::backgroundImageShowsThumbnail()
 // the timeline or the editor, so its shortcuts keep working.
 void tst_RecordingEditor::splitMarkerKeepsKeyboard()
 {
-    QTemporaryDir dir;
-    const QString video = dir.filePath("recording.mp4");
-    QVERIFY(writeRecording(video));
-    RecordingPreviewBackend backend(video);
-    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
-    QQuickView* view = openPreview(backend);
-    QVERIFY(view);
-    view->resize(1200, 800);
-    QTRY_VERIFY(backend.duration() > 0);
+    EditorSession session;
+    QVERIFY(session.open(RecordingPreviewBackend::GIF, kWideEditor));
+    RecordingPreviewBackend& backend = *session.backend;
+    QQuickView* view = session.view;
     QVERIFY(backend.splitAt(1000));
     QQuickItem* marker = nullptr;
     QTRY_VERIFY((marker = delegate(view, "previewTimelineSplit0")) != nullptr);
@@ -2028,9 +1939,7 @@ void tst_RecordingEditor::designEvidence()
     QObject* root = view->rootObject();
     const auto settle = [&] {
         for (int i = 0; i < 3; ++i) {
-            QSignalSpy frame(view, &QQuickWindow::afterAnimating);
-            view->requestUpdate();
-            frame.wait(500);
+            renderFrame(view, 500);
         }
         QTest::qWait(150);
     };
@@ -2190,9 +2099,7 @@ void tst_RecordingEditor::designEvidenceError()
     QTRY_VERIFY_WITH_TIMEOUT(!failing.isProcessing(), 20000);
     QTRY_VERIFY(!failing.errorMessage().isEmpty());
     for (int i = 0; i < 3; ++i) {
-        QSignalSpy frame(errorView, &QQuickWindow::afterAnimating);
-        errorView->requestUpdate();
-        frame.wait(500);
+        renderFrame(errorView, 500);
     }
     QTest::qWait(150);
     QVERIFY(errorView->grabWindow().save(out + "/12-export-error-" + theme + ".png"));
@@ -2281,11 +2188,7 @@ void tst_RecordingEditor::operationVideo()
         maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
         QVERIFY(maskBlock);
         rec.click(rec.centerOf(maskBlock), 6);
-        QQuickItem* startField = item(view, "previewMaskStartField");
-        QTRY_VERIFY(startField->isVisible());
-        rec.click(rec.centerOf(startField), 4);
-        QMetaObject::invokeMethod(startField, "selectAll");
-        rec.type(QStringLiteral("0.5 s"));
+        QVERIFY(rec.retype("previewMaskStartField", QStringLiteral("0.5 s")));
         rec.frame(8);
         rec.key(Qt::Key_Return, Qt::NoModifier, 10);
         rec.caption(QStringLiteral("Escape returns to Project settings"));
@@ -2322,11 +2225,7 @@ void tst_RecordingEditor::operationVideo()
         maskBlock = waitForVisibleDelegate(view, QStringLiteral("previewMaskSegment%1").arg(mask));
         QVERIFY(maskBlock);
         rec.click(rec.centerOf(maskBlock), 6);
-        QQuickItem* startField = item(view, "previewMaskStartField");
-        QTRY_VERIFY(startField->isVisible());
-        rec.click(rec.centerOf(startField), 4);
-        QMetaObject::invokeMethod(startField, "selectAll");
-        rec.type(QStringLiteral("0.25"));
+        QVERIFY(rec.retype("previewMaskStartField", QStringLiteral("0.25")));
         rec.key(Qt::Key_Return, Qt::NoModifier, 12);
         rec.caption(QStringLiteral("Split twice and cut the middle clip"));
         rec.key(Qt::Key_Escape, Qt::NoModifier, 4);
@@ -2377,28 +2276,18 @@ void tst_RecordingEditor::operationVideo()
         QVERIFY(seek(view, 1000));
         rec.caption(QStringLiteral("Add effect: text at the playhead"));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
-        QQuickItem* addText = item(view, "previewAddText");
-        QTRY_VERIFY(addText->isVisible());
-        rec.click(rec.centerOf(addText), 6);
-        QQuickItem* textField = item(view, "previewOverlayText");
-        QTRY_VERIFY(textField->isVisible());
-        rec.click(rec.centerOf(textField), 4);
-        QMetaObject::invokeMethod(textField, "selectAll");
-        rec.type(QStringLiteral("New in 2.0"));
+        QVERIFY(rec.clickWhenVisible("previewAddText", 6));
+        QVERIFY(rec.retype("previewOverlayText", QStringLiteral("New in 2.0")));
         rec.frame(8);
         rec.caption(QStringLiteral("Add effect: a mask, then a zoom"));
         rec.key(Qt::Key_Escape, Qt::NoModifier, 4);
         QVERIFY(seek(view, 1500));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
-        QQuickItem* addMask = item(view, "previewAddMask");
-        QTRY_VERIFY(addMask->isVisible());
-        rec.click(rec.centerOf(addMask), 10);
+        QVERIFY(rec.clickWhenVisible("previewAddMask", 10));
         rec.key(Qt::Key_Escape, Qt::NoModifier, 4);
         QVERIFY(seek(view, 3000));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
-        QQuickItem* addZoom = item(view, "previewAddZoom");
-        QTRY_VERIFY(addZoom->isVisible());
-        rec.click(rec.centerOf(addZoom), 12);
+        QVERIFY(rec.clickWhenVisible("previewAddZoom", 12));
         QCOMPARE(backend.masks().size(), 1);
         QCOMPARE(backend.overlays().size(), 1);
         QCOMPARE(backend.zoomSegments().size(), 1);
@@ -2574,21 +2463,13 @@ void tst_RecordingEditor::operationVideoReopen()
         rec.frame(14);
         rec.caption(QStringLiteral("Add a title and a mask"));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
-        QQuickItem* addText = item(view, "previewAddText");
-        QTRY_VERIFY(addText->isVisible());
-        rec.click(rec.centerOf(addText), 6);
-        QQuickItem* textField = item(view, "previewOverlayText");
-        QTRY_VERIFY(textField->isVisible());
-        rec.click(rec.centerOf(textField), 4);
-        QMetaObject::invokeMethod(textField, "selectAll");
-        rec.type(QStringLiteral("Version 1"));
+        QVERIFY(rec.clickWhenVisible("previewAddText", 6));
+        QVERIFY(rec.retype("previewOverlayText", QStringLiteral("Version 1")));
         rec.key(Qt::Key_Escape, Qt::NoModifier, 4);
         rec.key(Qt::Key_Escape, Qt::NoModifier, 4);
         QVERIFY(seek(view, 1500));
         rec.click(rec.centerOf(item(view, "previewAddEffect")), 6);
-        QQuickItem* addMask = item(view, "previewAddMask");
-        QTRY_VERIFY(addMask->isVisible());
-        rec.click(rec.centerOf(addMask), 10);
+        QVERIFY(rec.clickWhenVisible("previewAddMask", 10));
         rec.key(Qt::Key_Escape, Qt::NoModifier, 6);
         rec.caption(QStringLiteral("Export: the recording is kept in Recording Library with its edits"));
         exportAs(backend, view, QStringLiteral("first.gif"));
@@ -2661,9 +2542,7 @@ void tst_RecordingEditor::designEvidenceStates()
     QTemporaryDir dir;
     const auto shot = [&](QQuickView* view, const QString& name) {
         for (int i = 0; i < 3; ++i) {
-            QSignalSpy frame(view, &QQuickWindow::afterAnimating);
-            view->requestUpdate();
-            frame.wait(500);
+            renderFrame(view, 500);
         }
         return view->grabWindow().save(out + "/" + name + "-" + theme + ".png");
     };

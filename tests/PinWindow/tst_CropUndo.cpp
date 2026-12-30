@@ -67,11 +67,127 @@ bool regionHasNonWhitePixel(const QImage& image, const QRect& region)
     return false;
 }
 
+void addPolyline(AnnotationLayer& layer, const QVector<QPoint>& points,
+                 const QColor& color = Qt::red, int width = 3)
+{
+    layer.addItem(std::make_unique<PolylineAnnotation>(
+        points, color, width, LineEndStyle::None, LineStyle::Solid));
+}
+
+// Enough annotations to cover the former 50-item content limit.
+void addFiftyPolylines(AnnotationLayer& layer)
+{
+    for (int i = 0; i < 50; ++i) {
+        addPolyline(layer, {QPoint(20 + i, 20 + i), QPoint(80 + i, 40 + i)}, Qt::red, 2);
+    }
+}
+
+void addSampleMarker(AnnotationLayer& layer)
+{
+    const QVector<QPointF> points = {
+        QPointF(70, 55),
+        QPointF(110, 75),
+        QPointF(150, 85),
+        QPointF(185, 95)
+    };
+    layer.addItem(std::make_unique<MarkerStroke>(points, QColor(Qt::red), 20));
+}
+
+QImage drawOnWhite(AnnotationLayer& layer, const QSize& size)
+{
+    QImage image(size, QImage::Format_ARGB32);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    layer.draw(painter);
+    painter.end();
+    return image;
+}
+
+QImage drawOnTransparent(const AnnotationItem& item, const QSize& size)
+{
+    QImage image(size, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    item.draw(painter);
+    painter.end();
+    return image;
+}
+
+constexpr int kMosaicBlockSize = 12;
+
+QImage drawMosaic(const QRect& rect, const QPixmap& source, const QSize& size)
+{
+    const MosaicRectAnnotation mosaic(rect, std::make_shared<const QPixmap>(source),
+                                      kMosaicBlockSize, MosaicBlurType::Pixelate);
+    return drawOnTransparent(mosaic, size);
+}
+
+const QRect kLeftRegionRect(0, 0, 100, 100);
+const QRect kRightRegionRect(110, 0, 100, 100);
+
+LayoutRegion makeRegion(const QImage& source, const QRect& rect, int index = 0)
+{
+    LayoutRegion region;
+    region.rect = rect;
+    region.originalRect = rect;
+    region.image = source.copy(rect);
+    region.index = index;
+    return region;
+}
+
+// Two 100x100 regions with a 10 px gap, cut from a 210x100 image.
+QVector<LayoutRegion> sideBySideRegions(const QImage& source)
+{
+    return {makeRegion(source, kLeftRegionRect), makeRegion(source, kRightRegionRect)};
+}
+
+QVector<LayoutRegion> numberedSideBySideRegions(const QImage& source)
+{
+    return {makeRegion(source, kLeftRegionRect, 1), makeRegion(source, kRightRegionRect, 2)};
+}
+
+QImage redAndBlueRegionsImage()
+{
+    QImage image(210, 100, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.fillRect(kLeftRegionRect, Qt::red);
+    painter.fillRect(kRightRegionRect, Qt::blue);
+    painter.end();
+    return image;
+}
+
+void dragRightRegionBy40(RegionLayoutManager& manager)
+{
+    manager.selectRegion(1);
+    manager.startDrag(QPoint(160, 50));
+    manager.updateDrag(QPoint(200, 50));
+    manager.finishDrag();
+}
+
+QRect layoutButtonsRect(const QRect& controlsRect)
+{
+    return RegionLayoutRenderer::confirmButtonRect(controlsRect)
+        .united(RegionLayoutRenderer::cancelButtonRect(controlsRect));
+}
+
+void sendMouse(PinWindow& window, QEvent::Type type, const QPointF& pos,
+               Qt::MouseButtons buttons = Qt::LeftButton,
+               Qt::MouseButton button = Qt::LeftButton)
+{
+    QMouseEvent event(type, pos, QPointF(window.mapToGlobal(pos.toPoint())),
+                      button, buttons, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &event);
+}
+
 }  // namespace
 
 class TestPinWindowCropUndo : public QObject
 {
     Q_OBJECT
+
+private:
+    static CropToolHandler* openCropTool(PinWindow& window);
 
 private slots:
     void initTestCase();
@@ -152,6 +268,13 @@ private slots:
     void cropDraft_ZoomedOutAndLastColumn();
 };
 
+CropToolHandler* TestPinWindowCropUndo::openCropTool(PinWindow& window)
+{
+    window.showToolbar();
+    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
+    return window.cropToolHandler();
+}
+
 void TestPinWindowCropUndo::initTestCase()
 {
     if (QGuiApplication::screens().isEmpty()) {
@@ -188,8 +311,7 @@ void TestPinWindowCropUndo::testApplyCrop_ZoomedState_CropsExpectedSourceRegion(
     QVERIFY(window.m_annotationLayer != nullptr);
 
     QVector<QPoint> points = {QPoint(100, 70), QPoint(130, 90)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
 
     const QRect toolCropRect(41, 21, 80, 60);  // tool-space (zoomed) coordinates
     const QPixmap expected = source.copy(QRect(20, 10, 41, 31));
@@ -211,22 +333,12 @@ void TestPinWindowCropUndo::testApplyCrop_ClearsMultiRegionMetadataAndUndoRestor
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
 
-    QVector<LayoutRegion> regions;
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 120);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-    leftRegion.color = QColor("#3daee9");
-    leftRegion.index = 0;
-    regions.append(leftRegion);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(100, 0, 100, 120);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
-    rightRegion.color = QColor("#2ecc71");
-    rightRegion.index = 1;
-    regions.append(rightRegion);
+    QVector<LayoutRegion> regions = {
+        makeRegion(source.toImage(), QRect(0, 0, 100, 120), 0),
+        makeRegion(source.toImage(), QRect(100, 0, 100, 120), 1)
+    };
+    regions[0].color = QColor("#3daee9");
+    regions[1].color = QColor("#2ecc71");
 
     window.setMultiRegionData(regions);
     QVERIFY(window.m_hasMultiRegionData);
@@ -259,8 +371,7 @@ void TestPinWindowCropUndo::testUndoCrop_ZoomedState_RestoresAnnotationPosition(
     QVERIFY(window.m_annotationLayer != nullptr);
 
     QVector<QPoint> points = {QPoint(100, 70), QPoint(130, 90)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
 
     const QRect toolCropRect(41, 21, 80, 60);
     window.applyCrop(toolCropRect);
@@ -314,8 +425,7 @@ void TestPinWindowCropUndo::testUndoCrop_RestoresAnnotationPosition()
     QVERIFY(window.m_annotationLayer != nullptr);
 
     QVector<QPoint> points = {QPoint(50, 40), QPoint(110, 60)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
 
     auto* polyline = dynamic_cast<PolylineAnnotation*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(polyline != nullptr);
@@ -345,23 +455,14 @@ void TestPinWindowCropUndo::testApplyCrop_MarkerStroke_RemainsAlignedAfterTransl
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    const QVector<QPointF> markerPoints = {
-        QPointF(70, 55),
-        QPointF(110, 75),
-        QPointF(150, 85),
-        QPointF(185, 95)
-    };
-    window.m_annotationLayer->addItem(std::make_unique<MarkerStroke>(markerPoints, QColor(Qt::red), 20));
+    addSampleMarker(*window.m_annotationLayer);
 
     auto* marker = dynamic_cast<MarkerStroke*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(marker != nullptr);
     const QRect originalRect = marker->boundingRect();
 
     // Warm marker cache before crop to reproduce stale-cache behavior.
-    QImage warmup(260, 180, QImage::Format_ARGB32);
-    warmup.fill(Qt::white);
-    QPainter warmPainter(&warmup);
-    window.m_annotationLayer->draw(warmPainter);
+    drawOnWhite(*window.m_annotationLayer, QSize(260, 180));
 
     const QRect cropRect(60, 40, 140, 100);
     window.applyCrop(cropRect);
@@ -372,10 +473,7 @@ void TestPinWindowCropUndo::testApplyCrop_MarkerStroke_RemainsAlignedAfterTransl
     const QRect expectedRect = originalRect.translated(-cropRect.topLeft());
     QCOMPARE(marker->boundingRect(), expectedRect);
 
-    QImage translated(140, 100, QImage::Format_ARGB32);
-    translated.fill(Qt::white);
-    QPainter translatedPainter(&translated);
-    window.m_annotationLayer->draw(translatedPainter);
+    const QImage translated = drawOnWhite(*window.m_annotationLayer, QSize(140, 100));
 
     QVERIFY(regionHasNonWhitePixel(translated, expectedRect.adjusted(-2, -2, 2, 2)));
 }
@@ -387,22 +485,13 @@ void TestPinWindowCropUndo::testUndoCrop_MarkerStroke_RestoresOriginalPosition()
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    const QVector<QPointF> markerPoints = {
-        QPointF(70, 55),
-        QPointF(110, 75),
-        QPointF(150, 85),
-        QPointF(185, 95)
-    };
-    window.m_annotationLayer->addItem(std::make_unique<MarkerStroke>(markerPoints, QColor(Qt::red), 20));
+    addSampleMarker(*window.m_annotationLayer);
 
     auto* marker = dynamic_cast<MarkerStroke*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(marker != nullptr);
     const QRect originalRect = marker->boundingRect();
 
-    QImage warmup(260, 180, QImage::Format_ARGB32);
-    warmup.fill(Qt::white);
-    QPainter warmPainter(&warmup);
-    window.m_annotationLayer->draw(warmPainter);
+    drawOnWhite(*window.m_annotationLayer, QSize(260, 180));
 
     const QRect cropRect(60, 40, 140, 100);
     const QRect expectedRect = originalRect.translated(-cropRect.topLeft());
@@ -428,10 +517,7 @@ void TestPinWindowCropUndo::testApplyCrop_RefreshesMosaicSourceInsideRemoveComma
 
     const QRect originalRect(90, 70, 50, 30);
     window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
-        originalRect,
-        window.m_sharedSourcePixmap,
-        12,
-        MosaicBlurType::Pixelate));
+        originalRect, window.m_sharedSourcePixmap, kMosaicBlockSize, MosaicBlurType::Pixelate));
 
     window.m_annotationLayer->setSelectedIndex(0);
     QVERIFY(window.m_annotationLayer->removeSelectedItem());
@@ -446,27 +532,10 @@ void TestPinWindowCropUndo::testApplyCrop_RefreshesMosaicSourceInsideRemoveComma
     auto* restored = dynamic_cast<MosaicRectAnnotation*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(restored != nullptr);
 
-    QImage actual(120, 90, QImage::Format_ARGB32_Premultiplied);
-    actual.fill(Qt::transparent);
-    {
-        QPainter painter(&actual);
-        restored->draw(painter);
-    }
+    const QImage actual = drawOnTransparent(*restored, QSize(120, 90));
 
-    const QRect translatedRect = originalRect.translated(-cropRect.topLeft());
-    auto expectedSource = std::make_shared<const QPixmap>(source.copy(cropRect));
-    MosaicRectAnnotation expectedAnnotation(
-        translatedRect,
-        expectedSource,
-        12,
-        MosaicBlurType::Pixelate);
-
-    QImage expected(120, 90, QImage::Format_ARGB32_Premultiplied);
-    expected.fill(Qt::transparent);
-    {
-        QPainter painter(&expected);
-        expectedAnnotation.draw(painter);
-    }
+    const QImage expected = drawMosaic(
+        originalRect.translated(-cropRect.topLeft()), source.copy(cropRect), QSize(120, 90));
 
     QCOMPARE(actual, expected);
 }
@@ -480,10 +549,7 @@ void TestPinWindowCropUndo::testApplyCrop_RefreshesMosaicSourceInsideUndoneAddCo
 
     const QRect originalRect(90, 70, 50, 30);
     window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
-        originalRect,
-        window.m_sharedSourcePixmap,
-        12,
-        MosaicBlurType::Pixelate));
+        originalRect, window.m_sharedSourcePixmap, kMosaicBlockSize, MosaicBlurType::Pixelate));
     window.m_annotationLayer->undo();
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(0));
     QVERIFY(window.m_annotationLayer->canRedo());
@@ -495,25 +561,10 @@ void TestPinWindowCropUndo::testApplyCrop_RefreshesMosaicSourceInsideUndoneAddCo
     auto* restored = dynamic_cast<MosaicRectAnnotation*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(restored != nullptr);
 
-    QImage actual(120, 90, QImage::Format_ARGB32_Premultiplied);
-    actual.fill(Qt::transparent);
-    {
-        QPainter painter(&actual);
-        restored->draw(painter);
-    }
+    const QImage actual = drawOnTransparent(*restored, QSize(120, 90));
 
-    auto expectedSource = std::make_shared<const QPixmap>(source.copy(cropRect));
-    MosaicRectAnnotation expectedAnnotation(
-        originalRect.translated(-cropRect.topLeft()),
-        expectedSource,
-        12,
-        MosaicBlurType::Pixelate);
-    QImage expected(120, 90, QImage::Format_ARGB32_Premultiplied);
-    expected.fill(Qt::transparent);
-    {
-        QPainter painter(&expected);
-        expectedAnnotation.draw(painter);
-    }
+    const QImage expected = drawMosaic(
+        originalRect.translated(-cropRect.topLeft()), source.copy(cropRect), QSize(120, 90));
 
     QCOMPARE(actual, expected);
 }
@@ -525,20 +576,7 @@ void TestPinWindowCropUndo::testRegionLayoutApply_MovesAnnotationAfterSuccessful
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    QVector<LayoutRegion> regions;
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-    leftRegion.index = 1;
-    regions.append(leftRegion);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
-    rightRegion.index = 2;
-    regions.append(rightRegion);
+    const QVector<LayoutRegion> regions = numberedSideBySideRegions(source.toImage());
 
     const QVector<QPointF> points = {QPointF(130, 30), QPointF(160, 60)};
     window.m_annotationLayer->addItem(
@@ -550,10 +588,7 @@ void TestPinWindowCropUndo::testRegionLayoutApply_MovesAnnotationAfterSuccessful
     window.setMultiRegionData(regions);
     window.enterRegionLayoutMode();
     QVERIFY(window.m_regionLayoutManager != nullptr);
-    window.m_regionLayoutManager->selectRegion(1);
-    window.m_regionLayoutManager->startDrag(QPoint(160, 50));
-    window.m_regionLayoutManager->updateDrag(QPoint(200, 50));
-    window.m_regionLayoutManager->finishDrag();
+    dragRightRegionBy40(*window.m_regionLayoutManager);
     window.exitRegionLayoutMode(true);
 
     marker = dynamic_cast<MarkerStroke*>(window.m_annotationLayer->itemAt(0));
@@ -576,19 +611,9 @@ void TestPinWindowCropUndo::automaticLayoutUndoPreservesAnnotationHistory()
     const QPixmap source = createPatternPixmap(210, 100);
     PinWindow window(source, {0, 0}, nullptr, false);
     window.showToolbar();
-    QVector<LayoutRegion> regions;
-    for (int i = 0; i < 2; ++i) {
-        LayoutRegion region;
-        region.rect = QRect(i * 110, 0, 100, 100);
-        region.originalRect = region.rect;
-        region.image = source.toImage().copy(region.rect);
-        region.index = i + 1;
-        regions.append(region);
-    }
+    const QVector<LayoutRegion> regions = numberedSideBySideRegions(source.toImage());
     auto* layer = window.m_annotationLayer;
-    layer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{{130, 30}, {160, 60}}, QColor(Qt::red), 3,
-        LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*layer, {{130, 30}, {160, 60}});
     const auto id = layer->idAt(0);
     const QRect beforeMove = layer->itemAt(0)->boundingRect();
     QVERIFY(layer->beginGesture(id));
@@ -637,13 +662,7 @@ void TestPinWindowCropUndo::automaticLayoutUndoBeforeOpeningToolbar()
     const auto source = createPatternPixmap(210, 100);
     PinWindow window(source, {0, 0}, nullptr, false);
     QVERIFY(!window.m_annotationLayer);
-    QVector<LayoutRegion> regions(2);
-    for (int i = 0; i < 2; ++i) {
-        regions[i].rect = QRect(i * 110, 0, 100, 100);
-        regions[i].originalRect = regions[i].rect;
-        regions[i].image = source.toImage().copy(regions[i].rect);
-    }
-    window.setMultiRegionData(regions);
+    window.setMultiRegionData(sideBySideRegions(source.toImage()));
     window.setZoomLevel(2.0);
     window.enterRegionLayoutMode();
     window.m_regionLayoutManager->setArrangementMode(3);
@@ -672,22 +691,14 @@ void TestPinWindowCropUndo::automaticLayoutPreservesExistingRedoSnapshots()
     PinWindow window(createPatternPixmap(210, 100), {0, 0}, nullptr, false);
     window.showToolbar();
     auto* layer = window.m_annotationLayer;
-    layer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{{20, 30}, {50, 60}}, QColor(Qt::red), 3,
-        LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*layer, {{20, 30}, {50, 60}});
     const auto id = layer->idAt(0);
     const QRect left = layer->itemAt(0)->boundingRect();
     QVERIFY(layer->beginGesture(id));
     layer->itemAt(0)->translate({110, 0});
     QVERIFY(layer->commitGesture(AnnotationLayer::ModifyGeometry));
     layer->undo(); // an existing redo snapshot belongs to a different region
-    QVector<LayoutRegion> regions(2);
-    for (int i = 0; i < 2; ++i) {
-        regions[i].rect = QRect(i * 110, 0, 100, 100);
-        regions[i].originalRect = regions[i].rect;
-        regions[i].image = window.m_originalPixmap.toImage().copy(regions[i].rect);
-    }
-    window.setMultiRegionData(regions);
+    window.setMultiRegionData(sideBySideRegions(window.m_originalPixmap.toImage()));
     window.enterRegionLayoutMode();
     window.m_regionLayoutManager->setArrangementMode(3);
     window.exitRegionLayoutMode(true);
@@ -712,75 +723,29 @@ void TestPinWindowCropUndo::testRegionLayoutApply_RefreshesMosaicSourceInsideUnd
     QVERIFY(window.m_annotationLayer != nullptr);
     QVERIFY(window.m_sharedSourcePixmap != nullptr);
 
-    QVector<LayoutRegion> regions;
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-    leftRegion.index = 1;
-    regions.append(leftRegion);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
-    rightRegion.index = 2;
-    regions.append(rightRegion);
+    const QVector<LayoutRegion> regions = numberedSideBySideRegions(source.toImage());
 
     const QRect originalRect(130, 30, 30, 30);
     window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
-        originalRect,
-        window.m_sharedSourcePixmap,
-        12,
-        MosaicBlurType::Pixelate));
+        originalRect, window.m_sharedSourcePixmap, kMosaicBlockSize, MosaicBlurType::Pixelate));
     window.m_annotationLayer->undo();
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(0));
 
     window.setMultiRegionData(regions);
     window.enterRegionLayoutMode();
     QVERIFY(window.m_regionLayoutManager != nullptr);
-    window.m_regionLayoutManager->selectRegion(1);
-    window.m_regionLayoutManager->startDrag(QPoint(160, 50));
-    window.m_regionLayoutManager->updateDrag(QPoint(200, 50));
-    window.m_regionLayoutManager->finishDrag();
+    dragRightRegionBy40(*window.m_regionLayoutManager);
     window.exitRegionLayoutMode(true);
 
     window.m_annotationLayer->redo();
     auto* restored = dynamic_cast<MosaicRectAnnotation*>(window.m_annotationLayer->itemAt(0));
     QVERIFY(restored != nullptr);
 
-    QImage actual(250, 100, QImage::Format_ARGB32_Premultiplied);
-    actual.fill(Qt::transparent);
-    {
-        QPainter painter(&actual);
-        restored->draw(painter);
-    }
+    const QImage actual = drawOnTransparent(*restored, QSize(250, 100));
 
-    auto expectedSource = std::make_shared<const QPixmap>(window.m_originalPixmap);
-    MosaicRectAnnotation expectedAnnotation(
-        originalRect.translated(40, 0),
-        expectedSource,
-        12,
-        MosaicBlurType::Pixelate);
-    QImage expected(250, 100, QImage::Format_ARGB32_Premultiplied);
-    expected.fill(Qt::transparent);
-    {
-        QPainter painter(&expected);
-        expectedAnnotation.draw(painter);
-    }
-
-    auto staleSource = std::make_shared<const QPixmap>(source);
-    MosaicRectAnnotation staleAnnotation(
-        originalRect.translated(40, 0),
-        staleSource,
-        12,
-        MosaicBlurType::Pixelate);
-    QImage stale(250, 100, QImage::Format_ARGB32_Premultiplied);
-    stale.fill(Qt::transparent);
-    {
-        QPainter painter(&stale);
-        staleAnnotation.draw(painter);
-    }
+    const QRect movedRect = originalRect.translated(40, 0);
+    const QImage expected = drawMosaic(movedRect, window.m_originalPixmap, QSize(250, 100));
+    const QImage stale = drawMosaic(movedRect, source, QSize(250, 100));
 
     QVERIFY(stale != expected);
     QCOMPARE(actual, expected);
@@ -791,11 +756,7 @@ void TestPinWindowCropUndo::testRegionLayoutApply_PreservesNativeRegionForNextEd
     const QPixmap source = createPatternPixmap(100, 100);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
 
-    LayoutRegion region;
-    region.rect = QRect(0, 0, 100, 100);
-    region.originalRect = region.rect;
-    region.image = source.toImage();
-    region.index = 1;
+    const LayoutRegion region = makeRegion(source.toImage(), QRect(0, 0, 100, 100), 1);
     window.setMultiRegionData({region});
 
     window.enterRegionLayoutMode();
@@ -875,30 +836,12 @@ void TestPinWindowCropUndo::testRegionLayoutZoomMapsRenderingInputAndApply()
     QFETCH(qreal, zoom);
     QFETCH(int, expectedModelDelta);
 
-    QImage sourceImage(210, 100, QImage::Format_ARGB32_Premultiplied);
-    sourceImage.fill(Qt::transparent);
-    {
-        QPainter painter(&sourceImage);
-        painter.fillRect(QRect(0, 0, 100, 100), Qt::red);
-        painter.fillRect(QRect(110, 0, 100, 100), Qt::blue);
-    }
+    const QImage sourceImage = redAndBlueRegionsImage();
     const QPixmap source = QPixmap::fromImage(sourceImage);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
 
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = sourceImage.copy(leftRegion.rect);
-    leftRegion.index = 1;
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = sourceImage.copy(rightRegion.rect);
-    rightRegion.index = 2;
-
     window.setZoomLevel(zoom);
-    window.setMultiRegionData({leftRegion, rightRegion});
+    window.setMultiRegionData(numberedSideBySideRegions(sourceImage));
     window.enterRegionLayoutMode();
     QVERIFY(window.isRegionLayoutMode());
     QCOMPARE(window.size(), window.regionLayoutViewportSize(QSize(210, 100)));
@@ -910,50 +853,22 @@ void TestPinWindowCropUndo::testRegionLayoutZoomMapsRenderingInputAndApply()
     window.render(&rendered);
     QCOMPARE(rendered.pixelColor(secondSampleView.toPoint()), QColor(Qt::blue));
 
-    QMouseEvent pressEvent(
-        QEvent::MouseButtonPress,
-        secondCenterView,
-        window.mapToGlobal(secondCenterView.toPoint()),
-        Qt::LeftButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &pressEvent);
+    sendMouse(window, QEvent::MouseButtonPress, secondCenterView);
     QCOMPARE(window.m_regionLayoutManager->selectedIndex(), 1);
 
     const QPointF movedView = secondCenterView + QPointF(20.0, 0.0);
-    QMouseEvent moveEvent(
-        QEvent::MouseMove,
-        movedView,
-        window.mapToGlobal(movedView.toPoint()),
-        Qt::NoButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &moveEvent);
+    sendMouse(window, QEvent::MouseMove, movedView, Qt::LeftButton, Qt::NoButton);
     QCOMPARE(window.m_regionLayoutManager->regions()[1].rect.left(),
              110 + expectedModelDelta);
     QCOMPARE(window.size(), window.regionLayoutViewportSize(
         window.m_regionLayoutManager->canvasBounds().size()));
 
-    QMouseEvent releaseEvent(
-        QEvent::MouseButtonRelease,
-        movedView,
-        window.mapToGlobal(movedView.toPoint()),
-        Qt::LeftButton,
-        Qt::NoButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &releaseEvent);
+    sendMouse(window, QEvent::MouseButtonRelease, movedView, Qt::NoButton);
 
     const QPointF confirmView = RegionLayoutRenderer::confirmButtonRect(
         window.regionLayoutControlsRect(
             window.m_regionLayoutManager->canvasBounds().size())).center();
-    QMouseEvent confirmEvent(
-        QEvent::MouseButtonPress,
-        confirmView,
-        window.mapToGlobal(confirmView.toPoint()),
-        Qt::LeftButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &confirmEvent);
+    sendMouse(window, QEvent::MouseButtonPress, confirmView);
 
     QVERIFY(!window.isRegionLayoutMode());
     QCOMPARE(window.zoomLevel(), zoom);
@@ -971,22 +886,9 @@ void TestPinWindowCropUndo::testRegionLayoutFreezesZoomDuringSession()
     const QPixmap source = createPatternPixmap(210, 100);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
 
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
-
-    window.setMultiRegionData({leftRegion, rightRegion});
+    window.setMultiRegionData(sideBySideRegions(source.toImage()));
     window.enterRegionLayoutMode();
-    window.m_regionLayoutManager->selectRegion(1);
-    window.m_regionLayoutManager->startDrag(QPoint(160, 50));
-    window.m_regionLayoutManager->updateDrag(QPoint(200, 50));
-    window.m_regionLayoutManager->finishDrag();
+    dragRightRegionBy40(*window.m_regionLayoutManager);
     QCOMPARE(window.m_regionLayoutManager->canvasBounds().size(), QSize(250, 100));
 
     window.setZoomLevel(2.0);
@@ -1012,16 +914,6 @@ void TestPinWindowCropUndo::testRegionLayoutZoomedAnnotationFollowsRegion()
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
-
     const QVector<QPointF> points = {QPointF(260, 40), QPointF(320, 80)};
     window.m_annotationLayer->addItem(
         std::make_unique<MarkerStroke>(points, QColor(Qt::red), 12));
@@ -1029,14 +921,11 @@ void TestPinWindowCropUndo::testRegionLayoutZoomedAnnotationFollowsRegion()
     QVERIFY(marker != nullptr);
     const QRect originalRect = marker->boundingRect();
 
-    window.setMultiRegionData({leftRegion, rightRegion});
+    window.setMultiRegionData(sideBySideRegions(source.toImage()));
     window.enterRegionLayoutMode();
     window.setZoomLevel(0.5);
     QCOMPARE(window.zoomLevel(), 2.0);
-    window.m_regionLayoutManager->selectRegion(1);
-    window.m_regionLayoutManager->startDrag(QPoint(160, 50));
-    window.m_regionLayoutManager->updateDrag(QPoint(200, 50));
-    window.m_regionLayoutManager->finishDrag();
+    dragRightRegionBy40(*window.m_regionLayoutManager);
     window.exitRegionLayoutMode(true);
 
     marker = dynamic_cast<MarkerStroke*>(window.m_annotationLayer->itemAt(0));
@@ -1048,28 +937,12 @@ void TestPinWindowCropUndo::testRegionLayoutZoomedAnnotationFollowsRegion()
 
 void TestPinWindowCropUndo::testRegionLayoutZoomAndRotationShareOneTransform()
 {
-    QImage sourceImage(210, 100, QImage::Format_ARGB32_Premultiplied);
-    sourceImage.fill(Qt::transparent);
-    {
-        QPainter painter(&sourceImage);
-        painter.fillRect(QRect(0, 0, 100, 100), Qt::red);
-        painter.fillRect(QRect(110, 0, 100, 100), Qt::blue);
-    }
+    const QImage sourceImage = redAndBlueRegionsImage();
     PinWindow window(QPixmap::fromImage(sourceImage), QPoint(0, 0), nullptr, false);
-
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = sourceImage.copy(leftRegion.rect);
-
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = sourceImage.copy(rightRegion.rect);
 
     window.setZoomLevel(2.0);
     window.rotateRight();
-    window.setMultiRegionData({leftRegion, rightRegion});
+    window.setMultiRegionData(sideBySideRegions(sourceImage));
     window.enterRegionLayoutMode();
     QCOMPARE(window.size(), window.regionLayoutViewportSize(QSize(210, 100)));
 
@@ -1091,14 +964,7 @@ void TestPinWindowCropUndo::testRegionLayoutZoomAndRotationShareOneTransform()
     window.render(&rendered);
     QCOMPARE(rendered.pixelColor(mappedCenter.toPoint()), QColor(Qt::blue));
 
-    QMouseEvent pressEvent(
-        QEvent::MouseButtonPress,
-        mappedCenter,
-        window.mapToGlobal(mappedCenter.toPoint()),
-        Qt::LeftButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &pressEvent);
+    sendMouse(window, QEvent::MouseButtonPress, mappedCenter);
     QCOMPARE(window.m_regionLayoutManager->selectedIndex(), 1);
 }
 
@@ -1117,10 +983,7 @@ void TestPinWindowCropUndo::testRegionLayoutChromeStaysFixedInView()
 
     const QPixmap source = createPatternPixmap(500, 300);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    LayoutRegion region;
-    region.rect = QRect(0, 0, 500, 300);
-    region.originalRect = region.rect;
-    region.image = source.toImage();
+    const LayoutRegion region = makeRegion(source.toImage(), QRect(0, 0, 500, 300));
 
     window.setZoomLevel(zoom);
     window.setMultiRegionData({region});
@@ -1151,10 +1014,7 @@ void TestPinWindowCropUndo::testRegionLayoutOverlappingHandleTargetsChooseCloses
 {
     const QPixmap source = createPatternPixmap(100, 100);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    LayoutRegion region;
-    region.rect = QRect(0, 0, 100, 100);
-    region.originalRect = region.rect;
-    region.image = source.toImage();
+    const LayoutRegion region = makeRegion(source.toImage(), QRect(0, 0, 100, 100));
 
     window.setZoomLevel(0.1);
     window.setMultiRegionData({region});
@@ -1191,10 +1051,7 @@ void TestPinWindowCropUndo::testRegionLayoutKeepsControlsOnScreenAndRestoresPosi
 
     const QPixmap source = createPatternPixmap(100, 100);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    LayoutRegion region;
-    region.rect = QRect(0, 0, 100, 100);
-    region.originalRect = region.rect;
-    region.image = source.toImage();
+    const LayoutRegion region = makeRegion(source.toImage(), QRect(0, 0, 100, 100));
 
     const QPoint originalPos(
         available.left() + qMax(0, (available.width() - 100) / 2),
@@ -1204,9 +1061,7 @@ void TestPinWindowCropUndo::testRegionLayoutKeepsControlsOnScreenAndRestoresPosi
     window.enterRegionLayoutMode();
 
     const QRect controlsBand = window.regionLayoutControlsRect(QSize(100, 100));
-    const QRect controlsGlobal = RegionLayoutRenderer::confirmButtonRect(controlsBand)
-                                     .united(RegionLayoutRenderer::cancelButtonRect(controlsBand))
-                                     .translated(window.pos());
+    const QRect controlsGlobal = layoutButtonsRect(controlsBand).translated(window.pos());
     QVERIFY(available.contains(controlsGlobal));
 
     window.exitRegionLayoutMode(false);
@@ -1231,9 +1086,7 @@ void TestPinWindowCropUndo::testRegionLayoutKeepsControlsOnScreenAndRestoresPosi
 
     const QRect wideControls = wideWindow.regionLayoutControlsRect(
         QSize(wideLayoutWidth, 100));
-    const QRect buttonPairGlobal = RegionLayoutRenderer::confirmButtonRect(wideControls)
-                                       .united(RegionLayoutRenderer::cancelButtonRect(wideControls))
-                                       .translated(wideWindow.pos());
+    const QRect buttonPairGlobal = layoutButtonsRect(wideControls).translated(wideWindow.pos());
     QVERIFY(available.contains(buttonPairGlobal));
 
     wideWindow.exitRegionLayoutMode(false);
@@ -1248,73 +1101,35 @@ void TestPinWindowCropUndo::testRegionLayoutDefersScreenClampUntilGestureEnds()
 
     const QPixmap source = createPatternPixmap(210, 100);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    LayoutRegion leftRegion;
-    leftRegion.rect = QRect(0, 0, 100, 100);
-    leftRegion.originalRect = leftRegion.rect;
-    leftRegion.image = source.toImage().copy(leftRegion.rect);
-    LayoutRegion rightRegion;
-    rightRegion.rect = QRect(110, 0, 100, 100);
-    rightRegion.originalRect = rightRegion.rect;
-    rightRegion.image = source.toImage().copy(rightRegion.rect);
 
     const QPoint originalPos(available.right() - 209, available.top() + 40);
     window.move(originalPos);
-    window.setMultiRegionData({leftRegion, rightRegion});
+    window.setMultiRegionData(sideBySideRegions(source.toImage()));
     window.enterRegionLayoutMode();
     const QPoint entryPos = window.pos();
 
     const QPointF pressPos(190.0, 20.0);
-    QMouseEvent pressEvent(
-        QEvent::MouseButtonPress,
-        pressPos,
-        window.mapToGlobal(pressPos.toPoint()),
-        Qt::LeftButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &pressEvent);
+    sendMouse(window, QEvent::MouseButtonPress, pressPos);
     QVERIFY(window.m_regionLayoutManager->isDragging());
 
     const int dragDistance = qMin(
         available.width(),
         LayoutModeConstants::kMaxCanvasSize - 300);
     const QPointF movedPos = pressPos + QPointF(dragDistance, 0.0);
-    QMouseEvent moveEvent(
-        QEvent::MouseMove,
-        movedPos,
-        window.mapToGlobal(movedPos.toPoint()),
-        Qt::NoButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &moveEvent);
+    sendMouse(window, QEvent::MouseMove, movedPos, Qt::LeftButton, Qt::NoButton);
     QCOMPARE(window.pos(), entryPos);
     const QRect firstMovedRect = window.m_regionLayoutManager->regions()[1].rect;
 
-    QMouseEvent samePositionMove(
-        QEvent::MouseMove,
-        movedPos,
-        window.mapToGlobal(movedPos.toPoint()),
-        Qt::NoButton,
-        Qt::LeftButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &samePositionMove);
+    sendMouse(window, QEvent::MouseMove, movedPos, Qt::LeftButton, Qt::NoButton);
     QCOMPARE(window.m_regionLayoutManager->regions()[1].rect, firstMovedRect);
     QCOMPARE(window.pos(), entryPos);
 
-    QMouseEvent releaseEvent(
-        QEvent::MouseButtonRelease,
-        movedPos,
-        window.mapToGlobal(movedPos.toPoint()),
-        Qt::LeftButton,
-        Qt::NoButton,
-        Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &releaseEvent);
+    sendMouse(window, QEvent::MouseButtonRelease, movedPos, Qt::NoButton);
     QVERIFY(!window.m_regionLayoutManager->isDragging());
 
     const QSize expandedLayoutSize = window.m_regionLayoutManager->canvasBounds().size();
     const QRect controls = window.regionLayoutControlsRect(expandedLayoutSize);
-    const QRect buttonsGlobal = RegionLayoutRenderer::confirmButtonRect(controls)
-                                    .united(RegionLayoutRenderer::cancelButtonRect(controls))
-                                    .translated(window.pos());
+    const QRect buttonsGlobal = layoutButtonsRect(controls).translated(window.pos());
     // On a multi-monitor machine the grown window can overlap another screen
     // more than the one it sits on; the controls must still stay on the latter.
     QVERIFY(available.contains(buttonsGlobal));
@@ -1474,8 +1289,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_PrioritizesCropWhenNoPostCropA
     QVERIFY(window.m_annotationLayer != nullptr);
 
     QVector<QPoint> points = {QPoint(40, 35), QPoint(120, 55)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(1));
 
     const QRect cropRect(30, 20, 120, 80);
@@ -1498,8 +1312,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_PrioritizesPostCropAnnotations
     QVERIFY(window.m_annotationLayer != nullptr);
 
     QVector<QPoint> preCropPoints = {QPoint(40, 35), QPoint(120, 55)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        preCropPoints, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, preCropPoints);
 
     const QRect cropRect(30, 20, 120, 80);
     const QPixmap expectedCropped = source.copy(cropRect);
@@ -1507,8 +1320,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_PrioritizesPostCropAnnotations
     QVERIFY(pixmapsEqual(window.m_originalPixmap, expectedCropped));
 
     QVector<QPoint> postCropPoints = {QPoint(20, 20), QPoint(80, 45)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        postCropPoints, QColor(Qt::blue), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, postCropPoints, Qt::blue);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(2));
 
     window.handleToolbarUndo();
@@ -1529,18 +1341,14 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_DoesNothingDuringHistoryLock()
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(40, 35), QPoint(120, 55)},
-        QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(40, 35), QPoint(120, 55)});
 
     const QRect cropRect(30, 20, 120, 80);
     const QPixmap expectedCropped = source.copy(cropRect);
     window.applyCrop(cropRect);
     QVERIFY(pixmapsEqual(window.m_originalPixmap, expectedCropped));
 
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(20, 20), QPoint(80, 45)},
-        QColor(Qt::blue), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(20, 20), QPoint(80, 45)}, Qt::blue);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(2));
 
     const qsizetype cropUndoCount = window.m_cropUndoStack.size();
@@ -1566,15 +1374,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_UsesStableCropBoundaryBeyondFi
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    // Keep enough annotations to cover the former 50-item content limit.
-    for (int i = 0; i < 50; ++i) {
-        const QVector<QPoint> points = {
-            QPoint(20 + i, 20 + i),
-            QPoint(80 + i, 40 + i)
-        };
-        window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-            points, QColor(Qt::red), 2, LineEndStyle::None, LineStyle::Solid));
-    }
+    addFiftyPolylines(*window.m_annotationLayer);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(50));
     AnnotationItem* firstAnnotation = window.m_annotationLayer->itemAt(0);
     QVERIFY(firstAnnotation != nullptr);
@@ -1585,8 +1385,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_UsesStableCropBoundaryBeyondFi
     QVERIFY(pixmapsEqual(window.m_originalPixmap, expectedCropped));
 
     const QVector<QPoint> postCropPoints = {QPoint(18, 16), QPoint(70, 42)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        postCropPoints, QColor(Qt::blue), 2, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, postCropPoints, Qt::blue, 2);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(51));
     QCOMPARE(window.m_annotationLayer->itemAt(0), firstAnnotation);
 
@@ -1628,9 +1427,7 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_DoesNothingDuringHistoryLock()
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(40, 35), QPoint(120, 55)},
-        QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(40, 35), QPoint(120, 55)});
 
     const QRect cropRect(30, 20, 120, 80);
     const QPixmap expectedCropped = source.copy(cropRect);
@@ -1691,16 +1488,14 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_PrioritizesCropBeforePostCropA
     QVERIFY(window.m_annotationLayer != nullptr);
 
     const QVector<QPoint> preCropPoints = {QPoint(40, 35), QPoint(120, 55)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        preCropPoints, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, preCropPoints);
 
     const QRect cropRect(30, 20, 120, 80);
     const QPixmap expectedCropped = source.copy(cropRect);
     window.applyCrop(cropRect);
 
     const QVector<QPoint> postCropPoints = {QPoint(20, 20), QPoint(80, 45)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        postCropPoints, QColor(Qt::blue), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, postCropPoints, Qt::blue);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(2));
 
     window.handleToolbarUndo(); // Undo post-crop annotation
@@ -1725,15 +1520,7 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_UsesStableCropBoundaryBeyondFi
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    // Keep enough annotations to cover the former 50-item content limit.
-    for (int i = 0; i < 50; ++i) {
-        const QVector<QPoint> points = {
-            QPoint(20 + i, 20 + i),
-            QPoint(80 + i, 40 + i)
-        };
-        window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-            points, QColor(Qt::red), 2, LineEndStyle::None, LineStyle::Solid));
-    }
+    addFiftyPolylines(*window.m_annotationLayer);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(50));
     AnnotationItem* firstAnnotation = window.m_annotationLayer->itemAt(0);
     QVERIFY(firstAnnotation != nullptr);
@@ -1743,8 +1530,7 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_UsesStableCropBoundaryBeyondFi
     window.applyCrop(cropRect);
 
     const QVector<QPoint> postCropPoints = {QPoint(18, 16), QPoint(70, 42)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        postCropPoints, QColor(Qt::blue), 2, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, postCropPoints, Qt::blue, 2);
     QCOMPARE(window.m_annotationLayer->itemCount(), static_cast<size_t>(51));
     QCOMPARE(window.m_annotationLayer->itemAt(0), firstAnnotation);
 
@@ -1772,8 +1558,7 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_InPlaceCacheInvalidationDoesNo
     QVERIFY(window.m_annotationLayer != nullptr);
 
     const QVector<QPoint> preCropPoints = {QPoint(40, 35), QPoint(120, 55)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        preCropPoints, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, preCropPoints);
 
     const QRect cropRect(30, 20, 120, 80);
     window.applyCrop(cropRect);
@@ -1807,12 +1592,8 @@ void TestPinWindowCropUndo::testHandleToolbarUndo_NonTopRemovalPrecedesCropUndo(
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(40, 35), QPoint(100, 45)},
-        QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(50, 55), QPoint(120, 65)},
-        QColor(Qt::blue), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(40, 35), QPoint(100, 45)});
+    addPolyline(*window.m_annotationLayer, {QPoint(50, 55), QPoint(120, 65)}, Qt::blue);
     AnnotationItem* topItem = window.m_annotationLayer->itemAt(1);
 
     const QRect cropRect(30, 20, 120, 80);
@@ -1843,9 +1624,7 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_NewAnnotationBranchInvalidates
     window.showToolbar();
     QVERIFY(window.m_annotationLayer != nullptr);
 
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(40, 35), QPoint(120, 55)},
-        QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(40, 35), QPoint(120, 55)});
 
     const QRect cropRect(30, 20, 120, 80);
     window.applyCrop(cropRect);
@@ -1855,9 +1634,7 @@ void TestPinWindowCropUndo::testHandleToolbarRedo_NewAnnotationBranchInvalidates
 
     // The old crop boundary remains annotation-undo-reachable, but the new
     // branch must invalidate crop redo rather than reapply it out of order.
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(20, 20), QPoint(80, 45)},
-        QColor(Qt::blue), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(20, 20), QPoint(80, 45)}, Qt::blue);
     window.handleToolbarRedo();
 
     QVERIFY(pixmapsEqual(window.m_originalPixmap, source));
@@ -1879,9 +1656,7 @@ void TestPinWindowCropUndo::testHistoryFloorInvalidatesUnreachableCropBoundary()
 
     for (std::size_t i = 0; i <= AnnotationLayer::kMaxHistoryCommands; ++i) {
         const int offset = static_cast<int>(i % 20);
-        window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-            QVector<QPoint>{QPoint(10 + offset, 10), QPoint(60 + offset, 30)},
-            QColor(Qt::red), 2, LineEndStyle::None, LineStyle::Solid));
+        addPolyline(*window.m_annotationLayer, {QPoint(10 + offset, 10), QPoint(60 + offset, 30)}, Qt::red, 2);
     }
     QCOMPARE(window.m_annotationLayer->historyCommandCount(),
              AnnotationLayer::kMaxHistoryCommands);
@@ -1920,8 +1695,7 @@ void TestPinWindowCropUndo::cropThenMoveUndoesInOrder()
     source.fill(Qt::white);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.showToolbar();
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(50, 40), QPoint(110, 60)}, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(50, 40), QPoint(110, 60)});
     window.applyCrop(QRect(20, 10, 150, 100));
     QCOMPARE(firstPoint(*window.m_annotationLayer), QPoint(30, 30));
     movePolyline(*window.m_annotationLayer, QPoint(20, 0));
@@ -1939,8 +1713,7 @@ void TestPinWindowCropUndo::moveThenCropUndoesInOrder()
     source.fill(Qt::white);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.showToolbar();
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(50, 40), QPoint(110, 60)}, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(50, 40), QPoint(110, 60)});
     movePolyline(*window.m_annotationLayer, QPoint(20, 0));
     window.applyCrop(QRect(20, 10, 150, 100));
     QCOMPARE(firstPoint(*window.m_annotationLayer), QPoint(50, 30));
@@ -1957,8 +1730,7 @@ void TestPinWindowCropUndo::undoDuringGestureLeavesCrop()
     source.fill(Qt::white);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.showToolbar();
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(50, 40), QPoint(110, 60)}, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(50, 40), QPoint(110, 60)});
     window.applyCrop(QRect(20, 10, 150, 100));
     QVERIFY(window.m_annotationLayer->beginGesture(window.m_annotationLayer->idAt(0)));
     window.handleToolbarUndo();
@@ -1990,14 +1762,10 @@ void TestPinWindowCropUndo::cropDraft_ReleaseDoesNotCropAndEscapeLeavesNoUndo()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
+    CropToolHandler* crop = openCropTool(window);
     QVERIFY(window.isCropToolActive());
-    CropToolHandler* crop = window.cropToolHandler();
     QVERIFY(crop != nullptr);
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        QVector<QPoint>{QPoint(100, 70), QPoint(130, 90)}, QColor(Qt::red), 3,
-        LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, {QPoint(100, 70), QPoint(130, 90)});
     const QRect annotationBounds = window.m_annotationLayer->itemAt(0)->boundingRect();
 
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
@@ -2025,9 +1793,7 @@ void TestPinWindowCropUndo::cropDraft_EnterAppliesOnceAndUndoRestores()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
 
     // Enter without a draft does nothing.
     pressKey(window, Qt::Key_Return);
@@ -2096,13 +1862,10 @@ void TestPinWindowCropUndo::cropDraft_ZoomedView_MovesAnnotationsWithImage()
     QPixmap source = createPatternPixmap(180, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.setZoomLevel(2.0);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
 
     const QVector<QPoint> points = {QPoint(100, 70), QPoint(130, 90)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
 
     // Tool space is the 360x240 zoomed view; the draft is in the 180x120 source.
     dragCropTool(window.m_toolManager, QPointF(40, 20), QPointF(122, 82));
@@ -2145,9 +1908,7 @@ void TestPinWindowCropUndo::cropDraft_RotatedAndFlipped_CropsWhatIsSelected()
     for (int i = 0; i < quarterTurns; ++i) window.rotateRight();
     if (flipH) window.flipHorizontal();
     if (flipV) window.flipVertical();
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
 
     // Select on screen: the view rect (10,20)-(60,50), as the pointer sees it.
     const QRect viewRect(10, 20, 50, 30);
@@ -2199,9 +1960,7 @@ void TestPinWindowCropUndo::cropDraft_ArrowKeysMoveOneSourcePixelOnScreenDirecti
     window.setZoomLevel(zoom);
     for (int i = 0; i < quarterTurns; ++i) window.rotateRight();
     if (flipH) window.flipHorizontal();
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     QVERIFY(crop->nudgeDraft(QPoint(1, 0)) == false);
 
     const QSize toolSize = window.cropToolImageSize();
@@ -2246,9 +2005,7 @@ void TestPinWindowCropUndo::cropDraft_SwitchingToolDiscardsDraft()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
     QVERIFY(crop->hasDraft());
 
@@ -2273,9 +2030,7 @@ void TestPinWindowCropUndo::cropDraft_ReplacedImageDiscardsDraft()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
 
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
     QVERIFY(crop->commitDraft());
@@ -2301,9 +2056,7 @@ void TestPinWindowCropUndo::cropDraft_HidingToolbarWithSpaceDiscardsDraft()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
     QVERIFY(crop->hasDraft());
 
@@ -2351,9 +2104,7 @@ void TestPinWindowCropUndo::cropDraft_WholeImageAppliesWithoutUndoEntry()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
 
     dragCropTool(window.m_toolManager, QPointF(0, 0), QPointF(200, 120));
     QCOMPARE(crop->draftRect(), QRect(0, 0, 200, 120));
@@ -2369,9 +2120,7 @@ void TestPinWindowCropUndo::cropDraft_SubToolbarShowsSizeAndAspect()
 {
     QPixmap source = createPatternPixmap(400, 240, 2.0);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     auto* options = window.m_subToolbar->viewModel();
 
     QVERIFY(options->showCropSection());
@@ -2410,14 +2159,6 @@ void TestPinWindowCropUndo::cropDraft_SubToolbarShowsSizeAndAspect()
 
 namespace {
 
-void sendMouse(PinWindow& window, QEvent::Type type, const QPoint& pos,
-               Qt::MouseButtons buttons = Qt::LeftButton)
-{
-    QMouseEvent event(type, QPointF(pos), QPointF(window.mapToGlobal(pos)),
-                      Qt::LeftButton, buttons, Qt::NoModifier);
-    QCoreApplication::sendEvent(&window, &event);
-}
-
 // What Qt 6 delivers for a double-click: the second press arrives before
 // the MouseButtonDblClick event.
 void realDoubleClick(PinWindow& window, const QPoint& pos)
@@ -2443,9 +2184,7 @@ void TestPinWindowCropUndo::cropDraft_DoubleClickAppliesInsideOnly()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     realDrag(window, QPoint(20, 10), QPoint(120, 70));
     QCOMPARE(crop->draftRect(), QRect(20, 10, 100, 60));
 
@@ -2482,8 +2221,7 @@ void TestPinWindowCropUndo::cropDraft_PressOverAnnotationBelongsToCropTool()
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.showToolbar();
     const QVector<QPoint> points = {QPoint(30, 30), QPoint(150, 90)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 6, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points, Qt::red, 6);
     window.m_annotationLayer->setSelectedIndex(0);
     window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
     CropToolHandler* crop = window.cropToolHandler();
@@ -2533,9 +2271,7 @@ void TestPinWindowCropUndo::cropDraft_RefusedCommitKeepsDraft()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     int asked = 0;
     crop->setCropCallback([&asked](const QRect&) { ++asked; return false; });
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
@@ -2563,9 +2299,7 @@ void TestPinWindowCropUndo::cropDraft_LostReleaseDoesNotLeaveADragBehind()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     realDrag(window, QPoint(20, 10), QPoint(120, 70));
     const QRect draft = crop->draftRect();
 
@@ -2591,9 +2325,7 @@ void TestPinWindowCropUndo::cropDraft_ChoosingCropAgainKeepsDraft()
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     dragCropTool(window.m_toolManager, QPointF(20, 10), QPointF(120, 70));
 
     // The toolbar button or the context menu entry, chosen once more.
@@ -2638,8 +2370,7 @@ void TestPinWindowCropUndo::cropDraft_AnnotationsMoveExactly()
     // A polyline (whole units) and a mosaic (whole units) near the far corner.
     const QVector<QPoint> points = {QPoint(view.width() - 40, view.height() - 40),
                                     QPoint(view.width() - 20, view.height() - 25)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
     const QRect mosaicRect(view.width() - 60, view.height() - 60, 16, 12);
     window.m_annotationLayer->addItem(std::make_unique<MosaicRectAnnotation>(
         mosaicRect, window.m_sharedSourcePixmap, 12, MosaicBlurType::Pixelate));
@@ -2687,8 +2418,7 @@ void TestPinWindowCropUndo::cropDraft_OffGridCropMovesEveryAnnotationAlike()
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.showToolbar();
     const QVector<QPoint> points = {QPoint(120, 100), QPoint(160, 120)};
-    window.m_annotationLayer->addItem(std::make_unique<PolylineAnnotation>(
-        points, QColor(Qt::red), 3, LineEndStyle::None, LineStyle::Solid));
+    addPolyline(*window.m_annotationLayer, points);
     QVector<QPointF> markerPoints = {QPointF(120.0, 100.0), QPointF(160.0, 120.0)};
     window.m_annotationLayer->addItem(std::make_unique<MarkerStroke>(markerPoints, QColor(Qt::yellow), 8));
     const QRectF markerBefore = window.m_annotationLayer->itemAt(1)->boundingRect();
@@ -2708,14 +2438,10 @@ void TestPinWindowCropUndo::cropDraft_ClearsMultiRegionMetadataAndUndoRestoresIt
 {
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
-    QVector<LayoutRegion> regions(2);
-    for (int i = 0; i < 2; ++i) {
-        regions[i].rect = QRect(i * 100, 0, 100, 120);
-        regions[i].originalRect = regions[i].rect;
-        regions[i].image = source.copy(regions[i].rect).toImage();
-        regions[i].index = i + 1;
-    }
-    window.m_storedRegions = regions;
+    window.m_storedRegions = {
+        makeRegion(source.toImage(), QRect(0, 0, 100, 120), 1),
+        makeRegion(source.toImage(), QRect(100, 0, 100, 120), 2)
+    };
     window.m_hasMultiRegionData = true;
 
     QVERIFY(window.applyCropSourcePixels(QRect(30, 20, 100, 70)));
@@ -2734,9 +2460,7 @@ void TestPinWindowCropUndo::cropDraft_ZoomedOutAndLastColumn()
     QPixmap source = createPatternPixmap(200, 120);
     PinWindow window(source, QPoint(0, 0), nullptr, false);
     window.setZoomLevel(0.5);
-    window.showToolbar();
-    window.handleToolbarToolSelected(static_cast<int>(ToolId::Crop));
-    CropToolHandler* crop = window.cropToolHandler();
+    CropToolHandler* crop = openCropTool(window);
     QCOMPARE(window.size(), QSize(100, 60));
 
     // Dragged to the very right and bottom edge: the last column and row stay.
