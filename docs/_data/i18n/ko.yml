@@ -19,22 +19,20 @@ compare_labels:
   unsupported: 미지원
 
 hero:
-  eyebrow: 캡처. 주석. 녹화.
-  title: Mac·Windows·Linux beta를 위한 빠른 스크린샷 도구
-  tagline: SnapTray는 시스템 트레이에 상주하며 즉시 실행되어 정밀한 캡처와 세련된 주석 작업을 지원합니다. macOS, Windows, Ubuntu 22.04 X11 베타에서 화면을 캡처하고 주석을 달거나 이미지를 고정하고 화면을 녹화하세요. OCR은 macOS와 Windows에서 사용할 수 있습니다.
+  eyebrow: 무료 오픈 소스
+  title: 캡처한 화면을
+  emphasis: 눈앞에 고정하세요.
+  tagline: F2를 눌러 원하는 영역을 캡처하세요. 화살표로 표시하거나 이미지 속 글자를 복사하고, 작업 창 위에 캡처한 화면을 띄워 둘 수 있습니다.
   cta_download: 다운로드
   cta_github: GitHub에서 보기
-  pills:
-    - macOS 14+
-    - Windows 10+
-    - Ubuntu 22.04 X11 beta
-    - Qt 6.12.0
-  runtime_title: SnapTray 런타임
-  runtime_items:
-    - 돋보기 정밀도를 갖춘 영역 캡처
-    - 스크린 캔버스 + 풍부한 주석 도구
-    - macOS, Windows, Ubuntu 22.04 X11에서 MP4 / GIF / WebP 녹화
-    - macOS/Windows에서 OCR, QR 스캔, 워터마크, 핀 창
+  ocr_support: OCR은 macOS와 Windows에서 사용할 수 있습니다.
+  demo:
+    description: macOS에서의 SnapTray 사용 예시. 탑승권을 캡처하고 화살표로 탑승구를 표시한 뒤 OCR로 항공편 번호를 복사합니다. 탑승권을 메모 위에 고정하고 번호를 붙여넣습니다.
+    play: 데모 재생
+    pause: 데모 일시 정지
+    capture: 캡처
+    annotate: 주석
+    pin: 고정
 
 features:
   eyebrow: 기능 목록

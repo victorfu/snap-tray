@@ -19,22 +19,20 @@ compare_labels:
   unsupported: "No"
 
 hero:
-  eyebrow: Capture. Annotate. Record.
-  title: Fast Screenshot Tool for Mac, Windows, and Linux beta
-  tagline: SnapTray lives in your system tray and launches instantly for precise captures and polished annotations. Capture, annotate, pin, and record your screen on macOS, Windows, and Ubuntu 22.04 X11 beta. OCR requires macOS or Windows.
+  eyebrow: Free & open source
+  title: Screenshots that
+  emphasis: stay in sight.
+  tagline: Press F2 to capture part of your screen. Mark it up, copy text from the image, or pin it above any window while you work.
   cta_download: Download
   cta_github: View on GitHub
-  pills:
-    - macOS 14+
-    - Windows 10+
-    - Ubuntu 22.04 X11 beta
-    - Qt 6.12.0
-  runtime_title: SnapTray Runtime
-  runtime_items:
-    - Region Capture with magnifier precision
-    - Screen Canvas + rich annotation tools
-    - MP4 / GIF / WebP recording on macOS, Windows, and Ubuntu 22.04 X11
-    - OCR on macOS/Windows, plus QR scan, watermark, and pin windows
+  ocr_support: OCR is available on macOS and Windows.
+  demo:
+    description: SnapTray demo on macOS. Capture a boarding pass, mark the gate, copy the flight number with OCR, then pin the pass over your notes and paste the number.
+    play: Play demo
+    pause: Pause demo
+    capture: Capture
+    annotate: Annotate
+    pin: Pin
 
 features:
   eyebrow: Feature Set

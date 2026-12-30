@@ -19,22 +19,20 @@ compare_labels:
   unsupported: ไม่รองรับ
 
 hero:
-  eyebrow: จับภาพ มาร์กอัป บันทึก
-  title: เครื่องมือสกรีนช็อตที่รวดเร็วสำหรับ Mac, Windows และ Linux beta
-  tagline: SnapTray อยู่ในถาดระบบและเปิดใช้งานได้ทันทีสำหรับการจับภาพที่แม่นยำและการมาร์กอัปที่สวยงาม จับภาพ ใส่คำอธิบาย ปักหมุด และบันทึกหน้าจอบน macOS, Windows และ Ubuntu 22.04 X11 beta ใช้ OCR ได้บน macOS และ Windows
+  eyebrow: ฟรีและโอเพนซอร์ส
+  title: จับภาพหน้าจอ
+  emphasis: ปักหมุดไว้ดูขณะทำงาน
+  tagline: กด F2 เพื่อเลือกพื้นที่บนหน้าจอ วาดลูกศร คัดลอกข้อความจากภาพ หรือปักหมุดภาพไว้เหนือหน้าต่างอื่นขณะทำงาน
   cta_download: ดาวน์โหลด
   cta_github: ดูบน GitHub
-  pills:
-    - macOS 14+
-    - Windows 10+
-    - Ubuntu 22.04 X11 beta
-    - Qt 6.12.0
-  runtime_title: SnapTray Runtime
-  runtime_items:
-    - การจับภาพเฉพาะส่วนด้วยความแม่นยำจากแว่นขยาย
-    - สกรีนแคนวาส + เครื่องมือมาร์กอัปที่หลากหลาย
-    - บันทึก MP4 / GIF / WebP บน macOS, Windows และ Ubuntu 22.04 X11
-    - OCR บน macOS/Windows พร้อมสแกน QR ลายน้ำ และหน้าต่างปักหมุด
+  ocr_support: ใช้ OCR ได้บน macOS และ Windows
+  demo:
+    description: ตัวอย่างการใช้ SnapTray บน macOS จับภาพบัตรขึ้นเครื่อง ใช้ลูกศรชี้ประตูขึ้นเครื่อง คัดลอกหมายเลขเที่ยวบินด้วย OCR แล้วปักหมุดภาพไว้เหนือหน้าต่างโน้ตและวางหมายเลขเที่ยวบิน
+    play: เล่นวิดีโอสาธิต
+    pause: หยุดวิดีโอสาธิตชั่วคราว
+    capture: จับภาพ
+    annotate: เขียนกำกับ
+    pin: ปักหมุด
 
 features:
   eyebrow: ฟีเจอร์ทั้งหมด

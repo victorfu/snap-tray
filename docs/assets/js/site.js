@@ -134,6 +134,69 @@ function initReveal() {
   }
 }
 
+function initDemo() {
+  const demo = document.querySelector('[data-demo]');
+  if (!demo) return;
+
+  const video = demo.querySelector('video');
+  const controls = demo.querySelector('.demo-controls');
+  const toggle = controls.querySelector('.demo-toggle');
+  const steps = Array.from(controls.querySelectorAll('[data-start]')).reverse();
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let activeStep;
+
+  function showFallback() {
+    controls.hidden = true;
+    demo.querySelector('a').hidden = false;
+  }
+
+  if (video.error) {
+    showFallback();
+    return;
+  }
+  video.addEventListener('error', showFallback);
+
+  function updateToggle() {
+    const label = video.paused ? toggle.dataset.play : toggle.dataset.pause;
+    toggle.classList.toggle('is-playing', !video.paused);
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+  }
+
+  function updateStep() {
+    const current = steps.find(step => video.currentTime >= Number(step.dataset.start));
+    if (current === activeStep) return;
+    activeStep?.removeAttribute('aria-current');
+    current?.setAttribute('aria-current', 'step');
+    activeStep = current;
+  }
+
+  function play() {
+    // Autoplay may be blocked even for silent video. Leave the play button usable.
+    video.play().catch(updateToggle);
+  }
+
+  toggle.addEventListener('click', () => video.paused ? play() : video.pause());
+  steps.forEach((step) => {
+    step.addEventListener('click', () => {
+      video.currentTime = Number(step.dataset.start);
+      play();
+    });
+  });
+  video.addEventListener('play', updateToggle);
+  video.addEventListener('pause', updateToggle);
+  video.addEventListener('timeupdate', updateStep);
+  video.addEventListener('seeking', updateStep);
+  video.controls = false;
+  updateToggle();
+  controls.hidden = false;
+
+  reducedMotion.addEventListener('change', () => {
+    if (reducedMotion.matches) video.pause();
+  });
+  if (!reducedMotion.matches && !navigator.connection?.saveData) play();
+}
+
 function initYear() {
   const year = document.getElementById('current-year');
   if (year) {
@@ -335,4 +398,5 @@ document.addEventListener('DOMContentLoaded', () => {
   initDocsSidebar();
   initDocsToc();
   initLanguageSwitcher();
+  initDemo();
 });
