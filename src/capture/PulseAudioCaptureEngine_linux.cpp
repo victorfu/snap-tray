@@ -153,7 +153,7 @@ bool PulseAudioCaptureEngine::start() {
         struct Input {
             pa_stream* stream = nullptr;
             Source source;
-            std::function<void(pa_stream*, Source)> read;
+            std::function<bool(pa_stream*, Source)> read;
             void close() {
                 if (!stream) return;
                 pa_stream_set_read_callback(stream, nullptr, nullptr);
@@ -175,8 +175,8 @@ bool PulseAudioCaptureEngine::start() {
             if (!input.stream) { initialized = false; break; }
             input.read = [&](pa_stream* stream, Source source) {
                 const void* data = nullptr; size_t bytes = 0;
-                if (pa_stream_peek(stream, &data, &bytes) < 0) return;
-                if (bytes && !paused) {
+                if (pa_stream_peek(stream, &data, &bytes) < 0 || !bytes) return false;
+                if (!paused) {
                     pa_usec_t latency = 0; int negative = 0;
                     if (pa_stream_get_latency(stream, &latency, &negative) < 0) {
                         latency = pa_bytes_to_usec(bytes, &spec); negative = 0;
@@ -186,7 +186,7 @@ bool PulseAudioCaptureEngine::start() {
                     QByteArray pcm = data ? QByteArray(static_cast<const char*>(data), bytes) : QByteArray(bytes, '\0');
                     deliver(mixer.push(source, {pcm, start, {48000, 2}}, now));
                 }
-                if (bytes) pa_stream_drop(stream);
+                return pa_stream_drop(stream) == 0;
             };
             pa_stream_set_read_callback(input.stream, [](pa_stream* stream, size_t, void* data) {
                 auto& input = *static_cast<Input*>(data); input.read(stream, input.source);
@@ -244,6 +244,12 @@ bool PulseAudioCaptureEngine::start() {
                 const qint64 lagNs = inputs[0].stream && inputs[1].stream ? 0 : kSingleSourceLagNs;
                 deliver(mixer.advanceTo(qMax<qint64>(0, activeNs() - lagNs)));
             }
+        }
+        // A read callback consumes one fragment. Drain any others already
+        // buffered locally without waiting for more packets from the server.
+        for (auto& input : inputs) {
+            if (paused || !input.stream || pa_stream_get_state(input.stream) != PA_STREAM_READY) continue;
+            while (input.read(input.stream, input.source)) {}
         }
         deliver(mixer.flush(activeNs()));
         for (auto& input : inputs) input.close();
