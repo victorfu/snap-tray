@@ -438,17 +438,22 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
 
     int rowsWithAtLeastTwoColumns = 0;
     QVector<int> columnPresence(allAnchors.size(), 0);
+    QVector<int> captionCount(allAnchors.size(), 0);
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         int nonEmptyColumns = 0;
+        int lastColumn = -1;
         for (int columnIndex = 0; columnIndex < cellTokens[rowIndex].size(); ++columnIndex) {
             if (!cellTokens[rowIndex][columnIndex].isEmpty()) {
                 ++nonEmptyColumns;
+                lastColumn = columnIndex;
                 ++columnPresence[columnIndex];
             }
         }
 
         if (nonEmptyColumns >= 2) {
             ++rowsWithAtLeastTwoColumns;
+        } else if (nonEmptyColumns == 1 && (rowIndex == 0 || rowIndex == cellTokens.size() - 1)) {
+            ++captionCount[lastColumn];
         }
     }
 
@@ -463,7 +468,7 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     QVector<int> outputColumns;
     outputColumns.reserve(allAnchors.size());
     for (int columnIndex = 0; columnIndex < columnPresence.size(); ++columnIndex) {
-        if (columnPresence[columnIndex] == 0) continue;
+        if (columnPresence[columnIndex] == captionCount[columnIndex]) continue;
         outputColumns.push_back(columnIndex);
         const qreal coverage = static_cast<qreal>(columnPresence[columnIndex])
             / static_cast<qreal>(rows.size());
@@ -481,6 +486,14 @@ TableDetectionResult TableDetector::detect(const QVector<OCRTextBlock> &blocks)
     for (int rowIndex = 0; rowIndex < cellTokens.size(); ++rowIndex) {
         QStringList cells;
         cells.reserve(outputColumns.size());
+        // Move off-grid titles and footers into the first cell of their own
+        // row so they don't add empty columns to every data row.
+        if (rowIndex == 0 || rowIndex == cellTokens.size() - 1) {
+            for (int column = 0; column < columnPresence.size(); ++column) {
+                if (columnPresence[column] == captionCount[column] && !cellTokens[rowIndex][column].isEmpty())
+                    cellTokens[rowIndex][outputColumns.first()] = cellTokens[rowIndex][column];
+            }
+        }
 
         for (int column : outputColumns) {
             // Geometry kept these as separate cells. Preserve that boundary

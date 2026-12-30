@@ -30,6 +30,7 @@ private slots:
     void testDetect_SeparateCellsInSameColumn();
     void testDetect_RaggedRows_TableDetectedWithEmptyCell();
     void testDetect_SparseColumnsKeepTheirText();
+    void singleLineCaptionsDoNotCreateColumns();
     void testDetect_Paragraph_NotTable();
     void testDetect_TerminalAlignedOutput_TableDetected();
 };
@@ -207,6 +208,20 @@ void tst_TableDetector::testDetect_SparseColumnsKeepTheirText()
     QCOMPARE(result.columnCount, 4);
     QCOMPARE(result.cells.at(2), QStringList({"Bob", "New", "2", ""}));
     QCOMPARE(result.tsv, QStringLiteral("Name\tNotes\tRank\tExtra\nAlice\t\t1\t\nBob\tNew\t2\t\nCarol\t\t3\t"));
+}
+
+void tst_TableDetector::singleLineCaptionsDoNotCreateColumns()
+{
+    const auto result = TableDetector::detect({
+        makeBlock("Title", 0.35, 0.05),
+        makeBlock("Name", 0.10, 0.10), makeBlock("Rank", 0.54, 0.10),
+        makeBlock("Alice", 0.10, 0.15), makeBlock("1", 0.54, 0.15),
+        makeBlock("Bob", 0.10, 0.20), makeBlock("2", 0.54, 0.20),
+        makeBlock("Footer", 0.75, 0.25),
+    });
+    QVERIFY(result.isTable);
+    QCOMPARE(result.columnCount, 2);
+    QCOMPARE(result.tsv, QStringLiteral("Title\t\nName\tRank\nAlice\t1\nBob\t2\nFooter\t"));
 }
 
 void tst_TableDetector::testDetect_Paragraph_NotTable()
