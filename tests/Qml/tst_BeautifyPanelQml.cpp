@@ -10,6 +10,7 @@
 #include "ui/DesignSystem.h"
 
 #include <QAccessible>
+#include <QMouseEvent>
 #include <QQuickItem>
 #include <QScreen>
 #include <QScopeGuard>
@@ -306,10 +307,16 @@ void tst_BeautifyPanelQml::testHoveredPresetTracksTheme()
     QVERIFY(view && QTest::qWaitForWindowExposed(view));
     auto* swatch = findItem(view->rootObject(), QStringLiteral("beautifyBackground2"));
     QVERIFY(swatch && !swatch->property("chosen").toBool());
-    QTest::mouseMove(view, swatch->mapToScene(swatch->boundingRect().center()).toPoint());
+    swatch->parentItem()->ensurePolished();
+    // Keep the simulated hover through both theme changes. Processing queued
+    // native moves here can replace it with the desktop cursor position.
+    const auto center = swatch->mapToScene(swatch->boundingRect().center());
+    QMouseEvent hover(QEvent::MouseMove, center, view->mapToGlobal(center),
+                      Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(view, &hover);
     const auto border = [&] { return QQmlProperty::read(swatch, "border.color").value<QColor>(); };
     const auto dark = DesignSystem::instance().beautifyPresetHoverRing();
-    QTRY_COMPARE(border(), dark);
+    QCOMPARE(border(), dark);
     apply(ToolbarStyleType::Light);
     const auto light = DesignSystem::instance().beautifyPresetHoverRing();
     QVERIFY(light != dark);
