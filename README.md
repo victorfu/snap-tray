@@ -1,59 +1,41 @@
 <p align="center">
-  <img src="resources/icons/snaptray.png" alt="SnapTray logo" width="144" />
+  <img src="resources/icons/snaptray.png" alt="SnapTray" width="88" />
 </p>
 
 <h1 align="center">SnapTray</h1>
 
 <p align="center">
+  <strong>Mark up a screenshot and pin it above your work.</strong><br />
+  A free, open-source screenshot and screen recording tool for macOS, Windows and Linux.
+</p>
+
+<p align="center">
+  <strong><a href="https://snaptray.cc/#download">Download</a></strong> ·
+  <a href="docs/docs/getting-started.md">Get started</a> ·
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/images/snaptray-demo.gif" width="840" alt="SnapTray demo on macOS. Capture a boarding pass, mark the gate, copy the flight number with OCR, then pin the pass over your notes and paste the number." />
+</p>
+
+<p align="center">
   <strong>English</strong> | <a href="README.zh-TW.md">繁體中文</a> | <a href="README.ja.md">日本語</a> | <a href="README.ko.md">한국어</a> | <a href="README.th.md">ไทย</a>
 </p>
 
----
+## Try it in 30 seconds
 
-<p align="center">
-  Capture, annotate, and pin without leaving the desktop; recording is available on macOS, Windows, and Ubuntu 22.04 X11.
-</p>
+Launch SnapTray and look for its icon in the menu bar or system tray. Press <kbd>F2</kbd> and drag to select an area.
 
-<p align="center">
-  macOS 14+ · Windows 10+ · Ubuntu 22.04 X11 beta
-</p>
+- **[Illustrate a bug report](docs/docs/tutorials/bug-report.md)** — Point to the broken button, number the steps and blur private details. Copy the result straight into an issue.
+- **[Keep a reference in sight](docs/docs/pin-window.md)** — Pin a design above your editor. Adjust its opacity to compare it with your implementation.
+- **[Copy text from an image](docs/docs/annotation-tools.md)** — Use OCR to copy an error message on macOS or Windows. You can also scan QR codes.
+- **[Walk someone through a task](docs/docs/recording.md)** — Draw on your desktop with Screen Canvas, or start a recording from the tray and export an MP4, GIF or WebP.
 
-<p align="center">
-  <a href="https://github.com/victorfu/snap-tray/releases">Download</a> ·
-  <a href="docs/docs/index.md">Documentation</a> ·
-  <a href="docs/docs/tutorials/index.md">Tutorials</a>
-</p>
+**macOS 14+** · **Windows 10+** ([Microsoft Store](https://apps.microsoft.com/detail/9p38m1hx9hvc)) · **Ubuntu 22.04 X11** (AppImage beta)
 
-SnapTray is a Qt 6 screenshot and annotation app for macOS, Windows, and Ubuntu 22.04 X11 beta. It is built for fast desktop workflows: capture a region, explain it instantly, and keep references on screen. Recording is available on macOS, Windows, and Linux X11; OCR remains macOS/Windows only.
-
-## Why SnapTray
-
-- Capture quickly with pixel-precise selection, window detection, cursor inclusion, and color picking
-- Annotate immediately with arrows, marker, shapes, text, mosaic, step badges, emoji, and QR scan; OCR is macOS/Windows only
-- Pin screenshots above other windows so references stay visible while you work
-- On macOS, Windows, and Ubuntu 22.04 X11, record a full screen source from the tray menu or recording hotkey, with direct start on single-display setups and screen picking on multi-display setups
-- Launch repeatable flows from global hotkeys, the tray menu, or the CLI
-- Linux beta: Ubuntu 22.04 X11 AppImage with FFmpeg recording and PulseAudio/PipeWire audio; OCR is not shown.
-
-## Built for Real Work
-
-### Capture and mark up in one pass
-
-Press `F2`, drag a region, then copy, save, pin, or blur from the same toolbar. OCR is also available there on macOS/Windows.
-
-### Draw directly on the desktop
-
-Use `Ctrl+F2 / Cmd+F2` to open Screen Canvas for demos, walkthroughs, presentations, and live explanation.
-
-### Keep references where you need them
-
-Pinned images stay above other apps and support zoom, opacity, rotation, flip, merge/layout controls, and inline annotation.
-
-### Record what matters
-
-On macOS/Windows, start from the tray menu or recording hotkey, choose a screen when needed, then use the floating control bar to monitor duration and stop recording. On X11, pause or stop from the tray menu.
-
-## Linux: outdated AppImageLauncher
+<details>
+<summary>Linux: outdated AppImageLauncher</summary>
 
 Older AppImageLauncher installations (including the 2022 Ubuntu PPA build) can prevent SnapTray's AppImage from starting, with errors such as `fuse: memory allocation failed`, `Can't open squashfs image: Bad address`, or `execv error: No such file or directory`. These messages can indicate an [AppImageLauncher compatibility issue](https://github.com/AppImage/type2-runtime/issues/121), rather than insufficient memory.
 
@@ -76,6 +58,8 @@ nohup ./SnapTray-<version>-x86_64.AppImage > /tmp/snaptray.log 2>&1 &
 
 SnapTray runs in the system tray; look for its tray icon rather than a main window. If the service restart does not resolve the issue, see the [extraction workaround](docs/developer/release-packaging.md#linux).
 
+</details>
+
 ## Learn More
 
 - Releases: [GitHub Releases](https://github.com/victorfu/snap-tray/releases)
@@ -88,7 +72,8 @@ SnapTray runs in the system tray; look for its tray icon rather than a main wind
 
 If you want to build SnapTray from source or work on the codebase, start with [Developer Docs](docs/developer/index.md).
 
-Quick entry points:
+<details>
+<summary>Build and test locally</summary>
 
 ```bash
 # macOS/Linux beta
@@ -102,6 +87,8 @@ scripts\build.bat
 scripts\run-tests.bat
 ```
 
+</details>
+
 More developer references:
 
 - [Build from Source](docs/developer/build-from-source.md)
@@ -110,4 +97,4 @@ More developer references:
 
 ## License
 
-MIT License
+[MIT License](LICENSE)

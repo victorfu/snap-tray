@@ -1,61 +1,41 @@
 <p align="center">
-  <img src="resources/icons/snaptray.png" alt="SnapTray logo" width="144" />
+  <img src="resources/icons/snaptray.png" alt="SnapTray" width="88" />
 </p>
 
 <h1 align="center">SnapTray</h1>
 
 <p align="center">
+  <strong>スクリーンショットに書き込んで、手元にピン留め。</strong><br />
+  macOS、Windows、Linux 向けの無料でオープンソースのスクリーンショット・画面録画ツール。
+</p>
+
+<p align="center">
+  <strong><a href="https://snaptray.cc/#download">ダウンロード</a></strong> ·
+  <a href="docs/ja/docs/getting-started.md">使い始める</a> ·
+  <a href="https://github.com/victorfu/snap-tray/releases">GitHub Releases</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/images/snaptray-demo.gif" width="840" alt="macOS での操作イメージ。搭乗券をキャプチャし、搭乗口に矢印を付け、OCR で便名をコピー。搭乗券をメモの上にピン留めし、便名を貼り付けます。" />
+</p>
+
+<p align="center">
   <a href="README.md">English</a> | <a href="README.zh-TW.md">繁體中文</a> | <strong>日本語</strong> | <a href="README.ko.md">한국어</a> | <a href="README.th.md">ไทย</a>
 </p>
 
----
+## 30 秒で試す
 
-<p align="center">
-  デスクトップを離れずにキャプチャ、注釈、ピン留め。録画は macOS、Windows、Ubuntu 22.04 X11 で利用できます。
-</p>
+SnapTray を起動すると、メニューバーまたはシステムトレイにアイコンが表示されます。<kbd>F2</kbd> を押して範囲をドラッグします。
 
-<p align="center">
-  macOS 14+ · Windows 10+ · Ubuntu 22.04 X11 beta
-</p>
+- **[不具合を報告する](docs/ja/docs/tutorials/bug-report.md)** — 問題のボタンを矢印で示し、手順に番号を付け、個人情報をぼかしてから報告に貼り付けます。
+- **[資料を手元に置く](docs/ja/docs/pin-window.md)** — デザインをエディターの上にピン留めし、透明度を変えて実装と見比べられます。
+- **[画像から文字をコピーする](docs/ja/docs/annotation-tools.md)** — macOS と Windows では OCR でエラー文をコピーできます。QR コードの読み取りにも対応しています。
+- **[操作を説明する](docs/ja/docs/recording.md)** — 画面に直接描き込んだり、トレイメニューから録画して MP4、GIF、WebP に書き出したりできます。
 
-<p align="center">
-  <a href="https://github.com/victorfu/snap-tray/releases">ダウンロード</a> ·
-  <a href="docs/ja/docs/index.md">ドキュメント</a> ·
-  <a href="docs/ja/docs/tutorials/index.md">チュートリアル</a>
-</p>
+**macOS 14+** · **Windows 10+** ([Microsoft Store](https://apps.microsoft.com/detail/9p38m1hx9hvc)) · **Ubuntu 22.04 X11** (AppImage beta)
 
-SnapTray は macOS、Windows、Ubuntu 22.04 X11 beta に対応した Qt 6 のスクリーンショット・注釈アプリです。素早いデスクトップワークフローのために作られており、範囲をキャプチャし、その場で説明し、参照を画面に残しておけます。macOS、Windows、Ubuntu 22.04 X11 で画面を録画できます。OCR は macOS と Windows にのみ対応しています。
-
-## SnapTray を選ぶ理由
-
-- 拡大鏡による選択、ウィンドウ検出、カーソルを含めたキャプチャ、カラーピッカーで素早くキャプチャ
-- 矢印、マーカー、図形、テキスト、モザイク、ステップバッジ、絵文字、QR コードスキャンですぐに注釈。OCR は macOS/Windows のみ
-- スクリーンショットを他のウィンドウの上にピン留めし、作業中も参照を表示したままにできます
-- macOS、Windows、Ubuntu 22.04 X11 では、トレイメニューまたは録画ホットキーから画面全体を録画できます。シングルディスプレイでは直接開始し、マルチディスプレイでは画面を選択します
-- グローバルホットキー、トレイメニュー、CLI から繰り返し使うフローを起動できます
-- Ubuntu 22.04 X11 向けの AppImage は画面録画に対応しています。OCR は macOS と Windows で利用できます。Wayland セッションは非対応です。
-
-## 実際の業務のために
-
-### キャプチャと注釈を一度に
-
-`F2` を押して範囲をドラッグすると、同じツールバーからコピー、保存、ピン留め、ぼかしを実行できます。macOS/Windows では OCR もそこから利用できます。
-
-> **注意：** 画像の共有（共有 URL へのアップロード）は現在無効です。共有ボタンはキャプチャとピン留めウィンドウのツールバーから非表示になっており、UI から実行することはできません。共有機能のコードは意図的に残してあるため、今後のビルドで再実装せずに再度有効化できます。
-
-### デスクトップに直接描く
-
-`Ctrl+F2 / Cmd+F2` でスクリーンキャンバスを開き、デモ、操作説明、プレゼンテーション、その場での解説に使えます。
-
-### 参照を手元に置いたまま
-
-ピン留めした画像は他のアプリの上に表示され、ズーム、不透明度、回転、反転、結合/レイアウト操作、インライン注釈に対応しています。
-
-### 重要な内容を録画
-
-macOS/Windows では、トレイメニューまたは録画ホットキーから開始し、必要に応じて画面を選び、フローティングコントロールバーで時間を確認して録画を停止します。X11 ではトレイメニューから録画を一時停止または停止します。
-
-## Linux：古い AppImageLauncher
+<details>
+<summary>Linux：古い AppImageLauncher</summary>
 
 古い AppImageLauncher（Ubuntu PPA の 2022 年版を含む）がインストールされていると、SnapTray の AppImage が起動せず、`fuse: memory allocation failed`、`Can't open squashfs image: Bad address`、`execv error: No such file or directory` などが表示されることがあります。これらはメモリ不足ではなく、[AppImageLauncher の互換性の問題](https://github.com/AppImage/type2-runtime/issues/121)を示している場合があります。
 
@@ -78,6 +58,8 @@ nohup ./SnapTray-<version>-x86_64.AppImage > /tmp/snaptray.log 2>&1 &
 
 SnapTray はシステムトレイに常駐し、メインウィンドウは自動で開きません。トレイアイコンを確認してください。サービスを再起動しても解決しない場合は、[展開して実行する方法](docs/developer/release-packaging.md#linux)（英語）を参照してください。
 
+</details>
+
 ## さらに詳しく
 
 - リリース：[GitHub Releases](https://github.com/victorfu/snap-tray/releases)
@@ -90,7 +72,8 @@ SnapTray はシステムトレイに常駐し、メインウィンドウは自�
 
 SnapTray をソースからビルドしたい場合やコードベースに関わりたい場合は、[開発者ドキュメント](docs/developer/index.md)（英語）から始めてください。
 
-クイックエントリーポイント：
+<details>
+<summary>ローカルでのビルドとテスト</summary>
 
 ```bash
 # macOS/Linux beta
@@ -104,6 +87,8 @@ scripts\build.bat
 scripts\run-tests.bat
 ```
 
+</details>
+
 その他の開発者向けリファレンス（英語）：
 
 - [ソースからビルド](docs/developer/build-from-source.md)
@@ -112,4 +97,4 @@ scripts\run-tests.bat
 
 ## ライセンス
 
-MIT License
+[MIT License](LICENSE)
