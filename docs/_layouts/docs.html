@@ -11,6 +11,9 @@ layout: default
 
 <section class="docs-shell">
   <div class="container docs-grid">
+    <button class="docs-sidebar-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar-panel" data-docs-sidebar-toggle>
+      {{ copy.menu_button }}
+    </button>
     <aside class="docs-sidebar" data-docs-sidebar>
       {% include docs_sidebar.html nav_data=nav_data sidebar_title=copy.sidebar_title %}
     </aside>
@@ -22,9 +25,6 @@ layout: default
         {% if page.description %}
         <p>{{ page.description }}</p>
         {% endif %}
-        <button class="docs-sidebar-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar-panel" data-docs-sidebar-toggle>
-          {{ copy.menu_button }}
-        </button>
       </header>
       <div class="docs-prose">
         {{ content }}

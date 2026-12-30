@@ -4,6 +4,11 @@ site:
   title_suffix: "螢幕截圖與標註工具"
 
 nav:
+  open_menu: 開啟導覽選單
+  close_menu: 關閉導覽選單
+  home_label: SnapTray 首頁
+  primary: 主要導覽
+  skip: 跳到主要內容
   home: 首頁
   docs: 文件
   releases: 版本
@@ -74,6 +79,7 @@ features:
       body: Region Capture、Canvas、Paste、Quick Pin、Hide/Show Pins 都是一鍵即達。
 
 downloads:
+  all_releases: 在 GitHub 查看所有下載項目
   eyebrow: 下載
   title: 安裝最新 SnapTray 版本
   subtitle: 直接從 GitHub 取得最新穩定版本、透過 Microsoft Store 安裝，或試用 Linux beta AppImage。
@@ -82,8 +88,6 @@ downloads:
     title: 桌面安裝程式
     requirements: macOS 14.0（Sonoma）以上
     button: 下載 .dmg
-    empty: 或從 GitHub releases 下載
-    source_link: 從 GitHub 原始碼建置
   windows:
     label: Windows
     title: 商店與安裝檔
@@ -91,14 +95,12 @@ downloads:
     store_prefix: 取得
     store_name: Microsoft Store
     button: 下載 .exe
-    empty: 或從 GitHub releases 下載
     unsigned_note: 直接下載的 .exe 目前未簽章，安裝時 Windows 可能會跳出 SmartScreen 或「不安全」警告。若你是從官方 GitHub Releases 下載，這是正常現象，不代表檔案有問題，請放心繼續安裝。
   linux:
     label: Linux beta
     title: AppImage
     requirements: Ubuntu 22.04 X11 session
     button: 下載 AppImage
-    empty: 或從 GitHub releases 下載
   req_eyebrow: 系統需求
   req_title: 平台前置條件
   req_cards:

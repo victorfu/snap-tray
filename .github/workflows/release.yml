@@ -764,6 +764,12 @@ jobs:
           mkdir -p "main-site/docs/releases/${RELEASE_VERSION}"
 
           gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${RELEASE_TAG}" > "$RUNNER_TEMP/release.json"
+          # Keep a working download for each platform even without client-side API access.
+          jq -e '
+            def installer($suffix):
+              first(.assets[] | select(.name | endswith($suffix)) | .browser_download_url) // error("Missing " + $suffix);
+            {tag: .tag_name, macos: installer(".dmg"), windows: installer(".exe"), linux: installer(".AppImage")}
+          ' "$RUNNER_TEMP/release.json" > main-site/docs/_data/installers.json
           python3 scripts/render_release_notes_page.py \
             --release-json "$RUNNER_TEMP/release.json" \
             --canonical-url "$RELEASE_NOTES_URL" \
@@ -772,12 +778,12 @@ jobs:
           git -C main-site config user.name "github-actions[bot]"
           git -C main-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ -z "$(git -C main-site status --porcelain -- docs/updates/macos.xml docs/updates/windows.xml docs/releases/${RELEASE_VERSION}/index.html)" ]; then
-            echo "Appcasts are already up to date."
+          git -C main-site add docs/updates/{macos,windows}.xml docs/_data/installers.json "docs/releases/${RELEASE_VERSION}/index.html"
+          if git -C main-site diff --cached --quiet; then
+            echo "Appcasts and website files are already up to date."
             exit 0
           fi
 
-          git -C main-site add docs/updates/macos.xml docs/updates/windows.xml "docs/releases/${RELEASE_VERSION}/index.html"
           git -C main-site commit -m "Update appcasts for ${RELEASE_TAG}"
           git -C main-site push origin HEAD:main
 

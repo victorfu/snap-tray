@@ -19,10 +19,6 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-{% comment %}
-  Runs before the stylesheet so the first paint never uses the no-JS layout.
-{% endcomment %}
-<script>document.documentElement.classList.remove('no-js');</script>
 {% assign tagline = site.data.i18n[lang].site.tagline %}
 {% assign title_suffix = site.data.i18n[lang].site.title_suffix %}
 {% capture document_title %}{% if page.seo_title %}{{ page.seo_title }}{% elsif page.title %}{{ page.title }} | {{ site.title }}{% if title_suffix %} {{ title_suffix }}{% endif %}{% elsif tagline %}{{ site.title }} — {{ tagline }}{% else %}{{ site.title }}{% endif %}{% endcapture %}
