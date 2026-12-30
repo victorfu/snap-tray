@@ -347,6 +347,21 @@ void tst_RecordingPreviewMasks::pendingMaskTimesApplyBeforeExport()
     QCOMPARE(maskEnd(), qint64(900));
     QVERIFY(!end->property("edited").toBool());
     QVERIFY(backend.canRetrySave());
+    // The failed save must offer a readable action at the minimum window size.
+    auto* retry = view->rootObject()->findChild<QQuickItem*>("previewRetrySaveButton");
+    QVERIFY(retry && retry->isVisible());
+    const QString caption = retry->property("iconText").toString();
+    QVERIFY(!caption.isEmpty());
+    QQuickItem* label = nullptr;
+    for (auto* child : retry->childItems()) {
+        if (child->property("text").toString() == caption) label = child;
+    }
+    QVERIFY(label && label->isVisible());
+    for (const auto& text : {caption, QStringLiteral("重試"), QStringLiteral("Yritä uudelleen")}) {
+        retry->setProperty("iconText", text);
+        QTRY_COMPARE(label->property("text").toString(), text);
+        QTRY_VERIFY(label->implicitWidth() > 0 && retry->width() >= label->implicitWidth());
+    }
     backend.requestDiscard();
 }
 

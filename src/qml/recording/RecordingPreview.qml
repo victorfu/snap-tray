@@ -5342,6 +5342,7 @@ Item {
 
     component IconButton: Rectangle {
         property url iconSource: ""
+        readonly property bool hasIcon: iconSource.toString().length > 0
         property string iconText: ""
         property string tooltipText: ""
         property bool tooltipPreferredAbove: true
@@ -5376,7 +5377,7 @@ Item {
         }
 
         width: Math.max(ComponentTokens.recordingPreviewControlButtonSize,
-                        iconSource !== "" ? ComponentTokens.recordingPreviewControlButtonSize : label.implicitWidth + 16)
+                        hasIcon ? ComponentTokens.recordingPreviewControlButtonSize : label.implicitWidth + 16)
         height: ComponentTokens.recordingPreviewControlButtonHeight
         radius: SemanticTokens.radiusSmall
 
@@ -5405,7 +5406,7 @@ Item {
         Text {
             id: label
             anchors.centerIn: parent
-            visible: parent.iconSource === ""
+            visible: !parent.hasIcon
             text: parent.iconText
             font.pixelSize: SemanticTokens.fontSizeCaption
             font.family: SemanticTokens.fontFamily
@@ -5416,7 +5417,7 @@ Item {
 
         SvgIcon {
             anchors.centerIn: parent
-            visible: parent.iconSource !== ""
+            visible: parent.hasIcon
             source: parent.iconSource
             iconSize: parent.iconSize
             color: parent.primary ? ComponentTokens.recordingPreviewPrimaryButtonIcon
