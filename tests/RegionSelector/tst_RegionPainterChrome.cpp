@@ -20,6 +20,7 @@
 #include "annotations/AnnotationLayer.h"
 #include "annotations/ShapeAnnotation.h"
 #include "tools/ToolManager.h"
+#include "utils/CoordinateHelper.h"
 
 namespace {
 
@@ -180,6 +181,7 @@ private slots:
     void testCoalescedDragLeavesNoStalePixels();
     void testDragFallbacks();
     void testSelectionDimensionLabelUsesPlatformUnits();
+    void testChromeClipsToCapturePixels();
     void testWindowHighlightVisualRectIncludesHandlesAndPanel();
     void testCompactSelectionDimensionLabelStaysOutsideSelection();
     void testTopEdgeShortSelectionUsesCompactDimensionLabel();
@@ -563,7 +565,8 @@ void tst_RegionPainterChrome::testCoalescedDragLeavesNoStalePixels()
     QRect hover(180, 120, 160, 90);
     const auto sync = [&] {
         chrome.syncToHost(&host, selection.selectionRect(), selection.hasActiveSelection(),
-                          hover, host.devicePixelRatioF(), 0, static_cast<int>(ToolId::Selection),
+                          hover, host.devicePixelRatioF(), host.size() * host.devicePixelRatioF(),
+                          0, static_cast<int>(ToolId::Selection),
                           false, nullptr, false, selection.selectionRect().center(), true);
     };
     sync();
@@ -638,7 +641,7 @@ void tst_RegionPainterChrome::testDragFallbacks()
     const auto sync = [&](int radius, bool busy) {
         selection.updateSelection(end);
         chrome.syncToHost(&host, selection.selectionRect(), true, {}, host.devicePixelRatioF(),
-                          radius, static_cast<int>(ToolId::Selection), false, &spinner,
+                          host.size() * host.devicePixelRatioF(), radius, static_cast<int>(ToolId::Selection), false, &spinner,
                           busy, selection.selectionRect().center(), true);
     };
     sync(0, false);
@@ -668,6 +671,32 @@ void tst_RegionPainterChrome::testDragFallbacks()
     layer.addItem(std::make_unique<ShapeAnnotation>(QRect(110, 110, 30, 30),
                                                    ShapeType::Rectangle, Qt::red, 3, true));
     QVERIFY(repaintsInterior());
+}
+
+void tst_RegionPainterChrome::testChromeClipsToCapturePixels()
+{
+    QWidget host;
+    host.resize(571, 400);
+    host.show();
+    SelectionStateManager selection;
+    selection.setBounds(host.rect());
+    selection.setSelectionRect(QRect(0, 0, host.width(), 200));
+    CaptureChromeWindow chrome;
+    chrome.setSelectionManager(&selection);
+    const QSize pixels(999, 700);
+    const auto label = [&](qreal ratio) {
+        chrome.syncToHost(&host, selection.selectionRect(), true, {}, ratio, pixels,
+                          0, static_cast<int>(ToolId::Selection), false, nullptr, false, {}, true);
+        const auto frame = chrome.grab();
+        return frame.copy(CoordinateHelper::toPhysicalCoveringRect(
+            chrome.lastDimensionInfoRect(), frame.devicePixelRatio())).toImage();
+    };
+    // At the exact width ratio even the unclipped label reads 999. At 175%
+    // the logical right edge covers 1000 pixels but the capture ends at 999.
+    const auto reference = label(qreal(pixels.width()) / host.width());
+    QVERIFY(!reference.isNull());
+    QVERIFY(chrome.lastDimensionInfoRect().isValid());
+    QCOMPARE(label(1.75), reference);
 }
 
 void tst_RegionPainterChrome::testSelectionDimensionLabelUsesPlatformUnits()

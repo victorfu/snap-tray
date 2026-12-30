@@ -79,6 +79,7 @@ public:
                     bool hasActiveSelection,
                     const QRect& highlightedWindowRect,
                     qreal devicePixelRatio,
+                    const QSize& backgroundPixels,
                     int cornerRadius,
                     int currentTool,
                     bool showShortcutHints,
@@ -108,6 +109,7 @@ private:
     bool m_hasActiveSelection = false;
     QRect m_highlightedWindowRect;
     qreal m_devicePixelRatio = 1.0;
+    QSize m_backgroundPixels;
     int m_cornerRadius = 0;
     int m_currentTool = 0;
     bool m_showShortcutHints = false;

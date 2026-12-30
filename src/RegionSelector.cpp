@@ -3444,6 +3444,7 @@ void RegionSelector::syncCaptureChromeWindow()
         m_selectionManager && m_selectionManager->hasActiveSelection(),
         smartFocusEnabled() ? QRect() : m_inputState.highlightedWindowRect,
         m_devicePixelRatio,
+        m_backgroundPixmap.size(),
         m_cornerRadius,
         static_cast<int>(m_inputState.currentTool),
         m_shortcutHintsVisible,

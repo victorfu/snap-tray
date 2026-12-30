@@ -102,14 +102,15 @@ void RegionPainter::setDevicePixelRatio(qreal ratio)
     m_devicePixelRatio = ratio;
 }
 
-void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion)
+void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QRegion& dirtyRegion,
+                          const QSize& detachedPixels)
 {
     snaptray::region::CapturePerfScope perfScope("RegionPainter.paint");
     if (!m_parentWidget || !m_selectionManager) {
         return;
     }
 
-    m_backgroundPixels = background.size();
+    m_backgroundPixels = background.isNull() ? detachedPixels : background.size();
     m_lastDimensionInfoRect = QRect();
 
     const QRegion updateRegion = dirtyRegion.isEmpty()
