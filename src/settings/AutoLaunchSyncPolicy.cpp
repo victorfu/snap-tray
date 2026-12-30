@@ -62,6 +62,27 @@ AutoLaunchSyncState classifyWindowsAutoLaunchEntry(
         : AutoLaunchSyncState::EnabledOther;
 }
 
+AutoLaunchStatus windowsRegistryStatus(AutoLaunchSyncState state, quint32 approval)
+{
+    if (isCurrentEntryState(state)) {
+        // StartupApproved is undocumented. Recognize only observed disabled
+        // states and keep the Run entry authoritative for unknown formats.
+        constexpr quint32 kDisabled = 0x03;
+        constexpr quint32 kAlternateDisabled = 0x07;
+        if (approval == kDisabled || approval == kAlternateDisabled) {
+            return {AutoLaunchState::DisabledByUser, {}};
+        }
+        return {AutoLaunchState::Enabled, {}};
+    }
+    if (state == AutoLaunchSyncState::EnabledOther) {
+        return {
+            AutoLaunchState::Unavailable,
+            QStringLiteral("Another startup command is already registered for SnapTray.")
+        };
+    }
+    return {AutoLaunchState::Disabled, {}};
+}
+
 AutoLaunchSyncPlan buildAutoLaunchStartupSyncPlan(
     std::optional<bool> preferredEnabled,
     AutoLaunchSyncState currentState)

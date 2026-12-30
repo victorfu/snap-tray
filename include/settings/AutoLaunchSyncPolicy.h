@@ -3,6 +3,7 @@
 #include <optional>
 
 #include <QString>
+#include "AutoLaunchManager.h"
 
 namespace SnapTray {
 
@@ -24,6 +25,8 @@ AutoLaunchSyncState classifyWindowsAutoLaunchEntry(
     bool entryExists,
     const QString& entryValue,
     const QString& currentExecutablePath);
+
+AutoLaunchStatus windowsRegistryStatus(AutoLaunchSyncState state, quint32 approval);
 
 AutoLaunchSyncPlan buildAutoLaunchStartupSyncPlan(
     std::optional<bool> preferredEnabled,
