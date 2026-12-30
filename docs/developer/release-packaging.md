@@ -420,7 +420,7 @@ magick snaptray.png -define icon:auto-resize=256,128,64,48,32,16 snaptray.ico
 
 - `docs/updates/*.xml` holds appcast feeds used by Sparkle / WinSparkle release flows
 - `scripts/extract_changelog_entry.py` extracts version-specific release notes from `CHANGELOG.md`
-- The homepage uses `docs/_data/installers.json` from the last full release. When the GitHub API is available, it refreshes each platform independently, including Linux-only releases.
+- The homepage uses `docs/_data/installers.json` from the newest full release. Redeploying an older release preserves these fallback links. When the GitHub API is available, the homepage refreshes each platform independently, including Linux-only releases.
 - Release automation commits the installer links, release page and appcast feeds to `main`, then
   dispatches `pages.yml` on `main` to publish the site. Ordinary pushes to
   `main` that change `docs/` also deploy the site. To retry a deployment,

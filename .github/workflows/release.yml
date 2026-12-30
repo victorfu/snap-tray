@@ -769,7 +769,8 @@ jobs:
             def installer($suffix):
               first(.assets[] | select(.name | endswith($suffix)) | .browser_download_url) // error("Missing " + $suffix);
             {tag: .tag_name, macos: installer(".dmg"), windows: installer(".exe"), linux: installer(".AppImage")}
-          ' "$RUNNER_TEMP/release.json" > main-site/docs/_data/installers.json
+          ' "$RUNNER_TEMP/release.json" > "$RUNNER_TEMP/installers.json"
+          python3 scripts/install_appcast.py --installers "$RUNNER_TEMP/installers.json" main-site/docs/_data/installers.json
           python3 scripts/render_release_notes_page.py \
             --release-json "$RUNNER_TEMP/release.json" \
             --canonical-url "$RELEASE_NOTES_URL" \
