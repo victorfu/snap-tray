@@ -179,17 +179,55 @@ class HelperIntegration(unittest.TestCase):
         self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
         self.assertFalse((self.stage / "transaction.json").exists())
 
-    def test_interrupted_install_restores_backup(self):
+    def interrupt_install(self):
         backup = Path(str(self.image) + ".snaptray-backup")
         self.image.rename(backup)
         self.image.write_bytes(b"interrupted new version")
         self.pending["newHash"] = hashlib.sha256(self.image.read_bytes()).hexdigest()
+        self.write_pending()
         (self.stage / "transaction.json").write_text(json.dumps(self.pending))
+        return backup
+
+    def test_interrupted_install_restores_backup(self):
+        self.interrupt_install()
         code, event = self.run_helper("pending")
         self.assertNotEqual(code, 0)
         self.assertIn("rolled back", event["message"])
         self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
         self.assertFalse((self.stage / "transaction.json").exists())
+        self.assertFalse((self.stage / "pending.json").exists())
+
+    def test_interrupted_install_needs_valid_backup(self):
+        backup = self.interrupt_install()
+        backup.unlink()
+        for state in ("missing", "corrupt"):
+            with self.subTest(backup=state):
+                if state == "corrupt":
+                    backup.write_bytes(b"damaged")
+                code, event = self.run_helper("pending")
+                self.assertNotEqual(code, 0)
+                self.assertIn("backup", event["message"])
+                self.assertNotIn("rolled back", event["message"])
+                self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["newHash"])
+                for name in ("transaction.json", "pending.json"):
+                    self.assertEqual(json.loads((self.stage / name).read_text()), self.pending)
+
+    def test_interrupted_install_already_restored(self):
+        self.interrupt_install().replace(self.image)
+        code, event = self.run_helper("pending")
+        self.assertNotEqual(code, 0)
+        self.assertIn("rolled back", event["message"])
+        self.assertFalse((self.stage / "transaction.json").exists())
+
+    def test_interrupted_install_preserves_external_change(self):
+        backup = self.interrupt_install()
+        self.image.write_bytes(b"external change")
+        code, event = self.run_helper("pending")
+        self.assertNotEqual(code, 0)
+        self.assertIn("changed", event["message"])
+        self.assertEqual(self.image.read_bytes(), b"external change")
+        self.assertTrue(backup.exists())
+        self.assertTrue((self.stage / "transaction.json").exists())
 
 
 if __name__ == "__main__":

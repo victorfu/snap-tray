@@ -142,9 +142,16 @@ int main(int argc, char** argv)
         // Recover an interrupted apply before accepting a new operation.
         if (QFileInfo::exists(transaction)) {
             const auto journal = read(transaction);
-            if (QFileInfo::exists(backup) && hash(backup) == journal.value("oldHash").toString()) {
-                require(!QFileInfo::exists(image) || hash(image) == journal.value("newHash").toString() || hash(image) == journal.value("oldHash").toString(), "Installed file changed during interrupted update.");
+            const auto oldHash = journal.value("oldHash").toString();
+            const auto installed = QFileInfo::exists(image) ? hash(image) : QString();
+            // A previous rollback may have consumed the backup before clearing the journal.
+            if (installed.isEmpty() || installed != oldHash) {
+                require(installed.isEmpty() || installed == journal.value("newHash").toString(),
+                        "Installed file changed during interrupted update.");
+                require(QFileInfo::exists(backup) && hash(backup) == oldHash,
+                        "Cannot recover interrupted update. The backup is missing or damaged.");
                 replaceFile(backup, image);
+                require(hash(image) == oldHash, "Cannot verify the restored AppImage.");
             }
             require(QFile::remove(transaction), "Cannot clear interrupted transaction.");
             QFile::remove(stage + "/pending.json");
