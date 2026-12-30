@@ -22,12 +22,12 @@
 #include "../Encoding/FakeAudioEncoder.h"
 #include <QQuickItem>
 #include <QQuickView>
+#include <thread>
 #ifdef Q_OS_WIN
 #include <QEventLoop>
 #include <QWidget>
 #include <algorithm>
 #include <chrono>
-#include <thread>
 #include <vector>
 #endif
 #include <QtQml/qqmlextensionplugin.h>
@@ -54,7 +54,13 @@ public:
         emit activeSourceChanged(AudioSource::Microphone);
         return true;
     }
-    void stop() override { m_running = false; }
+    bool warnOnStop = false;
+    void stop() override {
+        if (m_running && warnOnStop) {
+            std::thread([this] { emit warning(QStringLiteral("Late packet during drain")); }).join();
+        }
+        m_running = false;
+    }
     void pause() override {}
     void resume() override {}
     bool isRunning() const override { return m_running; }
@@ -136,6 +142,7 @@ private slots:
     void permissionWaitIsOutsideTimelineAndOldTimerIsIgnored();
     void encoderCapabilityControlsAudioPipeline_data();
     void encoderCapabilityControlsAudioPipeline();
+    void lostSystemAudioDeviceKeepsTheMicrophone_data();
     void lostSystemAudioDeviceKeepsTheMicrophone();
     void captureExclusionWarning_data();
     void captureExclusionWarning();
@@ -360,6 +367,13 @@ void TestRecordingStartup::encoderCapabilityControlsAudioPipeline()
     QCOMPARE(audioState->destroyed, audioState->created);
 }
 
+void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone_data()
+{
+    QTest::addColumn<bool>("cancel");
+    QTest::newRow("stop-and-drain") << false;
+    QTest::newRow("discard") << true;
+}
+
 void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone()
 {
     // Both sources; the playback endpoint fails (Windows reports deviceLost
@@ -402,7 +416,17 @@ void TestRecordingStartup::lostSystemAudioDeviceKeepsTheMicrophone()
                  qPrintable(args.first().toString()));
     }
     QCOMPARE(manager.audioStatus().systemAudio, AudioState::DeviceMissing);
-    manager.cancelRecording();
+    QFETCH(bool, cancel);
+    warnings.clear();
+    audio->warnOnStop = true;
+    if (cancel) manager.cancelRecording();
+    else manager.stopRecording();
+    QCoreApplication::sendPostedEvents(&manager, QEvent::MetaCall);
+    QCOMPARE(warnings.count(), cancel ? 0 : 1);
+    if (!cancel) {
+        QVERIFY(warnings.first().first().toString().contains("missing audio"));
+        manager.cancelRecording();
+    }
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QTRY_COMPARE(encoderState->destroyed.load(), 1);
 }

@@ -1329,8 +1329,13 @@ void RecordingManager::configureAudioCapture()
                 qWarning() << "RecordingManager: Audio error:" << msg;
             });
             connect(m_audioEngine.get(), &IAudioCaptureEngine::warning,
-                    this, [this, configuredEngine](const QString &msg) {
-                if (!configuredEngine || m_audioEngine.get() != configuredEngine.data()) {
+                    this, [this, configuredEngine, startGeneration = m_startGeneration](const QString &msg) {
+                // stop() can queue a final warning while reset() drains audio.
+                // Cancellation or a new recording invalidates that session.
+                if (startGeneration != m_startGeneration) return;
+                const bool draining = !m_audioEngine && m_stopReason &&
+                    (m_state == State::Recording || m_state == State::Paused || m_state == State::Encoding);
+                if (!draining && (!configuredEngine || m_audioEngine.get() != configuredEngine.data())) {
                     return;
                 }
                 qWarning() << "RecordingManager: Audio warning:" << msg;
