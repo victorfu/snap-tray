@@ -31,7 +31,8 @@ DialogBase {
                     TextArea {
                         id: textArea
                         text: viewModel ? viewModel.text : ""
-                        onTextChanged: if (viewModel) viewModel.text = text
+                        // Display normalizes CRLF and non-breaking spaces. Keep the raw payload until edited.
+                        onTextEdited: if (viewModel) viewModel.text = text
                         wrapMode: TextEdit.Wrap
                         selectByMouse: true
                         color: SemanticTokens.textPrimary
