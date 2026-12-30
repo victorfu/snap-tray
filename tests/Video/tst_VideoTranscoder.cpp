@@ -370,6 +370,8 @@ private slots:
     void plainCropPreservesVariableFrameTimes();
     void plainTrimEndsDuringStillFrame();
     void plainTrimDropsAudioBeforeStartDuringStillFrame();
+    void editedExportKeepsMotionBursts_data();
+    void editedExportKeepsMotionBursts();
 #endif
     void oddCropIsEvenAligned();
     void cancelRemovesOutput();
@@ -796,6 +798,31 @@ void tst_VideoTranscoder::rangeWithoutSourceAudioExportsVideoOnly()
 }
 
 #ifdef Q_OS_WIN
+void tst_VideoTranscoder::editedExportKeepsMotionBursts_data()
+{
+    QTest::addColumn<int>("fps");
+    QTest::newRow("source") << 0;
+    QTest::newRow("higher-than-average") << 60;
+}
+
+void tst_VideoTranscoder::editedExportKeepsMotionBursts()
+{
+    QFETCH(int, fps);
+    VideoTranscodeRequest request;
+    request.inputPath = QFINDTESTDATA("fixtures/edit-vfr.mp4");
+    QVERIFY(!request.inputPath.isEmpty());
+    request.outputPath = m_dir.filePath(QStringLiteral("edited-%1.mp4").arg(fps));
+    request.frameRate = fps;
+    QList<qint64> starts;
+    request.frameFilter = [&](QImage&, qint64 start, qint64) { starts.append(start); };
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    // The source contains 100 ms bursts. Effects also animate on the still.
+    for (qint64 time : {0, 100, 200, 500, 1000, 1100, 1400, 1500, 1600}) {
+        QVERIFY2(starts.contains(time), qPrintable(QString::number(time)));
+    }
+}
+
 void tst_VideoTranscoder::plainTrimDropsAudioBeforeStartDuringStillFrame()
 {
     VideoTranscodeRequest request;

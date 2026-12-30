@@ -32,6 +32,7 @@
 #include "recording/AudioTracks.h"
 #include "recording/RecordingAppearance.h"
 #include "recording/RecordingProject.h"
+#include "recording/RecordingSession.h"
 #include "video/Mp4VideoSamples.h"
 #include "video/AudioFileDecoder.h"
 #include "video/IVideoFrameReader.h"
@@ -461,6 +462,10 @@ private slots:
     void projectThumbnailFailureAndLegacyRefresh();
     void mp4OptionsMatchingTheSourceKeepTheFastPath();
     void sourceProbeNeverBlocksTheGuiThread();
+#ifdef Q_OS_WIN
+    void sourceRateIncludesVariableRateBursts();
+    void sourceRatePrefersCaptureSession();
+#endif
     void estimateCountsTheKeptParts();
     void saveBeforeTheProbeDecidesTheRoomAfterIt();
     void mp4OptionsTurnAnUneditedSaveIntoAnExport_data();
@@ -2519,6 +2524,31 @@ void tst_RecordingPreviewExport::estimateCountsTheKeptParts()
     QVERIFY(backend.pictureEffectsActive());
     QCOMPARE(backend.mp4EstimatedBytes(), targetOnly(backend));
 }
+
+#ifdef Q_OS_WIN
+void tst_RecordingPreviewExport::sourceRateIncludesVariableRateBursts()
+{
+    const QString input = QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4");
+    QVERIFY(!input.isEmpty());
+    RecordingPreviewBackend backend(input);
+    QTRY_COMPARE(backend.mp4SourceFrameRate(), 10);
+    QCOMPARE(backend.mp4OutputFrameRate(), 10);
+}
+
+void tst_RecordingPreviewExport::sourceRatePrefersCaptureSession()
+{
+    QTemporaryDir directory;
+    QVERIFY(directory.isValid());
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = directory.filePath(QStringLiteral("recording.mp4"));
+    session.frameRate = 60;
+    QVERIFY(QFile::copy(QFINDTESTDATA("../Video/fixtures/edit-vfr.mp4"), session.videoPath));
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    RecordingPreviewBackend backend(session.videoPath);
+    QTRY_VERIFY(backend.sourceProbeReady());
+    QCOMPARE(backend.mp4SourceFrameRate(), session.frameRate);
+}
+#endif
 
 // PR #197 review: the MP4 options and estimate read the source's probe, which
 // can scan a whole file (Windows reads every audio packet). It runs off the

@@ -1,4 +1,5 @@
 #include "video/Mp4VideoSamples.h"
+#include "recording/RecordingSession.h"
 
 #include <QFile>
 #include <QtEndian>
@@ -395,6 +396,21 @@ double Mp4VideoSamples::peakFrameRate() const
         if (gapUs > 0 && (!shortestUs || gapUs < shortestUs)) shortestUs = gapUs;
     }
     return shortestUs ? double(kUsPerSecond) / shortestUs : 0.0;
+}
+
+double Mp4VideoSamples::exportFrameRate(const QString& path, double nominal)
+{
+    constexpr int kMaxCaptureFps = 120;
+    const auto session = RecordingSession::read(RecordingSession::manifestPathFor(path));
+    if (session && session->frameRate > 0 && session->frameRate <= kMaxCaptureFps)
+        return session->frameRate;
+
+    const double peak = read(path).peakFrameRate();
+    // Millisecond capture timestamps alternate between e.g. 33 and 34 ms
+    // for a 30 fps source. Keep that nominal cadence when it fits.
+    if (peak <= 0 || (nominal > 0 && kUsPerSecond / nominal <= kUsPerSecond / peak + kUsPerMs))
+        return nominal;
+    return qMax(nominal, qMin(peak, double(kMaxCaptureFps)));
 }
 
 qint64 Mp4VideoSamples::endMs() const

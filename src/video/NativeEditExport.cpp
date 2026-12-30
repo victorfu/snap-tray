@@ -1,6 +1,7 @@
 #include "video/NativeEditExport.h"
 #include "recording/AudioSegmentReader.h"
 #include "video/IVideoFrameReader.h"
+#include "video/Mp4VideoSamples.h"
 #include "encoding/VideoBitrate.h"
 
 #include <QFile>
@@ -94,7 +95,10 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
     format.size = request.outputSize.isEmpty() ? filtered : request.outputSize.boundedTo(filtered);
     format.size = QSize(format.size.width() & ~1, format.size.height() & ~1);
     if (format.size.width() < 2 || format.size.height() < 2) return fail(QStringLiteral("Invalid output size."));
-    const double sourceRate = std::isfinite(source.frameRate) && source.frameRate > 0 ? source.frameRate : 30.0;
+    double sourceRate = std::isfinite(source.frameRate) && source.frameRate > 0 ? source.frameRate : 30.0;
+#ifdef Q_OS_WIN
+    sourceRate = Mp4VideoSamples::exportFrameRate(request.inputPath, sourceRate);
+#endif
     format.fps = qBound(1.0, request.frameRate > 0 ? qMin(double(request.frameRate), sourceRate) : sourceRate, 240.0);
     format.bitrate = request.videoBitrate > 0 ? request.videoBitrate
         : VideoBitrate::forQuality(format.size, qRound(format.fps), kDefaultTranscodeQuality);
@@ -218,13 +222,12 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             const qint64 nextOut = nextSourceUs < 0 || nextSourceUs >= part.endMs * 1000
                 ? outEnd : qMin(outEnd, *map.sourceToOutputMicroseconds(nextSourceUs));
             constexpr qint64 kTimestampToleranceUs = 1000; // millisecond-timestamp capture sources
-            // Native readers can report a VFR file's average rate. That is
-            // only a cadence hint: without an explicit fps reduction, do not
-            // discard the last visible picture just because a cut leaves it
-            // shorter than that average interval.
+            // At source rate, normal and slowed parts retain every transition
+            // even if the container supplies only an average cadence.
+            const bool preserveTransitions = part.speed <= 1.0 && request.frameRate <= 0;
             const bool terminalPicture = request.frameRate <= 0 && nextOut == outEnd;
-            const bool keep = first || terminalPicture || pendingTime < 0 || nextOut - outUs >= intervalUs
-                || outUs + kTimestampToleranceUs >= nextDueUs;
+            const bool keep = first || preserveTransitions || terminalPicture || pendingTime < 0
+                || nextOut - outUs >= intervalUs || outUs + kTimestampToleranceUs >= nextDueUs;
             if (keep && outUs > pendingTime) {
                 const bool onSchedule = outUs + kTimestampToleranceUs >= nextDueUs
                     && outUs - nextDueUs <= exactIntervalUs;

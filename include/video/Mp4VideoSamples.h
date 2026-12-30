@@ -36,6 +36,9 @@ public:
     qint64 endMs() const;
     // Fastest observed presentation cadence, or zero without distinct times.
     double peakFrameRate() const;
+    // Worker thread only. Prefer the capture rate from the session, then
+    // use the sample table for recordings without a session manifest.
+    static double exportFrameRate(const QString& path, double nominal);
     // Shorthands for rangeBytes().
     qint64 bytesBetween(qint64 startMs, qint64 endMs) const;
     qint64 bytesToEncode(qint64 startMs, qint64 endMs) const;

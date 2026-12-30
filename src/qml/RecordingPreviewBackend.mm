@@ -71,6 +71,16 @@ namespace {
 constexpr int kVideoLoadTimeoutMs = 5000;
 // How long an animated export waits for each extracted frame to arrive.
 constexpr int kFrameExtractionTimeoutMs = 5000;
+
+double workerFrameRate(const QString& path, double nominal)
+{
+#ifdef Q_OS_WIN
+    return SnapTray::Mp4VideoSamples::exportFrameRate(path, nominal);
+#else
+    Q_UNUSED(path)
+    return nominal;
+#endif
+}
 }
 
 struct RecordingPreviewBackend::PreviewAudio {
@@ -507,7 +517,8 @@ const VideoFileProbe& RecordingPreviewBackend::sourceProbe() const
         const QPointer<RecordingPreviewBackend> weakThis(const_cast<RecordingPreviewBackend*>(this));
         (void)QtConcurrent::run([factory, path, weakThis]() {
             const auto transcoder = factory ? factory() : nullptr;
-            const VideoFileProbe probe = transcoder ? transcoder->probe(path) : VideoFileProbe();
+            VideoFileProbe probe = transcoder ? transcoder->probe(path) : VideoFileProbe();
+            if (probe.valid) probe.frameRate = workerFrameRate(path, probe.frameRate);
             if (QCoreApplication* app = QCoreApplication::instance()) {
                 QMetaObject::invokeMethod(app, [weakThis, probe]() {
                     if (!weakThis) return;
@@ -3874,8 +3885,8 @@ void RecordingPreviewBackend::performFormatConversion(OutputFormat format)
         }
 
         const QSize vidSize = frameReader ? frameReader->videoSize() : player->videoSize();
-        int frameRateInt = static_cast<int>(frameReader ? frameReader->frameRate() : player->frameRate());
-        frameRateInt = animatedOptions.outputFrameRate(frameRateInt);
+        const double nominal = frameReader ? frameReader->frameRate() : player->frameRate();
+        const int frameRateInt = animatedOptions.outputFrameRate(workerFrameRate(videoPath, nominal));
         const qint64 dur = frameReader ? frameReader->duration() : player->duration();
         const qint64 startMs = qMax<qint64>(0, requestedStartMs);
         const qint64 endMs = requestedEndMs < 0 ? dur : qMin(requestedEndMs, dur);
@@ -4232,6 +4243,8 @@ void RecordingPreviewBackend::performTranscode(bool smartSave)
             moveReason = "not an intermediate: recorded at the selected quality; saving as recorded";
         } else {
             sourceProbe = transcoder->probe(request.inputPath);
+            if (sourceProbe.valid)
+                sourceProbe.frameRate = workerFrameRate(request.inputPath, sourceProbe.frameRate);
             if (!sourceProbe.valid && mp4Options.mayChangeStream()) {
                 // Without stream metadata we cannot establish that moving the
                 // original would honor the requested size, frame rate or codec.
