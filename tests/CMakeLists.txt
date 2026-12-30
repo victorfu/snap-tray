@@ -1516,7 +1516,13 @@ endif()
 
 add_executable(Detection_WindowDetectorQueryMode Detection/tst_WindowDetectorQueryMode.cpp)
 target_link_libraries(Detection_WindowDetectorQueryMode PRIVATE snaptray_platform Qt6::Widgets Qt6::Test)
-add_test(NAME Detection_WindowDetectorQueryMode COMMAND Detection_WindowDetectorQueryMode)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME Detection_WindowDetectorQueryMode
+        COMMAND xvfb-run -a ${CMAKE_COMMAND} -E env QT_QPA_PLATFORM=xcb
+            SNAPTRAY_TEST_X11_DETECTION=1 $<TARGET_FILE:Detection_WindowDetectorQueryMode>)
+else()
+    add_test(NAME Detection_WindowDetectorQueryMode COMMAND Detection_WindowDetectorQueryMode)
+endif()
 set_tests_properties(Detection_WindowDetectorQueryMode PROPERTIES TIMEOUT 60 LABELS "unit")
 
 if(WIN32)

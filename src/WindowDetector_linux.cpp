@@ -22,6 +22,10 @@ struct X11Atoms
     Atom wmClass = None;
     Atom netClientList = None;
     Atom netClientListStacking = None;
+    Atom netCurrentDesktop = None;
+    Atom netWmDesktop = None;
+    Atom netWmState = None;
+    Atom netWmStateHidden = None;
     Atom netFrameExtents = None;
     Atom netWmName = None;
     Atom netWmPid = None;
@@ -53,6 +57,10 @@ X11Atoms makeAtoms(Display* display)
     atoms.wmClass = internAtom(display, "WM_CLASS");
     atoms.netClientList = internAtom(display, "_NET_CLIENT_LIST");
     atoms.netClientListStacking = internAtom(display, "_NET_CLIENT_LIST_STACKING");
+    atoms.netCurrentDesktop = internAtom(display, "_NET_CURRENT_DESKTOP");
+    atoms.netWmDesktop = internAtom(display, "_NET_WM_DESKTOP");
+    atoms.netWmState = internAtom(display, "_NET_WM_STATE");
+    atoms.netWmStateHidden = internAtom(display, "_NET_WM_STATE_HIDDEN");
     atoms.netFrameExtents = internAtom(display, "_NET_FRAME_EXTENTS");
     atoms.netWmName = internAtom(display, "_NET_WM_NAME");
     atoms.netWmPid = internAtom(display, "_NET_WM_PID");
@@ -468,6 +476,8 @@ std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, const QPoint& o
 
     const X11Atoms atoms = makeAtoms(display);
     const ::Window rootWindow = DefaultRootWindow(display);
+    const auto currentDesktop =
+        readCardinalListProperty(display, rootWindow, atoms.netCurrentDesktop, XA_CARDINAL, 1);
     const std::vector<::Window> windows = readRootWindowList(display, rootWindow, atoms);
     const std::unordered_set<unsigned long> ownWindowIds = ownQtTopLevelWindowIds();
     const qint64 currentPid = static_cast<qint64>(::getpid());
@@ -487,6 +497,20 @@ std::vector<DetectedElement> enumerateWindowsSnapshot(qreal dpr, const QPoint& o
         const ElementType elementType = classifyElementType(display, window, atoms);
         if (!shouldIncludeElementType(elementType, flags)) {
             continue;
+        }
+
+        // Compositors may keep hidden and off-workspace windows mapped.
+        if (containsAtom(readAtomListProperty(display, window, atoms.netWmState), atoms.netWmStateHidden)) {
+            continue;
+        }
+        if (!currentDesktop.empty()) {
+            constexpr uint32_t kAllDesktops = 0xffffffffU;
+            const auto desktop =
+                readCardinalListProperty(display, window, atoms.netWmDesktop, XA_CARDINAL, 1);
+            if (!desktop.empty() && static_cast<uint32_t>(desktop.front()) != kAllDesktops &&
+                desktop.front() != currentDesktop.front()) {
+                continue;
+            }
         }
 
         const auto physicalBounds = readWindowBounds(display, rootWindow, window, atoms);

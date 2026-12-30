@@ -649,6 +649,30 @@ void tst_WindowDetectorQueryMode::testLinuxX11TopLevelWindowDetectionFindsVisibl
     QVERIFY(!captureScreen.physicalGeometry.isEmpty());
     QVERIFY(captureScreen.physicalGeometry.contains(*result->nativePhysicalBounds));
 #endif
+    if (qEnvironmentVariableIntValue("SNAPTRAY_TEST_X11_DETECTION") != 1) {
+        return; // Only change root properties on CTest's private Xvfb display.
+    }
+    const auto setProperty = [display](::Window window, const char* name, Atom type, unsigned long value) {
+        XChangeProperty(display, window, XInternAtom(display, name, False), type, 32,
+                        PropModeReplace, reinterpret_cast<const unsigned char*>(&value), 1);
+    };
+    const auto detected = [&]() {
+        detector.refreshWindowList(WindowDetector::QueryMode::TopLevelOnly);
+        const auto hit = detector.detectWindowAt(hitPoint, WindowDetector::QueryMode::TopLevelOnly);
+        return hit && hit->windowId == testWindow;
+    };
+    QVERIFY(detected());
+    setProperty(testWindow, "_NET_WM_STATE", XA_ATOM, XInternAtom(display, "_NET_WM_STATE_HIDDEN", False));
+    QVERIFY(!detected());
+    XDeleteProperty(display, testWindow, XInternAtom(display, "_NET_WM_STATE", False));
+    setProperty(testWindow, "_NET_WM_DESKTOP", XA_CARDINAL, 1);
+    QVERIFY(detected()); // No workspace information on the root.
+    setProperty(rootWindow, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 0);
+    QVERIFY(!detected());
+    setProperty(rootWindow, "_NET_CURRENT_DESKTOP", XA_CARDINAL, 1);
+    QVERIFY(detected());
+    setProperty(testWindow, "_NET_WM_DESKTOP", XA_CARDINAL, 0xffffffffUL);
+    QVERIFY(detected());
 #endif
 }
 
