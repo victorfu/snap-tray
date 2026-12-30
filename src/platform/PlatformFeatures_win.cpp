@@ -15,11 +15,83 @@
 #include <QPainterPath>
 #include <QPixmap>
 #include <QSettings>
+#include <QWindowsMimeConverter>
 
+#include <cstring>
+#include <utility>
 #include <windows.h>
 #include <ole2.h>
 
 namespace {
+
+// Qt 6.12 writes a second set of RGB masks after the V5 header (#534).
+// Windows reads those 12 bytes as the first three pixels of CF_BITMAP.
+class ClipboardDibV5Converter final : public QWindowsMimeConverter
+{
+public:
+    bool canConvertFromMime(const FORMATETC& format, const QMimeData* data) const override
+    {
+        return format.cfFormat == CF_DIBV5 && (format.tymed & TYMED_HGLOBAL) && data->hasImage();
+    }
+
+    bool convertFromMime(const FORMATETC& format, const QMimeData* data,
+                         STGMEDIUM* medium) const override
+    {
+        if (!canConvertFromMime(format, data))
+            return false;
+        auto image = qvariant_cast<QImage>(data->imageData());
+        const auto rowBytes = size_t(image.width()) * sizeof(QRgb);
+        const auto pixelBytes = quint64(rowBytes) * image.height();
+        if (image.isNull() || pixelBytes > MAXDWORD - sizeof(BITMAPV5HEADER))
+            return false;
+
+        // DIBV5 stores straight alpha. Only copy visible pixels, never scanline padding.
+        image = std::move(image).convertToFormat(QImage::Format_ARGB32);
+        if (image.isNull())
+            return false;
+
+        BITMAPV5HEADER header{};
+        header.bV5Size = sizeof(header);
+        header.bV5Width = image.width();
+        header.bV5Height = image.height();
+        header.bV5Planes = 1;
+        header.bV5BitCount = WORD(image.depth());
+        header.bV5Compression = BI_BITFIELDS;
+        header.bV5SizeImage = DWORD(pixelBytes);
+        header.bV5RedMask = 0x00ff0000;
+        header.bV5GreenMask = 0x0000ff00;
+        header.bV5BlueMask = 0x000000ff;
+        header.bV5AlphaMask = 0xff000000;
+        header.bV5CSType = LCS_sRGB;
+        header.bV5Intent = LCS_GM_IMAGES;
+
+        HGLOBAL memory = GlobalAlloc(GMEM_MOVEABLE, sizeof(header) + header.bV5SizeImage);
+        if (!memory)
+            return false;
+        auto* out = static_cast<uchar*>(GlobalLock(memory));
+        if (!out) {
+            GlobalFree(memory);
+            return false;
+        }
+        std::memcpy(out, &header, sizeof(header));
+        out += sizeof(header);
+        for (int y = image.height() - 1; y >= 0; --y) {
+            std::memcpy(out, image.constScanLine(y), rowBytes);
+            out += rowBytes;
+        }
+        GlobalUnlock(memory);
+        medium->tymed = TYMED_HGLOBAL;
+        medium->hGlobal = memory;
+        medium->pUnkForRelease = nullptr;
+        return true;
+    }
+
+    // Qt still advertises the formats and handles paste, PNG, CF_DIB and files.
+    QList<FORMATETC> formatsForMime(const QString&, const QMimeData*) const override { return {}; }
+    bool canConvertToMime(const QString&, IDataObject*) const override { return false; }
+    QVariant convertToMime(const QString&, IDataObject*, QMetaType) const override { return {}; }
+    QString mimeForFormat(const FORMATETC&) const override { return {}; }
+};
 
 void broadcastEnvironmentChange()
 {
@@ -40,6 +112,9 @@ PlatformFeatures::PlatformFeatures()
     , m_ocrAvailable(m_capabilities.supportsOCR && OCRManager::isAvailable())
     , m_windowDetectionAvailable(m_capabilities.supportsWindowDetection)
 {
+    // The Windows platform plugin owns registered converters until GUI shutdown.
+    if (QGuiApplication::platformName() == QStringLiteral("windows"))
+        new ClipboardDibV5Converter;
 }
 
 PlatformFeatures::~PlatformFeatures() = default;
