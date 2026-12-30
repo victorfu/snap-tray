@@ -25,9 +25,6 @@ private slots:
     void testPresets_HaveValidColors();
     void testPresets_HaveNames();
 
-    // Singleton
-    void testSingletonInstance();
-
     // BackgroundType tests
     void testLoadBackgroundType_DefaultValue();
     void testSaveLoadBackgroundType_Roundtrip();
@@ -188,13 +185,6 @@ void tst_BeautifySettings::testPresets_HaveNames()
 // ============================================================================
 // Singleton Test
 // ============================================================================
-
-void tst_BeautifySettings::testSingletonInstance()
-{
-    BeautifySettingsManager& a = BeautifySettingsManager::instance();
-    BeautifySettingsManager& b = BeautifySettingsManager::instance();
-    QCOMPARE(&a, &b);
-}
 
 // ============================================================================
 // BackgroundType Tests

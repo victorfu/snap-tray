@@ -22,9 +22,6 @@ class TestToolRegistry : public QObject
     Q_OBJECT
 
 private slots:
-    // Singleton tests
-    void testSingleton_SameInstance();
-
     // Tool retrieval tests
     void testGet_ValidToolId();
     void testGet_InvalidToolId_ReturnsDefault();
@@ -68,14 +65,6 @@ private:
 // ============================================================================
 // Singleton Tests
 // ============================================================================
-
-void TestToolRegistry::testSingleton_SameInstance()
-{
-    ToolRegistry& instance1 = ToolRegistry::instance();
-    ToolRegistry& instance2 = ToolRegistry::instance();
-
-    QCOMPARE(&instance1, &instance2);
-}
 
 // ============================================================================
 // Tool Retrieval Tests

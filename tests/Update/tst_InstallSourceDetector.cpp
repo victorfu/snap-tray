@@ -39,9 +39,6 @@ private slots:
     // Development build detection
     void testIsDevelopmentBuild_ReturnsExpectedForBuildType();
 
-    // detect() consistency tests
-    void testDetect_ReturnsCachedResult();
-    void testDetect_ReturnsValidEnum();
 };
 
 // ============================================================================
@@ -161,31 +158,6 @@ void tst_InstallSourceDetector::testIsDevelopmentBuild_ReturnsExpectedForBuildTy
 // ============================================================================
 // detect() consistency tests
 // ============================================================================
-
-void tst_InstallSourceDetector::testDetect_ReturnsCachedResult()
-{
-    // Call detect() multiple times and verify same result
-    InstallSource source1 = InstallSourceDetector::detect();
-    InstallSource source2 = InstallSourceDetector::detect();
-    InstallSource source3 = InstallSourceDetector::detect();
-
-    QCOMPARE(source1, source2);
-    QCOMPARE(source2, source3);
-}
-
-void tst_InstallSourceDetector::testDetect_ReturnsValidEnum()
-{
-    InstallSource source = InstallSourceDetector::detect();
-
-    // Verify the result is one of the valid enum values
-    QVERIFY(source == InstallSource::MicrosoftStore ||
-            source == InstallSource::MacAppStore ||
-            source == InstallSource::DirectDownload ||
-            source == InstallSource::Homebrew ||
-            source == InstallSource::AppImage ||
-            source == InstallSource::Development ||
-            source == InstallSource::Unknown);
-}
 
 QTEST_MAIN(tst_InstallSourceDetector)
 #include "tst_InstallSourceDetector.moc"

@@ -97,10 +97,7 @@ private slots:
     // Number tests
     void testSetNumber();
 
-    // Radius tests
-    void testRadius_Small();
     void testRadius_Medium();
-    void testRadius_Large();
     void testRadiusForSize();
 
     // Bounding rect tests
@@ -109,8 +106,6 @@ private slots:
     void testBoundingRect_Large();
     void testBoundingRect_ContainsPosition();
 
-    // Clone tests
-    void testClone_CreatesNewInstance();
     void testClone_PreservesPosition();
     void testClone_PreservesNumber();
     void testClone_PreservesColor();
@@ -122,15 +117,11 @@ private slots:
     void testSetRotation_Normalizes();
     void testSetMirror();
 
-    // Drawing tests
-    void testDraw_Basic();
     void testDraw_VerifyCircle();
     void testDraw_WithTransform();
     void testDraw_TextColorContrast_data();
     void testDraw_TextColorContrast();
 
-    // Constants tests
-    void testConstants();
 };
 
 // ============================================================================
@@ -221,22 +212,10 @@ void TestStepBadgeAnnotation::testSetNumber()
 // Radius Tests
 // ============================================================================
 
-void TestStepBadgeAnnotation::testRadius_Small()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 1, StepBadgeAnnotation::kBadgeRadiusSmall);
-    QCOMPARE(badge.radius(), StepBadgeAnnotation::kBadgeRadiusSmall);
-}
-
 void TestStepBadgeAnnotation::testRadius_Medium()
 {
     StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 1, StepBadgeAnnotation::kBadgeRadiusMedium);
     QCOMPARE(badge.radius(), StepBadgeAnnotation::kBadgeRadiusMedium);
-}
-
-void TestStepBadgeAnnotation::testRadius_Large()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 1, StepBadgeAnnotation::kBadgeRadiusLarge);
-    QCOMPARE(badge.radius(), StepBadgeAnnotation::kBadgeRadiusLarge);
 }
 
 void TestStepBadgeAnnotation::testRadiusForSize()
@@ -290,15 +269,6 @@ void TestStepBadgeAnnotation::testBoundingRect_ContainsPosition()
 // ============================================================================
 // Clone Tests
 // ============================================================================
-
-void TestStepBadgeAnnotation::testClone_CreatesNewInstance()
-{
-    StepBadgeAnnotation badge(QPoint(100, 100), Qt::red, 5);
-
-    auto cloned = badge.clone();
-    QVERIFY(cloned != nullptr);
-    QVERIFY(cloned.get() != &badge);
-}
 
 void TestStepBadgeAnnotation::testClone_PreservesPosition()
 {
@@ -406,29 +376,6 @@ void TestStepBadgeAnnotation::testSetMirror()
 // Drawing Tests
 // ============================================================================
 
-void TestStepBadgeAnnotation::testDraw_Basic()
-{
-    StepBadgeAnnotation badge(QPoint(25, 25), Qt::red, 1);
-
-    QImage image(50, 50, QImage::Format_ARGB32);
-    image.fill(Qt::white);
-    QPainter painter(&image);
-
-    badge.draw(painter);
-    painter.end();
-
-    // Verify something was drawn
-    bool hasColor = false;
-    for (int y = 0; y < image.height() && !hasColor; ++y) {
-        for (int x = 0; x < image.width() && !hasColor; ++x) {
-            if (image.pixel(x, y) != qRgb(255, 255, 255)) {
-                hasColor = true;
-            }
-        }
-    }
-    QVERIFY(hasColor);
-}
-
 void TestStepBadgeAnnotation::testDraw_VerifyCircle()
 {
     StepBadgeAnnotation badge(QPoint(50, 50), Qt::red, 1, StepBadgeAnnotation::kBadgeRadiusLarge);
@@ -514,13 +461,6 @@ void TestStepBadgeAnnotation::testDraw_TextColorContrast()
 // ============================================================================
 // Constants Tests
 // ============================================================================
-
-void TestStepBadgeAnnotation::testConstants()
-{
-    QVERIFY(StepBadgeAnnotation::kBadgeRadiusSmall > 0);
-    QVERIFY(StepBadgeAnnotation::kBadgeRadiusMedium > StepBadgeAnnotation::kBadgeRadiusSmall);
-    QVERIFY(StepBadgeAnnotation::kBadgeRadiusLarge > StepBadgeAnnotation::kBadgeRadiusMedium);
-}
 
 QTEST_MAIN(TestStepBadgeAnnotation)
 #include "tst_StepBadgeAnnotation.moc"

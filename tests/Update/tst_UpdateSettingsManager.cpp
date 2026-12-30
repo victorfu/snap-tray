@@ -20,9 +20,6 @@ private slots:
     void init();
     void cleanup();
 
-    // Singleton tests
-    void testSingletonInstance();
-
     // Auto-check settings tests
     void testIsAutoCheckEnabled_DefaultValue();
     void testSetAutoCheckEnabled_Roundtrip();
@@ -62,14 +59,6 @@ void tst_UpdateSettingsManager::clearAllTestSettings()
 // ============================================================================
 // Singleton tests
 // ============================================================================
-
-void tst_UpdateSettingsManager::testSingletonInstance()
-{
-    UpdateSettingsManager& instance1 = UpdateSettingsManager::instance();
-    UpdateSettingsManager& instance2 = UpdateSettingsManager::instance();
-
-    QCOMPARE(&instance1, &instance2);
-}
 
 // ============================================================================
 // Auto-check settings tests

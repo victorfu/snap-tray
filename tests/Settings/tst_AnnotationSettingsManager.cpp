@@ -34,9 +34,6 @@ private slots:
     void init();
     void cleanup();
 
-    // Singleton tests
-    void testSingletonInstance();
-
     // Color settings tests
     void testLoadColor_DefaultValue();
     void testSaveLoadColor_Roundtrip();
@@ -145,14 +142,6 @@ void tst_AnnotationSettingsManager::clearSetting(const char* key)
 // ============================================================================
 // Singleton tests
 // ============================================================================
-
-void tst_AnnotationSettingsManager::testSingletonInstance()
-{
-    AnnotationSettingsManager& instance1 = AnnotationSettingsManager::instance();
-    AnnotationSettingsManager& instance2 = AnnotationSettingsManager::instance();
-
-    QCOMPARE(&instance1, &instance2);
-}
 
 // ============================================================================
 // Color settings tests

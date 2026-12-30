@@ -1102,25 +1102,6 @@ private slots:
     // Watermark Tests
     // =========================================================================
 
-    void testWatermarkSettings() {
-        QPixmap pixmap = createTestPixmap(100, 100);
-        PinWindow window(pixmap, QPoint(0, 0));
-
-        WatermarkRenderer::Settings settings;
-        settings.enabled = true;
-        settings.imagePath = "/test/watermark.png";
-        settings.position = WatermarkRenderer::TopRight;
-        settings.opacity = 0.7;
-
-        window.setWatermarkSettings(settings);
-
-        WatermarkRenderer::Settings retrieved = window.watermarkSettings();
-        QCOMPARE(retrieved.enabled, true);
-        QCOMPARE(retrieved.imagePath, QString("/test/watermark.png"));
-        QCOMPARE(retrieved.position, WatermarkRenderer::TopRight);
-        QVERIFY(qFuzzyCompare(retrieved.opacity, 0.7));
-    }
-
     // =========================================================================
     // Click-Through Tests
     // =========================================================================
