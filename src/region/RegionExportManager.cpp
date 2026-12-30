@@ -265,6 +265,7 @@ RegionExportManager::SaveRequest RegionExportManager::resolveSaveRequest(
     const QString manualSaveDirectory =
         fileSettings.resolveManualScreenshotSaveDirectory(request.rememberDirectoryOnSuccess);
     context.outputDir = manualSaveDirectory;
+    context.reserveSaveFileSuffix = true;
     const QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
         manualSaveDirectory, templateValue, context, 1);
     // Keep the callable alive even if the dialog outlives this manager.

@@ -178,6 +178,7 @@ void HistoryBackend::saveAs(int index)
     context.dateFormat = fileSettings.loadDateFormat();
     context.outputDir = defaultDir;
 
+    context.reserveSaveFileSuffix = true;
     const QString defaultPath = FilenameTemplateEngine::buildUniqueFilePath(
         defaultDir, fileSettings.loadFilenameTemplate(), context, 1);
     const QString filePath = NativeFileDialogUtils::getSaveFileName(

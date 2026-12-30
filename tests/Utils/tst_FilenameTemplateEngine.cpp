@@ -218,7 +218,9 @@ void tst_FilenameTemplateEngine::testDecomposedLengthLimit()
 #ifdef Q_OS_MACOS
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    QCOMPARE(Engine::enforceLengthLimit(source, dir.path(), "_42"), limited);
+    Engine::Context context;
+    context.outputDir = dir.path();
+    QCOMPARE(Engine::enforceLengthLimit(source, context, "_42"), limited);
     QFile file(dir.filePath(limited));
     QVERIFY2(file.open(QIODevice::WriteOnly | QIODevice::NewOnly), qPrintable(file.errorString()));
 #endif

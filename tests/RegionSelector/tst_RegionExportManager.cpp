@@ -234,10 +234,13 @@ void tst_RegionExportManager::testCreateSaveRequest_ManualUsesRememberedDirector
     configureSaveSettings(
         screenshotDirectory.path(), false, true, rememberedDirectory.path());
 
+    SnapTray::getSettings().setValue(QStringLiteral("files/filenameTemplate"),
+                                     QStringLiteral("{windowTitle}.{ext}"));
     const QString chosenPath = chosenDirectory.filePath(QStringLiteral("chosen.png"));
     QString observedDefaultPath;
     bool dialogCalled = false;
     RegionExportManager manager;
+    manager.m_windowTitle = QString(251, 'a');
     manager.m_saveFileDialog = [&](QWidget*, const QString&, const QString& defaultPath,
                                    const QString&) {
         dialogCalled = true;
@@ -249,6 +252,10 @@ void tst_RegionExportManager::testCreateSaveRequest_ManualUsesRememberedDirector
 
     QVERIFY(dialogCalled);
     QCOMPARE(QFileInfo(observedDefaultPath).absolutePath(), rememberedDirectory.path());
+    const QString suggested = QFileInfo(observedDefaultPath).fileName();
+    QVERIFY(suggested.startsWith("aaa"));
+    QVERIFY(suggested.endsWith(".png"));
+    QVERIFY(suggested.size() <= 248);
     QCOMPARE(request.filePath, chosenPath);
     QVERIFY(!request.autoSave);
     QVERIFY(request.rememberDirectoryOnSuccess);

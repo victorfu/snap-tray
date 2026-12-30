@@ -21,6 +21,7 @@ public:
         QString dateFormat = QStringLiteral("yyyyMMdd_HHmmss");
         int counter = 0;
         QString outputDir;
+        bool reserveSaveFileSuffix = false;
     };
 
     struct Result {
@@ -51,7 +52,7 @@ public:
 private:
     friend class tst_FilenameTemplateEngine;
     static QString ensureExtension(const QString& filename, const QString& ext);
-    static QString enforceLengthLimit(const QString& filename, const QString& outputDir,
+    static QString enforceLengthLimit(const QString& filename, const Context& context,
                                       const QString& collisionSuffix = {});
     enum class LengthUnit { Utf16, Utf8Bytes, DecomposedUtf16 };
     static QString limitFilenameComponent(const QString& filename, int limit, LengthUnit unit,

@@ -2046,6 +2046,7 @@ void PinWindow::saveToFile()
         rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
         const QString manualSavePath =
             fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
+        context.reserveSaveFileSuffix = true;
         QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
             manualSavePath, templateValue, context, 1);
         const QString filePath = NativeFileDialogUtils::getSaveFileName(
@@ -8251,6 +8252,7 @@ void PinWindow::onBeautifySave(BeautifySettings settings)
         rememberDirectoryOnSuccess = fileSettings.loadUseLastScreenshotSaveLocation();
         const QString manualSavePath =
             fileSettings.resolveManualScreenshotSaveDirectory(rememberDirectoryOnSuccess);
+        context.reserveSaveFileSuffix = true;
         QString defaultName = FilenameTemplateEngine::buildUniqueFilePath(
             manualSavePath, templateValue, context, 1);
         const QString filePath = NativeFileDialogUtils::getSaveFileName(
