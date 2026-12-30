@@ -397,6 +397,14 @@ Item {
     // A text field has keyboard focus: playback shortcuts must not steal its keys.
     readonly property bool textEntryActive: !!Window.activeFocusItem
                                             && Window.activeFocusItem.selectedText !== undefined
+    // Hiding an inspector does not release its text field's keyboard focus.
+    Connections {
+        target: root.textEntryActive ? root.Window.activeFocusItem : null
+        function onVisibleChanged() {
+            if (target && !target.visible)
+                root.forceActiveFocus(Qt.OtherFocusReason)
+        }
+    }
     // Legal (exported) crop of the current draft, in video pixels.
     readonly property rect draftVideoRect: cropOverlay.editing && cropOverlay.hasShownRect
                                            ? backend.legalCropForView(cropOverlay.draftRect, videoPlayer.contentRect)
