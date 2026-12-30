@@ -114,7 +114,9 @@ class HelperIntegration(unittest.TestCase):
         runner.write_text("#!/usr/bin/python3\n" +
             "import os,sys,socket,time\n" +
             "from pathlib import Path\n" +
-            "if not os.environ.get('SNAPTRAY_UPDATE_ACK'): sys.exit(0)\n" +
+            "if not os.environ.get('SNAPTRAY_UPDATE_ACK'):\n" +
+            "    Path(sys.argv[1]+'.restarted').touch()\n" +
+            "    sys.exit(0)\n" +
             "Path(sys.argv[1]+'.test-pid').write_text(str(os.getpid()))\n" +
             ("sys.exit(1)\n" if fail else
              "s=socket.socket(socket.AF_UNIX); s.connect('/tmp/'+os.environ['SNAPTRAY_UPDATE_ACK']); s.sendall(os.environ['SNAPTRAY_UPDATE_TOKEN'].encode()); s.close(); time.sleep(60)\n"))
@@ -142,6 +144,21 @@ class HelperIntegration(unittest.TestCase):
         self.assertTrue(Path(str(self.image) + ".snaptray-backup").exists())
         self.assertFalse((self.stage / "transaction.json").exists())
         self.assertFalse((self.stage / "pending.json").exists())
+
+    @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
+    def test_backup_failure_restarts_original(self):
+        (self.stage / "backup.AppImage").mkdir()
+        result = self.apply_with_runner(False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Cannot back up", result.stdout)
+        restarted = Path(str(self.image) + ".restarted")
+        deadline = time.monotonic() + 5
+        while not restarted.exists() and time.monotonic() < deadline:
+            time.sleep(0.05)
+        self.assertTrue(restarted.exists())
+        self.assertEqual(hashlib.sha256(self.image.read_bytes()).hexdigest(), self.pending["oldHash"])
+        self.assertTrue(self.candidate.exists())
+        self.assertFalse((self.stage / "transaction.json").exists())
 
     @unittest.skipUnless(TEST_HELPER, "Set SNAPTRAY_TEST_HELPER to test restart transactions without FUSE")
     def test_failed_startup_restores_old_file(self):

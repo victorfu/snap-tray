@@ -208,16 +208,24 @@ int main(int argc, char** argv)
         while (::kill(static_cast<pid_t>(parentPid), 0) == 0 && elapsed < kExitWaitMs && !cancelled) { QThread::msleep(100); elapsed += 100; }
         QFile::remove(armed);
         require(elapsed < kExitWaitMs && !cancelled, "SnapTray did not exit; update was not installed.");
-        verifyPending(image, stage, pending);
         QLocalServer server; server.setSocketOptions(QLocalServer::UserAccessOption);
         const auto serverName = "snaptray-update-" + token;
-        require(server.listen(serverName), "Cannot create restart confirmation channel.");
-        const auto stagedBackup = stage + "/backup.AppImage";
-        QFile::remove(stagedBackup);
-        require(QFile::copy(image, stagedBackup), "Cannot back up the installed AppImage.");
-        require(hash(stagedBackup) == pending.value("oldHash").toString(), "Installed AppImage changed during backup.");
-        save(transaction, pending);
-        replaceFile(stagedBackup, backup);
+        try {
+            verifyPending(image, stage, pending);
+            require(server.listen(serverName), "Cannot create restart confirmation channel.");
+            const auto stagedBackup = stage + "/backup.AppImage";
+            QFile::remove(stagedBackup);
+            require(QFile::copy(image, stagedBackup), "Cannot back up the installed AppImage.");
+            require(hash(stagedBackup) == pending.value("oldHash").toString(), "Installed AppImage changed during backup.");
+            save(transaction, pending);
+            replaceFile(stagedBackup, backup);
+        } catch (...) {
+            // The GUI has exited. Only relaunch the exact image verified before arming.
+            if (hash(image) == pending.value("oldHash").toString()) {
+                launch(image);
+            }
+            throw;
+        }
         qint64 childPid = 0;
         bool started = false;
         try {
