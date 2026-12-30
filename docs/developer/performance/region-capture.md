@@ -54,6 +54,13 @@ order of `Capture.backgroundPainted`, `Capture.hostPaintStarted` and
 `Capture.showReturned`. Showing the window can return before either paint,
 and clicks may pass through until the selector has painted.
 
+On Windows the selector handles input while the frozen frame and selection
+chrome share a separate top-level window. The chrome is a non-native child
+of `StaticCaptureBackgroundWindow`. Keep native setup and capture exclusion
+on the parent. Calling `winId()` on the child creates another native surface.
+During a partial update Qt repaints the frozen pixels under the child before
+the child blends the dimming outside the selection.
+
 Use the same synthetic content, pointer path and control count for each version.
 Repeat at least 30 warm captures per configuration. Measure actual input to visible
 pixels separately in Release with an external frame trace. A paint callback does
@@ -279,8 +286,8 @@ boundary and verifying sustained 60 Hz presentation still require a desktop trac
 For a Windows ghosting check, run `RegionSelector_RegionPainterChrome.exe
 -platform windows testCoalescedDragLeavesNoStalePixels` in fresh processes
 with `QT_SCALE_FACTOR` set to 1, 1.25, 1.5 and 2. The test queues bursts
-of eight updates for both free and ratio-locked selections before flushing
-the actual detached window. It compares
+of eight updates for both free and ratio-locked selections on the standalone
+transparent layer and on the shared frozen frame. It compares
 the backing store at each stop against a forced full repaint, including
 shrinking, reversing direction, reaching an edge and clearing the selection.
 It also requires a partial paint during each drag burst so a full repaint

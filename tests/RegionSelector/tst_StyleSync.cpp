@@ -1064,9 +1064,9 @@ void TestRegionSelectorStyleSync::testHostFallbackPaintsAboveShortcutHints()
         selector.m_shortcutHintsOverlay->panelRectForViewport(selector.size());
     QVERIFY(hintsRect.isValid());
 
-    // Keep the magnifier below the cursor so its opaque panel overlaps the
-    // top of the shortcut-hints panel.
-    const QPoint cursorPos(hintsRect.left() + 16, hintsRect.top() - 32);
+    // Anchor near the bottom so the magnifier opens upward over the hints
+    // regardless of the number of rows in the current shortcut preset.
+    const QPoint cursorPos = hintsRect.bottomLeft();
     const SelectionDirtyRegionPlanner dirtyRegionPlanner;
     const QRect fallbackRect = dirtyRegionPlanner.cursorCompanionRectForCursor(
         RegionCaptureSettingsManager::CursorCompanionStyle::Magnifier,
@@ -3620,6 +3620,10 @@ void TestRegionSelectorStyleSync::testVirtualScreenSwitchDuringDetection()
         selector.handleCursorScreenSwitch();
         QCOMPARE(selector.m_currentScreen.data(), target);
         QCOMPARE(selector.m_devicePixelRatio, target->devicePixelRatio());
+        auto* chrome = selector.m_captureChromeWindow.get();
+        QCOMPARE(chrome->window(), selector.m_staticCaptureBackgroundWindow.get());
+        QCOMPARE(chrome->geometry(), selector.rect());
+        QVERIFY(!chrome->testAttribute(Qt::WA_NativeWindow));
         QVERIFY(!selector.m_inputState.hasDetectedWindow);
     }
     QTRY_VERIFY(detector.isRefreshComplete());
@@ -3823,7 +3827,8 @@ void TestRegionSelectorStyleSync::testCompletedDragMatchesFullRepaint()
     selector.show();
     auto* chrome = selector.m_captureChromeWindow.get();
     QVERIFY(chrome && chrome->isVisible());
-    QVERIFY(QTest::qWaitForWindowExposed(chrome));
+    QCOMPARE(chrome->window(), selector.m_staticCaptureBackgroundWindow.get());
+    QVERIFY(QTest::qWaitForWindowExposed(chrome->window()));
 
     // Read during paint, before the backing store is flushed. Keep the first
     // frame after release so a later repaint cannot mask stale drag pixels.

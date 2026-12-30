@@ -728,7 +728,10 @@ RegionSelector::RegionSelector(QWidget* parent)
     }, Qt::QueuedConnection);
 #ifdef Q_OS_WIN
     m_staticCaptureBackgroundWindow = std::make_unique<StaticCaptureBackgroundWindow>();
-    m_captureChromeWindow = std::make_unique<CaptureChromeWindow>();
+    // Keep input on the selector, but present the frozen frame and its
+    // decorations together. A native chrome window needs a second full-screen
+    // layered backing store and a separate submission on every reveal.
+    m_captureChromeWindow = std::make_unique<CaptureChromeWindow>(m_staticCaptureBackgroundWindow.get());
 #endif
     // Deliberately not a QML overlay window: this hint panel must share the
     // RegionSelector paint/lifecycle path to avoid native window ordering bugs.
@@ -1487,7 +1490,7 @@ void RegionSelector::prepareHiddenWindows(QScreen* screen, bool includeToolbar,
     }
     // In the order they appear. winId() creates a hidden window in place.
     for (QWidget* window : std::initializer_list<QWidget*>{
-             this, m_staticCaptureBackgroundWindow.get(), m_captureChromeWindow.get()}) {
+             this, m_staticCaptureBackgroundWindow.get()}) {
         if (!keepGoing()) {
             return;
         }

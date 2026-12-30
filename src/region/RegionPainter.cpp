@@ -180,7 +180,7 @@ void RegionPainter::paint(QPainter& painter, const QPixmap& background, const QR
     }
 
     if (!captureChromeActive && !useDimmingFastPath && !selectionPreviewOwnedByOverlay) {
-        // Without a background pixmap this is the detached transparent layer.
+        // The capture window supplies the background separately.
         drawOverlay(painter);
     }
 
@@ -306,12 +306,17 @@ void RegionPainter::drawOverlay(QPainter& painter)
     const QRect clearRect = m_selectionManager->hasActiveSelection() && selection.isValid()
         ? selection : m_highlightedWindowRect;
 
-    // The detached chrome owns a transparent surface. Replace each dirty
-    // pixel once instead of clearing the whole surface and blending over it.
+    // A child paints over the frozen frame just drawn by its parent. Leave
+    // the selected pixels intact and blend the dim color outside them.
+    const bool transparentSurface = m_parentWidget->isWindow();
     const auto previousMode = painter.compositionMode();
-    painter.setCompositionMode(QPainter::CompositionMode_Source);
+    if (transparentSurface) {
+        painter.setCompositionMode(QPainter::CompositionMode_Source);
+    }
     if (clearRect.isValid()) {
-        painter.fillRect(clearRect, Qt::transparent);
+        if (transparentSurface) {
+            painter.fillRect(clearRect, Qt::transparent);
+        }
         drawDimmingOverlay(painter, clearRect, kRegionDimColor);
     } else {
         painter.fillRect(m_parentWidget->rect(), kRegionDimColor);
