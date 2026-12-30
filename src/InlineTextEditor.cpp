@@ -127,8 +127,9 @@ void InlineTextEditor::startEditingInternal(const QPoint& pos,
         m_textPosition = baselineFromBoxTopLeft(QPoint(boxX, boxY));
     }
 
-    // Set geometry and show
-    m_textEdit->setGeometry(boxX, boxY, width, height);
+    // Replace the fixed dimensions left by adjustSize() in the previous session.
+    m_textEdit->setFixedSize(width, height);
+    m_textEdit->move(boxX, boxY);
 
     // Set existing text if re-editing
     if (!existingText.isEmpty()) {

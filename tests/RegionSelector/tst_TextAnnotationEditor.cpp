@@ -45,6 +45,7 @@ private slots:
     void reEditSurvivesItemRemovedUnderneath();
     void dragReleaseDoesNotEndReEdit();
     void testInlineTextEditor_ClampedNewTextBaseline();
+    void testInlineTextEditor_NewBoxAfterReEdit();
     void testInlineTextEditor_PreserveExistingTextBaseline();
     void testInlineTextEditor_CommittedBaselineMatchesRequestedBaseline();
     void testInlineTextEditor_BaselineStableAcrossSessions();
@@ -167,6 +168,24 @@ void tst_TextAnnotationEditor::testInlineTextEditor_ClampedNewTextBaseline()
     // New text should commit at the clamped on-screen input location.
     QVERIFY(committedBaseline.x() < requestedBaseline.x());
     QVERIFY(committedBaseline != requestedBaseline);
+}
+
+void tst_TextAnnotationEditor::testInlineTextEditor_NewBoxAfterReEdit()
+{
+    QWidget parent;
+    parent.resize(900, 400);
+    InlineTextEditor editor(&parent);
+    const QPoint atRight(880, 100);
+    editor.startEditing(atRight, parent.rect());
+    const QRect fresh = editor.textEdit()->geometry();
+    QVERIFY(parent.rect().contains(fresh));
+    editor.cancelEditing();
+
+    editor.startEditingExisting({40, 100}, parent.rect(), QStringLiteral("wide\ntext"), 700);
+    QVERIFY(editor.textEdit()->width() > fresh.width());
+    editor.finishEditing();
+    editor.startEditing(atRight, parent.rect());
+    QCOMPARE(editor.textEdit()->geometry(), fresh);
 }
 
 void tst_TextAnnotationEditor::testInlineTextEditor_PreserveExistingTextBaseline()
