@@ -1022,8 +1022,9 @@ bool MediaFoundationTranscoder::writeOutput(const VideoTranscodeRequest& request
     // The H.264 encoder can give the last frame one nominal interval.
     // A sparse file's average would stretch that tail by hundreds of ms.
     constexpr int kMinEncoderFps = 1000 / kOutputDurationToleranceMs;
-    const double peak = SnapTray::Mp4VideoSamples::read(request.inputPath).peakFrameRate();
-    const int encoderFps = qMax(kMinEncoderFps, qRound(qMin(peak, kMaxFrameRate)));
+    // Prefer the recording's configured cadence to a single short, jittery gap.
+    const double rate = SnapTray::Mp4VideoSamples::exportFrameRate(request.inputPath, double(fpsNum) / fpsDen);
+    const int encoderFps = qMax(kMinEncoderFps, qRound(qMin(rate, kMaxFrameRate)));
     if (encoderFps > double(fpsNum) / fpsDen) {
         fpsNum = encoderFps;
         fpsDen = 1;
