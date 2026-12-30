@@ -1252,6 +1252,9 @@ add_test(NAME RegionSelector_FrozenCutoutScreens
 set_tests_properties(RegionSelector_FrozenCutoutScreens PROPERTIES TIMEOUT 60 LABELS "integration"
     FAIL_REGULAR_EXPRESSION "Requires two virtual screens")
 if(WIN32)
+    # Resolve each executable in the current build, including custom output directories.
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/capture-offline-$<CONFIG>.cmake"
+        INPUT "${CMAKE_SOURCE_DIR}/scripts/capture-offline.cmake.in")
     add_test(NAME App_RegionHotkeyAcrossScreens
         COMMAND App_MainApplicationTrayMenu -platform offscreen:configfile=two-screens.json
             regionHotkeyAcrossVirtualScreens

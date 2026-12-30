@@ -148,6 +148,31 @@ class QtDetectionTests(unittest.TestCase):
                         self.assertTrue(fixture.pending.exists())
                         self.assertEqual(fixture.cache()["PRESERVED_OPTION"], "keep me")
 
+    def test_offline_runner_stops_on_incomplete_deployment(self):
+        with QtCacheFixture("test-capture-offline.bat") as fixture:
+            # Exercise the actual configure/build/deploy sequence. No compiler
+            # or real Qt binaries are needed to reach the missing deployer.
+            entry = ROOT / "scripts" / fixture.entry
+            (fixture.scripts / fixture.entry).write_bytes(entry.read_bytes())
+            with (fixture.root / "CMakeLists.txt").open("a") as project:
+                project.write('''add_custom_target(SnapTray
+    COMMAND "${CMAKE_COMMAND}" -E make_directory bin
+    COMMAND "${CMAKE_COMMAND}" -E touch bin/SnapTray-Debug.exe)
+foreach(target App_MainApplicationTrayMenu PinWindow_PinHoverBar
+        ScrollCapture_MacScrollPosition ScrollCapture_ScrollCaptureSession ScrollCapture_ScrollContentAssembler
+        RegionSelector_RegionExportManager RegionSelector_RegionPainterChrome RegionSelector_RegionInputHandler)
+    add_custom_target(${target})
+endforeach()
+''')
+            fixture.seed(fixture.old_qt)
+            fixture.config(fixture.old_qt).unlink()
+            for attempt in range(2):
+                with self.subTest(attempt=attempt):
+                    result = fixture.run_entry(expect_success=False)
+                    self.assertIn("Qt deployment tool not found", result.stdout + result.stderr)
+                    fixture.assert_selection(self, fixture.new_qt)
+                    self.assertTrue(fixture.pending.exists())
+
     def test_equivalent_cache_is_not_reconfigured(self):
         for entry in ENTRIES:
             with self.subTest(entry=entry), QtCacheFixture(entry) as fixture:

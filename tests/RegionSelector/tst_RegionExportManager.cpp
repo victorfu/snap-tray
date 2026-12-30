@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 
+#include "ImageColorSpaceHelper.h"
 #include "region/RegionExportManager.h"
 #include "region/SelectionDimensionLabel.h"
 #include "utils/CoordinateHelper.h"
@@ -89,7 +90,11 @@ private slots:
         // Logical [851, 1707) covers [1276.5, 2560.5) before clipping.
         const auto result = exporter.prepareExport(QRect(851, 1, 856, 959), 0);
         QVERIFY(result.isValid());
-        QCOMPARE(result.image.convertToFormat(source.format()), source.copy(1276, 1, 1284, 1439));
+        // QImage equality includes the display profile added on macOS.
+        // Tag the independent crop without converting its pixel values.
+        const auto expected = tagImageWithScreenColorSpace(source.copy(1276, 1, 1284, 1439), nullptr);
+        QCOMPARE(result.image.devicePixelRatio(), 1.0);
+        QCOMPARE(result.image.convertToFormat(source.format()), expected);
     }
     void invalidCutout_data()
     {

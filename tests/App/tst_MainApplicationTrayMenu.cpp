@@ -42,6 +42,9 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include "cli/CLIResult.h"
 #include "cli/commands/GuiCommand.h"
 #include "RegionSelector.h"
+#ifdef Q_OS_WIN
+#include "../RegionSelector/RegionSelectorTestAccess.h"
+#endif
 #include "history/HistoryRecorder.h"
 #include "hotkey/HotkeyManager.h"
 #include "qml/QmlDialog.h"
@@ -4382,7 +4385,21 @@ void tst_MainApplicationTrayMenu::regionHotkeyAcrossVirtualScreens()
         app.onHotkeyAction(SnapTray::HotkeyAction::RegionCapture);
         QCOMPARE(manager->m_regionSelector.data(), selector.data());
         QCOMPARE(starts.count(), i + 1);
-        if (i < screens.size()) {
+        // After one ordinary drag on each screen, switch the open selector
+        // in both directions. Do not let the cursor timer do the switch.
+        auto* dragScreen = target;
+        if (i >= screens.size() && i < 2 * screens.size()) {
+            dragScreen = screens.at((i + 1) % screens.size());
+            QCursor::setPos(dragScreen->geometry().center());
+            QCOMPARE(QGuiApplication::screenAt(QCursor::pos()), dragScreen);
+            QCOMPARE(selector->geometry(), target->geometry());
+            app.onHotkeyAction(SnapTray::HotkeyAction::RegionCapture);
+            QCOMPARE(manager->m_regionSelector.data(), selector.data());
+            QCOMPARE(starts.count(), i + 1);
+            QCOMPARE(selector->geometry(), dragScreen->geometry());
+            QCOMPARE(RegionSelectorTestAccess::devicePixelRatio(*selector), dragScreen->devicePixelRatio());
+        }
+        if (i < 2 * screens.size()) {
             // Let the offscreen platform deliver the initial paint on each
             // display. Keep the remaining rounds on the rapid reopen path.
             QVERIFY(QTest::qWaitForWindowExposed(selector.data()));
@@ -4393,6 +4410,7 @@ void tst_MainApplicationTrayMenu::regionHotkeyAcrossVirtualScreens()
             QTest::mouseMove(selector.data(), end);
             QTest::mouseRelease(selector.data(), Qt::LeftButton, Qt::NoModifier, end);
             QVERIFY(manager->hasCompleteSelection());
+            QCOMPARE(RegionSelectorTestAccess::selectionRect(*selector), QRect(anchor, end));
         }
         QTest::keyClick(selector.data(), Qt::Key_Escape);
         QVERIFY(!manager->isActive());
