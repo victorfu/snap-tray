@@ -1,6 +1,7 @@
 #include "../ClipboardTestIsolation.h"
 #include <QtTest>
 #include <QApplication>
+#include <QClipboard>
 #include "qml/OCRResultViewModel.h"
 #include "qml/QRCodeResultViewModel.h"
 #include "detection/OCRTypes.h"
@@ -108,6 +109,20 @@ private slots:
         QTest::keyClick(&view, Qt::Key_X);
         QCOMPARE(model.text(), QStringLiteral("x"));
         QVERIFY(model.isEdited());
+
+        auto* editor = view.activeFocusItem();
+        QVERIFY(editor);
+        const QString url = QStringLiteral("https://new.example");
+        QGuiApplication::clipboard()->setText(url);
+        QVERIFY(QMetaObject::invokeMethod(editor, "selectAll"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "paste"));
+        QCOMPARE(editor->property("text").toString(), url);
+        QCOMPARE(model.text(), url);
+        QVERIFY(QMetaObject::invokeMethod(editor, "undo"));
+        QCOMPARE(model.text(), QStringLiteral("x"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "selectAll"));
+        QVERIFY(QMetaObject::invokeMethod(editor, "cut"));
+        QVERIFY(model.text().isEmpty());
     }
 
     void qrPreview()
