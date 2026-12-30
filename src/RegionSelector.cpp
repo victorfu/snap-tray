@@ -314,9 +314,14 @@ RegionSelector::RegionSelector(QWidget* parent)
             }
 
             syncSelectionPreviewOverlay();
-            if (usesDetachedCaptureWindows() && m_captureChromeWindow) {
-                // SelectionStateManager::State changes can alter dimension and
-                // annotation chrome even when the selection rect is unchanged.
+            // The first drag has no established selection to clear. The
+            // chrome window can invalidate the old hover and new drag bounds.
+            const bool startingDrag =
+                m_lastSelectionState == SelectionStateManager::State::None &&
+                newState == SelectionStateManager::State::Selecting;
+            if (usesDetachedCaptureWindows() && m_captureChromeWindow && !startingDrag) {
+                // Other state changes can affect the chrome even when the
+                // selection rectangle is unchanged.
                 m_captureChromeWindow->markDirtyRegion(QRegion(rect()));
             }
             syncCaptureChromeWindow();

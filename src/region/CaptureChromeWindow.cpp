@@ -249,7 +249,9 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     m_host = host;
     m_selectionRect = selectionRect.normalized();
     m_hasActiveSelection = hasActiveSelection;
-    m_highlightedWindowRect = highlightedWindowRect;
+    // A live selection takes precedence over hover. Clearing the detector
+    // after starting a drag must not invalidate the same highlight twice.
+    m_highlightedWindowRect = hasActiveSelection ? QRect() : highlightedWindowRect;
     m_devicePixelRatio = normalizedDevicePixelRatio;
     m_cornerRadius = cornerRadius;
     m_currentTool = currentTool;
@@ -290,13 +292,12 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
     const bool forceFullRepaint = geometryChanged || becameVisible || !wasVisible ||
         shortcutHintsChanged || broadRenderStateChanged;
 
-    // During an uninterrupted initial drag the shared interior is transparent
-    // in both frames. Run the host's planner with the chrome window's geometry.
-    // Keep full compositing for transitions, annotations and large radii.
+    // The first drag frame replaces a hover target or plain dimming.
+    // Subsequent drag frames share a transparent interior.
     const bool boundedDrag = !forceFullRepaint &&
-        previousHasActiveSelection && m_hasActiveSelection && m_selectionManager->isSelecting() &&
-        previousSelectionRect.isValid() && m_selectionRect.isValid() &&
-        previousSelectionRect != m_selectionRect &&
+        m_hasActiveSelection && m_selectionManager->isSelecting() && m_selectionRect.isValid() &&
+        (!previousHasActiveSelection ||
+         (previousSelectionRect.isValid() && previousSelectionRect != m_selectionRect)) &&
         previousCornerRadius == m_cornerRadius &&
         m_cornerRadius <= SelectionDirtyRegionPlanner::kSelectionHandleMargin &&
         !previousShowBusySpinner && !m_showBusySpinner &&
@@ -305,12 +306,16 @@ void CaptureChromeWindow::syncToHost(QWidget* host,
         pendingDirtyRegions.busySpinner.isEmpty();
     if (boundedDrag) {
         SelectionDirtyRegionPlanner::SelectionDragParams params;
-        params.lastSelectionRect = previousSelectionRect;
+        params.lastSelectionRect = previousHasActiveSelection ? previousSelectionRect : QRect();
         params.currentSelectionRect = m_selectionRect;
         params.viewportSize = size();
         params.devicePixelRatio = m_devicePixelRatio;
         params.ratioLocked = m_selectionManager->aspectRatio() > 0.0;
-        update(SelectionDirtyRegionPlanner().planSelectionDragRegion(params));
+        auto dirty = SelectionDirtyRegionPlanner().planSelectionDragRegion(params);
+        if (!previousHasActiveSelection) {
+            dirty += activeVisualRect(m_regionPainter, {}, false, previousHighlightedWindowRect);
+        }
+        update(dirty);
         return;
     }
 
