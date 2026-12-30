@@ -1145,7 +1145,8 @@ void RecordingPreviewBackend::setMaskStyle(int index, int style)
 bool RecordingPreviewBackend::setMaskRange(int index, qint64 startMs, qint64 endMs)
 {
     if (isProcessing() || index < 0 || index >= int(m_redaction.masks.size())) return false;
-    if (startMs < 0 || (endMs >= 0 && endMs <= startMs) || (m_duration > 0 && startMs >= m_duration)) return false;
+    if (startMs < 0 || (endMs >= 0 && endMs <= startMs)
+        || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) return false;
     editRedaction([index, startMs, endMs](SnapTray::RedactionTrack& r) {
         r.masks[index].startMs = startMs;
         r.masks[index].endMs = endMs;
@@ -2719,7 +2720,7 @@ bool RecordingPreviewBackend::setOverlayRange(int index, qint64 startMs, qint64 
 {
     if (isProcessing() || index < 0 || index >= int(m_overlays.segments.size())) return false;
     if (startMs < 0 || (endMs >= 0 && endMs - startMs < SnapTray::OverlaySegment::kMinRangeMs)
-        || (m_duration > 0 && startMs >= m_duration)) {
+        || (m_duration > 0 && (startMs >= m_duration || endMs > m_duration))) {
         return false;
     }
     editOverlays([&](SnapTray::OverlayTrack& t) {

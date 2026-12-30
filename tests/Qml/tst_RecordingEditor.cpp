@@ -37,6 +37,7 @@ private slots:
     void stableLayoutAndExport();
     void clipAndEffectKeyboardSelection();
     void pendingRangeBlocksSelection();
+    void effectRangeCannotExceedDuration();
     void dragIsOneUndoStep();
     void backendSelectionIsExclusive();
     void seekPreservesEditing();
@@ -403,6 +404,53 @@ void tst_RecordingEditor::stableLayoutAndExport()
     const QRectF inspectorBounds = inspector->mapRectToScene(QRectF(QPointF(), inspector->size()));
     QVERIFY(QRectF(0, 0, 640, 480).contains(inspectorBounds));
     evidence(view, "editor-narrow");
+    backend.requestDiscard();
+}
+
+void tst_RecordingEditor::effectRangeCannotExceedDuration()
+{
+    QTemporaryDir dir;
+    const QString video = dir.filePath("recording.mp4");
+    QVERIFY(writeRecording(video));
+    RecordingPreviewBackend backend(video);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    QQuickView* view = openPreview(backend);
+    QVERIFY(view);
+    QTRY_VERIFY(backend.duration() > 1000);
+    QCOMPARE(backend.addMask(), 0);
+    QCOMPARE(backend.addTextOverlay(0), 0);
+    for (const auto& kind : {QStringLiteral("Mask"), QStringLiteral("Overlay")}) {
+        const bool mask = kind == QStringLiteral("Mask");
+        QVERIFY(mask ? backend.setMaskRange(0, 200, 1000) : backend.setOverlayRange(0, 200, 1000));
+        if (mask) backend.setSelectedMask(0); else backend.setSelectedOverlay(0);
+        auto* end = item(view, qPrintable("preview" + kind + "EndField"));
+        QVERIFY(end);
+        QTRY_VERIFY(end->isVisible());
+        const auto commitEnd = [&](qint64 ms) {
+            end->setProperty("text", backend.formatPreciseTime(ms));
+            end->setProperty("edited", true);
+            return QMetaObject::invokeMethod(view->rootObject(), "openSection", Q_ARG(QVariant, ""));
+        };
+        const auto range = [&] { return (mask ? backend.masks() : backend.overlays()).at(0).toMap(); };
+        QVERIFY(commitEnd(backend.duration() + 1));
+        QVERIFY(end->property("invalid").toBool());
+        QCOMPARE(range().value("start").toLongLong(), 200);
+        QCOMPARE(range().value("end").toLongLong(), 1000);
+        QVERIFY(commitEnd(backend.duration()));
+        QCOMPARE(range().value("end").toLongLong(), backend.duration());
+
+        // Simulate a saved range from a longer recording. Dragging uses
+        // the visible span even before the user repairs the stored end.
+        const qint64 duration = backend.duration();
+        backend.updateDuration(duration * 2);
+        QVERIFY(mask ? backend.setMaskRange(0, 200, duration * 2)
+                     : backend.setOverlayRange(0, 200, duration * 2));
+        backend.updateDuration(duration);
+        QQuickItem* bar = nullptr;
+        QTRY_VERIFY((bar = delegate(view, "preview" + kind + "Segment0")) != nullptr);
+        QCOMPARE(bar->property("endMs").toLongLong(), duration);
+        QCOMPARE(range().value("end").toLongLong(), duration * 2);
+    }
     backend.requestDiscard();
 }
 

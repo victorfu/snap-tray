@@ -2337,7 +2337,8 @@ Item {
                     z: 2
                     openEnded: modelData.end < 0
                     startMs: modelData.start
-                    endMs: modelData.end < 0 ? timelineArea.dur : modelData.end
+                    // Older projects may contain an end beyond the last frame.
+                    endMs: openEnded ? timelineArea.dur : Math.min(modelData.end, timelineArea.dur)
                     exported: root.rangeExported(modelData.start, modelData.end)
                     lowerMs: 0
                     upperMs: timelineArea.dur
@@ -2375,7 +2376,7 @@ Item {
                     z: 2
                     openEnded: modelData.end < 0
                     startMs: modelData.start
-                    endMs: modelData.end < 0 ? timelineArea.dur : modelData.end
+                    endMs: openEnded ? timelineArea.dur : Math.min(modelData.end, timelineArea.dur)
                     exported: root.rangeExported(modelData.start, modelData.end)
                     lowerMs: 0
                     upperMs: timelineArea.dur
