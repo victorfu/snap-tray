@@ -2355,7 +2355,10 @@ int RecordingPreviewBackend::addShapeFromView(int kind, const QPointF& from, con
     segment.shape.kind = ShapeParameters::Kind(kind);
     segment.shape.from = shapePointFromView(from, picture, segment.space);
     segment.shape.to = shapePointFromView(to, picture, segment.space);
-    segment.startMs = qBound<qint64>(0, shapeFramePosition(), qMax<qint64>(0, m_duration - 100));
+    // The displayed frame determines geometry, but a still can span seconds
+    // and the final pause position need not emit a playhead notification.
+    const qint64 playhead = m_previewPlayer ? m_previewPlayer->position() : m_position;
+    segment.startMs = qBound<qint64>(0, playhead, qMax<qint64>(0, m_duration - 100));
     segment.endMs = qMin(m_duration, segment.startMs + 3000);
     if (kind == ShapeParameters::Step) {
         for (const auto& existing : m_shapes.segments)

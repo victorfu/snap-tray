@@ -4054,7 +4054,12 @@ void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
         zoom.setSegments({{600, 1200, 2.0, QPointF(32, 24), true}});
     });
     player->seek(300);
-    QTRY_COMPARE(player->framePosition(), 300);
+    // Deliver the held source frame directly. A paused native decoder may
+    // have no new pixel buffer when the seek completes.
+    QImage held(kFrameSize, QImage::Format_ARGB32);
+    held.fill(Qt::red);
+    QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, 0)));
+    QCOMPARE(player->framePosition(), 300);
     backend.updatePosition(200); // Simulate a delayed playhead notification.
     const QRectF sourceRect{QPointF(), QSizeF(kFrameSize)};
     const auto shown = backend.zoomViewportInView(player->framePosition(), sourceRect);
@@ -4067,6 +4072,17 @@ void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
     QCOMPARE(segment.startMs, player->framePosition());
     backend.updatePosition(300);
     QCOMPARE(backend.shapePointsInView(0, picture)["from"].toPointF(), picture.topLeft());
+
+    // During normal playback the picture timestamp and playhead can differ.
+    player->play();
+    player->pause();
+    const qint64 pausedAt = player->position();
+    const qint64 pictureAt = pausedAt > 0 ? 0 : 300;
+    QVERIFY(QMetaObject::invokeMethod(player, "onFrameReady", Q_ARG(QImage, held), Q_ARG(qint64, pictureAt)));
+    QCOMPARE(player->framePosition(), pictureAt);
+    backend.updatePosition(pictureAt);
+    QCOMPARE(backend.addShapeFromView(ShapeParameters::Rectangle, {0, 0}, {400, 300}, picture), 1);
+    QCOMPARE(backend.shapeTrack().segments.back().startMs, pausedAt);
 }
 
 void tst_RecordingPreviewExport::shapesMapThroughZoomAndRenderInPreview()
