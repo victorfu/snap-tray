@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QWindow>
+#include <algorithm>
 #include <QtConcurrentRun>
 #import <AppKit/AppKit.h>
 
@@ -41,7 +42,7 @@ public:
     // Check the whole retained selection again at acceptance and dispatch.
     bool canSample() const override { return m_area && scrollTargetActive(m_target.pid); }
     int minimumScrollRows() const override { return m_screen ? qCeil(m_screen->devicePixelRatio()) : 1; }
-    bool scroll(bool upward, int maxRows) override;
+    bool scroll(bool upward, int maxRows, int revealRows) override;
     ScrollCorners corners() const override { return m_corners; }
     bool supportsRegionalCapture() const override { return m_browser; }
     bool supportsFixedBands() const override { return m_browser; }
@@ -347,7 +348,7 @@ std::optional<ScrollPosition> MacWindowScrollBackend::position() const
     return position;
 }
 
-bool MacWindowScrollBackend::scroll(bool upward, int maxRows)
+bool MacWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows)
 {
     const auto before = position();
     if (!m_injector || !before) return false;
@@ -365,8 +366,9 @@ bool MacWindowScrollBackend::scroll(bool upward, int maxRows)
     const int movingHeight = m_crop.height() - qCeil(reserved / m_screen->devicePixelRatio());
     if (movingHeight <= 0) return false;
     const int budgetPt = qFloor(maxRows / m_screen->devicePixelRatio());
-    if (budgetPt <= 0) return false;
-    request.amount = (upward ? -1 : 1) * qMin(mac::stepSize(movingHeight), budgetPt);
+    const int revealPt = qCeil(revealRows / m_screen->devicePixelRatio());
+    if (budgetPt <= 0 || revealPt > budgetPt) return false;
+    request.amount = (upward ? -1 : 1) * std::clamp(mac::stepSize(movingHeight), revealPt, budgetPt);
     request.targetPoint = m_hit;
     if (!m_injector->scroll(*m_area, request).ok) return false;
     // Safari takes the wheel location as the pointer and restyles what

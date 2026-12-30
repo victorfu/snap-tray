@@ -82,7 +82,7 @@ public:
     std::optional<ScrollPosition> position() const override { return checkedPosition(false); }
     bool canSample() const override { return m_area && active(); }
     int minimumScrollRows() const override { return qCeil(scrollQuantum(m_scale)); }
-    bool scroll(bool upward, int maxRows) override;
+    bool scroll(bool upward, int maxRows, int revealRows) override;
     bool confirmsArticleGrowth(const ScrollPosition& after) const override;
     bool atSegmentLimit(bool upward) const override
     {
@@ -458,17 +458,21 @@ bool WinWindowScrollBackend::articleMatchesPosition(const ScrollPosition& after)
                                 m_initialArticle->main, article->main, delta, growth, m_scale);
 }
 
-bool WinWindowScrollBackend::scroll(bool upward, int maxRows)
+bool WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows)
 {
     const auto current = checkedPosition(true);
     if (!current || !current->offset || !current->fraction || !current->viewportRatio || !current->contentHeight
         || !canControlScrollWindow(m_target.pid) || !m_target.matches(targetAt(m_viewport))) return false;
+    // The optional corner grid and the smaller first-step budget must
+    // not round a recovery donor down below the band it needs to reveal.
     const int band = m_renderer && m_frame == DocumentFrame::InsetEdge && m_corners.top == m_corners.bottom
         ? m_corners.top : 0;
+    const bool aligned = band && (maxRows / band) * band >= revealRows;
+    const double body = m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
-        m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio,
-        m_scale, m_integerDip, readingRoom(*m_area, upward), band, maxRows);
+        revealRows ? m_bodyPixels : body, m_scale, m_integerDip,
+        readingRoom(*m_area, upward), aligned ? band : 0, maxRows);
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

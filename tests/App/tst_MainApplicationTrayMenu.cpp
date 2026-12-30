@@ -668,7 +668,7 @@ void tst_MainApplicationTrayMenu::scrollBackendLifecycle()
             ++calls.positions;
             return std::nullopt; // Target vanished before the first input.
         }
-        bool scroll(bool, int) override { ++calls.inputs; return true; }
+        bool scroll(bool, int, int) override { ++calls.inputs; return true; }
         Attachment next;
         Calls& calls;
     };
@@ -946,7 +946,16 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     int lastLimit = 0;
     int sentCount = 0;
     bool supportsRegionalCapture() const override { return regional; }
-    bool scroll(bool, int limit) override { lastLimit = limit; ++sentCount; return true; }
+    int quantum = 1;
+    int lastReveal = 0;
+    int minimumScrollRows() const override { return quantum; }
+    bool scroll(bool, int limit, int reveal) override
+    {
+        lastLimit = limit;
+        lastReveal = reveal;
+        ++sentCount;
+        return true;
+    }
     bool supportsFixedBands() const override { return true; }
     bool supportsChangingBands() const override { return changing; }
     bool hasFullViewport() const override { return full; }
@@ -1403,9 +1412,14 @@ void tst_MainApplicationTrayMenu::scrollCaptureRegionalRecovery_data()
 {
     QTest::addColumn<bool>("up");
     QTest::addColumn<bool>("cancel");
-    QTest::newRow("rolling") << false << false;
-    QTest::newRow("up") << true << false;
-    QTest::newRow("cancel-after-witness") << false << true;
+    QTest::addColumn<int>("covered");
+    QTest::addColumn<int>("quantum");
+    QTest::newRow("rolling") << false << false << 22 << 1;
+    QTest::newRow("larger-than-normal-step") << false << false << 92 << 1;
+    QTest::newRow("125-percent-quantum") << false << false << 92 << 5;
+    QTest::newRow("short-confirmation") << true << false << 112 << 1;
+    QTest::newRow("up") << true << false << 22 << 1;
+    QTest::newRow("cancel-after-witness") << false << true << 22 << 1;
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureRegionalRecovery()
@@ -1413,22 +1427,34 @@ void tst_MainApplicationTrayMenu::scrollCaptureRegionalRecovery()
     using SnapTray::WindowScrollCapture;
     QFETCH(bool, up);
     QFETCH(bool, cancel);
+    QFETCH(int, covered);
+    QFETCH(int, quantum);
     const SpotPage page;
-    constexpr int increment = 60;
-    constexpr int covered = 22;
-    const QRect button(365, 460, 20, 20);
+    constexpr int initialStep = 60;
+    const QRect button(365, SpotPage::kHeight - covered + quickProbe().paddingPx, 20, 20);
     auto frame = [&](int y) { return SpotPage::painted(page.view(y), button, 0); };
     WindowScrollCapture controller(nullptr);
     auto* backend = primeSpotCapture(controller, frame(0), quickProbe(), 1);
     backend->regional = backend->changing = true;
+    backend->quantum = quantum;
     controller.m_hit = frame(0).rect().center();
     controller.m_upward = up;
+    int offset = 0;
     for (int i = 0; i < 4; ++i) {
-        controller.dispatch(frame(i * increment));
+        controller.dispatch(frame(offset));
         QVERIFY(controller.m_sent);
-        QVERIFY(backend->lastLimit >= increment);
-        backend->current.relativeOffset = (up ? -1 : 1) * (i + 1) * increment;
-        auto next = frame((i + 1) * increment);
+        const int increment = i < 2 ? initialStep : backend->lastLimit / quantum * quantum;
+        QVERIFY(increment > 0 && backend->lastLimit >= increment);
+        if (i == 2) {
+            QVERIFY(backend->lastReveal >= covered);
+            QVERIFY(increment >= backend->lastReveal);
+        } else {
+            QCOMPARE(backend->lastReveal, 0);
+        }
+        offset += increment;
+        if (i == 3) QVERIFY(offset - 2 * initialStep < (SpotPage::kHeight - covered) / 2);
+        backend->current.relativeOffset = (up ? -1 : 1) * offset;
+        auto next = frame(offset);
         QVERIFY2(showSpotFrames(controller, [&] { return next; }, [&] { return !controller.m_sent; }),
                  qPrintable(controller.message()));
         QCOMPARE(controller.status(), QStringLiteral("capturing"));
@@ -1444,13 +1470,13 @@ void tst_MainApplicationTrayMenu::scrollCaptureRegionalRecovery()
         } else {
             QCOMPARE(controller.m_witness.step, 0);
             QCOMPARE(controller.m_sequence.covered(), covered);
-            QCOMPARE(controller.pixels(), SpotPage::kHeight + (i + 1) * increment - covered);
+            QCOMPARE(controller.pixels(), SpotPage::kHeight + offset - covered);
         }
     }
     QCOMPARE(backend->sentCount, 4);
     controller.finish();
     QTRY_COMPARE(controller.status(), QStringLiteral("preview"));
-    const auto expected = page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + 4 * increment - covered);
+    const auto expected = page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + offset - covered);
     QCOMPARE(controller.image(), up ? expected.flipped(Qt::Vertical) : expected);
     QVERIFY(!controller.complete());
     QVERIFY(!controller.notice().isEmpty());

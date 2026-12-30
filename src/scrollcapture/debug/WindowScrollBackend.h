@@ -67,7 +67,9 @@ public:
     virtual int minimumScrollRows() const { return 1; }
     static constexpr int kDefaultMaxSteps = 128;
     virtual int maxScrollSteps() const { return kDefaultMaxSteps; }
-    virtual bool scroll(bool upward, int maxRows) = 0;
+    // Nonzero only for the first recovery observation. The input must
+    // expose at least revealRows physical rows without exceeding maxRows.
+    virtual bool scroll(bool upward, int maxRows, int revealRows) = 0;
     // A selected article may end before the document's scroll range.
     virtual bool atSegmentLimit(bool) const { return false; }
     // A retained article can independently corroborate document growth

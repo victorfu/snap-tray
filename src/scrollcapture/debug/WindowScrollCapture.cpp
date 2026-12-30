@@ -802,24 +802,42 @@ void WindowScrollCapture::dispatch(const QImage& frame)
     }
     int available = remainingRows(frame.width(), m_rows) - m_witness.step;
     const int bodyHeight = frame.height() - m_corners.top - m_corners.bottom;
+    const int quantum = (std::max)(1, m_backend->minimumScrollRows());
+    int reveal = 0;
     if (m_witness.step || m_sequence.active()) {
-        // Two bounded advances leave more than half the original body in view.
+        // The second observation must stay strictly inside half of the
+        // unobstructed body. Use the actual first displacement on re-entry.
         constexpr int kEvidenceDivisor = 6;
-        available = (std::min)({available, bodyHeight / kEvidenceDivisor,
-                              bodyHeight / 2 - 1 - m_witness.step});
+        const int covered = m_sequence.covered();
+        const int limit = (bodyHeight - covered) / 2 - 1;
+        available = (std::min)(available, limit - m_witness.step);
+        if (covered && !m_witness.step) {
+            // Round the donor up to a representable movement and leave
+            // at least one more input and one quantum for confirmation.
+            reveal = ((covered + quantum - 1) / quantum) * quantum;
+            available -= quantum;
+            if (m_session.remaining() < 2 || available < reveal) {
+                fail(tr("Capture limit reached."));
+                return;
+            }
+        } else if (m_witness.step < covered) {
+            fail(tr("Scroll position does not match the capture."));
+            return;
+        }
+        available = (std::min)(available, (std::max)(bodyHeight / kEvidenceDivisor, reveal));
     } else if (m_backend->supportsRegionalCapture() && m_rows == frame.height()) {
         // Establish a short, independently verified checkpoint before a
         // collapsing toolbar or a responsive layout changes the page.
         constexpr int kInitialDivisor = 8;
         available = (std::min)(available, bodyHeight / kInitialDivisor);
     }
-    if (!m_session.remaining() || available < m_backend->minimumScrollRows()) {
+    if (!m_session.remaining() || available < quantum) {
         fail(tr("Capture limit reached."));
         return;
     }
     m_requestedRows = available;
     m_inputClock.start();
-    if (!m_backend->scroll(m_upward, available)) {
+    if (!m_backend->scroll(m_upward, available, reveal)) {
         fail(tr("Cannot scroll this area. Check system permissions."));
         return;
     }
