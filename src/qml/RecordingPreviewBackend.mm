@@ -1160,6 +1160,7 @@ void RecordingPreviewBackend::installPreviewFrameProcessor()
         ? m_view->rootObject()->findChild<VideoPlaybackItem*>(QStringLiteral("previewVideoPlayer"))
         : nullptr;
     if (!player) return;
+    m_previewPlayer = player;
     // The preview shows masks burned into the real pixels, with the same
     // function as the exports, never a lookalike drawn on top.
     QPointer<RecordingPreviewBackend> weakThis(this);
@@ -2309,23 +2310,30 @@ void RecordingPreviewBackend::setSelectedShape(int index)
     if (m_selectedShape == index) return;
     m_selectedShape = index; emit selectedShapeChanged();
 }
+qint64 RecordingPreviewBackend::shapeFramePosition() const
+{
+    // The playhead notification can lag behind the frame visible when paused.
+    return m_previewPlayer ? m_previewPlayer->framePosition() : m_position;
+}
+
+QRectF RecordingPreviewBackend::shapeViewport() const
+{
+    return zoomViewportInView(shapeFramePosition(), QRectF(QPointF(), QSizeF(m_videoSize)));
+}
+
 QPointF RecordingPreviewBackend::shapePointFromView(const QPointF& point, const QRectF& picture, int space) const
 {
     if (picture.isEmpty()) return {};
     const QPointF fraction((point.x() - picture.x()) / picture.width(), (point.y() - picture.y()) / picture.height());
     if (space == SnapTray::ShapeSegment::Screen) return fraction;
-    const auto zoom = preparedZoom();
-    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
-        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    const QRectF viewport = shapeViewport();
     return {viewport.x() + fraction.x() * viewport.width(), viewport.y() + fraction.y() * viewport.height()};
 }
 QVariantMap RecordingPreviewBackend::shapePointsInView(int index, const QRectF& picture) const
 {
     if (index < 0 || index >= int(m_shapes.segments.size()) || picture.isEmpty()) return {};
     const auto& segment = m_shapes.segments[size_t(index)];
-    const auto zoom = preparedZoom();
-    const QRectF viewport = zoomAvailable() && zoom ? zoom->loopViewportAt(m_position, zoomBounds(), timelineMap(),
-        renderedCursorEffects().loopBack, effectsClipEnd()) : zoomBounds();
+    const QRectF viewport = shapeViewport();
     if (viewport.isEmpty()) return {};
     auto map = [&](QPointF p) {
         if (segment.space == SnapTray::ShapeSegment::Content)
@@ -2343,7 +2351,7 @@ int RecordingPreviewBackend::addShapeFromView(int kind, const QPointF& from, con
     segment.shape.kind = ShapeParameters::Kind(kind);
     segment.shape.from = shapePointFromView(from, picture, segment.space);
     segment.shape.to = shapePointFromView(to, picture, segment.space);
-    segment.startMs = qBound<qint64>(0, m_position, qMax<qint64>(0, m_duration - 100));
+    segment.startMs = qBound<qint64>(0, shapeFramePosition(), qMax<qint64>(0, m_duration - 100));
     segment.endMs = qMin(m_duration, segment.startMs + 3000);
     if (kind == ShapeParameters::Step) {
         for (const auto& existing : m_shapes.segments)

@@ -406,6 +406,7 @@ class tst_RecordingPreviewExport : public QObject
 
 private slots:
     void shapesMapThroughZoomAndRenderInPreview();
+    void pausedShapeUsesDisplayedFrame();
     void shapesAndLoopReachEveryOutput_data();
     void shapesAndLoopReachEveryOutput();
     void closeWhileAudioPending_data();
@@ -4033,6 +4034,39 @@ void tst_RecordingPreviewExport::importedAudioSurvivesSourceRemovalAndProjectReo
         QCOMPARE(stillSaved->recipe, project->recipe);
     }
     QVERIFY(SnapTray::RecordingProjects::remove(*project));
+}
+
+void tst_RecordingPreviewExport::pausedShapeUsesDisplayedFrame()
+{
+    QTemporaryDir dir;
+    const QString source = dir.filePath("paused.mp4");
+    QVERIFY(createRecording(source, 0, kFrameSize, false).isEmpty());
+    RecordingPreviewBackend backend(source);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    backend.show();
+    auto* root = backend.m_view->rootObject();
+    QVERIFY(root);
+    auto* player = root->findChild<VideoPlaybackItem*>("previewVideoPlayer");
+    QVERIFY(player);
+    QTRY_VERIFY(!player->contentRect().isEmpty());
+    player->pause();
+    backend.editZoom([](SnapTray::ZoomTrack& zoom) {
+        zoom.setSegments({{600, 1200, 2.0, QPointF(32, 24), true}});
+    });
+    player->seek(300);
+    QTRY_COMPARE(player->framePosition(), 300);
+    backend.updatePosition(200); // Simulate a delayed playhead notification.
+    const QRectF sourceRect{QPointF(), QSizeF(kFrameSize)};
+    const auto shown = backend.zoomViewportInView(player->framePosition(), sourceRect);
+    QVERIFY(shown != backend.zoomViewportInView(backend.position(), sourceRect));
+    const QRectF picture(0, 0, 400, 300);
+    QCOMPARE(backend.addShapeFromView(ShapeParameters::Rectangle, {0, 0}, {400, 300}, picture), 0);
+    const auto segment = backend.shapeTrack().segments.front();
+    QCOMPARE(segment.shape.from, shown.topLeft());
+    QCOMPARE(segment.shape.to, shown.bottomRight());
+    QCOMPARE(segment.startMs, player->framePosition());
+    backend.updatePosition(300);
+    QCOMPARE(backend.shapePointsInView(0, picture)["from"].toPointF(), picture.topLeft());
 }
 
 void tst_RecordingPreviewExport::shapesMapThroughZoomAndRenderInPreview()

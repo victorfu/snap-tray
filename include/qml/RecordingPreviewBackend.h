@@ -11,6 +11,7 @@
 #include "utils/VideoCropGeometry.h"
 #include "recording/WindowTimeline.h"
 #include <QObject>
+#include <QPointer>
 #include <QFutureWatcher>
 #include <QTemporaryDir>
 #include <QTimer>
@@ -29,6 +30,7 @@
 #include <optional>
 
 class QQuickView;
+class VideoPlaybackItem;
 class QEvent;
 class IVideoTranscoder;
 class tst_RecordingPreviewExport;
@@ -812,6 +814,7 @@ private:
 
     // View
     QQuickView *m_view = nullptr;
+    QPointer<VideoPlaybackItem> m_previewPlayer;
 
     // Video
     QString m_videoPath;
@@ -868,6 +871,8 @@ private:
     SnapTray::OverlayTrack m_overlays;
     SnapTray::ShapeTrack m_shapes;
     int m_selectedShape = -1;
+    qint64 shapeFramePosition() const;
+    QRectF shapeViewport() const;
     QPointF shapePointFromView(const QPointF& point, const QRectF& picture, int space) const;
     bool m_hasSeparateTracks = false;
     std::optional<SnapTray::RecordingProject> m_project;
