@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include "qml/RecordingProjectThumbnail.h"
 #include "cursor/CursorSurfaceSupport.h"
+#include "platform/WindowLevel.h"
 #include "qml/QmlOverlayManager.h"
 #include "qml/VideoPlaybackItem.h"
 #include "utils/VideoCropGeometry.h"
@@ -1610,6 +1611,7 @@ void RecordingPreviewBackend::ensureView()
     m_view->setFlags(Qt::Window | Qt::WindowStaysOnTopHint | Qt::CustomizeWindowHint
                      | Qt::WindowTitleHint | Qt::WindowSystemMenuHint
                      | Qt::WindowMinMaxButtonsHint | Qt::WindowCloseButtonHint);
+    preserveMinimumViewSizeOnScreenChange(m_view);
 #else
     m_view->setFlag(Qt::WindowStaysOnTopHint, true);
 #endif

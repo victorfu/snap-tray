@@ -760,7 +760,9 @@ Item {
             font.weight: SemanticTokens.fontWeightSemiBold
             elide: Text.ElideMiddle
             // Name and status shrink first; history, Export and discard keep their room.
+            Layout.fillWidth: true
             Layout.preferredWidth: Math.min(implicitWidth, root.width * (root.wideEditor ? 0.4 : 0.25))
+            Layout.maximumWidth: Layout.preferredWidth
             Layout.minimumWidth: 40
         }
         // Says what closing keeps: an editable project or only this recording.
@@ -769,6 +771,7 @@ Item {
             objectName: "previewStatusChip"
             readonly property real maximumWidth: root.wideEditor ? 200 : 120
             Layout.preferredHeight: 22
+            Layout.fillWidth: true
             Layout.preferredWidth: Math.min(statusText.implicitWidth + 16, maximumWidth)
             Layout.minimumWidth: 0
             Layout.maximumWidth: maximumWidth

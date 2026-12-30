@@ -76,6 +76,12 @@ void raiseTransientWindowAboveParent(QWindow *window, QWidget *parentWidget);
 // On macOS: no-op.
 void reinforceFramelessToolWindow(QWindow *window);
 
+#ifdef Q_OS_WIN
+class QQuickView;
+// For utility windows using QQuickView::SizeRootObjectToView.
+void preserveMinimumViewSizeOnScreenChange(QQuickView* view);
+#endif
+
 #ifdef Q_OS_MACOS
 // Recover a Qt-visible tool window that lost native focus or was ordered out.
 void restoreNativeToolWindow(QWidget *widget);
