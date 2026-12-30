@@ -474,6 +474,7 @@ public:
     Q_INVOKABLE int addMask();
     Q_INVOKABLE void removeMask(int index);
     Q_INVOKABLE void setMaskRectFromView(int index, const QRectF& viewRect, const QRectF& contentRect);
+    Q_INVOKABLE void moveMaskFromView(int index, const QPointF& topLeft, const QRectF& contentRect);
     Q_INVOKABLE QRectF maskRectInView(int index, const QRectF& contentRect) const;
     Q_INVOKABLE void setMaskStyle(int index, int style);
     // endMs -1 = to the end; false (nothing changes) when invalid.

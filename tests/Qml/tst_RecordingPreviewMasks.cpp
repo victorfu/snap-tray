@@ -122,6 +122,7 @@ private slots:
     void pendingMaskTimesApplyBeforeExport();
     void previewMaskTimesMatchTheExport();
     void overlappingMasksAreAllSelectable();
+    void movingMaskPreservesSize();
     void maskDoneAndSwitchingKeepTypedTimesRight();
 };
 
@@ -405,16 +406,66 @@ QQuickView* openPreviewFor(RecordingPreviewBackend& backend)
 {
     backend.show();
     QQuickView* view = nullptr;
-    QTest::qWaitFor([&view] {
+    const bool found = QTest::qWaitFor([&view] {
         for (QWindow* window : QGuiApplication::topLevelWindows()) {
             if (window->isVisible() && window->title() == RecordingPreviewBackend::tr("Recording Preview"))
                 view = qobject_cast<QQuickView*>(window);
         }
         return view != nullptr;
     }, 5000);
-    return view && QTest::qWaitForWindowExposed(view) ? view : nullptr;
+    return found && QTest::qWaitForWindowExposed(view) ? view : nullptr;
 }
 } // namespace
+
+void tst_RecordingPreviewMasks::movingMaskPreservesSize()
+{
+    QTemporaryDir dir;
+    const QString input = dir.filePath(QStringLiteral("recording.mp4"));
+    QVERIFY(createSecretRecording(input).isEmpty());
+    RecordingPreviewBackend backend(input);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    QQuickView* view = openPreviewFor(backend);
+    QVERIFY(view);
+    auto* editor = view->rootObject()->findChild<QQuickItem*>("previewMaskEditor");
+    QVERIFY(editor);
+    QTRY_COMPARE_WITH_TIMEOUT(backend.videoSize(), kSize, 10000);
+    QCOMPARE(backend.addMask(), 0);
+    const auto rect = [&] { return backend.redaction().masks.front().rect; };
+    const auto shown = [&] { return editor->property("shown").toRectF(); };
+    QTRY_VERIFY(editor->isVisible() && shown().width() > 24);
+    const QRect initial = rect();
+    QSignalSpy changes(&backend, &RecordingPreviewBackend::masksChanged);
+    const auto center = [&] { return editor->mapToScene(shown().center()).toPoint(); };
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, center());
+    const auto corner = [&] { return editor->mapToScene(shown().bottomRight()).toPoint(); };
+    QTest::mouseClick(view, Qt::LeftButton, Qt::NoModifier, corner());
+    QCOMPARE(changes.size(), 0);
+    for (int i = 0; i < 12; ++i) {
+        const QPoint from = center();
+        const QPoint to = from + (i % 2 ? QPoint(-11, -7) : QPoint(11, 7));
+        const QPoint before = rect().topLeft();
+        QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, from);
+        QTest::mouseMove(view, to);
+        QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, to);
+        QVERIFY(rect().topLeft() != before);
+        QCOMPARE(rect().size(), initial.size());
+    }
+    QCOMPARE(rect(), initial);
+    const QPoint handle = corner();
+    const QPoint larger = handle + QPoint(12, 12);
+    QTest::mousePress(view, Qt::LeftButton, Qt::NoModifier, handle);
+    QTest::mouseMove(view, larger);
+    QTest::mouseRelease(view, Qt::LeftButton, Qt::NoModifier, larger);
+    QVERIFY(rect().contains(initial));
+    QVERIFY(rect().width() > initial.width());
+    backend.undo();
+    QCOMPARE(rect(), initial);
+    const QRectF content(13, 17, 391, 293);
+    backend.moveMaskFromView(0, content.bottomRight(), content);
+    QCOMPARE(rect().bottomRight(), QPoint(kSize.width() - 1, kSize.height() - 1));
+    QCOMPARE(rect().size(), initial.size());
+    backend.requestDiscard();
+}
 
 void tst_RecordingPreviewMasks::overlappingMasksAreAllSelectable()
 {

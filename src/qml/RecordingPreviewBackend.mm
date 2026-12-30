@@ -1108,6 +1108,23 @@ void RecordingPreviewBackend::setMaskRectFromView(int index, const QRectF& viewR
     });
 }
 
+void RecordingPreviewBackend::moveMaskFromView(int index, const QPointF& topLeft, const QRectF& contentRect)
+{
+    if (index < 0 || index >= int(m_redaction.masks.size()) || m_videoSize.isEmpty() || contentRect.isEmpty())
+        return;
+    const QSize travel = m_videoSize - m_redaction.masks[index].rect.size();
+    if (!travel.isValid()) return;
+    // Round the origin once. Rounding both edges outwards on every move
+    // would grow the mask whenever the view maps to fractional video pixels.
+    const QPointF offset = topLeft - contentRect.topLeft();
+    const int x = qRound(offset.x() * m_videoSize.width() / contentRect.width());
+    const int y = qRound(offset.y() * m_videoSize.height() / contentRect.height());
+    const QPoint origin(qBound(0, x, travel.width()), qBound(0, y, travel.height()));
+    editRedaction([index, origin](SnapTray::RedactionTrack& track) {
+        track.masks[index].rect.moveTo(origin);
+    });
+}
+
 QRectF RecordingPreviewBackend::maskRectInView(int index, const QRectF& contentRect) const
 {
     if (index < 0 || index >= int(m_redaction.masks.size()) || m_videoSize.isEmpty()) return {};

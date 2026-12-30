@@ -1298,9 +1298,13 @@ Item {
                     void backend.masks
                     return dragging ? draft : backend.maskRectInView(backend.selectedMask, videoPlayer.contentRect)
                 }
-                function commit() {
+                function commit(resize) {
                     dragging = false
-                    backend.setMaskRectFromView(backend.selectedMask, draft, videoPlayer.contentRect)
+                    if (draft == shown) return
+                    if (resize)
+                        backend.setMaskRectFromView(backend.selectedMask, draft, videoPlayer.contentRect)
+                    else
+                        backend.moveMaskFromView(backend.selectedMask, Qt.point(draft.x, draft.y), videoPlayer.contentRect)
                 }
 
                 Rectangle {
@@ -1330,8 +1334,8 @@ Item {
                             const ny = Math.max(c.y, Math.min(c.y + c.height - d.height, d.y + mouse.y - origin.y))
                             maskEditor.draft = Qt.rect(nx, ny, d.width, d.height)
                         }
-                        onReleased: maskEditor.commit()
-                        onCanceled: maskEditor.commit()
+                        onReleased: maskEditor.commit(false)
+                        onCanceled: maskEditor.commit(false)
                     }
 
                     Rectangle {
@@ -1358,8 +1362,8 @@ Item {
                                 const h = Math.max(8, Math.min(c.y + c.height, p.y) - d.y)
                                 maskEditor.draft = Qt.rect(d.x, d.y, w, h)
                             }
-                            onReleased: maskEditor.commit()
-                            onCanceled: maskEditor.commit()
+                            onReleased: maskEditor.commit(true)
+                            onCanceled: maskEditor.commit(true)
                         }
                     }
                 }
