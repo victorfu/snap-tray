@@ -21,7 +21,7 @@ struct StationaryOverlay {
 // set of document pixels at its original viewport position in the middle.
 inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, const QImage& lower,
                                  int step, int offset, const QRect& area, bool inUpper,
-                                 StationaryOverlay& result)
+                                 int padding, StationaryOverlay& result)
 {
     constexpr int kMinRows = 8;
     constexpr int kMinColumns = 2;
@@ -59,27 +59,51 @@ inline bool stationaryOccurrence(const QImage& upper, const QImage& middle, cons
         return false;
 
     if (!result.bounds.contains(screen)) result.bounds.append(screen);
-    // No other endpoint can reveal a covered leading or trailing row.
-    // Preserve the width and return only a continuous segment.
+    // An edge can match the document in both earlier views. Follow the
+    // stationary pixels inward from each proved column, including beyond
+    // the padded difference box. This can only shrink the output, never
+    // authorize extra replacements or exempt more pixels from comparison.
+    const int height = upper.height();
+    const auto extent = [&](int direction) {
+        int trim = direction > 0 ? screen.bottom() + 1 : height - screen.top();
+        for (int x : std::as_const(columns)) {
+            int y = direction > 0 ? screen.bottom() : screen.top();
+            while (screen.contains(x, y) && !result.repeated.contains(QPoint(x, y))) y -= direction;
+            if (!screen.contains(x, y)) return step;
+            const auto color = middle.pixel(x, y);
+            for (y += direction; y >= 0 && y < height; y += direction) {
+                if ((direction > 0 ? y : height - 1 - y) >= step) return step;
+                const auto next = middle.pixel(x, y);
+                if (upper.pixel(x, y) != next || lower.pixel(x, y) != next) break;
+                // A colour change can be another part of the control.
+                // Stop only at a uniform background spanning its margins.
+                const auto* row = reinterpret_cast<const QRgb*>(middle.constScanLine(y));
+                if (next != color && std::all_of(row + screen.left(), row + screen.right() + 1,
+                                                 [next](QRgb pixel) { return pixel == next; })) break;
+            }
+            trim = (std::max)(trim, (direction > 0 ? y : height - 1 - y) + padding);
+        }
+        return trim;
+    };
     if (screen.top() < step)
-        result.trimTop = (std::max)(result.trimTop, screen.bottom() + 1);
-    if (screen.bottom() >= upper.height() - step)
-        result.trimBottom = (std::max)(result.trimBottom, upper.height() - screen.top());
+        result.trimTop = (std::max)(result.trimTop, extent(1));
+    if (screen.bottom() >= height - step)
+        result.trimBottom = (std::max)(result.trimBottom, extent(-1));
     return true;
 }
 
 inline StationaryOverlay locateOverlay(const QImage& upper, const QImage& middle,
                                        const QImage& lower, int step, int offset,
-                                       const QVector<QRect>& spots)
+                                       const QVector<QRect>& spots, int padding)
 {
     StationaryOverlay result;
     for (const auto& area : spots) {
         // Each occurrence must have exactly one clean donor. Two projections
         // of an interior button lead back to the same viewport rectangle.
         StationaryOverlay next = result;
-        if (!stationaryOccurrence(upper, middle, lower, step, offset, area, true, next)) {
+        if (!stationaryOccurrence(upper, middle, lower, step, offset, area, true, padding, next)) {
             next = result;
-            if (!stationaryOccurrence(upper, middle, lower, step, offset, area, false, next))
+            if (!stationaryOccurrence(upper, middle, lower, step, offset, area, false, padding, next))
                 return {};
         }
         result = std::move(next);

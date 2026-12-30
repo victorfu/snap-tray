@@ -10,6 +10,7 @@
 #include <QQuickPaintedItem>
 #include <QSet>
 #include <QTimer>
+#include <functional>
 
 class PinWindowManager;
 class tst_MainApplicationTrayMenu;
@@ -126,6 +127,7 @@ private:
     void discard(const QString& reason);
     void resetFrames();
     QImage grab() const;
+    std::function<QImage()> m_sampleFrame = [this] { return grab(); };
     bool matchesLastFrame(const QImage& frame);
     // Identical, or different only in small areas that fit the backend's
     // limits. Those areas join `spots`.
@@ -174,6 +176,7 @@ private:
         QImage frame;
         Position position;
         int step = 0;
+        QString reason;
     } m_witness;
     RegionalSequence m_sequence;
     QPoint m_hit;

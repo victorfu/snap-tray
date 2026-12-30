@@ -10207,6 +10207,10 @@ It may be in use by another application.</source>
         <translation>원본이 변경되어 스크롤을 중지했습니다.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>마지막 스크롤 단계는 포함되지 않았습니다. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>중간에 중지했습니다. 맨 위가 마지막으로 확인한 프레임입니다. %1</translation>
     </message>

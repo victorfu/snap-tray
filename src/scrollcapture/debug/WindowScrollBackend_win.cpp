@@ -467,12 +467,11 @@ bool WinWindowScrollBackend::scroll(bool upward, int maxRows, int revealRows)
     // not round a recovery donor down below the band it needs to reveal.
     const int band = m_renderer && m_frame == DocumentFrame::InsetEdge && m_corners.top == m_corners.bottom
         ? m_corners.top : 0;
-    const bool aligned = band && (maxRows / band) * band >= revealRows;
     const double body = m_fixedRows ? m_bodyPixels - *m_fixedRows : m_bodyPixels * kFirstStepBodyRatio;
     const auto percent = nextScrollPercent(*current->fraction, *current->viewportRatio,
         *current->contentHeight * *current->viewportRatio * m_scale, upward,
         revealRows ? m_bodyPixels : body, m_scale, m_integerDip,
-        readingRoom(*m_area, upward), aligned ? band : 0, maxRows);
+        readingRoom(*m_area, upward), band, maxRows, revealRows);
     if (!percent) return false;
     ScrollRequest request;
     request.method = ScrollMethod::PatternSetPercent;

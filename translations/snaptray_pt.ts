@@ -10215,6 +10215,10 @@ Ele pode estar em uso por outro aplicativo.</translation>
         <translation>Rolagem interrompida porque a origem mudou.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>A última etapa não foi incluída. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Captura interrompida. O último quadro verificado está no topo. %1</translation>
     </message>

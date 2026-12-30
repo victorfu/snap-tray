@@ -12,21 +12,23 @@ bool RegionalSequence::seed(QImage image)
     return true;
 }
 
-bool RegionalSequence::advanceCovered(const QImage& previous, int step, const QImage& middle, int intermediate, const QImage& end)
+RegionalSequence::Recovery RegionalSequence::advanceCovered(const QImage& previous, int step,
+                                                            const QImage& middle, int intermediate,
+                                                            const QImage& end)
 {
     const int trim = covered();
     const int h = end.height();
     const int clean = h - trim;
     if (!trim || intermediate <= 0 || step <= intermediate || step <= trim
-        || qint64(height() + trim + step) * width() > kDefaultMaxScrollContentPixels) return false;
+        || qint64(height() + trim + step) * width() > kDefaultMaxScrollContentPixels) return Recovery::Rejected;
 
     // The control may change against a new background. Require the next
     // two views to reveal the entire missing edge, then compare all their
     // common, unobstructed rows. Reserve the covered band again at the end.
     auto recovered = m_last;
     if (!regional::recoverCoveredEdge(recovered, m_step,
-            {middle, m_step + intermediate}, {end, m_step + step})) return false;
-    if (previous.size() != end.size() || previous.format() != end.format()) return false;
+            {middle, m_step + intermediate}, {end, m_step + step})) return Recovery::Rejected;
+    if (previous.size() != end.size() || previous.format() != end.format()) return Recovery::Rejected;
     const size_t bytes = size_t(width()) * sizeof(QRgb);
     // The rectangular trim is an output boundary, not a visibility mask.
     // Check each earlier view through the last row visible in the later
@@ -51,30 +53,39 @@ bool RegionalSequence::advanceCovered(const QImage& previous, int step, const QI
         return true;
     };
     const int delta = step - intermediate;
-    if (!matches(previous, middle, intermediate, clean) || !matches(previous, end, step, clean)
-        || !matches(middle, end, delta, delta)) return false;
+    if (!matches(previous, middle, intermediate, clean) || !matches(previous, end, step, clean))
+        return Recovery::Rejected;
+    if (!matches(middle, end, delta, delta)) return Recovery::Rejected;
+    // Never publish a disagreement on the strength of a previous mask.
+    // If part of the control remains but a shadow changed, keep only the
+    // newer observation as a possible donor. Another independent check
+    // must pass within the original overlap and session budgets.
+    const auto unstable = repeated.removeIf([&](QPoint point) {
+        return previous.pixel(point) != middle.pixel(point) || middle.pixel(point) != end.pixel(point);
+    });
+    if (unstable) return repeated.isEmpty() ? Recovery::Rejected : Recovery::Pending;
     Seam next;
     next.trimBottom = trim;
     next.overlays = m_last.overlays;
     next.obscured = std::move(repeated);
     next.image = QImage(width(), clean + step, QImage::Format_ARGB32);
-    if (next.image.isNull()) return false;
+    if (next.image.isNull()) return Recovery::Rejected;
     next.image.setColorSpace(end.colorSpace());
     next.image.setDevicePixelRatio(end.devicePixelRatio());
     for (int y = 0; y < clean + step; ++y) {
         const auto* source = y < h ? recovered.image.constScanLine(recovered.image.height() - h + y)
                                    : end.constScanLine(y - step);
         const auto* pixels = reinterpret_cast<const QRgb*>(source);
-        if (std::any_of(pixels, pixels + width(), [](QRgb p) { return qAlpha(p) != 255; })) return false;
+        if (std::any_of(pixels, pixels + width(), [](QRgb p) { return qAlpha(p) != 255; })) return Recovery::Rejected;
         std::memcpy(next.image.scanLine(y), source, bytes);
     }
     // Work on a private candidate: a failed continuation must not replace
     // even a single row of the user's last committed preview.
     auto candidate = *this;
     candidate.m_last = std::move(recovered);
-    if (!candidate.append(std::move(next), step, h)) return false;
+    if (!candidate.append(std::move(next), step, h)) return Recovery::Rejected;
     *this = std::move(candidate);
-    return true;
+    return Recovery::Verified;
 }
 
 bool RegionalSequence::append(Seam next, int step, int h)

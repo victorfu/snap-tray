@@ -10223,6 +10223,10 @@ Może być używany przez inną aplikację.</translation>
         <translation>Zatrzymano przewijanie z powodu zmiany źródła.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Ostatni krok nie został uwzględniony. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Zatrzymano wcześniej. Ostatnia sprawdzona klatka jest u góry. %1</translation>
     </message>

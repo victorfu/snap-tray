@@ -10223,6 +10223,10 @@ Může být používána jinou aplikací.</translation>
         <translation>Posouvání zastaveno kvůli změně zdroje.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Poslední krok nebyl zahrnut. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Předčasně zastaveno. Poslední ověřený snímek je nahoře. %1</translation>
     </message>

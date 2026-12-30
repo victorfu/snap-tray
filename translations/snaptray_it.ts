@@ -10215,6 +10215,10 @@ Potrebbe essere in uso da un'altra applicazione.</translation>
         <translation>Scorrimento interrotto perché l’origine è cambiata.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>L’ultimo passaggio non è stato incluso. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Interruzione anticipata. L’ultimo fotogramma verificato è in alto. %1</translation>
     </message>

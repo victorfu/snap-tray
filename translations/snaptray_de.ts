@@ -10215,6 +10215,10 @@ Sie wird möglicherweise von einer anderen Anwendung verwendet.</translation>
         <translation>Scrollen gestoppt, da sich die Quelle geändert hat.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Der letzte Schritt wurde nicht übernommen. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Vorzeitig beendet. Am oberen Rand liegt das letzte geprüfte Bild. %1</translation>
     </message>

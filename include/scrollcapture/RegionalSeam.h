@@ -189,7 +189,7 @@ inline SeamResult verifyRegionalSeam(const QImage& first, const QImage& second,
             return reject("observation_motion");
         middleOffset = delta - (std::min)(0, signedShift);
         if (!spots->isEmpty())
-            overlay = seam::locateOverlay(upper, observation->frame, lower, shift, middleOffset, *spots);
+            overlay = seam::locateOverlay(upper, observation->frame, lower, shift, middleOffset, *spots, limits.paddingPx);
         const auto policy = overlay.bounds.isEmpty() ? DuplicatePolicy::Veto
                                                      : DuplicatePolicy::CheckExposedCopies;
         if (estimateRegionalMotion(first, observation->frame, delta, policy).status != Status::Candidate

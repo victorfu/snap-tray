@@ -10215,6 +10215,10 @@ Se saattaa olla toisen sovelluksen käytössä.</translation>
         <translation>Vieritys pysäytettiin, koska lähde muuttui.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Viimeinen vaihe jätettiin pois. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Keskeytetty. Viimeinen tarkistettu kuva on yläreunassa. %1</translation>
     </message>

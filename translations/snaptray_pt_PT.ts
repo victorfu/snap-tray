@@ -10215,6 +10215,10 @@ Pode estar a ser utilizado por outra aplicação.</translation>
         <translation>Deslocamento interrompido devido a uma alteração na origem.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>O último passo não foi incluído. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Captura interrompida. A última imagem verificada está no topo. %1</translation>
     </message>

@@ -9578,6 +9578,10 @@ It may be in use by another application.</source>
         <translation>来源已变化，已停止滚动。</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>未包含最后一次滚动的内容。%1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>已提前停止，片段顶部是最后通过检查的画面。%1</translation>
     </message>

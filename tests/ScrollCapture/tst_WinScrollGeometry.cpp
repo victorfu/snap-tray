@@ -58,6 +58,27 @@ private slots:
             QCOMPARE(request(7, 18).value(), up ? 49.5 : 50.5);
         }
     }
+    void coveredEdgeBudget()
+    {
+        constexpr int travel = 480;
+        for (bool up : {false, true}) {
+            const auto request = [up](int room, std::optional<int> article = {}, double scale = 1) {
+                const double fraction = double(up ? room : travel - room) / travel;
+                return nextScrollPercent(fraction, 0.5, travel, up, travel, scale, false,
+                                         article, 0, 80, 22);
+            };
+            const auto left = [up](double percent) {
+                return qRound((up ? percent : 100 - percent) * travel / 100);
+            };
+            QCOMPARE(left(request(55).value()), 33);
+            QCOMPARE(left(request(200, 55).value()), 178);
+            QVERIFY(!request(10));
+            QVERIFY(!request(200, 10));
+            QVERIFY(!request(25, {}, 1.25));
+            QCOMPARE(left(request(30, {}, 1.25).value()), 5);
+            QCOMPARE(left(request(200).value()), 120);
+        }
+    }
     void notepadSteps();
     void browserOverlayHit()
     {

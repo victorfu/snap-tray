@@ -10215,6 +10215,10 @@ Il est peut-être utilisé par une autre application.</translation>
         <translation>Défilement arrêté suite à une modification de la source.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>La dernière étape n’a pas été incluse. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Arrêt anticipé. La dernière image vérifiée se trouve en haut. %1</translation>
     </message>

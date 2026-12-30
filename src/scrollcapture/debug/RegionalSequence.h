@@ -21,7 +21,9 @@ public:
     // Attach the exact stream already accepted before the first fallback.
     bool seed(QImage image);
     bool append(Seam next, int step, int viewportHeight);
-    bool advanceCovered(const QImage& previous, int step, const QImage& middle, int intermediate, const QImage& end);
+    enum class Recovery { Rejected, Pending, Verified };
+    Recovery advanceCovered(const QImage& previous, int step, const QImage& middle,
+                            int intermediate, const QImage& end);
     QImage finish(bool upward, const std::function<bool()>& cancelled) const;
 
 private:

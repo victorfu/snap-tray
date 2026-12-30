@@ -9578,6 +9578,10 @@ It may be in use by another application.</source>
         <translation>來源已改變，已停止捲動。</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>未納入最後一次捲動的內容。%1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>已提前停止，片段頂端是最後核對通過的畫面。%1</translation>
     </message>

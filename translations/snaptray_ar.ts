@@ -10247,6 +10247,10 @@ It may be in use by another application.</source>
         <translation>توقف التمرير بسبب تغير المصدر.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>لم تُدرج الخطوة الأخيرة. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>توقف الالتقاط مبكرًا. آخر إطار تم التحقق منه عند الحافة العلوية. %1</translation>
     </message>

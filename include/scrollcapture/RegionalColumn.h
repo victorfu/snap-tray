@@ -4,6 +4,8 @@
 
 namespace snaptray::scrollcapture::regional {
 
+inline constexpr int kMinRailPt = 24;
+
 // Only for an explicitly requested article. Never change a full viewport
 // request. All settled views must belong to the same locked scroll target.
 // Keep the origin for independent verification and partial-result labelling.
@@ -11,7 +13,6 @@ inline std::optional<QRect> detectArticleColumn(const QImage& initial, const QIm
                                                QPoint hit, int step)
 {
     constexpr int kMinGutterPt = 8;
-    constexpr int kMinRailPt = 24;
     const int w = view.width(), h = view.height();
     if (view.isNull() || !view.rect().contains(hit) || view.size() != next.size()
         || initial.size() != view.size() || initial.format() != view.format()

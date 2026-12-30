@@ -10215,6 +10215,10 @@ Den kan användas av ett annat program.</translation>
         <translation>Rullningen stoppades eftersom källan ändrades.</translation>
     </message>
     <message>
+        <source>The last step was not included. %1</source>
+        <translation>Det sista steget togs inte med. %1</translation>
+    </message>
+    <message>
         <source>Stopped early. The top edge is the last verified frame. %1</source>
         <translation>Stoppades i förtid. Den sista kontrollerade bilden är överst. %1</translation>
     </message>

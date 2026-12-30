@@ -177,14 +177,18 @@ target and scroll range. Native lists do not opt in.
   intermediate observation outside confirmed stationary pixels. A control
   may be removed only where the scrolling document is visible in another
   frame. A covered edge stays trimmed until two new views reveal the
-  same pixels. The rest of each trimmed row still has to match. Reserve
-  both observations before scrolling. Targets with masked corners stay on
+  same pixels. The rest of each trimmed row still has to match. A previous
+  mask can excuse a new difference only if that control pixel remains fixed.
+  A changing shadow may require another observation within the same travel
+  budget. Reserve room for both views before scrolling, including the
+  remaining UIA and article ranges. Targets with masked corners stay on
   the corner-aware exact path. Each advance consumes the session's step
   and pixel budgets.
 - Only before the first commit, a relative-position browser may identify
-  a sidebar that stays fixed across all three views. A narrow rail can
-  also use the exact two-frame path when all excluded pixels are stationary
-  and there is no motion conflict. Keep the clicked column and label the
+  a sidebar that stays fixed across all three views. The exact two-frame
+  path may remove less than 24 logical pixels per side, keeping more than
+  half the viewport width. Every excluded pixel must stay fixed through
+  any retry, with no motion conflict. Keep the clicked column and label the
   output partial. Absolute UIA crops remain bound to their
   original selection. A column or regional output cannot certify a full page.
 - The controller verifies the raw screen again before each input. Finish,
