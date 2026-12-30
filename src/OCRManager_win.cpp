@@ -179,7 +179,9 @@ protected:
             const auto engineLimit = OcrEngine::MaxImageDimension();
             const int maxDimension = static_cast<int>((std::min)(
                 engineLimit, static_cast<uint32_t>((std::numeric_limits<int>::max)())));
-            const QImage recognitionImage = OCRImageUtils::fitForRecognition(m_image, maxDimension);
+            // WinRT retains more detail at glyph edges with premultiplied alpha.
+            const QImage recognitionImage = OCRImageUtils::withContrast(
+                OCRImageUtils::fitForRecognition(m_image, maxDimension), OCRImageUtils::AlphaMode::Preserve);
             if (recognitionImage.isNull()) {
                 m_result.error = QStringLiteral("Failed to prepare image for OCR.");
                 goto cleanup;

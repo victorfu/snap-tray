@@ -15,9 +15,11 @@ private slots:
 void TestNativeOCR::nativeChineseSpacing_data()
 {
     QTest::addColumn<bool>("transparent");
-    QTest::newRow("opaque") << false;
+    QTest::addColumn<QColor>("ink");
+    QTest::newRow("opaque") << false << QColor(Qt::black);
+    QTest::newRow("transparent-dark") << true << QColor(Qt::black);
 #ifdef Q_OS_WIN
-    QTest::newRow("transparent") << true;
+    QTest::newRow("transparent") << true << QColor(Qt::white);
 #endif
 }
 
@@ -37,6 +39,7 @@ void TestNativeOCR::nativeChineseSpacing()
         QSKIP("No Chinese OCR language installed");
     }
     QFETCH(bool, transparent);
+    QFETCH(QColor, ink);
     const int scale = transparent ? 2 : 1;
     QImage input(1000 * scale, 120 * scale, transparent ? QImage::Format_RGBA8888 : QImage::Format_RGB32);
     input.fill(transparent ? Qt::transparent : Qt::white);
@@ -46,7 +49,7 @@ void TestNativeOCR::nativeChineseSpacing()
         QFont font(QStringLiteral("Microsoft JhengHei"));
         font.setPixelSize(40);
         painter.setFont(font);
-        painter.setPen(transparent ? Qt::white : Qt::black);
+        painter.setPen(ink);
         painter.drawText(QPoint(20, 75), QStringLiteral("你好世界 vision api XD 19:52"));
     }
     OCRManager manager;

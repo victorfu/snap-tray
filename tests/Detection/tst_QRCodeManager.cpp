@@ -10,6 +10,28 @@ class tst_QRCodeManager : public QObject
 
 private slots:
     void decodesRgb888UsingRgbChannelOrder();
+    void transparentBackground_data()
+    {
+        QTest::addColumn<QColor>("ink");
+        QTest::newRow("dark") << QColor(Qt::black);
+        QTest::newRow("light") << QColor(Qt::white);
+    }
+    void transparentBackground()
+    {
+        QFETCH(QColor, ink);
+        QREncodeOptions options;
+        options.background = Qt::transparent;
+        options.foreground = ink;
+        const QString payload = QStringLiteral("transparent QR");
+        QRCodeManager manager;
+        const QPixmap code = QPixmap::fromImage(manager.encode(payload, options));
+        QVERIFY(code.hasAlpha());
+        QCOMPARE(manager.decodeSync(code).text, payload);
+        QSignalSpy decoded(&manager, &QRCodeManager::decodeComplete);
+        manager.decode(code, {});
+        QTRY_COMPARE(decoded.size(), 1);
+        QCOMPARE(decoded.first().first().value<QRDecodeResult>().text, payload);
+    }
     void unicodeRoundTrip()
     {
         const QString text = QStringLiteral("你好 日本語 \U0001F603");

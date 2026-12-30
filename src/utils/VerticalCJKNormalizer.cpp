@@ -74,19 +74,8 @@ struct Band {
 
 QImage opaqueRgb(const QImage& source)
 {
-    QImage fitted = OCRImageUtils::fitForRecognition(source, kMaxSourceDimension);
-    if (fitted.isNull()) {
-        return {};
-    }
-    if (!fitted.hasAlphaChannel()) {
-        return fitted.convertToFormat(QImage::Format_RGB32);
-    }
-    // Transparent pixels would otherwise become black and look like ink.
-    QImage opaque(fitted.size(), QImage::Format_RGB32);
-    opaque.fill(Qt::white);
-    QPainter painter(&opaque);
-    painter.drawImage(0, 0, fitted);
-    return opaque;
+    const QImage fitted = OCRImageUtils::fitForRecognition(source, kMaxSourceDimension);
+    return OCRImageUtils::withContrast(fitted).convertToFormat(QImage::Format_RGB32);
 }
 
 int medianOf(std::vector<int>& values)

@@ -1,4 +1,5 @@
 #include "OCRManager.h"
+#include "utils/OCRImageUtils.h"
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -77,7 +78,8 @@ CGImageRef createCGImageFromPixmap(const QPixmap &pixmap)
     }
 
     // Convert QPixmap -> QImage in RGBA format
-    QImage image = pixmap.toImage().convertToFormat(QImage::Format_RGBA8888);
+    QImage image = OCRImageUtils::withContrast(pixmap.toImage())
+        .convertToFormat(QImage::Format_RGBA8888);
 
     if (image.isNull()) {
         return nullptr;
