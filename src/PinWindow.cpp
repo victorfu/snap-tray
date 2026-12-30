@@ -6476,10 +6476,10 @@ void PinWindow::keepRegionLayoutControlsOnScreen()
     if (!m_regionLayoutManager) {
         return;
     }
-    // Keep the controls on the screen the pin sits on. A canvas grown across
-    // a monitor gap makes screen() follow the larger overlap, which would
-    // pull the window onto the other monitor.
-    QScreen* targetScreen = QGuiApplication::screenAt(pos());
+    // Both the larger overlap and the top-left corner can move to another
+    // screen when a flipped canvas grows. Keep the original screen as anchor.
+    QScreen* targetScreen = QGuiApplication::screenAt(
+        m_hasRegionLayoutOriginalWindowPos ? m_regionLayoutOriginalWindowPos : pos());
     if (!targetScreen) {
         targetScreen = screen();
     }

@@ -1269,6 +1269,12 @@ void TestPinWindowCropUndo::transformedLayoutGesture()
     } else {
         window.flipHorizontal();
     }
+    const auto screens = QGuiApplication::screens();
+    QScreen* entryScreen = nullptr;
+    if (QGuiApplication::platformName() == "offscreen" && screens.size() == 2) {
+        entryScreen = screens.at(1);
+        window.move(entryScreen->availableGeometry().topLeft() + QPoint(5, 100));
+    }
     window.setMultiRegionData({left, right});
     window.enterRegionLayoutMode();
     auto* layout = window.m_regionLayoutManager;
@@ -1290,6 +1296,15 @@ void TestPinWindowCropUndo::transformedLayoutGesture()
         QCoreApplication::sendEvent(&window, &move);
         QCOMPARE(layout->regions()[1].rect.right(), right.rect.right() + delta.x());
         QCOMPARE(screenPoint(handle + delta), target);
+    }
+    QMouseEvent up(QEvent::MouseButtonRelease, window.mapFromGlobal(target), target,
+                   Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &up);
+    if (entryScreen) {
+        QCOMPARE(screenPoint(handle + delta), target);
+        const auto controls = window.regionLayoutControlsRect(layout->canvasBounds().size());
+        QVERIFY(entryScreen->availableGeometry().contains(
+            RegionLayoutRenderer::confirmButtonRect(controls).translated(window.pos())));
     }
 }
 

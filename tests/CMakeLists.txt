@@ -1042,6 +1042,10 @@ add_executable(PinWindow_CropUndo PinWindow/tst_CropUndo.cpp)
 target_link_libraries(PinWindow_CropUndo PRIVATE snaptray_ui Qt6::Test)
 add_test(NAME PinWindow_CropUndo COMMAND PinWindow_CropUndo)
 set_tests_properties(PinWindow_CropUndo PROPERTIES TIMEOUT 60 LABELS "unit;integration")
+add_test(NAME PinWindow_LayoutScreens
+    COMMAND PinWindow_CropUndo -platform offscreen:configfile=two-screens.json transformedLayoutGesture
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/RegionSelector")
+set_tests_properties(PinWindow_LayoutScreens PROPERTIES TIMEOUT 60 LABELS "integration")
 
 add_executable(PinWindow_BeautifyHistory PinWindow/tst_BeautifyHistory.cpp)
 target_link_libraries(PinWindow_BeautifyHistory PRIVATE snaptray_ui Qt6::Test)
