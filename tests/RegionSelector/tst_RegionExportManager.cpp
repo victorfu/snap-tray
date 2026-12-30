@@ -1,5 +1,6 @@
 #include <QtTest/QtTest>
 
+#include "ImageColorSpaceHelper.h"
 #include "region/RegionExportManager.h"
 #include "region/SelectionDimensionLabel.h"
 #include "utils/CoordinateHelper.h"
@@ -72,6 +73,29 @@ private slots:
     void init();
     void cleanup();
     void testPrepareExport_NormalizesHighDpiCrop();
+    void fractionalCropAcrossScreenMidpoint()
+    {
+        constexpr qreal dpr = 1.5;
+        QImage source(2560, 1440, QImage::Format_RGB32);
+        for (int y = 0; y < source.height(); ++y) {
+            auto* line = reinterpret_cast<QRgb*>(source.scanLine(y));
+            for (int x = 0; x < source.width(); ++x)
+                line[x] = qRgb(x & 255, x >> 8, y & 255);
+        }
+        QPixmap background = QPixmap::fromImage(source);
+        background.setDevicePixelRatio(dpr);
+        RegionExportManager exporter;
+        exporter.setBackgroundPixmap(background);
+        exporter.setDevicePixelRatio(dpr);
+        // Logical [851, 1707) covers [1276.5, 2560.5) before clipping.
+        const auto result = exporter.prepareExport(QRect(851, 1, 856, 959), 0);
+        QVERIFY(result.isValid());
+        // QImage equality includes the display profile added on macOS.
+        // Tag the independent crop without converting its pixel values.
+        const auto expected = tagImageWithScreenColorSpace(source.copy(1276, 1, 1284, 1439), nullptr);
+        QCOMPARE(result.image.devicePixelRatio(), 1.0);
+        QCOMPARE(result.image.convertToFormat(source.format()), expected);
+    }
     void invalidCutout_data()
     {
         QTest::addColumn<QString>("reason");

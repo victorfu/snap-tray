@@ -31,6 +31,9 @@ private slots:
     void leavingAwayHides();
     void followsPin();
     void keepsItsHeightWhenTheWindowWasResized();
+#ifdef Q_OS_WIN
+    void bottomInsetAcrossVirtualScreens();
+#endif
     void tinyPinNeverShows();
     void barNeverWiderThanPin();
     void compactWhenFullBarDoesNotFit();
@@ -204,6 +207,33 @@ void tst_PinHoverBar::keepsItsHeightWhenTheWindowWasResized()
     m_bar->setPinGeometry(pinRect().translated(50, 30));
     QTRY_COMPARE(m_bar->barGeometry(), before.translated(50, 30));
 }
+
+#ifdef Q_OS_WIN
+void tst_PinHoverBar::bottomInsetAcrossVirtualScreens()
+{
+    const auto screens = QGuiApplication::screens();
+    if (QGuiApplication::platformName() != "offscreen" || screens.size() != 2)
+        QSKIP("Requires two virtual screens");
+    QCOMPARE(screens.first()->devicePixelRatio(), 1.25);
+    QCOMPARE(screens.last()->devicePixelRatio(), 1.5);
+    m_bar->showNow();
+    QVERIFY(m_bar->isBarVisible());
+    const QSize content = m_bar->barGeometry().size();
+    for (auto* target : {screens.last(), screens.first(), screens.last(), screens.first()}) {
+        QRect pin = pinRect();
+        pin.moveCenter(target->geometry().center());
+        m_owner->setGeometry(pin);
+        m_cursor = pin.center();
+        m_bar->setPinGeometry(pin);
+        QTRY_COMPARE(m_bar->barWindow()->screen(), target);
+        QTRY_COMPARE(m_bar->barGeometry().size(), content);
+        const QRect bar = m_bar->barGeometry();
+        QCOMPARE(bar.center().x(), pin.center().x());
+        QCOMPARE(bar.bottom(), pin.bottom() - PinHoverBar::kBottomInset);
+        QVERIFY(pin.contains(bar));
+    }
+}
+#endif
 
 void tst_PinHoverBar::tinyPinNeverShows()
 {

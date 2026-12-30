@@ -9,6 +9,8 @@ class tst_MacScrollPosition : public QObject
     Q_OBJECT
 private slots:
     void scrollAreaMustCoverHitPoint();
+    void pointerParkingOutsideCrop_data();
+    void pointerParkingOutsideCrop();
     void retainedAnchorMotion();
     void finderViewportRequiresCorroboratedHeader();
     void webViewportDoesNotProveEndpoints();
@@ -38,6 +40,40 @@ void tst_MacScrollPosition::scrollAreaMustCoverHitPoint()
     QVERIFY(!macScrollAreaContainsPoint(QRect(), QPoint()));
     QVERIFY(macScrollAreaContainsPoint(QRect(123, 123, 1324, 833), hit));
     QVERIFY(macScrollAreaContainsPoint(QRect(-800, 0, 800, 600), QPoint(-1, 599)));
+}
+
+void tst_MacScrollPosition::pointerParkingOutsideCrop_data()
+{
+    QTest::addColumn<int>("left");
+    QTest::addColumn<int>("right");
+    QTest::addColumn<int>("expectedX");
+    QTest::newRow("overlay") << 17 << 17 << 5;
+    QTest::newRow("left track") << 15 << 0 << 5;
+    QTest::newRow("right track") << 0 << 15 << 954;
+    QTest::newRow("no side margin") << 0 << 0 << -1;
+    QTest::newRow("both insets touch content") << 5 << 5 << -1;
+    QTest::newRow("only right inset clears content") << 5 << 6 << 954;
+}
+
+void tst_MacScrollPosition::pointerParkingOutsideCrop()
+{
+    QFETCH(int, left);
+    QFETCH(int, right);
+    QFETCH(int, expectedX);
+    for (const QPoint origin : {QPoint(150, 203), QPoint(-1770, -697)}) {
+        const QRect viewport(origin, QSize(960, 577));
+        const QRect crop = viewport.adjusted(left, 1, -right, -1);
+        const QPoint hit = crop.center();
+        const auto point = macPointerParkingPoint(viewport, crop, hit);
+        QCOMPARE(point.has_value(), expectedX >= 0);
+        if (point) {
+            QCOMPARE(*point, QPoint(origin.x() + expectedX, hit.y()));
+            QVERIFY(viewport.contains(*point));
+            QVERIFY(!crop.contains(*point));
+        }
+        QVERIFY(!macPointerParkingPoint(viewport, crop, origin));
+        QVERIFY(!macPointerParkingPoint(viewport, crop.translated(0, 2), hit));
+    }
 }
 
 void tst_MacScrollPosition::finderViewportRequiresCorroboratedHeader()

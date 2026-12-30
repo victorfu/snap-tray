@@ -165,13 +165,48 @@ Eligibility requires all attempts, at least 90% usable first attempts,
 all controls, one test binary, no unresolved evidence and zero safety
 errors. Platform approval remains a separate decision.
 
-For the offline assembler stress test, build the ScrollCapture module,
-then run the following in a fresh PowerShell session.
+### Windows offline checks
+
+From a test-enabled Windows checkout with Qt, MSVC and Node.js, run
+`scripts\test-capture-offline.bat` for focused synthetic scroll, cursor,
+input, [capture timing and virtual display](../performance/region-capture.md)
+checks. The script uses the offscreen Qt platform. It does not start a
+browser. The Qt Test logs are in `build/offline-*.txt`.
+
+Add `--stress` to include three assembler exports and three controller
+captures per limit. Allow several minutes in Debug. Each controller run
+uses a frame-fed backend, verifies every output row and requires a partial
+preview with the limit notice. The cases cover 128 steps, exactly 64 Mi
+pixels (2048 × 32768) and the compressed payload budget. After cancellation
+the preview must be empty. For each case compare private commit after
+release with the first cycle. A growth of 64 MiB or more fails the check.
+The working-set peak is cumulative across the process. Neither a cached
+allocation nor a high lifetime peak alone proves a leak.
+
+Windows 11 x64, Qt 6.12.0, MSVC Debug, working tree based on `6533b2c5`.
+All nine frame-fed captures matched every expected row. These counters
+are in MiB, truncated to whole numbers. The peak includes earlier cases.
+
+| Stop | Output | Joins | Private commit after cancel (three runs) | Peak working set |
+|---|---|---:|---|---:|
+| Step count | 400 × 2528 | 128 | 32, 33, 33 | 137 |
+| Output pixels | 2048 × 32768 | 64 | 33, 33, 33 | 405 |
+| Retained payload | 2048 × 11392 | 81 | 33, 33, 33 | 475 |
+
+The controller took about 11 minutes. The separate assembler test peaked
+at 326152192 working-set bytes and returned to 20070400, 20201472 and
+20135936 bytes. These measurements exclude native window capture, browser
+behavior and PNG delivery. Keep the installed application check open.
+
+To run just the assembler stress test in a default Ninja Debug build,
+build `ScrollCapture_ScrollContentAssembler` and use a fresh PowerShell
+session. For a custom runtime output directory, use the executable path
+recorded in `build/capture-offline-Debug.cmake`.
 
 ```powershell
 $env:PATH = "$env:QT_PATH\bin;$env:PATH"
 $env:SNAPTRAY_SCROLL_STRESS = '1'
-build/bin/ScrollCapture_ScrollContentAssembler.exe repeatedLongPage -o build/scroll-stress.txt,txt
+build/tests/ScrollCapture_ScrollContentAssembler.exe repeatedLongPage -o build/scroll-stress.txt,txt
 ```
 
 The test checks all pixels in three 128-step exports of 1024 × 65536

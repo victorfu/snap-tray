@@ -233,6 +233,7 @@ void tst_RegionPainterChrome::testFrozenFrameKeepsNativePixels_data()
     QTest::addColumn<QSize>("windowSize");
     QTest::newRow("150% rounded up") << 1.5 << QSize(2560, 16) << QSize(1707, 11);
     QTest::newRow("150% rounded down") << 1.5 << QSize(2560, 16) << QSize(1706, 10);
+    QTest::newRow("150% full panel") << 1.5 << QSize(2560, 1440) << QSize(1707, 960);
     QTest::newRow("125% exact") << 1.25 << QSize(1920, 20) << QSize(1536, 16);
     QTest::newRow("100%") << 1.0 << QSize(1920, 16) << QSize(1920, 16);
 }

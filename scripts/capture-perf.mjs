@@ -9,6 +9,7 @@ async function collect(lines, samples) {
         if (!samples.has(key)) samples.set(key, []);
         samples.get(key).push(value);
     }
+    const required = ['Capture.revealed', 'Capture.showReturned', 'Capture.backgroundPainted'];
     for await (const line of lines) {
         const scope = line.match(/\bCapturePerf(?:Scope)? ([\w.]+) elapsedMs=(\d+(?:\.\d+)?)(?=\s|$)/);
         const toolbar = line.match(/\bToolbarTiming id=(\d+) elapsedMs=(\d+(?:\.\d+)?) stage=([\w.]+)/);
@@ -28,12 +29,18 @@ async function collect(lines, samples) {
             const stages = captures.get(id);
             if (stages.has(key)) continue;
             stages.set(key, value);
-            const required = ['Capture.revealed', 'Capture.showReturned', 'Capture.backgroundPainted'];
-            if (required.includes(key) && required.every(stage => stages.has(stage))) {
-                append('Capture.showAndPaint', Math.max(...required.map(stage => stages.get(stage))));
-            }
         }
         append(key, value);
+    }
+    // Log lines can interleave. Keep early presses separate from presses
+    // that demonstrate input handling after all three software milestones.
+    for (const stages of captures.values()) {
+        if (!required.every(stage => stages.has(stage))) continue;
+        const painted = Math.max(...required.map(stage => stages.get(stage)));
+        append('Capture.showAndPaint', painted);
+        const press = stages.get('Capture.selectionPressAccepted');
+        if (press === undefined) continue;
+        append(press < painted ? 'Capture.pressBeforeShowAndPaint' : 'Capture.pressAfterShowAndPaint', press);
     }
 }
 
@@ -59,8 +66,15 @@ if (process.argv[2] === '--self-test') {
         'CapturePerf Capture.backgroundPainted elapsedMs=9 capture=1',
         'CapturePerf Capture.revealed elapsedMs=2 capture=2',
         'CapturePerf Capture.showReturned elapsedMs=15 capture=2',
-        'CapturePerf Capture.revealed elapsedMs=50 capture=3'], samples);
+        'CapturePerf Capture.revealed elapsedMs=50 capture=3',
+        'CapturePerf Capture.selectionPressAccepted elapsedMs=7 capture=1',
+        'CapturePerf Capture.selectionPressAccepted elapsedMs=20 capture=1',
+        'CapturePerf Capture.selectionPressAccepted elapsedMs=14 capture=2',
+        'CapturePerf Capture.selectionPressAccepted elapsedMs=55 capture=3'], samples);
     assert.deepEqual(samples.get('Capture.showAndPaint'), [6, 15]);
+    assert.deepEqual(samples.get('Capture.selectionPressAccepted'), [7, 14, 55]);
+    assert.deepEqual(samples.get('Capture.pressAfterShowAndPaint'), [7]);
+    assert.deepEqual(samples.get('Capture.pressBeforeShowAndPaint'), [14]);
     assert.deepEqual(stats(Array.from({length: 100}, (_, i) => 100 - i)), [100, 50, 95, 100]);
     console.log('Capture performance parser checks passed.');
 } else {

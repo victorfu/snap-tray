@@ -2,6 +2,7 @@
 #include "MainApplication.h"
 
 #include "CaptureManager.h"
+#include "region/CapturePerfRecorder.h"
 #ifdef SNAPTRAY_HAS_SCROLL_CONTROLLER
 #include "WindowScrollCapture.h"
 #include "scrollcapture/ScrollCaptureEntry.h"
@@ -1367,6 +1368,8 @@ SnapTray::QmlSettingsWindow* MainApplication::ensureSettingsWindow()
 
 void MainApplication::onHotkeyAction(SnapTray::HotkeyAction action)
 {
+    if (action == SnapTray::HotkeyAction::RegionCapture)
+        snaptray::region::CapturePerfRecorder::recordEvent("RegionHotkey.received");
     if (m_screenPickerViewModel && m_screenPickerViewModel->editingScript()) return;
     using namespace SnapTray;
 
