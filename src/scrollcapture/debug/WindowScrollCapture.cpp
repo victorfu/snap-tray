@@ -785,8 +785,9 @@ void WindowScrollCapture::dispatch(const QImage& frame)
     }
     // Stop at the last representable article row without claiming a
     // document endpoint or sending input into the following section.
-    if (canFinish() && m_backend->atSegmentLimit(m_upward)) {
-        finish();
+    if (m_backend->atSegmentLimit(m_upward)) {
+        if (canFinish()) finish();
+        else stopAtBoundary();
         return;
     }
     const int available = remainingRows(frame.width(), m_rows);

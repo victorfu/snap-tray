@@ -262,6 +262,8 @@ private slots:
     void scrollCaptureGuards();
     void scrollBackendLifecycle();
     void scrollCaptureKeepsVerifiedSegment();
+    void scrollCaptureAtInitialSegmentLimit();
+    void scrollCaptureAtSegmentLimitAfterJoin();
     void scrollCaptureToleratesSpotBeforeStep();
     void scrollCaptureRejectsLargeChangeBeforeStep();
     void scrollCaptureAcceptsLateIconAsSpot();
@@ -949,7 +951,9 @@ struct FrameFedScrollBackend final : SnapTray::WindowScrollBackend {
     bool activate(const SnapTray::ScrollTarget&, QPoint, QScreen*) override { return true; }
     Attachment attach(QWindow*) override { return {}; }
     std::optional<snaptray::scrollcapture::ScrollPosition> position() const override { return current; }
-    bool scroll(bool, int) override { return true; }
+    bool scroll(bool upward, int) override { return !atSegmentLimit(upward); }
+    bool atSegmentLimit(bool upward) const override { return limitedDirection == upward; }
+    std::optional<bool> limitedDirection;
     bool supportsFixedBands() const override { return true; }
     bool supportsChangingBands() const override { return changing; }
     bool hasFullViewport() const override { return full; }
@@ -1027,6 +1031,39 @@ FrameFedScrollBackend* tst_MainApplicationTrayMenu::primeSpotCapture(
     controller.m_rows = first.height();
     controller.m_verified = controller.m_start = backend->current;
     return backend;
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureAtInitialSegmentLimit()
+{
+    using SnapTray::WindowScrollCapture;
+    const auto frame = SpotPage().view(0);
+    for (bool upward : {true, false}) {
+        WindowScrollCapture controller(nullptr);
+        auto* backend = primeSpotCapture(controller, frame, std::nullopt, 1.5);
+        controller.m_upward = upward;
+        backend->limitedDirection = upward;
+        controller.dispatch(frame);
+        QCOMPARE(controller.status(), QStringLiteral("failed"));
+        QCOMPARE(controller.message(), upward
+            ? WindowScrollCapture::tr("No scrolling detected. Check for content above.")
+            : WindowScrollCapture::tr("No scrolling detected. At the bottom? Shift+click to capture up."));
+    }
+}
+
+void tst_MainApplicationTrayMenu::scrollCaptureAtSegmentLimitAfterJoin()
+{
+    SnapTray::WindowScrollCapture controller(nullptr);
+    SpotPage page;
+    auto* backend = primeSpotCapture(controller, page.view(0), std::nullopt, 1);
+    const auto frame = [&](int offset, int) {
+        if (offset > 0) backend->limitedDirection = false;
+        return page.view(offset);
+    };
+    QVERIFY(driveSpotCapture(controller, backend, frame, page.doc.height(), false));
+    QVERIFY(!controller.complete());
+    QCOMPARE(controller.image().convertToFormat(QImage::Format_ARGB32),
+             page.doc.copy(0, 0, SpotPage::kWidth, SpotPage::kHeight + SpotPage::kStep));
+    controller.cancel();
 }
 
 void tst_MainApplicationTrayMenu::scrollCaptureToleratesSpotBeforeStep()
