@@ -590,12 +590,21 @@ void CursorEffectRenderer::rebuildSpringPaths()
         if (event != eventEnd)
             std::stable_sort(input.knots.begin(), input.knots.end(),
                 [](const SpringPath::Knot& a, const SpringPath::Knot& b) { return a.ms < b.ms; });
-        std::vector<SpringPath::Knot> unique;
-        unique.reserve(input.knots.size());
-        for (const auto& knot : input.knots) {
-            if (!unique.empty() && unique.back().ms == knot.ms) unique.back() = knot;
-            else unique.push_back(knot);
+        // Compact in place, keeping the last (button) position at each time.
+        // A continuous path can then reuse this buffer for the simulation.
+        auto unique = std::move(input.knots);
+        size_t count = 0;
+        size_t holds = 0;
+        for (size_t i = 0; i < unique.size(); ++i) {
+            if (count && unique[count - 1].ms == unique[i].ms) {
+                --count;
+            } else if (count && unique[i].ms - unique[count - 1].ms > kInputInterpolationMs) {
+                ++holds;
+            }
+            if (i != count) unique[count] = unique[i];
+            ++count;
         }
+        unique.resize(count);
         if (m_settings.straighten != CursorEffectSettings::Straighten::Off && unique.size() > 2) {
             constexpr double kTolerancePx[] = {0.0, 4.0, 10.0};
             const double tolerance = kTolerancePx[int(m_settings.straighten)] * m_timeline.info.pixelRatio;
@@ -633,14 +642,18 @@ void CursorEffectRenderer::rebuildSpringPaths()
                 }
             }
         }
-        input.knots.clear();
-        input.knots.reserve(unique.size() * 2);
-        for (const auto& knot : unique) {
-            if (!input.knots.empty() && knot.ms - input.knots.back().ms > kInputInterpolationMs) {
-                const QPointF heldPosition = input.knots.back().position;
-                input.knots.push_back({knot.ms - kInputInterpolationMs, heldPosition});
+        if (!holds) {
+            input.knots = std::move(unique);
+        } else {
+            input.knots.clear();
+            input.knots.reserve(unique.size() + holds);
+            for (const auto& knot : unique) {
+                if (!input.knots.empty() && knot.ms - input.knots.back().ms > kInputInterpolationMs) {
+                    const QPointF heldPosition = input.knots.back().position;
+                    input.knots.push_back({knot.ms - kInputInterpolationMs, heldPosition});
+                }
+                input.knots.push_back(knot);
             }
-            input.knots.push_back(knot);
         }
         std::vector<const CursorButtonEvent*> presses;
         for (auto e = event; e != eventEnd; ++e) if (e->down) presses.push_back(&*e);
@@ -684,8 +697,9 @@ void CursorEffectRenderer::rebuildSpringPaths()
             double next = std::min(double(end), grid);
             if (event != eventEnd) next = std::min(next, double(event->tMs));
             const double dt = next - time;
-            const double nextLead = leadMs + (parameters.leadSeconds() * 1000.0 - leadMs)
-                * (1.0 - std::exp(-dt / kLeadTransitionMs));
+            const double targetLead = parameters.leadSeconds() * 1000.0;
+            const double nextLead = targetLead == leadMs ? leadMs
+                : leadMs + (targetLead - leadMs) * (1.0 - std::exp(-dt / kLeadTransitionMs));
             const auto target = [&](double t, double lead) {
                 if (anticipate) return QPointF(presses[nextPress]->position);
                 const double targetTime = event != eventEnd ? std::min(t + lead, double(event->tMs)) : t + lead;
