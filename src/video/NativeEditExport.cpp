@@ -247,6 +247,18 @@ VideoTranscodeResult exportNativeEdit(const VideoTranscodeRequest& request,
             sourceUs = nextSourceUs;
         }
     }
+#ifdef Q_OS_WIN
+    // Media Foundation can shorten the last sample to one nominal frame.
+    // Without an audio track to carry the duration, anchor a long still at
+    // the end, as in the plain trim path. Animated effects already fill holds.
+    constexpr qint64 kTimestampSlackUs = 1000;
+    const qint64 holdUs = durationUs - intervalUs;
+    if (!format.audio && !request.frameFilter && pendingTime >= 0
+        && holdUs > pendingTime + kTimestampSlackUs
+        && !queueFrame(pendingFrame, holdUs, map.outputToSourceMicroseconds(holdUs))) {
+        return fail(frameError.isEmpty() ? media.error() : frameError);
+    }
+#endif
     if (pendingTime < 0 || !flushFrame(durationUs)) return fail(frameError.isEmpty() ? media.error() : frameError);
     if (audioWorker) {
         audioWorker->wait();

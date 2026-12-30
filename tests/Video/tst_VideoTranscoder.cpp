@@ -9,6 +9,7 @@
 #include "recording/Mp4ExportOptions.h"
 #include "recording/AudioTracks.h"
 #include "recording/RecordingFrameFilter.h"
+#include "recording/RecordingSession.h"
 #include "encoding/VideoBitrate.h"
 
 #include <QCryptographicHash>
@@ -369,6 +370,7 @@ private slots:
 #ifdef Q_OS_WIN
     void plainCropPreservesVariableFrameTimes();
     void plainTrimEndsDuringStillFrame();
+    void silentEditEndsDuringStillFrame();
     void plainTrimDropsAudioBeforeStartDuringStillFrame();
     void editedExportKeepsMotionBursts_data();
     void editedExportKeepsMotionBursts();
@@ -852,6 +854,26 @@ void tst_VideoTranscoder::plainTrimEndsDuringStillFrame()
     QVERIFY2(result.success, qPrintable(result.errorMessage));
     const auto probe = m_transcoder->probe(request.outputPath);
     QVERIFY2(qAbs(probe.durationMs - request.endMs) <= kDurationToleranceMs,
+             qPrintable(QString::number(probe.durationMs)));
+}
+
+void tst_VideoTranscoder::silentEditEndsDuringStillFrame()
+{
+    VideoTranscodeRequest request;
+    request.inputPath = m_dir.filePath(QStringLiteral("held-source.mp4"));
+    QVERIFY(QFile::copy(QFINDTESTDATA("fixtures/edit-vfr.mp4"), request.inputPath));
+    SnapTray::RecordingSessionInfo session;
+    session.videoPath = request.inputPath;
+    session.frameRate = 60;
+    QVERIFY(SnapTray::RecordingSession::write(session));
+    request.outputPath = m_dir.filePath(QStringLiteral("held-cut.mp4"));
+    request.segments = {{0, 100, 1.0}, {200, 900, 1.0}};
+    const auto result = m_transcoder->transcode(request, {});
+    QVERIFY2(result.success, qPrintable(result.errorMessage));
+    const auto probe = m_transcoder->probe(request.outputPath);
+    QVERIFY(probe.valid);
+    QVERIFY(!probe.hasAudio);
+    QVERIFY2(qAbs(probe.durationMs - 800) <= kDurationToleranceMs,
              qPrintable(QString::number(probe.durationMs)));
 }
 
