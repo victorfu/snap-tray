@@ -431,9 +431,19 @@ void tst_HistoryStore::testImageBackgroundBelongsToEntry()
     QCOMPARE(fileBytes(entry->beautify->imageSourcePath()), request.beautify->backgroundImageData);
     QVERIFY(entry->beautify->imageSourcePath() != path);
 
+    // A pin keeps the image in its draft when exporting a different background.
+    // That unused asset must stay out of the new Library entry.
+    auto solid = request;
+    solid.beautify->backgroundType = BeautifyBackgroundType::Solid;
+    solid.beautify->historyBackgroundPath = entry->beautify->imageSourcePath();
+    const auto result = SnapTray::HistoryStore::writeCaptureSession(solid);
+    QVERIFY(result && result->beautify);
+    QVERIFY(result->beautify->imageSourcePath().isEmpty());
+    QVERIFY(!QFileInfo::exists(QDir(result->entryDirectory).filePath("background.image")));
+
     request.beautify->backgroundImageData.clear();
     QVERIFY(!SnapTray::HistoryStore::writeCaptureSession(request));
-    QCOMPARE(SnapTray::HistoryStore::loadEntries().size(), 1);
+    QCOMPARE(SnapTray::HistoryStore::loadEntries().size(), 2);
 }
 
 void tst_HistoryStore::testLegacyManifestStaysReplayable()
