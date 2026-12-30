@@ -7669,6 +7669,78 @@ Tokeny data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} nebo {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Zachycení oblasti</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Zachytit vybranou oblast obrazovky</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Rychlé OCR</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Vyberte oblast pro kopírování nebo úpravu textu</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Plátno obrazovky</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotovat přímo na obrazovce</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Vložit</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Připnout obsah ze schránky</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Rychlé připnutí</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Vybrat a připnout oblast přímo</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Připnout z obrázku</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Připnout obrázek ze souboru</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Knihovna</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Otevřít knihovnu snímků a záznamů obrazovky</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Skrýt nebo zobrazit všechna připnutí</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Přepnout viditelnost všech připnutých oken</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nahrát obrazovku</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Spustit nahrávání obrazovky</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Vrátit ovládací lištu nahrávání zpět do zobrazení</translation>
     </message>

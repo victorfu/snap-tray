@@ -7661,6 +7661,78 @@ Token ngày: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, hoặc {date}</translatio
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Chụp vùng</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Chụp vùng đã chọn trên màn hình</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Nhận dạng văn bản nhanh</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Chọn vùng để sao chép hoặc chỉnh sửa văn bản</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Bảng vẽ màn hình</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Chú thích trực tiếp trên màn hình</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Dán</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Ghim nội dung từ bộ nhớ tạm</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Ghim nhanh</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Chọn và ghim vùng trực tiếp</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Ghim từ hình ảnh</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Ghim hình ảnh từ tệp</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Thư viện</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Mở thư viện ảnh chụp và bản ghi màn hình</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ẩn hoặc hiện tất cả ghim</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Bật hoặc tắt hiển thị tất cả cửa sổ đã ghim</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Ghi màn hình</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Bắt đầu ghi màn hình</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Đưa thanh điều khiển ghi hình trở lại màn hình</translation>
     </message>

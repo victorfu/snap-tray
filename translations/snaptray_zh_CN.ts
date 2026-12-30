@@ -7733,6 +7733,70 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>区域截图</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>截取屏幕选定区域</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>屏幕画布</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>直接在屏幕上标注</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>粘贴</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>将剪贴板内容贴到桌面</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>快速贴图</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>直接选择并贴图一个区域</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>从图片贴图</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>从文件贴图一张图片</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>素材库</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>打开截图和录屏素材库</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>隐藏或显示所有贴图</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>切换所有贴图窗口的可见性</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>录制屏幕</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>开始录屏</translation>
+    </message>
+    <message>
         <source>Quick OCR</source>
         <translation>快速文字识别</translation>
     </message>

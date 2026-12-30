@@ -7354,6 +7354,26 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Quick OCR</source>
+        <translation>อ่านตัวอักษรด่วน</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>เลือกพื้นที่เพื่อคัดลอกหรือแก้ไขข้อความ</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>คลัง</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>เปิดคลังภาพหน้าจอและวิดีโอที่บันทึก</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>เริ่มบันทึกหน้าจอ</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>นำแถบควบคุมการบันทึกกลับมาแสดง</translation>
     </message>

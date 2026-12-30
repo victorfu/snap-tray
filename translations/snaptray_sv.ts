@@ -7665,6 +7665,78 @@ Datumtoken: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} eller {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Regionfångst</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Fånga ett valt område av skärmen</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Snabb textigenkänning</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Markera ett område för att kopiera eller redigera texten</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Skärmrityta</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anteckna direkt på skärmen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Klistra in</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Fäst innehåll från urklipp</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Snabbfäst</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Välj och fäst en region direkt</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Fäst från bild</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Fäst en bild från fil</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliotek</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Öppna biblioteket med skärmbilder och inspelningar</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Dölj eller visa alla nålar</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Växla synlighet för alla fästa fönster</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Spela in skärmen</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Starta skärminspelning</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Visa inspelningsfältet igen</translation>
     </message>

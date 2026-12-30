@@ -7661,6 +7661,78 @@ Tarih belirteçleri: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} veya {date}</trans
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Bölge Yakalama</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Ekranın seçili bölgesini yakala</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Hızlı metin tanıma</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Metni kopyalamak veya düzenlemek için bir alan seçin</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Ekran Tuvali</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Doğrudan ekran üzerinde açıklama ekle</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Yapıştır</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Panodan içerik sabitle</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Hızlı Sabitleme</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Doğrudan bir bölge seç ve sabitle</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Görselden Sabitle</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Dosyadan görsel sabitle</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Kitaplık</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Ekran görüntüleri ve kayıtlar kitaplığını aç</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Tüm sabitlemeleri gizle veya göster</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Sabitlenmiş tüm pencerelerin görünürlüğünü değiştir</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Ekranı kaydet</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Ekran kaydını başlat</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Kayıt denetim çubuğunu yeniden görünür yap</translation>
     </message>

@@ -7665,6 +7665,78 @@ Datumtokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} of {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Gebiedsopname</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Een geselecteerd gebied van het scherm vastleggen</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Snelle tekstherkenning</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Selecteer een gebied om de tekst te kopiëren of te bewerken</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Schermcanvas</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Direct op het scherm tekenen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Plakken</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Inhoud van klembord vastmaken</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Snel vastmaken</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Gebied direct selecteren en vastmaken</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Vastmaken vanuit afbeelding</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Een afbeelding uit een bestand vastmaken</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliotheek</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Bibliotheek met schermafbeeldingen en opnamen openen</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Alle pins verbergen of tonen</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Zichtbaarheid van alle vastgezette vensters wisselen</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Scherm opnemen</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Schermopname starten</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Opnamebalk weer in beeld brengen</translation>
     </message>

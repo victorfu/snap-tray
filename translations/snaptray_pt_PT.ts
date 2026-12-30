@@ -7665,6 +7665,78 @@ Tokens de data: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} ou {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Captura de região</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Capturar uma região selecionada do ecrã</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>OCR rápido</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Selecione uma área para copiar ou editar o respetivo texto</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Tela de anotação</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotar diretamente no ecrã</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Colar</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Fixar conteúdo da área de transferência</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Fixação rápida</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Selecionar e fixar uma região diretamente</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Fixar de imagem</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Fixar uma imagem de um ficheiro</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Abrir a biblioteca de capturas de ecrã e gravações</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ocultar ou mostrar todas as fixações</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Alternar a visibilidade de todas as janelas afixadas</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Gravar ecrã</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Iniciar gravação do ecrã</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Voltar a mostrar a barra de controlo da gravação</translation>
     </message>

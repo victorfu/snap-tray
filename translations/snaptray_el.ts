@@ -7665,6 +7665,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Καταγραφή περιοχής</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Καταγραφή επιλεγμένης περιοχής της οθόνης</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Γρήγορη αναγνώριση κειμένου</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Επιλέξτε μια περιοχή για αντιγραφή ή επεξεργασία του κειμένου της</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Καμβάς οθόνης</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Σημειώσεις απευθείας στην οθόνη</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Επικόλληση</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Καρφίτσωμα περιεχομένου από το πρόχειρο</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Γρήγορο καρφίτσωμα</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Επιλογή και καρφίτσωμα περιοχής απευθείας</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Καρφίτσωμα από εικόνα</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Καρφίτσωμα εικόνας από αρχείο</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Βιβλιοθήκη</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Άνοιγμα της βιβλιοθήκης στιγμιότυπων και εγγραφών</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Απόκρυψη ή εμφάνιση όλων των καρφιτσών</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Εναλλαγή ορατότητας όλων των καρφιτσωμένων παραθύρων</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Εγγραφή οθόνης</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Έναρξη εγγραφής οθόνης</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Επαναφορά της γραμμής ελέγχου εγγραφής στην προβολή</translation>
     </message>

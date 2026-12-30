@@ -7669,6 +7669,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Захват области</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Захватить выбранную область экрана</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Быстрое распознавание текста</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Выберите область, чтобы скопировать или изменить текст</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Холст экрана</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Аннотировать прямо на экране</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Вставить</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Закрепить содержимое из буфера обмена</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Быстрое закрепление</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Выбрать и закрепить область напрямую</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закрепить из изображения</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Закрепить изображение из файла</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Открыть библиотеку снимков и записей экрана</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Скрыть или показать все закрепления</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Переключить видимость всех закреплённых окон</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Запись экрана</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Начать запись экрана</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Вернуть панель управления записью на экран</translation>
     </message>

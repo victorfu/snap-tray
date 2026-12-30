@@ -7661,6 +7661,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>영역 캡처</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>화면에서 선택한 영역을 캡처</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>빠른 문자 인식</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>영역을 선택하여 텍스트 복사 또는 편집</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>화면 캔버스</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>화면에 직접 주석 달기</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>붙여넣기</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>클립보드 내용을 고정</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>빠른 고정</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>영역을 선택하여 바로 고정</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>이미지에서 고정</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>파일에서 이미지 고정</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>보관함</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>스크린샷 및 녹화 라이브러리 열기</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>모든 핀 숨기기/표시</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>고정된 모든 창의 표시 여부 전환</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>화면 녹화</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>화면 녹화 시작</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>녹화 컨트롤 바를 다시 표시</translation>
     </message>

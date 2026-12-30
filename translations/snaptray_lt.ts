@@ -7669,6 +7669,78 @@ Datos žetonai: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} arba {date}</translatio
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Srities fiksavimas</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Fiksuoti pasirinktą ekrano sritį</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Greitas teksto atpažinimas</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Pasirinkite sritį, kurios tekstą norite kopijuoti arba redaguoti</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Ekrano drobė</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Anotuoti tiesiai ekrane</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Įklijuoti</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Prisegti turinį iš iškarpinės</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Greitas prisegimas</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Pasirinkti ir prisegti sritį tiesiogiai</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Prisegti iš vaizdo</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Prisegti vaizdą iš failo</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Atverti ekrano kopijų ir įrašų biblioteką</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Slėpti arba rodyti visus smeigtukus</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Perjungti visų prisegtų langų matomumą</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Įrašyti ekraną</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Pradėti ekrano įrašymą</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Vėl parodyti įrašymo valdymo juostą</translation>
     </message>

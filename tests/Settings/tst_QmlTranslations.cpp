@@ -8,6 +8,7 @@
 #include <QPair>
 #include <QRegularExpression>
 #include <QTranslator>
+#include "../../include/hotkey/HotkeyTypes.h"
 
 namespace {
 
@@ -964,6 +965,13 @@ void tst_QmlTranslations::testHotkeyCategoryNamesTranslatedForAllLocales()
             QVERIFY2(!translator.translate("QObject", source.constData()).isEmpty(),
                      qPrintable(QStringLiteral("%1 is missing the hotkey category: %2")
                                     .arg(qmFile, QString::fromUtf8(source))));
+        }
+        for (const auto& hotkey : SnapTray::kDefaultHotkeys) {
+            for (const char* source : {hotkey.displayName, hotkey.description}) {
+                QVERIFY2(!translator.translate("SnapTray::HotkeyManager", source).isEmpty(),
+                         qPrintable(QStringLiteral("%1 is missing hotkey text: %2")
+                                        .arg(qmFile, QString::fromUtf8(source))));
+            }
         }
     }
 }

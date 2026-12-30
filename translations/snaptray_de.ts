@@ -7665,6 +7665,78 @@ Datums-Tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} oder {date}</translation
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Bereichsaufnahme</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Einen ausgewählten Bildschirmbereich aufnehmen</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Schnelle Texterkennung</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Bereich auswählen, um den Text zu kopieren oder zu bearbeiten</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Bildschirm-Leinwand</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Direkt auf dem Bildschirm zeichnen</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Einfügen</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Inhalt aus Zwischenablage anheften</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Schnell anheften</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Bereich direkt auswählen und anheften</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Aus Bild anheften</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Ein Bild aus einer Datei anheften</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Bibliothek</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Bibliothek mit Screenshots und Aufnahmen öffnen</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Alle Pins ein- oder ausblenden</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Sichtbarkeit aller angehefteten Fenster umschalten</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Bildschirm aufnehmen</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Bildschirmaufnahme starten</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Aufnahmesteuerleiste wieder anzeigen</translation>
     </message>

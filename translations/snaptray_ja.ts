@@ -7661,6 +7661,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>範囲キャプチャ</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>画面の選択した範囲をキャプチャ</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>クイック OCR</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>範囲を選択してテキストをコピーまたは編集</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>スクリーンキャンバス</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>画面に直接注釈</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼り付け</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>クリップボードの内容をピン留め</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>クイックピン</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>範囲を選択して直接ピン留め</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>画像からピン留め</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>ファイルから画像をピン留め</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>ライブラリ</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>スクリーンショットと録画のライブラリを開く</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>すべてのピンの表示切替</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>ピン留めしたすべてのウィンドウの表示と非表示を切り替えます</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>画面を録画</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>画面録画を開始</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>録画コントロールバーを再表示</translation>
     </message>

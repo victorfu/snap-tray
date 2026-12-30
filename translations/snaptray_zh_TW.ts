@@ -7733,6 +7733,70 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>區域擷取</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>擷取螢幕選定區域</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>螢幕畫布</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>直接在螢幕上標註</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>貼上</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>將剪貼簿內容釘選到桌面</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>快速釘選</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>直接選取並釘選一個區域</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>從圖片釘選</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>從檔案釘選一張圖片</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>素材庫</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>開啟截圖與錄影素材庫</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>隱藏或顯示所有釘選</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>切換所有釘選視窗的顯示狀態</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>錄製螢幕</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>開始錄製螢幕</translation>
+    </message>
+    <message>
         <source>Quick OCR</source>
         <translation>快速文字辨識</translation>
     </message>

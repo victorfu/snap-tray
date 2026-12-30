@@ -7669,6 +7669,78 @@ Tokeny daty: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss} lub {date}</translation>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Przechwytywanie regionu</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Przechwyć wybrany region ekranu</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Szybkie rozpoznawanie tekstu</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Zaznacz obszar, aby skopiować lub edytować jego tekst</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Płótno ekranowe</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Adnotuj bezpośrednio na ekranie</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Wklej</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Przypnij zawartość ze schowka</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Szybkie przypinanie</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Zaznacz i przypnij region bezpośrednio</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Przypnij z obrazu</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Przypnij obraz z pliku</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Biblioteka</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Otwórz bibliotekę zrzutów ekranu i nagrań</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Ukryj lub pokaż wszystkie przypięcia</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Przełącz widoczność wszystkich przypiętych okien</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Nagraj ekran</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Rozpocznij nagrywanie ekranu</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Przywróć widoczność paska sterowania nagrywaniem</translation>
     </message>

@@ -7669,6 +7669,78 @@ Date tokens: {yyyyMMdd_HHmmss}, {yyyy-MM-dd_HH-mm-ss}, or {date}</source>
 <context>
     <name>SnapTray::HotkeyManager</name>
     <message>
+        <source>Region Capture</source>
+        <translation>Снимање области</translation>
+    </message>
+    <message>
+        <source>Capture a selected region of the screen</source>
+        <translation>Сними изабрану област екрана</translation>
+    </message>
+    <message>
+        <source>Quick OCR</source>
+        <translation>Брзо препознавање текста</translation>
+    </message>
+    <message>
+        <source>Select an area to copy or edit its text</source>
+        <translation>Изаберите област да бисте копирали или уредили текст</translation>
+    </message>
+    <message>
+        <source>Screen Canvas</source>
+        <translation>Платно екрана</translation>
+    </message>
+    <message>
+        <source>Annotate directly on the screen</source>
+        <translation>Анотирај директно на екрану</translation>
+    </message>
+    <message>
+        <source>Paste</source>
+        <translation>Налепи</translation>
+    </message>
+    <message>
+        <source>Pin content from clipboard</source>
+        <translation>Закачи садржај из привремене меморије</translation>
+    </message>
+    <message>
+        <source>Quick Pin</source>
+        <translation>Брза закачка</translation>
+    </message>
+    <message>
+        <source>Select and pin a region directly</source>
+        <translation>Изабери и закачи област директно</translation>
+    </message>
+    <message>
+        <source>Pin from Image</source>
+        <translation>Закачи из слике</translation>
+    </message>
+    <message>
+        <source>Pin an image from file</source>
+        <translation>Закачи слику из датотеке</translation>
+    </message>
+    <message>
+        <source>Library</source>
+        <translation>Библиотека</translation>
+    </message>
+    <message>
+        <source>Open the Library of screenshots and recordings</source>
+        <translation>Отвори библиотеку снимака екрана и видео-записа</translation>
+    </message>
+    <message>
+        <source>Toggle Hide/Show All Pins</source>
+        <translation>Сакриј или прикажи све закачке</translation>
+    </message>
+    <message>
+        <source>Toggle visibility of all pinned windows</source>
+        <translation>Промени видљивост свих закачених прозора</translation>
+    </message>
+    <message>
+        <source>Record Screen</source>
+        <translation>Сними екран</translation>
+    </message>
+    <message>
+        <source>Start screen recording</source>
+        <translation>Покрени снимање екрана</translation>
+    </message>
+    <message>
         <source>Bring the recording control bar back into view</source>
         <translation>Врати траку контрола снимања у видокруг</translation>
     </message>
