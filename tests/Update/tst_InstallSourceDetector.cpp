@@ -30,6 +30,7 @@ private slots:
 
     // Development build detection
     void testIsDevelopmentBuild_ReturnsExpectedForBuildType();
+    void testDetect_RepeatsFirstResult();
 
 };
 
@@ -92,6 +93,17 @@ void tst_InstallSourceDetector::testIsDevelopmentBuild_ReturnsExpectedForBuildTy
 #else
     QVERIFY(!isDev);
 #endif
+}
+
+// The first call detects and the next ones read the cache; both must agree,
+// because the result picks the update service.
+void tst_InstallSourceDetector::testDetect_RepeatsFirstResult()
+{
+    InstallSourceDetector::clearDetectedSourceForTests();
+    const InstallSource first = InstallSourceDetector::detect();
+    QCOMPARE(InstallSourceDetector::detect(), first);
+    QCOMPARE(InstallSourceDetector::detect(), first);
+    InstallSourceDetector::clearDetectedSourceForTests();
 }
 
 QTEST_MAIN(tst_InstallSourceDetector)
