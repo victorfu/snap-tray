@@ -19,22 +19,20 @@ compare_labels:
   unsupported: 非対応
 
 hero:
-  eyebrow: キャプチャ。注釈。録画。
-  title: Mac・Windows・Linux beta 対応の高速スクリーンショットツール
-  tagline: SnapTray はシステムトレイに常駐し、即座に起動して精密なキャプチャと洗練された注釈を実現します。macOS、Windows、Ubuntu 22.04 X11 beta で画面をキャプチャし、注釈、ピン留め、録画ができます。OCR は macOS と Windows で利用できます。
+  eyebrow: 無料・オープンソース
+  title: スクリーンショットを
+  emphasis: いつも手元に。
+  tagline: F2 キーで範囲を選び、矢印を描いたり、画像の文字をコピーしたり。作業中のウィンドウの上に画像をピン留めできます。
   cta_download: ダウンロード
   cta_github: GitHub で見る
-  pills:
-    - macOS 14+
-    - Windows 10+
-    - Ubuntu 22.04 X11 beta
-    - Qt 6.12.0
-  runtime_title: SnapTray ランタイム
-  runtime_items:
-    - ルーペ精度付きの範囲キャプチャ
-    - スクリーンキャンバス＋豊富な注釈ツール
-    - macOS、Windows、Ubuntu 22.04 X11 での MP4 / GIF / WebP 録画
-    - macOS/Windows での OCR（文字認識）、QR スキャン、透かし、ピン留めウィンドウ
+  ocr_support: OCR は macOS と Windows で利用できます。
+  demo:
+    description: macOS での操作イメージ。搭乗券をキャプチャし、搭乗口に矢印を付け、OCR で便名をコピー。搭乗券をメモの上にピン留めし、便名を貼り付けます。
+    play: デモを再生
+    pause: デモを一時停止
+    capture: キャプチャ
+    annotate: 注釈
+    pin: ピン留め
 
 features:
   eyebrow: 機能一覧

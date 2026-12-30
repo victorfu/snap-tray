@@ -19,22 +19,20 @@ compare_labels:
   unsupported: 不支援
 
 hero:
-  eyebrow: 擷取・標註・錄影
-  title: 快速截圖工具｜Mac、Windows 與 Linux beta
-  tagline: SnapTray 常駐於系統托盤，需要時即刻啟動，提供精準截圖與完整標註。在 macOS、Windows 與 Ubuntu 22.04 X11 beta 上截圖、標註、釘選圖片與錄製螢幕。OCR 僅支援 macOS 與 Windows。
+  eyebrow: 免費開源
+  title: 截圖釘在桌面，
+  emphasis: 不用來回切換。
+  tagline: 按 F2 框選畫面，畫箭頭標出重點、複製圖片裡的文字，再把截圖釘在其他視窗上方，邊看邊做。
   cta_download: 立即下載
   cta_github: 查看 GitHub
-  pills:
-    - macOS 14+
-    - Windows 10+
-    - Ubuntu 22.04 X11 beta
-    - Qt 6.12.0
-  runtime_title: SnapTray 執行能力
-  runtime_items:
-    - Region Capture 搭配放大鏡精準擷取
-    - Screen Canvas 與完整標註工具
-    - macOS、Windows 與 Ubuntu 22.04 X11 MP4 / GIF / WebP 錄影流程
-    - macOS/Windows OCR，加上 QR 掃描、浮水印與釘選視窗
+  ocr_support: macOS 和 Windows 支援 OCR 文字辨識。
+  demo:
+    description: SnapTray 在 macOS 上的操作示意。框選登機證，用箭頭標出登機門，透過 OCR 複製航班號碼，再把登機證釘選在筆記上方並貼上航班號碼。
+    play: 播放示範
+    pause: 暫停示範
+    capture: 截圖
+    annotate: 標註
+    pin: 釘選
 
 features:
   eyebrow: 功能特色

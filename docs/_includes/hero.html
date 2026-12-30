@@ -5,30 +5,51 @@
   <div class="container hero-layout">
     <div class="hero-copy" data-reveal>
       <p class="eyebrow">{{ t.hero.eyebrow }}</p>
-      <h1>{{ t.hero.title }}</h1>
+      <h1>{{ t.hero.title }} <span>{{ t.hero.emphasis }}</span></h1>
       <p class="tagline">{{ t.hero.tagline }}</p>
-      <p class="hero-subtitle">{{ t.hero.subtitle }}</p>
       <div class="hero-actions">
-        <a href="#download" class="btn btn-primary">{{ t.hero.cta_download }}</a>
+        <a href="#download" class="btn btn-primary">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>
+          </svg>
+          {{ t.hero.cta_download }}
+        </a>
         <a href="https://github.com/{{ site.github.repo_owner }}/{{ site.github.repo_name }}" class="btn btn-ghost" target="_blank" rel="noopener">{{ t.hero.cta_github }}</a>
       </div>
-      <div class="hero-pills">
-        {% for pill in t.hero.pills %}
-        <span>{{ pill }}</span>
-        {% endfor %}
-      </div>
+      <p class="hero-platforms">macOS 14+ · Windows 10+ · Ubuntu 22.04 X11 beta<br>{{ t.hero.ocr_support }}</p>
     </div>
 
-    <aside class="hero-console" aria-label="{{ t.hero.runtime_title }}" data-reveal>
-      <div class="console-head">
-        <img src="{{ '/assets/images/logo.svg' | relative_url }}" alt="" width="20" height="20">
-        <span>{{ t.hero.runtime_title }}</span>
+    {% assign demo = t.hero.demo %}
+    <figure class="hero-demo" data-demo>
+      <video width="1000" height="488" muted loop playsinline controls preload="none"
+             aria-label="{{ demo.description | escape }}"
+             poster="{{ '/assets/images/snaptray-demo-poster.webp' | relative_url }}"
+             src="{{ '/assets/video/snaptray-demo.mp4' | relative_url }}"></video>
+      <div class="demo-controls" hidden>
+        <button type="button" class="demo-toggle" data-play="{{ demo.play | escape }}" data-pause="{{ demo.pause | escape }}">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path class="play-icon" d="M5 2v16l13-8z"/>
+            <path class="pause-icon" d="M4 3h4v14H4zm8 0h4v14h-4z"/>
+          </svg>
+        </button>
+        <button type="button" data-start="0">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/><circle cx="12" cy="12" r="3"/></svg>
+          {{ demo.capture }}
+        </button>
+        <button type="button" data-start="2.35">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1-5L17 3a3 3 0 0 1 4 4L8 20zM14 6l4 4"/></svg>
+          {{ demo.annotate }}
+        </button>
+        <button type="button" data-start="5.1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4M7 8h10M7 12h10M7 16h6"/></svg>
+          OCR
+        </button>
+        <button type="button" data-start="8.15">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17v5M9 11l-1-1V4q0-2 2-2h4q2 0 2 2v6l-1 1v4q0 2-2 2h-2q-2 0-2-2z"/></svg>
+          {{ demo.pin }}
+        </button>
       </div>
-      <ul>
-        {% for item in t.hero.runtime_items %}
-        <li><span class="dot"></span>{{ item }}</li>
-        {% endfor %}
-      </ul>
-    </aside>
+      <a hidden href="{{ '/assets/images/snaptray-demo.gif' | relative_url }}">{{ demo.play }} (GIF)</a>
+    </figure>
   </div>
 </section>
