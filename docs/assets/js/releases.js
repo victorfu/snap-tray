@@ -6,8 +6,6 @@ const RELEASE_I18N = {
   en: {
     locale: 'en-US',
     noReleaseNotes: 'No release notes provided.',
-    noReleaseAvailable: 'No release available yet',
-    browseReleases: 'Browse downloads in GitHub releases',
     unableToLoad: 'Unable to load releases right now. Visit GitHub releases and try again later.',
     preRelease: 'Pre-release',
     stable: 'Stable',
@@ -20,8 +18,6 @@ const RELEASE_I18N = {
   'zh-tw': {
     locale: 'zh-TW',
     noReleaseNotes: '此版本目前未提供說明。',
-    noReleaseAvailable: '目前尚無可用版本',
-    browseReleases: '請前往 GitHub releases 查看可下載版本',
     unableToLoad: '目前無法載入版本資訊，請稍後再試或前往 GitHub releases。',
     preRelease: '預覽版',
     stable: '穩定版',
@@ -34,8 +30,6 @@ const RELEASE_I18N = {
   ja: {
     locale: 'ja-JP',
     noReleaseNotes: 'リリースノートはありません。',
-    noReleaseAvailable: '利用可能なリリースはまだありません',
-    browseReleases: 'GitHub リリースでダウンロードを確認',
     unableToLoad: '現在リリース情報を読み込めません。後ほど GitHub リリースをご確認ください。',
     preRelease: 'プレリリース',
     stable: '安定版',
@@ -48,8 +42,6 @@ const RELEASE_I18N = {
   ko: {
     locale: 'ko-KR',
     noReleaseNotes: '릴리스 노트가 없습니다.',
-    noReleaseAvailable: '아직 사용 가능한 릴리스가 없습니다',
-    browseReleases: 'GitHub 릴리스에서 다운로드 보기',
     unableToLoad: '지금은 릴리스를 불러올 수 없습니다. 잠시 후 GitHub 릴리스를 확인하세요.',
     preRelease: '프리릴리스',
     stable: '안정판',
@@ -62,8 +54,6 @@ const RELEASE_I18N = {
   th: {
     locale: 'th-TH',
     noReleaseNotes: 'ไม่มีบันทึกการเปลี่ยนแปลง',
-    noReleaseAvailable: 'ยังไม่มีรุ่นที่พร้อมใช้งาน',
-    browseReleases: 'ดูดาวน์โหลดได้ใน GitHub releases',
     unableToLoad: 'ขณะนี้ไม่สามารถโหลดข้อมูลรุ่นได้ โปรดลองใหม่ภายหลังหรือไปที่ GitHub releases',
     preRelease: 'รุ่นทดลอง',
     stable: 'รุ่นเสถียร',
@@ -217,33 +207,18 @@ async function fetchReleases() {
   return releasesCachePromise;
 }
 
-function setDownloadVisibility(element, shouldShow) {
-  if (!element) return;
-  element.hidden = !shouldShow;
-}
-
 async function populateDownloadButtons() {
+  if (!document.getElementById('download-macos')) return;
   const releases = await fetchReleases();
-  const stable = releases.filter((release) => !release.prerelease && !release.draft);
-  const candidates = stable.length ? stable : releases.filter((release) => !release.draft);
+  const candidates = releases.filter((release) => !release.prerelease && !release.draft);
 
   for (const platform of ['macos', 'windows', 'linux']) {
     const button = document.getElementById('download-' + platform);
-    const fallback = document.getElementById('no-' + platform + '-release');
     const release = candidates.find((entry) => getDownloadLinks(entry)[platform]);
-    if (!release) {
-      if (fallback && !candidates.length) {
-        fallback.textContent = platform === 'macos' ? STRINGS.noReleaseAvailable : STRINGS.browseReleases;
-      }
-      continue;
-    }
-    if (!button) continue;
+    if (!button || !release) continue;
     button.href = getDownloadLinks(release)[platform];
     const version = button.querySelector('.version');
     if (version) version.textContent = release.tag_name || '';
-    setDownloadVisibility(button, true);
-    setDownloadVisibility(fallback, false);
-    if (platform === 'macos') setDownloadVisibility(document.getElementById('macos-source-link'), false);
   }
 }
 
@@ -253,7 +228,7 @@ async function renderReleasesPage() {
 
   const releases = await fetchReleases();
   if (!releases.length) {
-    container.innerHTML = `<p class="loading">${STRINGS.unableToLoad}</p>`;
+    container.insertAdjacentHTML('afterbegin', `<p class="loading">${STRINGS.unableToLoad}</p>`);
     return;
   }
 

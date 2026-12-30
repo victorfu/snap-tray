@@ -1,0 +1,6 @@
+{
+  "tag": "v1.0.76",
+  "macos": "https://github.com/victorfu/snap-tray/releases/download/v1.0.76/SnapTray-1.0.76-macOS.dmg",
+  "windows": "https://github.com/victorfu/snap-tray/releases/download/v1.0.76/SnapTray-1.0.76-Setup.exe",
+  "linux": "https://github.com/victorfu/snap-tray/releases/download/v1.0.76/SnapTray-1.0.76-x86_64.AppImage"
+}

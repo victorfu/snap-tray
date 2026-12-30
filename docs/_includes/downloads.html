@@ -15,11 +15,9 @@
         <h3>{{ t.downloads.macos.title }}</h3>
         <p class="requirements">{{ t.downloads.macos.requirements }}</p>
 
-        <a id="download-macos" href="#" class="btn btn-primary btn-download" hidden>
-          {{ t.downloads.macos.button }} <span class="version"></span>
+        <a id="download-macos" href="{{ site.data.installers.macos | escape }}" class="btn btn-primary btn-download">
+          {{ t.downloads.macos.button }} <span class="version">{{ site.data.installers.tag | escape }}</span>
         </a>
-        <p id="no-macos-release" class="status-text">{{ t.downloads.macos.empty }}</p>
-        <a id="macos-source-link" href="https://github.com/{{ site.github.repo_owner }}/{{ site.github.repo_name }}#for-developers" class="btn btn-ghost btn-download-alt">{{ t.downloads.macos.source_link }}</a>
       </article>
 
       <article class="download-card" data-reveal>
@@ -37,10 +35,9 @@
           <span class="store-text">{{ t.downloads.windows.store_prefix }} <strong>{{ t.downloads.windows.store_name }}</strong></span>
         </a>
 
-        <a id="download-windows" href="#" class="btn btn-ghost btn-download-alt" hidden>
-          {{ t.downloads.windows.button }} <span class="version"></span>
+        <a id="download-windows" href="{{ site.data.installers.windows | escape }}" class="btn btn-ghost btn-download-alt">
+          {{ t.downloads.windows.button }} <span class="version">{{ site.data.installers.tag | escape }}</span>
         </a>
-        <p id="no-windows-release" class="status-text">{{ t.downloads.windows.empty }}</p>
         {% if t.downloads.windows.unsigned_note %}
         <p class="unsigned-note">{{ t.downloads.windows.unsigned_note }}</p>
         {% endif %}
@@ -51,13 +48,13 @@
         <h3>{{ t.downloads.linux.title }}</h3>
         <p class="requirements">{{ t.downloads.linux.requirements }}</p>
 
-        <a id="download-linux" href="#" class="btn btn-primary btn-download" hidden>
-          {{ t.downloads.linux.button }} <span class="version"></span>
+        <a id="download-linux" href="{{ site.data.installers.linux | escape }}" class="btn btn-primary btn-download">
+          {{ t.downloads.linux.button }} <span class="version">{{ site.data.installers.tag | escape }}</span>
         </a>
-        <p id="no-linux-release" class="status-text">{{ t.downloads.linux.empty }}</p>
       </article>
     </div>
 
+    {% include all_downloads.html %}
     {% if t.downloads.unsigned_note %}
     <p class="unsigned-note" data-reveal>{{ t.downloads.unsigned_note }}</p>
     {% endif %}

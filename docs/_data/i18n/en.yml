@@ -4,6 +4,11 @@ site:
   title_suffix: "Screenshot and Annotation Tool"
 
 nav:
+  open_menu: Open navigation
+  close_menu: Close navigation
+  home_label: SnapTray home
+  primary: Primary navigation
+  skip: Skip to content
   home: Home
   docs: Docs
   releases: Releases
@@ -74,6 +79,7 @@ features:
       body: Region Capture, Canvas, Paste, Quick Pin, and Hide/Show Pins stay one keystroke away.
 
 downloads:
+  all_releases: All downloads on GitHub
   eyebrow: Downloads
   title: Install the latest SnapTray build
   subtitle: Get the newest stable release directly from GitHub assets, install from Microsoft Store, or try the Linux beta AppImage.
@@ -82,8 +88,6 @@ downloads:
     title: Desktop Installer
     requirements: macOS 14.0 (Sonoma) or later
     button: Download .dmg
-    empty: Or download from GitHub releases
-    source_link: Build from source on GitHub
   windows:
     label: Windows
     title: Store + Installer
@@ -91,14 +95,12 @@ downloads:
     store_prefix: Get it on
     store_name: Microsoft Store
     button: Download .exe
-    empty: Or download from GitHub releases
     unsigned_note: The direct-download .exe is currently unsigned, so Windows may show a SmartScreen or other safety warning during install. If you downloaded it from the official SnapTray GitHub Releases page, this is expected and does not mean the file is unsafe.
   linux:
     label: Linux beta
     title: AppImage
     requirements: Ubuntu 22.04 X11 session
     button: Download AppImage
-    empty: Or download from GitHub releases
   req_eyebrow: System Requirements
   req_title: Platform prerequisites
   req_cards:

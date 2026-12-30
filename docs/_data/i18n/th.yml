@@ -4,6 +4,11 @@ site:
   title_suffix: "เครื่องมือสกรีนช็อตและมาร์กอัป"
 
 nav:
+  open_menu: เปิดเมนูนำทาง
+  close_menu: ปิดเมนูนำทาง
+  home_label: หน้าแรกของ SnapTray
+  primary: เมนูนำทางหลัก
+  skip: ข้ามไปยังเนื้อหาหลัก
   home: หน้าหลัก
   docs: เอกสาร
   releases: เวอร์ชัน
@@ -74,6 +79,7 @@ features:
       body: การจับภาพเฉพาะส่วน แคนวาส วาง ปักหมุดด่วน และแสดง/ซ่อนหมุด — กดปุ่มเดียวเสมอ
 
 downloads:
+  all_releases: ดูรายการดาวน์โหลดทั้งหมดบน GitHub
   eyebrow: ดาวน์โหลด
   title: ติดตั้ง SnapTray เวอร์ชันล่าสุด
   subtitle: รับเวอร์ชันเสถียรล่าสุดโดยตรงจาก GitHub หรือติดตั้งจาก Microsoft Store หรือลอง Linux beta AppImage
@@ -82,8 +88,6 @@ downloads:
     title: ตัวติดตั้งบนเดสก์ท็อป
     requirements: macOS 14.0 (Sonoma) ขึ้นไป
     button: ดาวน์โหลด .dmg
-    empty: หรือดาวน์โหลดจาก GitHub releases
-    source_link: สร้างจากซอร์สบน GitHub
   windows:
     label: Windows
     title: Store + ตัวติดตั้ง
@@ -91,14 +95,12 @@ downloads:
     store_prefix: รับได้จาก
     store_name: Microsoft Store
     button: ดาวน์โหลด .exe
-    empty: หรือดาวน์โหลดจาก GitHub releases
     unsigned_note: ไฟล์ .exe ที่ดาวน์โหลดโดยตรงนั้นยังไม่มีลายเซ็นดิจิทัล Windows อาจแสดงคำเตือน SmartScreen หรือคำเตือนด้านความปลอดภัยอื่นๆ ระหว่างการติดตั้ง หากคุณดาวน์โหลดจากหน้า GitHub Releases อย่างเป็นทางการของ SnapTray นี่เป็นเรื่องปกติและไม่ได้หมายความว่าไฟล์ไม่ปลอดภัย
   linux:
     label: Linux beta
     title: AppImage
     requirements: Ubuntu 22.04 X11 session
     button: ดาวน์โหลด AppImage
-    empty: หรือดาวน์โหลดจาก GitHub releases
   req_eyebrow: ความต้องการของระบบ
   req_title: ข้อกำหนดเบื้องต้นของแต่ละแพลตฟอร์ม
   req_cards:

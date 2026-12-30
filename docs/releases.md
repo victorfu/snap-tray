@@ -19,9 +19,9 @@ route_key: releases
 <section class="releases-page">
   <div class="container">
     <div id="releases-list" class="releases-list" data-analytics-placement="release_list">
-      <div class="loading">Loading releases...</div>
+      {% include all_downloads.html %}
     </div>
   </div>
 </section>
 
-<script src="{{ '/assets/js/releases.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/releases.js' | relative_url }}" defer></script>
