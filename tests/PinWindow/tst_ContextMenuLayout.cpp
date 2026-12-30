@@ -187,11 +187,19 @@ void TestPinContextMenuLayout::exportOpensWithComposedImageAndLeavesPinAlone()
     QVERIFY(!controller->isOpen());
 
     exportAction->trigger();
-    WatermarkRenderer::Settings watermark = window.m_watermarkSettings;
+    QVERIFY(controller->isOpen());
+    auto watermark = window.watermarkSettings();
     watermark.enabled = !watermark.enabled;
+    watermark.imagePath = target;
+    watermark.position = WatermarkRenderer::TopRight;
+    watermark.opacity = 0.7;
     window.setWatermarkSettings(watermark);
     QVERIFY(!controller->isOpen());
-    QCOMPARE(window.m_watermarkSettings.enabled, watermark.enabled);
+    const auto stored = window.watermarkSettings();
+    QCOMPARE(stored.enabled, watermark.enabled);
+    QCOMPARE(stored.imagePath, watermark.imagePath);
+    QCOMPARE(stored.position, watermark.position);
+    QCOMPARE(stored.opacity, watermark.opacity);
 
     QMenu* watermarkMenu = findAction(window.m_contextMenu, "pinMenuWatermark")->menu();
     QVERIFY(watermarkMenu);
