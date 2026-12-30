@@ -1,4 +1,5 @@
 #include "encoding/FFmpegEncoder.h"
+#include "video/IVideoFrameReader.h"
 #include "video/IVideoTranscoder.h"
 #include <QFileInfo>
 #include <memory>
@@ -19,6 +20,7 @@ class TestFFmpegEncoder : public QObject
 {
     Q_OBJECT
 private slots:
+    void roundTrip_data();
     void roundTrip();
     void invalidConfiguration();
     void abortAndFailurePreserveDestination();
@@ -32,17 +34,27 @@ private slots:
     void asyncAudioAbortFailureAndReuse();
 };
 
+void TestFFmpegEncoder::roundTrip_data()
+{
+    QTest::addColumn<QSize>("size");
+    QTest::addColumn<bool>("hd");
+    QTest::newRow("sd") << QSize(128, 96) << false;
+    QTest::newRow("hd") << QSize(1920, 1080) << true;
+}
+
 void TestFFmpegEncoder::roundTrip()
 {
+    QFETCH(QSize, size);
+    QFETCH(bool, hd);
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     FFmpegEncoder encoder;
     QVERIFY2(encoder.isAvailable(), "Install a system FFmpeg build with libx264 or libopenh264");
     const QString path = dir.filePath(QStringLiteral("錄影.mp4"));
     QSignalSpy finished(&encoder, &IVideoEncoder::finished);
-    QVERIFY2(encoder.start(path, QSize(128, 96), 30), qPrintable(encoder.lastError()));
-    QImage image(128, 96, QImage::Format_ARGB32);
-    image.fill(Qt::green);
+    QVERIFY2(encoder.start(path, size, 30), qPrintable(encoder.lastError()));
+    QImage image(size, QImage::Format_ARGB32);
+    image.fill(QColor(0, 200, 0));
     // Include a gap (dropped frames), then a duplicate and regressing timestamp.
     const QList<qint64> timestamps{1000, 1033, 1067, 1200, 1200, 1190, 1300};
     for (qint64 timestamp : timestamps) {
@@ -63,8 +75,9 @@ void TestFFmpegEncoder::roundTrip()
     QCOMPARE(format->nb_streams, 1u); // silent video only
     auto* stream = format->streams[0];
     QCOMPARE(stream->codecpar->codec_id, AV_CODEC_ID_H264);
-    QCOMPARE(stream->codecpar->width, 128);
-    QCOMPARE(stream->codecpar->height, 96);
+    QCOMPARE(QSize(stream->codecpar->width, stream->codecpar->height), size);
+    QCOMPARE(stream->codecpar->color_space, hd ? AVCOL_SPC_BT709 : AVCOL_SPC_SMPTE170M);
+    QCOMPARE(stream->codecpar->color_range, AVCOL_RANGE_MPEG);
     QVERIFY(format->duration >= 300000 && format->duration <= 400000);
     const AVCodec* decoder = avcodec_find_decoder(AV_CODEC_ID_H264);
     QVERIFY(decoder);
@@ -84,10 +97,10 @@ void TestFFmpegEncoder::roundTrip()
             ++decoded;
             QVERIFY(frame->pts > previousPts);
             previousPts = frame->pts;
-            // Limited-range BT.601 green is approximately Y=145 U=54 V=34.
-            QVERIFY(qAbs(frame->data[0][0] - 145) < 12);
-            QVERIFY(qAbs(frame->data[1][0] - 54) < 12);
-            QVERIFY(qAbs(frame->data[2][0] - 34) < 12);
+            // Limited-range YUV for RGB(0, 200, 0), independently of our reader.
+            QVERIFY(qAbs(frame->data[0][0] - (hd ? 139 : 117)) < 6);
+            QVERIFY(qAbs(frame->data[1][0] - (hd ? 60 : 70)) < 6);
+            QVERIFY(qAbs(frame->data[2][0] - (hd ? 48 : 54)) < 6);
         }
     };
     while (av_read_frame(format, packet) >= 0) {
@@ -98,6 +111,11 @@ void TestFFmpegEncoder::roundTrip()
     QCOMPARE(avcodec_send_packet(codec, nullptr), 0);
     drain();
     QCOMPARE(decoded, timestamps.size());
+    auto reader = IVideoFrameReader::create();
+    QVERIFY(reader && reader->load(path));
+    const auto preview = reader->frameAt(0);
+    QVERIFY(!preview.isNull());
+    QVERIFY(qAbs(preview.pixelColor(0, 0).green() - 200) < 6);
 }
 
 void TestFFmpegEncoder::invalidConfiguration()
