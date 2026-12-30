@@ -104,12 +104,6 @@ QString QRCodeResultViewModel::characterCountText() const
 
 bool QRCodeResultViewModel::isEdited() const { return m_text != m_originalText; }
 bool QRCodeResultViewModel::hasUrl() const { return !detectUrl(m_text).isEmpty(); }
-QString QRCodeResultViewModel::detectedUrl() const { return detectUrl(m_text); }
-
-QString QRCodeResultViewModel::thumbnailSource() const
-{
-    return QStringLiteral("image://dialog/%1").arg(m_thumbnailProviderId);
-}
 
 QString QRCodeResultViewModel::generatedPreviewSource() const
 {

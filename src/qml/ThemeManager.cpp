@@ -32,24 +32,9 @@ ThemeManager* ThemeManager::create(QQmlEngine *, QJSEngine *jsEngine)
     return inst;
 }
 
-ThemeManager::Theme ThemeManager::effectiveTheme() const
-{
-    return m_effectiveTheme;
-}
-
 bool ThemeManager::isDarkMode() const
 {
     return m_effectiveTheme == Theme::Dark;
-}
-
-QColor ThemeManager::primarySurface() const
-{
-    return DesignSystem::instance().backgroundPrimary();
-}
-
-QColor ThemeManager::elevatedSurface() const
-{
-    return DesignSystem::instance().backgroundElevated();
 }
 
 void ThemeManager::refreshTheme()

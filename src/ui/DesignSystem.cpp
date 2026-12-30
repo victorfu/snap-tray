@@ -527,7 +527,6 @@ int DesignSystem::toastHideDuration() const   { return durationInteractionState(
 int DesignSystem::toastDisplayDuration() const { return 2500; }
 int DesignSystem::toastPaddingH() const       { return 14; }
 int DesignSystem::toastPaddingV() const       { return 10; }
-int DesignSystem::toastDotSize() const        { return 8; }
 int DesignSystem::toastDotLeftMargin() const  { return 14; }
 int DesignSystem::toastIconTextGap() const    { return 10; }
 int DesignSystem::toastScreenWidth() const    { return 320; }
