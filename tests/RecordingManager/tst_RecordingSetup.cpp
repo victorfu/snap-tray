@@ -937,16 +937,20 @@ void TestRecordingSetup::areaSelectorChoosesAnAreaOfOneScreen()
                               Q_ARG(QVariant, 200));
     QVERIFY(root->property("hasSelection").toBool());
     QVERIFY(QTest::qWaitForWindowExposed(root->window()));
+    // Drawing changes the hint width. The Flow may still have its pre-selection
+    // positions even on an exposed window, especially when Record wraps.
+    auto* button = root->findChild<QQuickItem*>(QStringLiteral("areaRecordButton"));
+    QVERIFY(button && button->isEnabled());
+    button->parentItem()->ensurePolished();
     // The hint and the toolbar padding both sit above the drawing surface.
     for (const QPointF pos : {QPointF(18, 20), QPointF(3, toolbar->height() / 2)}) {
         QTest::mouseClick(root->window(), Qt::LeftButton, Qt::NoModifier, toolbar->mapToScene(pos).toPoint());
         QVERIFY(root->property("hasSelection").toBool());
         QCOMPARE(chosen.count(), 0);
     }
-    auto* button = root->findChild<QQuickItem*>(QStringLiteral("areaRecordButton"));
-    QVERIFY(button);
-    QTest::mouseClick(root->window(), Qt::LeftButton, Qt::NoModifier,
-                      button->mapToScene(button->boundingRect().center()).toPoint());
+    const auto recordCenter = button->mapToScene(button->boundingRect().center());
+    QVERIFY(root->boundingRect().contains(recordCenter));
+    QTest::mouseClick(root->window(), Qt::LeftButton, Qt::NoModifier, recordCenter.toPoint());
     QCOMPARE(chosen.count(), 1);
     // Global: from where the overlay window is.
     const QPoint origin = root->window()->position();
