@@ -510,9 +510,10 @@ void SyncSession::onBytesWritten()
         }
         return;
     }
-    // The peer is taking our data, so the connection is alive even if it
-    // has nothing to say (a long transfer to someone nearby).
-    if (isEstablished()) {
+    // Members send keep-alives in both directions. A local socket buffer
+    // accepting our ping says nothing about whether the peer is still there.
+    // Nearby transfers have no keep-alives and can be silent while draining.
+    if (isEstablished() && m_mode != SessionMode::Member) {
         m_idleTimer.start(g_idleTimeoutMs);
     }
     if (isEstablished() && m_socket->bytesToWrite() < kDrainThreshold) {
