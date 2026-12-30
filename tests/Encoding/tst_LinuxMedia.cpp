@@ -112,7 +112,21 @@ private slots:
         engine.stop();
         QVERIFY(engine.setDevice({}));
         QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::Both));
-        QVERIFY(!engine.start());
+        QSignalSpy changed(&engine, &IAudioCaptureEngine::activeSourceChanged);
+        std::atomic<bool> receivedSystemOnly{false};
+        engine.setSeparateTracks(true);
+        connect(&engine, &IAudioCaptureEngine::sourceAudioReady, &engine,
+                [&](const QByteArray& mic, const QByteArray& system, qint64) {
+                    const QByteArray silence(system.size(), '\0');
+                    if (mic == silence && system != silence) receivedSystemOnly = true;
+                }, Qt::DirectConnection);
+        const auto stop = qScopeGuard([&] { engine.stop(); });
+        QVERIFY(engine.start());
+        QTRY_COMPARE(changed.size(), 1);
+        QCOMPARE(changed.first().first().value<IAudioCaptureEngine::AudioSource>(),
+                 IAudioCaptureEngine::AudioSource::SystemAudio);
+        QTRY_VERIFY_WITH_TIMEOUT(receivedSystemOnly.load(), 6000);
+        engine.stop();
         QVERIFY(engine.setAudioSource(IAudioCaptureEngine::AudioSource::SystemAudio));
         QVERIFY(engine.start());
         engine.stop();

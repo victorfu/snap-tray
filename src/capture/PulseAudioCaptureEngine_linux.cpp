@@ -122,8 +122,11 @@ bool PulseAudioCaptureEngine::start() {
         Connection connection;
         if (!connection.connect()) { d->running = false; ready.set_value(false); return; }
         const auto devices = enumerate(connection);
+        const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
+        const bool systemOnly = m_source == AudioSource::Both && names[0].isEmpty();
         TimestampedPcmMixer::Config config;
-        config.microphoneEnabled = m_source == AudioSource::Microphone || m_source == AudioSource::Both;
+        config.microphoneEnabled = m_source == AudioSource::Microphone
+            || (m_source == AudioSource::Both && !systemOnly);
         config.systemAudioEnabled = m_source == AudioSource::SystemAudio || m_source == AudioSource::Both;
         config.splitSources = m_separateTracks && m_source == AudioSource::Both;
         TimestampedPcmMixer mixer(config);
@@ -157,7 +160,6 @@ bool PulseAudioCaptureEngine::start() {
         } inputs[2];
         const pa_sample_spec spec{PA_SAMPLE_S16LE, 48000, 2};
         const pa_buffer_attr buffers{uint32_t(-1), uint32_t(-1), uint32_t(-1), uint32_t(-1), 1920};
-        const QString names[] = {devices.microphone(m_deviceId), devices.monitor};
         const bool enabled[] = {config.microphoneEnabled, config.systemAudioEnabled};
         bool initialized = true;
         for (int i = 0; i < 2; ++i) {
@@ -189,8 +191,10 @@ bool PulseAudioCaptureEngine::start() {
             // Otherwise consuming packets alone drives reported latency negative.
             constexpr auto kFlags = pa_stream_flags_t(PA_STREAM_ADJUST_LATENCY
                 | PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_INTERPOLATE_TIMING);
+            // A microphone stream must never be moved onto a sink monitor.
+            const auto flags = i == 0 ? pa_stream_flags_t(kFlags | PA_STREAM_DONT_MOVE) : kFlags;
             if (pa_stream_connect_record(input.stream, names[i].toUtf8().constData(), &buffers,
-                                         kFlags) < 0) { initialized = false; break; }
+                                         flags) < 0) { initialized = false; break; }
         }
         QElapsedTimer timeout; timeout.start();
         while (initialized && d->running) {
@@ -203,6 +207,7 @@ bool PulseAudioCaptureEngine::start() {
             if (allReady || !initialized) break;
             if (timeout.elapsed() > 2000 || !connection.tick()) initialized = false;
         }
+        if (initialized && d->running && systemOnly) emit activeSourceChanged(AudioSource::SystemAudio);
         ready.set_value(initialized && d->running);
         while (initialized && d->running) {
             const bool desiredPause = d->paused;
