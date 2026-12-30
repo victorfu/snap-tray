@@ -4,26 +4,6 @@
 InstallSource InstallSourceDetector::s_cachedSource = InstallSource::Unknown;
 bool InstallSourceDetector::s_detected = false;
 
-bool InstallSourceDetector::isStoreInstall()
-{
-    InstallSource source = detect();
-    return source == InstallSource::MicrosoftStore ||
-           source == InstallSource::MacAppStore;
-}
-
-QString InstallSourceDetector::getStoreName()
-{
-    InstallSource source = detect();
-    switch (source) {
-    case InstallSource::MicrosoftStore:
-        return QStringLiteral("Microsoft Store");
-    case InstallSource::MacAppStore:
-        return QStringLiteral("Mac App Store");
-    default:
-        return QString();
-    }
-}
-
 QString InstallSourceDetector::getSourceDisplayName(InstallSource source)
 {
     switch (source) {

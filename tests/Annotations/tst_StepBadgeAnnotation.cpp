@@ -458,9 +458,5 @@ void TestStepBadgeAnnotation::testDraw_TextColorContrast()
                         .arg(lightPixelCount)));
 }
 
-// ============================================================================
-// Constants Tests
-// ============================================================================
-
 QTEST_MAIN(TestStepBadgeAnnotation)
 #include "tst_StepBadgeAnnotation.moc"

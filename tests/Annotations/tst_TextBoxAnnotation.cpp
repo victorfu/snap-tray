@@ -703,9 +703,5 @@ void TestTextBoxAnnotation::testDraw_MultilineText()
     QVERIFY(hasColor);
 }
 
-// ============================================================================
-// Constants Tests
-// ============================================================================
-
 QTEST_MAIN(TestTextBoxAnnotation)
 #include "tst_TextBoxAnnotation.moc"

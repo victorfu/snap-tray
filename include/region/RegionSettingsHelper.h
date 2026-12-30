@@ -41,9 +41,6 @@ public:
     static LineStyle loadLineStyle();
     static void saveLineStyle(LineStyle style);
 
-    // Text formatting
-    static TextFormattingState loadTextFormatting();
-
     // ========== Dropdown Menus ==========
 
     // Show font size dropdown

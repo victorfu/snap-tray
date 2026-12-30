@@ -213,18 +213,6 @@ void RegionSettingsHelper::saveLineStyle(LineStyle style)
 
 // ========== Text Formatting ==========
 
-TextFormattingState RegionSettingsHelper::loadTextFormatting()
-{
-    QSettings settings = getSettings();
-    TextFormattingState state;
-    state.bold = settings.value(SETTINGS_KEY_TEXT_BOLD, true).toBool();
-    state.italic = settings.value(SETTINGS_KEY_TEXT_ITALIC, false).toBool();
-    state.underline = settings.value(SETTINGS_KEY_TEXT_UNDERLINE, false).toBool();
-    state.fontSize = settings.value(SETTINGS_KEY_TEXT_SIZE, 16).toInt();
-    state.fontFamily = settings.value(SETTINGS_KEY_TEXT_FAMILY, QString()).toString();
-    return state;
-}
-
 // ========== Shape Settings ==========
 
 // ========== Dropdown Menus ==========

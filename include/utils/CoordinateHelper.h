@@ -22,9 +22,6 @@ class CoordinateHelper {
 public:
     CoordinateHelper() = delete;
 
-    // Get device pixel ratio from screen (returns 1.0 if screen is null)
-    static qreal getDevicePixelRatio(QScreen* screen);
-
     // Logical to Physical conversions
     static QPoint toPhysical(const QPointF& logical, qreal dpr);
     static QPoint toPhysical(const QPoint& logical, qreal dpr);
@@ -47,9 +44,6 @@ public:
     static QPoint toLogical(const QPoint& physical, qreal dpr);
     static QRect toLogical(const QRect& physical, qreal dpr);
     static QSize toLogical(const QSize& physical, qreal dpr);
-
-    // Calculate physical size with even dimensions (required by H.264/H.265 encoders)
-    static QSize toEvenPhysicalSize(const QSize& logical, qreal dpr);
 
 #ifdef Q_OS_WIN
     // Convert physical (Windows API) coordinates to Qt logical coordinates

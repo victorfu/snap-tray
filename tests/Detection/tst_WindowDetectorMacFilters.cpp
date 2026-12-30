@@ -7,9 +7,6 @@ class tst_WindowDetectorMacFilters : public QObject
     Q_OBJECT
 
 private slots:
-    void testTopLevelRejectsAlphaZero();
-    void testTopLevelRejectsOnscreenFalse();
-    void testTopLevelKeepsVisibleWindow();
     void testAXRejectsHiddenElement();
     void testAXRejectsVisibleFalseElement();
     void testPriorityContainerRoleClassification();
@@ -28,21 +25,6 @@ private slots:
     void testLargerContainerWinsWithinTier();
     void testLeafCandidatePrefersDeeperDepth();
 };
-
-void tst_WindowDetectorMacFilters::testTopLevelRejectsAlphaZero()
-{
-    QVERIFY(!WindowDetectorMacFilters::passesTopLevelVisibility(0.0, true));
-}
-
-void tst_WindowDetectorMacFilters::testTopLevelRejectsOnscreenFalse()
-{
-    QVERIFY(!WindowDetectorMacFilters::passesTopLevelVisibility(1.0, false));
-}
-
-void tst_WindowDetectorMacFilters::testTopLevelKeepsVisibleWindow()
-{
-    QVERIFY(WindowDetectorMacFilters::passesTopLevelVisibility(1.0, true));
-}
 
 void tst_WindowDetectorMacFilters::testAXRejectsHiddenElement()
 {
