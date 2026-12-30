@@ -279,7 +279,6 @@ public:
     // Instead of invalidating the entire cache during drag, mark only affected regions
     void markDirtyRect(const QRect& rect);
     void clearDirtyRect();
-    bool hasDirtyRect() const { return m_hasDirtyRect; }
 
     // Draw with dirty region optimization - used during drag operations
     // Draws cached content for non-dirty areas, redraws only dirty region
@@ -288,9 +287,6 @@ public:
                              qreal devicePixelRatio,
                              int excludeIndex = -1,
                              const QPoint& origin = QPoint()) const;
-
-    // Commit dirty region changes to cache after drag completes
-    void commitDirtyRegion(const QSize &canvasSize, qreal devicePixelRatio);
 
 signals:
     void changed();

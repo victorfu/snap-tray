@@ -527,48 +527,40 @@
     <name>CaptureShortcutHintsOverlay</name>
     <message>
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
         <source>Scroll to change focus size</source>
         <translation>Rulla för att ändra fokusområde</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
         <source>Cancel capture</source>
         <translation>Avbryt fångst</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="11" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="35" />
         <source>Confirm selection (after selection)</source>
         <translation>Bekräfta markering (efter markering)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="13" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Spela upp fångsthistoriken igen</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
         <translation>Växla RGB/HEX (när förstoringsglaset visas)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="19" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="43" />
         <source>Copy color value (before selection)</source>
         <translation>Kopiera färgvärde (före markering)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="21" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="45" />
         <source>Move selection by 1 pixel (after selection)</source>
         <translation>Flytta markering 1 pixel (efter markering)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="23" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="47" />
         <source>Resize selection by 1 pixel (after selection)</source>
         <translation>Ändra storlek på markering med 1 pixel (efter markering)</translation>

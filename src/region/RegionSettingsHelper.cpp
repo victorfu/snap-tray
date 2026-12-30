@@ -227,20 +227,6 @@ TextFormattingState RegionSettingsHelper::loadTextFormatting()
 
 // ========== Shape Settings ==========
 
-ShapeType RegionSettingsHelper::loadShapeType()
-{
-    int type = getSettings().value(SETTINGS_KEY_SHAPE_TYPE,
-                                   static_cast<int>(ShapeType::Rectangle)).toInt();
-    return static_cast<ShapeType>(type);
-}
-
-ShapeFillMode RegionSettingsHelper::loadShapeFillMode()
-{
-    int mode = getSettings().value(SETTINGS_KEY_SHAPE_FILL_MODE,
-                                   static_cast<int>(ShapeFillMode::Outline)).toInt();
-    return static_cast<ShapeFillMode>(mode);
-}
-
 // ========== Dropdown Menus ==========
 
 QMenu* RegionSettingsHelper::createMenu()

@@ -47,10 +47,7 @@ public:
 
     // Data-driven repaint margins and geometry constants.
     static constexpr int kSelectionHandleMargin = 12;
-    static constexpr int kDimensionInfoHeight = 40;
-    static constexpr int kDimensionInfoWidth = 180;
     static constexpr int kDimensionInfoPadding = 6;
-    static constexpr int kDimensionInfoTopOffset = 10;
     static constexpr int kWidgetPadding = 6;
     static constexpr int kDragFrameIntervalMs = 8;  // ~120Hz
 
@@ -94,8 +91,6 @@ private:
     static constexpr int kBeaverOuterPadding = 0;
     static constexpr int kCrosshairMargin = 2;
     static constexpr int kViewportMargin = 10;
-
-    QRegion crosshairStripRegion(const QPoint& cursorPos, const QSize& viewportSize) const;
 };
 
 #endif // SELECTIONDIRTYREGIONPLANNER_H

@@ -35,7 +35,6 @@ public:
     bool isDrawing() const;
 
     void draw(QPainter &painter) const;
-    bool hasVisiblePoints() const;
 
 signals:
     void needsRepaint();

@@ -35,7 +35,6 @@ public:
     UpdateCheckResult checkForUpdatesInteractive();
 
     InstallSource installSource() const;
-    UpdateServiceKind serviceKind() const;
     QString updateChannelLabel() const;
     bool isExternallyManaged() const;
     bool isBusy() const;

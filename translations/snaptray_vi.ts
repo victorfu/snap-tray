@@ -527,48 +527,40 @@
     <name>CaptureShortcutHintsOverlay</name>
     <message>
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
         <source>Scroll to change focus size</source>
         <translation>Cuộn để đổi vùng lấy nét</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
         <source>Cancel capture</source>
         <translation>Hủy chụp</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="11" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="35" />
         <source>Confirm selection (after selection)</source>
         <translation>Xác nhận vùng chọn (sau khi chọn)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="13" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>Phát lại lịch sử chụp</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
         <translation>Chuyển RGB/HEX (khi kính lúp hiển thị)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="19" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="43" />
         <source>Copy color value (before selection)</source>
         <translation>Sao chép giá trị màu (trước khi chọn)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="21" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="45" />
         <source>Move selection by 1 pixel (after selection)</source>
         <translation>Di chuyển vùng chọn 1 pixel (sau khi chọn)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="23" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="47" />
         <source>Resize selection by 1 pixel (after selection)</source>
         <translation>Thay đổi kích thước vùng chọn 1 pixel (sau khi chọn)</translation>

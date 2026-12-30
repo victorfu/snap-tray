@@ -103,11 +103,6 @@ void SyncDiscovery::stop()
     m_lastBroadcastFailed = false;
 }
 
-quint16 SyncDiscovery::boundPort() const
-{
-    return m_socket ? m_socket->localPort() : 0;
-}
-
 void SyncDiscovery::broadcast(const QByteArray& datagram)
 {
     if (!m_socket) {

@@ -104,7 +104,6 @@ public:
     Q_INVOKABLE bool connectToAddress(const QString& address);
     Q_INVOKABLE void setReceiveMinutes(int minutes);
     Q_INVOKABLE void refresh();
-    Q_INVOKABLE void openReceivedFolder();
     Q_INVOKABLE void browseReceivedFolder();
 
     // Fill a menu with send targets. The menu keeps itself up to date while it

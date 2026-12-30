@@ -33,8 +33,6 @@ public:
     CPacePairing(const CPacePairing&) = delete;
     CPacePairing& operator=(const CPacePairing&) = delete;
 
-    void setScalarForTesting(const Key32& scalar);
-
     // Our 32-byte share, sent to the peer in the clear.
     QByteArray share() const;
 

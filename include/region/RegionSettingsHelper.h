@@ -44,10 +44,6 @@ public:
     // Text formatting
     static TextFormattingState loadTextFormatting();
 
-    // Shape settings
-    static ShapeType loadShapeType();
-    static ShapeFillMode loadShapeFillMode();
-
     // ========== Dropdown Menus ==========
 
     // Show font size dropdown

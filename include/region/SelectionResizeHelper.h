@@ -53,16 +53,6 @@ public:
     static QRect adjustEdgesToPosition(
         const QPoint& pos, ResizeHandle handle, const QRect& selectionRect);
 
-    /**
-     * @brief Check if a rectangle meets minimum size requirements.
-     *
-     * @param rect The rectangle to check
-     * @param minWidth Minimum width (default 10)
-     * @param minHeight Minimum height (default 10)
-     * @return true if rect meets minimum size
-     */
-    static bool meetsMinimumSize(const QRect& rect, int minWidth = 10, int minHeight = 10);
-
 private:
     // Static utility class - no instances
     SelectionResizeHelper() = delete;

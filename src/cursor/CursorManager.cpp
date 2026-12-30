@@ -112,13 +112,6 @@ void CursorManager::clearAllForWidget(QWidget* widget, Qt::CursorShape defaultCu
     CursorAuthority::instance().recordLegacyAppliedForWidget(widget, defaultSpec);
 }
 
-void CursorManager::setButtonCursor(QWidget* button)
-{
-    if (button) {
-        instance().pushCursorForWidget(button, CursorContext::Hover, Qt::ArrowCursor);
-    }
-}
-
 // ============================================================================
 // Per-Widget Registration and State Management
 // ============================================================================
@@ -460,11 +453,6 @@ QCursor CursorManager::effectiveCursorForWidget(QWidget* widget) const
 // ============================================================================
 // Static Cursor Factories
 // ============================================================================
-
-QCursor CursorManager::createMosaicCursor(int size)
-{
-    return CursorStyleCatalog::instance().mosaicCursor(size);
-}
 
 Qt::CursorShape CursorManager::cursorForHandle(SelectionStateManager::ResizeHandle handle)
 {

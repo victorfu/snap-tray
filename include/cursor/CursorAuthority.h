@@ -31,7 +31,6 @@ public:
     QString registerWindowSurface(QWindow* window, const QString& group,
                                   CursorSurfaceMode mode = CursorSurfaceMode::Shadow);
     void unregisterWidgetSurface(QWidget* widget);
-    void unregisterWindowSurface(QWindow* window);
     void unregisterSurface(const QString& surfaceId);
 
     void submitRequest(const QString& surfaceId, const QString& ownerId,
@@ -46,15 +45,8 @@ public:
     void clearWidgetRequest(QWidget* widget, const QString& ownerId);
     void clearWidgetRequests(QWidget* widget);
 
-    void submitWindowRequest(QWindow* window, const QString& ownerId,
-                             CursorRequestSource source, const CursorStyleSpec& style,
-                             int priority = -1);
-    void clearWindowRequest(QWindow* window, const QString& ownerId);
-    void clearWindowRequests(QWindow* window);
-
     bool hasResolvedRequest(const QString& surfaceId) const;
     bool hasResolvedRequestForWidget(QWidget* widget) const;
-    bool hasResolvedRequestForWindow(QWindow* window) const;
 
     CursorStyleSpec resolvedStyle(const QString& surfaceId) const;
     CursorStyleSpec resolvedStyleForWidget(QWidget* widget) const;
@@ -63,18 +55,15 @@ public:
     QString resolvedOwner(const QString& surfaceId) const;
     CursorRequestSource resolvedSource(const QString& surfaceId) const;
     CursorRequestSource resolvedSourceForWidget(QWidget* widget) const;
-    CursorRequestSource resolvedSourceForWindow(QWindow* window) const;
 
     CursorSurfaceMode surfaceMode(const QString& surfaceId) const;
     CursorSurfaceMode modeForWidget(QWidget* widget) const;
-    CursorSurfaceMode modeForWindow(QWindow* window) const;
 
     QString surfaceIdForWidget(QWidget* widget) const;
     QString surfaceIdForWindow(QWindow* window) const;
 
     void recordLegacyApplied(const QString& surfaceId, const CursorStyleSpec& style);
     void recordLegacyAppliedForWidget(QWidget* widget, const CursorStyleSpec& style);
-    void recordLegacyAppliedForWindow(QWindow* window, const CursorStyleSpec& style);
     bool lastLegacyComparisonMismatched(const QString& surfaceId) const;
 
 private:

@@ -57,7 +57,6 @@ public:
     TextAnnotationEditor* textAnnotationEditor() const { return m_textAnnotationEditor; }
     ShapeAnnotationEditor* shapeAnnotationEditor() const { return m_shapeAnnotationEditor.get(); }
     RegionSettingsHelper* settingsHelper() const { return m_settingsHelper; }
-    ToolManager* sharedToolManager() const { return m_toolManager; }
 
     void closeFromSession();
 

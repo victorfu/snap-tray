@@ -52,12 +52,6 @@ CPacePairing::~CPacePairing()
     Crypto::wipe(m_sessionKey);
 }
 
-void CPacePairing::setScalarForTesting(const Key32& scalar)
-{
-    m_scalar = scalar;
-    computeShare();
-}
-
 void CPacePairing::computeShare()
 {
     crypto_x25519(m_share.data(), m_scalar.data(), m_generator.data());

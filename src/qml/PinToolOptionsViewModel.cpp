@@ -719,22 +719,10 @@ void PinToolOptionsViewModel::handleArrowStyleSelected(int style)
     emit arrowStyleSelected(style);
 }
 
-void PinToolOptionsViewModel::handleLineStyleSelected(int style)
-{
-    if (routeToSelection(StyleProperty::LineStyle, style)) return;
-    setLineStyle(style);
-    emit lineStyleSelected(style);
-}
-
 void PinToolOptionsViewModel::handleStepBadgeSizeSelected(int size)
 {
     setStepBadgeSize(size);
     emit stepBadgeSizeSelected(size);
-}
-
-void PinToolOptionsViewModel::handleEmojiPickerRequested()
-{
-    emit emojiPickerRequested();
 }
 
 // ── Selected-object styling (#224) ──

@@ -51,7 +51,6 @@ public:
     // A pause is not a stall: the gap across it is not classified.
     void notePause();
 
-    qint64 frameIntervalNs() const { return m_intervalNs; }
     Stats stats() const { return m_stats; }
 
 private:

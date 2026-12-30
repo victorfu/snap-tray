@@ -29,11 +29,6 @@ struct ToolSectionConfig {
      */
     static ToolSectionConfig forTool(ToolId toolId);
 
-    /**
-     * @brief Check if any section is enabled.
-     * @return true if at least one section should be shown
-     */
-    bool hasAnySectionEnabled() const;
 };
 
 #endif // TOOLSECTIONCONFIG_H

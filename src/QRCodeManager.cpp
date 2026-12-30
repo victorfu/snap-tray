@@ -81,18 +81,6 @@ int toZXingEccLevel(int level)
     }
 }
 
-int maxEncodableBytesForEccLevel(int eccLevel)
-{
-    // QR Code Version 40 maximum capacity in binary mode.
-    switch (eccLevel) {
-        case 0: return 2953; // L
-        case 1: return 2331; // M
-        case 2: return 1663; // Q
-        case 3: return 1273; // H
-        default: return 2331;
-    }
-}
-
 // ZXing adds an ECI header whenever an encoding is set. Some scanners cannot
 // read one, so request UTF-8 only for text that plain ASCII cannot hold.
 void setEncodingForText(ZXing::MultiFormatWriter &writer, const QString &text)
@@ -260,21 +248,6 @@ QRDecodeResult QRCodeManager::decodeSync(const QPixmap &pixmap)
     }
 
     return result;
-}
-
-void QRCodeManager::decodeFromFile(const QString &filePath, const QRDecodeCallback &callback)
-{
-    QImage image(filePath);
-    if (image.isNull()) {
-        if (callback) {
-            QRDecodeResult result;
-            result.error = tr("Failed to load image from file");
-            callback(result);
-        }
-        return;
-    }
-
-    decode(QPixmap::fromImage(image), callback);
 }
 
 QImage QRCodeManager::encode(const QString &text, const QREncodeOptions &options)

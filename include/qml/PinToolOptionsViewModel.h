@@ -358,9 +358,7 @@ public slots:
     void handleShapeTypeSelected(int type);
     void handleShapeFillModeSelected(int mode);
     void handleArrowStyleSelected(int style);
-    void handleLineStyleSelected(int style);
     void handleStepBadgeSizeSelected(int size);
-    void handleEmojiPickerRequested();
     void handleCropAspectSelected(int aspect);
     void handleCropApply();
     void handleCropCancel();

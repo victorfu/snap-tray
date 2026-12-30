@@ -142,7 +142,6 @@ public:
 
     // Border visibility
     void setShowBorder(bool enabled);
-    bool showBorder() const { return m_showBorder; }
 
     // Toolbar visibility
     void toggleToolbar();
@@ -176,7 +175,6 @@ public:
     void exitRegionLayoutMode(bool apply);
     bool isRegionLayoutMode() const;
     bool isRemovingBackground() const { return m_backgroundRemovalInProgress; }
-    void prepareForMerge();
     PinLayoutGeometry::Source mergeSourceGeometry() const;
     QPixmap exportPixmapForMerge() const;
 
@@ -826,11 +824,6 @@ private:
     static constexpr int kMinAlpha = 150;
     static constexpr int kAlphaRange = 100;
     static constexpr int kPausedDarkerPercent = 80;
-
-    // Misc PinWindow-specific constants
-    static constexpr int kFullOpacity = 255;
-    static constexpr int kMaxFileCollisionRetries = 100;
-    static constexpr int kMosaicBlockSize = 12;
 
     void updateLiveFrame();
     void connectLiveCaptureEngineSignals();

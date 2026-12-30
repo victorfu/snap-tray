@@ -151,16 +151,6 @@ public:
      */
     void clearAllForWidget(QWidget* widget, Qt::CursorShape defaultCursor = Qt::CrossCursor);
 
-    /**
-     * @brief Set a pointing hand cursor for a button widget.
-     *
-     * Convenience method for buttons that need hover cursor feedback.
-     * Uses the per-widget cursor system with Hover context.
-     *
-     * @param button The button widget to set cursor on
-     */
-    static void setButtonCursor(QWidget* button);
-
     // ========================================================================
     // Per-Widget State-Driven Cursor Management
     // ========================================================================
@@ -222,13 +212,6 @@ public:
     // ========================================================================
     // Static Cursor Factories
     // ========================================================================
-
-    /**
-     * @brief Create a mosaic brush cursor.
-     *
-     * Creates a clean square cursor with a single outline.
-     */
-    static QCursor createMosaicCursor(int size);
 
     /**
      * @brief Get cursor shape for resize handle (strongly-typed).
