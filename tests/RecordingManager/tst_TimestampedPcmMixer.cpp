@@ -131,6 +131,7 @@ private slots:
     void disablingSourceReleasesPeer();
     void pauseResumeClearsCrossPauseState();
     void resumeOverlapIsNotAudioLoss();
+    void resumeAfterBufferedOutput();
     void flushClosesUntilReset();
 };
 
@@ -797,6 +798,28 @@ void tst_TimestampedPcmMixer::resumeOverlapIsNotAudioLoss()
     const auto duplicate = mixer.push(Source::Microphone, buffer, boundary);
     QCOMPARE(duplicate.code, TimestampedPcmMixer::ResultCode::TooLate);
     QVERIFY(duplicate.droppedFrames > 0);
+}
+
+void tst_TimestampedPcmMixer::resumeAfterBufferedOutput()
+{
+    auto options = config(true, false);
+    options.expectResumeOverlap = true;
+    TimestampedPcmMixer mixer(options);
+    // Audio already delivered up to 12 ms when paused at 10 ms. The first
+    // 10 ms callback arrives 3 ms after resume, covering 3..13 ms.
+    const auto boundary = nsForFrames(480, 48000);
+    const InputChunk before{QByteArray(576 * 2, '\1'), 0, format(48000, 1)};
+    QCOMPARE(mixer.push(Source::Microphone, before, boundary).code,
+             TimestampedPcmMixer::ResultCode::Accepted);
+    mixer.pause(boundary);
+    mixer.resume(boundary);
+    const InputChunk after{QByteArray(480 * 2, '\1'), nsForFrames(144, 48000), format(48000, 1)};
+    const auto result = mixer.push(Source::Microphone, after, nsForFrames(624, 48000));
+    QCOMPARE(result.code, TimestampedPcmMixer::ResultCode::Accepted);
+    QCOMPARE(join(result.output).size(), 48 * 4);
+    QCOMPARE(mixer.stats().lateFrames, 0);
+    QCOMPARE(mixer.push(Source::Microphone, after, nsForFrames(624, 48000)).code,
+             TimestampedPcmMixer::ResultCode::TooLate);
 }
 
 void tst_TimestampedPcmMixer::flushClosesUntilReset()

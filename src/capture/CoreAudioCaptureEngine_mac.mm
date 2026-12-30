@@ -792,13 +792,7 @@ bool CoreAudioCaptureEngine::start()
         || m_source == AudioSource::Both;
     const bool wantsSystemAudio = m_source == AudioSource::SystemAudio
         || m_source == AudioSource::Both;
-    SnapTray::Audio::TimestampedPcmMixer::Config mixerConfig;
-    mixerConfig.microphoneEnabled = wantsMicrophone;
-    mixerConfig.expectResumeOverlap = true;
-    mixerConfig.splitSources = m_separateTracks;
-    mixerConfig.systemAudioEnabled = wantsSystemAudio && isSystemAudioSupported();
-    m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(mixerConfig);
-    m_reportedMixerDrop = false;
+    initializeMixer(wantsMicrophone, wantsSystemAudio && isSystemAudioSupported());
     m_reportedMicrophoneFormatFailure = false;
     m_reportedSystemFormatFailure = false;
     m_microphoneActive = false;
@@ -1062,6 +1056,17 @@ bool CoreAudioCaptureEngine::finishStart(bool systemAudioActive)
 
     qDebug() << "CoreAudioCaptureEngine: Started with source" << static_cast<int>(m_source);
     return true;
+}
+
+void CoreAudioCaptureEngine::initializeMixer(bool microphone, bool systemAudio)
+{
+    SnapTray::Audio::TimestampedPcmMixer::Config config;
+    config.microphoneEnabled = microphone;
+    config.systemAudioEnabled = systemAudio;
+    config.expectResumeOverlap = true;
+    config.splitSources = m_separateTracks;
+    m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
+    m_reportedMixerDrop = false;
 }
 
 void CoreAudioCaptureEngine::processCapturedAudio(

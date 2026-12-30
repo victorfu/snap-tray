@@ -10,6 +10,7 @@ class TestCoreAudioRuntime : public QObject
     Q_OBJECT
 private slots:
     void separateTracksKeepMixerTimestamp();
+    void resumeOverlapPreservesLossWarning();
     void systemStartupTimeoutKeepsMicrophone();
     void failedSystemStartDeliversBufferedMicrophone();
     void notificationDegradesOnlySelectedSource_data();
@@ -36,12 +37,29 @@ void TestCoreAudioRuntime::arm(CoreAudioCaptureEngine& engine, NSObject* session
     engine.m_startTime = std::chrono::duration_cast<std::chrono::milliseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count();
     engine.m_pausedDuration = 0;
-    SnapTray::Audio::TimestampedPcmMixer::Config config;
-    config.microphoneEnabled = true;
-    config.splitSources = engine.m_separateTracks;
-    config.systemAudioEnabled = systemAudio;
-    engine.m_mixer = std::make_unique<SnapTray::Audio::TimestampedPcmMixer>(config);
+    engine.initializeMixer(true, systemAudio);
     engine.installMicrophoneObservers((__bridge void*)session, (__bridge void*)device);
+}
+
+void TestCoreAudioRuntime::resumeOverlapPreservesLossWarning()
+{
+    CoreAudioCaptureEngine engine;
+    NSObject* session = [NSObject new];
+    NSObject* device = [NSObject new];
+    arm(engine, session, device, false);
+    QSignalSpy warnings(&engine, &IAudioCaptureEngine::warning);
+    const SnapTray::Audio::Pcm16Format format{48000, 2};
+    const auto mic = SnapTray::Audio::Source::Microphone;
+    constexpr qint64 boundary = 10'000'000;
+    engine.processCapturedAudio(mic, QByteArray(576 * 4, '\1'), format, 0, boundary);
+    engine.m_mixer->pause(boundary);
+    engine.m_mixer->resume(boundary);
+    const QByteArray pcm(480 * 4, '\1');
+    engine.processCapturedAudio(mic, pcm, format, 3'000'000, 13'000'000);
+    QCOMPARE(warnings.size(), 0);
+    engine.processCapturedAudio(mic, pcm, format, 3'000'000, 13'000'000);
+    QCOMPARE(warnings.size(), 1);
+    engine.stop();
 }
 
 void TestCoreAudioRuntime::failedSystemStartDeliversBufferedMicrophone()

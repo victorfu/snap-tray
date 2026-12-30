@@ -61,6 +61,7 @@ public:
 
 private:
     friend class TestCoreAudioRuntime;
+    void initializeMixer(bool microphone, bool systemAudio);
     void installMicrophoneObservers(void* session, void* device);
     void handleMicrophoneCaptureFailure(const QString& details);
     AudioSource activeAudioSource() const;

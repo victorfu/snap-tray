@@ -1113,7 +1113,9 @@ TimestampedPcmMixer::ProcessResult TimestampedPcmMixer::resume(qint64 activeTime
     d->outputCursor = qMax(d->outputCursor, resumeFrame);
     if (d->config.expectResumeOverlap) {
         for (auto& source : d->sources) {
-            if (source.enabled) source.resumeBoundaryFrame = resumeFrame;
+            // A callback delivered just before pause may already have
+            // covered a few frames beyond the wall-clock pause point.
+            if (source.enabled) source.resumeBoundaryFrame = d->outputCursor;
         }
     }
     d->paused = false;
