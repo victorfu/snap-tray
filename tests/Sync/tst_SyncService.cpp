@@ -206,6 +206,7 @@ private slots:
     void silentConnectionsAreDropped();
     void pairedDevicesStayOnlineWhileIdle();
     void unansweredKeepAlivesExpire();
+    void closeStopsBufferedMessagesWhileReplyDrains();
     void strangersGetNoKeepAliveAnswers();
     void messagesOfTheWrongKindAreIgnored();
     void requestEndsWhenReceiveModeRunsOut();
@@ -1038,6 +1039,48 @@ void tst_SyncService::pairedDevicesStayOnlineWhileIdle()
     QCOMPARE(m_a->onlineDeviceCount(), 1);
     QCOMPARE(m_b->onlineDeviceCount(), 1);
     QCOMPARE(changedA.size(), 0);  // the same connection throughout
+}
+
+void tst_SyncService::closeStopsBufferedMessagesWhileReplyDrains()
+{
+    QTcpServer server;
+    QVERIFY(server.listen(QHostAddress::LocalHost));
+    InitiatorConfig config;
+    config.mode = SessionMode::Send;
+    config.localStatic = KeyPair::generate();
+    auto* sender = SyncSession::connectTo(QHostAddress::LocalHost, server.serverPort(), config, &server);
+    QTRY_VERIFY(server.hasPendingConnections());
+    ResponderPolicy policy;
+    policy.localStatic = KeyPair::generate();
+    policy.acceptsSend = [] { return true; };
+    auto* socket = server.nextPendingConnection();
+    auto* receiver = SyncSession::acceptIncoming(socket, policy, &server);
+    QTRY_VERIFY(receiver->isEstablished() && sender->isEstablished());
+
+    int received = 0;
+    int replies = 0;
+    connect(sender, &SyncSession::messageReceived, &server, [&](const Message& message) {
+        if (message.type == MessageType::Ack)
+            ++replies;
+    });
+    connect(receiver, &SyncSession::messageReceived, &server, [&] {
+        if (++received == 1) {
+            QVERIFY(receiver->send(MessageType::Ack));
+            receiver->close();
+        }
+    });
+    // Deliver both messages in one read, independent of TCP packet boundaries.
+    QSignalBlocker hold(socket);
+    QVERIFY(sender->sendRaw(MessageType::Chunk, "first"));
+    QVERIFY(sender->sendRaw(MessageType::Chunk, "second"));
+    const auto queued = sender->pendingBytes();
+    QVERIFY(queued > 0);
+    QTRY_COMPARE(socket->bytesAvailable(), queued);
+    hold.unblock();
+    emit socket->readyRead();
+    QTRY_COMPARE(replies, 1);
+    QTRY_VERIFY(receiver->isFinished());
+    QCOMPARE(received, 1);
 }
 
 void tst_SyncService::unansweredKeepAlivesExpire()

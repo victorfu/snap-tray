@@ -193,7 +193,8 @@ void SyncSession::onReadyRead()
     if (m_established && !m_awaitingPeerProof) {
         m_idleTimer.start(g_idleTimeoutMs);
     }
-    while (!m_finished) {
+    // A message handler can close the session while its reply is still queued.
+    while (!m_finished && !m_closing) {
         auto next = m_reader.next();
         if (!next) {
             break;
