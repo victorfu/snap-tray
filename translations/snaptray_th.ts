@@ -475,48 +475,40 @@
     <name>CaptureShortcutHintsOverlay</name>
     <message>
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="39" />
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="15" />
         <source>Scroll to change focus size</source>
         <translation>เลื่อนเพื่อเปลี่ยนพื้นที่โฟกัส</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="9" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="33" />
         <source>Cancel capture</source>
         <translation>ยกเลิกการจับภาพ</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="11" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="35" />
         <source>Confirm selection (after selection)</source>
         <translation>ยืนยันการเลือก (หลังเลือกแล้ว)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="13" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="37" />
         <source>Replay capture history</source>
         <translation>เล่นประวัติการจับภาพซ้ำ</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="17" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="41" />
         <source>Switch RGB/HEX (when magnifier visible)</source>
         <translation>สลับ RGB/HEX (เมื่อแสดงแว่นขยาย)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="19" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="43" />
         <source>Copy color value (before selection)</source>
         <translation>คัดลอกค่าสี (ก่อนเลือก)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="21" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="45" />
         <source>Move selection by 1 pixel (after selection)</source>
         <translation>เลื่อนพื้นที่ที่เลือก 1 พิกเซล (หลังเลือกแล้ว)</translation>
     </message>
     <message>
-        <location filename="../src/qml/ShortcutHintsViewModel.cpp" line="23" />
         <location filename="../src/region/CaptureShortcutHintsOverlay.cpp" line="47" />
         <source>Resize selection by 1 pixel (after selection)</source>
         <translation>ปรับขนาดพื้นที่ที่เลือก 1 พิกเซล (หลังเลือกแล้ว)</translation>
@@ -2922,16 +2914,6 @@ English is always included and cannot be removed.</source>
         <translation>ไม่พบบาร์โค้ดในรูปภาพ</translation>
     </message>
     <message>
-        <location filename="../src/ToolbarStyle.cpp" line="41" />
-        <source>Light</source>
-        <translation>สว่าง</translation>
-    </message>
-    <message>
-        <location filename="../src/ToolbarStyle.cpp" line="44" />
-        <source>Dark</source>
-        <translation>มืด</translation>
-    </message>
-    <message>
         <source>Capture</source>
         <translation>จับภาพ</translation>
     </message>
@@ -2964,11 +2946,6 @@ English is always included and cannot be removed.</source>
         <location filename="../src/QRCodeManager.cpp" line="244" />
         <source>No barcode found</source>
         <translation>ไม่พบบาร์โค้ด</translation>
-    </message>
-    <message>
-        <location filename="../src/QRCodeManager.cpp" line="259" />
-        <source>Failed to load image from file</source>
-        <translation>โหลดรูปภาพจากไฟล์ไม่สำเร็จ</translation>
     </message>
 </context>
 <context>

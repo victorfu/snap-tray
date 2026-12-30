@@ -11,7 +11,6 @@ private slots:
     void init();
     void cleanup();
 
-    void testSingletonInstance();
     void testDefaultValueEnabled();
     void testMagnifierDefaultValueEnabled();
     void testCursorCompanionStyleDefaultValue();
@@ -52,13 +51,6 @@ void tst_RegionCaptureSettingsManager::clearSettings()
     settings.remove("regionCapture/fullScreenCaptureAction");
     settings.remove("regionCapture/delayedCaptureSeconds");
     settings.sync();
-}
-
-void tst_RegionCaptureSettingsManager::testSingletonInstance()
-{
-    auto& instance1 = RegionCaptureSettingsManager::instance();
-    auto& instance2 = RegionCaptureSettingsManager::instance();
-    QCOMPARE(&instance1, &instance2);
 }
 
 void tst_RegionCaptureSettingsManager::testDefaultValueEnabled()

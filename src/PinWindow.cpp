@@ -7732,17 +7732,6 @@ void PinWindow::setMultiRegionData(const QVector<LayoutRegion>& regions)
     }
 }
 
-void PinWindow::prepareForMerge()
-{
-    if (isRegionLayoutMode()) {
-        exitRegionLayoutMode(false);
-    }
-
-    if (m_annotationMode) {
-        exitAnnotationMode();
-    }
-}
-
 void PinWindow::showRegionLayoutDialog()
 {
     enterRegionLayoutMode();

@@ -30,7 +30,6 @@ public:
 public slots:
     void setColor(const QColor& color);
     void setShowAlpha(bool show);
-    void setShowButtons(bool show);
 
 signals:
     void colorChanged(const QColor& color);

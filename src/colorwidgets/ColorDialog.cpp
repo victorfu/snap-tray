@@ -558,22 +558,6 @@ void ColorDialog::setShowAlpha(bool show)
     }
 }
 
-void ColorDialog::setShowButtons(bool show)
-{
-    if (m_showButtons != show) {
-        m_showButtons = show;
-        if (m_resetButton) {
-            m_resetButton->setVisible(show);
-        }
-        if (m_okButton) {
-            m_okButton->setVisible(show);
-        }
-        if (m_cancelButton) {
-            m_cancelButton->setVisible(show);
-        }
-    }
-}
-
 void ColorDialog::showEvent(QShowEvent* event)
 {
     QDialog::showEvent(event);

@@ -242,13 +242,5 @@ void StyledColorDialog::mouseReleaseEvent(QMouseEvent* event)
     ColorDialog::mouseReleaseEvent(event);
 }
 
-void StyledColorDialog::setCustomTitleBar(bool custom)
-{
-    if (m_customTitleBar != custom) {
-        m_customTitleBar = custom;
-        // Would need to rebuild UI to change this at runtime
-    }
-}
-
 }  // namespace colorwidgets
 }  // namespace snaptray

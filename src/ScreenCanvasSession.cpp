@@ -682,17 +682,6 @@ void ScreenCanvasSession::destroySurfaces()
     }
 }
 
-int ScreenCanvasSession::surfaceCount() const
-{
-    int count = 0;
-    for (const QPointer<ScreenCanvas>& surface : m_surfaces) {
-        if (surface) {
-            ++count;
-        }
-    }
-    return count;
-}
-
 QRect ScreenCanvasSession::virtualDesktopGeometry(const QList<QScreen*>& screens)
 {
     QRect result;

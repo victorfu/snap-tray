@@ -69,7 +69,6 @@ private:
     mutable qreal m_cachedDpr = 0.0;
     mutable QString m_cachedEmoji;
 
-    QSize emojiSize() const;
     QRectF glyphRect() const;
     QTransform localLinearTransform() const;
     void regenerateCache(qreal dpr) const;

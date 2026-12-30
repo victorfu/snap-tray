@@ -392,7 +392,6 @@ class DesignSystem : public QObject
     Q_PROPERTY(int toastDisplayDuration READ toastDisplayDuration CONSTANT)
     Q_PROPERTY(int toastPaddingH READ toastPaddingH CONSTANT)
     Q_PROPERTY(int toastPaddingV READ toastPaddingV CONSTANT)
-    Q_PROPERTY(int toastDotSize READ toastDotSize CONSTANT)
     Q_PROPERTY(int toastDotLeftMargin READ toastDotLeftMargin CONSTANT)
     Q_PROPERTY(int toastIconTextGap READ toastIconTextGap CONSTANT)
     Q_PROPERTY(int toastScreenWidth READ toastScreenWidth CONSTANT)
@@ -927,7 +926,6 @@ public:
     int toastDisplayDuration() const;
     int toastPaddingH() const;
     int toastPaddingV() const;
-    int toastDotSize() const;
     int toastDotLeftMargin() const;
     int toastIconTextGap() const;
     int toastScreenWidth() const;

@@ -265,19 +265,4 @@ inline QString getCategoryDisplayName(HotkeyCategory category)
     }
 }
 
-/**
- * @brief Get the icon/emoji for a category (for UI display).
- */
-inline QString getCategoryIcon(HotkeyCategory category)
-{
-    switch (category) {
-    case HotkeyCategory::Capture:   return QString::fromUtf8("\xF0\x9F\x93\xB8");  // Camera
-    case HotkeyCategory::Canvas:    return QString::fromUtf8("\xF0\x9F\x8E\xA8");  // Palette
-    case HotkeyCategory::Clipboard: return QString::fromUtf8("\xF0\x9F\x93\x8B");  // Clipboard
-    case HotkeyCategory::Pin:       return QString::fromUtf8("\xF0\x9F\x93\x8C");  // Pushpin
-    case HotkeyCategory::Recording: return QString::fromUtf8("\xF0\x9F\x8E\xAC");  // Clapper
-    default: return QString();
-    }
-}
-
 }  // namespace SnapTray

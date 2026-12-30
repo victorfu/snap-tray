@@ -206,29 +206,6 @@ void LaserPointerRenderer::draw(QPainter &painter) const
     painter.restore();
 }
 
-bool LaserPointerRenderer::hasVisiblePoints() const
-{
-    qint64 now = QDateTime::currentMSecsSinceEpoch();
-
-    // Check current stroke
-    for (const auto &point : m_currentStroke) {
-        if ((now - point.timestamp) < FADE_DURATION_MS) {
-            return true;
-        }
-    }
-
-    // Check completed strokes
-    for (const auto &stroke : m_strokes) {
-        for (const auto &point : stroke) {
-            if ((now - point.timestamp) < FADE_DURATION_MS) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}
-
 void LaserPointerRenderer::onFadeTimer()
 {
     removeExpiredStrokes();

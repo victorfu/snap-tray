@@ -32,7 +32,6 @@
 #include "cursor/CursorAuthority.h"
 #include "cursor/CursorManager.h"
 #include "cursor/CursorStyleCatalog.h"
-#include "IconRenderer.h"
 #include "qml/RegionToolbarViewModel.h"
 #include "qml/PinToolOptionsViewModel.h"
 #include "qml/QmlFloatingToolbar.h"

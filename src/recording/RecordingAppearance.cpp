@@ -1,4 +1,5 @@
 #include "recording/RecordingAppearance.h"
+#include "recording/NamedEnum.h"
 
 #include "beautify/BeautifyRenderer.h"
 
@@ -21,12 +22,6 @@ namespace {
 constexpr int kBlurReduction = 24;
 constexpr int kBlurDimAlpha = 50;
 constexpr int kMaxAspectRatio = int(BeautifyAspectRatio::Twitter_2_1);
-
-template <typename Enum>
-struct Named {
-    Enum value;
-    const char* name;
-};
 
 constexpr Named<RecordingAppearance::Background> kBackgrounds[] = {
     {RecordingAppearance::Background::Gradient, "gradient"},
@@ -77,24 +72,6 @@ QColor opaque(const QColor& color)
     QColor c = color.toRgb();
     c.setAlpha(255);
     return c;
-}
-
-template <typename Enum, size_t N>
-const char* nameOf(const Named<Enum> (&table)[N], Enum value)
-{
-    for (const auto& entry : table) {
-        if (entry.value == value) return entry.name;
-    }
-    return table[0].name;
-}
-
-template <typename Enum, size_t N>
-Enum valueOf(const Named<Enum> (&table)[N], const QString& name, Enum fallback)
-{
-    for (const auto& entry : table) {
-        if (name == QLatin1String(entry.name)) return entry.value;
-    }
-    return fallback;
 }
 
 int shortSide(const QSize& size)

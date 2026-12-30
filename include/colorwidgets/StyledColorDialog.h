@@ -29,8 +29,6 @@ public:
     explicit StyledColorDialog(const QColor& initial, QWidget* parent = nullptr);
     ~StyledColorDialog() override;
 
-    void setCustomTitleBar(bool custom);
-
 protected:
     void showEvent(QShowEvent* event) override;
     void paintEvent(QPaintEvent* event) override;

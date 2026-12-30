@@ -900,8 +900,6 @@ add_library(snaptray_ui STATIC
     src/sync/DeviceSyncController.cpp
     # Rendering
     src/GlassRenderer.cpp
-    src/GlassPanelCSS.cpp
-    src/IconRenderer.cpp
     src/ToolbarStyle.cpp
     # Annotation UI
     src/AnnotationLayer.cpp
@@ -1128,7 +1126,6 @@ target_link_libraries(snaptray_ui
 
 target_compile_definitions(snaptray_ui PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
-    $<$<CONFIG:Debug>:SNAPTRAY_ENABLE_DEV_FEATURES>
 )
 
 # ----------------------------------------------------------------------------
@@ -1248,7 +1245,6 @@ set_source_files_properties(src/qml/panels/EmojiPickerPopup.qml PROPERTIES QT_RE
 set_source_files_properties(src/qml/panels/HistoryWindow.qml PROPERTIES QT_RESOURCE_ALIAS panels/HistoryWindow.qml)
 
 # Capture overlay panels
-set_source_files_properties(src/qml/panels/ShortcutHintsPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/ShortcutHintsPanel.qml)
 set_source_files_properties(src/qml/panels/RegionControlPanel.qml PROPERTIES QT_RESOURCE_ALIAS panels/RegionControlPanel.qml)
 
 set(SNAPTRAY_QML_NATIVE_SOURCES
@@ -1363,7 +1359,6 @@ qt_add_qml_module(snaptray_qml
         src/qml/toolbar/LineStyleSection.qml
         src/qml/toolbar/SizeSection.qml
         src/qml/toolbar/ArrangeSection.qml
-        src/qml/panels/ShortcutHintsPanel.qml
         src/qml/panels/RegionControlPanel.qml
     RESOURCES
         src/qml/settings/PreviewLake.jpg
@@ -1455,8 +1450,6 @@ qt_add_qml_module(snaptray_qml
         src/qml/QRCodeResultViewModel.cpp
         include/qml/QRCodeResultViewModel.h
         include/qml/QmlOverlayPanel.h
-        src/qml/ShortcutHintsViewModel.cpp
-        include/qml/ShortcutHintsViewModel.h
         src/qml/RegionControlViewModel.cpp
         include/qml/RegionControlViewModel.h
 )
@@ -1608,11 +1601,6 @@ endif()
 # Disable qDebug() output in Release builds
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     $<$<NOT:$<CONFIG:Debug>>:QT_NO_DEBUG_OUTPUT>
-)
-
-# Enable development features only in Debug builds
-target_compile_definitions(${PROJECT_NAME} PRIVATE
-    $<$<CONFIG:Debug>:SNAPTRAY_ENABLE_DEV_FEATURES>
 )
 
 # macOS-specific settings

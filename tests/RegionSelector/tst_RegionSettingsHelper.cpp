@@ -105,9 +105,6 @@ private slots:
     void init();
     void cleanup();
 
-    void testLoadTextFormatting_UsesAnnotationKeysFirst();
-    void testLoadTextFormatting_IgnoresLegacyKeys();
-    void testLoadTextFormatting_UsesDefaultsWithoutKeys();
     void testShowArrowStyleDropdown_EmitsSelectedStyle();
     void testShowLineStyleDropdown_EmitsSelectedStyle();
     void testStyleMenusNameEachEntryFromAnnotationStyleLabels();
@@ -145,67 +142,6 @@ void tst_RegionSettingsHelper::cleanup()
             settings.remove(key);
         }
     }
-}
-
-void tst_RegionSettingsHelper::testLoadTextFormatting_UsesAnnotationKeysFirst()
-{
-    QSettings settings = SnapTray::getSettings();
-    settings.setValue(kTextBoldKey, false);
-    settings.setValue(kTextItalicKey, true);
-    settings.setValue(kTextUnderlineKey, true);
-    settings.setValue(kTextSizeKey, 30);
-    settings.setValue(kTextFamilyKey, QStringLiteral("Georgia"));
-
-    settings.setValue(kLegacyTextBoldKey, true);
-    settings.setValue(kLegacyTextItalicKey, false);
-    settings.setValue(kLegacyTextUnderlineKey, false);
-    settings.setValue(kLegacyTextSizeKey, 12);
-    settings.setValue(kLegacyTextFamilyKey, QStringLiteral("Arial"));
-
-    const TextFormattingState state = RegionSettingsHelper::loadTextFormatting();
-    QCOMPARE(state.bold, false);
-    QCOMPARE(state.italic, true);
-    QCOMPARE(state.underline, true);
-    QCOMPARE(state.fontSize, 30);
-    QCOMPARE(state.fontFamily, QStringLiteral("Georgia"));
-}
-
-void tst_RegionSettingsHelper::testLoadTextFormatting_IgnoresLegacyKeys()
-{
-    QSettings settings = SnapTray::getSettings();
-    settings.remove(kTextBoldKey);
-    settings.remove(kTextItalicKey);
-    settings.remove(kTextUnderlineKey);
-    settings.remove(kTextSizeKey);
-    settings.remove(kTextFamilyKey);
-
-    settings.setValue(kLegacyTextBoldKey, false);
-    settings.setValue(kLegacyTextItalicKey, true);
-    settings.setValue(kLegacyTextUnderlineKey, true);
-    settings.setValue(kLegacyTextSizeKey, 26);
-    settings.setValue(kLegacyTextFamilyKey, QStringLiteral("Verdana"));
-
-    const TextFormattingState state = RegionSettingsHelper::loadTextFormatting();
-    QCOMPARE(state.bold, true);
-    QCOMPARE(state.italic, false);
-    QCOMPARE(state.underline, false);
-    QCOMPARE(state.fontSize, 16);
-    QVERIFY(state.fontFamily.isEmpty());
-}
-
-void tst_RegionSettingsHelper::testLoadTextFormatting_UsesDefaultsWithoutKeys()
-{
-    QSettings settings = SnapTray::getSettings();
-    for (const QString& key : allTextSettingKeys()) {
-        settings.remove(key);
-    }
-
-    const TextFormattingState state = RegionSettingsHelper::loadTextFormatting();
-    QCOMPARE(state.bold, true);
-    QCOMPARE(state.italic, false);
-    QCOMPARE(state.underline, false);
-    QCOMPARE(state.fontSize, 16);
-    QVERIFY(state.fontFamily.isEmpty());
 }
 
 void tst_RegionSettingsHelper::testShowArrowStyleDropdown_EmitsSelectedStyle()

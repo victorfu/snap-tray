@@ -34,7 +34,6 @@ public:
 
     // Arrow selection state (accessible for gizmo drawing)
     ArrowAnnotation* selectedArrow() const { return m_selectedArrow; }
-    void clearArrowSelection() { m_selectedArrow = nullptr; m_activeHandle = GizmoHandle::None; }
 
 private:
     // Find an ArrowAnnotation at the given position

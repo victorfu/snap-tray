@@ -32,18 +32,6 @@ public:
     static InstallSource detect();
 
     /**
-     * @brief Check if the application was installed from a store (Microsoft Store or Mac App Store).
-     * @return true if installed from a store, false otherwise.
-     */
-    static bool isStoreInstall();
-
-    /**
-     * @brief Get the display name of the store (e.g., "Microsoft Store", "Mac App Store").
-     * @return The store name, or empty string if not a store install.
-     */
-    static QString getStoreName();
-
-    /**
      * @brief Get a human-readable display name for the given install source.
      * @param source The InstallSource enum value.
      * @return A display-friendly string representation.

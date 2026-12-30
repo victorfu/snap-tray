@@ -90,10 +90,6 @@ struct ToolbarStyleConfig {
      */
     static void saveStyle(ToolbarStyleType type);
 
-    /**
-     * @brief Get the display name for a style type.
-     */
-    static QString styleTypeName(ToolbarStyleType type);
 };
 
 #endif // TOOLBARSTYLE_H

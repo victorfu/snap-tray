@@ -33,11 +33,6 @@ public:
      */
     void showBadge(const QString& text, int durationMs = 1500);
 
-    /**
-     * @brief Immediately hide (with fade-out animation).
-     */
-    void hideBadge();
-
 private slots:
     void onQmlHidden();
 

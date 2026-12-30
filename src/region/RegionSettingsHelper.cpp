@@ -2,15 +2,11 @@
 #include "annotations/AnnotationStyleLabels.h"
 #include "annotations/ArrowAnnotation.h"
 #include "annotations/LineStyle.h"
-#include "annotations/ShapeAnnotation.h"
 #include "platform/WindowLevel.h"
 #include "settings/AnnotationSettingsManager.h"
 #include "settings/RegionCaptureSettingsManager.h"
-#include "settings/Settings.h"
-#include "TextFormattingState.h"
 
 #include <QCoreApplication>
-#include <QSettings>
 #include <QMenu>
 #include <QPointer>
 #include <QAction>
@@ -22,21 +18,6 @@
 #include <QWidget>
 #include <QFontDatabase>
 #include <QTimer>
-
-// Settings keys
-static const char* SETTINGS_KEY_SHAPE_TYPE = "annotation/shapeType";
-static const char* SETTINGS_KEY_SHAPE_FILL_MODE = "annotation/shapeFillMode";
-static const char* SETTINGS_KEY_TEXT_BOLD = "annotation/text_bold";
-static const char* SETTINGS_KEY_TEXT_ITALIC = "annotation/text_italic";
-static const char* SETTINGS_KEY_TEXT_UNDERLINE = "annotation/text_underline";
-static const char* SETTINGS_KEY_TEXT_SIZE = "annotation/text_size";
-static const char* SETTINGS_KEY_TEXT_FAMILY = "annotation/text_family";
-
-// Helper to get QSettings instance
-static QSettings getSettings()
-{
-    return SnapTray::getSettings();
-}
 
 // Menu order; names come from AnnotationStyleLabels (#248), shared with the
 // screen reader names.
@@ -209,36 +190,6 @@ LineStyle RegionSettingsHelper::loadLineStyle()
 void RegionSettingsHelper::saveLineStyle(LineStyle style)
 {
     AnnotationSettingsManager::instance().saveLineStyle(style);
-}
-
-// ========== Text Formatting ==========
-
-TextFormattingState RegionSettingsHelper::loadTextFormatting()
-{
-    QSettings settings = getSettings();
-    TextFormattingState state;
-    state.bold = settings.value(SETTINGS_KEY_TEXT_BOLD, true).toBool();
-    state.italic = settings.value(SETTINGS_KEY_TEXT_ITALIC, false).toBool();
-    state.underline = settings.value(SETTINGS_KEY_TEXT_UNDERLINE, false).toBool();
-    state.fontSize = settings.value(SETTINGS_KEY_TEXT_SIZE, 16).toInt();
-    state.fontFamily = settings.value(SETTINGS_KEY_TEXT_FAMILY, QString()).toString();
-    return state;
-}
-
-// ========== Shape Settings ==========
-
-ShapeType RegionSettingsHelper::loadShapeType()
-{
-    int type = getSettings().value(SETTINGS_KEY_SHAPE_TYPE,
-                                   static_cast<int>(ShapeType::Rectangle)).toInt();
-    return static_cast<ShapeType>(type);
-}
-
-ShapeFillMode RegionSettingsHelper::loadShapeFillMode()
-{
-    int mode = getSettings().value(SETTINGS_KEY_SHAPE_FILL_MODE,
-                                   static_cast<int>(ShapeFillMode::Outline)).toInt();
-    return static_cast<ShapeFillMode>(mode);
 }
 
 // ========== Dropdown Menus ==========

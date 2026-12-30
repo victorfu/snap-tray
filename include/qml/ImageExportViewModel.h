@@ -97,7 +97,6 @@ public:
     // Test seams: a replacement encoder, and how many encodes were started.
     void setEncoderForTesting(Encoder encoder);
     int encodeRunsStarted() const { return m_runsStarted; }
-    bool encodeRunning() const { return m_running; }
 
     Q_INVOKABLE void save();
     Q_INVOKABLE void cancel();

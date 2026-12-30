@@ -41,8 +41,6 @@ private slots:
     void init();
     void cleanup();
 
-    // Singleton tests
-    void testSingletonInstance();
     void testInitialize_EmitsInitializationCompleted();
     void testInitialize_PersistedConflictKeepsPreferredOwnerActive();
 
@@ -223,14 +221,6 @@ QString tst_HotkeyManager::registrationOrderKey(const char* key) const
 // ============================================================================
 // Singleton Tests
 // ============================================================================
-
-void tst_HotkeyManager::testSingletonInstance()
-{
-    auto& instance1 = SnapTray::HotkeyManager::instance();
-    auto& instance2 = SnapTray::HotkeyManager::instance();
-
-    QCOMPARE(&instance1, &instance2);
-}
 
 void tst_HotkeyManager::testInitialize_EmitsInitializationCompleted()
 {

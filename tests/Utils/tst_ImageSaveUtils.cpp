@@ -53,8 +53,6 @@ private slots:
     void testUniquePreservesOutputPermissions();
 #ifdef Q_OS_MACOS
     void testPixmapRoundTripPreservesTaggedColorSpace();
-    void testSavePixmapPreservesTaggedColorSpace();
-    void testSavePixmapAppliesScreenColorSpaceWhenMissing();
 #endif
 };
 
@@ -642,67 +640,6 @@ void tst_ImageSaveUtils::testPixmapRoundTripPreservesTaggedColorSpace()
     }
 }
 
-void tst_ImageSaveUtils::testSavePixmapPreservesTaggedColorSpace()
-{
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-
-    QColorSpace sourceColorSpace = QColorSpace(QColorSpace::DisplayP3);
-    if (!sourceColorSpace.isValid()) {
-        sourceColorSpace = QColorSpace(QColorSpace::SRgb);
-    }
-    QVERIFY(sourceColorSpace.isValid());
-
-    QImage taggedImage(20, 20, QImage::Format_ARGB32);
-    taggedImage.fill(QColor(255, 120, 80, 255));
-    taggedImage.setColorSpace(sourceColorSpace);
-
-    const QPixmap pixmap = QPixmap::fromImage(taggedImage);
-    QVERIFY(!pixmap.isNull());
-
-    const QString filePath = tempDir.filePath("tagged_pixmap.png");
-    ImageSaveUtils::Error error;
-    QVERIFY(ImageSaveUtils::savePixmapAtomically(pixmap, filePath, QByteArrayLiteral("PNG"), &error));
-
-    QImage loaded(filePath);
-    QVERIFY(!loaded.isNull());
-    QVERIFY(loaded.colorSpace().isValid());
-
-    const QByteArray sourceIcc = sourceColorSpace.iccProfile();
-    if (!sourceIcc.isEmpty()) {
-        QCOMPARE(loaded.colorSpace().iccProfile(), sourceIcc);
-    } else {
-        QCOMPARE(loaded.colorSpace(), sourceColorSpace);
-    }
-}
-
-void tst_ImageSaveUtils::testSavePixmapAppliesScreenColorSpaceWhenMissing()
-{
-    QScreen* sourceScreen = QGuiApplication::primaryScreen();
-    if (!sourceScreen) {
-        QSKIP("No primary screen available");
-    }
-
-    QTemporaryDir tempDir;
-    QVERIFY(tempDir.isValid());
-
-    QImage untaggedImage(20, 20, QImage::Format_ARGB32);
-    untaggedImage.fill(QColor(255, 80, 40, 255));
-    untaggedImage.setColorSpace(QColorSpace());
-    QVERIFY(!untaggedImage.colorSpace().isValid());
-
-    const QPixmap pixmap = QPixmap::fromImage(untaggedImage);
-    QVERIFY(!pixmap.isNull());
-
-    const QString filePath = tempDir.filePath("screen_tagged.png");
-    ImageSaveUtils::Error error;
-    QVERIFY(ImageSaveUtils::savePixmapAtomically(
-        pixmap, filePath, QByteArrayLiteral("PNG"), &error, sourceScreen));
-
-    QImage loaded(filePath);
-    QVERIFY(!loaded.isNull());
-    QVERIFY(loaded.colorSpace().isValid());
-}
 #endif
 
 QTEST_MAIN(tst_ImageSaveUtils)

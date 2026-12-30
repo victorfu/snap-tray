@@ -57,22 +57,10 @@ QString FileSettingsManager::loadFilenamePrefix() const
     return settings.value(kSettingsKeyFilenamePrefix, defaultFilenamePrefix()).toString();
 }
 
-void FileSettingsManager::saveFilenamePrefix(const QString& prefix)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kSettingsKeyFilenamePrefix, prefix);
-}
-
 QString FileSettingsManager::loadDateFormat() const
 {
     auto settings = SnapTray::getSettings();
     return settings.value(kSettingsKeyDateFormat, defaultDateFormat()).toString();
-}
-
-void FileSettingsManager::saveDateFormat(const QString& format)
-{
-    auto settings = SnapTray::getSettings();
-    settings.setValue(kSettingsKeyDateFormat, format);
 }
 
 QString FileSettingsManager::loadFilenameTemplate() const

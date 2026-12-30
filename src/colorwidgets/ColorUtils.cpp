@@ -195,20 +195,5 @@ qreal ColorUtils::colorLumaF(const QColor& color)
     return (0.2126 * color.redF() + 0.7152 * color.greenF() + 0.0722 * color.blueF());
 }
 
-qreal ColorUtils::colorChromaF(const QColor& color)
-{
-    qreal r = color.redF();
-    qreal g = color.greenF();
-    qreal b = color.blueF();
-    qreal max = qMax(r, qMax(g, b));
-    qreal min = qMin(r, qMin(g, b));
-    return max - min;
-}
-
-qreal ColorUtils::colorLightnessF(const QColor& color)
-{
-    return color.lightnessF();
-}
-
 }  // namespace colorwidgets
 }  // namespace snaptray

@@ -33,14 +33,3 @@ void ToolbarStyleConfig::saveStyle(ToolbarStyleType type)
     auto settings = SnapTray::getSettings();
     settings.setValue("appearance/toolbarStyle", static_cast<int>(type));
 }
-
-QString ToolbarStyleConfig::styleTypeName(ToolbarStyleType type)
-{
-    switch (type) {
-    case ToolbarStyleType::Light:
-        return QObject::tr("Light");
-    case ToolbarStyleType::Dark:
-    default:
-        return QObject::tr("Dark");
-    }
-}

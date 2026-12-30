@@ -30,7 +30,6 @@ class VideoPlaybackItem : public QQuickPaintedItem
     Q_PROPERTY(bool cameraEffectsEnabled READ cameraEffectsEnabled WRITE setCameraEffectsEnabled NOTIFY cameraEffectsEnabledChanged)
     Q_PROPERTY(QString source READ source WRITE setSource NOTIFY sourceChanged)
     Q_PROPERTY(bool playing READ isPlaying NOTIFY stateChanged)
-    Q_PROPERTY(int playerState READ playerState NOTIFY stateChanged)
     Q_PROPERTY(qint64 position READ position NOTIFY positionChanged)
     // The time of the frame on screen, updated with every frame: what
     // overlays drawn over the video follow (position may be reported only
@@ -61,7 +60,6 @@ public:
     void setSource(const QString &source);
 
     bool isPlaying() const;
-    int playerState() const;
     qint64 position() const;
     qint64 framePosition() const { return m_framePosition; }
     qint64 duration() const;

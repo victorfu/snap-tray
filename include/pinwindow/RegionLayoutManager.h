@@ -145,11 +145,6 @@ public:
     QVector<LayoutRegion> regions() const;
 
     /**
-     * @brief Get the original regions (before any modifications).
-     */
-    QVector<LayoutRegion> originalRegions() const;
-
-    /**
      * @brief Get the current canvas bounding box.
      */
     QRect canvasBounds() const;

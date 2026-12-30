@@ -14,8 +14,6 @@ class QRCodeResultViewModel : public QObject
     Q_PROPERTY(QString characterCountText READ characterCountText NOTIFY textChanged)
     Q_PROPERTY(bool isEdited READ isEdited NOTIFY textChanged)
     Q_PROPERTY(bool hasUrl READ hasUrl NOTIFY textChanged)
-    Q_PROPERTY(QString detectedUrl READ detectedUrl NOTIFY textChanged)
-    Q_PROPERTY(QString thumbnailSource READ thumbnailSource NOTIFY resultSet)
     Q_PROPERTY(QString generatedPreviewSource READ generatedPreviewSource NOTIFY generatedPreviewChanged)
     Q_PROPERTY(bool canGenerate READ canGenerate NOTIFY textChanged)
     Q_PROPERTY(bool hasGeneratedImage READ hasGeneratedImage NOTIFY generatedPreviewChanged)
@@ -37,8 +35,6 @@ public:
     bool invalidateSource();
     bool isEdited() const;
     bool hasUrl() const;
-    QString detectedUrl() const;
-    QString thumbnailSource() const;
     QString generatedPreviewSource() const;
     bool canGenerate() const;
     bool hasGeneratedImage() const;
@@ -76,5 +72,4 @@ private:
     bool m_pinActionAvailable = false;
     bool m_copyFeedbackActive = false;
     QString m_imageProviderId;
-    QString m_thumbnailProviderId;
 };

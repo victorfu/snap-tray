@@ -32,11 +32,6 @@ inline bool shouldRejectTopLevelByOnscreen(const std::optional<bool> &isOnscreen
     return isOnscreen.has_value() && !*isOnscreen;
 }
 
-inline bool passesTopLevelVisibility(const std::optional<double> &alpha, const std::optional<bool> &isOnscreen)
-{
-    return !shouldRejectTopLevelByAlpha(alpha) && !shouldRejectTopLevelByOnscreen(isOnscreen);
-}
-
 inline bool shouldRejectAxByVisibility(bool isHidden, const std::optional<bool> &isVisible)
 {
     if (isHidden) {

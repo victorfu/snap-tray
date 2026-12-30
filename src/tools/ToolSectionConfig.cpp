@@ -52,11 +52,3 @@ ToolSectionConfig ToolSectionConfig::forTool(ToolId toolId)
     // Return empty config for tools without sub-toolbar (Eraser, EmojiSticker, actions, etc.)
     return ToolSectionConfig{};
 }
-
-bool ToolSectionConfig::hasAnySectionEnabled() const
-{
-    return showColorSection || showWidthSection || showTextSection ||
-           showArrowStyleSection || showLineStyleSection || showShapeSection ||
-           showSizeSection || showCropSection || showCutOutSection ||
-           showMeasureSection;
-}

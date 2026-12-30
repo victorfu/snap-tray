@@ -380,11 +380,6 @@ QVector<LayoutRegion> RegionLayoutManager::regions() const
     return m_state.regions;
 }
 
-QVector<LayoutRegion> RegionLayoutManager::originalRegions() const
-{
-    return m_state.originalSnapshot;
-}
-
 QRect RegionLayoutManager::canvasBounds() const
 {
     return QRect(QPoint(0, 0), m_state.canvasSize);

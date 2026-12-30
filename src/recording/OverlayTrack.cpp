@@ -1,4 +1,5 @@
 #include "recording/OverlayTrack.h"
+#include "recording/NamedEnum.h"
 
 #include <QBuffer>
 #include <QFontMetricsF>
@@ -18,35 +19,12 @@ constexpr double kPaddingEm = 0.35;
 constexpr double kRadiusEm = 0.3;
 constexpr int kMinFontPx = 6;
 
-template <typename Enum>
-struct Named {
-    Enum value;
-    const char* name;
-};
 constexpr Named<OverlaySegment::Kind> kKinds[] = {{OverlaySegment::Kind::Text, "text"}, {OverlaySegment::Kind::Image, "image"}};
 constexpr Named<OverlaySegment::Background> kBackgrounds[] = {
     {OverlaySegment::Background::None, "none"}, {OverlaySegment::Background::Dark, "dark"},
     {OverlaySegment::Background::Light, "light"}};
 constexpr Named<OverlaySegment::Align> kAligns[] = {
     {OverlaySegment::Align::Left, "left"}, {OverlaySegment::Align::Center, "center"}, {OverlaySegment::Align::Right, "right"}};
-
-template <typename Enum, size_t N>
-const char* nameOf(const Named<Enum> (&table)[N], Enum value)
-{
-    for (const auto& entry : table) {
-        if (entry.value == value) return entry.name;
-    }
-    return table[0].name;
-}
-
-template <typename Enum, size_t N>
-Enum valueOf(const Named<Enum> (&table)[N], const QString& name, Enum fallback)
-{
-    for (const auto& entry : table) {
-        if (name == QLatin1String(entry.name)) return entry.value;
-    }
-    return fallback;
-}
 
 QFont fontFor(const OverlaySegment& segment, const QSize& picture)
 {

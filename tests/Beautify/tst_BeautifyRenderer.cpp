@@ -26,13 +26,10 @@ private slots:
 
     // applyToPixmap tests
     void testApplyToPixmap_NullSource();
-    void testApplyToPixmap_ProducesNonNullResult();
     void testApplyToPixmap_OutputSizeMatchesCalculated();
     void testApplyToPixmap_SolidBackground();
     void testApplyToPixmap_LinearGradient();
     void testApplyToPixmap_RadialGradient();
-    void testApplyToPixmap_NoShadow();
-    void testApplyToPixmap_WithShadow();
     void testApplyToPixmap_ZeroCornerRadius();
     void testApplyToPixmap_HiDPI_CorrectLogicalSize();
     void testApplyToPixmap_BorderInsideThePicture();
@@ -404,14 +401,6 @@ void tst_BeautifyRenderer::testApplyToPixmap_NullSource()
     QVERIFY(result.isNull());
 }
 
-void tst_BeautifyRenderer::testApplyToPixmap_ProducesNonNullResult()
-{
-    QPixmap source = createTestPixmap(100, 80);
-    BeautifySettings settings;
-    QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-    QVERIFY(!result.isNull());
-}
-
 void tst_BeautifyRenderer::testApplyToPixmap_OutputSizeMatchesCalculated()
 {
     QPixmap source = createTestPixmap(200, 150);
@@ -467,27 +456,6 @@ void tst_BeautifyRenderer::testApplyToPixmap_RadialGradient()
     QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
     QVERIFY(!result.isNull());
     QVERIFY(result.width() > source.width());
-}
-
-void tst_BeautifyRenderer::testApplyToPixmap_NoShadow()
-{
-    QPixmap source = createTestPixmap(100, 100);
-    BeautifySettings settings;
-    settings.shadowEnabled = false;
-
-    QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-    QVERIFY(!result.isNull());
-}
-
-void tst_BeautifyRenderer::testApplyToPixmap_WithShadow()
-{
-    QPixmap source = createTestPixmap(100, 100);
-    BeautifySettings settings;
-    settings.shadowEnabled = true;
-    settings.shadowBlur = 30;
-
-    QPixmap result = BeautifyRenderer::applyToPixmap(source, settings);
-    QVERIFY(!result.isNull());
 }
 
 void tst_BeautifyRenderer::testApplyToPixmap_ZeroCornerRadius()

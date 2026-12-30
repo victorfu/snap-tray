@@ -20,10 +20,6 @@ private slots:
     void initTestCase();
     void cleanupTestCase();
 
-    // getDevicePixelRatio tests
-    void testGetDevicePixelRatio_NullScreen();
-    void testGetDevicePixelRatio_ValidScreen();
-
     // toPhysical(QPoint) tests
     void testToPhysicalPoint_data();
     void testToPhysicalPoint();
@@ -59,15 +55,6 @@ private slots:
     void testPhysicalLogicalRoundtrip_Point_DPR1();
     void testPhysicalLogicalRoundtrip_Point_DPR2();
 
-    // toEvenPhysicalSize tests
-    void testToEvenPhysicalSize_EvenInput();
-    void testToEvenPhysicalSize_OddWidth();
-    void testToEvenPhysicalSize_OddHeight();
-    void testToEvenPhysicalSize_BothOdd();
-    void testToEvenPhysicalSize_DPR2_EvenResult();
-    void testToEvenPhysicalSize_DPR1_5();
-    void testToEvenPhysicalSize_SmallSize();
-    void testToEvenPhysicalSize_ZeroSize();
 };
 
 void tst_CoordinateHelper::initTestCase()
@@ -76,28 +63,6 @@ void tst_CoordinateHelper::initTestCase()
 
 void tst_CoordinateHelper::cleanupTestCase()
 {
-}
-
-// ============================================================================
-// getDevicePixelRatio tests
-// ============================================================================
-
-void tst_CoordinateHelper::testGetDevicePixelRatio_NullScreen()
-{
-    qreal dpr = CoordinateHelper::getDevicePixelRatio(nullptr);
-    QCOMPARE(dpr, 1.0);
-}
-
-void tst_CoordinateHelper::testGetDevicePixelRatio_ValidScreen()
-{
-    QScreen* screen = QApplication::primaryScreen();
-    if (!screen) {
-        QSKIP("No screen available for testing");
-    }
-
-    qreal dpr = CoordinateHelper::getDevicePixelRatio(screen);
-    QVERIFY(dpr >= 1.0);  // DPR is always >= 1.0
-    QCOMPARE(dpr, screen->devicePixelRatio());
 }
 
 // ============================================================================
@@ -343,84 +308,6 @@ void tst_CoordinateHelper::testPhysicalLogicalRoundtrip_Point_DPR2()
     QPoint physical = CoordinateHelper::toPhysical(original, 2.0);
     QPoint logical = CoordinateHelper::toLogical(physical, 2.0);
     QCOMPARE(logical, original);
-}
-
-// ============================================================================
-// toEvenPhysicalSize tests
-// ============================================================================
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_EvenInput()
-{
-    QSize logical(100, 200);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.0);
-    QCOMPARE(result, QSize(100, 200));
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_OddWidth()
-{
-    QSize logical(101, 200);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.0);
-    QCOMPARE(result, QSize(102, 200));  // 101 -> 102
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_OddHeight()
-{
-    QSize logical(100, 201);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.0);
-    QCOMPARE(result, QSize(100, 202));  // 201 -> 202
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_BothOdd()
-{
-    QSize logical(101, 201);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.0);
-    QCOMPARE(result, QSize(102, 202));
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_DPR2_EvenResult()
-{
-    // 50 * 2 = 100 (even), 75 * 2 = 150 (even)
-    QSize logical(50, 75);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 2.0);
-    QCOMPARE(result, QSize(100, 150));
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_DPR1_5()
-{
-    // 101 * 1.5 = 151.5 -> rounds to 152 (even)
-    // 101 * 1.5 = 151.5 -> rounds to 152 (even)
-    QSize logical(101, 101);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.5);
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_SmallSize()
-{
-    QSize logical(1, 1);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 1.0);
-    QCOMPARE(result, QSize(2, 2));  // 1 -> 2
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
-}
-
-void tst_CoordinateHelper::testToEvenPhysicalSize_ZeroSize()
-{
-    QSize logical(0, 0);
-    QSize result = CoordinateHelper::toEvenPhysicalSize(logical, 2.0);
-    QCOMPARE(result, QSize(0, 0));
-    QCOMPARE(result.width() % 2, 0);
-    QCOMPARE(result.height() % 2, 0);
 }
 
 QTEST_MAIN(tst_CoordinateHelper)

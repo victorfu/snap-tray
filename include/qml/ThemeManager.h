@@ -28,23 +28,16 @@ public:
     enum class Theme { Light = 0, Dark };
     Q_ENUM(Theme)
 
-    Q_PROPERTY(Theme effectiveTheme READ effectiveTheme NOTIFY themeChanged)
     Q_PROPERTY(bool isDarkMode READ isDarkMode NOTIFY themeChanged)
 
     // Surface colors exposed for QML convenience
-    Q_PROPERTY(QColor primarySurface READ primarySurface NOTIFY themeChanged)
-    Q_PROPERTY(QColor elevatedSurface READ elevatedSurface NOTIFY themeChanged)
 
     static ThemeManager& instance();
 
     // Factory method for QML engine singleton instantiation
     static ThemeManager* create(QQmlEngine *qmlEngine, QJSEngine *jsEngine);
 
-    Theme effectiveTheme() const;
     bool isDarkMode() const;
-
-    QColor primarySurface() const;
-    QColor elevatedSurface() const;
 
     /**
      * @brief Re-evaluate the effective theme from current settings.

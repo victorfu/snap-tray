@@ -87,15 +87,6 @@ NSWindow* nsWindowForWidget(const QWidget* widget)
     return view ? [view window] : nil;
 }
 
-NSWindow* nsWindowForQuickView(const QQuickView* view)
-{
-    if (!view) {
-        return nil;
-    }
-
-    NSView* nsView = reinterpret_cast<NSView*>(view->winId());
-    return nsView ? [nsView window] : nil;
-}
 #endif
 
 } // namespace

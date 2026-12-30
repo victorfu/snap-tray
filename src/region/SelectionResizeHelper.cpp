@@ -98,8 +98,3 @@ QRect SelectionResizeHelper::adjustEdgesToPosition(
 
     return adjusted.normalized();
 }
-
-bool SelectionResizeHelper::meetsMinimumSize(const QRect& rect, int minWidth, int minHeight)
-{
-    return rect.width() >= minWidth && rect.height() >= minHeight;
-}

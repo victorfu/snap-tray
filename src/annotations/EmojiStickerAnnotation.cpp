@@ -80,12 +80,6 @@ void EmojiStickerAnnotation::setMirror(bool mirrorX, bool mirrorY)
     m_mirrorY = mirrorY;
 }
 
-QSize EmojiStickerAnnotation::emojiSize() const
-{
-    int scaledSize = static_cast<int>(kBaseSize * m_scale);
-    return QSize(scaledSize, scaledSize);
-}
-
 QPointF EmojiStickerAnnotation::center() const
 {
     // Return center of the actual bounding polygon

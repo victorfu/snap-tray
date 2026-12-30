@@ -349,14 +349,6 @@ InstallSource UpdateCoordinator::installSource() const
     return m_installSource;
 }
 
-UpdateServiceKind UpdateCoordinator::serviceKind() const
-{
-    if (!m_service) {
-        const_cast<UpdateCoordinator*>(this)->ensureService();
-    }
-    return m_serviceKind;
-}
-
 QString UpdateCoordinator::updateChannelLabel() const
 {
     if (!m_service) {

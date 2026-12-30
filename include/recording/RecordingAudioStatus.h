@@ -33,10 +33,6 @@ struct RecordingAudioStatus {
     {
         return microphone != AudioSourceState::Off || systemAudio != AudioSourceState::Off;
     }
-    bool anyActive() const
-    {
-        return microphone == AudioSourceState::Active || systemAudio == AudioSourceState::Active;
-    }
 };
 
 // Audio-source setting values (RecordingSettingsManager::audioSource).
