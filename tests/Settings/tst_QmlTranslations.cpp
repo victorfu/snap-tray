@@ -7,6 +7,7 @@
 #include <QList>
 #include <QPair>
 #include <QRegularExpression>
+#include <QStringList>
 #include <QTranslator>
 
 #include <functional>
@@ -22,6 +23,17 @@ QString translationFilePath()
 using Messages = QList<QPair<QByteArray, QByteArray>>;
 
 enum class SameAsEnglish { Rejected, Allowed };
+
+QStringList placeholders(const QString& text)
+{
+    // Match %n and %1 through %99, including localized forms. Turkish %100 is a percentage.
+    static const QRegularExpression token(QStringLiteral("%L?(?:n|[1-9][0-9]?(?![0-9]))"));
+    QStringList result;
+    auto matches = token.globalMatch(text);
+    while (matches.hasNext()) result.append(matches.next().captured());
+    result.sort(); // Translations can reorder arguments but must keep each occurrence.
+    return result;
+}
 
 // Checks every locale's catalog directly: each message is present, translated
 // and keeps its placeholders. Some languages spell a word as English does, so
@@ -41,12 +53,8 @@ void verifyTranslatedInAllLocales(const Messages& messages, SameAsEnglish same =
             const auto label = QStringLiteral("%1: %2 / ").arg(file, QString::fromUtf8(context)) + original;
             QVERIFY2(!translated.isEmpty(), qPrintable(label));
             QVERIFY2(same == SameAsEnglish::Allowed || translated != original, qPrintable(label));
-            // "%100" is a percentage in Turkish, not the placeholder %1.
-            for (const auto& placeholder : {QRegularExpression(QStringLiteral("%1(?!\\d)")),
-                                            QRegularExpression(QStringLiteral("%2(?!\\d)"))}) {
-                QVERIFY2(translated.count(placeholder) == original.count(placeholder),
-                         qPrintable(label + QStringLiteral(" -> ") + translated));
-            }
+            QVERIFY2(placeholders(translated) == placeholders(original),
+                     qPrintable(label + QStringLiteral(" -> ") + translated));
         }
         if (verifyMore) {
             verifyMore(translator, file);
@@ -174,14 +182,6 @@ void tst_QmlTranslations::testScrollingCaptureTranslatedForAllLocales()
             messages.emplaceBack(context, matches.next().captured(1).toUtf8());
     }
 
-    const QRegularExpression token(QStringLiteral("%(?:n|[1-9][0-9]*)"));
-    const auto placeholders = [&](const QString& text) {
-        QStringList result;
-        auto matches = token.globalMatch(text);
-        while (matches.hasNext()) result.append(matches.next().captured());
-        result.sort();
-        return result;
-    };
     for (const auto& [context, source] : messages) {
         const auto original = QString::fromUtf8(source);
         const auto label = QString::fromUtf8(context) + QStringLiteral(" / ") + original;
