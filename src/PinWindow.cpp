@@ -3464,18 +3464,26 @@ void PinWindow::mouseMoveEvent(QMouseEvent* event)
 
     // Handle Region Layout Mode
     if (isRegionLayoutMode()) {
-        const QPoint viewPos = event->position().toPoint();
-        const QPoint pos = regionLayoutPositionFromWidget(event->position());
+        const QPointF local = mapFromGlobal(event->globalPosition());
+        const QPoint viewPos = local.toPoint();
+        const QPoint pos = regionLayoutPositionFromWidget(local);
         m_layoutModeMousePos = viewPos;  // View-space position for fixed chrome
 
-        if (m_regionLayoutManager->isDragging()) {
-            m_regionLayoutManager->updateDrag(pos);
-            return;
-        }
-
-        if (m_regionLayoutManager->isResizing()) {
-            bool shiftHeld = event->modifiers() & Qt::ShiftModifier;
-            m_regionLayoutManager->updateResize(pos, shiftHeld);
+        if (m_regionLayoutManager->isDragging() || m_regionLayoutManager->isResizing()) {
+            // Growing a flipped or rotated canvas moves its model origin in
+            // the widget. Keep that origin fixed on screen so the next move
+            // maps the same pointer position to the same model point.
+            const auto origin = [this] {
+                return regionLayoutViewTransform(m_regionLayoutManager->canvasBounds().size()).map(QPoint());
+            };
+            const QPoint previousOrigin = origin();
+            if (m_regionLayoutManager->isDragging()) {
+                m_regionLayoutManager->updateDrag(pos);
+            } else {
+                m_regionLayoutManager->updateResize(pos, event->modifiers().testFlag(Qt::ShiftModifier));
+            }
+            const QPoint adjustment = previousOrigin - origin();
+            if (!adjustment.isNull()) move(this->pos() + adjustment);
             return;
         }
 

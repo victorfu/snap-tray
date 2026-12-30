@@ -105,6 +105,8 @@ private slots:
     void testRegionLayoutOverlappingHandleTargetsChooseClosest();
     void testRegionLayoutKeepsControlsOnScreenAndRestoresPosition();
     void testRegionLayoutDefersScreenClampUntilGestureEnds();
+    void transformedLayoutGesture_data();
+    void transformedLayoutGesture();
     void testApplyCrop_EdgeEndpointCoordinate_ClampsToLastPixelColumn();
     void testPreciseSourceSampleRectForRegion_UsesScreenLocalCoordinates();
     void testDisplaySourceRectForTarget_PrefersTranslationOverScaling();
@@ -1238,6 +1240,57 @@ void TestPinWindowCropUndo::testRegionLayoutKeepsControlsOnScreenAndRestoresPosi
 
     wideWindow.exitRegionLayoutMode(false);
     QCOMPARE(wideWindow.pos(), originalPos);
+}
+
+void TestPinWindowCropUndo::transformedLayoutGesture_data()
+{
+    QTest::addColumn<bool>("rotate");
+    QTest::addColumn<bool>("resize");
+    QTest::newRow("flip-drag") << false << false;
+    QTest::newRow("flip-resize") << false << true;
+    QTest::newRow("rotate-drag") << true << false;
+    QTest::newRow("rotate-resize") << true << true;
+}
+
+void TestPinWindowCropUndo::transformedLayoutGesture()
+{
+    QFETCH(bool, rotate);
+    QFETCH(bool, resize);
+    const auto image = createPatternPixmap(400, 100);
+    PinWindow window(image, QPoint(200, 200), nullptr, false);
+    LayoutRegion left;
+    left.rect = left.originalRect = QRect(0, 0, 200, 100);
+    left.image = image.toImage().copy(left.rect);
+    auto right = left;
+    right.rect = right.originalRect = left.rect.translated(200, 0);
+    if (rotate) {
+        window.rotateRight();
+        window.rotateRight();
+    } else {
+        window.flipHorizontal();
+    }
+    window.setMultiRegionData({left, right});
+    window.enterRegionLayoutMode();
+    auto* layout = window.m_regionLayoutManager;
+    layout->selectRegion(1);
+    const auto screenPoint = [&](QPoint point) {
+        return window.mapToGlobal(window.regionLayoutViewTransform(layout->canvasBounds().size()).map(point));
+    };
+    const QPoint handle(resize ? 399 : 300, 50);
+    const QPoint press = screenPoint(handle);
+    QMouseEvent down(QEvent::MouseButtonPress, window.mapFromGlobal(press), press,
+                     Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
+    QCoreApplication::sendEvent(&window, &down);
+    QVERIFY(resize ? layout->isResizing() : layout->isDragging());
+    const QPoint delta(10, 0);
+    const QPoint target = screenPoint(handle + delta);
+    for (int i = 0; i < 3; ++i) {
+        QMouseEvent move(QEvent::MouseMove, window.mapFromGlobal(target), target,
+                         Qt::NoButton, Qt::LeftButton, Qt::NoModifier);
+        QCoreApplication::sendEvent(&window, &move);
+        QCOMPARE(layout->regions()[1].rect.right(), right.rect.right() + delta.x());
+        QCOMPARE(screenPoint(handle + delta), target);
+    }
 }
 
 void TestPinWindowCropUndo::testRegionLayoutDefersScreenClampUntilGestureEnds()
