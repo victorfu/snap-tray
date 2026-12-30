@@ -2881,6 +2881,11 @@ Rozmiar: %2</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>Obraz jest zbyt duży do zeskanowania</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>Obraz byłby zbyt duży</translation>
     </message>

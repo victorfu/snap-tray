@@ -2880,6 +2880,11 @@ Koko: %2</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>Kuva on liian suuri skannattavaksi</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>Kuvasta tulisi liian suuri</translation>
     </message>

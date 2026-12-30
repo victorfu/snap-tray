@@ -2880,6 +2880,11 @@ Grootte: %2</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>De afbeelding is te groot om te scannen</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>De afbeelding zou te groot worden</translation>
     </message>

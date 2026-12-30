@@ -99,6 +99,31 @@ private:
     static std::unique_ptr<PinWindow> arrowPin(QPixmap pixmap);
 
 private slots:
+    void testOversizedRecognitionFeedback()
+    {
+        PinWindow window(createTestPixmap(100, 10001), QPoint());
+        const QString message = PinWindow::tr("The image is too large to scan");
+        auto sizeErrorVisible = [&] {
+            for (auto* surface : QGuiApplication::allWindows()) {
+                auto* view = qobject_cast<QQuickView*>(surface);
+                if (view && view->isVisible() && view->rootObject()
+                    && view->rootObject()->property("title").toString() == message)
+                    return true;
+            }
+            return false;
+        };
+        window.performQRCodeScan();
+        QVERIFY(!window.m_qrCodeInProgress);
+        QTRY_VERIFY_WITH_TIMEOUT(sizeErrorVisible(), 1000);
+
+        QSignalSpy completed(&window, &PinWindow::ocrCompleted);
+        window.performOCR();
+        QVERIFY(!window.m_ocrInProgress);
+        QCOMPARE(completed.size(), 1);
+        QCOMPARE(completed.first().first().toBool(), false);
+        QCOMPARE(completed.first().last().toString(), message);
+    }
+
     void testDirectOcrFeedback()
     {
         REQUIRE_ISOLATED_QT_CLIPBOARD();

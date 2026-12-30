@@ -2879,6 +2879,11 @@ Kích thước: %2</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>Hình ảnh quá lớn để quét</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>Hình ảnh sẽ trở nên quá lớn</translation>
     </message>

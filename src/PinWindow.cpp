@@ -2436,9 +2436,26 @@ void PinWindow::recognitionSourceChanged()
     if (m_toolbarVisible && !m_isLiveMode) m_recognition->schedule();
 }
 
+bool PinWindow::checkRecognitionSize(ToolId tool)
+{
+    // Recognition uses the same full-resolution snapshot as Merge.
+    if (!mergeSourceGeometry().pixels.isEmpty()) return true;
+
+    const QString message = isRegionLayoutMode() || m_originalPixmap.isNull()
+        ? QCoreApplication::translate("RegionSelector", "Failed to process selected region")
+        : tr("The image is too large to scan");
+    if (tool == ToolId::OCR) {
+        emit ocrCompleted(false, message);
+    } else {
+        // A tall pin's top edge may be off screen.
+        SnapTray::QmlToast::screenToast().showToast(SnapTray::QmlToast::Level::Error, message);
+    }
+    return false;
+}
+
 void PinWindow::performOCR()
 {
-    if (m_ocrInProgress) return;
+    if (m_ocrInProgress || !checkRecognitionSize(ToolId::OCR)) return;
     if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_ocrInProgress = true;
     updateLoadingSpinnerState();
@@ -2519,7 +2536,7 @@ void PinWindow::showOCRResultDialog(const OCRResult& result, const QPixmap& sour
 
 void PinWindow::performQRCodeScan()
 {
-    if (m_qrCodeInProgress) return;
+    if (m_qrCodeInProgress || !checkRecognitionSize(ToolId::QRCode)) return;
     if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
     m_qrCodeInProgress = true;
     updateLoadingSpinnerState();
@@ -4577,6 +4594,7 @@ void PinWindow::initializeAnnotationComponents()
     connect(vm, &ToolbarViewModelBase::liveTextRequested, this, [this] {
         if (isRegionLayoutMode() || m_ocrInProgress || m_qrCodeInProgress ||
             m_backgroundRemovalInProgress || (m_textEditor && m_textEditor->isEditing())) return;
+        if (!checkRecognitionSize(ToolId::LiveText)) return;
         dismissBeautifyPanelIfVisible();
         if (m_isLiveMode && !m_livePaused) pauseLiveCapture();
         recognition()->startLiveText();

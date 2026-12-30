@@ -2881,6 +2881,11 @@ Dydis: %2</translation>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>Vaizdas per didelis nuskaityti</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>Vaizdas taptų per didelis</translation>
     </message>

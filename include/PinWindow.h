@@ -649,6 +649,7 @@ private:
     OCRManager* m_ocrManager;
     RecognitionSession* m_recognition = nullptr;
     RecognitionSession* recognition();
+    bool checkRecognitionSize(ToolId tool);
     void recognitionSourceChanged();
     bool m_ocrInProgress;
     LoadingSpinnerRenderer* m_loadingSpinner;

@@ -2884,6 +2884,11 @@ Size: %2</source>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>الصورة كبيرة جدًا بحيث يتعذر مسحها ضوئيًا</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>ستصبح الصورة كبيرة جدًا</translation>
     </message>

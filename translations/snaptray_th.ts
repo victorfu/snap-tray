@@ -2742,6 +2742,11 @@ English is always included and cannot be removed.</source>
     </message>
     <message>
         <location filename="../src/PinWindow.cpp" line="0" />
+        <source>The image is too large to scan</source>
+        <translation>รูปภาพมีขนาดใหญ่เกินกว่าจะสแกนได้</translation>
+    </message>
+    <message>
+        <location filename="../src/PinWindow.cpp" line="0" />
         <source>The image would become too large</source>
         <translation>รูปภาพจะมีขนาดใหญ่เกินไป</translation>
     </message>
