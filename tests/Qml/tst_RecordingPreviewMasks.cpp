@@ -123,6 +123,7 @@ private slots:
     void previewMaskTimesMatchTheExport();
     void overlappingMasksAreAllSelectable();
     void movingMaskPreservesSize();
+    void maskRangeAtRecordingEnd();
     void maskDoneAndSwitchingKeepTypedTimesRight();
 };
 
@@ -416,6 +417,35 @@ QQuickView* openPreviewFor(RecordingPreviewBackend& backend)
     return found && QTest::qWaitForWindowExposed(view) ? view : nullptr;
 }
 } // namespace
+
+void tst_RecordingPreviewMasks::maskRangeAtRecordingEnd()
+{
+    QTemporaryDir dir;
+    const QString input = dir.filePath(QStringLiteral("recording.mp4"));
+    QVERIFY(createSecretRecording(input).isEmpty());
+    RecordingPreviewBackend backend(input);
+    backend.setSelectedFormat(RecordingPreviewBackend::GIF);
+    QQuickView* view = openPreviewFor(backend);
+    QVERIFY(view);
+    QTRY_VERIFY_WITH_TIMEOUT(backend.duration() > 0 && !backend.videoSize().isEmpty(), 10000);
+    QCOMPARE(backend.addMask(), 0);
+    auto* player = view->rootObject()->findChild<QQuickItem*>("previewVideoPlayer");
+    auto* whole = view->rootObject()->findChild<QQuickItem*>("previewMaskWhole");
+    QVERIFY(player && whole);
+    const qint64 end = backend.duration();
+    QVERIFY(QMetaObject::invokeMethod(player, "pause"));
+    QVERIFY(QMetaObject::invokeMethod(player, "seek", Q_ARG(qint64, end)));
+    QCOMPARE(player->property("position").toLongLong(), end);
+    QVERIFY(whole->property("on").toBool());
+    QVERIFY(QMetaObject::invokeMethod(whole, "clicked"));
+    QVERIFY(!whole->property("on").toBool());
+    // The fixture is shorter than the default range.
+    QCOMPARE(backend.redaction().masks.front().startMs, 0);
+    QCOMPARE(backend.redaction().masks.front().endMs, end);
+    QVERIFY(QMetaObject::invokeMethod(whole, "clicked"));
+    QCOMPARE(backend.redaction().masks.front().endMs, -1);
+    backend.requestDiscard();
+}
 
 void tst_RecordingPreviewMasks::movingMaskPreservesSize()
 {

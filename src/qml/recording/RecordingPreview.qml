@@ -388,7 +388,12 @@ Item {
     // Masks (#162): style names in RedactionMask::Style order.
     readonly property var maskStyleLabels: [qsTr("Solid"), qsTr("Pixelate"), qsTr("Blur")]
     readonly property var selectedMaskData: backend.selectedMask >= 0 ? backend.masks[backend.selectedMask] : null
-    readonly property int newMaskRangeMs: 3000
+    readonly property int defaultEffectRangeMs: 3000
+    function defaultEffectRange() {
+        const duration = Math.min(timelineArea.dur, defaultEffectRangeMs)
+        const start = Math.min(videoPlayer.position, timelineArea.dur - duration)
+        return { start: start, end: start + duration }
+    }
     // A point on the stage, through the zoom, in unzoomed stage coordinates.
     function unzoomPoint(x, y) {
         return Qt.point(zoomView.x + (x - zoomTarget.x) / zoomFactor, zoomView.y + (y - zoomTarget.y) / zoomFactor)
@@ -2820,9 +2825,8 @@ Item {
                         on: maskPanel.wholeRecording
                         onClicked: {
                             if (maskPanel.wholeRecording) {
-                                const start = videoPlayer.position
-                                backend.setMaskRange(backend.selectedMask, start,
-                                                     Math.min(timelineArea.dur, start + root.newMaskRangeMs))
+                                const range = root.defaultEffectRange()
+                                backend.setMaskRange(backend.selectedMask, range.start, range.end)
                             } else {
                                 backend.setMaskRange(backend.selectedMask, 0, -1)
                             }
@@ -3216,8 +3220,8 @@ Item {
                         on: overlayPanel.wholeRecording
                         onClicked: {
                             if (overlayPanel.wholeRecording) {
-                                const start = Math.min(videoPlayer.position, Math.max(0, timelineArea.dur - 3000))
-                                backend.setOverlayRange(backend.selectedOverlay, start, Math.min(timelineArea.dur, start + 3000))
+                                const range = root.defaultEffectRange()
+                                backend.setOverlayRange(backend.selectedOverlay, range.start, range.end)
                             } else {
                                 backend.setOverlayRange(backend.selectedOverlay, 0, -1)
                             }
