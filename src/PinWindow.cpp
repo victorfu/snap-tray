@@ -2071,6 +2071,7 @@ void PinWindow::saveToFile()
 void PinWindow::exportImage()
 {
     if (m_backgroundRemovalInProgress) return;
+    pauseLiveCapture();
     finishPendingPolyline();
     finishPendingTextEdit();
     openImageExport(getExportPixmapWithAnnotations());
@@ -8148,6 +8149,8 @@ void PinWindow::onBeautifyExport(const BeautifySettings& settings)
 {
     if (m_backgroundRemovalInProgress) return;
     if (rejectIfExportInProgress()) return;
+    // Freeze before rendering so a live frame cannot invalidate the job.
+    pauseLiveCapture();
     rememberBeautifyLook(settings);
     BeautifySettingsManager::instance().saveSettings(settings);
     SnapTray::PinExportRequest request;

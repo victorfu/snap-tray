@@ -102,6 +102,8 @@ In Beautify, click the arrow beside **Save** and choose **Export...**. The main 
 
 JPEG is lossy: a smaller JPEG is not an equivalent of the PNG, and it cannot keep transparent areas, which are filled with white. The dialog exports the image as it was when opened; changing the pin closes it. If saving fails the dialog stays open so you can try again. The last settings used for a successful export are remembered. Annotations and Beautify styling are composed at full resolution first and then scaled.
 
+On a live pin, **Export As** and **Beautify → Export** pause Live Update to keep the current frame stable. Press `P` on the pin to resume after saving or cancelling.
+
 ## Annotation in pin window
 
 Choose tools under **Settings → Pin Windows → Toolbar**. Hiding Crop also hides it in the Image processing menu. Hiding a recognition tool removes its suggestions. If you hide the tool you were using, the pin returns to selection and forgets that tool. Hiding Beautify leaves an open draft intact and keeps the screenshot action card shortcut available.

@@ -35,6 +35,8 @@ private slots:
     void testShortcutHintsShown();
     void exportOpensWithComposedImageAndLeavesPinAlone();
     void beautifyExportUsesTheBeautifiedImage();
+    void liveExportPausesUntilResumed_data();
+    void liveExportPausesUntilResumed();
 
 private:
     static QPixmap pixmap()
@@ -226,6 +228,42 @@ void TestPinContextMenuLayout::exportOpensWithComposedImageAndLeavesPinAlone()
         }
     }
     QVERIFY(!controller->isOpen());
+}
+
+void TestPinContextMenuLayout::liveExportPausesUntilResumed_data()
+{
+    QTest::addColumn<bool>("beautify");
+    QTest::newRow("export-as") << false;
+    QTest::newRow("beautify-export") << true;
+}
+
+void TestPinContextMenuLayout::liveExportPausesUntilResumed()
+{
+    QFETCH(bool, beautify);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    PinWindow window(pixmap(), {}, nullptr, false, false);
+    window.m_isLiveMode = true;
+    window.m_captureTimer = new QTimer(&window);
+    window.m_captureTimer->start(50);
+    auto* controller = window.imageExportController();
+    controller->setShowDialogForTesting(false);
+    const QString target = dir.filePath("live.png");
+    controller->setSaveFileDialogForTesting(
+        [&](const QString&, const QString&, const QString&) { return target; });
+    if (beautify) window.onBeautifyExport(BeautifySettings{});
+    else window.exportImage();
+    QVERIFY(window.isLivePaused());
+    QVERIFY(!window.m_captureTimer->isActive());
+    QTRY_VERIFY(controller->isOpen());
+    auto* vm = controller->viewModel();
+    QTRY_VERIFY(vm->canSave());
+    const QSize expected = vm->outputPixelSize();
+    vm->save();
+    QCOMPARE(QImage(target).size(), expected);
+    QVERIFY(window.isLivePaused());
+    window.resumeLiveCapture();
+    QVERIFY(window.m_captureTimer->isActive());
 }
 
 void TestPinContextMenuLayout::beautifyExportUsesTheBeautifiedImage()
