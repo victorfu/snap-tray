@@ -1082,6 +1082,10 @@ void MainApplication::onCloseAllPins()
 
 void MainApplication::onPinFromImage()
 {
+    if (m_captureManager && m_captureManager->isActive()) {
+        return;
+    }
+
     QString defaultDir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
 
     QString filePath = QFileDialog::getOpenFileName(

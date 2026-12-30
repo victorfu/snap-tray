@@ -33,6 +33,7 @@ Q_IMPORT_QML_PLUGIN(SnapTrayQmlPlugin)
 #include <QQuickView>
 #include <QClipboard>
 #include <QCursor>
+#include <QFileDialog>
 #include <QWindow>
 #include "qml/RecordingPreviewBackend.h"
 #include "qml/RecordingRecoveryViewModel.h"
@@ -332,6 +333,7 @@ private slots:
 #endif
     void delayedCapture_trayPresetStartsCountdownAndRemembersDelay();
     void delayedCapture_hotkeyTogglesCountdownWithRememberedDelay();
+    void pinFromImageWaitsForCaptureToFinish();
     void updateTrayMenuHotkeyText_marksFailedHotkeyUnavailable();
     void updateTrayMenuHotkeyText_usesTranslatedPasteLabel();
     void initialize_directDownload_addsEnabledCheckForUpdatesActionBeforeSettings();
@@ -3876,6 +3878,34 @@ void tst_MainApplicationTrayMenu::delayedCapture_trayPresetStartsCountdownAndRem
     QVERIFY(!application.m_cancelDelayedCaptureAction->isVisible());
     QVERIFY(application.m_delayedCaptureMenu->isEnabled());
     QCOMPARE(started.count(), 0);
+}
+
+void tst_MainApplicationTrayMenu::pinFromImageWaitsForCaptureToFinish()
+{
+    installFakeUpdateService(InstallSource::DirectDownload, false);
+    MainApplication app;
+    app.initialize();
+    const bool previous = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
+    const auto restore = qScopeGuard([previous] {
+        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, previous);
+    });
+    QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
+    int opened = 0;
+    QTimer dismiss;
+    connect(&dismiss, &QTimer::timeout, &app, [&] {
+        if (auto* dialog = qobject_cast<QFileDialog*>(QApplication::activeModalWidget())) {
+            ++opened;
+            dialog->reject();
+        }
+    });
+    dismiss.start(0);
+    app.m_captureManager->m_delayedCapturePending = true;
+    app.onHotkeyAction(SnapTray::HotkeyAction::PinFromImage);
+    app.m_pinFromImageAction->trigger();
+    app.m_captureManager->m_delayedCapturePending = false;
+    QCOMPARE(opened, 0);
+    app.onHotkeyAction(SnapTray::HotkeyAction::PinFromImage);
+    QCOMPARE(opened, 1);
 }
 
 void tst_MainApplicationTrayMenu::delayedCapture_hotkeyTogglesCountdownWithRememberedDelay()
